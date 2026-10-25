@@ -16,6 +16,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--phase',choices=['ppw','high','all'],default='all')
 parser.add_argument('--timeout',type=int,default=600)
 parser.add_argument('--resume',action='store_true')
+parser.add_argument('--diagnostic-under-load',action='store_true')
 args=parser.parse_args()
 TMP=Path.home()/'tmp/cuda2-bem'
 env=dict(os.environ,TMPDIR=str(TMP),TMP=str(TMP),TEMP=str(TMP),CARGO_BUILD_JOBS='6',RAYON_NUM_THREADS='4',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',SONIUM_REQUIRE_CUDA='1')
@@ -32,12 +33,13 @@ metadata={'schema':'sonium.cuda2-bem.highfreq-runs/v1','phase':args.phase,'timeo
           'environment':{k:env[k] for k in ['TMPDIR','TMP','TEMP','RAYON_NUM_THREADS','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','SONIUM_REQUIRE_CUDA']},
           'physical_target':.01,'sampled_residual_target':.001,
           'scope':'single cold diagnostic workflows; failure or resource limit is a no-go, no timing promotion',
+          'diagnostic_under_load':args.diagnostic_under_load,
           'fixed_ppw_definition':'on quasiuniform sphere kD doubles when panel count quadruples; measured k sqrt(area) distributions reported rather than exact edge-length equality',
           'rows':[]}
 path=HERE/f'b7-highfreq-{args.phase}-runs.json'
 if args.resume:
     previous=json.loads(path.read_text())
-    for key in ['binary_sha256','harness_sha256','environment','phase','timeout_seconds']:
+    for key in ['binary_sha256','harness_sha256','environment','phase','timeout_seconds','diagnostic_under_load']:
         assert previous[key]==metadata[key],f'resume mismatch: {key}'
     metadata=previous
 completed={tuple(row['case']) for row in metadata['rows'] if row.get('state')=='terminal'}
@@ -52,7 +54,9 @@ for subdivision,kd in cases:
     with (Path.home()/'tmp/sonium-cuda2-cpu.lock').open('a+') as cpu, (Path.home()/'tmp/sonium-cuda2-gpu.lock').open('a+') as gpu:
         fcntl.flock(cpu,fcntl.LOCK_EX);fcntl.flock(gpu,fcntl.LOCK_EX)
         competing=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,process_name','--format=csv,noheader'],text=True).strip()
-        if competing:
+        row['competing_before']=competing.splitlines()
+        row['timing_valid_for_promotion']=False
+        if competing and not args.diagnostic_under_load:
             row.update(state='deferred',competing_before=competing)
             metadata['rows'].append(row);path.write_text(json.dumps(metadata,indent=2)+'\n')
             print(stem,'deferred external GPU',flush=True)
@@ -66,7 +70,7 @@ for subdivision,kd in cases:
             except subprocess.TimeoutExpired:
                 os.killpg(child.pid,signal.SIGKILL)
                 child.wait()
-                row.update(exit_code=None,resource_limit='explicit wall-time cap; own process group terminated; no numerical pass')
+                row.update(exit_code=None,resource_limit='explicit wall-time cap; own process group terminated; no numerical pass; external-load mode cannot establish idle capacity' if args.diagnostic_under_load else 'explicit wall-time cap; own process group terminated; no numerical pass')
         row.update(state='terminal',elapsed_seconds=time.monotonic()-start)
     if row['exit_code']==0:
         artifact=HERE/f'{stem}.json'
