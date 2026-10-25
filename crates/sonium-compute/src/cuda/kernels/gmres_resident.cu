@@ -85,8 +85,9 @@ template<typename T> __device__ void observe(const double* norms,T* g,int* contr
     if(!initial&&cycle[0]==5) { fail(control,cycle,2,4); return; }
     cycle[0]=0; cycle[1]=control[1]; put(g,0,c(beta));
 }
-template<typename T> __device__ void initialize(unsigned n,const T* w,T* v,T* basis,const double* norms,const int* control) {
+template<typename T> __device__ void initialize(unsigned n,const T* w,T* v,T* basis,const double* norms,const int* control,unsigned* index) {
     unsigned i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i==0) *index=0;
     if(control[0]==0&&i<n) { C raw=get(w,i); C value=c(raw.re/norms[1],raw.im/norms[1]); put(v,i,value); put(basis,i,value); }
 }
 template<typename T> __device__ void project(unsigned n,unsigned j,unsigned ld,const T* basis,const T* w,T* coefficients,T* h,const int* control,const int* cycle,int pass) {
@@ -159,7 +160,7 @@ extern "C" __global__ void gmres_reset_##S(unsigned n,T* x,int* control,int* cyc
 extern "C" __global__ void gmres_residual_##S(unsigned n,const T* b,T* w) { residual(n,b,w); } \
 extern "C" __global__ void gmres_norm_##S(unsigned n,const T* x,double* r,unsigned slot) { norm(n,x,r,slot); } \
 extern "C" __global__ void gmres_observe_##S(const double* norms,T* g,int* control,int* cycle,double tol,int budget,int initial) { if(threadIdx.x==0) observe(norms,g,control,cycle,tol,budget,initial); } \
-extern "C" __global__ void gmres_initialize_##S(unsigned n,const T* w,T* v,T* basis,const double* norms,const int* control) { initialize(n,w,v,basis,norms,control); } \
+extern "C" __global__ void gmres_initialize_##S(unsigned n,const T* w,T* v,T* basis,const double* norms,const int* control,unsigned* index) { initialize(n,w,v,basis,norms,control,index); } \
 extern "C" __global__ void gmres_project_##S(unsigned n,unsigned j,unsigned ld,const T* basis,const T* w,T* coefficients,T* h,const int* control,const int* cycle,int pass) { project(n,j,ld,basis,w,coefficients,h,control,cycle,pass); } \
 extern "C" __global__ void gmres_update_##S(unsigned n,unsigned j,const T* basis,const T* coefficients,T* w,const T* z,T* saved_z,const int* control,const int* cycle,int pass) { update(n,j,basis,coefficients,w,z,saved_z,control,cycle,pass); } \
 extern "C" __global__ void gmres_rotate_##S(unsigned j,unsigned ld,T* h,double* cs,T* sn,T* g,const double* norms,int* control,int* cycle,double tol,int budget) { if(threadIdx.x==0) rotate(j,ld,h,cs,sn,g,norms,control,cycle,tol,budget); } \
@@ -168,3 +169,29 @@ extern "C" __global__ void gmres_backsolve_##S(unsigned active,unsigned ld,const
 extern "C" __global__ void gmres_combine_##S(unsigned n,unsigned active,const T* z,const T* y,T* x,const int* control) { combine(n,active,z,y,x,control); }
 EXPORT(double,f64)
 EXPORT(C,c64)
+
+// A sentinel selects the private device index for the fixed-capacity graph.
+// Static per-index and uncaptured submissions use the same arithmetic wrappers.
+__device__ unsigned active_index(unsigned baked,const unsigned* index) {
+    return baked==0xffffffffu?*index:baked;
+}
+extern "C" __global__ void gmres_advance_index(unsigned* index,const int* control,const int* cycle,unsigned capacity) {
+    if(threadIdx.x==0&&control[0]==0&&cycle[0]==0&&*index<capacity) ++*index;
+}
+#define EXPORT_INDEXED(T,S) \
+extern "C" __global__ void gmres_project_indexed_##S(unsigned n,unsigned baked,unsigned ld,const T* basis,const T* w,T* coefficients,T* h,const int* control,const int* cycle,int pass,const unsigned* index,unsigned capacity) { \
+    unsigned j=active_index(baked,index); \
+    if(j>=capacity||blockIdx.x>j) return; \
+    project(n,j,ld,basis,w,coefficients,h,control,cycle,pass); } \
+extern "C" __global__ void gmres_update_indexed_##S(unsigned n,unsigned baked,const T* basis,const T* coefficients,T* w,const T* z,T* saved_z,const int* control,const int* cycle,int pass,const unsigned* index,unsigned capacity) { \
+    unsigned j=active_index(baked,index); if(j>=capacity) return; \
+    update(n,j,basis,coefficients,w,z,saved_z,control,cycle,pass); } \
+extern "C" __global__ void gmres_rotate_indexed_##S(unsigned baked,unsigned ld,T* h,double* cs,T* sn,T* g,const double* norms,int* control,int* cycle,double tol,int budget,const unsigned* index,unsigned capacity) { \
+    if(threadIdx.x!=0) return; unsigned j=active_index(baked,index); \
+    if(j>=capacity) { fail(control,cycle,2,7); return; } \
+    rotate(j,ld,h,cs,sn,g,norms,control,cycle,tol,budget); } \
+extern "C" __global__ void gmres_normalize_indexed_##S(unsigned n,unsigned baked,const T* w,T* v,T* basis,const double* norms,const int* control,const int* cycle,const unsigned* index,unsigned capacity) { \
+    unsigned j=active_index(baked,index); if(j>=capacity) return; \
+    normalize(n,j,w,v,basis,norms,control,cycle); }
+EXPORT_INDEXED(double,f64)
+EXPORT_INDEXED(C,c64)

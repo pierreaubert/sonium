@@ -429,3 +429,169 @@ extern "C" __global__ void regression_divide(const C* a,const C* b,C* out) {
         }
     }
 }
+
+fn graph_roundtrip<T: DeviceScalar>(
+    pool: &MemoryPool<CudaBackend>,
+    diagonal: T,
+    lower: T,
+    upper: T,
+    preconditioner: &dyn DevicePreconditioner<CudaBackend, T>,
+) {
+    let backend = pool.backend();
+    let before_workspace = pool.bytes_in_use();
+    {
+        let mut workspace = CudaGmresWorkspace::<T>::try_new(pool, 33, 7).unwrap();
+        let workspace_bytes = pool.bytes_in_use();
+        for mode in [CudaGmresGraphMode::PerIndex, CudaGmresGraphMode::Masked] {
+            assert!(
+                workspace
+                    .try_prepare_arnoldi_graphs(mode, 200, 1e-10, 0)
+                    .is_err()
+            );
+            let prepared = workspace
+                .try_prepare_arnoldi_graphs(mode, 200, 1e-10, 7)
+                .unwrap();
+            assert_eq!(
+                prepared.graph_count,
+                if mode == CudaGmresGraphMode::PerIndex {
+                    7
+                } else {
+                    1
+                }
+            );
+            assert_eq!(
+                pool.bytes_in_use(),
+                workspace_bytes,
+                "capture adds no explicit device scratch"
+            );
+            assert!(
+                workspace
+                    .try_prepare_arnoldi_graphs(mode, 200, 1e-10, 7)
+                    .unwrap()
+                    .reused
+            );
+            for multiplier in [1.0f64, 2.0, 0.0, -1.0] {
+                // A new fixed-pattern numeric operator and RHS reuse the same
+                // graphs without capturing or retaining either external input.
+                let scale = T::from_real(
+                    num_traits::FromPrimitive::from_f64(1.0 + multiplier.abs()).unwrap(),
+                );
+                let (a, rows, cols, values, mut rhs) =
+                    fixture(pool, 33, diagonal * scale, lower * scale, upper * scale);
+                let multiplier =
+                    T::from_real(num_traits::FromPrimitive::from_f64(multiplier).unwrap());
+                for value in &mut rhs {
+                    *value = *value * multiplier;
+                }
+                let b = upload(pool, &rhs);
+                let mut out = pool.try_alloc::<T>(33).unwrap();
+                let status = workspace
+                    .try_solve(&a, preconditioner, b.raw(), None, out.raw_mut(), 200, 1e-10)
+                    .unwrap();
+                assert_eq!(status.termination, CudaGmresTermination::Converged);
+                if rhs
+                    .iter()
+                    .any(|v| v.magnitude() != <T::Real as num_traits::Zero>::zero())
+                {
+                    assert!(status.iterations > 7);
+                }
+                let mut x = vec![T::zero(); 33];
+                backend.try_copy_d2h(out.raw(), &mut x).unwrap();
+                verify(&rows, &cols, &values, &rhs, &x, 1e-10);
+                let warm = upload(pool, &x);
+                let status = workspace
+                    .try_solve(
+                        &a,
+                        preconditioner,
+                        b.raw(),
+                        Some(warm.raw()),
+                        out.raw_mut(),
+                        200,
+                        1e-10,
+                    )
+                    .unwrap();
+                assert_eq!(status.termination, CudaGmresTermination::Converged);
+                assert_eq!(status.iterations, 0);
+                let mut frozen = [0; 4];
+                backend
+                    .try_copy_d2h(workspace.control.raw(), &mut frozen)
+                    .unwrap();
+                workspace.graphs.as_ref().unwrap().entries[0]
+                    .try_launch()
+                    .unwrap();
+                let mut after_replay = [0; 4];
+                backend
+                    .try_copy_d2h(workspace.control.raw(), &mut after_replay)
+                    .unwrap();
+                assert_eq!(
+                    after_replay, frozen,
+                    "replay after convergence must freeze control"
+                );
+                let status = workspace
+                    .try_solve(&a, preconditioner, b.raw(), None, out.raw_mut(), 1, 1e-14)
+                    .unwrap();
+                if rhs
+                    .iter()
+                    .any(|v| v.magnitude() != <T::Real as num_traits::Zero>::zero())
+                {
+                    assert_eq!(status.termination, CudaGmresTermination::MaxIterations);
+                    assert_eq!(
+                        status.iterations, 1,
+                        "changed graph controls must not replay stale budget"
+                    );
+                }
+                assert!(
+                    workspace
+                        .try_prepare_arnoldi_graphs(mode, 200, 1e-10, 7)
+                        .unwrap()
+                        .reused
+                );
+            }
+        }
+        // A failed preparation does not publish a partial graph set.
+        backend.inject_failure(crate::CudaFailureInjectionPoint::Launch);
+        assert!(
+            workspace
+                .try_prepare_arnoldi_graphs(CudaGmresGraphMode::Masked, 199, 1e-10, 7)
+                .is_err()
+        );
+        assert_eq!(
+            backend.stream().capture_status().unwrap(),
+            cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        );
+        // The launch injection may poison the context according to its
+        // established contract. Do not claim recovery on a terminal error.
+        if backend.check_pending_error().is_ok() {
+            assert!(
+                workspace
+                    .try_prepare_arnoldi_graphs(CudaGmresGraphMode::Masked, 200, 1e-10, 7)
+                    .unwrap()
+                    .reused
+            );
+        }
+        workspace.clear_arnoldi_graphs();
+        assert!(workspace.graphs.is_none());
+    }
+    assert_eq!(
+        pool.bytes_in_use(),
+        before_workspace,
+        "graphs drop before pooled scratch refunds"
+    );
+}
+
+#[test]
+fn cuda_resident_gmres_graphs_restart_rhs_numeric_and_config_reuse() {
+    let Some(real_pool) = pool() else { return };
+    graph_roundtrip(&real_pool, 3.0, -1.0, -0.5, &IdentityDevicePreconditioner);
+    // A separate backend isolates injected terminal-failure state.
+    let Some(complex_pool) = pool() else { return };
+    graph_roundtrip(
+        &complex_pool,
+        Complex64::new(3.0, 0.7),
+        Complex64::new(-0.7, 0.2),
+        Complex64::new(-0.3, -0.4),
+        &Variable {
+            calls: AtomicUsize::new(0),
+        },
+    );
+}
