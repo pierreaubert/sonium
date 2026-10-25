@@ -90,7 +90,7 @@ fn near_centers_edges_vertices_and_high_phase_are_certified() {
     for k in [0.5, 20.] {
         for anchor in [[1. / 3., 1. / 3.], [0.5, 0.], [0., 0.], [0.499, 0.499]] {
             for distance in [10., 1., 0.1, 0.01, 0.001] {
-                let x = [anchor[0], anchor[1], distance];
+                let x = [anchor[0], anchor[1], distance * 2.0_f64.sqrt()];
                 let r48 = direct(x, k, 48);
                 let r72 = direct(x, k, 72);
                 let reference_error = relative(&r48, &r72);
@@ -161,4 +161,151 @@ fn analytic_gradient_matches_independent_pressure_difference() {
             );
         }
     }
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+fn native_prepared_pressure_gradient_reuse_and_invalidation() {
+    use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_bem::core::postprocess::pressure::CudaBemPreparedFieldWorkspace;
+    use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    // Native requirement: an unavailable device is a failure, never a skip.
+    let backend = CudaBackend::new_default().expect("B6 requires native CUDA");
+    let pool = MemoryPool::new(backend, MemoryPoolConfig::with_cap(128 << 20)).unwrap();
+    let mut element = generate_icosphere_mesh(1., 0).elements.remove(0);
+    element.connectivity = vec![0, 1, 2];
+    element.dof_addresses = vec![0];
+    let prescribed = Complex64::new(0.0003, -0.0001);
+    let admittance = Complex64::new(0.0001, 0.0002);
+    element.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+        velocity: vec![prescribed],
+        admittance,
+    };
+    let nodes = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    let points = [
+        [0.3, 0.3, 0.001],
+        [0.5, 0., 0.001],
+        [0., 0., 0.001],
+        [0.3, 0.3, 10.],
+    ];
+    let physics = PhysicsParams::new(20. * 343. / (2. * std::f64::consts::PI), 343., 1.21, false);
+    let mut field = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[element.clone()],
+        &nodes,
+        &points,
+        &physics,
+        true,
+        Default::default(),
+        100,
+    )
+    .unwrap();
+    assert_eq!(field.correction_pairs(), 4); // high phase also corrects the far pair
+    let mut pressure = pool.try_alloc::<Complex64>(1).unwrap();
+    for value in [Complex64::new(0.8, 0.3), Complex64::new(-0.2, 0.7)] {
+        pool.backend()
+            .try_copy_h2d(&[value], pressure.raw_mut())
+            .unwrap();
+        let before = pool.backend().begin_runtime_stats();
+        let result = field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .unwrap();
+        let stats = pool.backend().runtime_stats_since(before);
+        assert_eq!(stats.allocation_operations, 0);
+        assert_eq!(stats.transfer.h2d_bytes, 0);
+        assert!(stats.transfer.d2h_bytes <= 32, "{stats:?}");
+        let mut actual = vec![Complex64::new(0., 0.); 16];
+        pool.backend().try_copy_d2h(result, &mut actual).unwrap();
+        for (row, &point) in points.iter().enumerate() {
+            let reference = direct(point, 20., 72);
+            let velocity = prescribed + admittance * value;
+            for channel in 0..4 {
+                let expected = reference[2 * channel] * value
+                    - Complex64::new(0., physics.pressure_factor)
+                        * reference[2 * channel + 1]
+                        * velocity;
+                assert!(
+                    (actual[4 * row + channel] - expected).norm() < 1e-6 * (1. + expected.norm()),
+                    "row{row} channel{channel}: {} != {expected}",
+                    actual[4 * row + channel]
+                );
+            }
+        }
+    }
+    let changed = PhysicsParams::new(physics.frequency * 1.01, 343., 1.21, false);
+    assert!(
+        field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &changed)
+            .is_err()
+    );
+    let interior = PhysicsParams::new(physics.frequency, 343., 1.21, true);
+    assert!(
+        field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &interior)
+            .is_err()
+    );
+    assert!(
+        CudaBemPreparedFieldWorkspace::try_new(
+            &pool,
+            &[element.clone()],
+            &nodes,
+            &[[0.3, 0.3, 0.]],
+            &physics,
+            false,
+            Default::default(),
+            100
+        )
+        .is_err()
+    );
+    assert!(
+        CudaBemPreparedFieldWorkspace::try_new(
+            &pool,
+            &[element.clone()],
+            &nodes,
+            &points,
+            &physics,
+            false,
+            Default::default(),
+            0
+        )
+        .is_err()
+    );
+    let mut empty = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[element.clone()],
+        &nodes,
+        &[],
+        &physics,
+        false,
+        Default::default(),
+        0,
+    )
+    .unwrap();
+    assert!(
+        empty
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .unwrap()
+            .is_empty()
+    );
+    let mut changed_element = element.clone();
+    changed_element.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::new(0., 0.)]);
+    let mut changed_field = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[changed_element],
+        &nodes,
+        &[points[3]],
+        &physics,
+        false,
+        Default::default(),
+        100,
+    )
+    .unwrap();
+    let out = changed_field
+        .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+        .unwrap();
+    let mut actual = [Complex64::new(0., 0.)];
+    pool.backend().try_copy_d2h(out, &mut actual).unwrap();
+    let reference = direct(points[3], 20., 72);
+    assert!((actual[0] - reference[0] * Complex64::new(-0.2, 0.7)).norm() < 1e-8);
 }

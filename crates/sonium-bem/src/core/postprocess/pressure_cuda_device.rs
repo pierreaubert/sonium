@@ -385,8 +385,8 @@ pub struct CudaBemPreparedFieldWorkspace {
     base: CudaBemFieldWorkspace,
     samples: Buffer<f64, CudaBackend>,
     points: Buffer<f64, CudaBackend>,
-    offsets: Buffer<u64, CudaBackend>,
-    indices: Buffer<u64, CudaBackend>,
+    offsets: Buffer<u32, CudaBackend>,
+    indices: Buffer<u32, CudaBackend>,
     correction: Buffer<Complex64, CudaBackend>,
     result: Buffer<Complex64, CudaBackend>,
     signed_wave_number: f64,
@@ -459,7 +459,7 @@ impl CudaBemPreparedFieldWorkspace {
             }
             triangles.push(v);
         }
-        let mut offsets = vec![0u64];
+        let mut offsets = vec![0u32];
         let mut indices = Vec::new();
         let mut correction = Vec::new();
         let mut maximum_pair_leaves = 0;
@@ -478,10 +478,10 @@ impl CudaBemPreparedFieldWorkspace {
                 let coarse = try_seven_point_field_coefficients(triangle, point, k, gradient)
                     .map_err(failed)?;
                 maximum_pair_leaves = maximum_pair_leaves.max(exact.leaves);
-                indices.push(source as u64);
+                indices.push(u32::try_from(source).map_err(|_|failed("source index exceeds native field range"))?);
                 correction.extend((0..width).map(|i| exact.values[i] - coarse.values[i]));
             }
-            offsets.push(indices.len() as u64);
+            offsets.push(u32::try_from(indices.len()).map_err(|_|failed("correction count exceeds native field range"))?);
         }
         let flat_points: Vec<_> = points.iter().flatten().copied().collect();
         let output_len = points

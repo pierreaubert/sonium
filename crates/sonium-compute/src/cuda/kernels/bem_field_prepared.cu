@@ -4,7 +4,7 @@
 extern "C" __global__ void sonium_bem_field_prepared_c64(
     const double* samples, const double* points,
     const Complex64* pressure, const Complex64* velocity,
-    const unsigned long long* offsets, const unsigned long long* indices,
+    const unsigned int* offsets, const unsigned int* indices,
     const Complex64* correction, Complex64* output,
     unsigned long long n_sources, unsigned long long n_points,
     double k, double pressure_factor, double tau, unsigned int channels

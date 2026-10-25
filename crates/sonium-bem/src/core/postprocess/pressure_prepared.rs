@@ -139,7 +139,7 @@ fn validate(v: [[f64; 3]; 3], x: [f64; 3], k: f64) -> Result<(), String> {
     }
     Ok(())
 }
-fn integrate(v: [[f64; 3]; 3], x: [f64; 3], k: f64, gradient: bool) -> FieldPanelCoefficients {
+fn integrate(v: [[f64; 3]; 3], x: [f64; 3], k: f64, gradient: bool, rule: &[(f64,f64,f64)]) -> FieldPanelCoefficients {
     let raw = cross(sub(v[1], v[0]), sub(v[2], v[0]));
     let jac = norm(raw);
     let normal = raw.map(|a| a / jac);

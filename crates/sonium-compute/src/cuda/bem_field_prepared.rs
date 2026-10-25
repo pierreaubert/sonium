@@ -31,8 +31,8 @@ impl CudaBackend {
         points: &CudaBuffer<f64>,
         pressure: &CudaBuffer<Complex64>,
         velocity: &CudaBuffer<Complex64>,
-        offsets: &CudaBuffer<u64>,
-        indices: &CudaBuffer<u64>,
+        offsets: &CudaBuffer<u32>,
+        indices: &CudaBuffer<u32>,
         correction: &CudaBuffer<Complex64>,
         output: &mut CudaBuffer<Complex64>,
         k: f64,
@@ -83,17 +83,25 @@ impl CudaBackend {
                 return Err(invalid("foreign CUDA stream"));
             }
         }
+        if self.try_all_finite_native(samples)? != Some(true)
+            || self.try_all_finite_native(points)? != Some(true)
+            || self.try_all_finite_native(pressure)? != Some(true)
+            || self.try_all_finite_native(velocity)? != Some(true)
+            || self.try_all_finite_native(correction)? != Some(true)
+        {
+            return Err(invalid("nonfinite prepared field data"));
+        }
         // CSR is public input: validate every index before it can address traces.
         // This explicit low-level entry point downloads metadata. The retained
         // workspace uses the checked-once plan entry point below.
-        let mut host_offsets = vec![0u64; offsets.len()];
-        let mut host_indices = vec![0u64; indices.len()];
+        let mut host_offsets = vec![0u32; offsets.len()];
+        let mut host_indices = vec![0u32; indices.len()];
         self.try_copy_d2h(offsets, &mut host_offsets)?;
         self.try_copy_d2h(indices, &mut host_indices)?;
         if host_offsets.first() != Some(&0)
-            || host_offsets.last() != Some(&(indices.len() as u64))
+            || host_offsets.last() != Some(&(indices.len() as u32))
             || host_offsets.windows(2).any(|v| v[0] > v[1])
-            || host_indices.iter().any(|&i| i >= pressure.len() as u64)
+            || host_indices.iter().any(|&i| i >= pressure.len() as u32)
         {
             return Err(invalid("invalid prepared field CSR metadata"));
         }
@@ -112,8 +120,12 @@ impl CudaBackend {
                 pressure_factor,
                 tau,
                 gradient,
-            )
+            )?;
         }
+        if self.try_all_finite_native(output)? != Some(true) {
+            return Err(invalid("nonfinite prepared field output"));
+        }
+        Ok(())
     }
 
     /// Apply an immutable prepared field plan after validating metadata once.
@@ -136,8 +148,8 @@ impl CudaBackend {
         points: &CudaBuffer<f64>,
         pressure: &CudaBuffer<Complex64>,
         velocity: &CudaBuffer<Complex64>,
-        offsets: &CudaBuffer<u64>,
-        indices: &CudaBuffer<u64>,
+        offsets: &CudaBuffer<u32>,
+        indices: &CudaBuffer<u32>,
         correction: &CudaBuffer<Complex64>,
         output: &mut CudaBuffer<Complex64>,
         k: f64,
