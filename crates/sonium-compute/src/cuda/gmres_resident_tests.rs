@@ -24,6 +24,10 @@ fn upload<T: DeviceScalar>(pool: &MemoryPool<CudaBackend>, values: &[T]) -> Buff
     pool.backend().try_copy_h2d(values, b.raw_mut()).unwrap();
     b
 }
+#[expect(
+    clippy::type_complexity,
+    reason = "Returns the device operator and independent host CSR certificate fixture"
+)]
 fn fixture<T: DeviceScalar>(
     pool: &MemoryPool<CudaBackend>,
     n: usize,
