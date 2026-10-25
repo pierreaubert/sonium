@@ -1,0 +1,34 @@
+# CUDA2 BEM task ledger
+
+Baseline: `7a80679a16636456cf659d0c49727a3fc6ced509` (current committed main; includes generic CUDA2 merge).
+Integration: `cuda2-bem`; workers use branches `cuda2-bem-bN` in sibling
+`cuda2-bem-workers/bN`. Preserve main, cuda, simperf and existing CUDA2 worktrees.
+All temporary data uses `$HOME/tmp`; source `perf/cuda2-bem/env.sh`.
+GPU timings/tests use the shared home GPU lock, inspect unrelated utilization.
+
+| Task | Branch | Exclusive edits | Output | State |
+|---|---|---|---|---|
+| B0 | cuda2-bem-b0 | perf/cuda2-bem/b0*, baseline.*, capabilities.md, algorithm-audit.md; new examples/cuda2_bem_baseline.rs | baseline/capability audit and harness | wave0 |
+| B1 | cuda2-bem-b1 | BEM integration/ and assembly/tbem.rs, tbem_device.rs; compute quadrature_assembly.rs and pair kernels; new b1 tests/examples | b1* artifacts | wave0 characterization then wave1 implementation |
+| B2 | cuda2-bem-b2 | BEM assembly/hmatrix.rs; compute cuda/hmatrix.rs; separate hmatrix kernels; new b2 tests/examples | b2* artifacts | pending |
+| B3 | cuda2-bem-b3 | BEM assembly/mlfmm.rs, mlfmm_cuda.rs; compute cuda/mlfmm.rs; separate mlfmm kernels; new b3 tests/examples | b3* artifacts | pending |
+| B4 | cuda2-bem-b4 | new BEM preconditioner helpers; surface_mass.rs and near-field extraction by agreed handoff; new b4 tests/examples | b4* artifacts | wave0 audit then wave2 |
+| B5 | cuda2-bem-b5 | solver/frequency_sweep*.rs, separate cache helpers; new b5 tests/examples | b5* artifacts | pending |
+| B6 | cuda2-bem-b6 | postprocess/ and separate field kernels; new b6 tests/examples | b6* artifacts | pending |
+| B7 | coordinator | bem_solver.rs, bem_solver_cuda*.rs, shared module registration/traits/manifests/backend wiring, final reports/tasks | integration/report | active |
+
+Workers must request shared module/manifest wiring; no concurrent shared edits.
+Before performance promotion freeze physical/error targets, compare independent
+references, use 3 interleaved rounds x10 samples, and report regressions/setup.
+Keep conditional wideband, H2/directional, QBX, higher-order and persistent
+scheduler go/no-go decisions explicit. Full archived plan is authoritative.
+
+## Checked enqueue/publication contract
+
+Prepared internal enqueue writes exclusively to retained unpublished scratch.
+Public checked wrappers validate admission and sizes, synchronize and certify
+before exposing successful output. Failure poisons/discards unpublished state;
+no stale output or factors may be reused. Scratch is pool accounted and guarded
+against concurrent replay. Graphs must use the generic private capture helper,
+retain buffers/functions through graph lifetime, and exclude foreign work.
+Do not remove existing public synchronization without an equivalent guarantee.

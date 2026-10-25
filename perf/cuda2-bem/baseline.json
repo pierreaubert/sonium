@@ -1,0 +1,6 @@
+{
+  "base_commit": "7a80679a16636456cf659d0c49727a3fc6ced509",
+  "state": "initializing",
+  "temporary_root": "/home/pierre/tmp/cuda2-bem",
+  "gpu_lock": "/home/pierre/tmp/sonium-cuda2-gpu.lock"
+}
