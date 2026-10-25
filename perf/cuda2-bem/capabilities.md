@@ -83,3 +83,29 @@ near-only `DenseMatrixOperator`. With nonzero far work this is not a valid solve
 of the full FMM operator. This is a baseline defect, not an admission guarantee;
 B7 owns checked rejection/full-operator certification. Operator-only B0 probes
 apply the full MLFMM and therefore do not share that inverse crime.
+
+
+## Integrated capability changes (explicit execution choices)
+
+This addendum describes source behavior after the B1–B5 integration. Baseline
+rows above remain historical. Final full-suite verification is still pending.
+
+| API or behavior | Change and limits | Evidence |
+|---|---|---|
+| `HMatrix::try_to_cuda_batched`, `CudaHMatrixC64::new_batched` | One coefficient orientation, prepared output ownership, native multi-RHS forward/T/H. Same producer approximation and dense fallback. | b2.md; native orientation/empty/rank-zero/quota/retry tests and memcheck/racecheck |
+| `prepare_cuda_hmatrix_batched`, `prepare_cuda_hmatrix_block_batched` | Explicit public GMRES sessions; existing formulation/basis/resource admission and independent certification preserved. | tests/cuda2_b7_public.rs; b7-public-sphere-smoke.json |
+| `MlfmmSystem::try_to_cuda_batched`, packed constructor | Retained target-owned level plans and genuine RHS tiling; no host-staged block fallback. Directional/shared-incidence upload restrictions remain. | b3-summary.json; native multi-level far/transpose/Hermitian/block tests |
+| `prepare_cuda_mlfmm_batched` | Explicit public packed scalar solve using the native block-capable operator. | tests/cuda2_b7_public.rs (all-near public test, not far-path validation) |
+| Fused dense assembly controls | Public retained solve and lower workspace enable/disable/query; idempotent pooled scratch, unchanged N<1000 ceiling. | b1.md; public fused-session test |
+| Complete adaptive partitions | Incomplete historical partitions receive bounded complete fallback; checked exhaustion returns error. Legacy infallible wrapper documents panic. | b1-quadrature-raw.json; independent graded Duffy references |
+| Full FMM direct solve | Rejects direct SLFMM when far translations are present; all-near direct path certifies full operator. | focused direct/far solver tests |
+| Inexact dual-mass preconditioning | Uses flexible scalar/block GMRES for adaptive inner solves; exact T/H is unsupported. | nonlinear-preconditioner and mass-physical tests |
+| Interior direct Cauchy fields and indirect SLP | Correct tau signs for pressure/gradient/adjoint; equivalent SLP density conversion preserves domain independence. | b4.md; checked/legacy/finite-difference/domain tests |
+| Prepared field evaluator | Explicit constant-Tri3 exterior plan with tiled seven-point far samples and bounded adaptive near corrections; pressure and optional gradient. No default replacement. | b6-contract.md; final native/workflow evidence pending |
+| Frequency sweep preparation | Reuses immutable geometry per invocation while rebuilding numeric coefficients; Hmatrix RHS-only assembly avoids a discarded dense matrix. | B5 source8f1015d; final performance evidence pending |
+| `diagnose_execution` | Reports workload, geometry, dense lower-bound memory, existing backend policy and missing calibration; initializes no GPU. | selection diagnostic tests |
+
+No common SLFMM CUDA scattering session, native directional admission, new
+higher-order CUDA admission, or automatic cost-based dispatch was introduced.
+Raw operator publication checks execution status and ownership; finite-input
+certification is explicit in public solves and prepared field workspaces.
