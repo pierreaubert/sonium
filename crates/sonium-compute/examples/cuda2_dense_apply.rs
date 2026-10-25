@@ -94,8 +94,10 @@ fn run<B: Backend>(backend: B, n: usize, nrhs: usize, samples: usize) -> Result<
                 let start = Instant::now();
                 if path == "gemv_loop" {
                     for (input, output) in columns.iter().zip(&mut column_out) {
+                        // Backend BLAS accepts row-major storage. Our packed
+                        // matrix is row-major A^T, so transpose yields A*x.
                         backend.try_gemv(
-                            Transpose::NoTrans,
+                            Transpose::Trans,
                             n,
                             n,
                             1.0,
@@ -107,16 +109,18 @@ fn run<B: Backend>(backend: B, n: usize, nrhs: usize, samples: usize) -> Result<
                         )?;
                     }
                 } else {
+                    // X^T*A^T produces row-major Y^T, exactly column-major Y,
+                    // with the same packed matrix and RHS as the vector path.
                     backend.try_gemm(
                         Transpose::NoTrans,
                         Transpose::NoTrans,
-                        n,
                         nrhs,
                         n,
-                        1.0,
-                        matrix.raw(),
                         n,
+                        1.0,
                         block.raw(),
+                        n,
+                        matrix.raw(),
                         n,
                         0.0,
                         block_out.raw_mut(),
