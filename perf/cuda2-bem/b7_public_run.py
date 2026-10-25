@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Guard whole-public-solve measurements; never stop unrelated GPU work."""
+import argparse
 import fcntl
 import hashlib
 import json
@@ -12,6 +13,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HOME_TMP = Path.home() / 'tmp'
 BINARY = ROOT / 'target/release/examples/cuda2_b7_public_sessions'
+parser=argparse.ArgumentParser()
+parser.add_argument('--cached',action='store_true')
+args=parser.parse_args()
+stem='b7-public-cached' if args.cached else 'b7-public'
 
 def gpu_processes():
     text = subprocess.check_output(['nvidia-smi', '--query-compute-apps=pid,process_name', '--format=csv,noheader'], text=True)
@@ -27,10 +32,10 @@ manifest = {'schema':'sonium.cuda2-bem.public-run/v1',
             'binary_sha256':sha(BINARY),
             'harness_sha256':sha(ROOT/'crates/sonium-bem/examples/cuda2_b7_public_sessions.rs'),
             'environment':{k:env[k] for k in ['TMPDIR','TMP','TEMP','RAYON_NUM_THREADS','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','SONIUM_REQUIRE_CUDA']},
-            'command':['taskset','-c','56',str(BINARY),'3','0.5'],
+            'command':['taskset','-c','56',str(BINARY),'3','0.5'] + (['cached'] if args.cached else []),
             'hardware':subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version,memory.total','--format=csv,noheader'],text=True).strip(),
             'observations':[]}
-path = HERE/'b7-public-run.json'
+path = HERE/f'{stem}-run.json'
 with (HOME_TMP/'sonium-cuda2-cpu.lock').open('a+') as cpu, (HOME_TMP/'sonium-cuda2-gpu.lock').open('a+') as gpu:
     fcntl.flock(cpu,fcntl.LOCK_EX)
     fcntl.flock(gpu,fcntl.LOCK_EX)
@@ -41,7 +46,7 @@ with (HOME_TMP/'sonium-cuda2-cpu.lock').open('a+') as cpu, (HOME_TMP/'sonium-cud
         path.write_text(json.dumps(manifest,indent=2)+'\n')
         raise SystemExit(75)
     started=time.monotonic()
-    with (HERE/'logs/b7-public-workflow.stdout.log').open('w') as out, (HERE/'logs/b7-public-workflow.stderr.log').open('w') as err:
+    with (HERE/f'logs/{stem}-workflow.stdout.log').open('w') as out, (HERE/f'logs/{stem}-workflow.stderr.log').open('w') as err:
         child=subprocess.Popen(manifest['command'],cwd=ROOT,env=env,stdout=out,stderr=err)
         manifest.update(pid=child.pid,state='running')
         path.write_text(json.dumps(manifest,indent=2)+'\n')
@@ -54,8 +59,8 @@ with (HOME_TMP/'sonium-cuda2-cpu.lock').open('a+') as cpu, (HOME_TMP/'sonium-cud
         manifest.update(state='terminal',exit_code=child.returncode,elapsed_seconds=time.monotonic()-started,
                         valid_for_timing=child.returncode==0 and not manifest['observations'])
         if child.returncode == 0:
-            result=json.loads((HERE/'logs/b7-public-workflow.stdout.log').read_text())
-            artifact=HERE/'b7-public-sphere-full.json'
+            result=json.loads((HERE/f'logs/{stem}-workflow.stdout.log').read_text())
+            artifact=HERE/f'{stem}-sphere-full.json'
             artifact.write_text(json.dumps(result,indent=2)+'\n')
             manifest.update(artifact=artifact.name,artifact_sha256=sha(artifact))
     path.write_text(json.dumps(manifest,indent=2)+'\n')
