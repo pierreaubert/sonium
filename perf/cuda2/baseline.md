@@ -53,3 +53,12 @@ No implementation error or successful fix is inferred from that dataset.
 A separate benchmark correctness change makes block GMRES require `converged`,
 checks the physical diagonal fixture residual before timing, and makes forced CUDA
 backend absence fatal. This corrects missing validation, not those six root causes.
+
+## Expanded evidence
+
+The same executable/fixture construction also passed 10,000- and 50,000-row CUDA
+runs (raw `p0-cuda-10000.json` and `p0-cuda-50000.json`), ten warm samples each.
+GPU process query at entry was empty (`p0-expansion-processes.csv`). All six historical
+comparisons have now been reproduced; see `p0-mismatch-analysis.md` for classifications
+and remaining BiCGSTAB root-cause uncertainty. Earlier unresolved statements describe
+the initial smoke handoff, and do not supersede this fresh evidence.

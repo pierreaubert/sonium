@@ -1,0 +1,14 @@
+Platform: horn.home-linux-x86_64 (linux x86_64)
+CPU: AMD Ryzen Threadripper PRO 3995WX 64-Cores (128 cores)
+Running 1 benchmark cases (1 combos × 1 sizes)...
+
+engine     solver     precond  matrix         scalar          n   rhs   setup_ms   solve_ms   total_ms    iters solve/rhs     residual    ok      B/nnz  SpMV GB/s   k-spmv   k-dots   k-axpy   setup% limit                  rhs@4    rhs@16
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Running bicgstab/none/poisson_2d f64 n=99856 rhs=1 (grid=99856)...
+sonium     bicgstab   none     poisson_2d     f64         99856     1       0.00    1225.71    1225.71      500   1225.71      1.68e-2 false       20.8        4.2     1010     2000     3509       0% convergence          1225.71   1225.71
+petsc      bicgstab   none     poisson_2d     f64         99856     1       0.32     537.08     537.40      371         -      2.29e-4  true          -          -        -        -        -        - -                          -         -
+
+Validation: 0 passed, 1 failed, 0 warnings out of 1 comparisons
+  FAIL: bicgstab/none/poisson_2d n=99856: Convergence mismatch: sonium=false, petsc=true
+
+Results written to /home/pierre/src/all_of_sonium/cuda2-optim/perf/cuda2/p0-repro-bicgstab-none-100000.json
