@@ -1,0 +1,133 @@
+{
+  "N": 1280,
+  "baseline_id": "checked legacy scalar hierarchy on same corrected tree",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "cluster_count_by_level": [
+    1,
+    8,
+    56,
+    248
+  ],
+  "diameter": 2.0,
+  "expansion_terms_by_level": [
+    21,
+    21,
+    21,
+    21
+  ],
+  "far_translations_by_level": [
+    0,
+    0,
+    0,
+    29328
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "sphere",
+  "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+  "geometry_order": 1,
+  "kD": 10.0,
+  "kh_max": 0.5417196216663878,
+  "leaf": 16,
+  "lowkr_geometrically_far_near_entries": 0,
+  "mode": "probe",
+  "near_entries": 931576,
+  "near_fraction": 0.5685888671875,
+  "operator_error_budget": 0.001,
+  "parameter_hash": "8634a6cc0c407cb6b61ac0ba2d2b31cc1bb6c8ef5ed39f2ccaba47925fad26ec",
+  "peak_host_rss_bytes": 11476910080,
+  "peak_host_scope": "Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
+  "result": {
+    "backend_setup_ms": 787.18216,
+    "baseline_kind": "legacy scalar hierarchy actions (includes batching/fusion)",
+    "batch_bytes_at_rhs": 585646272,
+    "batch_pool_bytes": 585646272,
+    "batch_setup_ms": 1563.347849,
+    "block_parity": [
+      3.192248713003712e-14
+    ],
+    "experiment_pool_high_water_bytes": 585769152,
+    "field_error": null,
+    "field_error_reason": "operator-only experiment; physical end-to-end B7 gates separate",
+    "independent_production_tbem_error": [
+      {
+        "probe": "constant",
+        "relative_error": 1.8168160676324717e-10
+      },
+      {
+        "probe": "localized",
+        "relative_error": 3.7455476518463714e-11
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 1.2944292683605573e-10
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 9.576028723097325e-11
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 1.0068742372273666e-10
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 1.0622594853691362e-10
+      }
+    ],
+    "kernel_launches": 19,
+    "legacy_missing_reason": "not needed for probe/block baseline; legacy scalar fusion comparator measured in cuda mode",
+    "legacy_pool_bytes": null,
+    "legacy_setup_ms": null,
+    "nrhs": 1,
+    "parity": [
+      {
+        "probe": "constant",
+        "relative_error": 3.191289525812718e-14
+      },
+      {
+        "probe": "localized",
+        "relative_error": 7.29404999596088e-15
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 7.48683418294706e-15
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 1.0169201629181988e-14
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 1.0182955766891124e-14
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 9.97059018439691e-15
+      }
+    ],
+    "peak_device_bytes_reason": "pool highwater covers all comparator plans+scratch, excludes CUDAmodule/driver storage; per-operator retained bytes separately reported",
+    "probe_only": true,
+    "runtime_stats_debug": "CudaRuntimeStatsSnapshot { kernel_launches: 19, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 585728192, allocation_high_water_bytes: 585769152, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101343035392, initialization_free_bytes: 101168971776, measured_driver_bytes: 845217792 } }",
+    "samples": [],
+    "scalar_batch_pool_bytes": null,
+    "scalar_batch_setup_ms": null,
+    "stage_samples": [],
+    "timing_scope": "checked resident actions+completion; declared scalar comparator vs true block candidate; input/output packing excluded and prepared identically",
+    "warm_allocations": 0
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 4951.486966,
+  "sphere_points_by_level": [
+    924,
+    924,
+    924,
+    924
+  ]
+}
+Collecting data...
+Generating '/home/pierre/tmp/cuda2-bem/nsys-report-4733.qdstrm'
+[1/1] [0%                          ] b3-packed-profile.nsys-rep[1/1] [0%                          ] b3-packed-profile.nsys-rep[1/1] [=15%                        ] b3-packed-profile.nsys-rep[1/1] [=========44%                ] b3-packed-profile.nsys-rep[1/1] [=================73%        ] b3-packed-profile.nsys-rep[1/1] [=================74%        ] b3-packed-profile.nsys-rep[1/1] [==================75%       ] b3-packed-profile.nsys-rep[1/1] [==================76%       ] b3-packed-profile.nsys-rep[1/1] [==================77%       ] b3-packed-profile.nsys-rep[1/1] [==================78%       ] b3-packed-profile.nsys-rep[1/1] [===================79%      ] b3-packed-profile.nsys-rep[1/1] [===================80%      ] b3-packed-profile.nsys-rep[1/1] [===================81%      ] b3-packed-profile.nsys-rep[1/1] [===================82%      ] b3-packed-profile.nsys-rep[1/1] [====================83%     ] b3-packed-profile.nsys-rep[1/1] [====================84%     ] b3-packed-profile.nsys-rep[1/1] [========================100%] b3-packed-profile.nsys-rep[1/1] [========================100%] b3-packed-profile.nsys-rep
+Generated:
+	/home/pierre/tmp/cuda2-bem/b3-packed-profile.nsys-rep

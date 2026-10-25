@@ -1,0 +1,2818 @@
+{
+  "schema": "sonium.cuda2-bem.b3-studies-summary/v1",
+  "scope": "bounded CPU formulation studies, no production new accelerator or timing promotion",
+  "run_manifests": [
+    "b3-studies-all-runs.json",
+    "b3-studies-far-runs.json"
+  ],
+  "rows": [
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "6265ed5b0e9e1fd24811f55e9f415498c3e865853d78c3370eb5deb8277df6d7",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3534147584,
+      "case": "grid-sphere320-leaf8-order1-angle1",
+      "source": "b3-study-grid-sphere320-leaf8-order1-angle1.json",
+      "source_sha256": "68cbfb1415d6be7fd0f40e46b0599b44a0b4a6027105545cb596e280619b7d93",
+      "experiment_seconds": 2.818366152001545,
+      "baseline_tree_setup_ms": 1059.91734,
+      "candidate_error_max": 7.154153804218398e-16,
+      "baseline_error_max": 7.237331602749352e-16,
+      "candidate_setup_ms": 1056.289726,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "203f44f985eebbe9b66e14a20fbca7e7995f55889f02763f95f0c41450544b02",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10936975360,
+      "case": "grid-sphere320-leaf8-order1-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf8-order1-angle1.5.json",
+      "source_sha256": "d07b52d0fdc905ba1443554e107c59cd646c0a7f41f5860fe63afe78812309c5",
+      "experiment_seconds": 6.622532302048057,
+      "baseline_tree_setup_ms": 1051.5472619999998,
+      "candidate_error_max": 7.100171530399879e-16,
+      "baseline_error_max": 7.140469669633072e-16,
+      "candidate_setup_ms": 4267.462971999999,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "ada54bbcc65a8d09925880b3ce5d916e277cd6fed906a8c325e0fc08e6504e64",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3533549568,
+      "case": "grid-sphere320-leaf8-order1.5-angle1",
+      "source": "b3-study-grid-sphere320-leaf8-order1.5-angle1.json",
+      "source_sha256": "4658066f4f6f76b72b6c883ce1ad5df5ba73bcdc6c43bd4295b28471bb2f04c5",
+      "experiment_seconds": 2.8176722009666264,
+      "baseline_tree_setup_ms": 1053.943706,
+      "candidate_error_max": 7.10440784384696e-16,
+      "baseline_error_max": 7.093122020095771e-16,
+      "candidate_setup_ms": 1041.977055,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "1eb1d778ff3abfde2bb79462619d70b71fe2a359ebb0e076eb2d20a2743e096c",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10936094720,
+      "case": "grid-sphere320-leaf8-order1.5-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf8-order1.5-angle1.5.json",
+      "source_sha256": "89248d7e4bd76da3a53e9863a4bf7f8a8bb976183a5b8fa148cd102a3c519539",
+      "experiment_seconds": 6.622593350009993,
+      "baseline_tree_setup_ms": 1049.796222,
+      "candidate_error_max": 7.1114572114373e-16,
+      "baseline_error_max": 7.109331010029481e-16,
+      "candidate_setup_ms": 4264.187097999999,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "d5db626dec7ed374061c82fa5432013fef6cb9daec5f05047e571f399636f581",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3533791232,
+      "case": "grid-sphere320-leaf16-order1-angle1",
+      "source": "b3-study-grid-sphere320-leaf16-order1-angle1.json",
+      "source_sha256": "3693692e63bf947f5133afd6871fbbe58c9250ad67f26d04d6e05082b95e26cf",
+      "experiment_seconds": 2.76915375306271,
+      "baseline_tree_setup_ms": 1053.207406,
+      "candidate_error_max": 7.01570989590316e-16,
+      "baseline_error_max": 7.100021525853172e-16,
+      "candidate_setup_ms": 1041.041477,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "ef5a0a6223501c98c52c63b466410bbd67006e813831aa1e791acf61fd1d8fdb",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10934800384,
+      "case": "grid-sphere320-leaf16-order1-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf16-order1-angle1.5.json",
+      "source_sha256": "a54c601b54f1db551ff4873b25879f6f4e31381a0b1b776ff633f9cff4dfc263",
+      "experiment_seconds": 6.623692502966151,
+      "baseline_tree_setup_ms": 1044.5944259999999,
+      "candidate_error_max": 6.993954020616222e-16,
+      "baseline_error_max": 6.96575308604424e-16,
+      "candidate_setup_ms": 4304.83043,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "38b8f98a392ffd7878e9c1f68d05c76a7ea6c44842ffb3e849858a355cd5dcde",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3534155776,
+      "case": "grid-sphere320-leaf16-order1.5-angle1",
+      "source": "b3-study-grid-sphere320-leaf16-order1.5-angle1.json",
+      "source_sha256": "50d56e55793505d2286efcc6bea76bd8882638f631bf821cfab05b3c0bbfe1d6",
+      "experiment_seconds": 2.7674602610059083,
+      "baseline_tree_setup_ms": 1059.689543,
+      "candidate_error_max": 7.127613459564867e-16,
+      "baseline_error_max": 7.100390338688709e-16,
+      "candidate_setup_ms": 1065.164299,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "2cc9bc1e4e4e7db803646c31cc2335c3abb858873483da90bc0e643a029e61d4",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10935746560,
+      "case": "grid-sphere320-leaf16-order1.5-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf16-order1.5-angle1.5.json",
+      "source_sha256": "558dba6a82f8e203f0ac4a7bd3619ab6ec3b89fd6fc004e1feb00b4efc2b0830",
+      "experiment_seconds": 6.624486526940018,
+      "baseline_tree_setup_ms": 1051.376463,
+      "candidate_error_max": 7.123062069216605e-16,
+      "baseline_error_max": 7.093122020095771e-16,
+      "candidate_setup_ms": 4305.073903,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "e9fa374ca754592c92c0ad55a6f74894f876752249aed012688334e9dd6f741a",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3533582336,
+      "case": "grid-sphere320-leaf32-order1-angle1",
+      "source": "b3-study-grid-sphere320-leaf32-order1-angle1.json",
+      "source_sha256": "0a8c19034859c7529f3eac418caff6df40be833b971308a8a5b6f180f004573d",
+      "experiment_seconds": 2.817701076157391,
+      "baseline_tree_setup_ms": 1072.9862249999999,
+      "candidate_error_max": 7.140645732086334e-16,
+      "baseline_error_max": 7.100834599074505e-16,
+      "candidate_setup_ms": 1047.651519,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "250594cd56db1b82c70ddd77bfc710c95efb10c81668f77d4353a2a89a5179f3",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10934280192,
+      "case": "grid-sphere320-leaf32-order1-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf32-order1-angle1.5.json",
+      "source_sha256": "f7a69d1c38c23f5863602f35456752584e8fcc39051daf7a6ee8a0393855ee00",
+      "experiment_seconds": 6.621673779096454,
+      "baseline_tree_setup_ms": 1052.687621,
+      "candidate_error_max": 7.121092258581013e-16,
+      "baseline_error_max": 7.123062069216605e-16,
+      "candidate_setup_ms": 4297.468372,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "8b1286054e00027723feeb283b648b22ec15d26b553d35243a906ee7bc302d38",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3533312000,
+      "case": "grid-sphere320-leaf32-order1.5-angle1",
+      "source": "b3-study-grid-sphere320-leaf32-order1.5-angle1.json",
+      "source_sha256": "a68aa722b5e62f2f384a7248eaab2fb4c81a69da23e77fe8e971e5b64b08721d",
+      "experiment_seconds": 2.718336493941024,
+      "baseline_tree_setup_ms": 1063.3898479999998,
+      "candidate_error_max": 6.978543907912665e-16,
+      "baseline_error_max": 7.11855399025392e-16,
+      "candidate_setup_ms": 1027.913426,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "89685521c62d6ad7133b97b6163d3ef7ad4742db7f6d5ecb162b9b36642308e9",
+      "kD": 10.0,
+      "kh_max": 1.069045921271365,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 10936012800,
+      "case": "grid-sphere320-leaf32-order1.5-angle1.5",
+      "source": "b3-study-grid-sphere320-leaf32-order1.5-angle1.5.json",
+      "source_sha256": "c943ba1a7af9073ec1458781177c6702e2caa92feadc53c932a1cb49752f365b",
+      "experiment_seconds": 6.573838867945597,
+      "baseline_tree_setup_ms": 1055.964589,
+      "candidate_error_max": 6.968795482811775e-16,
+      "baseline_error_max": 7.135972587755466e-16,
+      "candidate_setup_ms": 4258.125725,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "ac82a5c74709eaa37d02bad55fa34232ef6865db2fdc2932c126f60367de5dc2",
+      "parameter_hash": "433486a08d3bb52e8aadef3ebe1c5ef526bcc30cdec1e38d4ccca0924b4d7de7",
+      "kD": 10.0,
+      "kh_max": 0.8800511002104019,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48
+      ],
+      "expansion_terms_by_level": [
+        17,
+        17,
+        17
+      ],
+      "sphere_points_by_level": [
+        612,
+        612,
+        612
+      ],
+      "peak_host_rss_bytes": 4241223680,
+      "case": "grid-ellipsoid-sep3",
+      "source": "b3-study-grid-ellipsoid-sep3.json",
+      "source_sha256": "0bf9ef48ef70889da8dc0fd34520ace536f99bde24416d6d751a9017dcdda73b",
+      "experiment_seconds": 3.0182675041723996,
+      "baseline_tree_setup_ms": 537.811634,
+      "candidate_error_max": 7.661558627577715e-16,
+      "baseline_error_max": 7.763957574010758e-16,
+      "candidate_setup_ms": 1809.488902,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        26,
+        26,
+        26
+      ],
+      "candidate_angular_points": [
+        1404,
+        1404,
+        1404
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "ac82a5c74709eaa37d02bad55fa34232ef6865db2fdc2932c126f60367de5dc2",
+      "parameter_hash": "c92dfa53821bb7822bb05052b09c04ce4dcac6e81f243426b03da8f41c3b58f1",
+      "kD": 10.0,
+      "kh_max": 0.8800511002104019,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48
+      ],
+      "expansion_terms_by_level": [
+        17,
+        17,
+        17
+      ],
+      "sphere_points_by_level": [
+        612,
+        612,
+        612
+      ],
+      "peak_host_rss_bytes": 4242165760,
+      "case": "grid-ellipsoid-sep4",
+      "source": "b3-study-grid-ellipsoid-sep4.json",
+      "source_sha256": "f365254188903e6739d5f75fec6110c820f0d1424d909bbf8be0a813a2e69b5d",
+      "experiment_seconds": 3.018036958994344,
+      "baseline_tree_setup_ms": 536.321147,
+      "candidate_error_max": 7.760727599983256e-16,
+      "baseline_error_max": 7.75998473080447e-16,
+      "candidate_setup_ms": 1822.05599,
+      "candidate_near_entries": 102400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        26,
+        26,
+        26
+      ],
+      "candidate_angular_points": [
+        1404,
+        1404,
+        1404
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 102400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "158206c178e34ec66343bbd83e7e56dd9af515bdc3da89a09df96796a9f5a2ec",
+      "kD": 10.0,
+      "kh_max": 0.26726148031784136,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 191904,
+      "near_fraction": 0.468515625,
+      "lowkr_geometrically_far_near_entries": 3904,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        512,
+        304
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        8,
+        32,
+        80
+      ],
+      "expansion_terms_by_level": [
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "sphere_points_by_level": [
+        480,
+        480,
+        480,
+        480,
+        480
+      ],
+      "peak_host_rss_bytes": 6025084928,
+      "case": "grid-separated-sep3",
+      "source": "b3-study-grid-separated-sep3.json",
+      "source_sha256": "4b67c0f56246f77c0596bede7ae21b90a7b5f5b2e42a0d45e2406b3c8db5e713",
+      "experiment_seconds": 3.970487935002893,
+      "baseline_tree_setup_ms": 670.1961,
+      "candidate_error_max": 0.02875543400098122,
+      "baseline_error_max": 0.02875607185135671,
+      "candidate_setup_ms": 1658.972106,
+      "candidate_near_entries": 191904,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        512,
+        304
+      ],
+      "candidate_orders": [
+        23,
+        23,
+        23,
+        23,
+        23
+      ],
+      "candidate_angular_points": [
+        1104,
+        1104,
+        1104,
+        1104,
+        1104
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 409600,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "a9ba003de2bc09c50d692a9c35579e692db0a9d4f94ef517decb011229be9a71",
+      "kD": 10.0,
+      "kh_max": 0.26726148031784136,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 191904,
+      "near_fraction": 0.468515625,
+      "lowkr_geometrically_far_near_entries": 3904,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        512,
+        304
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        8,
+        32,
+        80
+      ],
+      "expansion_terms_by_level": [
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "sphere_points_by_level": [
+        480,
+        480,
+        480,
+        480,
+        480
+      ],
+      "peak_host_rss_bytes": 6065037312,
+      "case": "grid-separated-sep4",
+      "source": "b3-study-grid-separated-sep4.json",
+      "source_sha256": "957faf8a7cbf1255a37fcb48ead62f54e8f4c367ca79129a3a0bf57266e7fba9",
+      "experiment_seconds": 4.270716245984659,
+      "baseline_tree_setup_ms": 658.6624519999999,
+      "candidate_error_max": 0.00911501408495776,
+      "baseline_error_max": 0.02875607185135671,
+      "candidate_setup_ms": 1906.5245370000002,
+      "candidate_near_entries": 228320,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        8,
+        3072
+      ],
+      "candidate_orders": [
+        23,
+        23,
+        23,
+        23,
+        23
+      ],
+      "candidate_angular_points": [
+        1104,
+        1104,
+        1104,
+        1104,
+        1104
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 409600,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "902880b364d5d0d4de5bda526ec942e43a8294a698cbf09ad7904f390c485156",
+      "kD": 1.0,
+      "kh_max": 0.10690459212713649,
+      "leaf": 8,
+      "mode": "lowfreq",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 70627328,
+      "case": "lowfreq-sphere-s2-kd1-leaf8",
+      "source": "b3-study-lowfreq-sphere-s2-kd1-leaf8.json",
+      "source_sha256": "edb677a01b51d82eff52bb20e8a98d87f8fd47434f2d6c503f979b2758ecac2d",
+      "experiment_seconds": 0.5146668420638889,
+      "baseline_tree_setup_ms": 207.430265,
+      "eligible_blocks": 0,
+      "accepted_blocks": 0,
+      "fallback_blocks": 0,
+      "baseline_bytes": 1638400,
+      "candidate_bytes": 1638400,
+      "baseline_error_max": 2.097170245481481e-15,
+      "candidate_error_max": 3.159867627312737e-15,
+      "operator_change_max": 2.9137448075881795e-15,
+      "ranks": [],
+      "construction_ms": 1.344398
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "29b92262e49fa30d2794c40e6385d2850ed73e39d25ee410044bdccc6ebcbbe6",
+      "kD": 1.0,
+      "kh_max": 0.05417196216663876,
+      "leaf": 16,
+      "mode": "lowfreq",
+      "near_entries": 1638400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 706824,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84,
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 979202048,
+      "case": "lowfreq-sphere-s3-kd1-leaf16",
+      "source": "b3-study-lowfreq-sphere-s3-kd1-leaf16.json",
+      "source_sha256": "631bb897bbf5a793f3e3975d2a82ae55c9fc7da3d54c043da4e2f213499acab5",
+      "experiment_seconds": 6.82489084196277,
+      "baseline_tree_setup_ms": 2742.431363,
+      "eligible_blocks": 29328,
+      "accepted_blocks": 0,
+      "fallback_blocks": 29328,
+      "baseline_bytes": 26214400,
+      "candidate_bytes": 26214400,
+      "baseline_error_max": 7.079848082283327e-15,
+      "candidate_error_max": 1.4421564390434307e-14,
+      "operator_change_max": 1.446151207092849e-14,
+      "ranks": [],
+      "construction_ms": 191.519492
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "2aa6e8f5e41f9a501518fa58242fd1226ed2b1773870e63b6053f51c4369c54c",
+      "kD": 1.0,
+      "kh_max": 0.05417196216663876,
+      "leaf": 4,
+      "mode": "lowfreq",
+      "near_entries": 1638400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 1317584,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        272,
+        788
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84,
+        84,
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 1556963328,
+      "case": "lowfreq-sphere-s3-kd1-leaf4",
+      "source": "b3-study-lowfreq-sphere-s3-kd1-leaf4.json",
+      "source_sha256": "dd8646e22ce2a588f9b2baf50db7b9f0026a892097ef4dc24636867c0f954d72",
+      "experiment_seconds": 7.774565297178924,
+      "baseline_tree_setup_ms": 2759.993546,
+      "eligible_blocks": 523880,
+      "accepted_blocks": 0,
+      "fallback_blocks": 523880,
+      "baseline_bytes": 26214400,
+      "candidate_bytes": 26214400,
+      "baseline_error_max": 1.5008401224605917e-14,
+      "candidate_error_max": 1.773140829463063e-14,
+      "operator_change_max": 1.7818233191534108e-14,
+      "ranks": [],
+      "construction_ms": 376.388286
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "fddea5ad1e568ebd754895aa42e60ad185b3509780378c80afde99e58279ce59",
+      "kD": 1.0,
+      "kh_max": 0.02672614803178413,
+      "leaf": 32,
+      "mode": "lowfreq",
+      "near_entries": 409600,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 204800,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        8,
+        32
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84,
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 305180672,
+      "case": "lowfreq-separated-s2-kd1-leaf32",
+      "source": "b3-study-lowfreq-separated-s2-kd1-leaf32.json",
+      "source_sha256": "470db39f3da1dc75256f1354edcd0173fee7afe0aeb929e9d4fb6a52f33c3a1e",
+      "experiment_seconds": 2.0163090790156275,
+      "baseline_tree_setup_ms": 802.8597950000001,
+      "eligible_blocks": 512,
+      "accepted_blocks": 0,
+      "fallback_blocks": 512,
+      "baseline_bytes": 6553600,
+      "candidate_bytes": 6553600,
+      "baseline_error_max": 8.439656816696738e-15,
+      "candidate_error_max": 1.7002466606947745e-14,
+      "operator_change_max": 1.611442350478197e-14,
+      "ranks": [],
+      "construction_ms": 125.296288
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "e577ee0fd589a0d84a4a89aa8c203ece2ebb9a4f0a95b06cb3dea8a25b92ea62",
+      "kD": 1.0,
+      "kh_max": 0.02672614803178413,
+      "leaf": 64,
+      "mode": "lowfreq",
+      "near_entries": 409600,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 204800,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        8,
+        32
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84,
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 362758144,
+      "case": "lowfreq-separated-s2-kd1-leaf64",
+      "source": "b3-study-lowfreq-separated-s2-kd1-leaf64.json",
+      "source_sha256": "5fc787ea491653019657466d1560ce2817a4ce2dd68cce5eaf714ffa84cfa400",
+      "experiment_seconds": 1.966149308020249,
+      "baseline_tree_setup_ms": 805.109815,
+      "eligible_blocks": 512,
+      "accepted_blocks": 0,
+      "fallback_blocks": 512,
+      "baseline_bytes": 6553600,
+      "candidate_bytes": 6553600,
+      "baseline_error_max": 8.50244426906608e-15,
+      "candidate_error_max": 1.691509854750801e-14,
+      "operator_change_max": 1.611442350478197e-14,
+      "ranks": [],
+      "construction_ms": 125.20431300000001
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "a23c8bbee9a53f20b8cf85e8ebdbdf22f5dc9e21aebadb09e37af39af6d2b5a8",
+      "kD": 1.9,
+      "kh_max": 0.10292672811661364,
+      "leaf": 16,
+      "mode": "lowfreq",
+      "near_entries": 1634428,
+      "near_fraction": 0.99757568359375,
+      "lowkr_geometrically_far_near_entries": 702852,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        336
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "sphere_points_by_level": [
+        112,
+        112,
+        112,
+        112
+      ],
+      "peak_host_rss_bytes": 905289728,
+      "case": "lowfreq-sphere-s3-kd1.9-leaf16",
+      "source": "b3-study-lowfreq-sphere-s3-kd1.9-leaf16.json",
+      "source_sha256": "c56cd84a2af89f04174061caa65d2b95659d58455c1af82c735292f61fe3eaaa",
+      "experiment_seconds": 6.773695718962699,
+      "baseline_tree_setup_ms": 2771.960994,
+      "eligible_blocks": 28992,
+      "accepted_blocks": 0,
+      "fallback_blocks": 28992,
+      "baseline_bytes": 26150848,
+      "candidate_bytes": 26150848,
+      "baseline_error_max": 5.6977739447799494e-08,
+      "candidate_error_max": 5.6977739947333376e-08,
+      "operator_change_max": 6.697543846702318e-15,
+      "ranks": [],
+      "construction_ms": 221.36625700000002
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "9bfa781efc1a86d6a3dc2f46bde1ea585a1e7e7092cf0ecc4774c167e350cff3",
+      "kD": 2.1,
+      "kh_max": 0.1137611205499414,
+      "leaf": 16,
+      "mode": "lowfreq",
+      "near_entries": 1587784,
+      "near_fraction": 0.9691064453125,
+      "lowkr_geometrically_far_near_entries": 656208,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        2304
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "sphere_points_by_level": [
+        112,
+        112,
+        112,
+        112
+      ],
+      "peak_host_rss_bytes": 1125425152,
+      "case": "lowfreq-sphere-s3-kd2.1-leaf16",
+      "source": "b3-study-lowfreq-sphere-s3-kd2.1-leaf16.json",
+      "source_sha256": "699face4a70b096e9abe51c9f6573ba3623cfd203ae5173c932379842f671977",
+      "experiment_seconds": 6.873618008103222,
+      "baseline_tree_setup_ms": 2793.18848,
+      "eligible_blocks": 27024,
+      "accepted_blocks": 0,
+      "fallback_blocks": 27024,
+      "baseline_bytes": 25404544,
+      "candidate_bytes": 25404544,
+      "baseline_error_max": 1.399204906302913e-07,
+      "candidate_error_max": 1.3992049055350813e-07,
+      "operator_change_max": 4.96129279119033e-15,
+      "ranks": [],
+      "construction_ms": 189.31625599999998
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "46acd2ac2fa3fcd5aa357a5e91735a7a556f727b85fbe9c830c9354c60506a55",
+      "parameter_hash": "e634c7913658a84cd122bbb3ee8d40dcf1012e00cbcfdf329dfe4a2115abe6e8",
+      "kD": 50.0,
+      "kh_max": 5.345229606356824,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 10860015616,
+      "case": "directional-sphere-r0",
+      "source": "b3-study-directional-sphere-r0.json",
+      "source_sha256": "f5a4f472524f9af24c4c9ec8c0a7c43751163b2889e7efa4ea838de9b860c07c",
+      "experiment_seconds": 6.522463748930022,
+      "baseline_tree_setup_ms": 2694.4896759999997,
+      "rotation": 0.0,
+      "translation_stats": {
+        "active_fraction": 1.0,
+        "active_points": 0,
+        "cone_count": 0,
+        "cone_workspace_points": 0,
+        "directional_entries": 0,
+        "entries": 0,
+        "full_points": 0
+      },
+      "baseline_error_max": 6.452101556005212e-16,
+      "candidate_error_max": 6.598882776435875e-16,
+      "pruning_change_max": 1.791769381285135e-16
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "6e2a377d7623be422febde5b71307371242f09b2a79403a0aa0eebbf50a24600",
+      "parameter_hash": "27cbb0a883b01c357cdb1b339d458a6118ff34789c080deea65c52eb4d2ea80f",
+      "kD": 50.0,
+      "kh_max": 5.345229606356824,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 10860474368,
+      "case": "directional-sphere-r0.01",
+      "source": "b3-study-directional-sphere-r0.01.json",
+      "source_sha256": "72145e3680adc527382a93475edf094075a9224f9f00dd9e567505f1a4354d03",
+      "experiment_seconds": 6.624640990048647,
+      "baseline_tree_setup_ms": 2768.5272840000002,
+      "rotation": 0.01,
+      "translation_stats": {
+        "active_fraction": 1.0,
+        "active_points": 0,
+        "cone_count": 0,
+        "cone_workspace_points": 0,
+        "directional_entries": 0,
+        "entries": 0,
+        "full_points": 0
+      },
+      "baseline_error_max": 6.944112951561726e-16,
+      "candidate_error_max": 6.875112559654858e-16,
+      "pruning_change_max": 1.4631416321679234e-16
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "fd90657de2681f3b7adebc18141c36482bc18fab8613700538c4c9d5be45289b",
+      "parameter_hash": "66c3f1033153fab118006588a059f306878c7b685dabf16e11de4a026a8d12ac",
+      "kD": 50.0,
+      "kh_max": 5.345229606356824,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 101918,
+      "near_fraction": 0.99529296875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        94
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        64
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 21686743040,
+      "case": "directional-sphere-r0.4",
+      "source": "b3-study-directional-sphere-r0.4.json",
+      "source_sha256": "b69c326a18ad254696371337ba4e48f6f78fc7d26910d311c04159796f04ad69",
+      "experiment_seconds": 10.081870945170522,
+      "baseline_tree_setup_ms": 3491.3764669999996,
+      "rotation": 0.4,
+      "translation_stats": {
+        "active_fraction": 0.18487317891206373,
+        "active_points": 28222,
+        "cone_count": 16,
+        "cone_workspace_points": 28618,
+        "directional_entries": 94,
+        "entries": 94,
+        "full_points": 152656
+      },
+      "baseline_error_max": 2.117202426410221e-09,
+      "candidate_error_max": 0.0008585631109713983,
+      "pruning_change_max": 0.0008585632052035764
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "ecd6dd90c6b86260926e1d84ece38fbcd2c7a046287921d8f2e9b0fe2d9be5aa",
+      "parameter_hash": "cbc9616b9fffb8cbb994e6c5a3dc9296409852d337995eee80e29f6d418b0cad",
+      "kD": 50.0,
+      "kh_max": 5.345229606356824,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 10860457984,
+      "case": "directional-sphere-r0.8",
+      "source": "b3-study-directional-sphere-r0.8.json",
+      "source_sha256": "fa5b64e951dc63f8bcca6dabc1efb5042daf048222fe65b2c5775e8ebb71fa81",
+      "experiment_seconds": 6.874687389936298,
+      "baseline_tree_setup_ms": 2855.854769,
+      "rotation": 0.8,
+      "translation_stats": {
+        "active_fraction": 1.0,
+        "active_points": 0,
+        "cone_count": 0,
+        "cone_workspace_points": 0,
+        "directional_entries": 0,
+        "entries": 0,
+        "full_points": 0
+      },
+      "baseline_error_max": 6.882812980761486e-16,
+      "candidate_error_max": 6.862999029162328e-16,
+      "pruning_change_max": 1.5784645808734605e-16
+    },
+    {
+      "N": 320,
+      "geometry": "sphere",
+      "geometry_hash": "02ee3c87b9b4199e74f0180816810e99014a5c5a0a0773d0f328dc4632970396",
+      "parameter_hash": "9de1b51efa16a5cd9da8ca2bbf9055c41819b826bfe6912f389e81af168cdbd7",
+      "kD": 50.0,
+      "kh_max": 5.345229606356825,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 102400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 10861195264,
+      "case": "directional-sphere-r1.57",
+      "source": "b3-study-directional-sphere-r1.57.json",
+      "source_sha256": "16c7fae9133f740493ab7a02c329bb83d7eda82c19f5d786552de4a05919dde4",
+      "experiment_seconds": 7.481726019876078,
+      "baseline_tree_setup_ms": 2843.381614,
+      "rotation": 1.57,
+      "translation_stats": {
+        "active_fraction": 1.0,
+        "active_points": 0,
+        "cone_count": 0,
+        "cone_workspace_points": 0,
+        "directional_entries": 0,
+        "entries": 0,
+        "full_points": 0
+      },
+      "baseline_error_max": 7.041393924469929e-16,
+      "candidate_error_max": 6.990064229531318e-16,
+      "pruning_change_max": 1.5079731018710346e-16
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "ac82a5c74709eaa37d02bad55fa34232ef6865db2fdc2932c126f60367de5dc2",
+      "parameter_hash": "e7e2fb23d5243dd66bf9d413d522969a6af3eb758170f243cc349e036721ff97",
+      "kD": 50.0,
+      "kh_max": 4.400255501052009,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 87100,
+      "near_fraction": 0.8505859375,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        3254
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48,
+        110
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 28329590784,
+      "case": "directional-ellipsoid-r0",
+      "source": "b3-study-directional-ellipsoid-r0.json",
+      "source_sha256": "8b8d45f9933ad2fddb8afd99597cfebd8f449b22bca300a4b78319369d1a28d0",
+      "experiment_seconds": 12.133593367179856,
+      "baseline_tree_setup_ms": 4290.428763999999,
+      "rotation": 0.0,
+      "translation_stats": {
+        "active_fraction": 0.259144296826036,
+        "active_points": 1369447,
+        "cone_count": 62,
+        "cone_workspace_points": 719066,
+        "directional_entries": 3254,
+        "entries": 3254,
+        "full_points": 5284496
+      },
+      "baseline_error_max": 0.0001636897169235031,
+      "candidate_error_max": 0.04948635422488693,
+      "pruning_change_max": 0.049487723492499865
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "472b8d9bc2a573256c894f0082d7bba759ceb833d907775e5d9c9af28a34d4a8",
+      "parameter_hash": "398da5d092afa39b807d66276196f4551296eb06513453b6ebe5a98f89c95f05",
+      "kD": 50.0,
+      "kh_max": 4.400255501052009,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 84332,
+      "near_fraction": 0.8235546875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        3924
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        52,
+        120
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 30741438464,
+      "case": "directional-ellipsoid-r0.01",
+      "source": "b3-study-directional-ellipsoid-r0.01.json",
+      "source_sha256": "e82cfb77f19d929c0fe99b252524fa37846c8daf1340ad9dd9bddb71304ba50b",
+      "experiment_seconds": 12.880078826099634,
+      "baseline_tree_setup_ms": 4588.983093,
+      "rotation": 0.01,
+      "translation_stats": {
+        "active_fraction": 0.2652803199208609,
+        "active_points": 1690519,
+        "cone_count": 65,
+        "cone_workspace_points": 819236,
+        "directional_entries": 3924,
+        "entries": 3924,
+        "full_points": 6372576
+      },
+      "baseline_error_max": 0.00018505860152388703,
+      "candidate_error_max": 0.053452038084779815,
+      "pruning_change_max": 0.053452765520376255
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "d1528cb468cb075928912c020c8747bc6d6fcd1dad57d1d6cbd9d613793c1ce4",
+      "parameter_hash": "2c0036bf9486150329a05fc1bb2e81239cdf5ce9bacbdd05aa613692614bbfc7",
+      "kD": 50.0,
+      "kh_max": 4.400255501052008,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 96916,
+      "near_fraction": 0.9464453125,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        976
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48,
+        80
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 23102844928,
+      "case": "directional-ellipsoid-r0.4",
+      "source": "b3-study-directional-ellipsoid-r0.4.json",
+      "source_sha256": "37ce1317d80f875767fe49354b82793278f17a62f497f7cd40d186b566f96809",
+      "experiment_seconds": 9.726525316014886,
+      "baseline_tree_setup_ms": 3651.2571559999997,
+      "rotation": 0.4,
+      "translation_stats": {
+        "active_fraction": 0.2778121971654688,
+        "active_points": 440339,
+        "cone_count": 47,
+        "cone_workspace_points": 307084,
+        "directional_entries": 976,
+        "entries": 976,
+        "full_points": 1585024
+      },
+      "baseline_error_max": 8.907584394539309e-05,
+      "candidate_error_max": 0.028204735825906047,
+      "pruning_change_max": 0.028206834667178597
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "9455594a765c39b1f5b69f575203a3261f5869f7d5d9c0bb774f0df7403a1b03",
+      "parameter_hash": "53acd0822559cd8628c7244d192fb4cd497cd012250c823f263ad80e264a28cd",
+      "kD": 50.0,
+      "kh_max": 4.400255501052009,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 96868,
+      "near_fraction": 0.9459765625,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        796
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48,
+        78
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 22753222656,
+      "case": "directional-ellipsoid-r0.8",
+      "source": "b3-study-directional-ellipsoid-r0.8.json",
+      "source_sha256": "cc6bc26d36b7a2dcaec4b1aee0789132d0a44f15c1852181498643847c30043c",
+      "experiment_seconds": 10.18370331893675,
+      "baseline_tree_setup_ms": 4146.741956,
+      "rotation": 0.8,
+      "translation_stats": {
+        "active_fraction": 0.27981966482659604,
+        "active_points": 361724,
+        "cone_count": 57,
+        "cone_workspace_points": 297528,
+        "directional_entries": 788,
+        "entries": 796,
+        "full_points": 1292704
+      },
+      "baseline_error_max": 0.00020733231350397193,
+      "candidate_error_max": 0.03421975606824581,
+      "pruning_change_max": 0.03421673650720411
+    },
+    {
+      "N": 320,
+      "geometry": "ellipsoid",
+      "geometry_hash": "361447ad11c58ccff1b324b2eb3dff2d80feace7df32cba36425e2794600966c",
+      "parameter_hash": "d776140dd4a0a04549be7f81cf91c2dd8d41c1cd442d1066a5209824e5676235",
+      "kD": 50.0,
+      "kh_max": 4.400255501052008,
+      "leaf": 8,
+      "mode": "directional",
+      "near_entries": 84452,
+      "near_fraction": 0.8247265625,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        3864
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        48,
+        116
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 29384474624,
+      "case": "directional-ellipsoid-r1.57",
+      "source": "b3-study-directional-ellipsoid-r1.57.json",
+      "source_sha256": "e795b3e9ae94b1aecbd2d0811d66039f29cffcebb281fa3ab635389ab3573c77",
+      "experiment_seconds": 12.18657082109712,
+      "baseline_tree_setup_ms": 4715.702235,
+      "rotation": 1.57,
+      "translation_stats": {
+        "active_fraction": 0.26549368810492713,
+        "active_points": 1666009,
+        "cone_count": 60,
+        "cone_workspace_points": 794306,
+        "directional_entries": 3864,
+        "entries": 3864,
+        "full_points": 6275136
+      },
+      "baseline_error_max": 0.00021051450390426646,
+      "candidate_error_max": 0.0549764890738879,
+      "pruning_change_max": 0.054978481510793785
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "48d207874c308251190ec134dc51e6c1d6f50559a014c4c670cd5c8db4489477",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 805232,
+      "near_fraction": 0.491474609375,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        38840
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        272
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 19710091264,
+      "case": "far-grid-sphere1280-leaf8-order1-angle1",
+      "source": "b3-study-far-grid-sphere1280-leaf8-order1-angle1.json",
+      "source_sha256": "a74d3cd81d1ae51d9bd55f1d2b79bba240cc2b56abbe95d7ef44b9e515903509",
+      "experiment_seconds": 16.38389367191121,
+      "baseline_tree_setup_ms": 5273.260805999999,
+      "candidate_error_max": 2.0964372728958962e-10,
+      "baseline_error_max": 2.0964371491131398e-10,
+      "candidate_setup_ms": 5016.875091,
+      "candidate_near_entries": 805232,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        38840
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "a2f4538bd9f7fd9617f8adfe19aa0bdcf7814987c5e855b4a38f1b1d22cc986d",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 8,
+      "mode": "algorithm",
+      "near_entries": 805232,
+      "near_fraction": 0.491474609375,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        38840
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        272
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 59314774016,
+      "case": "far-grid-sphere1280-leaf8-order1.5-angle1.5",
+      "source": "b3-study-far-grid-sphere1280-leaf8-order1.5-angle1.5.json",
+      "source_sha256": "cbb7064ab280d6ae3f1f6322f0f1e73aa5502a023779eda1022edfc03675fa60",
+      "experiment_seconds": 32.65467720199376,
+      "baseline_tree_setup_ms": 5239.056428999999,
+      "candidate_error_max": 2.0974067481335822e-10,
+      "baseline_error_max": 2.096437220893887e-10,
+      "candidate_setup_ms": 17009.668676,
+      "candidate_near_entries": 805232,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        38840
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "1b72029c89050dbe1b31d8a7fcfa61a332d0d33acbf1d6ccb0d5bd08d118a3db",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 931576,
+      "near_fraction": 0.5685888671875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 18112581632,
+      "case": "far-grid-sphere1280-leaf16-order1-angle1",
+      "source": "b3-study-far-grid-sphere1280-leaf16-order1-angle1.json",
+      "source_sha256": "b66c80b8e140916a99f0d445a845d89a0a43a257f22dcfdcd16f7a8a3006f0d3",
+      "experiment_seconds": 15.291504428954795,
+      "baseline_tree_setup_ms": 4893.989863,
+      "candidate_error_max": 2.0926129000948535e-10,
+      "baseline_error_max": 2.092612897545886e-10,
+      "candidate_setup_ms": 4779.965609,
+      "candidate_near_entries": 931576,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "f5dbb5c94bbd00e268505410fedff03a9fe6653503da5d217841a776fba63338",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 931576,
+      "near_fraction": 0.5685888671875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 54765228032,
+      "case": "far-grid-sphere1280-leaf16-order1.5-angle1.5",
+      "source": "b3-study-far-grid-sphere1280-leaf16-order1.5-angle1.5.json",
+      "source_sha256": "fe7ed6a099dabd7d4075e330c9076ab6e8e1cb3bc58349f010c17113263a7971",
+      "experiment_seconds": 30.01179082505405,
+      "baseline_tree_setup_ms": 4939.718241,
+      "candidate_error_max": 2.0937727792201168e-10,
+      "baseline_error_max": 2.0926128995716033e-10,
+      "candidate_setup_ms": 14453.324567,
+      "candidate_near_entries": 931576,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "06ac9fbeabf5eef603ba4428a4c986371ba011270dfecc9bbf51129c5b1d3f29",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 1638400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 3707047936,
+      "case": "far-grid-sphere1280-leaf32-order1-angle1",
+      "source": "b3-study-far-grid-sphere1280-leaf32-order1-angle1.json",
+      "source_sha256": "dee5ac6ca6a4aa8912eede6f72c4472f7b9c2a55e5afb13dff7d610e652788a6",
+      "experiment_seconds": 12.282159077003598,
+      "baseline_tree_setup_ms": 4026.5145240000006,
+      "candidate_error_max": 1.5026367320589596e-15,
+      "baseline_error_max": 1.4929123276677552e-15,
+      "candidate_setup_ms": 3808.9208719999997,
+      "candidate_near_entries": 1638400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "e1f380bea21a944378291d937a74ff15e590a498f62511130e1b41e276069705",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 32,
+      "mode": "algorithm",
+      "near_entries": 1638400,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 11114823680,
+      "case": "far-grid-sphere1280-leaf32-order1.5-angle1.5",
+      "source": "b3-study-far-grid-sphere1280-leaf32-order1.5-angle1.5.json",
+      "source_sha256": "d67cb2e0e787085984a0722441f190c23fab0fcfecdacf2c6e350d16caca2779",
+      "experiment_seconds": 16.786068148911,
+      "baseline_tree_setup_ms": 3887.808642,
+      "candidate_error_max": 1.502806754190286e-15,
+      "baseline_error_max": 1.4906694090037524e-15,
+      "candidate_setup_ms": 7505.741648,
+      "candidate_near_entries": 1638400,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "31393c48bf313b1a71d870b7d9acbd6c6a67814f1c8a76b2d188ad22ac400ed0",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 931576,
+      "near_fraction": 0.5685888671875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 54765330432,
+      "case": "far-grid-sphere1280-leaf16-order1-angle1.5",
+      "source": "b3-study-far-grid-sphere1280-leaf16-order1-angle1.5.json",
+      "source_sha256": "a493b6c4916861e4192d1a45192d9b8915a35a8e268637a16f59dfa0d9c36e8d",
+      "experiment_seconds": 28.85246144514531,
+      "baseline_tree_setup_ms": 4894.686809999999,
+      "candidate_error_max": 2.093772781669984e-10,
+      "baseline_error_max": 2.092612896244336e-10,
+      "candidate_setup_ms": 14080.405578,
+      "candidate_near_entries": 931576,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "candidate_orders": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "candidate_angular_points": [
+        2112,
+        2112,
+        2112,
+        2112
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "432b6c67eb5ded911a3299db9dd80bd18bcfb870fff7105ff19426ae4fe32144",
+      "kD": 10.0,
+      "kh_max": 0.5417196216663878,
+      "leaf": 16,
+      "mode": "algorithm",
+      "near_entries": 931576,
+      "near_fraction": 0.5685888671875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "sphere_points_by_level": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "peak_host_rss_bytes": 18114355200,
+      "case": "far-grid-sphere1280-leaf16-order1.5-angle1",
+      "source": "b3-study-far-grid-sphere1280-leaf16-order1.5-angle1.json",
+      "source_sha256": "5452e68f87c8a76fe8b0d33d14cdb26a5c411ca231deaf47dc0c9fe802f037a3",
+      "experiment_seconds": 15.983597815968096,
+      "baseline_tree_setup_ms": 4948.904639,
+      "candidate_error_max": 2.0926129050746607e-10,
+      "baseline_error_max": 2.0926128756080784e-10,
+      "candidate_setup_ms": 4830.586441,
+      "candidate_near_entries": 931576,
+      "candidate_far_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "candidate_orders": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "candidate_angular_points": [
+        924,
+        924,
+        924,
+        924
+      ],
+      "coverage": {
+        "maximum": 1,
+        "missing": 0,
+        "multiple": 0,
+        "once": 1638400,
+        "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+      }
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "cb0dcac43518b42b8a93c4264e83024a4afa9382449f6221b851c4f295e952fc",
+      "kD": 1.0,
+      "kh_max": 0.02672614803178413,
+      "leaf": 128,
+      "mode": "lowfreq",
+      "near_entries": 409600,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 254226432,
+      "case": "lowfreq-separated-s2-kd1-leaf128",
+      "source": "b3-study-lowfreq-separated-s2-kd1-leaf128.json",
+      "source_sha256": "d458a872f6fad8025addcc45ea624c2744bed88df489e9e234841c9d18d46c3b",
+      "experiment_seconds": 3.8188700259197503,
+      "baseline_tree_setup_ms": 2768.4187209999996,
+      "eligible_blocks": 0,
+      "accepted_blocks": 0,
+      "fallback_blocks": 0,
+      "baseline_bytes": 6553600,
+      "candidate_bytes": 6553600,
+      "baseline_error_max": 8.34253116690517e-15,
+      "candidate_error_max": 1.2270662288568287e-14,
+      "operator_change_max": 8.583214910586452e-15,
+      "ranks": [],
+      "construction_ms": 3.1793289999999996
+    },
+    {
+      "N": 640,
+      "geometry": "separated",
+      "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+      "parameter_hash": "9a41b7c774e837f427aa5991c2da978f39ee2a4cf30d42981da3b653b9fa3237",
+      "kD": 1.0,
+      "kh_max": 0.02672614803178413,
+      "leaf": 512,
+      "mode": "lowfreq",
+      "near_entries": 409600,
+      "near_fraction": 1.0,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0
+      ],
+      "cluster_count_by_level": [
+        1,
+        8
+      ],
+      "expansion_terms_by_level": [
+        6,
+        6
+      ],
+      "sphere_points_by_level": [
+        84,
+        84
+      ],
+      "peak_host_rss_bytes": 236195840,
+      "case": "lowfreq-separated-s2-kd1-leaf512",
+      "source": "b3-study-lowfreq-separated-s2-kd1-leaf512.json",
+      "source_sha256": "5028d6fdd0b4fdbf64ca3e09d8176d0dd1d868fbc1c503ddd98316d7a95f6328",
+      "experiment_seconds": 3.6689026879612356,
+      "baseline_tree_setup_ms": 2648.806865,
+      "eligible_blocks": 0,
+      "accepted_blocks": 0,
+      "fallback_blocks": 0,
+      "baseline_bytes": 6553600,
+      "candidate_bytes": 6553600,
+      "baseline_error_max": 8.34253116690517e-15,
+      "candidate_error_max": 1.2270662288568287e-14,
+      "operator_change_max": 8.583214910586452e-15,
+      "ranks": [],
+      "construction_ms": 3.145635
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+      "parameter_hash": "1cd3bf9929d570ef2863a3caa1037213f5c3a5d827609edce0b2637b1b2f59d4",
+      "kD": 50.0,
+      "kh_max": 2.708598108331938,
+      "leaf": 16,
+      "mode": "directional",
+      "near_entries": 931576,
+      "near_fraction": 0.5685888671875,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 54905413632,
+      "case": "directional-sphere1280-r0",
+      "source": "b3-study-directional-sphere1280-r0.json",
+      "source_sha256": "ef23cd3f9e2562445bddb13f1b4afdef2d5614ebf4fc7baff9d62c0ac8ecbee4",
+      "experiment_seconds": 32.15380857815035,
+      "baseline_tree_setup_ms": 11332.419262,
+      "rotation": 0.0,
+      "translation_stats": {
+        "active_fraction": 0.22990624218957859,
+        "active_points": 10950129,
+        "cone_count": 96,
+        "cone_workspace_points": 3655400,
+        "directional_entries": 29328,
+        "entries": 29328,
+        "full_points": 47628672
+      },
+      "baseline_error_max": 1.1622287784712602e-09,
+      "candidate_error_max": 0.04440136918280125,
+      "pruning_change_max": 0.044401369182403026
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "6f796e8e83d38e35dfeff43c074e17d528ef83b888c9fd9c38127bc764c6ff13",
+      "parameter_hash": "ad6e3f4448a7d806edd6ba7be7278d7a6b9aaa26872fc3c12543dcde8f434f64",
+      "kD": 50.0,
+      "kh_max": 2.708598108331938,
+      "leaf": 16,
+      "mode": "directional",
+      "near_entries": 932604,
+      "near_fraction": 0.56921630859375,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        29328
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        248
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 54905749504,
+      "case": "directional-sphere1280-r0.01",
+      "source": "b3-study-directional-sphere1280-r0.01.json",
+      "source_sha256": "626f7e371f0b89f66da1f10e03d7b3b5a52838e4931f07a0ab9dc1689751299b",
+      "experiment_seconds": 32.90754301613197,
+      "baseline_tree_setup_ms": 11064.032928999999,
+      "rotation": 0.01,
+      "translation_stats": {
+        "active_fraction": 0.22990624218957859,
+        "active_points": 10950129,
+        "cone_count": 96,
+        "cone_workspace_points": 3655400,
+        "directional_entries": 29328,
+        "entries": 29328,
+        "full_points": 47628672
+      },
+      "baseline_error_max": 8.352785523345469e-10,
+      "candidate_error_max": 0.04455232193516191,
+      "pruning_change_max": 0.044552321936060374
+    },
+    {
+      "N": 1280,
+      "geometry": "sphere",
+      "geometry_hash": "caf207285830aa256292660ea8347a7e89cf96712e613df5f93e00475446b895",
+      "parameter_hash": "2bc889cf377025276a72687f5045c1dba3ab309ca32490b6438e7de427a85551",
+      "kD": 50.0,
+      "kh_max": 2.7085981083319393,
+      "leaf": 16,
+      "mode": "directional",
+      "near_entries": 947464,
+      "near_fraction": 0.5782861328125,
+      "lowkr_geometrically_far_near_entries": 0,
+      "far_translations_by_level": [
+        0,
+        0,
+        0,
+        28404
+      ],
+      "cluster_count_by_level": [
+        1,
+        8,
+        56,
+        244
+      ],
+      "expansion_terms_by_level": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "sphere_points_by_level": [
+        1624,
+        1624,
+        1624,
+        1624
+      ],
+      "peak_host_rss_bytes": 54169923584,
+      "case": "directional-sphere1280-r0.4",
+      "source": "b3-study-directional-sphere1280-r0.4.json",
+      "source_sha256": "73f2d97548cc02b0619bd7eea27d93b292b87b326b531331bce7fd0c89fcff94",
+      "experiment_seconds": 32.45482125412673,
+      "baseline_tree_setup_ms": 10894.479712999999,
+      "rotation": 0.4,
+      "translation_stats": {
+        "active_fraction": 0.22939355658642402,
+        "active_points": 10581488,
+        "cone_count": 96,
+        "cone_workspace_points": 3604026,
+        "directional_entries": 28404,
+        "entries": 28404,
+        "full_points": 46128096
+      },
+      "baseline_error_max": 7.649543466434145e-10,
+      "candidate_error_max": 0.04577496259744118,
+      "pruning_change_max": 0.04577496260382775
+    }
+  ],
+  "decisions": {
+    "wideband": "no-go production: accepted0 compressed blocks under1e-7/rank16 storage gate, dense construction unchanged; no stable representation conversions/nested bases implemented",
+    "cone_pruning": "no-go promotion: rotated ellipsoid direct error0.0282\u20130.0550 despite unpruned<0.000211",
+    "tree_tuning": "no automatic change: same guard/order correctness preserved, allnear controls explicit; no fullsolve/heldout physical timing promotion"
+  }
+}

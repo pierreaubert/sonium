@@ -1,0 +1,121 @@
+{
+  "command": [
+    "nsys",
+    "profile",
+    "--sample=none",
+    "--cpuctxsw=none",
+    "--trace=cuda",
+    "--force-overwrite=true",
+    "-o",
+    "/home/pierre/tmp/cuda2-bem/b3-packed-profile",
+    "taskset",
+    "-c",
+    "16-19",
+    "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+    "3",
+    "10",
+    "sphere",
+    "16",
+    "probe",
+    "1"
+  ],
+  "commit": "8a0aebeaef1f77bc3fda77754b85acb737904395",
+  "binary_sha256": "01afd52147171fa5fdf444268ac2d7dca64abc8474f521ff6efd6dd72205b725",
+  "raw_trace": "/home/pierre/tmp/cuda2-bem/b3-packed-profile.nsys-rep",
+  "scope": "diagnostic timeline; no performance promotion from profiled walltime",
+  "external_before": [],
+  "state": "complete",
+  "exit_code": 0,
+  "external_during": [],
+  "controlled": true,
+  "kernel_count": 190,
+  "kernel_register_counts": [
+    16,
+    56,
+    96
+  ],
+  "actions": [
+    {
+      "action": 0,
+      "span_ms": 10.869559,
+      "kernel_busy_ms": 10.842936,
+      "between_kernel_gap_ms": 0.026623,
+      "gap_fraction": 0.0024493174010095536
+    },
+    {
+      "action": 1,
+      "span_ms": 11.098133,
+      "kernel_busy_ms": 11.071125,
+      "between_kernel_gap_ms": 0.027008,
+      "gap_fraction": 0.002433562473976479
+    },
+    {
+      "action": 2,
+      "span_ms": 11.103477,
+      "kernel_busy_ms": 11.078934,
+      "between_kernel_gap_ms": 0.024543,
+      "gap_fraction": 0.0022103886917584463
+    },
+    {
+      "action": 3,
+      "span_ms": 11.098101,
+      "kernel_busy_ms": 11.075541,
+      "between_kernel_gap_ms": 0.02256,
+      "gap_fraction": 0.002032780202667105
+    },
+    {
+      "action": 4,
+      "span_ms": 11.143285,
+      "kernel_busy_ms": 11.121845,
+      "between_kernel_gap_ms": 0.02144,
+      "gap_fraction": 0.0019240286863344157
+    },
+    {
+      "action": 5,
+      "span_ms": 11.107574,
+      "kernel_busy_ms": 11.08383,
+      "between_kernel_gap_ms": 0.023744,
+      "gap_fraction": 0.002137640496475648
+    },
+    {
+      "action": 6,
+      "span_ms": 11.094966,
+      "kernel_busy_ms": 11.076118,
+      "between_kernel_gap_ms": 0.018848,
+      "gap_fraction": 0.0016987884415328538
+    },
+    {
+      "action": 7,
+      "span_ms": 11.096789,
+      "kernel_busy_ms": 11.084437,
+      "between_kernel_gap_ms": 0.012352,
+      "gap_fraction": 0.0011131147938381093
+    },
+    {
+      "action": 8,
+      "span_ms": 11.088118,
+      "kernel_busy_ms": 11.076022,
+      "between_kernel_gap_ms": 0.012096,
+      "gap_fraction": 0.0010908974814301219
+    },
+    {
+      "action": 9,
+      "span_ms": 11.125045,
+      "kernel_busy_ms": 11.108757,
+      "between_kernel_gap_ms": 0.016288,
+      "gap_fraction": 0.0014640839655030609
+    }
+  ],
+  "maximum_gap_fraction": 0.0024493174010095536,
+  "median_gap_fraction": 0.0019784044445007604,
+  "raw_trace_sha256": "a2554f54b611b90c8099a99ee5adeba21ad2752d4a43efad8b41e87edac5765b",
+  "decision": "no-go additional graph/persistent scheduler for measured packed operator: exposed inter-kernel gaps are below1%; no captured solver integration claimed",
+  "process_group_false_positives": [
+    "173531, /home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm, 566",
+    "173531, /home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm, 568",
+    "173531, /home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm, 730",
+    "173531, /home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm, 858"
+  ],
+  "monitor_correction_reason": "Nsight places its inferior in a separate process group. Exact known benchmark executable contexts are the profiler-owned inferior; all sampled contexts are retained here.",
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB"
+}

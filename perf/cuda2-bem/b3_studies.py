@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 p = argparse.ArgumentParser()
 p.add_argument('--binary', type=Path, required=True)
-p.add_argument('--group', choices=['grid','lowfreq','directional','all'], default='all')
+p.add_argument('--group', choices=['grid','lowfreq','directional','far','all'], default='all')
 a = p.parse_args()
 binary = a.binary.resolve()
 source_paths = ['crates/sonium-bem/examples/cuda2_b3_mlfmm.rs', 'crates/sonium-bem/src/core/assembly/mlfmm.rs', 'crates/sonium-bem/src/core/integration/singular.rs', 'Cargo.lock']
@@ -38,7 +38,17 @@ if a.group in ['directional','all']:
     for geom in ['sphere','ellipsoid']:
         for rotation in [0,0.01,0.4,0.8,1.57]:
             cases.append((f'directional-{geom}-r{rotation}', ['2','50',geom,'8','directional',str(rotation)]))
-env = dict(os.environ,TMPDIR=str(Path.home()/'tmp/cuda2-bem'),RAYON_NUM_THREADS='4',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
+if a.group in ['far','all']:
+    for leaf in [8,16,32]:
+        for order,angle in [(1,1),(1.5,1.5)]:
+            cases.append((f'far-grid-sphere1280-leaf{leaf}-order{order}-angle{angle}', ['3','10','sphere',str(leaf),'algorithm','3',str(order),str(angle)]))
+    for order,angle in [(1,1.5),(1.5,1)]:
+        cases.append((f'far-grid-sphere1280-leaf16-order{order}-angle{angle}', ['3','10','sphere','16','algorithm','3',str(order),str(angle)]))
+    for leaf in [128,512]:
+        cases.append((f'lowfreq-separated-s2-kd1-leaf{leaf}', ['2','1','separated',str(leaf),'lowfreq','1']))
+    for rotation in [0,0.01,0.4]:
+        cases.append((f'directional-sphere1280-r{rotation}', ['3','50','sphere','16','directional',str(rotation)]))
+env = dict(os.environ,TMPDIR=str(Path.home()/'tmp/cuda2-bem'),TMP=str(Path.home()/'tmp/cuda2-bem'),TEMP=str(Path.home()/'tmp/cuda2-bem'),RAYON_NUM_THREADS='4',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
 manifest_path = HERE / f'b3-studies-{a.group}-runs.json'
 for name, args in cases:
     artifact = HERE / f'b3-study-{name}.json'

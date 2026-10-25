@@ -1,0 +1,38 @@
+Generating SQLite file /home/pierre/tmp/cuda2-bem/b3-packed-profile.sqlite from /home/pierre/tmp/cuda2-bem/b3-packed-profile.nsys-rep
+Processing [/home/pierre/tmp/cuda2-bem/b3-packed-profile.sqlite] with [/var/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+70.5,78026101,90,866956.7,47295.5,8064,4693985,1591422.7,mlfmm_dense_rows
+29.2,32262086,10,3226208.6,3218506.0,3214442,3244522,12451.8,mlfmm_translation_rows
+0.3,331358,90,3681.8,3552.0,2048,6464,1305.9,sonium_fmm_zero_strided_c64
+
+Processing [/home/pierre/tmp/cuda2-bem/b3-packed-profile.sqlite] with [/var/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_api_sum.py]... 
+Time (%),Total Time (ns),Num Calls,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+59.6,109935054,10,10993505.4,11011134.5,10771454,11050826,79702.5,cuStreamSynchronize
+23.1,42657711,82,520216.0,17288.0,2916,31794973,3507534.8,cuMemcpyHtoDAsync_v2
+5.9,10824612,99,109339.5,1754.0,891,8511423,858255.6,cuMemAllocAsync
+3.9,7238562,8,904820.3,534241.0,257320,2413943,779195.5,cuModuleLoadData
+2.9,5374981,99,54292.7,1082.0,712,5185126,520938.0,cuMemFreeAsync
+1.3,2426878,8,303359.8,2199.5,1373,2412470,852209.4,cudaDeviceSynchronize
+0.6,1151876,99,11635.1,5090.0,2314,121662,15284.2,cuMemsetD8Async
+0.5,980258,190,5159.3,3817.0,3416,41459,6230.8,cuLaunchKernel
+0.5,850237,2,425118.5,425118.5,169242,680995,361864.0,cuLibraryUnload
+0.4,703500,8,87937.5,75148.0,26160,193939,52894.0,cuModuleUnload
+0.3,575578,11,52325.3,19858.0,932,192657,66589.0,cudaFree
+0.3,559614,7,79944.9,84891.0,2354,169703,75192.8,cudaMalloc
+0.2,379603,1838,206.5,170.0,130,6172,181.5,cuGetProcAddress_v2
+0.1,196804,1,196804.0,196804.0,196804,196804,0.0,cuStreamCreate
+0.1,194809,10,19480.9,23484.5,6342,27001,7888.5,cuMemcpyDtoDAsync_v2
+0.1,135838,7,19405.4,19156.0,18365,21761,1113.7,cuMemcpyDtoHAsync_v2
+0.0,54233,2,27116.5,27116.5,19687,34546,10506.9,cuMemGetInfo_v2
+0.0,26211,13,2016.2,2776.0,220,3617,1455.8,cuStreamIsCapturing
+0.0,23643,36,656.8,445.5,390,2645,573.7,cudaEventCreateWithFlags
+0.0,21088,36,585.8,491.0,360,2845,411.5,cudaEventDestroy
+0.0,15579,7,2225.6,1172.0,871,6192,1982.6,cuInit
+0.0,13215,1,13215.0,13215.0,13215,13215,0.0,cuCtxSynchronize
+0.0,6633,1,6633.0,6633.0,6633,6633,0.0,cuStreamDestroy_v2
+0.0,3466,1,3466.0,3466.0,3466,3466,0.0,cuCtxSetCurrent
+0.0,3026,3,1008.7,751.0,602,1673,580.1,cuStreamGetGreenCtx
+0.0,1493,3,497.7,441.0,311,741,220.5,cudaGetDriverEntryPointByVersion
+0.0,780,4,195.0,190.0,130,270,59.7,cuModuleGetLoadingMode
+0.0,300,1,300.0,300.0,300,300,0.0,cudaGetDeviceProperties
+

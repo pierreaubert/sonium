@@ -1,0 +1,134 @@
+{
+  "N": 1280,
+  "baseline_id": "checked legacy scalar hierarchy on same corrected tree",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "cluster_count_by_level": [
+    1,
+    8,
+    56
+  ],
+  "diameter": 2.0,
+  "expansion_terms_by_level": [
+    21,
+    21,
+    21
+  ],
+  "far_translations_by_level": [
+    0,
+    0,
+    0
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "sphere",
+  "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+  "geometry_order": 1,
+  "kD": 10.0,
+  "kh_max": 0.5417196216663878,
+  "leaf": 32,
+  "lowkr_geometrically_far_near_entries": 0,
+  "mode": "algorithm",
+  "near_entries": 1638400,
+  "near_fraction": 1.0,
+  "operator_error_budget": 0.001,
+  "parameter_hash": "e1f380bea21a944378291d937a74ff15e590a498f62511130e1b41e276069705",
+  "peak_host_rss_bytes": 11114823680,
+  "peak_host_scope": "Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
+  "result": {
+    "angular_factor": 1.5,
+    "baseline_coverage": {
+      "maximum": 1,
+      "missing": 0,
+      "multiple": 0,
+      "once": 1638400,
+      "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+    },
+    "candidate_angular_points": [
+      2112,
+      2112,
+      2112
+    ],
+    "candidate_coverage": {
+      "maximum": 1,
+      "missing": 0,
+      "multiple": 0,
+      "once": 1638400,
+      "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+    },
+    "candidate_far_by_level": [
+      0,
+      0,
+      0
+    ],
+    "candidate_near_entries": 1638400,
+    "candidate_orders": [
+      28,
+      28,
+      28
+    ],
+    "candidate_setup_ms": 7505.741648,
+    "decision": "bounded exact-pair-partition study; no numerical guards relaxed; no automatic promotion",
+    "errors": [
+      {
+        "baseline_error": 1.2917769370519185e-15,
+        "candidate_error": 1.2830481984622138e-15,
+        "probe": "constant"
+      },
+      {
+        "baseline_error": 0.0,
+        "candidate_error": 0.0,
+        "probe": "localized"
+      },
+      {
+        "baseline_error": 1.1558060334050708e-15,
+        "candidate_error": 1.1666397440993086e-15,
+        "probe": "oscillatory"
+      },
+      {
+        "baseline_error": 1.1896983571171901e-15,
+        "candidate_error": 1.1915902822516424e-15,
+        "probe": "random-17"
+      },
+      {
+        "baseline_error": 1.2234278266338757e-15,
+        "candidate_error": 1.2345621686258925e-15,
+        "probe": "random-41"
+      },
+      {
+        "baseline_error": 1.2660577178557937e-15,
+        "candidate_error": 1.2588541724577324e-15,
+        "probe": "random-103"
+      },
+      {
+        "baseline_error": 1.4906694090037524e-15,
+        "candidate_error": 1.502806754190286e-15,
+        "probe": "plane-wave-[1.0, 0.0, 0.0]"
+      },
+      {
+        "baseline_error": 1.4444535852655313e-15,
+        "candidate_error": 1.44933974767779e-15,
+        "probe": "plane-wave-[0.0, 1.0, 0.0]"
+      },
+      {
+        "baseline_error": 1.4046574663936613e-15,
+        "candidate_error": 1.400234926049266e-15,
+        "probe": "plane-wave-[0.0, 0.0, 1.0]"
+      },
+      {
+        "baseline_error": 1.430628137357792e-15,
+        "candidate_error": 1.4302613704236215e-15,
+        "probe": "plane-wave-[0.7071067811865476, 0.7071067811865476, 0.0]"
+      }
+    ],
+    "order_factor": 1.5,
+    "separation": 3.0
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 3887.808642,
+  "sphere_points_by_level": [
+    924,
+    924,
+    924
+  ]
+}

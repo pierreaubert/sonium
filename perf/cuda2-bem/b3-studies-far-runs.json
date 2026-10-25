@@ -1,0 +1,278 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+  "binary_sha256": "01afd52147171fa5fdf444268ac2d7dca64abc8474f521ff6efd6dd72205b725",
+  "commit": "8a0aebeaef1f77bc3fda77754b85acb737904395",
+  "source_sha256": {
+    "crates/sonium-bem/examples/cuda2_b3_mlfmm.rs": "4f5c675a7b150db96bbee4bee5caaedeafb71370bf2d5f0d621d611215ba1d1c",
+    "crates/sonium-bem/src/core/assembly/mlfmm.rs": "bb4bd4df0e912aef4964f03bbebd43a2fa22168742fbf72df9445c6202348cfe",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "source_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "timing_scope": "bounded CPU diagnosis only; not controlled performance promotion",
+  "rows": [
+    {
+      "case": "far-grid-sphere1280-leaf8-order1-angle1",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "8",
+        "algorithm",
+        "3",
+        "1",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 16.38389367191121,
+      "artifact": "b3-study-far-grid-sphere1280-leaf8-order1-angle1.json",
+      "sha256": "a74d3cd81d1ae51d9bd55f1d2b79bba240cc2b56abbe95d7ef44b9e515903509"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf8-order1.5-angle1.5",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "8",
+        "algorithm",
+        "3",
+        "1.5",
+        "1.5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 32.65467720199376,
+      "artifact": "b3-study-far-grid-sphere1280-leaf8-order1.5-angle1.5.json",
+      "sha256": "cbb7064ab280d6ae3f1f6322f0f1e73aa5502a023779eda1022edfc03675fa60"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf16-order1-angle1",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "algorithm",
+        "3",
+        "1",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 15.291504428954795,
+      "artifact": "b3-study-far-grid-sphere1280-leaf16-order1-angle1.json",
+      "sha256": "b66c80b8e140916a99f0d445a845d89a0a43a257f22dcfdcd16f7a8a3006f0d3"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf16-order1.5-angle1.5",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "algorithm",
+        "3",
+        "1.5",
+        "1.5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 30.01179082505405,
+      "artifact": "b3-study-far-grid-sphere1280-leaf16-order1.5-angle1.5.json",
+      "sha256": "fe7ed6a099dabd7d4075e330c9076ab6e8e1cb3bc58349f010c17113263a7971"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf32-order1-angle1",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "32",
+        "algorithm",
+        "3",
+        "1",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 12.282159077003598,
+      "artifact": "b3-study-far-grid-sphere1280-leaf32-order1-angle1.json",
+      "sha256": "dee5ac6ca6a4aa8912eede6f72c4472f7b9c2a55e5afb13dff7d610e652788a6"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf32-order1.5-angle1.5",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "32",
+        "algorithm",
+        "3",
+        "1.5",
+        "1.5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 16.786068148911,
+      "artifact": "b3-study-far-grid-sphere1280-leaf32-order1.5-angle1.5.json",
+      "sha256": "d67cb2e0e787085984a0722441f190c23fab0fcfecdacf2c6e350d16caca2779"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf16-order1-angle1.5",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "algorithm",
+        "3",
+        "1",
+        "1.5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 28.85246144514531,
+      "artifact": "b3-study-far-grid-sphere1280-leaf16-order1-angle1.5.json",
+      "sha256": "a493b6c4916861e4192d1a45192d9b8915a35a8e268637a16f59dfa0d9c36e8d"
+    },
+    {
+      "case": "far-grid-sphere1280-leaf16-order1.5-angle1",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "algorithm",
+        "3",
+        "1.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 15.983597815968096,
+      "artifact": "b3-study-far-grid-sphere1280-leaf16-order1.5-angle1.json",
+      "sha256": "5452e68f87c8a76fe8b0d33d14cdb26a5c411ca231deaf47dc0c9fe802f037a3"
+    },
+    {
+      "case": "lowfreq-separated-s2-kd1-leaf128",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "1",
+        "separated",
+        "128",
+        "lowfreq",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.8188700259197503,
+      "artifact": "b3-study-lowfreq-separated-s2-kd1-leaf128.json",
+      "sha256": "d458a872f6fad8025addcc45ea624c2744bed88df489e9e234841c9d18d46c3b"
+    },
+    {
+      "case": "lowfreq-separated-s2-kd1-leaf512",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "1",
+        "separated",
+        "512",
+        "lowfreq",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.6689026879612356,
+      "artifact": "b3-study-lowfreq-separated-s2-kd1-leaf512.json",
+      "sha256": "5028d6fdd0b4fdbf64ca3e09d8176d0dd1d868fbc1c503ddd98316d7a95f6328"
+    },
+    {
+      "case": "directional-sphere1280-r0",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "50",
+        "sphere",
+        "16",
+        "directional",
+        "0"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 32.15380857815035,
+      "artifact": "b3-study-directional-sphere1280-r0.json",
+      "sha256": "ef23cd3f9e2562445bddb13f1b4afdef2d5614ebf4fc7baff9d62c0ac8ecbee4"
+    },
+    {
+      "case": "directional-sphere1280-r0.01",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "50",
+        "sphere",
+        "16",
+        "directional",
+        "0.01"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 32.90754301613197,
+      "artifact": "b3-study-directional-sphere1280-r0.01.json",
+      "sha256": "626f7e371f0b89f66da1f10e03d7b3b5a52838e4931f07a0ab9dc1689751299b"
+    },
+    {
+      "case": "directional-sphere1280-r0.4",
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "50",
+        "sphere",
+        "16",
+        "directional",
+        "0.4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 32.45482125412673,
+      "artifact": "b3-study-directional-sphere1280-r0.4.json",
+      "sha256": "73f2d97548cc02b0619bd7eea27d93b292b87b326b531331bce7fd0c89fcff94"
+    }
+  ]
+}

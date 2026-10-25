@@ -46,6 +46,7 @@ unknown = set(selected) - CASES.keys()
 if unknown:
     parser.error(f"unknown cases: {sorted(unknown)}")
 env = dict(os.environ, TMPDIR=str(Path.home() / "tmp/cuda2-bem"),
+           TMP=str(Path.home() / "tmp/cuda2-bem"), TEMP=str(Path.home() / "tmp/cuda2-bem"),
            SONIUM_REQUIRE_CUDA="1", RAYON_NUM_THREADS="4",
            OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
 Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,106 @@
+{
+  "N": 640,
+  "baseline_id": "checked legacy scalar hierarchy on same corrected tree",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "cluster_count_by_level": [
+    1,
+    8,
+    8,
+    32
+  ],
+  "diameter": 8.0,
+  "expansion_terms_by_level": [
+    6,
+    6,
+    6,
+    6
+  ],
+  "far_translations_by_level": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "separated",
+  "geometry_hash": "58d03a926f5ba73a1a3b24ba3f8c28b0bea14fe6db4f5cd1cbb6069902bac478",
+  "geometry_order": 1,
+  "kD": 1.0,
+  "kh_max": 0.02672614803178413,
+  "leaf": 32,
+  "lowkr_geometrically_far_near_entries": 204800,
+  "mode": "lowfreq",
+  "near_entries": 409600,
+  "near_fraction": 1.0,
+  "operator_error_budget": 0.001,
+  "parameter_hash": "fddea5ad1e568ebd754895aa42e60ad185b3509780378c80afde99e58279ce59",
+  "peak_host_rss_bytes": 305180672,
+  "peak_host_scope": "Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
+  "result": {
+    "accepted_compressed_blocks": 0,
+    "arithmetic": "c64 complete-pivot UV^T factors; full dense block residual certified at1e-7; rankcap16 then densefallback",
+    "baseline_near_bytes": 6553600,
+    "construction_scope": "complete original near storage plus temporary residual clone; retained factor bytes are not construction peak",
+    "decision": "no-go production wideband promotion: this bounded lowfrequency prototype still assembles dense near blocks and has no nested bases or low/high expansion conversions",
+    "dense_fallback_blocks": 512,
+    "eligible_lowkr_geometrically_far_blocks": 512,
+    "errors": [
+      {
+        "baseline_independent_error": 8.439656816696738e-15,
+        "candidate_independent_error": 1.7002466606947745e-14,
+        "full_operator_change": 1.611442350478197e-14,
+        "near_error": 1.611442350478197e-14,
+        "probe": "constant"
+      },
+      {
+        "baseline_independent_error": 0.0,
+        "candidate_independent_error": 0.0,
+        "full_operator_change": 0.0,
+        "near_error": 0.0,
+        "probe": "localized"
+      },
+      {
+        "baseline_independent_error": 8.862280945938595e-16,
+        "candidate_independent_error": 9.145108053261624e-16,
+        "full_operator_change": 1.1641969985937405e-15,
+        "near_error": 1.1641969985937405e-15,
+        "probe": "oscillatory"
+      },
+      {
+        "baseline_independent_error": 9.441785665312462e-16,
+        "candidate_independent_error": 9.653751459508446e-16,
+        "full_operator_change": 1.3024494519260753e-15,
+        "near_error": 1.3024494519260753e-15,
+        "probe": "random-17"
+      },
+      {
+        "baseline_independent_error": 8.213246310281632e-16,
+        "candidate_independent_error": 9.075205622017482e-16,
+        "full_operator_change": 1.1535311365984095e-15,
+        "near_error": 1.1535311365984095e-15,
+        "probe": "random-41"
+      },
+      {
+        "baseline_independent_error": 9.324312558488948e-16,
+        "candidate_independent_error": 9.02640251808984e-16,
+        "full_operator_change": 1.231697148859521e-15,
+        "near_error": 1.231697148859521e-15,
+        "probe": "random-103"
+      }
+    ],
+    "maximum_block_frobenius_residual": 3.3486269756323356e-7,
+    "prototype_near_bytes": 6553600,
+    "ranks": [],
+    "setup_ms": 125.296288
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 802.8597950000001,
+  "sphere_points_by_level": [
+    84,
+    84,
+    84,
+    84
+  ]
+}
