@@ -1,0 +1,182 @@
+{
+  "backend": "cpu",
+  "threads": 4,
+  "affinity": "0-3",
+  "environment": {
+    "RAYON_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "commit": "573ff337d1bfb2344dceba317c783d18a47091c2",
+  "commands": [
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "256",
+        "1",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "256",
+        "4",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "256",
+        "16",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "256",
+        "32",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "1024",
+        "1",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "1024",
+        "4",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "1024",
+        "16",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "1024",
+        "32",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "4096",
+        "1",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "4096",
+        "4",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "4096",
+        "16",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "0-3",
+        "/home/pierre/src/all_of_sonium/cuda2-workers/p4/target/release/examples/cuda2_dense_apply",
+        "cpu",
+        "4096",
+        "32",
+        "10"
+      ],
+      "returncode": 0,
+      "stderr": ""
+    }
+  ]
+}
