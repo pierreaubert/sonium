@@ -90,6 +90,8 @@ mod cufft;
 mod dense_lu;
 #[path = "bem_incident.rs"]
 mod bem_incident;
+#[path = "bem_field_prepared.rs"]
+mod bem_field_prepared;
 use cufft::CudaFft;
 
 // ---------------------------------------------------------------------------
@@ -738,6 +740,7 @@ struct CudaSpmmWorkspace {
 }
 
 struct CudaBemKernels {
+    field_prepared_c64: CudaFunction,
     incident_rhs_c64: CudaFunction,
     dense_system_c64: CudaFunction,
     regular_pair_c32: CudaFunction,
@@ -1031,6 +1034,8 @@ impl CudaBemKernels {
         let ptx = compile_native_ptx(arch, BEM_KERNELS_CU).map_err(|err| format!("{err:?}"))?;
         let module = ctx.load_module(ptx).map_err(|err| format!("{err:?}"))?;
         Ok(Self {
+            field_prepared_c64: module.load_function("sonium_bem_field_prepared_c64")
+                .map_err(|e| format!("load prepared field: {e:?}"))?,
             incident_rhs_c64: module.load_function("sonium_bem_incident_rhs_c64")
                 .map_err(|e| format!("load incident RHS: {e:?}"))?,
             dense_system_c64: module.load_function("sonium_bem_dense_system_c64")
@@ -1310,7 +1315,11 @@ const VALIDATION_KERNELS_CU: &str = include_str!("kernels/validation_kernels.cu"
 
 const MULTI_DOT_KERNELS_CU: &str = include_str!("kernels/multi_dot_kernels.cu");
 
-const BEM_KERNELS_CU: &str = include_str!("kernels/bem_kernels.cu");
+const BEM_KERNELS_CU: &str = concat!(
+    include_str!("kernels/bem_kernels.cu"),
+    "\n",
+    include_str!("kernels/bem_field_prepared.cu")
+);
 const FMM_KERNELS_CU: &str = include_str!("kernels/fmm_kernels.cu");
 const LOCAL_KERNELS_CU: &str = include_str!("kernels/local_kernels.cu");
 const REAL_TRANSFORM_KERNELS_CU: &str = include_str!("kernels/real_transforms.cu");
