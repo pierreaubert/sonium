@@ -52,13 +52,16 @@ mod native {
         norm(&a.iter().zip(b).map(|(a, b)| a - b).collect::<Vec<_>>()) / norm(b).max(1.0e-300)
     }
 
+    // Host solutions, per-column iteration counts, and native batch actions.
+    type IndependentBatchSolution = (Vec<C>, Vec<usize>, usize);
+
     /// Keep each RHS's Arnoldi basis, least squares and stopping test independent.
     fn independent_batch(
         operator: &CudaHMatrixC64,
         pool: &MemoryPool<CudaBackend>,
         rhs: &[C],
         nrhs: usize,
-    ) -> Result<(Vec<C>, Vec<usize>, usize), Box<dyn std::error::Error>> {
+    ) -> Result<IndependentBatchSolution, Box<dyn std::error::Error>> {
         let n = operator.n();
         let len = n.checked_mul(nrhs).ok_or("batch size overflow")?;
         if n == 0
