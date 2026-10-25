@@ -167,3 +167,9 @@ read-only. It audits the complete plan (including nonnumbered tables/bullets),
 reviews integrated source, and closes the bounded derivative-fusion/chart-overlap
 comparisons still missing from B1. The coordinator reviews those new experiments.
 Final audit requires a later source-frozen recheck after B5/B6 finish.
+
+The audit worker additionally owns new `b7-b2*` artifacts and standalone probes
+for the literal grouped/batched cuBLAS block comparison missing from B2. Existing
+B2 sources and production kernels remain read-only. Use actual exported BEM
+blocks, account gather/scatter and intermediate workspace, and retain a negative
+result when grouping overhead outweighs the custom packed path.
