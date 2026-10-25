@@ -8,12 +8,32 @@ __device__ C conjv(C a) { return c(a.re,-a.im); }
 __device__ C scale(C a,double s) { return c(a.re*s,a.im*s); }
 __device__ double mag(C a) { return hypot(a.re,a.im); }
 __device__ bool finite(C a) { return isfinite(a.re)&&isfinite(a.im); }
+// Evaluate (a*b+c*d)/denominator * 2^(-denominator_exponent) without
+// overflowing intermediate products/sums or discarding a tiny output component.
+__device__ double divide_component(double a,double b,double c,double d,
+                                   double denominator,int denominator_exponent) {
+    int ae=0,be=0,ce=0,de=0;
+    double am=frexp(a,&ae),bm=frexp(b,&be),cm=frexp(c,&ce),dm=frexp(d,&de);
+    bool first=a!=0&&b!=0,second=c!=0&&d!=0;
+    if(!first&&!second) return 0;
+    int first_exponent=ae+be,second_exponent=ce+de;
+    int exponent=first ? first_exponent : second_exponent;
+    if(second&&second_exponent>exponent) exponent=second_exponent;
+    double sum=(first?scalbn(am*bm,first_exponent-exponent):0)
+              +(second?scalbn(cm*dm,second_exponent-exponent):0);
+    return scalbn(sum/denominator,exponent-denominator_exponent);
+}
 __device__ C divide(C a,C b) {
-    // Normalize the denominator to avoid squaring large or tiny components.
-    double m=fmax(fabs(b.re),fabs(b.im));
-    C bs=c(b.re/m,b.im/m); double d=bs.re*bs.re+bs.im*bs.im;
-    C as=c(a.re/m,a.im/m);
-    return c((as.re*bs.re+as.im*bs.im)/d,(as.im*bs.re-as.re*bs.im)/d);
+    // Normalize the denominator, then rescale each output component separately.
+    // Scaling the entire numerator would erase a representable tiny component
+    // when its real/imaginary magnitudes span the double exponent range.
+    if(!finite(a)||!finite(b)) return c(__longlong_as_double(0x7ff8000000000000LL));
+    double m=fmax(fabs(b.re),fabs(b.im)); int exponent=0;
+    frexp(m,&exponent);
+    C bs=c(scalbn(b.re,-exponent),scalbn(b.im,-exponent));
+    double denominator=bs.re*bs.re+bs.im*bs.im;
+    return c(divide_component(a.re,bs.re,a.im,bs.im,denominator,exponent),
+             divide_component(a.im,bs.re,-a.re,bs.im,denominator,exponent));
 }
 template<typename T> __device__ C get(const T* a,unsigned long long i);
 template<> __device__ C get<double>(const double* a,unsigned long long i) { return c(a[i]); }
@@ -59,7 +79,7 @@ template<typename T> __device__ void observe(const double* norms,T* g,int* contr
     if(control[0]!=0) return;
     double scale=norms[0]==0?1:norms[0], beta=norms[1], relative=beta/scale;
     if(!isfinite(scale)||!isfinite(beta)||!isfinite(relative)) { fail(control,cycle,3,1); return; }
-    if(relative<=tol) { control[0]=1; return; }
+    if(beta==0||(tol>0&&relative<=tol)) { control[0]=1; return; }
     if(control[1]>=budget) { control[0]=4; return; }
     // An invariant subspace with an uncertified residual is a true breakdown.
     if(!initial&&cycle[0]==5) { fail(control,cycle,2,4); return; }

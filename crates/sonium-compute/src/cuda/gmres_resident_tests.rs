@@ -318,3 +318,114 @@ fn cuda_resident_gmres_admission_quota_and_singular() {
             .is_err()
     );
 }
+
+#[test]
+fn cuda_resident_gmres_zero_tolerance_rejects_underflowed_relative_residual() {
+    let Some(pool) = pool() else { return };
+    let backend = pool.backend();
+    let matrix = DeviceCsr::try_from_host(backend, 2, 2, &[0, 1, 2], &[0, 1], &[1.0, 1.0]).unwrap();
+    let operator = PersistentDeviceCsr::try_from_device_csr(backend, matrix).unwrap();
+    let rhs = upload(&pool, &[1e300, 0.0]);
+    let guess = upload(&pool, &[1e300, 1e-300]);
+    let mut out = pool.try_alloc::<f64>(2).unwrap();
+    let mut workspace = CudaGmresWorkspace::<f64>::try_new(&pool, 2, 2).unwrap();
+    let status = workspace
+        .try_solve(
+            &operator,
+            &IdentityDevicePreconditioner,
+            rhs.raw(),
+            Some(guess.raw()),
+            out.raw_mut(),
+            0,
+            0.0,
+        )
+        .unwrap();
+    assert_eq!(status.termination, CudaGmresTermination::MaxIterations);
+    assert_eq!(status.iterations, 0);
+    let status = workspace
+        .try_solve(
+            &operator,
+            &IdentityDevicePreconditioner,
+            rhs.raw(),
+            Some(guess.raw()),
+            out.raw_mut(),
+            2,
+            0.0,
+        )
+        .unwrap();
+    assert_eq!(status.termination, CudaGmresTermination::Converged);
+    assert_eq!(status.iterations, 1);
+    let mut solution = [0.0; 2];
+    backend.try_copy_d2h(out.raw(), &mut solution).unwrap();
+    assert_eq!(solution, [1e300, 0.0]);
+}
+
+#[test]
+fn cuda_resident_gmres_complex_division_extreme_finite_quotients() {
+    let Some(pool) = pool() else { return };
+    let backend = pool.backend();
+    // Exercise the actual device helper directly: ordinary whole-solver
+    // fixtures need not generate every representable triangular-solve quotient.
+    let source = format!(
+        "{}\n{}",
+        include_str!("kernels/gmres_resident.cu"),
+        r#"
+extern "C" __global__ void regression_divide(const C* a,const C* b,C* out) {
+    unsigned i=threadIdx.x;
+    out[i]=divide(a[i],b[i]);
+}"#
+    );
+    let module = backend
+        .context()
+        .load_module(compile_ptx(source).unwrap())
+        .unwrap();
+    let kernel = module.load_function("regression_divide").unwrap();
+    let c = Complex64::new;
+    let minimum = f64::from_bits(1);
+    let cases = [
+        (c(1e308, 1e308), c(1.0, 1.0), c(1e308, 0.0)),
+        (c(1e308, 1e308), c(1e308, 1e308), c(1.0, 0.0)),
+        (c(1e-308, 1e-308), c(1.0, 1.0), c(1e-308, 0.0)),
+        (c(1e-308, 1e-308), c(1e-308, 1e-308), c(1.0, 0.0)),
+        (c(1.0, 1.0), c(1e308, 1e308), c(1e-308, 0.0)),
+        (c(f64::MAX, minimum), c(1.0, 0.0), c(f64::MAX, minimum)),
+        (c(3.0, 4.0), c(1.0, -2.0), c(-1.0, 2.0)),
+    ];
+    let left = upload(&pool, &cases.map(|(a, _, _)| a));
+    let right = upload(&pool, &cases.map(|(_, b, _)| b));
+    let mut output = pool.try_alloc::<Complex64>(cases.len()).unwrap();
+    // SAFETY: exactly cases.len() threads each access one in-bounds C-compatible
+    // Complex64 element in disjoint input/output allocations on this stream.
+    unsafe {
+        backend
+            .stream()
+            .launch_builder(&kernel)
+            .arg(raw(left.raw()))
+            .arg(raw(right.raw()))
+            .arg(raw_mut(output.raw_mut()))
+            .launch(LaunchConfig {
+                grid_dim: (1, 1, 1),
+                block_dim: (cases.len() as u32, 1, 1),
+                shared_mem_bytes: 0,
+            })
+            .unwrap();
+    }
+    let mut observed = vec![c(0.0, 0.0); cases.len()];
+    backend.try_copy_d2h(output.raw(), &mut observed).unwrap();
+    for (got, (_, _, expected)) in observed.iter().zip(cases) {
+        for (got, expected) in [(got.re, expected.re), (got.im, expected.im)] {
+            assert!(
+                got.is_finite(),
+                "nonfinite quotient {got:?}, expected {expected:?}"
+            );
+            if expected == 0.0 || expected.abs() == minimum {
+                assert_eq!(got, expected);
+            } else {
+                assert!(
+                    ((got - expected) / expected).abs() <= 2e-15,
+                    "quotient {got:?}, expected {expected:?}"
+                );
+            }
+        }
+    }
+}
