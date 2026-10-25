@@ -1,0 +1,14 @@
+Platform: horn.home-linux-x86_64 (linux x86_64)
+CPU: AMD Ryzen Threadripper PRO 3995WX 64-Cores (128 cores)
+Running 1 benchmark cases (1 combos × 1 sizes)...
+
+engine     solver     precond  matrix         scalar          n   rhs   setup_ms   solve_ms   total_ms    iters solve/rhs     residual    ok      B/nnz  SpMV GB/s   k-spmv   k-dots   k-axpy   setup% limit                  rhs@4    rhs@16
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Running gmres/jacobi/poisson_2d f64 n=10000 rhs=1 (grid=10000)...
+sonium     gmres      jacobi   poisson_2d     f64         10000     1       0.05    1376.78    1376.83     1043   1376.78      9.88e-7  true       20.8        0.8     1114    32137     2086       0% solve_spmv_lower_bound   1376.80   1376.79
+petsc      gmres      jacobi   poisson_2d     f64         10000     1       0.03      55.57      55.60      500         -      2.86e-2 false          -          -        -        -        -        - -                          -         -
+
+Validation: 0 passed, 1 failed, 0 warnings out of 1 comparisons
+  FAIL: gmres/jacobi/poisson_2d n=10000: Convergence mismatch: sonium=true, petsc=false
+
+Results written to /home/pierre/src/all_of_sonium/cuda2-optim/perf/cuda2/p0-repro-gmres-jacobi-10000.json
