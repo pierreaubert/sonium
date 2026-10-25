@@ -382,7 +382,9 @@ mod tests {
 /// It does not provide boundary limits or smooth-geometry reconstruction.
 #[derive(Debug)]
 pub struct CudaBemPreparedFieldWorkspace {
-    base: CudaBemFieldWorkspace,
+    admittance: Buffer<Complex64, CudaBackend>,
+    prescribed_velocity: Buffer<Complex64, CudaBackend>,
+    velocity: Buffer<Complex64, CudaBackend>,
     samples: Buffer<f64, CudaBackend>,
     points: Buffer<f64, CudaBackend>,
     offsets: Buffer<u32, CudaBackend>,
@@ -434,6 +436,14 @@ impl CudaBemPreparedFieldWorkspace {
         }
         quadrature.validate().map_err(failed)?;
         let base = CudaBemFieldWorkspace::try_new(pool, boundary, nodes, points)?;
+        // Retain BC data only. Incident/legacy output and geometry buffers are
+        // not part of this requested-output plan and return to the pool now.
+        let CudaBemFieldWorkspace {
+            admittance,
+            prescribed_velocity,
+            velocity,
+            ..
+        } = base;
         let k = physics.wave_number * physics.harmonic_factor;
         let width = if gradient { 8usize } else { 2 };
         let mut samples = Vec::with_capacity(boundary.len().saturating_mul(49));
@@ -496,7 +506,9 @@ impl CudaBemPreparedFieldWorkspace {
             .checked_mul(width / 2)
             .ok_or_else(|| failed("prepared field output size overflow"))?;
         let mut result = Self {
-            base,
+            admittance,
+            prescribed_velocity,
+            velocity,
             samples: pool.try_alloc(samples.len()).map_err(failed)?,
             points: pool.try_alloc(flat_points.len()).map_err(failed)?,
             offsets: pool.try_alloc(offsets.len()).map_err(failed)?,
@@ -576,7 +588,7 @@ impl CudaBemPreparedFieldWorkspace {
         if physics.tau != 1.0
             || (physics.wave_number * physics.harmonic_factor).to_bits()
                 != self.signed_wave_number.to_bits()
-            || pressure.len() != self.base.elements.len()
+            || pressure.len() != self.velocity.len()
         {
             return Err(failed(
                 "prepared field physics or pressure shape changed; reprepare",
@@ -587,9 +599,9 @@ impl CudaBemPreparedFieldWorkspace {
         }
         if !backend
             .try_diagonal_scale_native(
-                self.base.admittance.raw(),
+                self.admittance.raw(),
                 pressure,
-                self.base.velocity.raw_mut(),
+                self.velocity.raw_mut(),
                 1.0,
             )
             .map_err(failed)?
@@ -599,8 +611,8 @@ impl CudaBemPreparedFieldWorkspace {
         backend
             .try_axpy(
                 Complex64::new(1., 0.),
-                self.base.prescribed_velocity.raw(),
-                self.base.velocity.raw_mut(),
+                self.prescribed_velocity.raw(),
+                self.velocity.raw_mut(),
             )
             .map_err(failed)?;
         // SAFETY: this workspace owns immutable, validated CSR arrays. Consecutive
@@ -612,7 +624,7 @@ impl CudaBemPreparedFieldWorkspace {
                     self.samples.raw(),
                     self.points.raw(),
                     pressure,
-                    self.base.velocity.raw(),
+                    self.velocity.raw(),
                     self.offsets.raw(),
                     self.indices.raw(),
                     self.correction.raw(),

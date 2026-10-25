@@ -2,6 +2,7 @@
 """Run B6 native artifacts under shared locks and an unrelated-GPU guard."""
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -41,6 +42,9 @@ def run_guarded(command, output, env):
                 process.terminate()
                 process.wait(timeout=15)
     metadata = {"command": command, "output": str(output), "seconds": time.monotonic()-started,
+                "source_commit": subprocess.run(["git","rev-parse","HEAD"],check=True,capture_output=True,text=True).stdout.strip(),
+                "tracked_source_changes": subprocess.run(["git","status","--porcelain","--untracked-files=no"],check=True,capture_output=True,text=True).stdout.strip(),
+                "executable_sha256": hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),
                 "exit": status, "unrelated_gpu_processes": contamination,
                 "timing_admissible": status == 0 and not contamination}
     output.with_suffix(output.suffix+".guard.json").write_text(json.dumps(metadata, indent=2)+"\n")

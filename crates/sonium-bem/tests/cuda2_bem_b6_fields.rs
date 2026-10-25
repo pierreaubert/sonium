@@ -233,6 +233,22 @@ fn native_prepared_pressure_gradient_reuse_and_invalidation() {
             }
         }
     }
+    pool.backend()
+        .try_copy_h2d(&[Complex64::new(f64::NAN, 0.)], pressure.raw_mut())
+        .unwrap();
+    assert!(
+        field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .is_err()
+    );
+    pool.backend()
+        .try_copy_h2d(&[Complex64::new(-0.2, 0.7)], pressure.raw_mut())
+        .unwrap();
+    assert!(
+        field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .is_ok()
+    );
     let changed = PhysicsParams::new(physics.frequency * 1.01, 343., 1.21, false);
     assert!(
         field

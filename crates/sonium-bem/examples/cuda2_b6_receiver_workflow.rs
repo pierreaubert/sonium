@@ -171,7 +171,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(|(a, b)| (*a * b.conj()).arg().abs())
             .fold(0., f64::max);
         Ok(
-            json!({"arm":if candidate {"prepared"} else {"legacy7"},"round":round,"sample":sample,"solve_ms":solve_ms,"field_ms":field_ms,"download_ms":download_ms,"total_ms":total_ms,"relative_residual":report.relative_residual,"factorization_reused":report.factorization_reused,"physical_error":error(None),"near_error":near_error,"far_error":far_error,"physical_pass":physical_pass,"max_phase_rad":phase,"phase_amplitude_floor_pa":floor,"allocations":stats.allocation_operations,"h2d_bytes":stats.transfer.h2d_bytes,"d2h_bytes":stats.transfer.d2h_bytes,"launches":stats.kernel_launches,"syncs":stats.synchronization_calls}),
+            json!({"arm":if candidate {"prepared"} else {"legacy7"},"round":round,"sample":sample,"solve_ms":solve_ms,"field_ms":field_ms,"download_ms":download_ms,"total_ms":total_ms,"relative_residual":report.relative_residual,"factorization_reused":report.factorization_reused,"physical_error":error(None),"near_error":near_error,"far_error":far_error,"physical_pass":physical_pass,"max_phase_rad":phase,"phase_amplitude_floor_pa":floor,"allocations":stats.allocation_operations,"h2d_bytes":stats.transfer.h2d_bytes,"d2h_bytes":stats.transfer.d2h_bytes,"launches":stats.kernel_launches,"syncs":stats.synchronization_calls,"live_device_bytes":stats.live_allocation_bytes}),
         )
     };
     let cold = vec![measure(false, 0, 0)?, measure(true, 0, 0)?];

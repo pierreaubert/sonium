@@ -37,3 +37,11 @@ inspection used the actual isolated b6 worker checkout, not the stale graph.
 Pre-timing accuracy refinement: ratio .25 failed the unchanged derivative budget
 at exact d/h=.001 (center, k=.5: 1.1784e-6). Tightened to .125 before any native
 performance measurements. The physical and integral targets remain unchanged.
+
+The conditional experiments use the actual production MLFMM source hierarchy
+with bounded degree0/1 source moments, and an axis-aligned target-specific
+Helmholtz addition-theorem QBX prototype. Neither changes production dispatch.
+QBX coefficient quadrature and expansion error are separate, following the
+problem distinctions in [af Klinteberg and Tornberg](https://arxiv.org/abs/1603.08366)
+and [Wala and Klöckner](https://arxiv.org/abs/1811.01110). No high-order FMM or
+full smooth-surface QBX impossibility follows from a bounded prototype failure.
