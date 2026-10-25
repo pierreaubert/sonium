@@ -28,6 +28,17 @@ use sonium_qa::analytical::ns_taylor_green_vortex;
 #[path = "website_demos/motor.rs"]
 mod motor;
 
+#[path = "website_demos/compressible.rs"]
+mod compressible;
+
+#[cfg(feature = "cuda")]
+#[path = "website_demos/wave_cuda.rs"]
+mod wave_cuda;
+
+#[cfg(feature = "cuda")]
+#[path = "website_demos/matrix_cuda.rs"]
+mod matrix_cuda;
+
 #[derive(serde::Deserialize)]
 struct DemoMeshConfig {
     dimension: u32,
@@ -354,6 +365,7 @@ impl NearestLocator {
 /// the already-damped state produced by the preceding step, so damping
 /// the history buffer again would double-count the sponge.
 #[allow(clippy::too_many_arguments)]
+#[cfg(any(not(feature = "cuda"), test))]
 fn damped_wave_next(
     pressure: &[f64],
     previous: &[f64],
@@ -394,6 +406,32 @@ fn thermal_capacity_quadrature_order() -> usize {
     sonium_fem::quadrature::required_order_for_mass(1)
 }
 
+/// Reject CPU fallback when a CUDA-enabled movie run requested GPU execution.
+fn require_bdf_backend(workspace: &BdfWorkspace, step: usize) -> Result<(), String> {
+    use sonium_fem::physics::fluid::stokes::navier_stokes::LinearSolverBackend;
+    let report = workspace
+        .last_linear_solve_telemetry()
+        .ok_or("BDF solver did not report its execution backend")?;
+    let expected = if cfg!(feature = "cuda") {
+        LinearSolverBackend::Cuda
+    } else {
+        LinearSolverBackend::Cpu
+    };
+    if report.resolved_linear_solver_backend != expected {
+        return Err(format!(
+            "requested {expected:?} but BDF step {step} used {:?}",
+            report.resolved_linear_solver_backend
+        ));
+    }
+    if step == 0 {
+        eprintln!(
+            "BDF backend={expected:?} residual={:.3e}",
+            report.true_relative_residual
+        );
+    }
+    Ok(())
+}
+
 /// Taylor-Green vortex decay (mirrors the gated NS benchmark setup).
 fn taylor_green(out_dir: &Path) -> Result<(), String> {
     // Demo parameters: coarser than the QA gate, larger viscosity so the
@@ -420,19 +458,41 @@ fn taylor_green(out_dir: &Path) -> Result<(), String> {
     let bc_dofs = locate_dofs_geometrical(&mesh, &v_space, |x, y, _z| {
         x < geom_tol || (period - x) < geom_tol || y < geom_tol || (period - y) < geom_tol
     });
-    let config = NavierStokesConfig {
+    let mut config = NavierStokesConfig {
         mu: nu,
         rho: 1.0,
         use_direct_solver: false,
         linear_solver_max_iterations: 3000,
         linear_solver_tolerance: 1e-8,
-        linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+        // ILU(0) avoids the ILUT velocity-block startup stagnation on this grid.
+        linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IluSchur,
         // The velocity-pressure system has near-zero pressure diagonals:
         // precondition its Schur complement instead of inverting the full diagonal.
         linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
         linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
         ..Default::default()
     };
+    if !cfg!(feature = "cuda") {
+        let strategy =
+            std::env::var("SONIUM_TAYLOR_GREEN_CPU_SOLVER").unwrap_or_else(|_| "ilu-schur".into());
+        match strategy.as_str() {
+            "direct" => config.use_direct_solver = true,
+            "ilut-schur" => {
+                config.linear_solver_cpu_preconditioner =
+                    LinearSolverCpuPreconditionerKind::IlutSchur
+            }
+            "ilu-schur" => {
+                config.linear_solver_cpu_preconditioner =
+                    LinearSolverCpuPreconditionerKind::IluSchur
+            }
+            _ => {
+                return Err(format!(
+                    "unknown SONIUM_TAYLOR_GREEN_CPU_SOLVER={strategy}; expected direct, ilut-schur, or ilu-schur"
+                ));
+            }
+        }
+        eprintln!("Taylor-Green CPU solver={strategy}");
+    }
     let bdf = BdfConfig::bdf2(dt, steps);
     let mut workspace = BdfWorkspace::new(&mesh, &v_space, &p_space);
     let gauge = mesh
@@ -512,6 +572,7 @@ fn taylor_green(out_dir: &Path) -> Result<(), String> {
         ) {
             return Err(format!("Taylor-Green BDF solve failed at step {step}"));
         }
+        require_bdf_backend(&workspace, step)?;
         if step == 0
             && let Some(telemetry) = workspace.last_linear_solve_telemetry()
         {
@@ -1777,9 +1838,11 @@ fn plate_modes(out_dir: &Path) -> Result<(), String> {
     /// Sparse stiffness action: the plate operator stays in CSR
     /// instead of expanding to a dense n_free^2 buffer whose matvecs
     /// cost O(n^2) per LOBPCG iteration.
+    #[cfg(not(feature = "cuda"))]
     struct CsrOp {
         csr: sonium_solvers::CsrMatrix<f64>,
     }
+    #[cfg(not(feature = "cuda"))]
     impl LinearOperator<f64> for CsrOp {
         fn num_rows(&self) -> usize {
             self.csr.num_rows
@@ -1927,7 +1990,12 @@ fn plate_modes(out_dir: &Path) -> Result<(), String> {
         return Err("plate mass matrix has a non-positive free mass".into());
     }
     let k_diag = k_csr.diagonal();
+    #[cfg(not(feature = "cuda"))]
     let k_op = CsrOp { csr: k_csr };
+    #[cfg(not(feature = "cuda"))]
+    eprintln!("plate backend=Cpu");
+    #[cfg(feature = "cuda")]
+    let k_op = matrix_cuda::GpuMatrixOperator::new(&k_csr)?;
     let m_op = DiagOp {
         diag: m_free.clone(),
     };
@@ -2157,6 +2225,7 @@ fn room_wave(out_dir: &Path) -> Result<(), String> {
             (-(dx * dx + dy * dy + dz * dz) / (2.0 * sigma * sigma)).exp()
         })
         .collect();
+    #[cfg(not(feature = "cuda"))]
     let mut previous = pressure.clone();
     let h = (lx / nx as f64).min(ly / ny as f64).min(lz / nz as f64);
     let dt = 0.45 * h / (c * 3.0f64.sqrt());
@@ -2166,6 +2235,20 @@ fn room_wave(out_dir: &Path) -> Result<(), String> {
     let base_steps = (total_time / (dt * mesh_scale as f64)) as usize;
     let steps = base_steps * mesh_scale;
     let frame_every = (base_steps / 72).max(1) * mesh_scale;
+
+    #[cfg(feature = "cuda")]
+    let mut wave = wave_cuda::WaveStepper::new(
+        tets.iter().map(|tet| (tet.nodes, tet.ke)),
+        &lumped,
+        &pressure,
+        &vec![1.0; n],
+        dt,
+        c,
+    )?;
+    #[cfg(feature = "cuda")]
+    drop(tets);
+    #[cfg(not(feature = "cuda"))]
+    eprintln!("wave backend=Cpu");
 
     let mut frames = Vec::new();
     let mut times = Vec::new();
@@ -2190,24 +2273,32 @@ fn room_wave(out_dir: &Path) -> Result<(), String> {
     frames.push(dump(&pressure, 0, &mut max_pressure)?);
     times.push(0.0);
     let mut frame_index = 1usize;
+    #[cfg(not(feature = "cuda"))]
     let mut kp = vec![0.0f64; n];
     for step in 1..=steps {
-        kp.iter_mut().for_each(|v| *v = 0.0);
-        for tet in &tets {
-            for (a, &na) in tet.nodes.iter().enumerate() {
-                let mut sum = 0.0;
-                for (b, &nb) in tet.nodes.iter().enumerate() {
-                    sum += tet.ke[a][b] * pressure[nb];
+        #[cfg(not(feature = "cuda"))]
+        {
+            kp.iter_mut().for_each(|v| *v = 0.0);
+            for tet in &tets {
+                for (a, &na) in tet.nodes.iter().enumerate() {
+                    let mut sum = 0.0;
+                    for (b, &nb) in tet.nodes.iter().enumerate() {
+                        sum += tet.ke[a][b] * pressure[nb];
+                    }
+                    kp[na] += sum;
                 }
-                kp[na] += sum;
             }
+            let mut next = vec![0.0f64; n];
+            for i in 0..n {
+                next[i] = 2.0 * pressure[i] - previous[i] - dt * dt * c * c * kp[i] / lumped[i];
+            }
+            previous = std::mem::replace(&mut pressure, next);
         }
-        let mut next = vec![0.0f64; n];
-        for i in 0..n {
-            next[i] = 2.0 * pressure[i] - previous[i] - dt * dt * c * c * kp[i] / lumped[i];
-        }
-        previous = std::mem::replace(&mut pressure, next);
+        #[cfg(feature = "cuda")]
+        wave.step(None)?;
         if step % frame_every == 0 || step == steps {
+            #[cfg(feature = "cuda")]
+            wave.download(&mut pressure)?;
             frames.push(dump(&pressure, frame_index, &mut max_pressure)?);
             times.push(step as f64 * dt);
             frame_index += 1;
@@ -2551,7 +2642,21 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
     let frame_every = 12 * mesh_scale;
 
     let mut pressure = vec![0.0f64; n];
+    #[cfg(not(feature = "cuda"))]
     let mut previous = vec![0.0f64; n];
+    #[cfg(feature = "cuda")]
+    let mut wave = wave_cuda::WaveStepper::new(
+        tets.iter().map(|tet| (tet.nodes, tet.ke)),
+        &lumped,
+        &pressure,
+        &damping,
+        dt,
+        c,
+    )?;
+    #[cfg(feature = "cuda")]
+    drop(tets);
+    #[cfg(not(feature = "cuda"))]
+    eprintln!("wave backend=Cpu");
     let mut frames = Vec::new();
     let mut times = Vec::new();
     let mut max_pressure: f64 = 0.0;
@@ -2575,16 +2680,20 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
     frames.push(dump(&pressure, 0, &mut max_pressure)?);
     times.push(0.0);
     let mut frame_index = 1usize;
+    #[cfg(not(feature = "cuda"))]
     let mut kp = vec![0.0f64; n];
     for step in 1..=steps {
-        kp.iter_mut().for_each(|v| *v = 0.0);
-        for tet in &tets {
-            for (a, &na) in tet.nodes.iter().enumerate() {
-                let mut sum = 0.0;
-                for (b, &nb) in tet.nodes.iter().enumerate() {
-                    sum += tet.ke[a][b] * pressure[nb];
+        #[cfg(not(feature = "cuda"))]
+        {
+            kp.iter_mut().for_each(|v| *v = 0.0);
+            for tet in &tets {
+                for (a, &na) in tet.nodes.iter().enumerate() {
+                    let mut sum = 0.0;
+                    for (b, &nb) in tet.nodes.iter().enumerate() {
+                        sum += tet.ke[a][b] * pressure[nb];
+                    }
+                    kp[na] += sum;
                 }
-                kp[na] += sum;
             }
         }
         // Rotating dipole forcing at this step's blade positions.
@@ -2607,9 +2716,17 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
         // Single sponge application per step: damping the history buffer
         // here would be discarded by the buffer rotation below and, if it
         // survived, would damp the same state twice.
-        let next = damped_wave_next(&pressure, &previous, &kp, &lumped, &force, dt, c, &damping);
-        previous = std::mem::replace(&mut pressure, next);
+        #[cfg(not(feature = "cuda"))]
+        {
+            let next =
+                damped_wave_next(&pressure, &previous, &kp, &lumped, &force, dt, c, &damping);
+            previous = std::mem::replace(&mut pressure, next);
+        }
+        #[cfg(feature = "cuda")]
+        wave.step(Some(&force))?;
         if step % frame_every == 0 || step == steps {
+            #[cfg(feature = "cuda")]
+            wave.download(&mut pressure)?;
             frames.push(dump(&pressure, frame_index, &mut max_pressure)?);
             times.push(time);
             frame_index += 1;
@@ -2625,6 +2742,27 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
         "pressure",
         (-max_pressure, max_pressure),
     )
+}
+
+/// Solve a movie's thermal system with explicit backend provenance and no fallback.
+fn solve_movie_linear(
+    matrix: &sonium_solvers::CsrMatrix<f64>,
+    rhs: &[f64],
+    config: &sonium_solvers::LinearSolveConfig,
+) -> Result<sonium_solvers::LinearSolveResult<f64>, sonium_solvers::LinearSolveError> {
+    use sonium_solvers::{LinearSolveBackend, LinearSolveFallback, solve_real_with_backend};
+    let backend = if cfg!(feature = "cuda") {
+        LinearSolveBackend::Cuda
+    } else {
+        LinearSolveBackend::Cpu
+    };
+    let result =
+        solve_real_with_backend(matrix, rhs, config, backend, LinearSolveFallback::Reject)?;
+    eprintln!(
+        "linear backend={:?} iterations={} residual={:.3e}",
+        result.backend.actual, result.iterations, result.residual
+    );
+    Ok(result)
 }
 
 /// Zero a CSR row and pin the diagonal, for Dirichlet enforcement
@@ -2652,7 +2790,7 @@ fn thermal_spreading(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::physics::thermal::heat_conduction::{
         ConductionForm, HeatCapacityForm, RadiationResidual, ThermalMaterial, ThermalTimeStepper,
     };
-    use sonium_solvers::{LinearSolveConfig, LinearSolverType, solve_real};
+    use sonium_solvers::{LinearSolveConfig, LinearSolverType};
 
     // Aluminium: k = 167 W/(m K), rho = 2700 kg/m^3, cp = 900 J/(kg K),
     // alpha ~ 6.9e-5 m^2/s. Geometry: 10 mm base plate with five 10 mm
@@ -2906,7 +3044,7 @@ fn thermal_spreading(out_dir: &Path) -> Result<(), String> {
             apply_dirichlet_csr(&mut effective, ri);
             rhs[ri] = t_chip;
         }
-        let result = solve_real(&effective, &rhs, &solve_config)
+        let result = solve_movie_linear(&effective, &rhs, &solve_config)
             .map_err(|e| format!("thermal solve failed at step {step}: {e}"))?;
         if !result.converged {
             return Err(format!("thermal solver did not converge at step {step}"));
@@ -2945,7 +3083,7 @@ fn melting_plate(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::physics::thermal::heat_conduction::{
         ConductionForm, HeatCapacityForm, RadiationResidual, ThermalMaterial,
     };
-    use sonium_solvers::{LinearSolveConfig, LinearSolverType, solve_real};
+    use sonium_solvers::{LinearSolveConfig, LinearSolverType};
 
     // Plate and hole: 300 mm square, 12 mm thick, 90 mm central hole.
     // The structured tet grid cuts the hole by dropping elements whose
@@ -3224,7 +3362,7 @@ fn melting_plate(out_dir: &Path) -> Result<(), String> {
                 apply_dirichlet_csr(&mut effective, ri);
                 rhs[ri] = t_rim;
             }
-            let result = solve_real(&effective, &rhs, &solve_config())
+            let result = solve_movie_linear(&effective, &rhs, &solve_config())
                 .map_err(|e| format!("melting-plate solve failed at step {step}: {e}"))?;
             if !result.converged {
                 return Err(format!(
@@ -3555,6 +3693,8 @@ fn sloshing_core_model(
         // interface), which is also why the solver's element-density
         // unit tests use this preconditioner.
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
+        linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
         ..Default::default()
     };
     // Nominal dt = 0.0125 s (~232 steps per drive period); an
@@ -3944,6 +4084,7 @@ fn sloshing_core_model(
         ) {
             return Err(format!("sloshing BDF solve failed at step {step}"));
         }
+        require_bdf_backend(&workspace, step)?;
 
         // Wall/roof gauge-pressure probes (turbulent model):
         // side walls at mid-fill height, roof at centre and corner.
@@ -4358,6 +4499,8 @@ fn cylinder_wake_case(out_dir: &Path, nx: usize, ny: usize, steps: usize) -> Res
         linear_solver_max_iterations: 160,
         linear_solver_tolerance: 1e-6,
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
+        linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
         cache_body_force_assembly: true,
         // Startup is sensitive to stale Schur factors. Rebuild each timestep.
         linear_solver_setup_max_lag_steps: 0,
@@ -4505,6 +4648,7 @@ fn cylinder_wake_case(out_dir: &Path, nx: usize, ny: usize, steps: usize) -> Res
                 ));
             }
         }
+        require_bdf_backend(&workspace, step)?;
         if (step + 1) % 10 == 0 || step + 1 == steps {
             frames.push(dump(&state, step + 1, &mut max_speed)?);
             times.push(state.time);
@@ -4540,8 +4684,8 @@ fn cylinder_wake_case(out_dir: &Path, nx: usize, ny: usize, steps: usize) -> Res
 fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::mesh::generators::channel_with_cylinder_triangles;
     use sonium_fem::physics::fluid::compressible_flow::{
-        CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver,
-        CompressibleDgState, ConservativeState, IdealGas, ViscosityModel,
+        CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgState,
+        ConservativeState, IdealGas, ViscosityModel,
     };
     use std::collections::HashMap;
 
@@ -4570,7 +4714,7 @@ fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
         persson_threshold: -3.0,
         ..CompressibleDgConfig::default()
     };
-    let solver = CompressibleDgSolver::new(&mesh, config)
+    let mut solver = compressible::MovieDgSolver::new(&mesh, config)
         .map_err(|error| format!("cylinder-mach1 solver: {error:?}"))?;
     let mut state = CompressibleDgState::from_function_degree(
         &mesh,
@@ -4578,6 +4722,7 @@ fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
         |_| free,
     )
     .map_err(|error| format!("cylinder-mach1 initial state: {error:?}"))?;
+    solver.start(&state)?;
 
     let dump = |state: &CompressibleDgState, step: usize| -> Result<String, String> {
         let mut mach = vec![0.0f64; mesh.num_nodes()];
@@ -4653,15 +4798,12 @@ fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
     let mut next_dump = dump_interval;
     let mut frame_index = 0usize;
     while time < t_end {
-        let stable = solver
-            .operator
-            .stable_time_step(&state)
-            .map_err(|error| format!("cylinder-mach1 CFL at t={time:.2}: {error:?}"))?;
         let report = solver
-            .step(&mut state, stable)
+            .step(&mut state)
             .map_err(|error| format!("cylinder-mach1 step at t={time:.2}: {error:?}"))?;
         time += report.accepted_time_step;
         if time >= next_dump || time >= t_end {
+            solver.fetch(&mut state)?;
             frame_index += 1;
             frames.push(dump(&state, frame_index)?);
             times.push(time);
@@ -4693,8 +4835,8 @@ fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
 fn naca0012(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::mesh::generators::channel_with_airfoil_triangles;
     use sonium_fem::physics::fluid::compressible_flow::{
-        CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver,
-        CompressibleDgState, ConservativeState, IdealGas, ViscosityModel,
+        CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgState,
+        ConservativeState, IdealGas, ViscosityModel,
     };
     use std::collections::HashMap;
 
@@ -4729,7 +4871,7 @@ fn naca0012(out_dir: &Path) -> Result<(), String> {
         persson_threshold: -3.0,
         ..CompressibleDgConfig::default()
     };
-    let solver = CompressibleDgSolver::new(&mesh, config)
+    let mut solver = compressible::MovieDgSolver::new(&mesh, config)
         .map_err(|error| format!("naca0012 solver: {error:?}"))?;
     let mut state = CompressibleDgState::from_function_degree(
         &mesh,
@@ -4737,6 +4879,7 @@ fn naca0012(out_dir: &Path) -> Result<(), String> {
         |_| free,
     )
     .map_err(|error| format!("naca0012 initial state: {error:?}"))?;
+    solver.start(&state)?;
 
     let dump = |state: &CompressibleDgState, step: usize| -> Result<String, String> {
         let mut mach_field = vec![0.0f64; mesh.num_nodes()];
@@ -4808,15 +4951,12 @@ fn naca0012(out_dir: &Path) -> Result<(), String> {
     let mut next_dump = dump_interval;
     let mut frame_index = 0usize;
     while time < t_end {
-        let stable = solver
-            .operator
-            .stable_time_step(&state)
-            .map_err(|error| format!("naca0012 CFL at t={time:.2}: {error:?}"))?;
         let report = solver
-            .step(&mut state, stable)
+            .step(&mut state)
             .map_err(|error| format!("naca0012 step at t={time:.2}: {error:?}"))?;
         time += report.accepted_time_step;
         if time >= next_dump || time >= t_end {
+            solver.fetch(&mut state)?;
             frame_index += 1;
             frames.push(dump(&state, frame_index)?);
             times.push(time);
@@ -5088,6 +5228,13 @@ fn main() {
     if args.len() != 3 {
         eprintln!("usage: qa-website-demos <demo> <out-dir> | --mesh-plan");
         std::process::exit(2);
+    }
+    if cfg!(feature = "cuda") && matches!(args[1].as_str(), "arch" | "crush" | "necking") {
+        eprintln!(
+            "FAILED: CUDA movie backend is not implemented for {}; refusing to run its CPU-only driver as a GPU benchmark",
+            args[1]
+        );
+        std::process::exit(1);
     }
     let scale = match demo_mesh_scale() {
         Ok(scale) => scale,
