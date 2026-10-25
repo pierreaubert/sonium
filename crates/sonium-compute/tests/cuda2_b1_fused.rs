@@ -83,6 +83,32 @@ fn fused_chart_system_rejects_bad_inputs_and_recovers() {
     let green = Complex64::from_polar(0.5 / (4.0 * std::f64::consts::PI), 0.5);
     assert!((a[0] - green - weights[8]).norm() < 1e-14);
     assert!((r[0] - green * weights[4] - weights[9]).norm() < 1e-14);
+    // Reject checked operations before they can enqueue finite-validation work.
+    let capture_before = b.begin_runtime_stats();
+    let capture_bytes = pool.bytes_in_use();
+    b.stream()
+        .begin_capture(
+            cudarc::driver::sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL,
+        )
+        .unwrap();
+    assert!(assemble(&mut plan, &mut matrix, &mut rhs).is_err());
+    assert!(CudaBemFusedAssemblyC64::try_new(pool.clone(), 1).is_err());
+    let graph = b.stream().end_capture(
+        cudarc::driver::sys::CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH,
+    ).expect("rejected checked assembly must leave the capture valid");
+    drop(graph);
+    let capture_stats = b.runtime_stats_since(capture_before);
+    assert_eq!(capture_stats.kernel_launches, 0);
+    assert_eq!(capture_stats.allocation_operations, 0);
+    assert_eq!(capture_stats.transfer.h2d_bytes, 0);
+    assert_eq!(capture_stats.transfer.d2h_bytes, 0);
+    assert_eq!(pool.bytes_in_use(), capture_bytes);
+    let mut capture_matrix = [Complex64::default()];
+    let mut capture_rhs = [Complex64::default()];
+    b.try_copy_d2h(matrix.raw(), &mut capture_matrix).unwrap();
+    b.try_copy_d2h(rhs.raw(), &mut capture_rhs).unwrap();
+    assert_eq!(capture_matrix, a);
+    assert_eq!(capture_rhs, r);
     b.inject_failure(CudaFailureInjectionPoint::Launch);
     assert!(assemble(&mut plan, &mut matrix, &mut rhs).is_err());
     b.recover_after_error().unwrap();

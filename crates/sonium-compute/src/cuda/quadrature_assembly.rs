@@ -279,7 +279,7 @@ impl CudaBemFusedAssemblyC64 {
     ///
     /// # Errors
     /// Rejects mismatched storage, streams, non-finite physics/coefficients,
-    /// malformed routes/charts, or non-finite assembled results.
+    /// malformed routes/charts, non-finite assembled results, or active capture.
     pub fn try_assemble(
         &mut self,
         pairs: &CudaBuffer<crate::BemQuadraturePairC64>,
@@ -293,6 +293,11 @@ impl CudaBemFusedAssemblyC64 {
     ) -> BackendResult<()> {
         let b = self.pool.backend();
         b.check_pending_error()?;
+        if b.stream().capture_status().map_err(failed)?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid("checked fused assembly cannot run during capture"));
+        }
         if !wave_number.is_finite() || !harmonic_factor.is_finite() {
             return Err(invalid("fused assembly physics must be finite"));
         }

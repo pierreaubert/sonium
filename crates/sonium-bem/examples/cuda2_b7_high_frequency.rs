@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             reference.boundary_relative_residual,
         ]
         .iter()
-        .any(|x| !x.is_finite() || *x > 1e-11)
+        .any(|x| !x.is_finite() || *x < 0.0 || *x > 1e-11)
     {
         return Err("independent scattered Mie reference is unresolved or mismatched".into());
     }
