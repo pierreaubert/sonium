@@ -1,0 +1,15 @@
+diff --git a/perf/cuda2/p3-graphs-tests.rs b/perf/cuda2/p3-graphs-tests.rs
+index 14b42cd..764432b 100644
+--- a/perf/cuda2/p3-graphs-tests.rs
++++ b/perf/cuda2/p3-graphs-tests.rs
+@@ -24,6 +24,10 @@ fn upload<T: DeviceScalar>(pool: &MemoryPool<CudaBackend>, values: &[T]) -> Buff
+     pool.backend().try_copy_h2d(values, b.raw_mut()).unwrap();
+     b
+ }
++#[expect(
++    clippy::type_complexity,
++    reason = "independent raw CSR reference arrays remain explicit"
++)]
+ fn fixture<T: DeviceScalar>(
+     pool: &MemoryPool<CudaBackend>,
+     n: usize,

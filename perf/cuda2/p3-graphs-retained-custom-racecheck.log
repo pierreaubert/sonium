@@ -1,0 +1,13 @@
+========= COMPUTE-SANITIZER
+
+running 6 tests
+test gmres::cuda_resident::tests::cuda_resident_gmres_admission_quota_and_singular ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_division_extreme_finite_quotients ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_flexible_and_orthogonality ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_real_restart_reuse_and_extreme_scale ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_zero_tolerance_rejects_underflowed_relative_residual ... ok
+test gmres::cuda_resident_graph_experiment::tests::cuda_resident_gmres_graphs_restart_rhs_numeric_and_config_reuse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 752 filtered out; finished in 25.19s
+
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
