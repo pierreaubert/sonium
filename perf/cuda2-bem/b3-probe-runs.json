@@ -1,0 +1,112 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+  "binary_sha256": "0f8bec383863cf0adf1a3727c033b6c623e70824ef75eb9b89c6dcfa82d872eb",
+  "commit": "7c326784979a17e0a880f363375261ea10bf82c2",
+  "source_sha256": {
+    "crates/sonium-bem/examples/cuda2_b3_mlfmm.rs": "c693e15a07cc1ed71daef7339c8e0ac375ea67fc9db9409d421b533502691f9c",
+    "crates/sonium-bem/src/core/assembly/mlfmm.rs": "bb4bd4df0e912aef4964f03bbebd43a2fa22168742fbf72df9445c6202348cfe",
+    "crates/sonium-bem/src/core/assembly/mlfmm_cuda.rs": "fbea7b9c103096f211c3dc2f111acaa8d11d2085a8ba6f9a3ad63b60fa594e08",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "crates/sonium-compute/src/cuda/mlfmm.rs": "8a8ecb22fd0ad5b682a762fcf18215b513a8badd9a410fdd1444a9e0bdd94bc7",
+    "crates/sonium-compute/src/cuda/mlfmm_batched.rs": "316987c8ecdb4d1b6dd41de5098e785678594878a6f2412b7b0e97e293fdaba3",
+    "crates/sonium-compute/src/cuda/kernels/mlfmm_batched.cu": "5f5eb97f048687959e11c7bd72848444af99fe0f2ed698e98df39a1d5eda7a22",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "worktree_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "timing_requested": false,
+  "gpu_lock": "/home/pierre/tmp/sonium-cuda2-gpu.lock",
+  "rows": [
+    {
+      "case": "sphere1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-probe-sphere1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 14.45630544400774,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "c4adb40b3b7a9d5638ffeb02176738c36676fb7538c24ac3e79a983c8a57f3a0"
+    },
+    {
+      "case": "ellipsoid320-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "ellipsoid",
+        "8",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-probe-ellipsoid320-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "1",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 3.0865515652112663,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "051d6f8d01c162ccfd6a372176b29f6fb99787c23ecdc566c4b6ef44033e4905"
+    },
+    {
+      "case": "separated640-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "separated",
+        "16",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-probe-separated640-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 3.1347265210933983,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "2302e52429925eb229814935cb705952ce80c48a7e30092f7e2c23c115cde692"
+    },
+    {
+      "case": "lowk1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "1",
+        "sphere",
+        "4",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-probe-lowk1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 9.288882547058165,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "9c00765915d59062a327f0341123e25bc12ced7f8ec47293a73412d47e29ebeb"
+    }
+  ]
+}

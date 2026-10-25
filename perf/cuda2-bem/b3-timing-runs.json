@@ -1,0 +1,209 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+  "binary_sha256": "0f8bec383863cf0adf1a3727c033b6c623e70824ef75eb9b89c6dcfa82d872eb",
+  "commit": "7c326784979a17e0a880f363375261ea10bf82c2",
+  "source_sha256": {
+    "crates/sonium-bem/examples/cuda2_b3_mlfmm.rs": "c693e15a07cc1ed71daef7339c8e0ac375ea67fc9db9409d421b533502691f9c",
+    "crates/sonium-bem/src/core/assembly/mlfmm.rs": "bb4bd4df0e912aef4964f03bbebd43a2fa22168742fbf72df9445c6202348cfe",
+    "crates/sonium-bem/src/core/assembly/mlfmm_cuda.rs": "fbea7b9c103096f211c3dc2f111acaa8d11d2085a8ba6f9a3ad63b60fa594e08",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "crates/sonium-compute/src/cuda/mlfmm.rs": "8a8ecb22fd0ad5b682a762fcf18215b513a8badd9a410fdd1444a9e0bdd94bc7",
+    "crates/sonium-compute/src/cuda/mlfmm_batched.rs": "316987c8ecdb4d1b6dd41de5098e785678594878a6f2412b7b0e97e293fdaba3",
+    "crates/sonium-compute/src/cuda/kernels/mlfmm_batched.cu": "5f5eb97f048687959e11c7bd72848444af99fe0f2ed698e98df39a1d5eda7a22",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "worktree_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "timing_requested": true,
+  "gpu_lock": "/home/pierre/tmp/sonium-cuda2-gpu.lock",
+  "rows": [
+    {
+      "case": "sphere320-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "sphere",
+        "8",
+        "cuda",
+        "1"
+      ],
+      "artifact": "b3-timing-sphere320-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 10.291390373837203,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "815675fc1e618b93cba08fba79018dd5008de8f2337c015451068240ffc08d4e"
+    },
+    {
+      "case": "sphere1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "cuda",
+        "1"
+      ],
+      "artifact": "b3-timing-sphere1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "2",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 72.11125468183309,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "1d769a491c2697a830c3c7ff45892e066426e946da95d7da7cb7fd00530f677e"
+    },
+    {
+      "case": "sphere1280-block4",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "block",
+        "4"
+      ],
+      "artifact": "b3-timing-sphere1280-block4.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 17.537031480809674,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "4b4ca55e4deef1a1132647679886f982cbb49853119e7f8ae70fb3f4120f935a"
+    },
+    {
+      "case": "sphere1280-block16",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "block",
+        "16"
+      ],
+      "artifact": "b3-timing-sphere1280-block16.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 23.69349748501554,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "b6f1bfe5bf6b8629cb08be011d8f2beb3803a5c77e2c0191ebc583303cbeb452"
+    },
+    {
+      "case": "sphere1280-block64",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "block",
+        "64"
+      ],
+      "artifact": "b3-timing-sphere1280-block64.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 45.70272587495856,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "40399762e8a88c303850c5715ddbe33d5edf344ae00383a3c0094b65c29630ac"
+    },
+    {
+      "case": "ellipsoid320-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "ellipsoid",
+        "8",
+        "cuda",
+        "1"
+      ],
+      "artifact": "b3-timing-ellipsoid320-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 15.692459639161825,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "84115d7ff69d2f0dcdd65b8c2518c394a921967b171c35ba0a82ab2ab78373e7"
+    },
+    {
+      "case": "separated640-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "separated",
+        "16",
+        "cuda",
+        "1"
+      ],
+      "artifact": "b3-timing-separated640-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 9.465545827988535,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": true,
+      "sha256": "7fe7d57fad028e4c822a309f42d68b6bf8e54de0e7c57bb7d11930d03f253c42"
+    },
+    {
+      "case": "lowk1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "1",
+        "sphere",
+        "4",
+        "cuda",
+        "1"
+      ],
+      "artifact": "b3-timing-lowk1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 143.073107768083,
+      "external_processes_during": [
+        "157071, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585, 554",
+        "157071, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585, 748",
+        "157101, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585, 716",
+        "157101, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585, 748"
+      ],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "dbd4b5f5755bcf499d0ceed5b7a383b9a78d124dfeb7a5ac48e9a6f377514850"
+    }
+  ]
+}

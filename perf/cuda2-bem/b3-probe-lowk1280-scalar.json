@@ -1,0 +1,110 @@
+{
+  "N": 1280,
+  "baseline_id": "checked legacy scalar hierarchy on same corrected tree",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "diameter": 2.0,
+  "far_translations_by_level": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "sphere",
+  "geometry_hash": "53ab121dac46a7719a3561093b233468f0bc22430af1f7ffcee3d58decb9254a",
+  "geometry_order": 1,
+  "kD": 1.0,
+  "kh_max": 0.05417196216663876,
+  "leaf": 4,
+  "mode": "probe",
+  "near_entries": 1638400,
+  "near_fraction": 1.0,
+  "operator_error_budget": 0.001,
+  "parameter_hash": "d0acba1690c903110e829e45cde06955668f779913b541107f6f81b1f34f74d6",
+  "peak_host_rss_bytes": 1448943616,
+  "peak_host_scope": "Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
+  "result": {
+    "backend_setup_ms": 376.55584699999997,
+    "baseline_kind": "legacy scalar hierarchy actions (includes batching/fusion)",
+    "batch_bytes_at_rhs": 129878832,
+    "batch_pool_bytes": 129878832,
+    "batch_setup_ms": 700.052141,
+    "block_parity": [
+      2.2021277808154753e-15
+    ],
+    "experiment_pool_high_water_bytes": 130001712,
+    "field_error": null,
+    "field_error_reason": "operator-only experiment; physical end-to-end B7 gates separate",
+    "independent_production_tbem_error": [
+      {
+        "probe": "constant",
+        "relative_error": 1.526681035012549e-14
+      },
+      {
+        "probe": "localized",
+        "relative_error": 0.0
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 1.6830107180463475e-15
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 1.6035914429392447e-15
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 1.5645135241506737e-15
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 1.5843681641848464e-15
+      }
+    ],
+    "kernel_launches": 22,
+    "legacy_missing_reason": "not needed for probe/block baseline; legacy scalar fusion comparator measured in cuda mode",
+    "legacy_pool_bytes": null,
+    "legacy_setup_ms": null,
+    "nrhs": 1,
+    "parity": [
+      {
+        "probe": "constant",
+        "relative_error": 3.895962826131776e-15
+      },
+      {
+        "probe": "localized",
+        "relative_error": 0.0
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 3.0038491977589587e-16
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 2.931417667943535e-16
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 4.213213729830395e-16
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 2.450306022393562e-16
+      }
+    ],
+    "peak_device_bytes_reason": "pool highwater covers all comparator plans+scratch, excludes CUDAmodule/driver storage; per-operator retained bytes separately reported",
+    "probe_only": true,
+    "runtime_stats_debug": "CudaRuntimeStatsSnapshot { kernel_launches: 22, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 129960752, allocation_high_water_bytes: 130001712, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+    "samples": [],
+    "scalar_batch_pool_bytes": null,
+    "scalar_batch_setup_ms": null,
+    "stage_samples": [],
+    "timing_scope": "checked resident actions+completion; declared scalar comparator vs true block candidate; input/output packing excluded and prepared identically",
+    "warm_allocations": 0
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 3228.679659
+}
