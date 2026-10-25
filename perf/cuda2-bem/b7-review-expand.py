@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Build a line-complete plan review index; never infer completion from file presence."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+HERE=Path(__file__).resolve().parent
+parser=argparse.ArgumentParser()
+parser.add_argument('--root',type=Path,default=HERE.parents[1])
+args=parser.parse_args()
+ROOT=args.root.resolve()
+plan=ROOT/'perf/cuda2-bem/plan.md'
+lines=plan.read_text().splitlines()
+# These are reviewed evidence families, with limitations. Presence is checked
+# and hashed; detailed source/test review is recorded separately, never inferred.
+families={
+ 'baseline':['baseline.json','capabilities.md','algorithm-audit.md','b0-cpu-runs.json'],
+ 'quadrature':['b1.md','b1-results.json','b1-assembly-raw.json','b1-timing-guard.json','b1-quadrature-raw.json'],
+ 'hmatrix':['b2.md','b2-results.json','b2-final-gpu-runs.json'],
+ 'mlfmm':['b3.md','b3-completion.json','b3-summary.json','b3-studies-summary.json','b3-profile.json','b3-directional-interpolation-summary.json'],
+ 'preconditioner':['b4.md','b4-results.json','b4-validation.json'],
+ 'sweep':['b5.md','b5-results.json'],
+ 'field':['b6.md','b6-results.json'],
+ 'integration':['b7-public-sphere-full.json','b7-public-run.json','b7-selection.json','b7-c1-summary.json'],
+ 'verification':['b7-final-all-verification.json','b7-final-cpu-verification.json','b7-final-cuda-verification.json','b7-final-qa-verification.json'],
+ 'delivery':['report.md','report.json','PR_DESCRIPTION.md'],
+ 'followup':['b7-b1-run-raw.json','b7-b1-summary.json'],
+ 'grouped':['b7-b2-run-sphere-raw.json','b7-b2-run-ellipsoid-raw.json','b7-b2-summary.json']}
+paths={}
+for family,names in families.items():
+ for name in names:
+  path=ROOT/'perf/cuda2-bem'/name
+  paths[name]={'family':family,'exists':path.is_file(),'sha256':hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None}
+
+section='';subsection='';fenced=False;items=[]
+for number,line in enumerate(lines,1):
+ stripped=line.strip()
+ if stripped.startswith('## '):section=stripped[3:];subsection=''
+ elif stripped.startswith('### '):subsection=stripped[4:]
+ if stripped.startswith('```'):fenced=not fenced;continue
+ if not stripped or stripped.startswith('#') or re.fullmatch(r'[| :\-]+',stripped):continue
+ kind='context'
+ if fenced:kind='command_or_schema'
+ elif re.match(r'(?:\d+\.|[-*]) ',stripped):kind='listed_requirement'
+ elif stripped.startswith('|'):kind='table_requirement'
+ elif stripped.startswith('**Exit:'):kind='exit_gate'
+ elif re.match(r'(Do |Keep |Use |Build |Measure|Record|Fit |Validate|Compare|Report|Preserve|Every |Before |Tests|Resolve|Verify|Read |Introduce|Avoid |Separate |Candidate |An operator|Pipeline |At fixed|Missing metrics|Promote |Require )',stripped):kind='prose_requirement'
+ required=kind!='context'
+ group=section.split('.')[0]
+ family={'1':'integration','2':'baseline','3':'baseline','4':'integration','5':'baseline','6':'baseline','7':'quadrature','8':'hmatrix','9':'mlfmm','10':'preconditioner','11':'sweep','12':'field','13':'integration','14':'integration','15':'verification','16':'delivery','17':'baseline'}.get(group,'baseline')
+ state='incomplete' if required else 'context'
+ reason='Requirement reviewed at its full text scope; final integrated proof is still pending.' if required else 'Context retained for complete line coverage; not a separate executable requirement.'
+ if required and group in ['2','3','5']:
+  state='proven';reason='Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.'
+ if required and group=='7':
+  state='proven';reason='Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.'
+  if number in [226,228]:state='incomplete';reason='Optional derivative-fusion/chart-overlap follow-up is being measured; a no-promotion statement alone was insufficient evidence.'
+ if required and group=='8':
+  state='proven';reason='Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.'
+ if required and group=='8' and number==241:
+  state='weak';family='grouped';reason='Production custom/per-block/full-dense evidence is strong, but literal grouped vendor GEMM comparison was initially missing; standalone full-operator study is now in progress.'
+ if required and group=='9':
+  state='proven';reason='Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.'
+ if required and group=='10':
+  state='proven';reason='Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.'
+ if required and group=='11':reason='Source reuse/invalidation reviewed, but final repeated-source/frequency/recycling/derivative/pipeline artifact audit remains pending.'
+ if required and group=='12':reason='Prepared field bounds/ownership/invalidation reviewed; final receiver-heavy physical results and conditional prototypes remain pending.'
+ if required and group=='13' and ('Selection' in subsection or 'Do not conflate' in stripped):
+  state='proven';reason='Diagnostic preserves backend-specific thresholds; held-out cost model failed and does not change defaults.'
+ if required and group=='14':reason='C1 conditioning/curved/fixed-accuracy study and final conditional evidence audit pending. C2 profile finds no material exposed gap; no persistent scheduler is claimed.'
+ if required and group=='15':reason='Final source-frozen command/result and canonical metric audit pending. Initial QA is not final proof.'
+ if required and group=='15' and 'Gate C' in subsection and stripped.startswith('cargo bench'):
+  state='proven';reason='Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.'
+ if required and group=='16':reason='Task-level exit must be reconciled with final artifact/test audit; no blanket completion claim.'
+ if required and group=='6':reason='Baseline operator corpus reviewed; high-k observable refinement and fixed-points-per-wavelength scaling need explicit closure. Other pending B5/B6 axes are tracked separately.'
+ items.append({'id':f'plan-L{number}','line':number,'section':section,'subsection':subsection,'kind':kind,'required':required,'text':stripped,'state':state,'reason':reason,'evidence_family':family,'evidence':families[family]})
+result={'schema':'sonium.cuda2-bem.expanded-review/v1','root':str(ROOT),
+ 'review_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+ 'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),
+ 'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and imperative prose requirements are explicit. States describe reviewed scope, not file-presence success.',
+ 'final_completion_proven':False,'items':items,'artifacts':paths,
+ 'known_remaining':['B1 optional derivative and chart overlap measurements','C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
+(HERE/'b7-review-requirements.json').write_text(json.dumps(result,indent=2)+'\n')
+print('indexed',len(items),'requirements',sum(x['required'] for x in items),'states',{state:sum(x['state']==state for x in items) for state in ['proven','incomplete','weak','missing','context']})
