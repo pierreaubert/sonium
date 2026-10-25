@@ -8,7 +8,7 @@ use sonium_bem::core::postprocess::pressure::prepared::{
 
 // A target-projected fan with an exponential radial chart resolves d/h=0.001
 // independently of the production four-way geometric subdivision.
-fn direct(x: [f64; 3], k: f64, order: usize) -> [Complex64; 8] {
+fn direct_rule(x: [f64; 3], k: f64, order: usize, subtract: bool) -> [Complex64; 8] {
     let vertices = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
     let anchor = [x[0], x[1], 0.];
     let delta = x[2].abs();
@@ -54,21 +54,97 @@ fn direct(x: [f64; 3], k: f64, order: usize) -> [Complex64; 8] {
                     let z1 = Complex64::new(-1. / r, k);
                     let z2 = Complex64::new(2. / (r * r) - k * k, -2. * k / r);
                     let weight = wu * wv * jac * t * dt * ds;
-                    out[0] += g * z1 * unit[2] * weight;
+                    if subtract {
+                        let (a, b) = helmholtz_remainders(k * r);
+                        let scale = weight / (4. * std::f64::consts::PI);
+                        out[0] += b * unit[2] * scale / (r * r);
+                        for axis in 0..3 {
+                            let normal = if axis == 2 { 1. } else { 0. };
+                            out[2 + 2 * axis] -=
+                                (a * unit[2] * unit[axis] + b * normal) * scale / (r * r * r);
+                        }
+                    } else {
+                        out[0] += g * z1 * unit[2] * weight;
+                    }
                     out[1] += g * weight;
                     for axis in 0..3 {
                         let normal = if axis == 2 { 1. } else { 0. };
-                        out[2 + 2 * axis] += -g
-                            * (z2 * unit[2] * unit[axis]
-                                + z1 * (normal - unit[2] * unit[axis]) / r)
-                            * weight;
+                        if !subtract {
+                            out[2 + 2 * axis] += -g
+                                * (z2 * unit[2] * unit[axis]
+                                    + z1 * (normal - unit[2] * unit[axis]) / r)
+                                * weight;
+                        }
                         out[3 + 2 * axis] += -g * z1 * unit[axis] * weight;
                     }
                 }
             }
         }
     }
+    if subtract {
+        let (potential, gradient) = laplace_double_layer(x);
+        out[0] += Complex64::new(potential, 0.);
+        for axis in 0..3 {
+            out[2 + 2 * axis] += Complex64::new(gradient[axis], 0.);
+        }
+    }
     out
+}
+fn direct(x: [f64; 3], k: f64, order: usize) -> [Complex64; 8] {
+    direct_rule(x, k, order, false)
+}
+
+// Closed-form oriented solid angle and its analytic target derivative.
+// At an interior projection the denominator stays O(h^3), so this avoids
+// cancellation of O(1/d) terms in the Laplace double-layer gradient.
+fn laplace_double_layer(x: [f64; 3]) -> (f64, [f64; 3]) {
+    let v = [
+        [-x[0], -x[1], -x[2]],
+        [1. - x[0], -x[1], -x[2]],
+        [-x[0], 1. - x[1], -x[2]],
+    ];
+    let dot = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| a[i] * b[i]).sum::<f64>();
+    let r = v.map(|v| dot(v, v).sqrt());
+    let d = [dot(v[0], v[1]), dot(v[1], v[2]), dot(v[2], v[0])];
+    let denominator = r[0] * r[1] * r[2] + d[0] * r[2] + d[1] * r[0] + d[2] * r[1];
+    let determinant = -x[2];
+    let gradient = std::array::from_fn(|axis| {
+        let dr = std::array::from_fn::<_, 3, _>(|j| -v[j][axis] / r[j]);
+        let mut derivative = dr[0] * r[1] * r[2] + r[0] * dr[1] * r[2] + r[0] * r[1] * dr[2];
+        for j in 0..3 {
+            let next = (j + 1) % 3;
+            let opposite = (j + 2) % 3;
+            derivative += -(v[j][axis] + v[next][axis]) * r[opposite] + d[j] * dr[opposite];
+        }
+        let dd = if axis == 2 { -1. } else { 0. };
+        -(denominator * dd - determinant * derivative)
+            / (2. * std::f64::consts::PI * (denominator * denominator + determinant * determinant))
+    });
+    (
+        -determinant.atan2(denominator) / (2. * std::f64::consts::PI),
+        gradient,
+    )
+}
+fn helmholtz_remainders(z: f64) -> (Complex64, Complex64) {
+    if z.abs() < 0.25 {
+        let mut term = Complex64::new(1., 0.);
+        let mut a = Complex64::new(0., 0.);
+        let mut b = a;
+        for n in 1..=20 {
+            term *= Complex64::new(0., z) / n as f64;
+            if n >= 2 {
+                b += term * (n as f64 - 1.);
+                a += term * (n as f64 - 1.) * (n as f64 - 3.);
+            }
+        }
+        (a, b)
+    } else {
+        let e = Complex64::from_polar(1., z);
+        (
+            e * Complex64::new(3. - z * z, -3. * z) - 3.,
+            e * Complex64::new(-1., z) + 1.,
+        )
+    }
 }
 fn relative(a: &[Complex64], b: &[Complex64]) -> f64 {
     a.iter()
@@ -412,4 +488,183 @@ fn native_prepared_narrow_gap_preserves_pressure_gradient_cancellation() {
             }
         }
     }
+}
+
+#[test]
+fn deep_near_coefficients_match_solid_angle_subtracted_duffy_reference() {
+    let triangle = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    let quadrature = FieldQuadratureConfig {
+        diameter_distance_ratio: 0.03125,
+        maximum_leaves: 1_000_000,
+        maximum_depth: 32,
+        ..Default::default()
+    };
+    for ratio in [1e-5, 1e-6] {
+        let point = [0.333333333333333, 0.333333333333333, ratio * 2.0_f64.sqrt()];
+        let reference48 = direct_rule(point, 0.5, 48, true);
+        let reference72 = direct_rule(point, 0.5, 72, true);
+        let reference_change = relative(&reference48, &reference72);
+        assert!(
+            reference_change < 1e-8,
+            "deep independent reference ratio{ratio}: {reference_change}"
+        );
+        let actual =
+            try_adaptive_field_coefficients(triangle, point, 0.5, true, quadrature).unwrap();
+        let mut maximum = 0.0_f64;
+        for layer in 0..2 {
+            maximum = maximum.max(
+                (actual.values[layer] - reference72[layer]).norm() / reference72[layer].norm(),
+            );
+            let a: Vec<_> = (0..3)
+                .map(|axis| actual.values[2 + 2 * axis + layer])
+                .collect();
+            let b: Vec<_> = (0..3)
+                .map(|axis| reference72[2 + 2 * axis + layer])
+                .collect();
+            maximum = maximum.max(relative(&a, &b));
+        }
+        println!(
+            "B6_DEEP,d={ratio},reference={reference_change:e},layers={maximum:e},leaves={}",
+            actual.leaves
+        );
+        assert!(maximum < 1e-6, "deep coefficients ratio{ratio}: {maximum}");
+    }
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+fn native_deep_near_gradients_match_independent_subtracted_reference() {
+    use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_bem::core::postprocess::pressure::CudaBemPreparedFieldWorkspace;
+    use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    let pool = MemoryPool::new(
+        CudaBackend::new_default().expect("native CUDA required"),
+        MemoryPoolConfig::with_cap(128 << 20),
+    )
+    .unwrap();
+    let mut element = generate_icosphere_mesh(1., 0).elements.remove(0);
+    element.connectivity = vec![0, 1, 2];
+    element.dof_addresses = vec![0];
+    let physics = PhysicsParams::new(0.5 * 343. / (2. * std::f64::consts::PI), 343., 1.21, false);
+    // p=0 returns S; p=1 returns D+S, so two resident applications certify
+    // the independent single- and double-layer channels without huge subtraction.
+    element.boundary_condition =
+        BoundaryCondition::Velocity(vec![Complex64::new(0., 1. / physics.pressure_factor)]);
+    let triangle = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    let points = [
+        [0.333333333333333, 0.333333333333333, 1e-5 * 2.0_f64.sqrt()],
+        [0.333333333333333, 0.333333333333333, 1e-6 * 2.0_f64.sqrt()],
+    ];
+    let quadrature = FieldQuadratureConfig {
+        diameter_distance_ratio: 0.03125,
+        maximum_leaves: 1_000_000,
+        maximum_depth: 32,
+        ..Default::default()
+    };
+    let mut field = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[element],
+        &triangle,
+        &points,
+        &physics,
+        true,
+        quadrature,
+        2,
+    )
+    .unwrap();
+    let mut pressure = pool.try_alloc::<Complex64>(1).unwrap();
+    let mut results = Vec::new();
+    for value in [0., 1.] {
+        pool.backend()
+            .try_copy_h2d(&[Complex64::new(value, 0.)], pressure.raw_mut())
+            .unwrap();
+        let out = field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .unwrap();
+        let mut host = vec![Complex64::new(0., 0.); 8];
+        pool.backend().try_copy_d2h(out, &mut host).unwrap();
+        results.push(host);
+    }
+    for (row, &point) in points.iter().enumerate() {
+        let reference = direct_rule(point, 0.5, 72, true);
+        for layer in 0..2 {
+            let observed: Vec<_> = (0..4)
+                .map(|channel| {
+                    if layer == 0 {
+                        results[1][4 * row + channel] - results[0][4 * row + channel]
+                    } else {
+                        results[0][4 * row + channel]
+                    }
+                })
+                .collect();
+            assert!((observed[0] - reference[layer]).norm() / reference[layer].norm() < 1e-6);
+            let gradient: Vec<_> = (0..3).map(|axis| reference[2 + 2 * axis + layer]).collect();
+            let error = relative(&observed[1..], &gradient);
+            assert!(error < 1e-6, "deep native row{row} layer{layer}: {error}");
+        }
+    }
+    let delta = 1e-6 * 2.0_f64.sqrt();
+    let mut lower = generate_icosphere_mesh(1., 0).elements.remove(0);
+    lower.connectivity = vec![0, 1, 2];
+    lower.dof_addresses = vec![0];
+    lower.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::new(0., 0.)]);
+    let mut upper = lower.clone();
+    upper.connectivity = vec![3, 5, 4];
+    upper.dof_addresses = vec![1];
+    let gap_nodes = [
+        [0., 0., 0.],
+        [1., 0., 0.],
+        [0., 1., 0.],
+        [0., 0., 2. * delta],
+        [1., 0., 2. * delta],
+        [0., 1., 2. * delta],
+    ];
+    let gap_point = [[0.333333333333333, 0.333333333333333, delta]];
+    let gap_boundary = [lower, upper];
+    let bounded = FieldQuadratureConfig {
+        maximum_leaves: 100,
+        ..quadrature
+    };
+    assert!(
+        CudaBemPreparedFieldWorkspace::try_new(
+            &pool,
+            &gap_boundary,
+            &gap_nodes,
+            &gap_point,
+            &physics,
+            true,
+            bounded,
+            2
+        )
+        .is_err(),
+        "exhaustion must return an error, never a partial panel"
+    );
+    let mut gap = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &gap_boundary,
+        &gap_nodes,
+        &gap_point,
+        &physics,
+        true,
+        quadrature,
+        2,
+    )
+    .unwrap();
+    let mut gap_pressure = pool.try_alloc::<Complex64>(2).unwrap();
+    pool.backend()
+        .try_copy_h2d(&[Complex64::new(1., 0.); 2], gap_pressure.raw_mut())
+        .unwrap();
+    let output = gap
+        .try_evaluate_scattered(pool.backend(), gap_pressure.raw(), &physics)
+        .unwrap();
+    let mut actual = [Complex64::new(0., 0.); 4];
+    pool.backend().try_copy_d2h(output, &mut actual).unwrap();
+    let reference = direct_rule(gap_point[0], 0.5, 72, true);
+    assert!((actual[0] - 2. * reference[0]).norm() < 1e-6);
+    assert!(
+        actual[3].norm() < 1e-6,
+        "deep opposing-panel normal gradients must cancel: {}",
+        actual[3]
+    );
 }

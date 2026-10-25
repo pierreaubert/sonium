@@ -13,13 +13,13 @@ impl CudaBackend {
     ///
     /// Samples contain seven f64 values (position, normal, area weight), seven
     /// samples per source. Points contain three f64 values. CSR corrections use
-    /// source indices and `[D,S]` pairs per requested channel (pressure, then
-    /// optional x/y/z gradients). All plan arrays must remain immutable after
+    /// strictly sorted unique source indices and absolute adaptive `[D,S]`
+    /// replacements per channel (pressure, then optional x/y/z gradients). All plan arrays must remain immutable after
     /// validation. The safe BEM workspace constructs and validates these arrays.
     ///
     /// # Errors
     /// Rejects invalid shapes, parameters, foreign streams, unsupported kernels,
-    /// malformed CSR metadata, nonfinite data and CUDA failures. Output must not
+    /// active capture, malformed CSR metadata, nonfinite data and CUDA failures. Output must not
     /// be published after an error.
     #[expect(
         clippy::too_many_arguments,
@@ -41,7 +41,7 @@ impl CudaBackend {
         gradient: bool,
     ) -> BackendResult<()> {
         const OP: &str = "bem_field_prepared_c64";
-        self.check_pending_error()?;
+        self.try_require_no_capture(OP)?;
         let invalid = |reason: &str| BackendError::InvalidArgument {
             operation: OP,
             reason: reason.into(),
@@ -55,6 +55,7 @@ impl CudaBackend {
             || rows.checked_mul(channels) != Some(output.len())
             || offsets.len() != rows + 1
             || indices.len().checked_mul(2 * channels) != Some(correction.len())
+            || u32::try_from(indices.len()).is_err()
             || ![k, pressure_factor, tau].into_iter().all(f64::is_finite)
             || ![-1.0, 1.0].contains(&tau)
         {
@@ -101,9 +102,19 @@ impl CudaBackend {
         if host_offsets.first() != Some(&0)
             || host_offsets.last() != Some(&(indices.len() as u32))
             || host_offsets.windows(2).any(|v| v[0] > v[1])
-            || host_indices.iter().any(|&i| i >= pressure.len() as u32)
+            || host_indices
+                .iter()
+                .any(|&i| u64::from(i) >= pressure.len() as u64)
         {
             return Err(invalid("invalid prepared field CSR metadata"));
+        }
+        for pair in host_offsets.windows(2) {
+            let row = &host_indices[pair[0] as usize..pair[1] as usize];
+            if row.windows(2).any(|indices| indices[0] >= indices[1]) {
+                return Err(invalid(
+                    "prepared field replacement indices must be strictly sorted and unique per row",
+                ));
+            }
         }
         // SAFETY: shapes, stream ownership and every CSR offset/index were checked above.
         unsafe {
@@ -132,9 +143,14 @@ impl CudaBackend {
     ///
     /// # Safety
     /// CSR offsets must start at zero, be monotone, end at the index count, and
-    /// all source indices must be less than the pressure length. Arrays must have
-    /// the shapes documented by `try_bem_field_prepared_c64_device`, share this
-    /// backend stream, and remain alive through stream completion.
+    /// all source indices must be less than the pressure length. Indices must be
+    /// strictly sorted and unique within each row; coefficients replace the
+    /// complete base-panel contribution, rather than storing a difference.
+    /// Arrays must have the shapes documented by `try_bem_field_prepared_c64_device`, share this
+    /// backend stream, and remain alive through stream completion. During
+    /// capture, use unpublished scratch, retain the backend/functions and all
+    /// plan/trace/output arrays through the graph's lifetime and every replay,
+    /// serialize mutable replay, and certify outside capture before publication.
     ///
     /// # Errors
     /// Returns launch, parameter, validation or unavailable-kernel errors.
@@ -171,6 +187,7 @@ impl CudaBackend {
             || (points.len() / 3).checked_mul(width / 2) != Some(output.len())
             || offsets.len() != points.len() / 3 + 1
             || indices.len().checked_mul(width) != Some(correction.len())
+            || u32::try_from(indices.len()).is_err()
             || ![k, pressure_factor, tau].into_iter().all(f64::is_finite)
             || ![-1., 1.].contains(&tau)
         {

@@ -15,6 +15,9 @@ extern "C" __global__ void sonium_bem_field_prepared_c64(
     __shared__ double geometry[128][7];
     __shared__ Complex64 pp[128], vv[128];
     const bool active = row < n_points;
+    const unsigned long long replacement_begin=active ? offsets[row] : 0;
+    const unsigned long long replacement_end=active ? offsets[row+1] : 0;
+    unsigned long long replacement_cursor=replacement_begin;
     double x[3] = {0.,0.,0.};
     if (active) for (int a=0;a<3;++a) x[a]=points[3*row+a];
     Complex64 sums[4] = {{0.,0.},{0.,0.},{0.,0.},{0.,0.}};
@@ -30,6 +33,12 @@ extern "C" __global__ void sonium_bem_field_prepared_c64(
         if(active) {
             const unsigned int tile=(unsigned int)((count-first)<blockDim.x ? count-first : blockDim.x);
             for(unsigned int q=0;q<tile;++q) {
+                const unsigned long long source=(first+q)/7;
+                // Ordered CSR merge skips the complete base contribution for
+                // corrected pairs. Adding absolute coefficients avoids losing
+                // a finite near gradient to subtraction of enormous 7p terms.
+                while(replacement_cursor<replacement_end && indices[replacement_cursor]<source) ++replacement_cursor;
+                if(replacement_cursor<replacement_end && indices[replacement_cursor]==source) continue;
                 double u[3]; double r2=0.;
                 for(int a=0;a<3;++a) {u[a]=geometry[q][a]-x[a];r2+=u[a]*u[a];}
                 const double r=sqrt(r2), inverse=1./r;
@@ -55,7 +64,7 @@ extern "C" __global__ void sonium_bem_field_prepared_c64(
     }
     if(active) {
         const unsigned int width=2*channels;
-        for(unsigned long long entry=offsets[row];entry<offsets[row+1];++entry) {
+        for(unsigned long long entry=replacement_begin;entry<replacement_end;++entry) {
             const unsigned long long source=indices[entry];
             for(unsigned int c=0;c<channels;++c) {
                 const Complex64 d=correction[width*entry+2*c];
