@@ -56,12 +56,18 @@ where
             || self.host_matrix.num_rows > MAX_CUDA2_ROWS
             || self.preconditioner.is_prepared()
         {
+            self.cuda2 = None;
             return Ok(false);
         }
         if !self.numeric_ready {
             return Err(LinearSolveError::InvalidConfig(
                 "complete numeric refresh before enabling CUDA2".into(),
             ));
+        }
+        // Re-enabling is idempotent: do not temporarily double the retained
+        // workspace or fail solely because its existing quota is occupied.
+        if self.cuda2.is_some() {
+            return Ok(true);
         }
         let n = self.host_matrix.num_rows;
         let execution = if cg {
@@ -211,7 +217,7 @@ where
         Ok((
             iterations,
             relative,
-            relative.is_finite() && rhs_norm.is_finite(),
+            relative.is_finite() && rhs_norm.is_finite() && relative <= config.tolerance,
         ))
     }
 }

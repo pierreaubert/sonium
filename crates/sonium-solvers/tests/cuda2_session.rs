@@ -57,6 +57,19 @@ fn cuda2_real_session_reuse_refresh_and_fallback() {
     )
     .unwrap();
     assert!(session.try_enable_cuda2().unwrap());
+    let used = pool.backend().begin_runtime_stats().live_allocation_bytes;
+    let blocker = pool.try_alloc::<u8>(pool.cap_bytes() - used).unwrap();
+    let in_use = pool.bytes_in_use();
+    let before = pool.backend().begin_runtime_stats();
+    assert!(session.try_enable_cuda2().unwrap());
+    assert_eq!(pool.bytes_in_use(), in_use);
+    assert_eq!(
+        pool.backend()
+            .runtime_stats_since(before)
+            .allocation_operations,
+        0
+    );
+    drop(blocker);
     for scale in [1.0, 2.0, -0.5] {
         let result = session
             .solve_host(
@@ -273,4 +286,40 @@ fn cuda2_nonconvergence_hides_previous_publication_and_recovers() {
             .unwrap()
             .converged
     );
+}
+
+#[test]
+fn cuda2_real_identity_gmres_public_result() {
+    let Some(pool) = pool() else {
+        return;
+    };
+    let matrix = CsrMatrix::from_triplets(
+        3,
+        3,
+        vec![
+            (0, 0, 3.0_f64),
+            (0, 1, -0.5),
+            (1, 0, -1.0),
+            (1, 1, 3.0),
+            (1, 2, -0.5),
+            (2, 1, -1.0),
+            (2, 2, 3.0),
+        ],
+    );
+    let config = LinearSolveConfig {
+        solver: LinearSolverType::Gmres,
+        restart: 4,
+        max_iterations: 20,
+        tolerance: 1e-10,
+        ..Default::default()
+    };
+    let mut session =
+        CudaLinearSolveSession::try_new(&pool, &matrix, &config, LinearSystemAssumption::General)
+            .unwrap();
+    assert!(session.try_enable_cuda2().unwrap());
+    let result = session
+        .solve_host(&[2.5, 1.5, 2.0], DeviceInitialGuess::Zero)
+        .unwrap();
+    assert!(result.converged && result.residual <= config.tolerance);
+    assert!(result.x.iter().all(|x| (*x - 1.0).abs() < 1e-9));
 }
