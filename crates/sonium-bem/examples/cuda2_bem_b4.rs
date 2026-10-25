@@ -462,6 +462,7 @@ impl LinearOperator<Complex64> for Matrix<'_> {
 }
 
 fn preconditioners(output: &mut File) -> anyhow::Result<()> {
+    let physical_rhs = std::env::var_os("SONIUM_B4_PHYSICAL_RHS").is_some();
     let quick = std::env::var_os("SONIUM_B4_QUICK").is_some();
     let fill_study = std::env::var_os("SONIUM_B4_FILL_ONLY").is_some();
     let selected = std::env::var("SONIUM_B4_CASE").ok();
@@ -501,16 +502,38 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
             .solve(&problem)?;
         let prepared = &reference.elements;
         let start = Instant::now();
-        let dense = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
+        let beta_scale = if physical_rhs {
+            PhysicsParams::optimal_beta_scale(params.wave_number)
+        } else {
+            1.0
+        };
+        let assembled = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
             prepared,
             &mesh.nodes,
             &params,
             1.0,
-            1.0,
-        )
-        .matrix;
+            beta_scale,
+        );
+        let rhs = if physical_rhs {
+            let centers: Vec<_> = prepared.iter().map(|e| e.center).collect();
+            let normals: Vec<_> = prepared.iter().map(|e| e.normal).collect();
+            let incident = problem.incident_field.compute_rhs_with_beta(
+                &centers,
+                &normals,
+                &params,
+                params.burton_miller_beta_scaled(beta_scale),
+            );
+            assembled
+                .rhs
+                .iter()
+                .zip(incident)
+                .map(|(a, b)| a + b)
+                .collect()
+        } else {
+            assembled.matrix.matvec(&reference.surface_pressure)
+        };
+        let dense = assembled.matrix;
         let assembly_ms = start.elapsed().as_secs_f64() * 1e3;
-        let rhs = dense.matvec(&reference.surface_pressure);
         let n = dense.nrows();
         let start = Instant::now();
         let system = build_mlfmm_system_stabilized(
@@ -519,7 +542,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
             build_cluster_tree(prepared, 20, &params),
             &params,
             1.0,
-            1.0,
+            beta_scale,
         );
         let hierarchy_ms = start.elapsed().as_secs_f64() * 1e3;
         let start = Instant::now();
@@ -715,7 +738,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
         for (name, setup_ms, p, samples) in states {
             emit(
                 output,
-                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"target_distance_summary":target_distances(&mesh,&receiver_points),"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"geometric_near_entries":geometric_near.as_ref().map(|m|m.values.len()),"geometric_radius":if fill_study {Some(radius)} else {None},"factor_diagnostics":p.diagnostics,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
+                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"target_distance_summary":target_distances(&mesh,&receiver_points),"geometry":geometry,"backend":"CPU","physical_rhs":physical_rhs,"beta_scale":beta_scale,"N":n,"kD":kd,"preconditioner":name,"geometric_near_entries":geometric_near.as_ref().map(|m|m.values.len()),"geometric_radius":if fill_study {Some(radius)} else {None},"factor_diagnostics":p.diagnostics,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
             )?;
         }
     }
