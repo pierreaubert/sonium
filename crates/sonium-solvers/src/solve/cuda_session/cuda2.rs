@@ -217,7 +217,10 @@ where
         Ok((
             iterations,
             relative,
-            relative.is_finite() && rhs_norm.is_finite() && relative <= config.tolerance,
+            relative.is_finite()
+                && rhs_norm.is_finite()
+                && relative <= config.tolerance
+                && (config.tolerance > 0.0 || residual == 0.0),
         ))
     }
 }
