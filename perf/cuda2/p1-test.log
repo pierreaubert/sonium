@@ -1,0 +1,9 @@
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p1/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.66s
+     Running unittests src/lib.rs (target/debug/deps/sonium_compute-ca3c6de78cf09182)
+
+running 1 test
+test cuda::cublas::krylov_control::tests::krylov_control_terminal_states_and_capture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 749 filtered out; finished in 0.41s
+

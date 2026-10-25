@@ -810,6 +810,10 @@ mod residual_tests;
 mod dense_diagonal;
 #[path = "small_jacobi.rs"]
 mod small_jacobi;
+#[path = "krylov_control.rs"]
+mod krylov_control;
+#[doc(inline)]
+pub use krylov_control::CudaKrylovKernels;
 #[path = "csr_jacobi.rs"]
 mod csr_jacobi;
 #[path = "linear_combination.rs"]
