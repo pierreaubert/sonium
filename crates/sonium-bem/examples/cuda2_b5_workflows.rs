@@ -434,7 +434,17 @@ fn source_study(
     }
     let mut block = pool.try_alloc::<C>(n * width)?;
     pool.backend().try_copy_h2d(&host, block.raw_mut())?;
-    let mut column = pool.try_alloc::<C>(n)?;
+    // All arms receive resident RHS data. Retaining one allocation per scalar
+    // column avoids charging extra host uploads only to scalar execution.
+    let rhs_setup_start = Instant::now();
+    let mut columns = (0..width)
+        .map(|_| pool.try_alloc::<C>(n))
+        .collect::<Result<Vec<_>, _>>()?;
+    for (values, column) in host.chunks(n).zip(&mut columns) {
+        pool.backend().try_copy_h2d(values, column.raw_mut())?;
+    }
+    pool.backend().try_synchronize()?;
+    let resident_rhs_setup_ms = ms(rhs_setup_start);
     let mut rows = vec![];
     for round in 0..=if smoke { 0 } else { 3 } {
         for sample in 0..if round == 0 { 1 } else { 10 } {
@@ -460,10 +470,8 @@ fn source_study(
                 } else {
                     let session = if arm == 0 { &mut legacy } else { &mut packed };
                     for col in 0..width {
-                        pool.backend()
-                            .try_copy_h2d(&host[col * n..(col + 1) * n], column.raw_mut())?;
                         let report =
-                            session.solve_device(column.raw(), DeviceInitialGuess::Zero)?;
+                            session.solve_device(columns[col].raw(), DeviceInitialGuess::Zero)?;
                         iterations.push(report.iterations);
                         pool.backend().try_copy_d2h(
                             session.solution_device().ok_or("missing scalar output")?,
@@ -492,7 +500,9 @@ fn source_study(
     Ok(
         json!({"task":"B5","mode":"native_sources","N":n,"ka":ka,"nrhs":width,"source_rank_upper_bound":4,
         "source_scope":"physical plane waves in four directions with correlated amplitudes; every seventeenth RHS zero",
-        "legacy_setup_ms":legacy_setup_ms,"packed_setup_ms":packed_setup_ms,"independent_reference_setup_ms":reference_setup_ms,
+        "legacy_setup_ms":legacy_setup_ms,"packed_setup_ms":packed_setup_ms,"resident_rhs_setup_ms":resident_rhs_setup_ms,
+        "resident_rhs_scope":"identical preuploaded RHS data for every arm; scalar column and block buffers retained outside warm timings",
+        "independent_reference_setup_ms":reference_setup_ms,
         "low_rank_blocks":packed.low_rank_blocks(),"peak_device_bytes":pool.high_water_bytes(),
         "peak_device_bytes_scope":"combined retained legacy+packed sessions and all requested block scratch; not isolated per arm","independent_residual_scope":"full independently assembled CPU TBEM matrix for every RHS; cold reference preparation reported",
         "physical_field_error":null,"physical_field_error_reason":"B5 isolates repeated source solve; B7 and B6 report independently analytic whole-workflow fields",
@@ -668,7 +678,7 @@ fn pipeline_study(
         "rows":rows}),
     )
 }
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
     let mode = args.get(1).map_or("prep", String::as_str);
     let subdivision: usize = args.get(2).map_or("1", String::as_str).parse()?;
