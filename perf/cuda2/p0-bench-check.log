@@ -1,0 +1,41 @@
+    Checking regex v1.13.1
+    Checking clap v4.6.7
+    Checking serde_json v1.0.151
+   Compiling alloca v0.4.0
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerocopy-derive v0.8.60
+   Compiling thiserror-impl v2.0.21
+   Compiling tracing-attributes v0.1.31
+   Compiling serde_derive v1.0.229
+    Checking num-integer v0.1.47
+    Checking plotters v0.3.7
+    Checking tempfile v3.27.0
+    Checking approx v0.5.1
+    Checking num-bigint v0.4.8
+    Checking tracing v0.1.44
+    Checking bytemuck v1.25.2
+    Checking thiserror v2.0.21
+    Checking oxicuda-driver v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking num-complex v0.4.6
+    Checking zerocopy v0.8.60
+    Checking oxiblas-core v0.2.2
+    Checking sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p0/crates/sonium-fastmath)
+    Checking oxiblas-matrix v0.2.2
+    Checking serde v1.0.229
+    Checking tinytemplate v1.2.1
+    Checking oxiblas-blas v0.2.2
+    Checking oxicuda-ptx v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-memory v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking half v2.7.1
+    Checking ppv-lite86 v0.2.21
+    Checking rand_chacha v0.9.0
+    Checking ciborium-ll v0.2.2
+    Checking sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p0/crates/sonium-compute)
+    Checking rand v0.9.5
+    Checking ciborium v0.2.2
+    Checking criterion v0.8.2
+    Checking oxicuda-launch v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-blas v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-sparse v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 6.29s
