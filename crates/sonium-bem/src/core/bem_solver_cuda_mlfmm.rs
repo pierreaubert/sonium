@@ -35,6 +35,7 @@ pub struct CudaMlfmmBemSession<'a> {
     beta_scale: f64,
     exact_tolerance: Option<f64>,
     far_translations: usize,
+    batched_execution: bool,
     published: bool,
 }
 
@@ -43,6 +44,7 @@ impl std::fmt::Debug for CudaMlfmmBemSession<'_> {
         f.debug_struct("CudaMlfmmBemSession")
             .field("dofs", &self.rhs.len())
             .field("far_translations", &self.far_translations)
+            .field("batched_execution", &self.batched_execution)
             .field("published", &self.published)
             .finish_non_exhaustive()
     }
@@ -86,6 +88,50 @@ impl BemSolver {
         pool: &'a MemoryPool<CudaBackend>,
         preconditioner: CudaMlfmmPreconditioner,
         target_elements_per_leaf: usize,
+    ) -> Result<CudaMlfmmBemSession<'a>, BemError> {
+        self.prepare_cuda_mlfmm_execution(
+            problem,
+            pool,
+            preconditioner,
+            target_elements_per_leaf,
+            false,
+        )
+    }
+
+    /// Prepare explicit target-owned batched execution for retained MLFMM solves.
+    ///
+    /// This changes execution only; the current tree, coefficients, preconditioner,
+    /// convergence target and exact-residual policy match the standard session.
+    /// The candidate retains additional prepared plans and scratch. Preparation
+    /// cost and pool consumption must be included when evaluating repeated work.
+    /// No automatic dispatch or method-selection policy is changed.
+    ///
+    /// # Errors
+    /// Returns the admission errors of [`Self::prepare_cuda_mlfmm_with_leaf_size`]
+    /// and checked batched-plan ABI, allocation, quota and kernel errors.
+    pub fn prepare_cuda_mlfmm_batched<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaMlfmmPreconditioner,
+        target_elements_per_leaf: usize,
+    ) -> Result<CudaMlfmmBemSession<'a>, BemError> {
+        self.prepare_cuda_mlfmm_execution(
+            problem,
+            pool,
+            preconditioner,
+            target_elements_per_leaf,
+            true,
+        )
+    }
+
+    fn prepare_cuda_mlfmm_execution<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaMlfmmPreconditioner,
+        target_elements_per_leaf: usize,
+        batched_execution: bool,
     ) -> Result<CudaMlfmmBemSession<'a>, BemError> {
         if target_elements_per_leaf == 0 {
             return Err(BemError::InvalidParameters(
@@ -141,18 +187,23 @@ impl BemSolver {
         )
         .map_err(failed)?;
         let far_translations = system.d_matrices.iter().map(Vec::len).sum();
-        let linear = system.try_prepare_cuda_solve(
-            pool,
-            Transpose::NoTrans,
-            preconditioner,
-            BackendKrylovConfig {
-                restart: self.gmres_restart,
-                max_iterations: self.max_iterations,
-                tolerance: self.tolerance,
-                require_native: true,
-                exact_residual_check_interval: 0,
-            },
-        )?;
+        let controls = BackendKrylovConfig {
+            restart: self.gmres_restart,
+            max_iterations: self.max_iterations,
+            tolerance: self.tolerance,
+            require_native: true,
+            exact_residual_check_interval: 0,
+        };
+        let linear = if batched_execution {
+            system.try_prepare_cuda_solve_batched(
+                pool,
+                Transpose::NoTrans,
+                preconditioner,
+                controls,
+            )
+        } else {
+            system.try_prepare_cuda_solve(pool, Transpose::NoTrans, preconditioner, controls)
+        }?;
         let geometry: Vec<_> = elements
             .iter()
             .flat_map(|e| e.center.into_iter().chain(e.normal))
@@ -183,12 +234,18 @@ impl BemSolver {
                 && n <= self.compressed_exact_residual_dof_limit)
                 .then_some(self.compressed_exact_residual_tolerance),
             far_translations,
+            batched_execution,
             published: false,
         })
     }
 }
 
 impl CudaMlfmmBemSession<'_> {
+    /// Return whether this session explicitly selected target-owned batched actions.
+    pub fn batched_execution_enabled(&self) -> bool {
+        self.batched_execution
+    }
+
     /// Number of retained far-field translation entries.
     pub fn far_translations(&self) -> usize {
         self.far_translations

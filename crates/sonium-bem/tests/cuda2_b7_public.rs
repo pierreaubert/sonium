@@ -2,9 +2,30 @@
 #![cfg(feature = "cuda")]
 
 // Rust guideline compliant 2026-02-21
-use sonium_bem::core::bem_solver::{AssemblyMethod, BemProblem, BemSolver};
+use num_complex::Complex64;
+use sonium_bem::core::bem_solver::{
+    AssemblyMethod, BemProblem, BemSolver, CudaHMatrixAction, CudaHMatrixPreconditioner,
+    CudaMlfmmPreconditioner, SolverMethod,
+};
 use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
-use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
+use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+use sonium_solvers::iterative::DeviceInitialGuess;
+
+fn native_pool() -> Option<MemoryPool<CudaBackend>> {
+    match CudaBackend::new(0) {
+        Ok(backend) => {
+            Some(MemoryPool::new(backend, MemoryPoolConfig::with_cap(512 << 20)).unwrap())
+        }
+        Err(error) => {
+            assert!(
+                std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
+                "required CUDA backend unavailable: {error}"
+            );
+            eprintln!("SKIP public batched CUDA test: {error}");
+            None
+        }
+    }
+}
 
 #[test]
 fn public_fused_assembly_preserves_factors_output_and_failure_recovery() {
@@ -52,4 +73,106 @@ fn public_fused_assembly_preserves_factors_output_and_failure_recovery() {
     assert!(!session.fused_assembly_enabled());
     assert!(session.solution_device().is_some());
     session.solve_device(&problem).unwrap();
+}
+
+#[test]
+fn public_packed_hmatrix_certifies_correlated_block_rhs_in_every_orientation() {
+    let Some(pool) = native_pool() else {
+        return;
+    };
+    let mut problem = BemProblem::try_rigid_sphere_scattering(0.2, 100.0, 343.0, 1.21).unwrap();
+    problem.mesh = generate_icosphere_mesh(0.2, 1);
+    let n = problem.mesh.elements.len();
+    let solver = BemSolver::new()
+        .with_solver_method(SolverMethod::Gmres)
+        .with_assembly_method(AssemblyMethod::Hmatrix)
+        .with_tolerance(1e-8)
+        .with_compressed_exact_residual_certification(n, 1e-7);
+    let mut host = vec![Complex64::default(); 4 * n];
+    for row in 0..n {
+        host[row] = Complex64::new(1.0, 0.0);
+        host[n + row] = 2.0 * host[row];
+        host[3 * n + row] = Complex64::new((row as f64 / 13.0).sin(), 0.1);
+    }
+    let mut rhs = pool.try_alloc::<Complex64>(host.len()).unwrap();
+    pool.backend().try_copy_h2d(&host, rhs.raw_mut()).unwrap();
+    for action in [
+        CudaHMatrixAction::Forward,
+        CudaHMatrixAction::Transpose,
+        CudaHMatrixAction::Hermitian,
+    ] {
+        let mut session = solver
+            .prepare_cuda_hmatrix_block_batched(
+                &problem,
+                &pool,
+                CudaHMatrixPreconditioner::Jacobi,
+                action,
+            )
+            .unwrap();
+        assert!(session.batched_execution_enabled());
+        // This intentionally covers the dense-only small-Hmatrix edge case.
+        assert_eq!(session.low_rank_blocks(), 0);
+        let report = session
+            .solve_block_device(rhs.raw(), 4, DeviceInitialGuess::Zero)
+            .unwrap();
+        assert_eq!(report.exact_relative_residuals.as_ref().unwrap().len(), 4);
+        assert!(
+            report
+                .exact_relative_residuals
+                .unwrap()
+                .iter()
+                .all(|r| r.is_finite() && *r <= 1e-7)
+        );
+        assert!(session.block_solution_device().is_some());
+        let mut invalid = host.clone();
+        invalid[0] = Complex64::new(f64::NAN, 0.0);
+        pool.backend()
+            .try_copy_h2d(&invalid, rhs.raw_mut())
+            .unwrap();
+        assert!(
+            session
+                .solve_block_device(rhs.raw(), 4, DeviceInitialGuess::Zero)
+                .is_err()
+        );
+        assert!(session.block_solution_device().is_none());
+        pool.backend().try_copy_h2d(&host, rhs.raw_mut()).unwrap();
+        assert!(
+            session
+                .solve_block_device(rhs.raw(), 4, DeviceInitialGuess::PreviousSolution)
+                .is_err()
+        );
+        session
+            .solve_block_device(rhs.raw(), 4, DeviceInitialGuess::Zero)
+            .unwrap();
+    }
+}
+
+#[test]
+fn public_batched_mlfmm_all_near_case_preserves_checked_scattering() {
+    let Some(pool) = native_pool() else {
+        return;
+    };
+    let mut problem = BemProblem::try_rigid_sphere_scattering(0.2, 100.0, 343.0, 1.21).unwrap();
+    problem.mesh = generate_icosphere_mesh(0.2, 1);
+    let solver = BemSolver::new()
+        .with_solver_method(SolverMethod::Gmres)
+        .with_assembly_method(AssemblyMethod::Mlfmm)
+        .with_tolerance(1e-8)
+        .with_compressed_exact_residual_certification(problem.mesh.elements.len(), 1e-7);
+    let mut session = solver
+        .prepare_cuda_mlfmm_batched(&problem, &pool, CudaMlfmmPreconditioner::Jacobi, 16)
+        .unwrap();
+    assert!(session.batched_execution_enabled());
+    assert_eq!(session.far_translations(), 0);
+    let report = session
+        .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
+        .unwrap();
+    assert!(report.exact_relative_residual.unwrap() <= 1e-7);
+    assert!(session.solution_device().is_some());
+    session
+        .solve_incident(
+            &problem.incident_field,
+            DeviceInitialGuess::PreviousSolution,
+        )
+        .unwrap();
 }
