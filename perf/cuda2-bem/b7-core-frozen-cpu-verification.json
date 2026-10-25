@@ -1,0 +1,61 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "core-frozen",
+  "phase": "cpu",
+  "commit": "526369906762f4752f50b792fa1e4186d3b2697c",
+  "source_sha256": "af0c487cb5bba5ad6b5473061c7ef674f568120472ddf7c19137eea99720ed35",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-core-frozen-output"
+  },
+  "rows": [
+    {
+      "name": "check",
+      "command": [
+        "cargo",
+        "check",
+        "-p",
+        "sonium-bem",
+        "-p",
+        "sonium-compute",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 6.18645173497498,
+      "log": "logs/b7-core-frozen-check.log",
+      "log_sha256": "f7786917515520bd596c35542a619f3e279690b237f054e4df87496ba9faa695",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "sonium-bem",
+        "-p",
+        "sonium-compute",
+        "--all-targets",
+        "--offline"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 19.36460671084933,
+      "log": "logs/b7-core-frozen-clippy.log",
+      "log_sha256": "155abdcd68bea48c9baf6f517d655daae1391c2a706cf7ebe2b97c217d167289",
+      "test_results": [],
+      "native_skip_lines": []
+    }
+  ],
+  "state": "terminal",
+  "source_sha256_after": "af0c487cb5bba5ad6b5473061c7ef674f568120472ddf7c19137eea99720ed35",
+  "passed": false
+}

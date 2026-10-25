@@ -1,0 +1,24 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-xem)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fft)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-wave)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-mesher)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 21.36s
+     Running tests/cuda2_b7_capture.rs (target/debug/deps/cuda2_b7_capture-9ca91f9de0b2ca3d)
+
+running 1 test
+test public_numeric_entrypoints_reject_capture_before_any_device_work ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+

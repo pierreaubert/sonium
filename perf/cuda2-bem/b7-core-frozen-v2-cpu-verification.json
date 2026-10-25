@@ -1,0 +1,362 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "core-frozen-v2",
+  "phase": "cpu",
+  "commit": "d08b1c840929a00de3988b5395fea6235fcfef8e",
+  "source_sha256": "adf5043269dd7938faa7ae015a55ae867219126d7fa05486341e2fd0616771b0",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-core-frozen-v2-output"
+  },
+  "rows": [
+    {
+      "name": "check",
+      "command": [
+        "cargo",
+        "check",
+        "-p",
+        "sonium-bem",
+        "-p",
+        "sonium-compute",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.2350339931435883,
+      "log": "logs/b7-core-frozen-v2-check.log",
+      "log_sha256": "53286e6b75dbc56ba6019df21ab0299ed488defda31eb05677ad02dccffdc4db",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "sonium-bem",
+        "-p",
+        "sonium-compute",
+        "--all-targets",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.9306117300875485,
+      "log": "logs/b7-core-frozen-v2-clippy.log",
+      "log_sha256": "3a039d7a153fc8dd014144efd3270fb97f819d532ac5d309c83ef47902a63829",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "bem-lib",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-bem",
+        "--lib",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 33.914090120000765,
+      "log": "logs/b7-core-frozen-v2-bem-lib.log",
+      "log_sha256": "4e5d1541b7935fec5adc29fc7e5fcf220c98f50f0f0eff6400749b9a1ffa5e49",
+      "test_results": [
+        "test result: ok. 562 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 10.49s"
+      ],
+      "native_skip_lines": []
+    },
+    {
+      "name": "workspace-check",
+      "command": [
+        "cargo",
+        "check",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 34.7589914558921,
+      "log": "logs/b7-core-frozen-v2-workspace-check.log",
+      "log_sha256": "7c674e01301328415b18a210c816aef78c7932c132848471fb5a30043d49b63b",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "workspace-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 33.28937997086905,
+      "log": "logs/b7-core-frozen-v2-workspace-clippy.log",
+      "log_sha256": "1a05b3972bf8c7ca20d7778287b60fb46e8582c423e4f30e3a88583a33c011a0",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "solvers-core",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-solvers-core",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 13.692047831835225,
+      "log": "logs/b7-core-frozen-v2-solvers-core.log",
+      "log_sha256": "1c36c09b00abcd3adb2619a4861700e6a78f17628a7a93c7d893ecf4226b6c3a",
+      "test_results": [
+        "test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+      ],
+      "native_skip_lines": []
+    },
+    {
+      "name": "solvers-iterative",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-solvers-iterative",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 34.50974928913638,
+      "log": "logs/b7-core-frozen-v2-solvers-iterative.log",
+      "log_sha256": "3590987a475731c0549324fa8b379d48291f67397ad92ccf7d3ec71016a0e018",
+      "test_results": [
+        "test result: ok. 328 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ],
+      "native_skip_lines": []
+    },
+    {
+      "name": "solvers-preconditioners",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-solvers-preconditioners",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 53.21462132688612,
+      "log": "logs/b7-core-frozen-v2-solvers-preconditioners.log",
+      "log_sha256": "9cb398c4dc4ff2ca1167325c7b0138529fb357798490cf4a52652fc8a5aa9c61",
+      "test_results": [
+        "test result: ok. 241 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s",
+        "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ],
+      "native_skip_lines": []
+    },
+    {
+      "name": "solvers-facade",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-solvers",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 182.5439901740756,
+      "log": "logs/b7-core-frozen-v2-solvers-facade.log",
+      "log_sha256": "2a51cba3e5c6b5e835656ae4c92acbc2f2d0081a5602b9f06c2b685441df3ad9",
+      "test_results": [
+        "test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ],
+      "native_skip_lines": []
+    },
+    {
+      "name": "speaker-product-worker",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-sim-speaker",
+        "--test",
+        "product_worker",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 137.30996435810812,
+      "log": "logs/b7-core-frozen-v2-speaker-product-worker.log",
+      "log_sha256": "0cfe51876677825f888abf622e51b7667ab55e513ad412d2547df2340c2e2f49",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s"
+      ],
+      "native_skip_lines": [],
+      "executed_test_count": 1,
+      "nonempty_test_gate": true
+    },
+    {
+      "name": "speaker-boundary",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-sim-speaker",
+        "--lib",
+        "product_port_is_consumed_by_exterior_mesh_and_bem_boundary",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 14.78055911604315,
+      "log": "logs/b7-core-frozen-v2-speaker-boundary.log",
+      "log_sha256": "0857377c8ac632c0ffd0e75ad2ec97fc2c35b97e5621d42575cb63a95d029055",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 239 filtered out; finished in 0.29s"
+      ],
+      "native_skip_lines": [],
+      "executed_test_count": 1,
+      "nonempty_test_gate": true
+    },
+    {
+      "name": "speaker-reciprocity",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-sim-speaker",
+        "--lib",
+        "radiation_matrix_is_reciprocal_and_passive",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.7309842170216143,
+      "log": "logs/b7-core-frozen-v2-speaker-reciprocity.log",
+      "log_sha256": "a02debde6b027e2b1523bc530ef760754a1012159a33af7913bd11082ea9adef",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 239 filtered out; finished in 0.49s"
+      ],
+      "native_skip_lines": [],
+      "executed_test_count": 1,
+      "nonempty_test_gate": true
+    },
+    {
+      "name": "speaker-block-load",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "sonium-sim-speaker",
+        "--lib",
+        "block_unit_load_solve_matches_sequential_z_rad",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.536313887219876,
+      "log": "logs/b7-core-frozen-v2-speaker-block-load.log",
+      "log_sha256": "e6e1fa6624ee3acc562c6100d48f42c3f3a3f6c2fad987cc9e32b3461075a2d4",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 239 filtered out; finished in 1.30s"
+      ],
+      "native_skip_lines": [],
+      "executed_test_count": 1,
+      "nonempty_test_gate": true
+    }
+  ],
+  "state": "terminal",
+  "source_sha256_after": "adf5043269dd7938faa7ae015a55ae867219126d7fa05486341e2fd0616771b0",
+  "passed": true
+}

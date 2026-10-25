@@ -1,0 +1,40 @@
+{
+  "schema": "sonium.cuda2-bem.highfreq-runs/v1",
+  "phase": "all",
+  "timeout_seconds": 600,
+  "commit": "4b43b9ccafd108853746dc1bf7714ca938bd8b2e",
+  "binary_sha256": "ca3f80668bdfe7d0cb581517784a9d1497f55cf41ce6fb7da520cf0a93705c15",
+  "harness_sha256": "79ce13ed3a0d2790d435567ba77594d67e33bfb9f87516379533ca10d1fbbe74",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1"
+  },
+  "physical_target": 0.01,
+  "sampled_residual_target": 0.001,
+  "scope": "single cold diagnostic workflows; failure or resource limit is a no-go, no timing promotion",
+  "fixed_ppw_definition": "on quasiuniform sphere kD doubles when panel count quadruples; measured k sqrt(area) distributions reported rather than exact edge-length equality",
+  "rows": [
+    {
+      "case": [
+        1,
+        5
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "1",
+        "5"
+      ],
+      "state": "deferred",
+      "parameter_hash": "bc171746b0dc51787768d32a85a77897ff3d79c71c078a3de14bf2e1c5d3332d",
+      "competing_before": "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+    }
+  ]
+}

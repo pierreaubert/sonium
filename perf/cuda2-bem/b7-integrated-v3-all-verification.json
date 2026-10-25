@@ -1,0 +1,42 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "integrated-v3",
+  "phase": "all",
+  "commit": "32d68cf823a01b6b9530a538515f8f08a274276a",
+  "source_sha256": "74bb794fc0e608c4d16a9d698dbdb123e54b0a2436902d7394fb26813ab2abb0",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-integrated-v3-output"
+  },
+  "rows": [
+    {
+      "name": "check",
+      "command": [
+        "cargo",
+        "check",
+        "-p",
+        "sonium-bem",
+        "-p",
+        "sonium-compute",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.4181971240323037,
+      "log": "logs/b7-integrated-v3-check.log",
+      "log_sha256": "85d34c052a10be0f5ce74fe8c47b5be24bdac9aee3d34a3313fcc6e2f0da852c",
+      "test_results": [],
+      "native_skip_lines": []
+    }
+  ],
+  "state": "interrupted-between-commands",
+  "passed": false,
+  "reason": "Final worker example-only type-alias cleanup arrived after initial package check; restart against frozen source with a fresh fingerprint/tag. No active test child was stopped."
+}
