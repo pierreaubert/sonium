@@ -39,7 +39,11 @@ impl CudaBackend {
         let ptx = crate::backend::catch_backend_panic(OP, || cudarc::nvrtc::compile_ptx(SOURCE))?
             .map_err(failed)?;
         let module = self.context().load_module(ptx).map_err(failed)?;
-        let kernel = Arc::new(module.load_function("sonium_quadrature_assemble_c64").map_err(failed)?);
+        let kernel = Arc::new(
+            module
+                .load_function("sonium_quadrature_assemble_c64")
+                .map_err(failed)?,
+        );
         *cache = Some(kernel.clone());
         Ok(kernel)
     }
@@ -281,4 +285,212 @@ mod tests {
         b.try_copy_d2h(out.raw(), &mut actual).unwrap();
         assert_eq!(actual, [Complex64::default(); 3]);
     }
+}
+
+/// Prepared opt-in chart-to-system assembly without materialized pair channels.
+///
+/// This retains one pool-accounted complex RHS term per matrix entry. Each
+/// matrix entry has one writer; a second kernel sums RHS columns in order.
+/// Geometry, routes, and boundary coefficients remain caller-owned. Only
+/// chart-backed pairs are admitted; four-point regular routes are rejected.
+/// The public checked operation validates finite outputs before success.
+pub struct CudaBemFusedAssemblyC64 {
+    pool: MemoryPool<CudaBackend>,
+    n: usize,
+    rhs_terms: Buffer<Complex64, CudaBackend>,
+    assemble: Arc<CudaFunction>,
+    reduce: Arc<CudaFunction>,
+}
+
+impl std::fmt::Debug for CudaBemFusedAssemblyC64 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CudaBemFusedAssemblyC64")
+            .field("n", &self.n)
+            .field(
+                "scratch_bytes",
+                &(self.rhs_terms.len() * size_of::<Complex64>()),
+            )
+            .finish_non_exhaustive()
+    }
+}
+
+impl CudaBemFusedAssemblyC64 {
+    /// Prepare kernels and bounded scratch before repeated numeric assembly.
+    ///
+    /// This primitive does not change the caller's resource admission policy.
+    ///
+    /// # Errors
+    /// Rejects size overflow or capture and propagates quota, JIT, and driver errors.
+    pub fn try_new(pool: MemoryPool<CudaBackend>, n: usize) -> BackendResult<Self> {
+        let count = n
+            .checked_mul(n)
+            .ok_or_else(|| invalid("fused matrix size overflow"))?;
+        u32::try_from(count).map_err(|_| invalid("fused matrix exceeds launch range"))?;
+        let b = pool.backend();
+        b.check_pending_error()?;
+        if b.stream().capture_status().map_err(failed)?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid("prepare fused assembly before capture"));
+        }
+        let ptx = crate::backend::catch_backend_panic(OP, || {
+            cudarc::nvrtc::compile_ptx(include_str!("kernels/bem_kernels.cu"))
+        })?
+        .map_err(failed)?;
+        let module = b.context().load_module(ptx).map_err(failed)?;
+        let assemble = Arc::new(
+            module
+                .load_function("sonium_bem_fused_system_c64")
+                .map_err(failed)?,
+        );
+        let reduce = Arc::new(
+            module
+                .load_function("sonium_bem_fused_rhs_c64")
+                .map_err(failed)?,
+        );
+        let rhs_terms = pool.try_alloc(count)?;
+        Ok(Self {
+            pool,
+            n,
+            rhs_terms,
+            assemble,
+            reduce,
+        })
+    }
+
+    /// Assemble the final matrix and RHS from resident production charts.
+    ///
+    /// Outputs are unpublished scratch until this checked call succeeds. A
+    /// device failure may modify them; callers must invalidate failed solves.
+    /// All buffers must have this plan's owning stream. Routes use nonnegative
+    /// chart indices; `i32::MIN` denotes an empty entry. No regular route is
+    /// silently replaced with a different quadrature rule.
+    ///
+    /// # Errors
+    /// Rejects mismatched storage, streams, non-finite physics/coefficients,
+    /// malformed routes/charts, or non-finite assembled results.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "explicit resident quadrature/system buffers"
+    )]
+    pub fn try_assemble(
+        &mut self,
+        pairs: &CudaBuffer<crate::BemQuadraturePairC64>,
+        samples: &CudaBuffer<crate::BemQuadratureSampleC64>,
+        routes: &CudaBuffer<i32>,
+        coefficients: &CudaBuffer<Complex64>,
+        matrix: &mut CudaBuffer<Complex64>,
+        rhs: &mut CudaBuffer<Complex64>,
+        wave_number: f64,
+        harmonic_factor: f64,
+    ) -> BackendResult<()> {
+        let b = self.pool.backend();
+        b.check_pending_error()?;
+        if !wave_number.is_finite() || !harmonic_factor.is_finite() {
+            return Err(invalid("fused assembly physics must be finite"));
+        }
+        let count = self.n * self.n;
+        check_fused_buffer(b, pairs, pairs.len())?;
+        check_fused_buffer(b, samples, samples.len())?;
+        check_fused_buffer(b, routes, count)?;
+        check_fused_buffer(
+            b,
+            coefficients,
+            self.n
+                .checked_mul(10)
+                .ok_or_else(|| invalid("coefficient size overflow"))?,
+        )?;
+        check_fused_buffer(b, matrix, count)?;
+        check_fused_buffer(b, rhs, self.n)?;
+        if count == 0 {
+            return Ok(());
+        }
+        if pairs.is_empty() || samples.is_empty() {
+            return Err(invalid("fused assembly requires nonempty charts"));
+        }
+        if b.try_all_finite_native(coefficients)? != Some(true) {
+            return Err(invalid("fused assembly coefficients must be finite"));
+        }
+        b.try_custom_kernel_preflight()?;
+        let n = self.n as u64;
+        let np = pairs.len() as u64;
+        let ns = samples.len() as u64;
+        b.record_custom_kernel_launch();
+        // SAFETY: every buffer's exact storage size and stream are checked.
+        // Kernels bounds-check route and chart ranges before dereferencing;
+        // each thread owns its matrix/RHS-term entry. The ABI matches source.
+        unsafe {
+            b.stream()
+                .launch_builder(&self.assemble)
+                .arg(pairs.raw().ok_or_else(|| invalid("missing pairs"))?)
+                .arg(samples.raw().ok_or_else(|| invalid("missing samples"))?)
+                .arg(routes.raw().ok_or_else(|| invalid("missing routes"))?)
+                .arg(
+                    coefficients
+                        .raw()
+                        .ok_or_else(|| invalid("missing coefficients"))?,
+                )
+                .arg(matrix.raw_mut().ok_or_else(|| invalid("missing matrix"))?)
+                .arg(
+                    self.rhs_terms
+                        .raw_mut()
+                        .raw_mut()
+                        .ok_or_else(|| invalid("missing RHS scratch"))?,
+                )
+                .arg(&n)
+                .arg(&np)
+                .arg(&ns)
+                .arg(&wave_number)
+                .arg(&harmonic_factor)
+                .launch(LaunchConfig::for_num_elems(count as u32))
+                .map_err(|e| b.custom_kernel_error(OP, format!("{e:?}")))?;
+        }
+        b.try_custom_kernel_preflight()?;
+        b.record_custom_kernel_launch();
+        // SAFETY: the first launch initialized every term; this same stream
+        // orders the reduction, whose single row writer reads bounded columns.
+        unsafe {
+            b.stream()
+                .launch_builder(&self.reduce)
+                .arg(raw(&self.rhs_terms)?)
+                .arg(
+                    coefficients
+                        .raw()
+                        .ok_or_else(|| invalid("missing coefficients"))?,
+                )
+                .arg(rhs.raw_mut().ok_or_else(|| invalid("missing RHS"))?)
+                .arg(&n)
+                .launch(LaunchConfig::for_num_elems(self.n as u32))
+                .map_err(|e| b.custom_kernel_error(OP, format!("{e:?}")))?;
+        }
+        if b.try_all_finite_native(matrix)? != Some(true)
+            || b.try_all_finite_native(rhs)? != Some(true)
+        {
+            return Err(invalid("invalid fused route/chart or non-finite system"));
+        }
+        Ok(())
+    }
+}
+
+fn check_fused_buffer<T: BufferElement>(
+    b: &CudaBackend,
+    buffer: &CudaBuffer<T>,
+    len: usize,
+) -> BackendResult<()> {
+    if buffer.len() != len {
+        return Err(invalid("fused buffer length mismatch"));
+    }
+    if len == 0 {
+        return Ok(());
+    }
+    let bytes = len
+        .checked_mul(size_of::<T>())
+        .ok_or_else(|| invalid("fused buffer byte overflow"))?;
+    let storage = buffer
+        .raw()
+        .ok_or_else(|| invalid("missing fused storage"))?;
+    if storage.len() != bytes || !Arc::ptr_eq(storage.stream(), b.stream()) {
+        return Err(invalid("fused buffer storage or stream mismatch"));
+    }
+    Ok(())
 }

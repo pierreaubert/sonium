@@ -3760,6 +3760,7 @@ mod cuda_path {
     /// workspace when a frequency step changes that quadrature schedule.
     pub struct CudaTbemAssemblyWorkspace {
         device_system: Option<CudaTbemDeviceSystem>,
+        fused_assembly: Option<sonium_compute::cuda::quadrature_assembly::CudaBemFusedAssemblyC64>,
         quadrature_schedule: Vec<[usize; 4]>,
         geometry_key: u64,
         all_coords: Vec<DenseMatrix<f64>>,
@@ -4008,6 +4009,7 @@ mod cuda_path {
 
             Ok(Self {
                 device_system: None,
+                fused_assembly: None,
                 quadrature_schedule: device::quadrature_schedule(elements, physics),
                 geometry_key: cuda_tbem_geometry_key(elements, nodes),
                 all_coords,
@@ -4028,6 +4030,16 @@ mod cuda_path {
                 last_quadrature_output: Vec::new(),
                 last_physics_key: None,
             })
+        }
+
+        /// Return the number of retained chart-backed pair descriptors.
+        pub fn quadrature_pair_count(&self) -> usize {
+            self.quadrature_pairs.len()
+        }
+
+        /// Return the number of shared retained quadrature samples.
+        pub fn quadrature_sample_count(&self) -> usize {
+            self.quadrature_samples.len()
         }
 
         /// The mesh identity captured by this workspace.
@@ -5011,12 +5023,28 @@ mod cuda_path {
         samples: &mut Vec<BemQuadratureSampleC64>,
     ) -> Result<(), CudaTbemAssemblyError> {
         let before = samples.len();
-        for subelement in generate_subelements(
+        let subelements = generate_subelements(
             &source_point,
             coords,
             crate::core::types::ElementType::Tri3,
             area,
-        ) {
+        );
+        // The legacy generator returns early at its subdivision caps. Never
+        // upload a partial partition as if it covered the complete panel.
+        // Dyadic triangle subdivision has exact reference area; allow only
+        // floating-point summation noise in this coverage check.
+        let coverage: f64 = subelements.iter().map(|sub| {
+            sub.tri_vertices.map_or(sub.factor * sub.factor, |v| {
+                ((v[1].0-v[0].0)*(v[2].1-v[0].1)
+                    -(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
+            })
+        }).sum();
+        if !coverage.is_finite() || (coverage - 1.0).abs() > 1.0e-12 {
+            return Err(CudaTbemAssemblyError::InvalidInput {
+                reason: format!("adaptive CUDA quadrature subdivision cap exhausted: panel coverage {coverage}"),
+            });
+        }
+        for subelement in subelements {
             for (xi, eta, weight) in triangle_quadrature(subelement.gauss_order) {
                 let (mapped_xi, mapped_eta, mapped_weight) = if let Some(vertices) =
                     subelement.tri_vertices
