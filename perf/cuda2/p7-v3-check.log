@@ -1,0 +1,33 @@
+    Checking sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-compute)
+    Checking sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-xem)
+    Checking sonium-fft v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-fft)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-mesher)
+    Checking sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-wave)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+    Checking sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers)
+    Checking sonium-fem v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-fem)
+warning: field `0` is never read
+    --> crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs:1256:11
+     |
+1256 |     Setup(String),
+     |     ----- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1256 -     Setup(String),
+1256 +     Setup(()),
+     |
+
+warning: `sonium-fem` (lib) generated 1 warning
+    Finished `dev` profile [optimized + debuginfo] target(s) in 14.52s
