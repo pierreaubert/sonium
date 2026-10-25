@@ -38,7 +38,8 @@ where
     /// and c64 ILU-GMRES. Other actions retain standard execution. Existing SPD,
     /// native-preconditioner and physical-residual certification remain in force.
     /// Periodic exact-residual checks retain standard execution; only interval0
-    /// is admitted. CG owns an additional CSR copy for replay; quota/setup costs include it.
+    /// is admitted. CG uses device control without graph replay and owns an additional
+    /// CSR copy; quota/setup costs include it.
     /// Enabling clears published output and warm-start availability.
     ///
     /// # Errors
@@ -86,7 +87,7 @@ where
                     &vec![<T as DeviceScalar>::one(); n],
                     self.config.tolerance,
                     self.config.max_iterations,
-                    true,
+                    false,
                 )
                 .map_err(backend_error)?,
             ))
