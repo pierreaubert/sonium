@@ -35,6 +35,102 @@ pub enum NearFieldSparseError {
     Construction(String),
 }
 
+/// Recommend sparse preparation only in the measured large, compressed regime.
+///
+/// The CPU study found dense staging faster for small or all-near operators.
+/// Sparse preparation is selected from 1024 DOFs when stored near entries are
+/// at most three quarters of N². Repeated/shared incidences count conservatively
+/// toward that budget. Unknown or overflowing estimates retain dense staging.
+/// This selects preparation only; it does not change the BEM assembly method,
+/// accuracy parameters, preconditioner kind or CUDA dense resource admission.
+pub fn prefer_sparse_near_field_csr(num_dofs: usize, stored_entries: Option<usize>) -> bool {
+    // The measured dimension transition lies between 320 and 1280 DOFs.
+    // 1024 is a conservative binary boundary, separate from CUDA admission.
+    if num_dofs < 1024 {
+        return false;
+    }
+    let Some(square) = num_dofs.checked_mul(num_dofs) else {
+        return false;
+    };
+    let limit = (square / 4) * 3 + ((square % 4) * 3) / 4;
+    stored_entries.is_some_and(|entries| entries <= limit)
+}
+
+fn dense_extent(num_dofs: usize) -> Result<(), NearFieldSparseError> {
+    num_dofs
+        .checked_mul(num_dofs)
+        .and_then(|entries| entries.checked_mul(std::mem::size_of::<Complex64>()))
+        .filter(|&bytes| bytes <= isize::MAX as usize)
+        .map(|_| ())
+        .ok_or_else(|| NearFieldSparseError::Storage("dense fallback extent overflow".into()))
+}
+
+fn stored_entries<'a>(
+    mut matrices: impl Iterator<Item = &'a DenseMatrix<Complex64>>,
+) -> Option<usize> {
+    matrices.try_fold(0usize, |sum, matrix| {
+        sum.checked_add(matrix.nrows().checked_mul(matrix.ncols())?)
+    })
+}
+
+/// Prepare an SLFMM near-field preconditioner CSR with conservative dispatch.
+///
+/// Uses [`prefer_sparse_near_field_csr`] to preserve the measured faster dense
+/// path for small/all-near systems, and the sparse path for large compressed
+/// systems. The explicit [`try_slfmm_near_field_csr`] remains available when
+/// callers prioritize its bounded preparation memory over latency.
+///
+/// # Errors
+/// Rejects invalid thresholds, block topology, coefficients, accumulation
+/// overflow, unaddressable fallback extents and checked allocation failures.
+pub fn try_slfmm_near_field_csr_for_preconditioner(
+    system: &SlfmmSystem,
+    threshold: f64,
+) -> Result<CsrMatrix<Complex64>, NearFieldSparseError> {
+    if !threshold.is_finite() || threshold < 0.0 {
+        return Err(NearFieldSparseError::InvalidThreshold);
+    }
+    let count = stored_entries(system.near_matrix.iter().map(|b| &b.coefficients));
+    if prefer_sparse_near_field_csr(system.num_dofs, count) {
+        return try_slfmm_near_field_csr(system, threshold);
+    }
+    dense_extent(system.num_dofs)?;
+    let dense = system
+        .try_extract_near_field_matrix()
+        .map_err(|e| NearFieldSparseError::Construction(e.to_string()))?;
+    CsrMatrix::try_from_dense(&dense, threshold)
+        .map_err(|e| NearFieldSparseError::Construction(e.to_string()))
+}
+
+/// Prepare an MLFMM near-field preconditioner CSR with conservative dispatch.
+///
+/// Both branches preserve shared-row ownership and duplicate summation order.
+/// Numeric refresh always rebuilds the CSR from the current stored blocks.
+/// The full near-plus-far operator remains responsible for outer residuals.
+/// The explicit [`try_mlfmm_near_field_csr`] allows a memory-priority choice.
+///
+/// # Errors
+/// Rejects invalid thresholds, block topology, coefficients, accumulation
+/// overflow, unaddressable fallback extents and checked allocation failures.
+pub fn try_mlfmm_near_field_csr_for_preconditioner(
+    system: &MlfmmSystem,
+    threshold: f64,
+) -> Result<CsrMatrix<Complex64>, NearFieldSparseError> {
+    if !threshold.is_finite() || threshold < 0.0 {
+        return Err(NearFieldSparseError::InvalidThreshold);
+    }
+    let count = stored_entries(system.near_matrix.iter().map(|b| &b.coefficients));
+    if prefer_sparse_near_field_csr(system.num_dofs, count) {
+        return try_mlfmm_near_field_csr(system, threshold);
+    }
+    dense_extent(system.num_dofs)?;
+    let dense = system
+        .try_extract_near_field_matrix()
+        .map_err(|e| NearFieldSparseError::Construction(e.to_string()))?;
+    CsrMatrix::try_from_dense(&dense, threshold)
+        .map_err(|e| NearFieldSparseError::Construction(e.to_string()))
+}
+
 /// Extract SLFMM near blocks directly into CSR.
 ///
 /// Duplicate contributions are accumulated in their original block order.
@@ -320,5 +416,23 @@ mod tests {
         assert!(run(1, &[vec![0]], &[(0, 0, huge.clone()), (0, 0, huge)], 0.0).is_err());
         assert!(run(usize::MAX, &[], &[], 0.0).is_err());
         assert_eq!(run(0, &[], &[], 0.0).unwrap().row_ptrs, vec![0]);
+    }
+
+    #[test]
+    fn preparation_dispatch_preserves_small_dense_and_unknown_regimes() {
+        assert!(!prefer_sparse_near_field_csr(320, Some(320 * 40)));
+        assert!(!prefer_sparse_near_field_csr(1023, Some(0)));
+        assert!(prefer_sparse_near_field_csr(
+            1024,
+            Some(1024 * 1024 * 3 / 4)
+        ));
+        assert!(!prefer_sparse_near_field_csr(
+            1024,
+            Some(1024 * 1024 * 3 / 4 + 1)
+        ));
+        assert!(!prefer_sparse_near_field_csr(1280, Some(1280 * 1280)));
+        assert!(!prefer_sparse_near_field_csr(1280, None));
+        assert!(!prefer_sparse_near_field_csr(usize::MAX, Some(0)));
+        assert!(dense_extent(usize::MAX).is_err());
     }
 }

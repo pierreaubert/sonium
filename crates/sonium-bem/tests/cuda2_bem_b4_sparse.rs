@@ -6,7 +6,9 @@ use sonium_bem::core::assembly::mlfmm::{
     MlfmmSystem, build_cluster_tree, build_mlfmm_system_stabilized_with_basis_checked,
 };
 use sonium_bem::core::assembly::nearfield_sparse::{
-    try_mlfmm_near_field_csr, try_slfmm_near_field_csr,
+    prefer_sparse_near_field_csr, try_mlfmm_near_field_csr,
+    try_mlfmm_near_field_csr_for_preconditioner, try_slfmm_near_field_csr,
+    try_slfmm_near_field_csr_for_preconditioner,
 };
 use sonium_bem::core::assembly::slfmm::{NearFieldBlock, SlfmmSystem};
 use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
@@ -53,6 +55,10 @@ fn mlfmm_constant_and_continuous_linear_match_dense_extraction_bitwise() {
                 CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), threshold);
             let actual = try_mlfmm_near_field_csr(&system, threshold).unwrap();
             assert_equal(&expected, &actual);
+            assert_equal(
+                &expected,
+                &try_mlfmm_near_field_csr_for_preconditioner(&system, threshold).unwrap(),
+            );
         }
     }
 }
@@ -102,6 +108,18 @@ fn legacy_block_maps_preserve_overlaps_and_changed_coefficients() {
         );
         single.near_matrix[0].coefficients[[0, 0]] *= Complex64::new(0.7, -0.2);
     }
+    assert!(!prefer_sparse_near_field_csr(single.num_dofs, Some(8)));
+    assert_equal(
+        &CsrMatrix::from_dense(&single.try_extract_near_field_matrix().unwrap(), 1e-15),
+        &try_slfmm_near_field_csr_for_preconditioner(&single, 1e-15).unwrap(),
+    );
+    let mut expanded = single.clone();
+    expanded.num_dofs = 1024;
+    assert!(prefer_sparse_near_field_csr(expanded.num_dofs, Some(8)));
+    assert_equal(
+        &CsrMatrix::from_dense(&expanded.try_extract_near_field_matrix().unwrap(), 1e-15),
+        &try_slfmm_near_field_csr_for_preconditioner(&expanded, 1e-15).unwrap(),
+    );
     let mut multi = MlfmmSystem::new(3, 0, vec![], vec![]);
     multi.leaf_dof_indices = single.cluster_dof_indices.clone();
     multi.near_matrix = single

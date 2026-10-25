@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sonium_bem::core::assembly::mlfmm::{build_cluster_tree, build_mlfmm_system_stabilized};
 use sonium_bem::core::assembly::nearfield_sparse::{
-    try_mlfmm_near_field_csr, try_slfmm_near_field_csr,
+    try_mlfmm_near_field_csr, try_mlfmm_near_field_csr_for_preconditioner,
+    try_slfmm_near_field_csr, try_slfmm_near_field_csr_for_preconditioner,
 };
 use sonium_bem::core::assembly::operators::{assemble_hypersingular, assemble_single_layer};
 use sonium_bem::core::assembly::slfmm::{NearFieldBlock, SlfmmSystem};
@@ -279,6 +280,7 @@ fn synthetic(n: usize) -> SlfmmSystem {
 }
 
 fn extraction(output: &mut File) -> anyhow::Result<()> {
+    let guarded = std::env::var_os("SONIUM_B4_GUARDED").is_some();
     let limit = std::env::var("SONIUM_B4_MAX_N")
         .ok()
         .and_then(|x| x.parse::<usize>().ok())
@@ -290,11 +292,17 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         let system = synthetic(n);
         let (old, new, nnz) = measure_extraction(
             || CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), 1e-15),
-            || try_slfmm_near_field_csr(&system, 1e-15).unwrap(),
+            || {
+                if guarded {
+                    try_slfmm_near_field_csr_for_preconditioner(&system, 1e-15).unwrap()
+                } else {
+                    try_slfmm_near_field_csr(&system, 1e-15).unwrap()
+                }
+            },
         );
         emit(
             output,
-            json!({"task":"B4", "case":format!("synthetic-blocks-{n}"), "geometry_hash":null,
+            json!({"task":"B4", "candidate_policy":if guarded {"guarded"} else {"always sparse"}, "case":format!("synthetic-blocks-{n}"), "geometry_hash":null,
             "geometry_hash_reason":"synthetic extraction stress; not an acoustic operator", "backend":"CPU", "N":n,
             "near_entries":nnz, "dense_intermediate_bytes":16usize*n*n, "csr_payload_bytes":24*nnz+8*(n+1),
             "baseline_ms":old,"candidate_ms":new,"bitwise_equal":true,"rounds":3,"samples_per_round":10,
@@ -308,6 +316,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         ("sphere", 3, 10.0),
         ("ellipsoid", 3, 10.0),
         ("sphere", 3, 1.0),
+        ("sphere", 4, 10.0),
     ] {
         let mut mesh = mesh(subdivision);
         if geometry == "ellipsoid" {
@@ -333,11 +342,17 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         let assembly_ms = start.elapsed().as_secs_f64() * 1e3;
         let (old, new, nnz) = measure_extraction(
             || CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), 1e-15),
-            || try_mlfmm_near_field_csr(&system, 1e-15).unwrap(),
+            || {
+                if guarded {
+                    try_mlfmm_near_field_csr_for_preconditioner(&system, 1e-15).unwrap()
+                } else {
+                    try_mlfmm_near_field_csr(&system, 1e-15).unwrap()
+                }
+            },
         );
         emit(
             output,
-            json!({"task":"B4","case":format!("mlfmm-{geometry}-{}-kd{kd}",system.num_dofs),
+            json!({"task":"B4","candidate_policy":if guarded {"guarded"} else {"always sparse"},"case":format!("mlfmm-{geometry}-{}-kd{kd}",system.num_dofs),
             "geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"backend":"CPU","N":system.num_dofs,"kD":kd,
             "assembly_ms":assembly_ms,"near_entries":nnz,"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),
             "dense_intermediate_bytes":16usize*system.num_dofs*system.num_dofs,

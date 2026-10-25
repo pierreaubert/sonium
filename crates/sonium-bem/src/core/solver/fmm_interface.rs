@@ -16,7 +16,8 @@ use sonium_solvers::traits::{
 
 use crate::core::assembly::mlfmm::MlfmmSystem;
 use crate::core::assembly::nearfield_sparse::{
-    NearFieldSparseError, try_mlfmm_near_field_csr, try_slfmm_near_field_csr,
+    NearFieldSparseError, try_mlfmm_near_field_csr_for_preconditioner,
+    try_slfmm_near_field_csr_for_preconditioner,
 };
 use crate::core::assembly::slfmm::SlfmmSystem;
 use sonium_solvers::CsrMatrix;
@@ -1485,7 +1486,7 @@ pub fn gmres_solve_fmm_batched_with_ilu(
     config: &GmresConfig<f64>,
 ) -> GmresSolution<Complex64> {
     let op = SlfmmOperator::new(fmm_system.clone());
-    let csr = try_slfmm_near_field_csr(fmm_system, 1e-15)
+    let csr = try_slfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15)
         .unwrap_or_else(|error| panic!("invalid near-field preconditioner: {error}"));
     let precond = IluPreconditioner::from_csr(&csr);
     sonium_solvers::iterative::gmres_preconditioned(&op, &precond, b, config)
@@ -1501,7 +1502,7 @@ pub fn try_gmres_solve_fmm_batched_with_ilu(
 ) -> Result<GmresSolution<Complex64>, SolverError> {
     let op = SlfmmOperator::new(fmm_system.clone());
     let preconditioner = try_ilu_from_checked_near_field(
-        || try_slfmm_near_field_csr(fmm_system, 1e-15),
+        || try_slfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15),
         "BEM checked SLFMM GMRES",
     )?;
     try_gmres_preconditioned_checked(&op, &preconditioner, b, config, "BEM checked SLFMM GMRES")
@@ -1518,7 +1519,7 @@ pub fn try_gmres_solve_fmm_batched_with_hilu(
     config: &GmresConfig<f64>,
 ) -> Result<GmresSolution<Complex64>, SolverError> {
     let op = SlfmmOperator::new(fmm_system.clone());
-    let csr = try_slfmm_near_field_csr(fmm_system, 1e-15).map_err(|error| {
+    let csr = try_slfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15).map_err(|error| {
         SolverError::OperationFailed {
             operation: "BEM SLFMM near-field extraction",
             reason: error.to_string(),
@@ -1548,7 +1549,7 @@ pub fn try_gmres_solve_fmm_batched_adjoint_with_ilu(
         inner: SlfmmOperator::new(fmm_system.clone()),
     };
     let preconditioner = try_ilu_from_checked_near_field(
-        || try_slfmm_near_field_csr(fmm_system, 1e-15),
+        || try_slfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15),
         "BEM SLFMM adjoint near-field ILU",
     )?;
     let adjoint_preconditioner = HermitianPreconditioner {
@@ -1576,7 +1577,7 @@ pub fn try_gmres_solve_fmm_batched_adjoint_with_hilu(
     let op = HermitianOperator {
         inner: SlfmmOperator::new(fmm_system.clone()),
     };
-    let csr = try_slfmm_near_field_csr(fmm_system, 1e-15).map_err(|error| {
+    let csr = try_slfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15).map_err(|error| {
         SolverError::OperationFailed {
             operation: "BEM SLFMM adjoint near-field extraction",
             reason: error.to_string(),
@@ -1608,7 +1609,7 @@ pub fn gmres_solve_mlfmm_batched_with_ilu(
     config: &GmresConfig<f64>,
 ) -> GmresSolution<Complex64> {
     let op = MlfmmOperator::new(fmm_system.clone());
-    let csr = try_mlfmm_near_field_csr(fmm_system, 1e-15)
+    let csr = try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15)
         .unwrap_or_else(|error| panic!("invalid near-field preconditioner: {error}"));
     let precond = IluPreconditioner::from_csr(&csr);
     sonium_solvers::iterative::gmres_preconditioned(&op, &precond, b, config)
@@ -1623,7 +1624,7 @@ pub fn try_gmres_solve_mlfmm_batched_with_ilu(
 ) -> Result<GmresSolution<Complex64>, SolverError> {
     let op = MlfmmOperator::new(fmm_system.clone());
     let preconditioner = try_ilu_from_checked_near_field(
-        || try_mlfmm_near_field_csr(fmm_system, 1e-15),
+        || try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15),
         "BEM checked MLFMM GMRES",
     )?;
     try_gmres_preconditioned_checked(&op, &preconditioner, b, config, "BEM checked MLFMM GMRES")
@@ -1640,7 +1641,7 @@ pub fn try_gmres_solve_mlfmm_batched_with_hilu(
     config: &GmresConfig<f64>,
 ) -> Result<GmresSolution<Complex64>, SolverError> {
     let op = MlfmmOperator::new(fmm_system.clone());
-    let csr = try_mlfmm_near_field_csr(fmm_system, 1e-15).map_err(|error| {
+    let csr = try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15).map_err(|error| {
         SolverError::OperationFailed {
             operation: "BEM MLFMM near-field extraction",
             reason: error.to_string(),
@@ -1667,7 +1668,7 @@ pub fn gmres_solve_mlfmm_batched_adjoint_with_ilu(
     let op = HermitianOperator {
         inner: MlfmmOperator::new(fmm_system.clone()),
     };
-    let csr = try_mlfmm_near_field_csr(fmm_system, 1e-15)
+    let csr = try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15)
         .unwrap_or_else(|error| panic!("invalid near-field preconditioner: {error}"));
     let precond = IluPreconditioner::from_csr(&csr);
     let adjoint_preconditioner = HermitianPreconditioner { inner: precond };
@@ -1685,7 +1686,7 @@ pub fn try_gmres_solve_mlfmm_batched_adjoint_with_ilu(
         inner: MlfmmOperator::new(fmm_system.clone()),
     };
     let preconditioner = try_ilu_from_checked_near_field(
-        || try_mlfmm_near_field_csr(fmm_system, 1e-15),
+        || try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15),
         "BEM checked MLFMM adjoint GMRES",
     )?;
     let adjoint_preconditioner = HermitianPreconditioner {
@@ -1714,7 +1715,7 @@ pub fn try_gmres_solve_mlfmm_batched_adjoint_with_hilu(
     let op = HermitianOperator {
         inner: MlfmmOperator::new(fmm_system.clone()),
     };
-    let csr = try_mlfmm_near_field_csr(fmm_system, 1e-15).map_err(|error| {
+    let csr = try_mlfmm_near_field_csr_for_preconditioner(fmm_system, 1e-15).map_err(|error| {
         SolverError::OperationFailed {
             operation: "BEM MLFMM adjoint near-field extraction",
             reason: error.to_string(),
