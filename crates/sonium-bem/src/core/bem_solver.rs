@@ -2230,12 +2230,12 @@ impl BemSolver {
             }
             AssemblyResult::Slfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM hierarchical ILU: {error}"))
                     })?;
@@ -2249,12 +2249,12 @@ impl BemSolver {
                 use crate::core::solver::MlfmmOperator;
 
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM hierarchical ILU: {error}"))
                     })?;
@@ -2392,11 +2392,12 @@ impl BemSolver {
                 }
             }
             AssemblyResult::Slfmm(system) => {
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM hierarchical ILU: {error}"))
@@ -2423,23 +2424,23 @@ impl BemSolver {
             }
             AssemblyResult::Mlfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM hierarchical ILU: {error}"))
                     })?;
                     BemPrecondImpl::Hilu(Box::new(hil))
                 } else if self.preconditioner == BemPreconditioner::None {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let ilu = sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(
                         &nearfield,
                     )
@@ -3857,11 +3858,12 @@ impl BemSolver {
                 }
             }
             AssemblyResult::Slfmm(system) => {
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM adjoint near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM adjoint near-field: {error}")))?;
                 let preconditioner = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM adjoint hierarchical ILU: {error}"))
@@ -3893,12 +3895,12 @@ impl BemSolver {
             }
             AssemblyResult::Mlfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM adjoint near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM adjoint near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM adjoint hierarchical ILU: {error}"))
                     })?;
@@ -5292,11 +5294,12 @@ impl BemSolver {
                     }
                     return Ok(solution.x);
                 }
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                 let precond =
                     sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(&nearfield)
                         .map_err(|error| {
@@ -5334,11 +5337,12 @@ impl BemSolver {
             && self.preconditioner != BemPreconditioner::HierarchicalIlu
             && matches!(precond, BemPrecondImpl::Identity)
         {
-            let nearfield_matrix = system
-                .try_extract_near_field_matrix()
-                .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
             let nearfield =
-                sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                    &system,
+                    1.0e-15,
+                )
+                .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
             let ilu = sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(&nearfield)
                 .map_err(|error| {
                     BemError::SolverFailed(format!("MLFMM near-field ILU: {error}"))
