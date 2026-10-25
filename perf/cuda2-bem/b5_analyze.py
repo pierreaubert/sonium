@@ -62,11 +62,14 @@ if p.exists() and p.stat().st_size:
   if not valid:comparison['decision']='rejected_or_incomplete_timing'
   baseline=comparison.get('baseline_median_ms');candidate=comparison.get('candidate_median_ms')
   shared=data['common_rhs_setup_ms']+data['full_reference_assembly_ms']+data['mie_reference_setup_ms']
-  repeats={str(count):{'baseline_total_ms':data['baseline_setup_ms']+shared+count*baseline,
-                       'candidate_total_ms':data['candidate_setup_ms']+shared+count*candidate}
+  warmup={arm:next(r['total_ms'] for r in data['rows'] if r['arm']==arm and r['warmup']) for arm in ['legacy_independent','packed_block']}
+  repeats={str(count):{'baseline_total_ms':data['baseline_setup_ms']+shared+warmup['legacy_independent']+(count-1)*baseline,
+                       'candidate_total_ms':data['candidate_setup_ms']+shared+warmup['packed_block']+(count-1)*candidate}
            for count in [1,10,100]} if baseline is not None else None
   result['performance_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
    'scope':data['verification_scope'],'timing_valid':valid,'comparison':comparison,'cold_plus_repeated_workflow_costs':repeats,
+   'cold_model_scope':'sum of measured per-arm constructor, common RHS/reference setup, actual cold warmup, and remaining median warm repetitions; estimates, not independently timed startup trials',
+   'backend_initialization_ms':None,'backend_initialization_ms_reason':'shared pool/backend initialization before phase timers; not isolated per arm, no full-startup latency claim',
    'maximum_independent_residual':max(max(r['independent_residuals']) for r in data['rows']),
    'maximum_field_error':max(max(r['field_relative_complex_errors']) for r in data['rows']),
    'low_rank_blocks':data['low_rank_blocks'],'full_reference_bytes':data['full_reference_bytes'],

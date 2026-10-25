@@ -1,0 +1,25 @@
+{
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\n",
+  "gpu": "name, driver_version, memory.total [MiB], compute_cap\nNVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB, 12.0\n",
+  "cpu": "CPU(s):                                  128\nModel name:                              AMD Ryzen Threadripper PRO 3995WX 64-Cores\nThread(s) per core:                      2\nSocket(s):                               1\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-127",
+  "threads": {
+    "affinity": "48-49",
+    "rayon": 1,
+    "openblas": 1,
+    "omp": 1
+  },
+  "temporary_root": "/home/pierre/tmp/cuda2-bem",
+  "numerics": "complex64 means two f64 components; default production Helmholtz fastmath; no precision reduction in B5",
+  "numa_scope": "one NUMA node reported; no cross-domain measurement possible",
+  "measurement_lock_order": "HOME/tmp CPU lock then GPU lock",
+  "provenance": "each run manifest carries actual source/binary hashes and starting commit; initial native host-upload sample is excluded",
+  "source_scopes": {
+    "fe8f353": "initial CPU fixed1e-4 preparation and diagnostic grids; original1280accuracy rejection retained",
+    "35d47a7": "frozen equally resident native source binary; unrelated later CPU accuracy policy does not execute in these fixed-frequency native paths",
+    "6173282": "frozen full physical multi-source benchmark; every sample certifies residual and Mie field",
+    "3464947": "requested-accuracy CPU sweep and default-beta4 repaired numerical/physical diagnostic",
+    "32773eb": "final library overflow guard; no arithmetic change for ordinary tolerances",
+    "0f6e0af": "explicit beta0.2 physical two-frequency diagnostic harness"
+  }
+}
