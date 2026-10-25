@@ -15,6 +15,8 @@ import json
 import math
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,19 +109,30 @@ def methodology(summary, artifact, title):
     dirty = summary['provenance'].get('tracked_diff_sha256') not in (None, hashlib.sha256(b'').hexdigest())
     return '\n'.join([
         f'# {title}', '',
-        f'_Generated {generated} from commit `{revision}{"-dirty" if dirty else ""}`._', '',
+        f'_Generated {generated} from the initial source snapshot at commit `{revision}{"-dirty" if dirty else ""}`._', '',
         f'_Measured {summary["started_at"]} through {summary["finished_at"]}._', '',
-        '- status: measured' if all(not run['returncode'] for run in summary['runs']) else '- status: partial (failed targets retained below)',
-        f'- Source commit: `{summary["provenance"]["commit"]}`; dirty source/config fingerprints are in the [run artifact]({artifact}).',
-        f'- host: {hardware["system"]} {hardware["machine"]}; {hardware["cpu_threads"]} logical CPUs.',
+        '- status: measured' if all(not run['returncode'] for run in summary['runs']) and not summary.get('supplemental_failures') else '- status: partial (benchmark or supplemental validation failures recorded)',
+        *(['- ' + supplemental_failure_note(summary)] if summary.get('supplemental_failures') else []),
+        f'- Initial Git base: `{summary["provenance"]["commit"]}`; measured source/config fingerprints are in the [run artifact]({artifact}).',
+        *([f'- Git HEAD at publication: `{summary["git_head_at_publication"]}`. Source fingerprints and recorded harness revisions identify the measured inputs across these Git revisions.']
+          if summary.get('git_head_at_publication') and summary['git_head_at_publication'] != summary['provenance']['commit'] else []),
+        f'- host: {hardware["system"]} {hardware["machine"]}; {hardware.get("cpu_model", "CPU model unavailable")}; {hardware["cpu_threads"]} logical CPUs.',
+        *([f'- GPU: {hardware["gpu_model"]}; NVIDIA driver {hardware.get("gpu_driver", "unavailable")}.'] if hardware.get('gpu_model') else []),
+        *([f'- OpenBLAS: `{hardware["openblas_config"]}`.'] if hardware.get('openblas_config') else []),
+        *([f'- Toolchain: `{hardware["toolchain"]}`.'] if hardware.get('toolchain') else []),
         f'- Thread budgets: Rayon {threads.get("RAYON_NUM_THREADS")}, OpenBLAS {threads.get("OPENBLAS_NUM_THREADS")}, OMP {threads.get("OMP_NUM_THREADS")}.',
         ('- Criterion quick mode; targets execute sequentially. Times below are median estimates.' if any('--quick' in run.get('command', []) for run in summary['runs']) else '- Full harness defaults; targets execute sequentially. Times below are Criterion median estimates.'),
-        '- Exact variant names are retained. A CUDA invocation also measures CPU reference arms; `sonium` by itself denotes the host CPU arm in the BLAS/LAPACK harnesses.',
+        '- Exact variant names are retained. A CUDA invocation also measures CPU reference arms; BLAS/LAPACK `sonium` and `sonium_*` variants are host CPU arms, including `sonium_bf16`.',
+        '- GEMM `fp32_pedantic`, `tf32` and BF16 variants retain their distinct arithmetic modes. Their timings do not establish equal numerical accuracy.',
         '- CUDA BLAS timings use prestaged buffers and include stream synchronization. LAPACK cuSOLVER arms include their harness upload/setup costs. Explicit `cuda_e2e` variants include transfer/allocation costs.',
+        '- BEM `cuda_c32` measures the host batch API: input/output validation, allocations, upload, launch, synchronization and readback, excluding backend construction. Its CPU references use f64; the resident device BEM API is not timed by this harness.',
         '- Thread budgets above are environment settings, not affinity limits. Harness-specific local pools can use other counts recorded in their labels and logs.',
+        '- Exclusive machine isolation was not enforced. Observed background workloads are retained in the artifact and raw archive.',
         '- Solver variants may use different preconditioners and setup scopes. Timing success alone does not certify convergence; the legacy backend-GMRES harness does not assert every returned convergence flag.',
         '- Empty cells are unmeasured; no stale estimates or measurements from other suites are substituted.',
-        f'- [Raw log and snapshot archive]({artifact.removesuffix(".json")}-logs.tar.gz).', '',
+        *[f'- Deferred benchmark harness correction: `{revision["path"]}` at {revision["changed_at"]}. {revision["reason"]}. Before/after hashes and rerun commands are retained in the artifact.'
+          for revision in summary.get('source_revisions', [])],
+        f'- [Raw logs, snapshots and previous documentation]({artifact.removesuffix(".json")}-logs.tar.gz).', '', '',
     ])
 
 
@@ -189,13 +202,63 @@ def update_marker(path, body):
     path.write_text(text)
 
 
-def supplemental_cpu_tables(directory, cell):
+def retain_failed_iterative(directory, out, supplemental):
+    """Publish complete failure evidence without turning its exit code into a pass."""
+    if not supplemental.get('finished_at'):
+        return
+    for run in supplemental.get('runs', []):
+        if run['name'] != 'iterative' or not run['returncode']:
+            continue
+        path = Path(run['output'])
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text())
+        except (ValueError, OSError):
+            continue
+        validation = data.get('validation', {})
+        failed = validation.get('failed', 0)
+        if (not data.get('runs') or not failed
+                or validation.get('total_comparisons') != failed + validation.get('passed', 0)
+                or len(validation.get('failures', [])) != failed):
+            continue
+        if path.resolve() != (out / 'ITERATIVE_PERF.json').resolve():
+            shutil.copyfile(path, out / 'ITERATIVE_PERF.json')
+        run['failure_data_published'] = True
+        run['validation_failed'] = failed
+
+
+def supplemental_failure_note(summary):
+    entries = []
+    for run in summary.get('supplemental_failures', []):
+        entry = f'`{run["name"]}`: exit {run["returncode"]}'
+        if run.get('validation_failed'):
+            entry += f', {run["validation_failed"]} validation mismatches'
+        if run.get('failure_data_published'):
+            entry += ', complete failure data retained'
+        entries.append(entry)
+    return 'Supplemental report failures: ' + '; '.join(entries) + '.' if entries else ''
+
+
+def iterative_failure_table(data):
+    failures = data.get('validation', {}).get('failures', [])
+    if not failures:
+        return ''
+    text = '| solver | preconditioner | matrix | n | validation failure | Sonium iterations | PETSc iterations |\n|---|---|---|---:|---|---:|---:|\n'
+    for row in failures:
+        text += '| ' + ' | '.join(escape(row.get(key, '—')) for key in [
+            'solver', 'preconditioner', 'matrix', 'n', 'reason', 'sonium_iterations', 'petsc_iterations']) + ' |\n'
+    return text
+
+
+def supplemental_cpu_tables(directory, cell, supplemental=None):
     if cell not in {'dense-solvers', 'sparse-solvers'}:
         return ''
     text = ''
     metadata = directory / 'supplemental.json'
-    completed = {run['name'] for run in json.loads(metadata.read_text()).get('runs', [])
-                 if run.get('published') and run.get('returncode') == 0} if metadata.exists() else set()
+    supplemental = supplemental if supplemental is not None else json.loads(metadata.read_text()) if metadata.exists() else {}
+    completed = {run['name'] for run in supplemental.get('runs', [])
+                 if run.get('published') and run.get('returncode') == 0}
     direct = directory / 'PERF.md'
     if 'direct' in completed and direct.exists():
         from perf_cells import split_direct_sections
@@ -204,7 +267,9 @@ def supplemental_cpu_tables(directory, cell):
         if section:
             text += '\n## CPU direct factorization and RHS solve\n\nSeven timed repetitions after warm-up; this is a different scope from a factorization-only kernel. Full protocol: [PERF.md](PERF.md).\n\n' + section + '\n'
     iterative = directory / 'ITERATIVE_PERF.json'
-    if cell == 'sparse-solvers' and 'iterative' in completed and iterative.exists():
+    failed_iterative = next((run for run in supplemental.get('runs', [])
+                             if run['name'] == 'iterative' and run.get('failure_data_published')), None)
+    if cell == 'sparse-solvers' and ('iterative' in completed or failed_iterative) and iterative.exists():
         data = json.loads(iterative.read_text())
         largest = {}
         for row in data.get('runs', []):
@@ -214,6 +279,9 @@ def supplemental_cpu_tables(directory, cell):
             if key not in largest or row['n'] > largest[key]['n']:
                 largest[key] = row
         text += f'\n## CPU iterative matrix\n\nThe full sweep contains {len(data.get("runs", []))} runs in [ITERATIVE_PERF.json](ITERATIVE_PERF.json). The table shows the largest f64 case per engine/solver/preconditioner/matrix, including convergence failures. It does not select the fastest result.\n\n'
+        if failed_iterative:
+            text += f'**Validation failed:** {data["validation"]["failed"]} convergence mismatches against PETSc (exit {failed_iterative["returncode"]}). The complete measured dataset is retained; this is not a passed matched-convergence comparison.\n\n'
+            text += iterative_failure_table(data) + '\n'
         text += '| engine | solver | preconditioner | matrix | n | setup ms | solve ms | iterations | residual | converged |\n|---|---|---|---|---:|---:|---:|---:|---:|---|\n'
         def metric(value):
             return '—' if value is None else f'{value:.4g}'
@@ -229,12 +297,17 @@ def supplemental_cpu_tables(directory, cell):
 def website_platforms(summary, records):
     """Use the website's table schema without depending on Markdown column names."""
     platforms = []
+    revision = summary['provenance']['commit'][:8]
+    if summary['provenance'].get('tracked_diff_sha256') not in (None, hashlib.sha256(b'').hexdigest()):
+        revision += '-dirty'
     for backend in sorted({run['backend'] for run in summary['runs']}):
         runs = [run for run in summary['runs'] if run['backend'] == backend]
         failures = [run['bench'] for run in runs if run['returncode']]
         status = f'{len(runs)} benchmark targets completed; {len(failures)} failed.'
         if failures:
             status += ' Failed targets: ' + ', '.join(failures) + '.'
+        if summary.get('supplemental_failures'):
+            status += ' ' + supplemental_failure_note(summary).replace('`', '')
         sections = [dict(heading='Run protocol and scope',
                          provenance='perf/compute-solvers-benchmarks-' + summary['started_at'][:10] + '.json',
                          blocks=[{'prose': status + ' Full harness settings and sequential execution. These timing results do not establish full backend or application coverage. FFT and full FEM/BEM application timings were not rerun in this compute/solver inventory.'}])]
@@ -251,6 +324,10 @@ def website_platforms(summary, records):
                 variant = identity.get('function_id') or identity.get('full_id', 'measurement')
                 groups[group][label][variant] = row['estimates']['median']['point_estimate']
             blocks = [{'prose': 'Criterion median wall time by exact harness variant. CPU reference arms remain CPU work even in a CUDA invocation. Setup and transfer scope follows the named harness; timing alone does not prove convergence.'}]
+            if cell == 'blas':
+                blocks.append({'prose': 'BLAS sonium and sonium_* variants are host CPU work, including sonium_bf16. GEMM fp32_pedantic, tf32 and BF16 variants use distinct arithmetic modes; their timing results do not establish equal numerical accuracy.'})
+            if any(row['bench'] == 'bem_regular_pair_compare' for row in selected):
+                blocks.append({'prose': 'BEM cuda_c32 uses the host batch API, including validation, allocations, upload, launch, synchronization and readback. CPU references use f64. Backend construction and the resident device BEM API are outside this measurement.'})
             for (bench, group), labels in sorted(groups.items()):
                 variants = sorted({variant for arms in labels.values() for variant in arms}, key=natural)
                 blocks.append({'prose': escape(group) + ' · ' + bench})
@@ -264,17 +341,42 @@ def website_platforms(summary, records):
         platforms.append(dict(
             id='x86' if backend == 'cpu' else 'cuda',
             title='Linux x86-64' if backend == 'cpu' else 'NVIDIA CUDA',
-            lede=f'{summary["hardware"]["cpu_threads"]} logical CPU threads · Rayon/OpenBLAS budgets {summary["environment"].get("RAYON_NUM_THREADS")}/{summary["environment"].get("OPENBLAS_NUM_THREADS")} · measured {summary["started_at"][:10]} @ {summary["provenance"]["commit"][:8]}',
+            lede=f'{summary["hardware"].get("gpu_model" if backend == "cuda" else "cpu_model", summary["hardware"]["machine"])} · {summary["hardware"]["cpu_threads"]} logical host CPU threads · Rayon/OpenBLAS budgets {summary["environment"].get("RAYON_NUM_THREADS")}/{summary["environment"].get("OPENBLAS_NUM_THREADS")} · measured {summary["started_at"][:10]} @ {revision}',
             sections=sections))
     return platforms
 
 
 def publish(directory, out):
     summary, records = load_run(directory)
+    git_head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True)
+    if git_head.returncode == 0:
+        summary['git_head_at_publication'] = git_head.stdout.strip()
     out.mkdir(parents=True, exist_ok=True)
     date = summary['started_at'][:10]
     artifact_name = f'compute-solvers-benchmarks-{date}.json'
+    supplemental_path = directory / 'supplemental.json'
+    supplemental = json.loads(supplemental_path.read_text()) if supplemental_path.exists() else {}
+    retain_failed_iterative(directory, out, supplemental)
+    summary['supplemental_failures'] = [
+        {key: run[key] for key in ['name', 'returncode', 'validation_failed', 'failure_data_published'] if key in run}
+        for run in supplemental.get('runs', []) if run['returncode'] or not run['published']]
+    if supplemental.get('finished_at') and out.resolve() == (ROOT / 'perf').resolve():
+        supplemental_path.write_text(json.dumps(supplemental, indent=2) + '\n')
     source = json.loads((directory / 'source-provenance.json').read_text())
+    cpu_model = re.search(r'^Model name:\s*(.+)$', source.get('cpu', ''), re.M)
+    if cpu_model:
+        summary['hardware']['cpu_model'] = cpu_model.group(1).strip()
+    for key, value in [('openblas_config', source.get('openblas', '').strip()),
+                       ('toolchain', source.get('rustc', '').split('\n')[0])]:
+        if value:
+            summary['hardware'][key] = value
+    gpu_path = directory / 'gpu-at-cuda-start.csv'
+    if not gpu_path.exists():
+        gpu_path = directory / 'gpu-before.csv'
+    if gpu_path.exists():
+        gpu = next(csv.DictReader(gpu_path.read_text().splitlines(), skipinitialspace=True), {})
+        summary['hardware']['gpu_model'] = gpu.get('name', '').strip()
+        summary['hardware']['gpu_driver'] = gpu.get('driver_version', '').strip()
     changed = [path for path, expected in source['source_sha256'].items()
                if not (ROOT / path).exists() or digest(ROOT / path) != expected]
     runs = []
@@ -292,10 +394,13 @@ def publish(directory, out):
                     logs_archive=dict(path=archive.name, sha256=digest(archive)),
                     gpu_before=(directory / 'gpu-before.csv').read_text() if (directory / 'gpu-before.csv').exists() else None,
                     gpu_after=(directory / 'gpu-after.csv').read_text() if (directory / 'gpu-after.csv').exists() else None,
+                    gpu_after_primary=(directory / 'gpu-after-primary.csv').read_text() if (directory / 'gpu-after-primary.csv').exists() else None,
                     gpu_at_cuda_start=(directory / 'gpu-at-cuda-start.csv').read_text() if (directory / 'gpu-at-cuda-start.csv').exists() else None,
                     measurements=records,
-                    supplemental=json.loads((directory / 'supplemental.json').read_text()) if (directory / 'supplemental.json').exists() else None)
+                    supplemental=supplemental or None)
     artifact['primary_runner_at_launch'] = json.loads((directory / 'runner-initial.json').read_text()) if (directory / 'runner-initial.json').exists() else None
+    artifact['resource_observations'] = json.loads((directory / 'resource-observations.json').read_text()) if (directory / 'resource-observations.json').exists() else []
+    artifact['verification'] = json.loads((directory / 'verification.json').read_text()) if (directory / 'verification.json').exists() else None
     artifact['harness_sha256'] = {str(path.relative_to(ROOT)): digest(path) for path in [
         ROOT / 'scripts/bench_machine.py', ROOT / 'scripts/publish_bench_run.py',
         ROOT / 'scripts/refresh_compute_solver_reports.py']}
@@ -309,7 +414,7 @@ def publish(directory, out):
         for cell in CELLS:
             platform, text = render_cell(summary, records, backend, cell, artifact_name)
             if backend == 'cpu':
-                text += supplemental_cpu_tables(directory, cell)
+                text += supplemental_cpu_tables(directory, cell, supplemental)
             if cell == 'sparse-solvers':
                 for name, label in [('CUDA_PRECONDITIONERS.csv', 'Preconditioner setup/apply scaling'),
                                     ('GMRES_IR_SCALING.csv', 'Mixed-precision GMRES-IR scaling')]:
@@ -318,7 +423,7 @@ def publish(directory, out):
                         text += f'\n## {label}\n\nRaw seconds and convergence flags from [{name}]({name}). Failed convergence rows remain visible and do not establish time to tolerance.\n\n' + extra
             (out / f'{platform}-{cell}.md').write_text(text)
     report = methodology(summary, artifact_name, f'Compute and solver benchmark rerun — {date}')
-    report += '## Target inventory\n\n| backend | package | target | exit | fresh measurements | elapsed |\n|---|---|---|---:|---:|---:|\n'
+    report += '## Target inventory\n\n| backend | package | target | exit | fresh Criterion estimates | elapsed |\n|---|---|---|---:|---:|---:|\n'
     for run in summary['runs']:
         report += f'| {run["backend"]} | {run["package"]} | {run["bench"]} | {run["returncode"]} | {run["measurement_count"]} | {run["elapsed_s"]:.1f} s |\n'
     report += '\n## CPU Criterion estimates\n\n' + tables([r for r in records if r['backend'] == 'cpu'])
@@ -338,7 +443,13 @@ def publish(directory, out):
     if supplement:
         report += f'Measured {supplement["started_at"]} through {supplement.get("finished_at", "still active")}.\n\n'
     for run in supplement.get('runs', []):
-        report += f'- `{run["name"]}`: exit {run["returncode"]}, {run["elapsed_s"]:.1f} s; published={run["published"]}.\n'
+        report += f'- `{run["name"]}`: exit {run["returncode"]}, {run["elapsed_s"]:.1f} s; passed report published={run["published"]}; failed-validation data retained={run.get("failure_data_published", False)}.\n'
+        if run.get('failure_data_published') and run['name'] == 'iterative':
+            data = json.loads(Path(run['output']).read_text())
+            report += f'\n### Iterative PETSc validation failed\n\nThe [current measured dataset](ITERATIVE_PERF.json) retains all {len(data["runs"])} runs. '
+            report += f'Validation checks: {data["validation"]["passed"]} passed, {data["validation"]["failed"]} failed. '
+            report += 'The mismatches below do not support a matched-convergence speedup claim; preconditioner implementations, restart policies and stopping rules can differ.\n\n'
+            report += iterative_failure_table(data) + '\n'
     for name, label in [('CUDA_PRECONDITIONERS.csv', 'CPU/CUDA preconditioner scaling'),
                         ('GMRES_IR_SCALING.csv', 'CPU/CUDA mixed-precision scaling')]:
         table = csv_table(directory / name)
@@ -370,7 +481,7 @@ def publish(directory, out):
                 update_marker(Path(run['destination']),
                               f'## CPU and CUDA report scope\n\nThis factor-plus-solve report uses the CPU direct harness. '
                               f'[The {date} CPU/CUDA inventory](compute-solvers-benchmarks-{date}.md) also measures '
-                              'CUDA factorization kernels; their setup and transfer scopes differ from this harness.')
+                              'CUDA factorization variants; their setup and transfer scopes differ from this harness.')
         for path, prefix in [(ROOT / 'README.md', 'perf/'),
                              (ROOT / 'crates/sonium-compute/README.md', '../../perf/'),
                              (ROOT / 'crates/sonium-solvers/README.md', '../../perf/'),
@@ -379,7 +490,8 @@ def publish(directory, out):
                           f'The {date} CPU/CUDA rerun covers {len(summary["runs"])} benchmark targets. '
                           f'[Results and methodology]({prefix}compute-solvers-benchmarks-{date}.md) '
                           f'and [raw measurements]({prefix}{artifact_name}) retain exact commands, thread budgets and timing scopes. '
-                          'Native execution, convergence, and performance coverage remain separate claims.')
+                          'Native execution, convergence, and performance coverage remain separate claims. '
+                          + supplemental_failure_note(summary))
         (ROOT / 'crates/sonium-solvers/PERF.md').write_text(
             '# Direct Solver Performance\n\nThe current generated report is [perf/PERF.md](../../perf/PERF.md). '
             f'The latest CPU/CUDA benchmark inventory and measurements are [here](../../perf/compute-solvers-benchmarks-{date}.md). '
@@ -388,7 +500,8 @@ def publish(directory, out):
                       f'## Latest compute/solver benchmark rerun ({date})\n\n'
                       f'[Full results](compute-solvers-benchmarks-{date}.md) and [raw evidence]({artifact_name}) '
                       'record CPU and CUDA timing scopes, exact variants and convergence limitations. '
-                      'These measurements do not close unreviewed solver, BEM, FEM or application workflows.')
+                      'These measurements do not close unreviewed solver, BEM, FEM or application workflows. '
+                      + supplemental_failure_note(summary))
     return len(records)
 
 
@@ -398,7 +511,7 @@ def main():
     parser.add_argument('--out-dir', type=Path, default=ROOT / 'perf')
     args = parser.parse_args()
     count = publish(args.directory.resolve(), args.out_dir)
-    print(f'Published {count} fresh measurements and ten CPU/CUDA cell pages.')
+    print(f'Published {count} fresh Criterion estimates and ten CPU/CUDA cell pages.')
 
 
 if __name__ == '__main__':

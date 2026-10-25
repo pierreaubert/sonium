@@ -1,6 +1,6 @@
 [package]
 name = "sonium-sim-motor"
-version = "0.1.0"
+version = "0.1.1"
 edition = { workspace = true }
 authors = { workspace = true }
 description = "Showcase mini-app for the sonium-fem rotating-machine solver: GEO_30MM operating points, gamma sweeps, MTPA, thermal and rotor-stress checks"

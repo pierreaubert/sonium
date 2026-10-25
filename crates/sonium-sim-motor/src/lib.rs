@@ -365,7 +365,22 @@ impl MotorSimulator {
     ///
     /// Returns [`MotorSimError`] on a meshing failure.
     pub fn new(design: MotorDesign, options: SimOptions) -> Result<Self, MotorSimError> {
-        let mut motor = build_motor_mesh(&design.polygons, &MotorMeshOptions::default())
+        Self::with_mesh_options(design, options, MotorMeshOptions::default())
+    }
+
+    /// Builds a P2 simulator using the requested spatial mesh controls.
+    ///
+    /// Temporal sampling remains controlled by `options`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MotorSimError`] if meshing or quadratic promotion fails.
+    pub fn with_mesh_options(
+        design: MotorDesign,
+        options: SimOptions,
+        mesh_options: MotorMeshOptions,
+    ) -> Result<Self, MotorSimError> {
+        let mut motor = build_motor_mesh(&design.polygons, &mesh_options)
             .map_err(|e| MotorSimError::Design(e.to_string()))?;
         motor
             .promote_p2(1.0e-7)
@@ -376,6 +391,15 @@ impl MotorSimulator {
             motor,
             daxis_deg: None,
         })
+    }
+
+    /// Returns the sliding-band mesh at its current rotor position.
+    ///
+    /// Clone this mesh and use [`MotorMesh::set_rotor_shift`] to reconstruct
+    /// a reported frame's geometry without changing the simulator state.
+    /// Convert its mechanical angle to pitches using [`MotorMesh::shift_angle_deg`].
+    pub fn motor_mesh(&self) -> &MotorMesh {
+        &self.motor
     }
 
     fn transient_config(&self) -> TransientConfig {
@@ -759,6 +783,29 @@ pub enum MotorSimError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_mesh_controls_refine_the_motor_and_preserve_the_step_plan() {
+        let design = MotorDesign::geo30mm().unwrap();
+        let coarse = MotorSimulator::new(design.clone(), SimOptions::default()).unwrap();
+        let mut controls = MotorMeshOptions::default();
+        controls.n_ring *= 2;
+        controls.n_outer *= 2;
+        controls.gap_size_m *= 0.5;
+        controls.iron_size_m *= 0.5;
+        controls.outer_size_m *= 0.5;
+        let refined =
+            MotorSimulator::with_mesh_options(design, SimOptions::default(), controls).unwrap();
+        assert_eq!(
+            refined.options.steps_per_period,
+            coarse.options.steps_per_period
+        );
+        assert_eq!(
+            refined.motor.ring_nodes.len(),
+            2 * coarse.motor.ring_nodes.len()
+        );
+        assert!(refined.motor.mesh.num_nodes() > coarse.motor.mesh.num_nodes());
+    }
 
     #[test]
     fn geo30mm_loads_and_meshes() {

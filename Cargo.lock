@@ -2463,7 +2463,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-bem"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-bench"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chrono",
  "rayon",
@@ -2504,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-compute"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "approx",
  "cc",
@@ -2536,7 +2536,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-coupling"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "num-complex 0.4.6",
  "serde",
@@ -2550,7 +2550,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-demo-workers"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "num-complex 0.4.6",
  "rayon",
@@ -2567,7 +2567,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-fastmath"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "approx",
  "criterion",
@@ -2582,7 +2582,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-fem"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2606,7 +2606,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-fft"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "approx",
  "criterion",
@@ -2627,7 +2627,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-materials"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "num-complex 0.4.6",
  "serde",
@@ -2662,7 +2662,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-qa"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "approx",
@@ -2697,6 +2697,7 @@ dependencies = [
  "sonium-mesher",
  "sonium-roomsim",
  "sonium-sim-jlr",
+ "sonium-sim-motor",
  "sonium-sim-pcfan",
  "sonium-sim-propellers",
  "sonium-sim-room",
@@ -2719,7 +2720,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-roomeq"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2756,7 +2757,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-jlr"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "cudarc",
@@ -2767,7 +2768,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-motor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "serde_json",
@@ -2897,7 +2898,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-structural-mechanics"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "meshlang-compiler",
  "num-complex 0.4.6",
@@ -2915,7 +2916,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-solvers"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "approx",
@@ -2949,7 +2950,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-solvers-core"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "approx",
  "half",
@@ -2965,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-solvers-direct"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "approx",
  "criterion",

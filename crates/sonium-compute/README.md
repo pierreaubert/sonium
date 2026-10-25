@@ -293,3 +293,9 @@ loops as regressions.
   scalar/autovectorized fallbacks.
 - The `cuda` feature resolves NVIDIA shared libraries at runtime, so it
   compiles on hosts without a GPU. Keep oxicuda usage in benchmarks only.
+
+<!-- BENCHMARK-RUN-BEGIN -->
+## Latest compute and solver measurements
+
+The 2026-10-24 CPU/CUDA rerun covers 38 benchmark targets. [Results and methodology](../../perf/compute-solvers-benchmarks-2026-10-24.md) and [raw measurements](../../perf/compute-solvers-benchmarks-2026-10-24.json) retain exact commands, thread budgets and timing scopes. Native execution, convergence, and performance coverage remain separate claims. Supplemental report failures: `iterative`: exit 1, 6 validation mismatches, complete failure data retained.
+<!-- BENCHMARK-RUN-END -->
