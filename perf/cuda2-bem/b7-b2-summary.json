@@ -1182,5 +1182,13 @@
   ],
   "production_promoted": false,
   "scope": "full same represented operator; production_custom means unchanged kernel source compiled by standalone nvcc, not a public checked backend/session timing",
-  "setup_scope": "group-pointer setup reported separately; shared export/construction/parse/upload/vendor/context costs in raw artifact; break-even is pointer setup only, not a whole application claim"
+  "setup_scope": "group-pointer setup reported separately; shared export/construction/parse/upload/vendor/context costs in raw artifact; break-even is pointer setup only, not a whole application claim",
+  "timing_attempt_status": {
+    "state": "no_clean_window",
+    "elapsed_seconds": 900.9930657919031,
+    "artifact": "b7-review-window.json",
+    "sha256": "9041c10f4e1b1792fff694f5564e69f3435a97ef718ff2cfd6aaefdf2ee2e82c",
+    "primary_runs_started": 0,
+    "reason": "live external GPU context throughout bounded wait; no unrelated process stopped"
+  }
 }

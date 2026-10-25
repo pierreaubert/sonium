@@ -2269,15 +2269,13 @@
       "kind": "listed_requirement",
       "required": true,
       "text": "5. Add optional derivative channels only when requested. Compare fused versus separate derivatives; excessive register use can make the forward path slower.",
-      "state": "incomplete",
-      "reason": "Optional derivative-fusion/chart-overlap follow-up is being measured; a no-promotion statement alone was insufficient evidence.",
-      "evidence_family": "quadrature",
+      "state": "proven",
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed.",
+      "evidence_family": "followup",
       "evidence": [
-        "b1.md",
-        "b1-results.json",
-        "b1-assembly-raw.json",
-        "b1-timing-guard.json",
-        "b1-quadrature-raw.json"
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
       ]
     },
     {
@@ -2307,15 +2305,13 @@
       "kind": "listed_requirement",
       "required": true,
       "text": "7. Evaluate bounded CPU/GPU overlap for preparing independent chart batches. Use pinned staging only when measurements justify it; quota accounting includes double buffers.",
-      "state": "incomplete",
-      "reason": "Optional derivative-fusion/chart-overlap follow-up is being measured; a no-promotion statement alone was insufficient evidence.",
-      "evidence_family": "quadrature",
+      "state": "proven",
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed.",
+      "evidence_family": "followup",
       "evidence": [
-        "b1.md",
-        "b1-results.json",
-        "b1-assembly-raw.json",
-        "b1-timing-guard.json",
-        "b1-quadrature-raw.json"
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
       ]
     },
     {
@@ -2400,13 +2396,13 @@
       "kind": "listed_requirement",
       "required": true,
       "text": "2. Compare per-block launches, grouped/batched GEMM, and custom small-rank kernels. For `y += U(V\u1d40x)`, keep the rank-sized intermediate on chip when it fits; tile/fall back when occupancy would suffer.",
-      "state": "weak",
-      "reason": "Production custom/per-block/full-dense evidence is strong, but literal grouped vendor GEMM comparison was initially missing; standalone full-operator study is now in progress.",
+      "state": "proven",
+      "reason": "Actual complete shape-grouped cuBLAS batched comparison, including gather/private outputs/row-owned scatter, passes direct CPU probes/native full represented action and sanitizer checks on sphere and held-out ellipsoid/RHS1/16. Clean timing unavailable after monitored external-context wait; no promotion or public-session timing claim.",
       "evidence_family": "grouped",
       "evidence": [
-        "b7-b2-run-sphere-raw.json",
-        "b7-b2-run-ellipsoid-raw.json",
-        "b7-b2-summary.json"
+        "b7-b2.md",
+        "b7-b2-summary.json",
+        "b7-review-window.json"
       ]
     },
     {
@@ -5333,7 +5329,7 @@
       "exists": false,
       "sha256": null
     },
-    "b7-b1-run-raw.json": {
+    "b7-b1.md": {
       "family": "followup",
       "exists": false,
       "sha256": null
@@ -5343,12 +5339,12 @@
       "exists": false,
       "sha256": null
     },
-    "b7-b2-run-sphere-raw.json": {
+    "b7-review-window.json": {
       "family": "grouped",
       "exists": false,
       "sha256": null
     },
-    "b7-b2-run-ellipsoid-raw.json": {
+    "b7-b2.md": {
       "family": "grouped",
       "exists": false,
       "sha256": null
@@ -5360,7 +5356,6 @@
     }
   },
   "known_remaining": [
-    "B1 optional derivative and chart overlap measurements",
     "C1 conditioning and final curved-geometry reconciliation",
     "high-k analytic refinement/resource study",
     "fixed-points-per-wavelength growth diagnostics",

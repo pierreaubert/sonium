@@ -1,0 +1,34 @@
+{
+  "schema": "sonium.cuda2-bem.source-delta-review/v1",
+  "reviewed_utc": "2026-10-25T23:03:26.473402+00:00",
+  "source_head": "e412a509a95e10607c414fe27791251b3684db4d",
+  "reviews": [
+    {
+      "commits": [
+        "b152dac",
+        "d267259"
+      ],
+      "scope": "frequency_sweep.rs exact requested ACA tolerance propagation and finite certificate-budget preflight",
+      "finding": "none in inspected deltas",
+      "runtime_gate": "pending final source-frozen command audit"
+    },
+    {
+      "commits": [
+        "9487540"
+      ],
+      "scope": "checked fused assembly capture admission and targeted capture test",
+      "finding": "accepted P2 capture-preflight gap resolved in source before validation/alloc/launch",
+      "runtime_gate": "terminal native result pending coordinator evidence"
+    },
+    {
+      "scope": "prepared field checked adapter/workspace capture admission",
+      "finding": "accepted P2 capture-preflight gap remains pending assigned fix; unsafe unpublished-scratch enqueue has separate contract"
+    }
+  ],
+  "files": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "abc3e27f490322387c3a2603fd50d75ae1b666b02c4af73b72bd6f33c84e6804",
+    "crates/sonium-compute/src/cuda/quadrature_assembly.rs": "e114e06b24588864e7c3c8889388a3f813db4b85914e13e128f2be9a98a5cadc",
+    "crates/sonium-compute/tests/cuda2_b1_fused.rs": "0a34958ce090ecf9390905d802eaf38545d421580c77cfd637d66eb069f5a71c"
+  },
+  "scope_caveat": "Source delta review only. Does not certify later edits or final command results."
+}

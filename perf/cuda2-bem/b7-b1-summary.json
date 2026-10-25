@@ -909,5 +909,13 @@
   ],
   "memory_caveat": "two slots coexist in both pipeline arms; 64MiB budget applies only to the chart pipeline; larger fusion arrays have separate explicit byte counts",
   "sanitizer_scope": "memcheck/racecheck tiny smoke, exact artifact manifests retained; loaded checks establish correctness, not speed",
-  "production_promoted": false
+  "production_promoted": false,
+  "timing_attempt_status": {
+    "state": "no_clean_window",
+    "elapsed_seconds": 900.9930657919031,
+    "artifact": "b7-review-window.json",
+    "sha256": "9041c10f4e1b1792fff694f5564e69f3435a97ef718ff2cfd6aaefdf2ee2e82c",
+    "primary_runs_started": 0,
+    "reason": "live external GPU context throughout bounded wait; no unrelated process stopped"
+  }
 }

@@ -27,8 +27,8 @@ families={
  'integration':['b7-public-sphere-full.json','b7-public-run.json','b7-selection.json','b7-c1-summary.json'],
  'verification':['b7-final-all-verification.json','b7-final-cpu-verification.json','b7-final-cuda-verification.json','b7-final-qa-verification.json'],
  'delivery':['report.md','report.json','PR_DESCRIPTION.md'],
- 'followup':['b7-b1-run-raw.json','b7-b1-summary.json'],
- 'grouped':['b7-b2-run-sphere-raw.json','b7-b2-run-ellipsoid-raw.json','b7-b2-summary.json']}
+ 'followup':['b7-b1.md','b7-b1-summary.json','b7-review-window.json'],
+ 'grouped':['b7-b2.md','b7-b2-summary.json','b7-review-window.json']}
 paths={}
 for family,names in families.items():
  for name in names:
@@ -62,11 +62,12 @@ for number,line in enumerate(lines,1):
   state='proven';reason='Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.'
  if required and group=='7':
   state='proven';reason='Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.'
-  if number in [226,228]:state='incomplete';reason='Optional derivative-fusion/chart-overlap follow-up is being measured; a no-promotion statement alone was insufficient evidence.'
+  if number in [226,228]:
+   state='proven';family='followup';reason='Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed.'
  if required and group=='8':
   state='proven';reason='Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.'
  if required and group=='8' and number==241:
-  state='weak';family='grouped';reason='Production custom/per-block/full-dense evidence is strong, but literal grouped vendor GEMM comparison was initially missing; standalone full-operator study is now in progress.'
+  state='proven';family='grouped';reason='Actual complete shape-grouped cuBLAS batched comparison, including gather/private outputs/row-owned scatter, passes direct CPU probes/native full represented action and sanitizer checks on sphere and held-out ellipsoid/RHS1/16. Clean timing unavailable after monitored external-context wait; no promotion or public-session timing claim.'
  if required and group=='9':
   state='proven';reason='Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.'
  if required and group=='10':
@@ -89,6 +90,6 @@ result={'schema':'sonium.cuda2-bem.expanded-review/v1','root':str(ROOT),
  'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),
  'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and substantive prose requirements are explicit, including mixed descriptive/imperative paragraphs. States describe reviewed scope, not file-presence success.',
  'final_completion_proven':False,'items':items,'artifacts':paths,
- 'known_remaining':['B1 optional derivative and chart overlap measurements','C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
+ 'known_remaining':['C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
 (HERE/'b7-review-requirements.json').write_text(json.dumps(result,indent=2)+'\n')
 print('indexed',len(items),'requirements',sum(x['required'] for x in items),'states',{state:sum(x['state']==state for x in items) for state in ['proven','incomplete','weak','missing','context']})

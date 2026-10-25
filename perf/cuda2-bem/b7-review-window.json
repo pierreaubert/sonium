@@ -1,0 +1,53 @@
+{
+  "pid": 415286,
+  "state": "no_clean_window",
+  "started_unix": 1792968952.6828105,
+  "attempts": [],
+  "observations": [
+    {
+      "seconds": 0.052334052976220846,
+      "live": [
+        {
+          "pid": 424716,
+          "context": "424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+          "process_state": "State:\tR (running)"
+        }
+      ]
+    },
+    {
+      "seconds": 158.06114281807095,
+      "live": [
+        {
+          "pid": 424716,
+          "context": "424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+          "process_state": "State:\tR (running)"
+        },
+        {
+          "pid": 430838,
+          "context": "430838, /home/pierre/src/all_of_sonium/cuda2-bem/target/debug/deps/cuda2_b1_fused-639bbab96319c1ea",
+          "process_state": "State:\tS (sleeping)"
+        }
+      ]
+    },
+    {
+      "seconds": 160.11464835098013,
+      "live": [
+        {
+          "pid": 424716,
+          "context": "424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+          "process_state": "State:\tR (running)"
+        }
+      ]
+    }
+  ],
+  "current_live": [
+    {
+      "pid": 424716,
+      "context": "424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+      "process_state": "State:\tR (running)"
+    }
+  ],
+  "current_utilization": 100,
+  "current_command": 0,
+  "elapsed_seconds": 900.9930657919031
+}

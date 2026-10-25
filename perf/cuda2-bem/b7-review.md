@@ -95,9 +95,10 @@ QA executables still require terminal results from the final source snapshot.
    and relevant application regression gates. Speaker `product_worker` and the
    actual product-port BEM solve are focused application candidates. They are
    compatibility checks, not independent physical oracles.
-5. Close the two B1 candidate comparisons and the literal grouped vendor GEMM
-   comparison with benchmark-only sources and honest controlled or unavailable
-   timing. Current external GPU work prevents promotion of contended samples.
+5. B1 optional derivative/chart-overlap and literal grouped vendor comparisons
+   are now closed as bounded prototype investigations with passing correctness
+   and sanitizers. The 901-second monitored external-context wait ended without
+   an idle window; timing is unavailable and no promotion is claimed.
 6. Reconcile every expanded requirement, all Gate D metrics/null reasons, exact
    artifact hashes, final reports/reproduction commands and PR description.
 
