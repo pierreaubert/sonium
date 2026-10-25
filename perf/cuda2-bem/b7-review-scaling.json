@@ -1,0 +1,821 @@
+{
+  "schema": "sonium.cuda2-bem.fixed-frequency-scaling/v1",
+  "review_commit": "32d68cf823a01b6b9530a538515f8f08a274276a",
+  "baseline_sha256": "87a187fe008381d87e8902f1814eb446f03585fec32fb45e708cd61e0659799a",
+  "source": "baseline.json",
+  "scope": "No new measurements. Same geometry family, physical diameter, kD, leaf setting, precision and frozen action budget within each fit. At least three distinct N. No mixed-leaf 5120 or failed-accuracy fit.",
+  "timing_role": "diagnostic only; baseline controls do not establish clean paired promotion or scaling at fixed independent physical-observable accuracy",
+  "rows": [
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 0.1,
+      "wave_number": 0.05,
+      "leaf_target": 16,
+      "algorithm": "hmatrix",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd0.1-leaf16.json",
+          "sha256": "12532db866d8e8607d686bac2b850b4af7f8ecf7a929570f75142e3fec016d11",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 62.275969,
+          "apply_ms": 0.05831599999999999,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 8.202090934600895e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd0.1-leaf16.json",
+          "sha256": "3fa71ac0c5c43be1a6f5be7e8b4a5dd9830508e565567e06a0a245ecf2ac0700",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 381.724507,
+          "apply_ms": 0.5992755,
+          "explicit_bytes": 1649280,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 2.7660993412349864e-14,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd0.1-leaf16.json",
+          "sha256": "057c49b5e73259892c76570cc6364811983debd5d15fe0850f387560e5e74cfa",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3001.677806,
+          "apply_ms": 3.0030525,
+          "explicit_bytes": 23515728,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 6.626637482866555e-06,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.3977374386095767,
+          "log_intercept": -2.0348643925416967,
+          "R_squared": 0.9986246278201099,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.4215985300991019,
+          "log_intercept": -8.951664436345286,
+          "R_squared": 0.9890543175220801,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 1.9608166175707036,
+          "log_intercept": 2.964604139444937,
+          "R_squared": 0.9998325046063058,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 0.1,
+      "wave_number": 0.05,
+      "leaf_target": 16,
+      "algorithm": "mlfmm",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd0.1-leaf16.json",
+          "sha256": "12532db866d8e8607d686bac2b850b4af7f8ecf7a929570f75142e3fec016d11",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 64.380795,
+          "apply_ms": 0.3613845,
+          "explicit_bytes": null,
+          "near_entries": 6400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 8.24054242079916e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd0.1-leaf16.json",
+          "sha256": "3fa71ac0c5c43be1a6f5be7e8b4a5dd9830508e565567e06a0a245ecf2ac0700",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 177.708826,
+          "apply_ms": 0.7079915,
+          "explicit_bytes": null,
+          "near_entries": 102400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 3.085633144696035e-14,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd0.1-leaf16.json",
+          "sha256": "057c49b5e73259892c76570cc6364811983debd5d15fe0850f387560e5e74cfa",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 2264.631299,
+          "apply_ms": 2.3910785,
+          "explicit_bytes": null,
+          "near_entries": 1638400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 1.387989060521642e-13,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.284125496096744,
+          "log_intercept": -1.7172050540272519,
+          "R_squared": 0.9420348930758182,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 0.6815137401164028,
+          "log_intercept": -4.094987170079169,
+          "R_squared": 0.9730587324503949,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": null,
+        "near_entries": {
+          "log_slope": 2.0,
+          "log_intercept": 0.0,
+          "R_squared": 1.0,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 0.1,
+      "wave_number": 0.05,
+      "leaf_target": 16,
+      "algorithm": "tbem",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd0.1-leaf16.json",
+          "sha256": "12532db866d8e8607d686bac2b850b4af7f8ecf7a929570f75142e3fec016d11",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 17.033902,
+          "apply_ms": 0.0025849999999999996,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd0.1-leaf16.json",
+          "sha256": "3fa71ac0c5c43be1a6f5be7e8b4a5dd9830508e565567e06a0a245ecf2ac0700",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 199.64119499999998,
+          "apply_ms": 0.046989,
+          "explicit_bytes": 1638400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd0.1-leaf16.json",
+          "sha256": "057c49b5e73259892c76570cc6364811983debd5d15fe0850f387560e5e74cfa",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3240.261328,
+          "apply_ms": 0.5782305,
+          "explicit_bytes": 26214400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.8928893516458511,
+          "log_intercept": -5.513747861085005,
+          "R_squared": 0.9987188702362157,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.951334154520252,
+          "log_intercept": -14.443806513034273,
+          "R_squared": 0.9982697499190832,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 2.0,
+          "log_intercept": 2.7725887222397816,
+          "R_squared": 1.0,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 1.0,
+      "wave_number": 0.5,
+      "leaf_target": 16,
+      "algorithm": "hmatrix",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd1-leaf16.json",
+          "sha256": "1b00da17958c8f9d1ef778d6fa6754e0c0809d067ddfe8a7cad58a1e24fdf382",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 62.773441,
+          "apply_ms": 0.05809,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 1.204409139721193e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd1-leaf16.json",
+          "sha256": "a267d7d0527c3ad2683332122a1ea4aa106068c5a4bba2bde0f38ae7e36e4556",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 380.39055,
+          "apply_ms": 0.6024065,
+          "explicit_bytes": 1649280,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 3.4051419246791056e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd1-leaf16.json",
+          "sha256": "0d6879aa81c7605e3b01f668c378d1716f1c78c6a5867bf4959048e5ca87000c",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3106.313568,
+          "apply_ms": 3.060852,
+          "explicit_bytes": 23735248,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 6.328546836561861e-07,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.4072263415335848,
+          "log_intercept": -2.0766924142748158,
+          "R_squared": 0.9980549997360125,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.4298749121207943,
+          "log_intercept": -8.992607893871053,
+          "R_squared": 0.9893206989490924,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 1.964167899604873,
+          "log_intercept": 2.948370111182072,
+          "R_squared": 0.9998575540839486,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 1.0,
+      "wave_number": 0.5,
+      "leaf_target": 16,
+      "algorithm": "mlfmm",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd1-leaf16.json",
+          "sha256": "1b00da17958c8f9d1ef778d6fa6754e0c0809d067ddfe8a7cad58a1e24fdf382",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 70.656521,
+          "apply_ms": 0.36729049999999996,
+          "explicit_bytes": null,
+          "near_entries": 6400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 1.186158495789378e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd1-leaf16.json",
+          "sha256": "a267d7d0527c3ad2683332122a1ea4aa106068c5a4bba2bde0f38ae7e36e4556",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 171.052949,
+          "apply_ms": 0.696945,
+          "explicit_bytes": null,
+          "near_entries": 102400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 3.5350251618196136e-15,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd1-leaf16.json",
+          "sha256": "0d6879aa81c7605e3b01f668c378d1716f1c78c6a5867bf4959048e5ca87000c",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 2221.335003,
+          "apply_ms": 2.4525300000000003,
+          "explicit_bytes": null,
+          "near_entries": 1638400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 1.3585783089882576e-14,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.2436151147226777,
+          "log_intercept": -1.4716821090683707,
+          "R_squared": 0.9266907431664511,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 0.684819324436852,
+          "log_intercept": -4.1054346298265045,
+          "R_squared": 0.9659325957335623,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": null,
+        "near_entries": {
+          "log_slope": 2.0,
+          "log_intercept": 0.0,
+          "R_squared": 1.0,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 1.0,
+      "wave_number": 0.5,
+      "leaf_target": 16,
+      "algorithm": "tbem",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd1-leaf16.json",
+          "sha256": "1b00da17958c8f9d1ef778d6fa6754e0c0809d067ddfe8a7cad58a1e24fdf382",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 17.293213,
+          "apply_ms": 0.0025849999999999996,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd1-leaf16.json",
+          "sha256": "a267d7d0527c3ad2683332122a1ea4aa106068c5a4bba2bde0f38ae7e36e4556",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 216.713861,
+          "apply_ms": 0.037551,
+          "explicit_bytes": 1638400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd1-leaf16.json",
+          "sha256": "0d6879aa81c7605e3b01f668c378d1716f1c78c6a5867bf4959048e5ca87000c",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3736.279648,
+          "apply_ms": 0.5893815,
+          "explicit_bytes": 26214400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.9388131724285649,
+          "log_intercept": -5.6987841855450405,
+          "R_squared": 0.9988274841731061,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.9582234214718106,
+          "log_intercept": -14.551916822535325,
+          "R_squared": 0.9999322629048163,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 2.0,
+          "log_intercept": 2.7725887222397816,
+          "R_squared": 1.0,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 10.0,
+      "wave_number": 5.0,
+      "leaf_target": 16,
+      "algorithm": "hmatrix",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd10-leaf16.json",
+          "sha256": "e1336caee01ac4b31a607185902c12e4659a16cd0b1d09725d0c576b23b5309a",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 67.221536,
+          "apply_ms": 0.058054999999999995,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 2.728960309025392e-16,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd10-leaf16.json",
+          "sha256": "9573cc3fafb583f9dcefe3c77cf678b86d2971a8a1b4a4c15191f0275b941407",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 381.06784300000004,
+          "apply_ms": 0.5798235,
+          "explicit_bytes": 1649280,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 5.413415479084129e-16,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd10-leaf16.json",
+          "sha256": "bda960acb3bfb0fb6d163740ea21d20f4d34018c988c478105079044d782006a",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3542.4057380000004,
+          "apply_ms": 3.1438040000000003,
+          "explicit_bytes": 25725008,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": 1.3223030968298834e-07,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.4299155363865268,
+          "log_intercept": -2.140367657553935,
+          "R_squared": 0.9948388278320456,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.4397367851713803,
+          "log_intercept": -9.053518073768931,
+          "R_squared": 0.992254326759182,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 1.9932030000518757,
+          "log_intercept": 2.8077204623414627,
+          "R_squared": 0.9999887658590033,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 10.0,
+      "wave_number": 5.0,
+      "leaf_target": 16,
+      "algorithm": "mlfmm",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd10-leaf16.json",
+          "sha256": "e1336caee01ac4b31a607185902c12e4659a16cd0b1d09725d0c576b23b5309a",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 148.88783999999998,
+          "apply_ms": 0.553879,
+          "explicit_bytes": null,
+          "near_entries": 6400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 2.8373955524204277e-16,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd10-leaf16.json",
+          "sha256": "9573cc3fafb583f9dcefe3c77cf678b86d2971a8a1b4a4c15191f0275b941407",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 1016.987558,
+          "apply_ms": 1.1118105,
+          "explicit_bytes": null,
+          "near_entries": 102400,
+          "near_fraction": 1.0,
+          "far_translations": 0,
+          "action_error": 4.604635399631637e-16,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd10-leaf16.json",
+          "sha256": "bda960acb3bfb0fb6d163740ea21d20f4d34018c988c478105079044d782006a",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 4527.386217,
+          "apply_ms": 16.032199,
+          "explicit_bytes": null,
+          "near_entries": 931576,
+          "near_fraction": 0.5685888671875,
+          "far_translations": 29328,
+          "action_error": 1.8168172748400507e-10,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.231595136961358,
+          "log_intercept": -0.3223382566276678,
+          "R_squared": 0.9947879678989235,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.2138144176045935,
+          "log_intercept": -6.238411230900814,
+          "R_squared": 0.8973210337096695,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": null,
+        "near_entries": {
+          "log_slope": 1.7963644392088483,
+          "log_intercept": 0.9864360610363327,
+          "R_squared": 0.9957347865650967,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    },
+    {
+      "geometry": "sphere",
+      "diameter": 2.0,
+      "kD": 10.0,
+      "wave_number": 5.0,
+      "leaf_target": 16,
+      "algorithm": "tbem",
+      "basis": "constant discontinuous affine Tri3",
+      "dtype": "c64",
+      "action_error_budget": 0.001,
+      "N_range": [
+        80,
+        1280
+      ],
+      "points": [
+        {
+          "N": 80,
+          "artifact": "b0-cpu-sphere-s1-kd10-leaf16.json",
+          "sha256": "e1336caee01ac4b31a607185902c12e4659a16cd0b1d09725d0c576b23b5309a",
+          "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 17.843144,
+          "apply_ms": 0.002395,
+          "explicit_bytes": 102400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 320,
+          "artifact": "b0-cpu-sphere-s2-kd10-leaf16.json",
+          "sha256": "9573cc3fafb583f9dcefe3c77cf678b86d2971a8a1b4a4c15191f0275b941407",
+          "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+          "physical_mesh_admitted_heuristic": false,
+          "setup_ms": 223.029452,
+          "apply_ms": 0.047925499999999996,
+          "explicit_bytes": 1638400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        },
+        {
+          "N": 1280,
+          "artifact": "b0-cpu-sphere-s3-kd10-leaf16.json",
+          "sha256": "bda960acb3bfb0fb6d163740ea21d20f4d34018c988c478105079044d782006a",
+          "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+          "physical_mesh_admitted_heuristic": true,
+          "setup_ms": 3671.477718,
+          "apply_ms": 0.589441,
+          "explicit_bytes": 26214400,
+          "near_entries": null,
+          "near_fraction": null,
+          "far_translations": null,
+          "action_error": null,
+          "action_error_budget": 0.001
+        }
+      ],
+      "fits": {
+        "setup_ms": {
+          "log_slope": 1.921211797634563,
+          "log_intercept": -5.583075453908528,
+          "R_squared": 0.9991100284797929,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "apply_ms": {
+          "log_slope": 1.9857944869805064,
+          "log_intercept": -14.655053450610213,
+          "R_squared": 0.9974016414497198,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "explicit_bytes": {
+          "log_slope": 2.0,
+          "log_intercept": 2.7725887222397816,
+          "R_squared": 1.0,
+          "point_count": 3,
+          "model": "metric = exp(intercept) * N^slope; ordinary least squares in natural logs"
+        },
+        "near_entries": null,
+        "far_translations": null
+      },
+      "physical_accuracy_scope": "production direct TBEM action reference and fixed 1e-3 action gate only; no independent physical field convergence proof",
+      "interpretation": "historical baseline characterization; hierarchy near/far mix changes explicitly in points; finite-range fitted exponent is not asymptotic complexity or speedup proof"
+    }
+  ],
+  "excluded": [
+    {
+      "artifact": "b0-cpu-sphere-s3-kd1-leaf4.json",
+      "algorithm": "mlfmm",
+      "reason": "fails frozen action accuracy gate"
+    }
+  ],
+  "physical_accuracy_scaling": "High-k/refinement/fixed-ppw physical results are separate coordinator study; do not substitute these action-only fits.",
+  "uncertainty": null,
+  "uncertainty_reason": "three finite sizes and historical characterization samples; no independent repeated mesh realizations or controlled promotion experiment"
+}
