@@ -124,3 +124,26 @@ Coordinator owns matching compensation in BemSolution::single_layer_cauchy_data.
 B6 inherits this patch and must verify GPU domain handling; no concurrent edits.
 No new formulation, defaultcoupling or globalbackend/kernelchange authorizedby
 this handoff. Existing exteriorτ=+1 and indirectSLPansatz remain unchanged.
+
+## B6 field evaluation dispatch
+
+B2 delivered final native/compression evidence (a2bd18f); B3 packed-only
+implementation7c32678 is integrated; B4 CPU direct Cauchy sign correction
+3e939d0 is integrated with coordinator SLP compensation. B4 has finished
+pressure.rs production edits and owns only remaining study/evidence files.
+B6 now exclusively owns postprocess/ and separate new field kernels/helpers,
+new b6 tests/examples and perf/cuda2-bem/b6* artifacts. Shared backend/trait/
+loader/module/manifest wiring and public bem_solver_cuda* remain coordinator.
+B6 must preserve Cauchy tau sign and domain-independent SLP in all field paths,
+including device admission/coefficients and adjoint measurement actions.
+
+B7 C1 smooth and nonsmooth studies and public packed scalar/block constructors
+are available in the worker baseline. Constant1280sphere and constant320nonsmooth
+meet1% observable targets; linear/quadratic examples do not, so no broadened
+higherorder CUDA admission. Complete adaptive quadrature has4096leaf/32depth
+checked bounds; raw legacy API documents panic on exhaustion. Source snapshots
+and raw failed cases are retained. Default and packed Hmatrix/MLFMM scalar
+scratch now use true zero writes for nonfinite recovery. Generic GMRES zero
+initialization was independently reproduced failing on NaN/Inf old output and
+fixed with device copies, no new allocation or BLAS semantic change; CPU and
+required-CUDA real/complex tests pass.
