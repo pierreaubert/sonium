@@ -45,7 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let geometry_hash = format!("{:x}", hash.finalize());
+    let backend_started = Instant::now();
     let pool = MemoryPool::new(CudaBackend::new(0)?, MemoryPoolConfig::with_cap(2 << 30))?;
+    let backend_setup_ms = backend_started.elapsed().as_secs_f64() * 1e3;
     let solver = BemSolver::new()
         .with_assembly_method(AssemblyMethod::Hmatrix)
         .with_solver_method(SolverMethod::Gmres)
@@ -211,7 +213,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "initial":"zero","iterations":report.iterations,"represented_residual":report.compressed_relative_residual,
             "independent_residual":independent_residual,"independent_residual_scope":if cached_reference {"full independently assembled uncompressed host TBEM matrix action per timed solve; cache certified against matrix-free TBEM at setup"} else {"full uncompressed host TBEM action inside every timed public solve"},
             "external_certification_ms":external_certification_ms,
-            "solve_with_certification_ms":solve_ms,"download_ms":download_ms,"field_ms":field_ms,"total_ms":total_ms,
+            "public_solve_ms":solve_ms,"solve_with_certification_ms":solve_ms+external_certification_ms,"download_ms":download_ms,"field_ms":field_ms,"total_ms":total_ms,
             "field_relative_l2_error":field_error,"physical_gate_passed":physical_pass,
             "phase_amplitude_floor_pa":floor,"max_phase_error_rad_above_floor":phase_error,
             "max_absolute_field_error_pa":errors.iter().map(|z|z.norm()).fold(0.0_f64,f64::max),
@@ -247,6 +249,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "kD":2.0*ka,"ka_radius":ka,"method":"Hmatrix","preconditioner":"identical point Jacobi","dtype":"c64","backend":"native CUDA",
             "source":"unit plane wave +z","receivers":points,"field_target":1e-2,"solver_tolerance":1e-8,"independent_residual_target":1e-3,
             "reference_40_80_change":reference_change,"low_rank_blocks":candidate.low_rank_blocks(),"compression_ratio":candidate.compression_ratio(),
+            "common_backend_setup_ms":backend_setup_ms,
             "reference_matrix_bytes":if cached_reference {16*n*n} else {0},"reference_setup_ms":reference_setup_ms,"reference_cache_action_parity":cache_parity,"cached_reference":cached_reference,
             "baseline_setup_ms":baseline_setup_ms,"candidate_setup_ms":candidate_setup_ms,"baseline_pool_bytes":baseline_pool_bytes,"candidate_incremental_pool_bytes":candidate_incremental_pool_bytes,
             "cold_first_pair":first,"warm_rows":rows,"smoke":smoke,"sample_design":if smoke {"one cold pair, no performance promotion"} else {"3 rounds x10 interleaved warm pairs, zero initial guesses"},

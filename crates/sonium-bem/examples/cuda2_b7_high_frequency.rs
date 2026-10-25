@@ -14,7 +14,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
     use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
     use sonium_solvers::iterative::DeviceInitialGuess;
-    use sonium_wave::analytical::try_sphere_scattering_3d;
     use std::time::Instant;
 
     let args: Vec<_> = std::env::args().collect();
@@ -55,33 +54,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .map(|t| [2.4 * t.sin(), 0.0, 2.4 * t.cos()])
         .collect();
-    let coarse = try_sphere_scattering_3d(
-        problem.physics.wave_number,
-        radius,
-        80,
-        vec![2.4],
-        angles.clone(),
-    )?;
-    let fine =
-        try_sphere_scattering_3d(problem.physics.wave_number, radius, 120, vec![2.4], angles)?;
-    let norm = |v: &[Complex64]| v.iter().fold(0.0_f64, |a, z| a.hypot(z.norm()));
-    let reference_change = norm(
-        &coarse
-            .pressure
-            .iter()
-            .zip(&fine.pressure)
-            .map(|(a, b)| a - b)
-            .collect::<Vec<_>>(),
-    ) / norm(&fine.pressure);
-    if !reference_change.is_finite() || reference_change > 1e-11 {
-        return Err("high-frequency Mie reference unresolved".into());
+    #[derive(serde::Deserialize)]
+    struct Reference {
+        ka: f64,
+        radius: f64,
+        receiver_radius: f64,
+        angles: Vec<f64>,
+        scattered: Vec<[f64; 2]>,
+        terms_relative_change: f64,
+        precision_relative_change: f64,
+        coefficient_unitarity_error: f64,
+        boundary_relative_residual: f64,
     }
-    let expected: Vec<_> = fine
-        .pressure
+    let reference_bytes = std::fs::read(
+        args.get(3)
+            .ok_or("independent Mie reference path required")?,
+    )?;
+    let reference: Reference = serde_json::from_slice(&reference_bytes)?;
+    let reference_change = reference.terms_relative_change;
+    if reference.radius != radius
+        || reference.receiver_radius != 2.4
+        || (reference.ka - ka).abs() > 1e-12 * ka
+        || reference.angles.len() != angles.len()
+        || reference.scattered.len() != angles.len()
+        || reference
+            .angles
+            .iter()
+            .zip(&angles)
+            .any(|(a, b)| (a - b).abs() > 1e-14)
+        || reference.scattered.iter().flatten().any(|x| !x.is_finite())
+        || [
+            reference_change,
+            reference.precision_relative_change,
+            reference.coefficient_unitarity_error,
+            reference.boundary_relative_residual,
+        ]
         .iter()
-        .zip(&points)
-        .map(|(p, x)| p - Complex64::from_polar(1.0, problem.physics.wave_number * x[2]))
+        .any(|x| !x.is_finite() || *x > 1e-11)
+    {
+        return Err("independent scattered Mie reference is unresolved or mismatched".into());
+    }
+    let expected: Vec<_> = reference
+        .scattered
+        .iter()
+        .map(|z| Complex64::new(z[0], z[1]))
         .collect();
+    let norm = |v: &[Complex64]| v.iter().fold(0.0_f64, |a, z| a.hypot(z.norm()));
     let initialization = Instant::now();
     let pool = MemoryPool::new(
         CudaBackend::new(0)?,
@@ -100,7 +118,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "kh_summary":{"min":kh[0],"p50":kh[n/2],"max":kh[n-1]},"mesh_six_points_per_wavelength_heuristic":kh[n-1]<=std::f64::consts::PI/3.0,
         "formulation":"production rigid exterior Burton-Miller","preconditioner":"cluster block Jacobi","method":"explicit packed Hmatrix",
         "backend":"native CUDA","dtype":"c64","field_target":1e-2,"operator_residual_target":1e-3,"solver_tolerance":1e-8,
-        "reference_80_120_change":reference_change,"receiver_count":points.len(),"initial_guess":"zero",
+        "reference_terms_relative_change":reference_change,"reference_precision_relative_change":reference.precision_relative_change,
+        "reference_artifact_sha256":format!("{:x}",Sha256::digest(&reference_bytes)),
+        "reference_scope":"independent 80-digit scattered-only Mie, terms60/80, precision50/80, Neumann boundary and unitarity checks","receiver_count":points.len(),"initial_guess":"zero",
         "device_pool_cap_bytes":4usize<<30,"backend_initialization_ms":initialization_ms,
         "timing_scope":"one diagnostic cold workflow; no speedup or performance promotion",
         "physical_accuracy_pass":false,"decision":"no-go until both numerical and physical gates pass"});
