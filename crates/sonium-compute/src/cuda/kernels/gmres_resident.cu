@@ -46,6 +46,8 @@ template<typename T> __device__ void norm(unsigned n,const T* x,double* result,u
     s[threadIdx.x]=bad?__longlong_as_double(0x7ff0000000000000LL):m; __syncthreads();
     for(unsigned stride=128;stride;stride>>=1) { if(threadIdx.x<stride) s[threadIdx.x]=fmax(s[threadIdx.x],s[threadIdx.x+stride]); __syncthreads(); }
     m=s[0];
+    // Every warp must consume the shared maximum before scratch is reused.
+    __syncthreads();
     if(!isfinite(m)||m==0) { if(threadIdx.x==0) result[slot]=m; return; }
     double sum=0;
     for(unsigned i=threadIdx.x;i<n;i+=256) { C v=get(x,i); double re=v.re/m,im=v.im/m; sum+=re*re+im*im; }
