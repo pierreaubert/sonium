@@ -1,0 +1,9 @@
+========= COMPUTE-SANITIZER
+
+running 2 tests
+test residual_norm_all_scalars_tails_replay_and_reuse ... ok
+test residual_norm_extremes_admission_failure_and_quota ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+========= ERROR SUMMARY: 0 errors
