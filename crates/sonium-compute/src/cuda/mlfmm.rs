@@ -16,6 +16,9 @@ use crate::scalar::BufferElement;
 use super::{CudaBackend, CudaBuffer};
 use crate::{DeviceBufferLike, DeviceOperator};
 
+#[path = "mlfmm_batched.rs"]
+mod batched;
+
 /// A row-major dense transfer with explicit source and destination maps.
 ///
 /// The operation represented by one value is
@@ -147,6 +150,7 @@ pub struct CudaMlfmmC64 {
     levels: Vec<DeviceLevelC64>,
     near_blocks: Vec<DeviceDenseC64>,
     workspace: std::sync::Mutex<DeviceWorkspaceC64>,
+    batched: Option<batched::BatchedHierarchy>,
 }
 
 impl DeviceOperator<CudaBackend, Complex64> for CudaMlfmmC64 {
@@ -187,6 +191,12 @@ impl DeviceOperator<CudaBackend, Complex64> for CudaMlfmmC64 {
         x: &CudaBuffer<Complex64>,
         y: &mut CudaBuffer<Complex64>,
     ) -> BackendResult<()> {
+        if self.batched.is_some() {
+            if !std::sync::Arc::ptr_eq(backend.stream(), self.pool.backend().stream()) {
+                return Err(invalid("cuda_mlfmm_block", "operator stream mismatch"));
+            }
+            return self.try_apply_block_raw(rhs, x, y, Transpose::NoTrans);
+        }
         if rhs == 1 {
             return DeviceOperator::try_apply(self, backend, x, y);
         }
@@ -305,6 +315,76 @@ fn cluster_index_range(
 }
 
 impl CudaMlfmmC64 {
+    /// Prepare explicit target-owned stages and native multi-RHS execution.
+    ///
+    /// This opt-in prototype retains the original scalar plans for direct
+    /// comparisons, so setup and memory include both representations. Warm
+    /// actions execute only batched stages. No automatic policy is changed.
+    ///
+    /// # Errors
+    /// Returns the checked hierarchy errors of [`Self::new`], then propagates
+    /// batched plan allocation, kernel compilation and upload failures.
+    pub fn new_batched(
+        pool: MemoryPool<CudaBackend>,
+        num_dofs: usize,
+        levels: Vec<CudaMlfmmLevelC64Input>,
+        near_blocks: Vec<CudaMlfmmNearBlockC64Input>,
+    ) -> BackendResult<Self> {
+        let mut operator = Self::new(pool.clone(), num_dofs, levels.clone(), near_blocks.clone())?;
+        operator.batched = Some(batched::BatchedHierarchy::new(
+            &pool,
+            num_dofs,
+            &levels,
+            &near_blocks,
+        )?);
+        Ok(operator)
+    }
+
+    /// Reserve exact-width block scratch before repeated native actions.
+    ///
+    /// Changing widths may allocate. Repeating an already reserved width reuses
+    /// all device scratch. Buffers remain pool accounted and failure preserves
+    /// the previous valid scratch allocation.
+    ///
+    /// # Errors
+    /// Rejects a legacy-only operator, checked extent overflow and quota/backend
+    /// allocation failures. No output or numerical coefficients are changed.
+    pub fn try_reserve_block(&self, rhs: usize) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .reserve(&self.pool, self.num_dofs, rhs)
+    }
+
+    /// Apply an oriented native block action to column-major resident vectors.
+    ///
+    /// This requires [`Self::new_batched`]. Every stage handles all RHS columns
+    /// in its launch; no host staging or outer per-column action loop occurs.
+    /// Output remains untouched on validation, launch or synchronization errors.
+    ///
+    /// # Errors
+    /// Rejects legacy plans, malformed extents/streams, overflow and backend
+    /// failures. Width changes can return allocation/quota errors.
+    pub fn try_apply_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(&self.pool, self.num_dofs, rhs, input, output, transpose)
+    }
     /// Upload a validated MLFMM hierarchy and allocate all reusable action
     /// workspaces.
     pub fn new(
@@ -575,6 +655,7 @@ impl CudaMlfmmC64 {
                 phase,
                 result,
             }),
+            batched: None,
         })
     }
 
@@ -692,6 +773,9 @@ impl CudaMlfmmC64 {
         output: &mut CudaBuffer<Complex64>,
         transpose: Transpose,
     ) -> BackendResult<()> {
+        if self.batched.is_some() {
+            return self.try_apply_block_raw(1, input, output, transpose);
+        }
         let operation = "cuda_mlfmm_apply";
         if input.len() != self.num_dofs || output.len() != self.num_dofs {
             return Err(invalid(

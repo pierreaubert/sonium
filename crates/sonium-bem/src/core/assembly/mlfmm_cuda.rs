@@ -70,6 +70,36 @@ impl MlfmmSystem {
         preconditioner: CudaMlfmmPreconditioner,
         controls: BackendKrylovConfig<f64>,
     ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
+        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, false)
+    }
+
+    /// Prepare a retained solve using explicitly batched native hierarchy stages.
+    ///
+    /// The represented operator, local inverse and residual certification are
+    /// unchanged. This opt-in retains legacy operator plans for comparisons and
+    /// does not select a different Krylov algorithm or physical approximation.
+    ///
+    /// # Errors
+    /// Returns admission errors from [`Self::try_prepare_cuda_solve`] and batched
+    /// plan preparation, compilation and additional allocation failures.
+    pub fn try_prepare_cuda_solve_batched<'a>(
+        &self,
+        pool: &'a MemoryPool<CudaBackend>,
+        action: Transpose,
+        preconditioner: CudaMlfmmPreconditioner,
+        controls: BackendKrylovConfig<f64>,
+    ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
+        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, true)
+    }
+
+    fn try_prepare_cuda_solve_execution<'a>(
+        &self,
+        pool: &'a MemoryPool<CudaBackend>,
+        action: Transpose,
+        preconditioner: CudaMlfmmPreconditioner,
+        controls: BackendKrylovConfig<f64>,
+        batched: bool,
+    ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
         if self.num_dofs == 0
             || !controls.require_native
             || controls.restart == 0
@@ -88,9 +118,15 @@ impl MlfmmSystem {
             pool.backend(),
             sonium_solvers::iterative::BackendKrylovMethod::Gmres,
             true,
-        ).map_err(failed)?;
+        )
+        .map_err(failed)?;
         let host_inverse = inverse_blocks(self, action, preconditioner)?;
-        let operator = self.try_to_cuda(pool.clone()).map_err(failed)?;
+        let operator = if batched {
+            self.try_to_cuda_batched(pool.clone())
+        } else {
+            self.try_to_cuda(pool.clone())
+        }
+        .map_err(failed)?;
         let inverse = Inverse(
             PersistentDeviceCsr::try_from_host_csr_ref(
                 pool.backend(),

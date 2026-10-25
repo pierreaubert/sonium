@@ -4832,6 +4832,28 @@ impl MlfmmSystem {
         &self,
         pool: MemoryPool<CudaBackend>,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
+        self.try_to_cuda_execution(pool,false)
+    }
+
+    /// Upload explicitly batched native stages with true multi-RHS execution.
+    ///
+    /// Retains legacy scalar plans for matched comparisons; preparation and
+    /// memory include both representations. The existing CUDA admission and
+    /// numerical approximation are unchanged. This does not enable directional
+    /// plans or continuous shared-DOF layouts.
+    ///
+    /// # Errors
+    /// Propagates [`Self::try_to_cuda`] admission errors, kernel preparation and
+    /// additional pool-accounted task/scratch allocation failures.
+    #[cfg(feature = "cuda")]
+    pub fn try_to_cuda_batched(&self,pool:MemoryPool<CudaBackend>)
+        ->sonium_compute::BackendResult<CudaMlfmmC64>{
+        self.try_to_cuda_execution(pool,true)
+    }
+
+    #[cfg(feature = "cuda")]
+    fn try_to_cuda_execution(&self,pool:MemoryPool<CudaBackend>,batched:bool)
+        ->sonium_compute::BackendResult<CudaMlfmmC64>{
         let operation = "mlfmm_to_cuda";
         if self.directional_plans.iter().any(|plan| !plan.is_empty()) {
             return Err(BackendError::Unsupported {
@@ -5104,7 +5126,11 @@ impl MlfmmSystem {
             })
             .collect::<sonium_compute::BackendResult<Vec<_>>>()?;
 
-        CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
+        if batched {
+            CudaMlfmmC64::new_batched(pool, self.num_dofs, levels, near_blocks)
+        }else{
+            CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
+        }
     }
 
     /// Return the number of clusters at the given tree level
