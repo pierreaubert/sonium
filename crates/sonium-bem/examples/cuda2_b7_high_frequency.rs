@@ -103,7 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let initialization = Instant::now();
     let pool = MemoryPool::new(
         CudaBackend::new(0)?,
-        MemoryPoolConfig::with_cap(4usize << 30),
+        MemoryPoolConfig::with_cap(16usize << 30),
     )?;
     let initialization_ms = initialization.elapsed().as_secs_f64() * 1e3;
     let solver = BemSolver::new()
@@ -121,7 +121,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "reference_terms_relative_change":reference_change,"reference_precision_relative_change":reference.precision_relative_change,
         "reference_artifact_sha256":format!("{:x}",Sha256::digest(&reference_bytes)),
         "reference_scope":"independent 80-digit scattered-only Mie, terms60/80, precision50/80, Neumann boundary and unitarity checks","receiver_count":points.len(),"initial_guess":"zero",
-        "device_pool_cap_bytes":4usize<<30,"backend_initialization_ms":initialization_ms,
+        "device_pool_cap_bytes":16usize<<30,"backend_initialization_ms":initialization_ms,
         "timing_scope":"one diagnostic cold workflow; no speedup or performance promotion",
         "physical_accuracy_pass":false,"decision":"no-go until both numerical and physical gates pass"});
     let total = Instant::now();
