@@ -18,7 +18,7 @@ a near-offset sample is not a boundary-limit result. Interior remains rejected.
   Use radial targets outside the true sphere for analytic comparisons. Never
   treat a facet-center normal offset inside the exact sphere as an exterior
   analytic sample.
-- Adaptive defaults: leaf diameter/distance <=.25, phase <=.5, <=100000 complete
+- Adaptive defaults: leaf diameter/distance <=.125, phase <=.5, <=100000 complete
   leaves/pair, depth<=24. Exhaustion fails; partial charts are never published.
   Global correction-pair cap bounds retained storage. Reprepare after geometry,
   frequency, targets, boundary coefficients, quadrature or outputs change.
@@ -33,3 +33,7 @@ a near-offset sample is not a boundary-limit result. Interior remains rejected.
 
 TokenSave tools were absent from this agent's available tool metadata. Source
 inspection used the actual isolated b6 worker checkout, not the stale graph.
+
+Pre-timing accuracy refinement: ratio .25 failed the unchanged derivative budget
+at exact d/h=.001 (center, k=.5: 1.1784e-6). Tightened to .125 before any native
+performance measurements. The physical and integral targets remain unchanged.

@@ -27,11 +27,30 @@ impl Default for FieldQuadratureConfig {
         Self {
             // Seven-point degree-five integration is certified separately by
             // converged direct rules; these are explicit accuracy parameters.
-            diameter_distance_ratio: 0.25,
+            diameter_distance_ratio: 0.125,
             maximum_phase: 0.5,
             maximum_leaves: 100_000,
             maximum_depth: 24,
         }
+    }
+}
+
+impl FieldQuadratureConfig {
+    /// Validate the finite geometric scale and complete-chart bounds.
+    ///
+    /// # Errors
+    /// Rejects nonpositive/nonfinite scales, zero leaves and depth above 48.
+    pub fn validate(self) -> Result<(), String> {
+        if !self.diameter_distance_ratio.is_finite()
+            || self.diameter_distance_ratio <= 0.0
+            || !self.maximum_phase.is_finite()
+            || self.maximum_phase <= 0.0
+            || self.maximum_leaves == 0
+            || self.maximum_depth > 48
+        {
+            return Err("invalid field quadrature bounds".into());
+        }
+        Ok(())
     }
 }
 
@@ -139,7 +158,13 @@ fn validate(v: [[f64; 3]; 3], x: [f64; 3], k: f64) -> Result<(), String> {
     }
     Ok(())
 }
-fn integrate(v: [[f64; 3]; 3], x: [f64; 3], k: f64, gradient: bool, rule: &[(f64,f64,f64)]) -> FieldPanelCoefficients {
+fn integrate(
+    v: [[f64; 3]; 3],
+    x: [f64; 3],
+    k: f64,
+    gradient: bool,
+    rule: &[(f64, f64, f64)],
+) -> FieldPanelCoefficients {
     let raw = cross(sub(v[1], v[0]), sub(v[2], v[0]));
     let jac = norm(raw);
     let normal = raw.map(|a| a / jac);
@@ -175,15 +200,7 @@ pub fn try_adaptive_field_coefficients(
     config: FieldQuadratureConfig,
 ) -> Result<FieldPanelCoefficients, String> {
     validate(v, x, k)?;
-    if !config.diameter_distance_ratio.is_finite()
-        || config.diameter_distance_ratio <= 0.0
-        || !config.maximum_phase.is_finite()
-        || config.maximum_phase <= 0.0
-        || config.maximum_leaves == 0
-        || config.maximum_depth > 48
-    {
-        return Err("invalid field quadrature bounds".into());
-    }
+    config.validate()?;
     let mut result = FieldPanelCoefficients {
         values: [Complex64::new(0.0, 0.0); 8],
         leaves: 0,

@@ -432,6 +432,7 @@ impl CudaBemPreparedFieldWorkspace {
         if !pool.backend().has_bem_field_prepared_c64() {
             return Err(failed("native prepared field kernel is unavailable"));
         }
+        quadrature.validate().map_err(failed)?;
         let base = CudaBemFieldWorkspace::try_new(pool, boundary, nodes, points)?;
         let k = physics.wave_number * physics.harmonic_factor;
         let width = if gradient { 8usize } else { 2 };
@@ -478,10 +479,16 @@ impl CudaBemPreparedFieldWorkspace {
                 let coarse = try_seven_point_field_coefficients(triangle, point, k, gradient)
                     .map_err(failed)?;
                 maximum_pair_leaves = maximum_pair_leaves.max(exact.leaves);
-                indices.push(u32::try_from(source).map_err(|_|failed("source index exceeds native field range"))?);
+                indices.push(
+                    u32::try_from(source)
+                        .map_err(|_| failed("source index exceeds native field range"))?,
+                );
                 correction.extend((0..width).map(|i| exact.values[i] - coarse.values[i]));
             }
-            offsets.push(u32::try_from(indices.len()).map_err(|_|failed("correction count exceeds native field range"))?);
+            offsets.push(
+                u32::try_from(indices.len())
+                    .map_err(|_| failed("correction count exceeds native field range"))?,
+            );
         }
         let flat_points: Vec<_> = points.iter().flatten().copied().collect();
         let output_len = points
@@ -516,6 +523,23 @@ impl CudaBemPreparedFieldWorkspace {
         backend
             .try_copy_h2d(&correction, result.correction.raw_mut())
             .map_err(failed)?;
+        // Validate retained numeric data and prepare native validation scratch
+        // during setup, so a repeated action never allocates a hidden flag buffer.
+        if backend
+            .try_all_finite_native(result.samples.raw())
+            .map_err(failed)?
+            != Some(true)
+            || backend
+                .try_all_finite_native(result.points.raw())
+                .map_err(failed)?
+                != Some(true)
+            || backend
+                .try_all_finite_native(result.correction.raw())
+                .map_err(failed)?
+                != Some(true)
+        {
+            return Err(failed("nonfinite prepared field plan"));
+        }
         Ok(result)
     }
 

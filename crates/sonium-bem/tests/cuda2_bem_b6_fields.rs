@@ -169,7 +169,7 @@ fn native_prepared_pressure_gradient_reuse_and_invalidation() {
     use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
     use sonium_bem::core::postprocess::pressure::CudaBemPreparedFieldWorkspace;
     use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
-    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    use sonium_compute::{Backend, CudaBackend, DeviceBufferLike, MemoryPool, MemoryPoolConfig};
     // Native requirement: an unavailable device is a failure, never a skip.
     let backend = CudaBackend::new_default().expect("B6 requires native CUDA");
     let pool = MemoryPool::new(backend, MemoryPoolConfig::with_cap(128 << 20)).unwrap();

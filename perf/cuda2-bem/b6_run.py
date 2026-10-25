@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Run B6 native artifacts under shared locks and an unrelated-GPU guard."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+
+def gpu_processes():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-compute-apps=pid,process_name,used_gpu_memory", "--format=csv,noheader,nounits"],
+        check=True, capture_output=True, text=True,
+    )
+    rows = []
+    for line in result.stdout.splitlines():
+        values = [value.strip() for value in line.split(",")]
+        if values:
+            rows.append({"pid": int(values[0]), "process": values[1], "memory_mib": values[2]})
+    return rows
+
+
+def run_guarded(command, output, env):
+    occupied = gpu_processes()
+    if occupied:
+        raise RuntimeError(f"unrelated GPU workload before run: {occupied}")
+    started = time.monotonic()
+    contamination = []
+    with output.open("w") as log:
+        process = subprocess.Popen(command, stdout=log, stderr=log, env=env)
+        try:
+            while process.poll() is None:
+                foreign = [row for row in gpu_processes() if row["pid"] != process.pid]
+                contamination.extend(foreign)
+                time.sleep(0.5)
+            status = process.wait()
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=15)
+    metadata = {"command": command, "output": str(output), "seconds": time.monotonic()-started,
+                "exit": status, "unrelated_gpu_processes": contamination,
+                "timing_admissible": status == 0 and not contamination}
+    output.with_suffix(output.suffix+".guard.json").write_text(json.dumps(metadata, indent=2)+"\n")
+    if status or contamination:
+        raise RuntimeError(metadata)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", type=Path, default=Path.home()/"tmp/cuda2-bem/b6-target/debug/examples")
+    parser.add_argument("--output", type=Path, default=Path("perf/cuda2-bem"))
+    parser.add_argument("--receivers", type=int, default=4096)
+    parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--spheres", action="store_true")
+    args = parser.parse_args()
+    temporary = Path.home()/"tmp/cuda2-bem"
+    temporary.mkdir(parents=True, exist_ok=True)
+    args.output.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, TMPDIR=str(temporary), TMP=str(temporary), TEMP=str(temporary), SONIUM_REQUIRE_CUDA="1")
+    with (Path.home()/"tmp/sonium-cuda2-cpu.lock").open("a") as cpu, (Path.home()/"tmp/sonium-cuda2-gpu.lock").open("a") as gpu:
+        fcntl.flock(cpu, fcntl.LOCK_EX)
+        fcntl.flock(gpu, fcntl.LOCK_EX)
+        if args.spheres:
+            for boundary in ["rigid", "soft", "impedance"]:
+                run_guarded([str(args.target/"cuda2_b6_sphere_fields"), boundary, "3"],
+                            args.output/f"b6-sphere-{boundary}.json", env)
+        else:
+            for geometry in ["sphere", "enclosure"]:
+                for mode in ["far", "mixed"]:
+                    command = [str(args.target/"cuda2_b6_receiver_workflow"), geometry, str(args.receivers), mode]
+                    if args.smoke:
+                        command.append("smoke")
+                    run_guarded(command, args.output/f"b6-workflow-{geometry}-{mode}-{args.receivers}.json", env)
+
+
+if __name__ == "__main__":
+    main()
