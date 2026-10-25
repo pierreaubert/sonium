@@ -1954,7 +1954,7 @@ pub struct LevelMatrices {
 
 impl MlfmmSystem {
     #[inline]
-    fn leaf_row_is_owner(&self, cluster: usize, local: usize) -> bool {
+    pub(crate) fn leaf_row_is_owner(&self, cluster: usize, local: usize) -> bool {
         self.leaf_dof_owner
             .get(cluster)
             .and_then(|owners| owners.get(local))
