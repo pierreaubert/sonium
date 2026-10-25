@@ -11,7 +11,7 @@
 // Rust guideline compliant 2026-02-21
 use super::{mlfmm::MlfmmSystem, slfmm::SlfmmSystem};
 use num_complex::Complex64;
-use sonium_solvers::{CsrMatrix, DenseMatrix};
+use sonium_solvers::{CsrMatrix, dense::DenseMatrix};
 
 /// Checked near-field sparse-construction failure.
 #[derive(Debug, thiserror::Error)]
@@ -124,7 +124,8 @@ fn extract<'a>(
     let ptr_len = n
         .checked_add(1)
         .ok_or_else(|| NearFieldSparseError::Storage("row pointer length overflow".into()))?;
-    let mut rows: Vec<Vec<(usize, usize, Complex64)>> = Vec::new();
+    let mut rows: Vec<Vec<(usize, usize)>> = Vec::new();
+    let mut retained = Vec::new();
     reserve(&mut rows, n)?;
     rows.resize_with(n, Vec::new);
     for (block_index, block) in blocks.enumerate() {
@@ -149,19 +150,18 @@ fn extract<'a>(
         for (local_row, &global_row) in source.iter().enumerate() {
             let owned = owns_row(block.source, local_row);
             if owned {
-                reserve(&mut rows[global_row], field.len())?;
+                reserve(&mut rows[global_row], 1)?;
+                rows[global_row].push((block_index, local_row));
             }
-            for (local_col, &global_col) in field.iter().enumerate() {
+            for local_col in 0..field.len() {
                 let value = block.coefficients[[local_row, local_col]];
                 if !value.re.is_finite() || !value.im.is_finite() {
                     return Err(invalid(block_index, "non-finite coefficient"));
                 }
-                if owned {
-                    let sequence = rows[global_row].len();
-                    rows[global_row].push((global_col, sequence, value));
-                }
             }
         }
+        reserve(&mut retained, 1)?;
+        retained.push(block);
     }
 
     let mut row_ptrs = Vec::new();
@@ -169,7 +169,22 @@ fn extract<'a>(
     row_ptrs.push(0);
     let mut col_indices = Vec::new();
     let mut values = Vec::new();
-    for (row_index, mut row) in rows.into_iter().enumerate() {
+    let mut row: Vec<(usize, usize, Complex64)> = Vec::new();
+    for (row_index, tasks) in rows.into_iter().enumerate() {
+        row.clear();
+        for (block_index, local_row) in tasks {
+            let block = &retained[block_index];
+            let field = &maps[block.field];
+            reserve(&mut row, field.len())?;
+            for (local_col, &global_col) in field.iter().enumerate() {
+                let sequence = row.len();
+                row.push((
+                    global_col,
+                    sequence,
+                    block.coefficients[[local_row, local_col]],
+                ));
+            }
+        }
         // The insertion ordinal preserves dense-extraction addition order,
         // while an unstable sort avoids allocating another row-sized buffer.
         row.sort_unstable_by_key(|entry| (entry.0, entry.1));
