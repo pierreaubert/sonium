@@ -33,7 +33,7 @@
       "command": "cargo test -p sonium-bem --lib core::solver::fmm_interface --offline",
       "exit_code": 0,
       "log": "perf/cuda2-bem/logs/b4-final-fmm-tests.log",
-      "sha256": "73e318993c28f5cbf43802c54f7f68508a9c1cc3f9490ee4cceaf999609aa931",
+      "sha256": "3dba96049f04da5c1823a3e4955c7b69d1ed150eb5facc231ae126e89088d8e2",
       "passed": 15,
       "failed": 0,
       "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
@@ -42,7 +42,7 @@
       "command": "cargo test -p sonium-bem --lib core::assembly::nearfield_sparse --offline",
       "exit_code": 0,
       "log": "perf/cuda2-bem/logs/b4-final-near-tests.log",
-      "sha256": "3a6190697272bacbd58c7b22be83e6bfd9df29e55a05fe65b2c1a9335fb4e49d",
+      "sha256": "89f5e75980c13dbbb4c43042f6dadd94d632046c848ff7adcad492d862bcb8aa",
       "passed": 4,
       "failed": 0,
       "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
@@ -51,7 +51,7 @@
       "command": "cargo test -p sonium-bem --test cuda2_bem_b4_sparse --offline",
       "exit_code": 0,
       "log": "perf/cuda2-bem/logs/b4-final-assembled-tests.log",
-      "sha256": "8a152f3d06c9de2343ca4ea9c85015688406faf2621c187327cd5bbadc3a0b3f",
+      "sha256": "2f60d38de5f9ec0393ed569fd75fa1564dd6aa2469fe1068bd046f011fd91824",
       "passed": 2,
       "failed": 0,
       "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
@@ -60,7 +60,7 @@
       "command": "cargo test -p sonium-bem --test cuda2_bem_b4_interior_field --offline",
       "exit_code": 0,
       "log": "perf/cuda2-bem/logs/b4-final-interior-tests.log",
-      "sha256": "0407727e47d1815e05f0ae5e11ed3cd3646c1f741fb3466fe824a202002c63d1",
+      "sha256": "98e8262b477357cf6d779e9d4d44602be29696cdab77ae3732d1017c1b704b89",
       "passed": 4,
       "failed": 0,
       "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
@@ -69,7 +69,7 @@
       "command": "cargo test -p sonium-bem --lib core::postprocess::pressure::tests --offline",
       "exit_code": 0,
       "log": "perf/cuda2-bem/logs/b4-final-pressure-tests.log",
-      "sha256": "f17d348a61a31d3429306c48037b960bb14604effdd0234d58f4dae54b870ac1",
+      "sha256": "72a51028948f97dad16133c9e38290473695d105f82b2a44ef5cae299b8ad221",
       "passed": 16,
       "failed": 0,
       "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
@@ -94,5 +94,6 @@
     "Known unrelated GPU process invalidates timings in native study.",
     "Historical preconditioner/fill rows use original quadrature; repaired actual-forcing rows separately labeled.",
     "Fresh physical/preconditioner timings are diagnostic; no statistical performance promotion."
-  ]
+  ],
+  "log_normalization": "Trailing empty lines removed; command contents preserved."
 }

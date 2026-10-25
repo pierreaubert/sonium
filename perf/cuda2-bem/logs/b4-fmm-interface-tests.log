@@ -34,4 +34,3 @@ test core::solver::fmm_interface::tests::slfmm_nearfield_ilu_adjoint_solves_agai
 test core::solver::fmm_interface::tests::gmres_ir_chebyshev_converges_on_complex_helmholtz_dense ... ok
 
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 532 filtered out; finished in 0.01s
-

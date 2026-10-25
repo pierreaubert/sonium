@@ -23,4 +23,3 @@ test interior_radial_cauchy_field_and_gradient_match_independent_helmholtz_refer
 test single_layer_potential_and_its_gradient_are_independent_of_domain_normal_sign ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
-

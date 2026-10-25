@@ -23,4 +23,3 @@ test core::assembly::nearfield_sparse::tests::preparation_dispatch_preserves_sma
 test core::assembly::nearfield_sparse::tests::owner_filter_keeps_duplicate_columns_and_validates_unowned_values ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 0.00s
-

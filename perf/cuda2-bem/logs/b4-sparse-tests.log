@@ -23,4 +23,3 @@ test core::assembly::nearfield_sparse::tests::malformed_layouts_and_nonfinite_su
 test core::assembly::nearfield_sparse::tests::owner_filter_keeps_duplicate_columns_and_validates_unowned_values ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 544 filtered out; finished in 0.00s
-

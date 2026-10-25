@@ -23,4 +23,3 @@ test core::assembly::nearfield_sparse::tests::owner_filter_keeps_duplicate_colum
 test core::assembly::nearfield_sparse::tests::preparation_dispatch_preserves_small_dense_and_unknown_regimes ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 544 filtered out; finished in 0.00s
-

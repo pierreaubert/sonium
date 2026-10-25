@@ -35,4 +35,3 @@ test core::postprocess::pressure::tests::test_generate_sphere_eval_points ... ok
 test core::postprocess::pressure::tests::test_scattered_field_basic ... ok
 
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 533 filtered out; finished in 0.00s
-
