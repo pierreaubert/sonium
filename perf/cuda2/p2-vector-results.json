@@ -1,0 +1,765 @@
+{
+  "task_id": "P2-A-separate",
+  "rows": [
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 2.6963660000000003,
+      "first_solve_ms": 6.719964999999999,
+      "refresh_ms": null,
+      "download_ms": 0.008522,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870403503992e-09,
+      "backward_error": 5.711580070716434e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-1024-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-1024.json",
+      "raw_sha256": "56b9b55e58b4b896326803d48500b2cca54e9b9bd9e39c41e3aaa3a249f68baf",
+      "decision": "matched_baseline"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_vectors_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 224.318011,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 1.9359609999999998,
+      "first_solve_ms": 1.921629,
+      "refresh_ms": null,
+      "download_ms": 0.008115,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870373977076e-09,
+      "backward_error": 5.711580087569585e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-1024-baseline",
+      "speedup": 1.3927790900746453,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.3866078155069843,
+          1.4048724075625683
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-1024.json",
+      "raw_sha256": "56b9b55e58b4b896326803d48500b2cca54e9b9bd9e39c41e3aaa3a249f68baf",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 116.17817099999999,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 1.6894695,
+      "first_solve_ms": 1.6922949999999999,
+      "refresh_ms": null,
+      "download_ms": 0.0078445,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870335791746e-09,
+      "backward_error": 5.711580087569585e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-1024-baseline",
+      "speedup": 1.5959838280596366,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.5900141661308336,
+          1.6044032909284924
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-1024.json",
+      "raw_sha256": "56b9b55e58b4b896326803d48500b2cca54e9b9bd9e39c41e3aaa3a249f68baf",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_graph",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 19.76048,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 1.669266,
+      "first_solve_ms": 1.686514,
+      "refresh_ms": null,
+      "download_ms": 0.007810000000000001,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870335791746e-09,
+      "backward_error": 5.711580087569585e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-1024-baseline",
+      "speedup": 1.6153003775312025,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.6073325500960487,
+          1.625115164971386
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-1024.json",
+      "raw_sha256": "56b9b55e58b4b896326803d48500b2cca54e9b9bd9e39c41e3aaa3a249f68baf",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 3.0330885000000003,
+      "first_solve_ms": 6.892722,
+      "refresh_ms": null,
+      "download_ms": 0.017953999999999998,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044707685874e-09,
+      "backward_error": 1.3068167292048412e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-10000-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-10000.json",
+      "raw_sha256": "b12f074141f8c0101d3b947a74e7b6106e46a37de5cff251210d644090bc48a7",
+      "decision": "matched_baseline"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_vectors_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 25.17878,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 2.0371675,
+      "first_solve_ms": 2.021358,
+      "refresh_ms": null,
+      "download_ms": 0.0176285,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044680961378e-09,
+      "backward_error": 1.3068167258912526e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-10000-baseline",
+      "speedup": 1.4888753624824667,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.4808610249536311,
+          1.5016659376515262
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-10000.json",
+      "raw_sha256": "b12f074141f8c0101d3b947a74e7b6106e46a37de5cff251210d644090bc48a7",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 22.131870000000003,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 2.9186065,
+      "first_solve_ms": 2.910612,
+      "refresh_ms": null,
+      "download_ms": 0.017669,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044677642276e-09,
+      "backward_error": 1.3068167225776639e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-10000-baseline",
+      "speedup": 1.0392248835188986,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0357925342928431,
+          1.0433461945695057
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-10000.json",
+      "raw_sha256": "b12f074141f8c0101d3b947a74e7b6106e46a37de5cff251210d644090bc48a7",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_graph",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 19.191803,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 2.8035390000000002,
+      "first_solve_ms": 2.822495,
+      "refresh_ms": null,
+      "download_ms": 0.017583500000000002,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044677642276e-09,
+      "backward_error": 1.3068167225776639e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-10000-baseline",
+      "speedup": 1.0818784757408404,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0783885143685432,
+          1.085441715433282
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-10000.json",
+      "raw_sha256": "b12f074141f8c0101d3b947a74e7b6106e46a37de5cff251210d644090bc48a7",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 3.231695,
+      "first_solve_ms": 6.987773,
+      "refresh_ms": null,
+      "download_ms": 0.1135955,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.6376545530833195e-09,
+      "backward_error": 1.245682898486006e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-100000-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-100000.json",
+      "raw_sha256": "656d803f7b38b4f6f413db8d89d0f91b489a4cd515ea82635de7cfcd5cd2baf5",
+      "decision": "matched_baseline"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_vectors_host_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 24.009526,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 2.3583404999999997,
+      "first_solve_ms": 2.8469010000000003,
+      "refresh_ms": null,
+      "download_ms": 0.112994,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.637654551357678e-09,
+      "backward_error": 1.245682898486006e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-100000-baseline",
+      "speedup": 1.3703258710945263,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.3602052261309516,
+          1.377454839469199
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-100000.json",
+      "raw_sha256": "656d803f7b38b4f6f413db8d89d0f91b489a4cd515ea82635de7cfcd5cd2baf5",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 23.51008,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 14.135097,
+      "first_solve_ms": 14.123696,
+      "refresh_ms": null,
+      "download_ms": 0.112573,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.637654689067752e-09,
+      "backward_error": 1.2456828856080836e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-100000-baseline",
+      "speedup": 0.22862913498223608,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          0.2268849759978876,
+          0.22951637972388925
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-100000.json",
+      "raw_sha256": "656d803f7b38b4f6f413db8d89d0f91b489a4cd515ea82635de7cfcd5cd2baf5",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    },
+    {
+      "task_id": "P2-A-separate",
+      "commit": "356523824df36b035e8b4bd8c9f7e36da35d419e",
+      "base": "b2bb2c71636bf217942b28f3c77525f8c4ce1bb7",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "f64_full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse diagonal 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_graph",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 21.069308,
+      "setup_note": "compile/scratch/vendor prep; matrix upload excluded; baseline cold extra setup not isolated",
+      "solve_ms": 14.101123,
+      "first_solve_ms": 14.127643,
+      "refresh_ms": null,
+      "download_ms": 0.1131895,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.637654689067752e-09,
+      "backward_error": 1.2456828856080836e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-vector-100000-baseline",
+      "speedup": 0.22917997382194313,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio, 10000 resamples, seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          0.2274158367217386,
+          0.23006165237644222
+        ]
+      },
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched baseline cold setup not measured; do not infer one-off/application wall-time gain",
+      "raw_artifact": "p2-vector-100000.json",
+      "raw_sha256": "656d803f7b38b4f6f413db8d89d0f91b489a4cd515ea82635de7cfcd5cd2baf5",
+      "decision": "benchmark_only_measured_candidate_no_production_promotion"
+    }
+  ],
+  "sanitizers": [
+    {
+      "tool": "memcheck",
+      "shape": [
+        1027,
+        1027
+      ],
+      "status": "passed",
+      "kernel_filter": null,
+      "summary": "ERROR SUMMARY: 0 errors",
+      "raw_artifact": "p2-vector-memcheck.raw.log",
+      "raw_sha256": "42f762b385d655f92000ff2dab6e91420690f6021b5d7310ddc740dfae4b259b"
+    },
+    {
+      "tool": "synccheck",
+      "shape": [
+        1027,
+        1027
+      ],
+      "status": "passed",
+      "kernel_filter": null,
+      "summary": "ERROR SUMMARY: 0 errors",
+      "raw_artifact": "p2-vector-synccheck.raw.log",
+      "raw_sha256": "f68c34c05cc0b6dc12bf5ca5500a575fb500012450ba073562df9d76617a5305"
+    },
+    {
+      "tool": "racecheck",
+      "shape": [
+        1027,
+        1027
+      ],
+      "status": "passed",
+      "kernel_filter": "regex=host_(vectors|direction|reduce)",
+      "summary": "RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "raw_artifact": "p2-vector-racecheck.raw.log",
+      "raw_sha256": "a6b39a4b2aed3b6f4e23620857e2f3c69bb2986651f9b7e765a1798f0a70f3b2"
+    }
+  ],
+  "invariants": [
+    "same fixed CSR/RHS/Jacobi/zero guess/tolerance/max iterations",
+    "independent CPU CSR true residual and normwise backward error every sample",
+    "all initializations inside solve timing; output download/certification outside every mode",
+    "no CPU fallback; actual CUDA execution under shared GPU lock"
+  ],
+  "attribution_limits": [
+    "A has ordinary host alpha/beta/curvature/stopping and no graph/device recurrence state",
+    "A fuses vector phases and rho/norm production; parallel partial finalization is part of this data-fusion candidate",
+    "baseline uses cuBLAS dot(r,r) sqrt norm; A/B/C use stable scaled norm partials",
+    "A retains vendor host-returning pTq; B/C use prepared custom dot plus serial finalization",
+    "therefore A-to-B differences do not isolate device control alone; B-to-C isolates graph replay",
+    "benchmark direct CUDA launches and vendor scalar transfers are not fully reflected in backend telemetry totals"
+  ]
+}
