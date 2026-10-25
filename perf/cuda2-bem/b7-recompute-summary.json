@@ -1,0 +1,99 @@
+{
+  "schema": "sonium.cuda2-bem.recompute-run/v1",
+  "launch_commit": "7416e16",
+  "observed_commit": "1e5f765dc0b8bdb2982e09b41ffc268f03148aa5",
+  "revision_scope": "integration advanced unrelated modules during queued build; listed harness/operator files are unchanged from launch revision",
+  "source_files_sha256": {
+    "crates/sonium-bem/examples/cuda2_b7_recompute.rs": "b51942e08aff1c70c035f515c06f151d7ef6616976c97b3924ae168828c6e7e5",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/assembly/hmatrix.rs": "0aa6928194d80a423a1b6f8a0fa726af1d7674c84df80eab2156b65e5a7b21ba",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158"
+  },
+  "binary_sha256": "8df2b30951023b59feba838eadd32f8619cf1a83d8c57b5529eb7972ead87f65",
+  "command": [
+    "flock",
+    "/home/pierre/tmp/sonium-cuda2-cpu.lock",
+    "env",
+    "RAYON_NUM_THREADS=1",
+    "OMP_NUM_THREADS=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "taskset",
+    "-c",
+    "56",
+    "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_recompute"
+  ],
+  "terminal_scope": "raw JSON emitted only after all four cases completed; parent runner proceeds to cached workflow",
+  "raw_sha256": "656ab1d7b36e4b589468e479bfd2e35b68d358a8fade3fd6736b773d54f878cd",
+  "promotion": false,
+  "decision": "no-go repeated quadrature recomputation when measured dense storage fits; capacity tradeoff remains explicit",
+  "rows": [
+    {
+      "N": 80,
+      "kD": 1.0,
+      "geometry_hash": "320434b15b6d2ace999efb5f7d8bcdec75f69dede9c0c2d54cb913d7ccf21faf",
+      "setup_ms": 59.047699,
+      "recompute_ms": 59.763992,
+      "retained_ms": 0.005561,
+      "recompute_over_retained": 10746.986513217047,
+      "ratio_95ci": [
+        10679.10161001789,
+        10881.538293415899
+      ],
+      "materialization_break_even_actions": 0.9881065819817123,
+      "dense_bytes": 102400,
+      "relative_action_error": 0.0,
+      "scope": "matched CPU production quadrature operator action; no CUDA or acoustic field speedup claim"
+    },
+    {
+      "N": 80,
+      "kD": 10.0,
+      "geometry_hash": "320434b15b6d2ace999efb5f7d8bcdec75f69dede9c0c2d54cb913d7ccf21faf",
+      "setup_ms": 61.392160000000004,
+      "recompute_ms": 63.154402,
+      "retained_ms": 0.00557,
+      "recompute_over_retained": 11338.312746858168,
+      "ratio_95ci": [
+        11219.405741711846,
+        11493.296882101627
+      ],
+      "materialization_break_even_actions": 0.9721820349741387,
+      "dense_bytes": 102400,
+      "relative_action_error": 0.0,
+      "scope": "matched CPU production quadrature operator action; no CUDA or acoustic field speedup claim"
+    },
+    {
+      "N": 320,
+      "kD": 1.0,
+      "geometry_hash": "a6576a258ef21676ebc43afe1cb79b35dc817b4f6270b7eabc6f7cca71885945",
+      "setup_ms": 623.089795,
+      "recompute_ms": 653.0601695,
+      "retained_ms": 0.08286299999999999,
+      "recompute_over_retained": 7881.203546818243,
+      "ratio_95ci": [
+        7786.064209978649,
+        8034.520042563922
+      ],
+      "materialization_break_even_actions": 0.9542288664514254,
+      "dense_bytes": 1638400,
+      "relative_action_error": 0.0,
+      "scope": "matched CPU production quadrature operator action; no CUDA or acoustic field speedup claim"
+    },
+    {
+      "N": 320,
+      "kD": 10.0,
+      "geometry_hash": "a6576a258ef21676ebc43afe1cb79b35dc817b4f6270b7eabc6f7cca71885945",
+      "setup_ms": 624.195569,
+      "recompute_ms": 650.5063210000001,
+      "retained_ms": 0.0831135,
+      "recompute_over_retained": 7826.722746605546,
+      "ratio_95ci": [
+        7763.088757325822,
+        8123.624468363746
+      ],
+      "materialization_break_even_actions": 0.959676041387253,
+      "dense_bytes": 1638400,
+      "relative_action_error": 0.0,
+      "scope": "matched CPU production quadrature operator action; no CUDA or acoustic field speedup claim"
+    }
+  ]
+}

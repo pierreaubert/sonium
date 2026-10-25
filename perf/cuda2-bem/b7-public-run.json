@@ -1,0 +1,45 @@
+{
+  "schema": "sonium.cuda2-bem.public-run/v1",
+  "commit": "3ba8f76cf699d58a7631e8854d7232fe61887a5a",
+  "binary_sha256": "394f43310dbce2d5e9405f1f5e69a1d1a0c59cbbd9f1109d3a498674c2019c08",
+  "harness_sha256": "58895ed86f78c38458831d864311cdfcbfab1b531eb0c272959e6e9ad68f1c92",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1"
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "56",
+    "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_public_sessions",
+    "3",
+    "0.5"
+  ],
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
+  "observations": [
+    {
+      "seconds": 395.1691489070654,
+      "competing": [
+        "242172, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585"
+      ]
+    },
+    {
+      "seconds": 545.0967337419279,
+      "competing": [
+        "246647, /home/pierre/src/all_of_sonium/sonium/target/debug/deps/qa_website_demos-df930853ffd9e585"
+      ]
+    }
+  ],
+  "pid": 217280,
+  "state": "terminal",
+  "exit_code": 0,
+  "elapsed_seconds": 662.5879356230143,
+  "valid_for_timing": false,
+  "artifact": "b7-public-sphere-full.json",
+  "artifact_sha256": "2285def5deae8e4189de15d6e50ea632c1eae18714f0a5be5c9049982c5ad32b"
+}
