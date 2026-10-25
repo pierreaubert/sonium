@@ -177,6 +177,9 @@ impl Batched {
                 .ok_or_else(|| invalid("descriptor byte overflow"))?;
         }
         for block in &low {
+            if block.row_indices.is_empty() || block.col_indices.is_empty() {
+                continue;
+            }
             let indices = block
                 .row_indices
                 .len()
@@ -187,7 +190,11 @@ impl Batched {
                 .len()
                 .checked_add(block.v.len())
                 .and_then(|x| x.checked_mul(16))
-                .and_then(|x| indices.checked_mul(28).and_then(|y| x.checked_add(y)))
+                .and_then(|x| {
+                    indices
+                        .checked_mul(if block.rank == 0 { 4 } else { 28 })
+                        .and_then(|y| x.checked_add(y))
+                })
                 .and_then(|x| block.rank.checked_mul(64).and_then(|y| x.checked_add(y)))
                 .ok_or_else(|| invalid("factor arena byte overflow"))?;
             minimum = minimum

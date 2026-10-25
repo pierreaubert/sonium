@@ -958,7 +958,8 @@ impl CudaHMatrixC64 {
         if let Some(batched) = &self.batched {
             return batched.apply(&self.pool, 1, input, result.raw_mut(), action);
         }
-        backend.try_scale(Complex64::new(0.0, 0.0), result.raw_mut())?;
+        backend
+            .try_fmm_zero_c64_view(result.raw_mut(), BufferView::contiguous(0, self.num_dofs))?;
 
         for block in &self.dense_blocks {
             match action {
@@ -999,7 +1000,11 @@ impl CudaHMatrixC64 {
             if block.rank == 0 {
                 continue;
             }
-            backend.try_scale(Complex64::new(0.0, 0.0), projection.raw_mut())?;
+            let projection_len = projection.len();
+            backend.try_fmm_zero_c64_view(
+                projection.raw_mut(),
+                BufferView::contiguous(0, projection_len),
+            )?;
             match action {
                 HMatrixAction::Forward => {
                     backend.try_fmm_indexed_dense_matvec_accumulate_c64(

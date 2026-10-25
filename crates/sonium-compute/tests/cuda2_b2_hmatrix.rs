@@ -166,7 +166,7 @@ fn packed_block_orientations_and_publication() {
     assert!(DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).is_err());
     let (d, l, _) = fixture();
     assert!(CudaHMatrixC64::new_batched(pool.clone(), 5, d, l).is_err());
-    let graph = b.stream().end_capture().unwrap();
+    let graph = b.stream().end_capture(cudarc::driver::sys::CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH).unwrap();
     drop(graph);
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
     let foreign = MemoryPool::new(
@@ -297,5 +297,52 @@ fn dense_only_low_only_zero_rank_and_empty_blocks() {
         let stats = pool.backend().runtime_stats_since(before);
         assert_eq!(stats.kernel_launches, 0);
         assert_eq!(stats.allocation_operations, 0);
+    }
+}
+
+#[test]
+fn bad_numeric_action_does_not_poison_later_scalar_actions() {
+    let backend = match CudaBackend::new(0) {
+        Ok(b) => b,
+        Err(e) => {
+            assert!(
+                std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
+                "CUDA required: {e}"
+            );
+            eprintln!("SKIP native H-matrix: {e}");
+            return;
+        }
+    };
+    let pool = MemoryPool::new(backend, MemoryPoolConfig::with_cap(32 << 20)).unwrap();
+    for batched in [false, true] {
+        let (d, l, matrix) = fixture();
+        let operator = if batched {
+            CudaHMatrixC64::new_batched(pool.clone(), 5, d, l)
+        } else {
+            CudaHMatrixC64::new(pool.clone(), 5, d, l)
+        }
+        .unwrap();
+        let mut x = pool.try_alloc(5).unwrap();
+        let mut y = pool.try_alloc(5).unwrap();
+        let good = vec![C::new(0.4, -0.1); 5];
+        let expected = (0..5)
+            .map(|i| (0..5).map(|j| matrix[i * 5 + j] * good[j]).sum::<C>())
+            .collect::<Vec<_>>();
+        for bad in [C::new(f64::NAN, 0.), C::new(f64::MAX, 0.)] {
+            pool.backend()
+                .try_copy_h2d(&vec![bad; 5], x.raw_mut())
+                .unwrap();
+            DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut()).unwrap();
+            pool.backend().try_copy_h2d(&good, x.raw_mut()).unwrap();
+            DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut()).unwrap();
+            let mut got = vec![C::default(); 5];
+            pool.backend().try_copy_d2h(y.raw(), &mut got).unwrap();
+            assert!(
+                got.iter()
+                    .zip(&expected)
+                    .all(|(a, b)| a.re.is_finite() && a.im.is_finite() && (*a - *b).norm() < 1e-11),
+                "recovery failed batched={batched}: {got:?}"
+            );
+        }
     }
 }
