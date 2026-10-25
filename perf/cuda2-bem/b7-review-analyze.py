@@ -10,6 +10,11 @@ HERE=Path(__file__).resolve().parent
 FIELDS='task commit geometry_hash formulation basis geometry_order backend dtype N kD kh_summary target_distance_summary method near_entries far_translations rank_summary dense_fallback quadrature_policy compression_budget solver_tolerance nrhs frequency_count setup_ms refresh_ms apply_ms solve_ms certification_ms field_ms total_ms iterations operator_error represented_residual independent_residual_scope field_error peak_host_bytes peak_device_bytes launches syncs transfer_bytes baseline_id speedup uncertainty decision'.split()
 def read(path):return json.loads(path.read_text())
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def timing_attempt_status():
+ path=HERE/'b7-review-window.json'
+ if not path.is_file():return None
+ window=read(path)
+ return {'state':window['state'],'elapsed_seconds':window.get('elapsed_seconds'),'artifact':path.name,'sha256':sha(path),'primary_runs_started':len(window.get('attempts',[])),'reason':'bounded monitored wait; no unrelated process stopped'}
 def choose(pattern,diagnostic):
  candidates=[]
  for p in HERE.glob(pattern):
@@ -50,7 +55,7 @@ if selection:
   numerical=(record.get('all_output_relative_error',0)<=1e-12 if pipeline else max(record['value_error'],record['derivative_error'],record['mixed_regularized_error'])<=1e-12 and record['finite_difference_error']<=1e-6)
   assert numerical
   stats=paired(record['samples'],'serial' if pipeline else 'separate','overlap' if pipeline else 'combined')
-  row=canonical('B1-followup',manifest,controlled);row.update(method=record['kind'],N=None,pair_count=record.get('pairs',record.get('pairs_per_batch')),kD=None,nrhs=None,basis='constant Tri3 quadrature chart',geometry_order=1,formulation='Helmholtz G/H/Ht/E and analytic dk channels; no complete boundary problem',operator_error=record.get('all_output_relative_error',max(record.get('value_error',0),record.get('derivative_error',0))),quadrature_policy='complete seven-point affine triangle charts,1or4subtriangles; mixedregularized arithmetic separately checked',baseline_id='serial chart prepare/evaluate/download' if pipeline else 'separate production value and analytic-dk chart kernels')
+  row=canonical('B1-followup',manifest,controlled);row.update(method=record['kind'],N=None,pair_count=record.get('pairs',record.get('pairs_per_batch')),kD=None,nrhs=None,basis='constant Tri3 quadrature chart',geometry_order=1,formulation='Helmholtz G/H/Ht/E and analytic dk channels; no complete boundary problem',operator_error=record.get('all_output_relative_error',max(record.get('value_error',0),record.get('derivative_error',0),record.get('mixed_regularized_error',0))),quadrature_policy='complete seven-point affine triangle charts,1or4subtriangles; mixedregularized arithmetic separately checked',baseline_id='serial chart prepare/evaluate/download' if pipeline else 'separate production value and analytic-dk chart kernels')
   row.update(stats);row['apply_ms']=stats['candidate_ms'] if not pipeline else None;row['total_ms']=stats['candidate_ms'] if pipeline else None
   row['launches']=record.get('batches',1);row['syncs']=record.get('batches',1);row['transfer_bytes']=record.get('batches',0)*record.get('baseline_active_slot_device_bytes',record.get('baseline_device_bytes',0)) if pipeline else 0
   row['operation_count_scope']='explicit benchmark CUDA launches, stream completions and array copies; excludes driver/module opaque activity'
@@ -65,7 +70,7 @@ if selection:
   row['missing_metrics_reason']={k:v for k,v in row['missing_metrics_reason'].items() if row.get(k) is None}
   if not controlled:row['uncertainty']=None;row['missing_metrics_reason']['uncertainty']='contended diagnostic samples do not support a confidence-certified timing decision'
   rows.append(row)
- result={'schema':'sonium.cuda2-bem.b7-b1-summary/v1','run_manifest':path.name,'run_manifest_sha256':sha(path),'controlled':controlled,'rows':rows,'memory_caveat':'two slots coexist in both pipeline arms; 64MiB budget applies only to the chart pipeline; larger fusion arrays have separate explicit byte counts','sanitizer_scope':'memcheck/racecheck tiny smoke, exact artifact manifests retained; loaded checks establish correctness, not speed','production_promoted':False}
+ result={'schema':'sonium.cuda2-bem.b7-b1-summary/v1','run_manifest':path.name,'run_manifest_sha256':sha(path),'controlled':controlled,'rows':rows,'memory_caveat':'two slots coexist in both pipeline arms; 64MiB budget applies only to the chart pipeline; larger fusion arrays have separate explicit byte counts','timing_attempt_status':timing_attempt_status(),'sanitizer_scope':'memcheck/racecheck tiny smoke, exact artifact manifests retained; loaded checks establish correctness, not speed','production_promoted':False}
  (HERE/'b7-b1-summary.json').write_text(json.dumps(result,indent=2)+'\n')
  print('B1',controlled,[(x['method'],x['pair_count'],round(x['speedup'],3),x['timing_gate_passed']) for x in rows])
 
@@ -87,6 +92,6 @@ for case in ['sphere','ellipsoid']:
    if not controlled:row['uncertainty']=None;row['missing_metrics_reason']['uncertainty']='contended diagnostic samples are excluded from timing promotion'
    rows.append(row)
 if rows:
- result={'schema':'sonium.cuda2-bem.b7-b2-summary/v1','sources':sources,'rows':rows,'production_promoted':False,'scope':'full same represented operator; production_custom means unchanged kernel source compiled by standalone nvcc, not a public checked backend/session timing','setup_scope':'group-pointer setup reported separately; shared export/construction/parse/upload/vendor/context costs in raw artifact; break-even is pointer setup only, not a whole application claim'}
+ result={'schema':'sonium.cuda2-bem.b7-b2-summary/v1','sources':sources,'rows':rows,'production_promoted':False,'timing_attempt_status':timing_attempt_status(),'scope':'full same represented operator; production_custom means unchanged kernel source compiled by standalone nvcc, not a public checked backend/session timing','setup_scope':'group-pointer setup reported separately; shared export/construction/parse/upload/vendor/context costs in raw artifact; break-even is pointer setup only, not a whole application claim'}
  (HERE/'b7-b2-summary.json').write_text(json.dumps(result,indent=2)+'\n')
  print('B2',[(x['geometry'],x['nrhs'],x['baseline_id'],round(x['speedup'],3),x['controlled_timing']) for x in rows])
