@@ -7,6 +7,7 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use num_complex::Complex64;
     use serde_json::json;
+    use sha2::{Digest, Sha256};
     use sonium_bem::core::assembly::tbem::CudaTbemSolveSession;
     use sonium_bem::core::mesh::element::{
         compute_element_area, compute_element_center, compute_element_normal,
@@ -67,7 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut points = Vec::with_capacity(receivers);
     let mut near = Vec::with_capacity(receivers);
     for i in 0..receivers {
-        let e = &mesh.elements[i % mesh.elements.len()];
+        let e = &mesh.elements[(i / 4) % mesh.elements.len()];
         let h = (0..3)
             .map(|j| {
                 (0..3)
@@ -82,15 +83,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .fold(0., f64::max);
         let is_near = mode == "mixed" && i % 4 == 0;
         let point = if is_near && geometry == "enclosure" {
-            std::array::from_fn(|axis| e.center[axis] + 0.1 * h * e.normal[axis])
+            let u = (((i as f64 + 0.5) * 0.6180339887498949).fract()).sqrt();
+            let v = ((i as f64 + 0.5) * 0.4142135623730951).fract();
+            let weights = [1. - u, u * (1. - v), u * v];
+            std::array::from_fn(|axis| {
+                (0..3)
+                    .map(|j| weights[j] * mesh.nodes[e.connectivity[j]][axis])
+                    .sum::<f64>()
+                    + 0.1 * h * e.normal[axis]
+            })
         } else {
-            let r = e.center.iter().map(|v| v * v).sum::<f64>().sqrt();
+            // Unique Fibonacci directions cover the sphere even when receiver
+            // count exceeds panel count. Analytic near radii stay outside the
+            // exact sphere as well as its inscribed faceted approximation.
+            let z = 1. - 2. * (i as f64 + 0.5) / receivers as f64;
+            let azimuth = i as f64 * std::f64::consts::PI * (3. - 5.0_f64.sqrt());
+            let xy = (1. - z * z).sqrt();
             let target_radius = if is_near { radius + 0.1 * h } else { 2.4 };
-            e.center.map(|v| v * target_radius / r)
+            [
+                target_radius * xy * azimuth.cos(),
+                target_radius * xy * azimuth.sin(),
+                target_radius * z,
+            ]
         };
         points.push(point);
         near.push(is_near);
     }
+    let mut geometry_digest = Sha256::new();
+    for point in &mesh.nodes {
+        for coordinate in point {
+            geometry_digest.update(coordinate.to_le_bytes());
+        }
+    }
+    for element in &mesh.elements {
+        for &index in &element.connectivity {
+            geometry_digest.update((index as u64).to_le_bytes());
+        }
+    }
+    let geometry_hash = format!("{:x}", geometry_digest.finalize());
     let expected: Vec<_> = points.iter().copied().map(monopole).collect();
     let pool = MemoryPool::new(
         CudaBackend::new_default()?,
@@ -189,7 +219,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &json!({"schema":"sonium.cuda2-bem.b6-receiver-workflow/v1","geometry":geometry,"source":"outgoing monopole at origin, prescribed centroid normal velocity, zero incident","N":mesh.elements.len(),"receivers":receivers,"mode":mode,"k":k,"field_target":1e-2,"integral_target":1e-6,"solve_setup_ms":solve_setup_ms,"legacy_setup_ms":legacy_setup_ms,"prepared_setup_ms":prepared_setup_ms,"legacy_pool_bytes":baseline_bytes,"prepared_additional_pool_bytes":prepared_bytes,"correction_pairs":prepared.correction_pairs(),"maximum_pair_leaves":prepared.maximum_pair_leaves(),"cold":cold,"warm":rows,"both_arms_physically_qualified":qualified,"comparison":"same native velocity-driven TBEM solve, certified residual, resident pressure handoff, native requested pressure, output download","no_dispatch_change":true,"smoke":smoke})
+            &json!({"schema":"sonium.cuda2-bem.b6-receiver-workflow/v1","geometry":geometry,"geometry_hash":geometry_hash,"unique_receivers":true,"source":"outgoing monopole at origin, prescribed centroid normal velocity, zero incident","N":mesh.elements.len(),"receivers":receivers,"mode":mode,"k":k,"field_target":1e-2,"integral_target":1e-6,"solve_setup_ms":solve_setup_ms,"legacy_setup_ms":legacy_setup_ms,"prepared_setup_ms":prepared_setup_ms,"legacy_pool_bytes":baseline_bytes,"prepared_additional_pool_bytes":prepared_bytes,"correction_pairs":prepared.correction_pairs(),"maximum_pair_leaves":prepared.maximum_pair_leaves(),"cold":cold,"warm":rows,"both_arms_physically_qualified":qualified,"comparison":"same native velocity-driven TBEM solve, certified residual, resident pressure handoff, native requested pressure, output download","no_dispatch_change":true,"smoke":smoke})
         )?
     );
     Ok(())
