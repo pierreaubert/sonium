@@ -7,9 +7,13 @@
 use num_complex::Complex64;
 use serde_json::json;
 use sha2::{Digest, Sha256};
+use sonium_bem::core::mesh::element::{
+    compute_element_area, compute_element_center, compute_element_normal,
+};
 use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
 use sonium_bem::core::{
-    AssemblyMethod, BasisOrder, BemProblem, BemSolver, BoundaryConditionType, SolverMethod,
+    AssemblyMethod, BasisOrder, BemProblem, BemSolver, BoundaryConditionType, IncidentField,
+    SolverMethod,
 };
 use sonium_wave::analytical::{try_soft_sphere_scattering_3d, try_sphere_scattering_3d};
 use std::time::Instant;
@@ -24,6 +28,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let boundary = args.get(2).map_or("rigid", String::as_str);
     let basis = args.get(3).map_or("constant", String::as_str);
     let ka: f64 = args.get(4).map_or("0.5", String::as_str).parse()?;
+    let nonsmooth = match args.get(5).map_or("sphere", String::as_str) {
+        "sphere" => false,
+        "nonsmooth" if boundary == "soft" => true,
+        _ => return Err("geometry must be sphere or soft-boundary nonsmooth".into()),
+    };
     if subdivision > 3 || !ka.is_finite() || ka <= 0.0 {
         return Err("bounded study requires subdivision<=3 and finite positive ka".into());
     }
@@ -37,6 +46,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut problem = BemProblem::try_rigid_sphere_scattering(radius, frequency, 343.0, 1.21)?
         .with_boundary_condition(bc);
     problem.mesh = generate_icosphere_mesh(radius, subdivision);
+    if nonsmooth {
+        // Project radially to an infinity-norm cube. The resulting closed
+        // polyhedron has edges/corners and contains the source at the origin.
+        for point in &mut problem.mesh.nodes {
+            let maximum = point.iter().map(|x| x.abs()).fold(0.0_f64, f64::max);
+            for coordinate in point {
+                *coordinate *= radius / maximum;
+            }
+        }
+        for element in &mut problem.mesh.elements {
+            element.area = compute_element_area(
+                &problem.mesh.nodes,
+                &element.connectivity,
+                element.element_type,
+            );
+            element.center = compute_element_center(&problem.mesh.nodes, &element.connectivity);
+            element.normal = compute_element_normal(
+                &problem.mesh.nodes,
+                &element.connectivity,
+                element.element_type,
+            );
+            element.node_normals = vec![element.normal; element.connectivity.len()];
+        }
+        problem.incident_field = IncidentField::point_source([0.0, 0.0, 0.0], 1.0);
+    }
     problem.validate()?;
     let solver = BemSolver::new()
         .with_solver_method(SolverMethod::Direct)
@@ -84,24 +118,65 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             theta.clone(),
         )
     };
-    let fine = reference(80)?;
-    let coarse = reference(40)?;
-    let reference_change = norm(
-        &fine
+    let (expected, reference_change, reference_name) = if nonsmooth {
+        // For a source inside the excluded obstacle, -G is outgoing and has
+        // exactly the prescribed Dirichlet trace. Exterior uniqueness gives
+        // p_scattered=-G and p_total=0 for any enclosing closed geometry.
+        let expected: Vec<_> = points
+            .iter()
+            .map(|point| {
+                let distance = point[0].hypot(point[1]).hypot(point[2]);
+                -Complex64::from_polar(
+                    1.0 / (4.0 * std::f64::consts::PI * distance),
+                    problem.physics.wave_number * distance,
+                )
+            })
+            .collect();
+        (
+            expected,
+            None,
+            "manufactured outgoing Dirichlet -G from enclosed origin source; total field zero",
+        )
+    } else {
+        let fine = reference(80)?;
+        let coarse = reference(40)?;
+        let change = norm(
+            &fine
+                .pressure
+                .iter()
+                .zip(&coarse.pressure)
+                .map(|(a, b)| a - b)
+                .collect::<Vec<_>>(),
+        ) / norm(&fine.pressure);
+        if !change.is_finite() || change > 1e-11 {
+            return Err("independent Mie series did not converge".into());
+        }
+        let expected = fine
             .pressure
             .iter()
-            .zip(&coarse.pressure)
-            .map(|(a, b)| a - b)
-            .collect::<Vec<_>>(),
-    ) / norm(&fine.pressure);
-    if !reference_change.is_finite() || reference_change > 1e-11 {
-        return Err("independent Mie series did not converge".into());
-    }
+            .zip(&points)
+            .map(|(total, p)| {
+                *total - Complex64::from_polar(1.0, problem.physics.wave_number * p[2])
+            })
+            .collect();
+        (
+            expected,
+            Some(change),
+            "independent rigid/soft sphere Mie series, terms40 and80",
+        )
+    };
+    let diameter = 2.0
+        * problem
+            .mesh
+            .nodes
+            .iter()
+            .map(|p| p[0].hypot(p[1]).hypot(p[2]))
+            .fold(0.0_f64, f64::max);
     let started = Instant::now();
     let result = solver.solve(&problem);
     let solve_ms = started.elapsed().as_secs_f64() * 1e3;
     let mut output = json!({
-        "schema":"sonium.cuda2-bem.discretization/v1", "geometry":"faceted icosphere",
+        "schema":"sonium.cuda2-bem.discretization/v1", "geometry":if nonsmooth {"closed nonsmooth cube projection"} else {"faceted icosphere"},
         "geometry_hash":geometry_hash,"panels":problem.mesh.elements.len(),
         "geometry_order":1,"subdivision":subdivision,"boundary":boundary,"basis":basis,
         "continuity":if basis=="constant" {"discontinuous"} else {"continuous"},
@@ -110,8 +185,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else if bc==BoundaryConditionType::Soft {
             "production indirect single-layer constant collocation"
         } else {"production direct Burton-Miller collocation"},
-        "backend":"CPU","dtype":"c64","ka":ka,"kD":2.0*ka,
+        "backend":"CPU","dtype":"c64","ka":ka,"kD":problem.physics.wave_number*diameter,
+        "diameter":diameter,"diameter_definition":"twice maximum radius; fixture is centrally symmetric",
         "solve_ms":solve_ms,"field_target":1e-2,"reference_40_80_change":reference_change,
+        "reference":reference_name,
+        "source":if nonsmooth {"unit Green source at excluded origin; manufactured boundary forcing"} else {"unit plane wave +z"},
         "timing_scope":"single diagnostic assembly+preconditioner/factor+solve; field timed separately",
         "decision":"study_only_no_default_or_discretization_promotion"
     });
@@ -126,14 +204,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let fields = solution.evaluate_pressure_field_checked(&points)?;
             output["field_ms"] = json!(started.elapsed().as_secs_f64() * 1e3);
             let actual: Vec<_> = fields.iter().map(|p| p.p_scattered).collect();
-            let expected: Vec<_> = fine
-                .pressure
-                .iter()
-                .zip(&points)
-                .map(|(total, p)| {
-                    *total - Complex64::from_polar(1.0, problem.physics.wave_number * p[2])
-                })
-                .collect();
             let errors: Vec<_> = actual.iter().zip(&expected).map(|(a, b)| a - b).collect();
             let relative = norm(&errors) / norm(&expected);
             let absolute = errors.iter().map(|z| z.norm()).fold(0.0_f64, f64::max);
@@ -149,6 +219,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             output["phase_amplitude_floor_pa"] = json!(amplitude_floor);
             output["max_phase_error_rad_above_floor"] = json!(phase);
             output["physical_accuracy_pass"] = json!(relative.is_finite() && relative <= 1e-2);
+            if nonsmooth {
+                output["max_total_pressure_pa_reference_zero"] = json!(
+                    fields
+                        .iter()
+                        .map(|p| p.p_total.norm())
+                        .fold(0.0_f64, f64::max)
+                );
+            }
             output["complex_scattered_field"] = json!(actual);
             output["complex_reference_field"] = json!(expected);
             output["dense_matrix_bytes"] = json!(
