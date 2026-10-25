@@ -1,0 +1,452 @@
+[
+  {
+    "source": "perf/cuda2/p2-boundary-1023.json",
+    "shape": [
+      1023,
+      1023
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.6385415,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.034864102974579e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-1023.json",
+    "shape": [
+      1023,
+      1023
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 1.7609345,
+    "speedup": 1.4983757203916444,
+    "paired_bootstrap_95_ci": [
+      1.4939821929932204,
+      1.5031751952641157
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.33261064872392576,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.034864114987298e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-1023.json",
+    "shape": [
+      1023,
+      1023
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 1.639019,
+    "speedup": 1.6098297213150061,
+    "paired_bootstrap_95_ci": [
+      1.606162235830536,
+      1.6118876904821402
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.3788162892264534,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.034864114987298e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-1025.json",
+    "shape": [
+      1025,
+      1025
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.6455650000000004,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.071933029473857e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-1025.json",
+    "shape": [
+      1025,
+      1025
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 1.780973,
+    "speedup": 1.4854604758185557,
+    "paired_bootstrap_95_ci": [
+      1.4828091255768887,
+      1.4895886364950328
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.3268080731337164,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.0719330211603316e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-1025.json",
+    "shape": [
+      1025,
+      1025
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 1.7107445000000001,
+    "speedup": 1.5464407455350582,
+    "paired_bootstrap_95_ci": [
+      1.5434021217782536,
+      1.5507321478675646
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.35335382045045205,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.0719330211603316e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-2048.json",
+    "shape": [
+      2048,
+      2048
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.7637735,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 9.51051264790066e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-2048.json",
+    "shape": [
+      2048,
+      2048
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 1.812878,
+    "speedup": 1.524522609905355,
+    "paired_bootstrap_95_ci": [
+      1.5193519849303425,
+      1.5299567967522048
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.34405695691054283,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 9.510512694512252e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-2048.json",
+    "shape": [
+      2048,
+      2048
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 1.7915174999999999,
+    "speedup": 1.5426996945327078,
+    "paired_bootstrap_95_ci": [
+      1.539749215531089,
+      1.5445110820217287
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.3517857016864806,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 9.510512694512252e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-4096.json",
+    "shape": [
+      4096,
+      4096
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.9331240000000003,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 8.11267433713603e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-4096.json",
+    "shape": [
+      4096,
+      4096
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 2.1278445,
+    "speedup": 1.378448472151043,
+    "paired_bootstrap_95_ci": [
+      1.3735300618507265,
+      1.3817474959286355
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.2745466949232287,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 8.11267427774901e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-4096.json",
+    "shape": [
+      4096,
+      4096
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 2.032644,
+    "speedup": 1.4430092037759688,
+    "paired_bootstrap_95_ci": [
+      1.4382730913125508,
+      1.4460605986034636
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.3070037270841601,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 8.11267427774901e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-512.json",
+    "shape": [
+      512,
+      512
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.5868729999999998,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.7983006189290846e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-512.json",
+    "shape": [
+      512,
+      512
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 1.584751,
+    "speedup": 1.6323529690153216,
+    "paired_bootstrap_95_ci": [
+      1.6241924591050887,
+      1.6376718613714627
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.38738739783514686,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.798300556877465e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-512.json",
+    "shape": [
+      512,
+      512
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 1.5503114999999998,
+    "speedup": 1.6686149847949912,
+    "paired_bootstrap_95_ci": [
+      1.660106084637175,
+      1.6745446338373038
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.4007005755597588,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.798300556877465e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-8192.json",
+    "shape": [
+      8192,
+      8192
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.987097,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.274096891841502e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-8192.json",
+    "shape": [
+      8192,
+      8192
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 2.636723,
+    "speedup": 1.1328823695170103,
+    "paired_bootstrap_95_ci": [
+      1.1298337243098897,
+      1.1347754736005071
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.11729582266662242,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.274096930915017e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "source": "perf/cuda2/p2-boundary-8192.json",
+    "shape": [
+      8192,
+      8192
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 2.51627,
+    "speedup": 1.1871130681524638,
+    "paired_bootstrap_95_ci": [
+      1.1857363410752286,
+      1.1884017290296314
+    ],
+    "uncertainty": "paired bootstrap stratified by round; 10000 draws; seed20261025",
+    "median_improvement_fraction": 0.1576202580632634,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.274096930915017e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  }
+]
