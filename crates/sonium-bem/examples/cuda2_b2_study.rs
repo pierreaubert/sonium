@@ -172,7 +172,8 @@ fn gpu(h: &HMatrix, reference: &DenseMatrix<Complex64>, gmres: bool) -> Result<V
         .map_err(|e| e.to_string())?;
     let mut rows = Vec::new();
     let mut eligible = competitors.is_empty() && !correctness;
-    for rhs in [1, 4, 16, 64] {
+    let widths = if gmres { vec![1] } else { vec![1, 4, 16, 64] };
+    for rhs in widths {
         let values = (0..n * rhs)
             .map(|j| Complex64::new((j as f64 * 0.17).sin(), (j as f64 * 0.31).cos()))
             .collect::<Vec<_>>();
@@ -505,7 +506,7 @@ fn run() -> Result<Value, String> {
         return Err("native study requires cuda feature".into());
     }
     Ok(
-        json!({"schema":"sonium.cuda2-bem.hmatrix-study/v1","geometry":geometry,"geometry_hash":hash,"N":n,"kD":kd,"kh_summary":quantiles(elements.iter().map(|e|k*e.area.sqrt()).collect()),"basis":"constant discontinuous Tri3","geometry_order":1,"formulation":"matched stabilized Burton-Miller with beta_scale1","quadrature_reference":"current corrected production TBEM, independent graded-Duffy integral evidence B1","operator_error_budget":1e-3,"field_error":null,"field_error_reason":"operator study; public field certification B7","cpu":rows,"cuda":native}),
+        json!({"schema":"sonium.cuda2-bem.hmatrix-study/v1","geometry":geometry,"geometry_hash":hash,"N":n,"kD":kd,"kh_summary":quantiles(elements.iter().map(|e|k*e.area.sqrt()).collect()),"physical_mesh_admitted":elements.iter().all(|e|k*e.area.sqrt()<=2.*std::f64::consts::PI/6.),"physical_mesh_admission_reason":"sqrt(panel area)<=wavelength/6 is only a necessary heuristic; physical field certification remains separate","basis":"constant discontinuous Tri3","geometry_order":1,"formulation":"matched stabilized Burton-Miller with beta_scale1","quadrature_reference":"current corrected production TBEM, independent graded-Duffy integral evidence B1","operator_error_budget":1e-3,"field_error":null,"field_error_reason":"operator study; public field certification B7","cpu":rows,"cuda":native}),
     )
 }
 fn main() {
