@@ -214,10 +214,70 @@ where
             "failed update retained warm output"
         );
         session.solve_host(&updated_rhs, DeviceInitialGuess::Zero)?;
-        repeats.push(json!({"candidate":index==1,"rhs_only_repeats":10,"rhs_only_application_ms":rhs_only_ms,"refresh_ms":refresh_ms,"refreshed_application_ms":refreshed_application_ms,"true_relative_residual":residual,"backward_error":backward_error,"structural_update_rejected":true,"recovered_zero_start":true}));
+        let rebuild_start = Instant::now();
+        let mut rebuilt = CudaLinearSolveSession::try_new(pool, &changed, config, assumption)?;
+        if index == 1 {
+            ensure!(rebuilt.try_enable_cuda2()?, "unsupported rebuilt candidate");
+        }
+        backend.try_synchronize()?;
+        let structure_rebuild_setup_ms = rebuild_start.elapsed().as_secs_f64() * 1e3;
+        let changed_rhs = vec![<T as DeviceScalar>::one(); matrix.num_rows];
+        let start = Instant::now();
+        let rebuilt_result = rebuilt.solve_host(&changed_rhs, DeviceInitialGuess::Zero)?;
+        backend.try_synchronize()?;
+        let structure_rebuild_application_ms = start.elapsed().as_secs_f64() * 1e3;
+        repeats.push(json!({"candidate":index==1,"rhs_only_repeats":10,"rhs_only_application_ms":rhs_only_ms,"refresh_ms":refresh_ms,"refreshed_application_ms":refreshed_application_ms,"true_relative_residual":residual,"backward_error":backward_error,"structural_update_rejected":true,"recovered_zero_start":true,"structure_rebuild_setup_ms":structure_rebuild_setup_ms,"structure_rebuild_application_ms":structure_rebuild_application_ms,"structure_rebuild_residual":rebuilt_result.residual,"structure_rebuilt_and_certified":true}));
+    }
+    // Supplementary cold-session counts measure preparation plus actual host
+    // solves directly; no speedup promotion follows from these single trials.
+    let mut count_comparisons = Vec::new();
+    for count in [1, 10, 100] {
+        for changed_rhs in [false, true] {
+            for index in if count == 10 { [1, 0] } else { [0, 1] } {
+                let cold_start = Instant::now();
+                let mut fresh = CudaLinearSolveSession::try_new(pool, matrix, config, assumption)?;
+                if index == 1 {
+                    ensure!(
+                        fresh.try_enable_cuda2()?,
+                        "unsupported cold-session candidate"
+                    );
+                }
+                backend.try_synchronize()?;
+                let preparation_ms = cold_start.elapsed().as_secs_f64() * 1e3;
+                let solve_start = Instant::now();
+                let mut max_residual = 0.0_f64;
+                let mut max_backward_error = 0.0_f64;
+                let mut iterations = 0;
+                for repeat in 0..count {
+                    let factor = if changed_rhs {
+                        1.0 + 0.01 * repeat as f64
+                    } else {
+                        1.0
+                    };
+                    let scale =
+                        <T as ComplexField>::from_real(Real::<T>::from_f64(factor).unwrap());
+                    let b: Vec<_> = rhs_host.iter().map(|value| *value * scale).collect();
+                    let result = fresh.solve_host(&b, DeviceInitialGuess::Zero)?;
+                    ensure!(
+                        result.converged
+                            && result.residual.is_finite()
+                            && result.residual <= config.tolerance
+                            && result.backward_error.is_finite(),
+                        "uncertified repeated result"
+                    );
+                    max_residual = max_residual.max(result.residual);
+                    max_backward_error = max_backward_error.max(result.backward_error);
+                    iterations += result.iterations;
+                }
+                backend.try_synchronize()?;
+                let repeated_application_ms = solve_start.elapsed().as_secs_f64() * 1e3;
+                let cold_session_wall_ms = cold_start.elapsed().as_secs_f64() * 1e3;
+                count_comparisons.push(json!({"candidate":index==1,"repeat_count":count,"changed_rhs":changed_rhs,"preparation_ms":preparation_ms,"repeated_application_ms":repeated_application_ms,"cold_session_wall_ms":cold_session_wall_ms,"amortized_cold_session_ms_per_rhs":cold_session_wall_ms/count as f64,"mean_application_ms_per_rhs":repeated_application_ms/count as f64,"total_iterations":iterations,"max_true_relative_residual":max_residual,"max_backward_error":max_backward_error,"all_results_independently_host_certified":true,"initial_guess":"zero_every_solve","scope":"fresh public session preparation plus N host solves; shared warm backend and FEM assembly excluded","decision":"diagnostic_single_trial_no_new_promotion"}));
+            }
+        }
     }
     Ok(
-        json!({"task_id":"P7","family":family,"fixture_hash":fixture_hash,"n":matrix.num_rows,"nnz":matrix.nnz(),"dtype":std::any::type_name::<T>(),"preconditioner":format!("{:?}",config.solver),"tolerance":config.tolerance,"max_iterations":config.max_iterations,"restart":config.restart,"baseline_setup_ms":baseline_setup_ms,"candidate_setup_ms":candidate_setup_ms,"first_solves":first,"samples":rows,"repeated_workflow":repeats,"initial_guess":"zero, reset every solve","automatic_dispatch_promoted":false}),
+        json!({"task_id":"P7","family":family,"fixture_hash":fixture_hash,"n":matrix.num_rows,"nnz":matrix.nnz(),"dtype":std::any::type_name::<T>(),"preconditioner":format!("{:?}",config.solver),"tolerance":config.tolerance,"max_iterations":config.max_iterations,"restart":config.restart,"baseline_setup_ms":baseline_setup_ms,"candidate_setup_ms":candidate_setup_ms,"first_solves":first,"samples":rows,"repeated_workflow":repeats,"repeat_count_comparisons":count_comparisons,"initial_guess":"zero, reset every solve","automatic_dispatch_promoted":false}),
     )
 }
 fn main() -> Result<()> {
@@ -235,6 +295,7 @@ fn main() -> Result<()> {
         (3..=9).contains(&subdivisions) && samples >= 10,
         "require subdivisions3..9,samples>=10"
     );
+    let reuse_only = std::env::args().nth(3).as_deref() == Some("reuse-only");
     let start = Instant::now();
     let mesh = unit_cube_tetrahedra(subdivisions);
     let space = H1Space::new(PolynomialDegree::P1);
@@ -333,7 +394,7 @@ fn main() -> Result<()> {
         &exact,
         &pcg,
         LinearSystemAssumption::PositiveDefinite,
-        samples,
+        if reuse_only { 0 } else { samples },
     )?;
     let complex = compare(
         &pool,
@@ -343,12 +404,12 @@ fn main() -> Result<()> {
         &exact_complex,
         &gmres,
         LinearSystemAssumption::General,
-        samples,
+        if reuse_only { 0 } else { samples },
     )?;
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &json!({"schema":"sonium.cuda2.p7/v1","subdivisions":subdivisions,"assembly_ms":assembly_ms,"backend_setup_ms":backend_setup_ms,"rows":[real,complex]})
+            &json!({"schema":"sonium.cuda2.p7/v1","subdivisions":subdivisions,"assembly_ms":assembly_ms,"backend_setup_ms":backend_setup_ms,"supplemental_reuse_only":reuse_only,"rows":[real,complex]})
         )?
     );
     Ok(())
