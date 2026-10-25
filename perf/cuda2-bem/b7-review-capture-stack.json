@@ -1,0 +1,95 @@
+{
+  "schema": "sonium.cuda2-bem.capture-stack-review/v1",
+  "head": "1cf1a066dcae08101743f4f419f96ef69b9c77c4",
+  "reviewed_utc": "2026-10-25T23:21:14.124257+00:00",
+  "read_only": true,
+  "findings": [
+    {
+      "entrypoint": "CudaTbemAssemblyWorkspace::assemble_device",
+      "file": "crates/sonium-bem/src/core/assembly/tbem_device.rs",
+      "line": 183,
+      "pre_guard_work": "first-use route allocation/upload234-237 and repeated coefficient H2D294 precede fused.try_assemble296",
+      "required_fix": "guard at assembly entry",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaBemSession::solve_device",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda.rs",
+      "line": 217,
+      "pre_guard_work": "source growth allocation230-234, H2D238 and incident RHS kernel241 precede assembly dispatch254",
+      "required_fix": "guard after unpublishing metadata and before source GPU operations; covers fused opt-in",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaHMatrixBemSession::solve_incident",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix.rs",
+      "line": 348,
+      "pre_guard_work": "source allocation361, H2D366, incident kernel370 precede Krylov/operator capture rejection",
+      "required_fix": "guard after unpublishing output, before source GPU work",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaMlfmmBemSession::solve_incident",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_mlfmm.rs",
+      "line": 264,
+      "pre_guard_work": "source allocation277, H2D282, incident kernel286 precede linear/operator rejection",
+      "required_fix": "guard after unpublishing output, before source GPU work",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaHMatrixLinearSession::solve_device",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix_linear.rs",
+      "line": 162,
+      "pre_guard_work": "try_all_finite_native186 can allocate flag, memset, launch and D2H before Krylov/operator rejection",
+      "required_fix": "guard after unpublishing output, before native finite validation",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaHMatrixLinearSession::solve_block_device",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix_block.rs",
+      "line": 68,
+      "pre_guard_work": "try_all_finite_native103 and block allocations111-114 precede operator rejection; admit_cuda_krylov does not inspect capture",
+      "required_fix": "guard after unpublishing scalar/block output, before validation/allocation",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaMlfmmSolveSession::solve_device",
+      "file": "crates/sonium-bem/src/core/assembly/mlfmm_cuda.rs",
+      "line": 168,
+      "pre_guard_work": "try_all_finite_native186 precedes Krylov/operator rejection",
+      "required_fix": "guard after unpublishing output, before native finite validation",
+      "severity": "P2 checked admission/capture integrity"
+    },
+    {
+      "entrypoint": "CudaHMatrixC64::try_reserve_batched_rhs -> Batched::reserve",
+      "file": "crates/sonium-compute/src/cuda/hmatrix_batched.rs",
+      "line": 328,
+      "pre_guard_work": "reserve locks scratch then resize allocates result/projection321-322 with no pending/capture check",
+      "required_fix": "guard before scratch growth, analogous to MLFMM reserve625-637",
+      "severity": "P2 checked admission/capture integrity"
+    }
+  ],
+  "safe_chains": [
+    "Packed Hmatrix/MLFMM BEM prepare producers perform host serialization before compute packed constructor capture preflight, so no additional outer prepare guard required to prevent GPU work",
+    "CudaTbemSolveSession::solve_with_incident_rhs calls assemble_device before its GPU work; fixing assembly guard protects that direct session entry",
+    "CudaScatteringSession packed routes delegate to the listed guarded session entries without earlier GPU work",
+    "try_enable_fused_assembly calls guarded primitive constructor before GPU work; already-enabled idempotent case performs no GPU work"
+  ],
+  "excluded_unchanged_baseline": [
+    "CudaBemGmresSession and CudaScatteringSession source match baseline eb672174",
+    "CudaHMatrixWavenumberUpdateC64 is present at baseline eb672174 and was not changed by this task",
+    "CudaQuadratureAssembly original raw enqueue contract is unchanged; it has no implicit host finite validation and is not the new checked fused operation"
+  ],
+  "coordinated_elsewhere": [
+    "B6 prepared field safe adapters and prepared workspace capture preflight assigned separately"
+  ],
+  "test_expectations": [
+    "begin capture after warm and cold preparation as relevant",
+    "invoke checked operation with valid inputs and growth-sized source/RHS width where applicable",
+    "operation rejects while end_capture still succeeds",
+    "zero enqueued kernel launches/H2D/D2H/allocations; pool bytes unchanged",
+    "solve publication unpublishes on error; raw output buffers remain unchanged",
+    "recovery outside capture succeeds without stale numeric publication"
+  ],
+  "scope": "Findings require narrow new/changed entrypoint guards; no request to rewrite all unchanged legacy APIs."
+}
