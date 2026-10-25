@@ -28,7 +28,9 @@
 
 // Rust guideline compliant 2026-02-21
 
-use super::elastoplastic::ElastoplasticShellForm;
+use rayon::prelude::*;
+
+use super::elastoplastic::{ElastoplasticShellForm, PARALLEL_SHELL_ELEMENTS};
 use super::element::ShellElement;
 use crate::forms::NonlinearElementForm;
 use crate::physics::solid::plasticity::J2Material;
@@ -392,10 +394,26 @@ impl ShellExplicitModel {
             ForceKernel::Elastic { .. } => Ok(self.elastic_matvec(u)),
             ForceKernel::Elastoplastic(form) => {
                 let mut forces = vec![0.0; self.n_dofs];
-                for elem in 0..form.num_elements() {
-                    let residual = form.element_residual(elem, u);
-                    for (local, global) in form.local_to_global(elem).iter().enumerate() {
-                        forces[*global] += residual[local];
+                if form.num_elements() >= PARALLEL_SHELL_ELEMENTS
+                    && rayon::current_num_threads() > 1
+                {
+                    let contributions: Vec<_> = (0..form.num_elements())
+                        .into_par_iter()
+                        .map(|elem| (form.local_to_global(elem), form.element_residual(elem, u)))
+                        .collect();
+                    // Preserve serial element order so force sums remain bitwise
+                    // identical across thread counts. Only element work is parallel.
+                    for (dofs, residual) in contributions {
+                        for (local, global) in dofs.iter().enumerate() {
+                            forces[*global] += residual[local];
+                        }
+                    }
+                } else {
+                    for elem in 0..form.num_elements() {
+                        let residual = form.element_residual(elem, u);
+                        for (local, global) in form.local_to_global(elem).iter().enumerate() {
+                            forces[*global] += residual[local];
+                        }
                     }
                 }
                 form.commit_state(u);
@@ -448,7 +466,7 @@ impl ShellExplicitModel {
             return Err(ShellExplicitError::new("state vectors must match n_dofs"));
         }
         check_vector(f_ext, self.n_dofs, "external force")?;
-        let internal = self.internal_forces(&state.u.clone())?;
+        let internal = self.internal_forces(&state.u)?;
         for i in 0..self.n_dofs {
             if self.constrained[i] {
                 state.v[i] = 0.0;
@@ -905,6 +923,70 @@ fn free_norm(vector: &[f64], constrained: &[bool]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parallel_shell_forces_and_plastic_history_match_serial_bitwise() {
+        use crate::mesh::generators::unit_square_triangles;
+        use crate::physics::solid::plasticity::HardeningLaw;
+
+        let mesh = unit_square_triangles(12);
+        let elements: Vec<_> = mesh
+            .elements
+            .iter()
+            .map(|element| {
+                let nodes = [element.nodes[0], element.nodes[1], element.nodes[2]];
+                ShellElement::from_points(
+                    nodes,
+                    &mesh.nodes[nodes[0]],
+                    &mesh.nodes[nodes[1]],
+                    &mesh.nodes[nodes[2]],
+                    steel(),
+                )
+            })
+            .collect();
+        assert!(elements.len() >= PARALLEL_SHELL_ELEMENTS);
+        let n_dofs = mesh.nodes.len() * 6;
+        let material = J2Material::new(
+            200e9,
+            0.3,
+            250e6,
+            HardeningLaw::LinearIsotropic { modulus: 1e9 },
+        );
+        let mut serial =
+            ShellExplicitModel::elastoplastic(elements.clone(), n_dofs, material.clone()).unwrap();
+        let mut parallel = ShellExplicitModel::elastoplastic(elements, n_dofs, material).unwrap();
+        let one = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        let four = rayon::ThreadPoolBuilder::new()
+            .num_threads(4)
+            .build()
+            .unwrap();
+        // Load, unload and reverse into plasticity, exercising committed state.
+        for amplitude in [0.001, 0.004, 0.002, -0.003, 0.005] {
+            let mut u = vec![0.0; n_dofs];
+            for (node, point) in mesh.nodes.iter().enumerate() {
+                u[6 * node] = amplitude * point.x;
+                u[6 * node + 1] = -0.2 * amplitude * point.y;
+                u[6 * node + 2] = 0.01 * amplitude * point.x * point.y;
+            }
+            let expected = one.install(|| serial.internal_forces(&u).unwrap());
+            let actual = four.install(|| parallel.internal_forces(&u).unwrap());
+            assert_eq!(expected, actual);
+            let (ForceKernel::Elastoplastic(a), ForceKernel::Elastoplastic(b)) =
+                (&serial.force, &parallel.force)
+            else {
+                unreachable!()
+            };
+            assert_eq!(a.yielding_count(), b.yielding_count());
+            assert_eq!(a.max_equiv_plastic_strain(), b.max_equiv_plastic_strain());
+        }
+        let ForceKernel::Elastoplastic(form) = &parallel.force else {
+            unreachable!()
+        };
+        assert!(form.max_equiv_plastic_strain() > 0.0);
+    }
     use crate::mesh::Point;
     use crate::physics::solid::plasticity::HardeningLaw;
     use crate::physics::solid::shell::{ShellSection, assemble_shell_load};

@@ -1,0 +1,17 @@
+{
+  "motor": {"dimension": 2, "grid": [840, 180]},
+  "taylor-green": {"dimension": 2, "grid": [80, 80]},
+  "arch": {"dimension": 2, "grid": [48, 6]},
+  "room-wave": {"dimension": 3, "grid": [48, 36, 32]},
+  "plate-modes": {"dimension": 2, "grid": [24, 24]},
+  "necking": {"dimension": 1, "grid": [96, 20]},
+  "propeller-noise": {"dimension": 3, "grid": [40, 40, 40]},
+  "thermal-spreading": {"dimension": 3, "grid": [60, 88, 18]},
+  "melting-plate": {"dimension": 3, "grid": [120, 120, 4]},
+  "sloshing-tank": {"dimension": 2, "grid": [200, 50]},
+  "sloshing-turbulent": {"dimension": 2, "grid": [120, 30]},
+  "cylinder-wake": {"dimension": 2, "grid": [220, 82]},
+  "cylinder-mach1": {"dimension": 2, "grid": [68, 32]},
+  "naca0012": {"dimension": 2, "grid": [90, 50]},
+  "crush": {"dimension": 2, "grid": [40, 24]}
+}

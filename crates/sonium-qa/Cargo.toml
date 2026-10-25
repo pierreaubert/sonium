@@ -1,6 +1,6 @@
 [package]
 name = "sonium-qa"
-version = "0.2.0"
+version = "0.2.1"
 description = "Quality assurance suite: accuracy validation binaries for sonium"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -31,6 +31,7 @@ meshlang-parser = { workspace = true }
 sonium-compute = { workspace = true }
 sonium-bench = { workspace = true }
 sonium-sim-room = { workspace = true, optional = true }
+sonium-sim-motor = { workspace = true }
 sonium-sim-pcfan = { workspace = true }
 sonium-sim-propellers = { workspace = true, optional = true }
 sonium-sim-speaker = { workspace = true }

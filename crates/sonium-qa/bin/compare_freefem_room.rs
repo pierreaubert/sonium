@@ -15,10 +15,12 @@ use std::time::Instant;
 
 use sonium_fem::backend_selection::FemPreconditionerKind;
 use sonium_sim_room::SimulationOutput;
-use sonium_sim_room::fem_runner::{self, FemMeshConfig, RecyclerKind, complex_wavenumber};
+use sonium_sim_room::fem_runner::{
+    self, FemMeshConfig, FemSourceModel, RecyclerKind, complex_wavenumber,
+};
 use sonium_sim_room::scenarios::{self, FrequencyConfig};
 use sonium_xem::FrequencySpacing;
-use sonium_xem::{Point3D, RoomGeometry, RoomSimulation};
+use sonium_xem::{Point3D, RoomGeometry, RoomSimulation, Source};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -46,7 +48,7 @@ struct Args {
     #[arg(long, default_value = "freefem-cube")]
     mesh_source: String,
     /// Output directory for generated FreeFEM script, CSVs, and JSON.
-    #[arg(long, default_value = "/tmp/sonium-freefem-compare")]
+    #[arg(long, default_value = "target/freefem-compare")]
     output_dir: PathBuf,
     /// Optional final JSON report path. Defaults to `<output-dir>/compare.json`.
     #[arg(long)]
@@ -54,6 +56,12 @@ struct Args {
     /// Generate inputs and run Sonium, but do not execute FreeFEM.
     #[arg(long)]
     emit_only: bool,
+    /// Replace directional speaker patterns with matched monopoles on both sides.
+    #[arg(long)]
+    isotropic_sources: bool,
+    /// Maximum relative complex-pressure L2 error for a successful comparison.
+    #[arg(long, default_value_t = 0.01)]
+    max_l2_relative: f64,
     /// Recycled-subspace dimension for the Sonium run.
     #[arg(long, default_value_t = fem_runner::DEFAULT_RECYCLE_SUBSPACE_SIZE)]
     recycle_size: usize,
@@ -165,6 +173,11 @@ struct ProblemSummary {
     exported_mesh: Option<MeshSummary>,
     frequencies: Vec<f64>,
     source_width: f64,
+    source_model: String,
+    source_directivity: String,
+    preconditioner: String,
+    gmres_tolerance: f64,
+    max_l2_relative: f64,
     modal_damping: f64,
     boundary_coefficients: Vec<BoundaryCoeffRow>,
 }
@@ -240,8 +253,13 @@ fn run() -> Result<()> {
         num_points: args.num_freqs,
         spacing: FrequencySpacing::default(),
     };
-    let scenario = scenarios::scenario_by_name_with_config(&args.scenario, &freq_config)
+    let mut scenario = scenarios::scenario_by_name_with_config(&args.scenario, &freq_config)
         .ok_or_else(|| anyhow::anyhow!("scenario not found: {}", args.scenario))?;
+    match_reference_sources(&mut scenario.simulation, args.isotropic_sources)?;
+    anyhow::ensure!(
+        args.max_l2_relative.is_finite() && args.max_l2_relative > 0.0,
+        "--max-l2-relative must be positive and finite"
+    );
     let dims = rectangular_room_dims(&scenario.simulation)?;
 
     let script_path = args.output_dir.join("freefem_room.edp");
@@ -254,15 +272,7 @@ fn run() -> Result<()> {
         .clone()
         .unwrap_or_else(|| args.output_dir.join("compare.json"));
 
-    let fem_config = FemMeshConfig {
-        preconditioner: args.preconditioner,
-        recycler: RecyclerKind::GcroDr,
-        recycle_subspace_size: args.recycle_size,
-        rebuild_precond_every: args.rebuild_every.max(1),
-        gmres_tolerance: args.gmres_tolerance,
-        modal_damping_ratio: args.modal_damping,
-        ..FemMeshConfig::default()
-    };
+    let fem_config = comparison_mesh_config(&args);
 
     let divisions = freefem_divisions(&args, dims, scenario.simulation.speed_of_sound);
     let mut exported_mesh = None;
@@ -332,17 +342,16 @@ fn run() -> Result<()> {
         let freefem_start = Instant::now();
         run_freefem(&args.freefem_bin, &script_path)?;
         let freefem_wall = freefem_start.elapsed().as_secs_f64();
-        let freefem_iso = parse_freefem_csv(
+        let freefem_output = parse_freefem_csv(
             &fs::read_to_string(&csv_path)
                 .with_context(|| format!("failed to read {}", csv_path.display()))?,
             &scenario.simulation,
         )?;
-        let freefem_output = apply_receiver_directivity(freefem_iso, &scenario.simulation);
         let freefem_solve_s = parse_freefem_timing_csv(
             &fs::read_to_string(&timing_path)
                 .with_context(|| format!("failed to read {}", timing_path.display()))?,
         )?;
-        metrics = Some(compare_outputs(&sonium_output, &freefem_output)?);
+        metrics = Some(compare_outputs(&freefem_output, &sonium_output)?);
         freefem_rows = pressure_rows(&freefem_output, &scenario.simulation)?;
         println!(
             "FreeFEM: {:.3}s process wall, {:.3}s accumulated solve",
@@ -380,6 +389,11 @@ fn run() -> Result<()> {
             exported_mesh: exported_mesh.clone(),
             frequencies: sonium_output.frequencies.clone(),
             source_width: fem_runner::DEFAULT_SOURCE_WIDTH,
+            source_model: "gaussian".to_string(),
+            source_directivity: "isotropic".to_string(),
+            preconditioner: args.preconditioner.to_string(),
+            gmres_tolerance: args.gmres_tolerance,
+            max_l2_relative: args.max_l2_relative,
             modal_damping: args.modal_damping,
             boundary_coefficients: boundary_coeff_rows(&scenario.simulation)?,
         },
@@ -409,8 +423,47 @@ fn run() -> Result<()> {
     fs::write(&json_out, serde_json::to_vec_pretty(&report)?)
         .with_context(|| format!("failed to write {}", json_out.display()))?;
     println!("Wrote comparison report to {}", json_out.display());
+    if let Some(metrics) = &report.metrics {
+        anyhow::ensure!(
+            metrics.l2_rel.is_finite() && metrics.l2_rel <= args.max_l2_relative,
+            "complex-pressure L2 error {:.3e} exceeds {:.3e}",
+            metrics.l2_rel,
+            args.max_l2_relative
+        );
+    }
 
     Ok(())
+}
+
+fn match_reference_sources(simulation: &mut RoomSimulation, isotropic: bool) -> Result<()> {
+    if isotropic {
+        for source in &mut simulation.sources {
+            source.directivity =
+                Source::omnidirectional(source.position, source.amplitude).directivity;
+        }
+    }
+    anyhow::ensure!(
+        simulation.sources.iter().all(Source::is_isotropic),
+        "the scalar FreeFEM reference requires isotropic sources; use --isotropic-sources"
+    );
+    Ok(())
+}
+
+fn comparison_mesh_config(args: &Args) -> FemMeshConfig {
+    FemMeshConfig {
+        preconditioner: args.preconditioner,
+        recycler: RecyclerKind::GcroDr,
+        recycle_subspace_size: args.recycle_size,
+        rebuild_precond_every: args.rebuild_every.max(1),
+        gmres_tolerance: args.gmres_tolerance,
+        modal_damping_ratio: args.modal_damping,
+        // The reference script integrates this Gaussian explicitly. Pin the
+        // same source model instead of inheriting the production point load.
+        source_model: FemSourceModel::Gaussian {
+            sigma: fem_runner::DEFAULT_SOURCE_WIDTH,
+        },
+        ..FemMeshConfig::default()
+    }
 }
 
 fn rectangular_room_dims(simulation: &RoomSimulation) -> Result<RoomDims> {
@@ -601,7 +654,7 @@ fn generate_freefem_script(
             gaussian_expression(source.position, aabb, fem_runner::DEFAULT_SOURCE_WIDTH)
         ));
         script.push_str(&format!(
-            "problem Helm{}(p, v, solver=sparsesolver) = int3d(Th)(dx(p)*dx(v) + dy(p)*dy(v) + dz(p)*dz(v) - k2*p*v) + int2d(Th)(gammaBoundary*p*v) - int3d(Th)(rhsScale*gauss{}*v);\n",
+            "problem Helm{}(p, v, solver=sparsesolver) = int3d(Th)(dx(p)*dx(v) + dy(p)*dy(v) + dz(p)*dz(v) - k2*p*v) + int2d(Th)(gammaBoundary*p*v) - int3d(Th, qfV=qfV2)(rhsScale*gauss{}*v);\n",
             src_idx, src_idx
         ));
     }
@@ -620,19 +673,18 @@ fn generate_freefem_script(
         script.push_str(&format!("gRight = {};\n", ff_complex(coeffs.right)));
 
         for (src_idx, source) in simulation.sources.iter().enumerate() {
-            let q = source.isotropic_amplitude(freq);
+            let q = source.complex_isotropic_amplitude(freq);
             let omega = 2.0 * PI * freq;
             let two_sigma_sq =
                 2.0 * fem_runner::DEFAULT_SOURCE_WIDTH * fem_runner::DEFAULT_SOURCE_WIDTH;
             let norm = 1.0 / ((PI * two_sigma_sq).powf(1.5));
             let rhs_scale = Complex64::new(
                 0.0,
-                omega
+                -omega
                     * fem_runner::AIR_DENSITY
                     * fem_runner::SOURCE_VOLUME_VELOCITY_REFERENCE
-                    * norm
-                    * q,
-            );
+                    * norm,
+            ) * q;
             script.push_str(&format!("rhsScale = {}; p = 0;\n", ff_complex(rhs_scale)));
             script.push_str("solveStart = clock();\n");
             script.push_str(&format!("Helm{};\n", src_idx));
@@ -803,21 +855,6 @@ fn parse_freefem_timing_csv(csv: &str) -> Result<f64> {
     Ok(total)
 }
 
-fn apply_receiver_directivity(
-    mut output: SimulationOutput,
-    simulation: &RoomSimulation,
-) -> SimulationOutput {
-    for (src_idx, source) in simulation.sources.iter().enumerate() {
-        for (lp_idx, lp) in simulation.listening_positions.iter().enumerate() {
-            for (freq_idx, &freq) in simulation.frequencies.iter().enumerate() {
-                let dir = source.directivity_factor(lp, freq);
-                output.pressures[src_idx][lp_idx][freq_idx] *= Complex64::new(dir, 0.0);
-            }
-        }
-    }
-    output
-}
-
 fn pressure_rows(
     output: &SimulationOutput,
     simulation: &RoomSimulation,
@@ -968,6 +1005,80 @@ mod tests {
     use sonium_fem::mesh::{BoundaryType, Point};
     use sonium_xem::{RectangularRoom, Source};
     use std::fs;
+
+    #[test]
+    fn comparison_pins_gaussian_sources_instead_of_the_point_load_default() {
+        let args = Args::parse_from(["compare-freefem-room"]);
+        assert!(matches!(
+            comparison_mesh_config(&args).source_model,
+            FemSourceModel::Gaussian { sigma } if sigma == fem_runner::DEFAULT_SOURCE_WIDTH
+        ));
+    }
+
+    #[test]
+    fn directional_scenarios_require_explicit_monopole_conversion() {
+        let mut scenario = scenarios::scenario_by_name_with_config(
+            "small_stereo_2_0",
+            &FrequencyConfig {
+                min_freq: 30.0,
+                max_freq: 80.0,
+                num_points: 3,
+                spacing: FrequencySpacing::default(),
+            },
+        )
+        .expect("known scenario");
+        let positions: Vec<_> = scenario
+            .simulation
+            .sources
+            .iter()
+            .map(|s| s.position)
+            .collect();
+        assert!(match_reference_sources(&mut scenario.simulation, false).is_err());
+        match_reference_sources(&mut scenario.simulation, true).expect("explicit conversion");
+        assert!(scenario.simulation.sources.iter().all(Source::is_isotropic));
+        assert_eq!(
+            positions,
+            scenario
+                .simulation
+                .sources
+                .iter()
+                .map(|s| s.position)
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn reference_integrates_the_same_negative_imaginary_gaussian_source() -> Result<()> {
+        let mut simulation = RoomSimulation::new(
+            RoomGeometry::Rectangular(RectangularRoom::new(1.0, 1.0, 1.0)),
+            vec![Source::omnidirectional(Point3D::new(0.5, 0.5, 0.5), 1.0)],
+            vec![Point3D::new(0.25, 0.25, 0.25)],
+        );
+        simulation.frequencies = vec![30.0];
+        let script = generate_freefem_script(
+            &simulation,
+            RoomDims {
+                width: 1.0,
+                depth: 1.0,
+                height: 1.0,
+            },
+            FreeFemMeshInput::Cube([2, 2, 2]),
+            Path::new("pressure.csv"),
+            Path::new("timing.csv"),
+            0.0005,
+        )?;
+        assert!(script.contains("int3d(Th, qfV=qfV2)"));
+        let omega = 2.0 * PI * 30.0;
+        let two_sigma_sq =
+            2.0 * fem_runner::DEFAULT_SOURCE_WIDTH * fem_runner::DEFAULT_SOURCE_WIDTH;
+        let norm = 1.0 / (PI * two_sigma_sq).powf(1.5);
+        let scale = Complex64::new(
+            0.0,
+            -omega * fem_runner::AIR_DENSITY * fem_runner::SOURCE_VOLUME_VELOCITY_REFERENCE * norm,
+        );
+        assert!(script.contains(&format!("rhsScale = {};", ff_complex(scale))));
+        Ok(())
+    }
 
     #[test]
     fn parses_freefem_csv_into_pressure_cube() {

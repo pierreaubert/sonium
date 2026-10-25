@@ -19,6 +19,8 @@
 //! Resultant forces and moments:
 //!   `N = (t/2) Σ w_i σ(ζ_i)`,  `M = (t/2)² Σ w_i ζ_i σ(ζ_i)`
 
+use rayon::prelude::*;
+
 use super::dkt;
 use super::element::ShellElement;
 use super::nonlinear::CorotationalShellForm;
@@ -28,6 +30,9 @@ use crate::physics::solid::plasticity::{
 
 /// Number of through-thickness integration points (Simpson 5-point).
 const N_THICKNESS: usize = 5;
+
+// Smaller models cannot amortize scheduling and ordered force gathering.
+pub(super) const PARALLEL_SHELL_ELEMENTS: usize = 128;
 
 /// Simpson 5-point rule on [-1, 1]: (ζ, weight).
 const THICKNESS_POINTS: [(f64, f64); N_THICKNESS] = [
@@ -82,52 +87,30 @@ impl ElastoplasticShellForm {
     /// displacement and performs the 3D return mapping (with plane-stress
     /// iteration on ε_zz) to update stress and accumulated plastic strain.
     pub fn commit_state(&mut self, global_solution: &[f64]) {
-        for elem_idx in 0..self.corot.elements.len() {
-            let (eps_m, kappa) = self.element_strains(elem_idx, global_solution);
-            let t = self.corot.elements[elem_idx].section.thickness;
-            let half_t = t / 2.0;
-            let nu = self.material.poisson_ratio;
-
-            for (ip, &(zeta, _)) in THICKNESS_POINTS.iter().enumerate() {
-                let z = zeta * half_t;
-                let total = [
-                    eps_m[0] + z * kappa[0],
-                    eps_m[1] + z * kappa[1],
-                    eps_m[2] + z * kappa[2],
-                ];
-                // The return mapping takes strain increments.
-                let committed = self.committed_strain[elem_idx][ip];
-                let d_inplane = [
-                    total[0] - committed[0],
-                    total[1] - committed[1],
-                    total[2] - committed[5],
-                ];
-
-                // Iterate on the out-of-plane increment for sigma_zz = 0.
-                let mut d_zz = -nu / (1.0 - nu) * (d_inplane[0] + d_inplane[1]);
-                for _ in 0..20 {
-                    let strain_inc = [d_inplane[0], d_inplane[1], d_zz, 0.0, 0.0, d_inplane[2]];
-                    let update =
-                        return_mapping_3d(&self.material, &self.states[elem_idx][ip], &strain_inc);
-                    let sigma_zz = update.stress[2];
-                    if sigma_zz.abs() < 1e-12 {
-                        break;
-                    }
-                    let c_zz = update.tangent[2 * 6 + 2];
-                    if c_zz.abs() < 1e-30 {
-                        break;
-                    }
-                    d_zz -= sigma_zz / c_zz;
-                }
-
-                // Final 3D return mapping with converged out-of-plane increment.
-                let strain_inc = [d_inplane[0], d_inplane[1], d_zz, 0.0, 0.0, d_inplane[2]];
-                let update =
-                    return_mapping_3d(&self.material, &self.states[elem_idx][ip], &strain_inc);
-                update_plastic_state(&mut self.states[elem_idx][ip], &update, &self.material);
-                self.committed_strain[elem_idx][ip] =
-                    [total[0], total[1], committed[2] + d_zz, 0.0, 0.0, total[2]];
-            }
+        let corot = &self.corot;
+        let material = &self.material;
+        let update = |(index, (states, committed_strain))| {
+            commit_element_state(
+                corot,
+                material,
+                index,
+                states,
+                committed_strain,
+                global_solution,
+            );
+        };
+        if self.states.len() >= PARALLEL_SHELL_ELEMENTS && rayon::current_num_threads() > 1 {
+            self.states
+                .par_iter_mut()
+                .zip(self.committed_strain.par_iter_mut())
+                .enumerate()
+                .for_each(update);
+        } else {
+            self.states
+                .iter_mut()
+                .zip(self.committed_strain.iter_mut())
+                .enumerate()
+                .for_each(update);
         }
     }
 
@@ -152,68 +135,7 @@ impl ElastoplasticShellForm {
     ///
     /// Returns `(ε_m, κ)` each as `[xx, yy, xy]`.
     fn element_strains(&self, elem_idx: usize, global_solution: &[f64]) -> ([f64; 3], [f64; 3]) {
-        let elem = &self.corot.elements[elem_idx];
-        let dofs = elem.global_dofs();
-
-        // Global displacements
-        let mut u_global = [0.0; 18];
-        for (i, &d) in dofs.iter().enumerate() {
-            u_global[i] = global_solution[d];
-        }
-
-        // Rotate to corotated local frame
-        let def_pts = self.corot.deformed_points(elem_idx, global_solution);
-        let rot_def = CorotationalShellForm::deformed_rotation(&def_pts);
-        let t18 = CorotationalShellForm::build_rotation_18x18(&rot_def);
-
-        let mut d_local = [0.0; 18];
-        for i in 0..18 {
-            for j in 0..18 {
-                d_local[i] += t18[i * 18 + j] * u_global[j];
-            }
-        }
-
-        // Extract membrane DOFs: [u1, v1, u2, v2, u3, v3]
-        let d_m = [
-            d_local[0],
-            d_local[1],
-            d_local[6],
-            d_local[7],
-            d_local[12],
-            d_local[13],
-        ];
-        // Extract bending DOFs: [w1, θx1, θy1, w2, θx2, θy2, w3, θx3, θy3]
-        let d_b = [
-            d_local[2],
-            d_local[3],
-            d_local[4],
-            d_local[8],
-            d_local[9],
-            d_local[10],
-            d_local[14],
-            d_local[15],
-            d_local[16],
-        ];
-
-        // CST membrane strain: ε_m = B_m * d_m
-        let b_m = elem.cst_b_matrix();
-        let mut eps_m = [0.0; 3];
-        for i in 0..3 {
-            for j in 0..6 {
-                eps_m[i] += b_m[i * 6 + j] * d_m[j];
-            }
-        }
-
-        // DKT curvature at centroid: κ = B_b(1/3, 1/3) * d_b
-        let b_b = dkt::dkt_b_matrix_at(&elem.local_coords, elem.area, 1.0 / 3.0, 1.0 / 3.0);
-        let mut kappa = [0.0; 3];
-        for i in 0..3 {
-            for j in 0..9 {
-                kappa[i] += b_b[i * 9 + j] * d_b[j];
-            }
-        }
-
-        (eps_m, kappa)
+        element_strains(&self.corot, elem_idx, global_solution)
     }
 
     /// Compute the through-thickness integrated constitutive matrices.
@@ -534,6 +456,127 @@ impl crate::forms::NonlinearElementForm<f64> for ElastoplasticShellForm {
         }
         k_global
     }
+}
+
+fn commit_element_state(
+    corot: &CorotationalShellForm,
+    material: &J2Material,
+    elem_idx: usize,
+    states: &mut [PlasticState; N_THICKNESS],
+    committed_strain: &mut [[f64; 6]; N_THICKNESS],
+    global_solution: &[f64],
+) {
+    let (eps_m, kappa) = element_strains(corot, elem_idx, global_solution);
+    let t = corot.elements[elem_idx].section.thickness;
+    let half_t = t / 2.0;
+    let nu = material.poisson_ratio;
+
+    for (ip, &(zeta, _)) in THICKNESS_POINTS.iter().enumerate() {
+        let z = zeta * half_t;
+        let total = [
+            eps_m[0] + z * kappa[0],
+            eps_m[1] + z * kappa[1],
+            eps_m[2] + z * kappa[2],
+        ];
+        // The return mapping takes strain increments.
+        let committed = committed_strain[ip];
+        let d_inplane = [
+            total[0] - committed[0],
+            total[1] - committed[1],
+            total[2] - committed[5],
+        ];
+
+        // Iterate on the out-of-plane increment for sigma_zz = 0.
+        let mut d_zz = -nu / (1.0 - nu) * (d_inplane[0] + d_inplane[1]);
+        for _ in 0..20 {
+            let strain_inc = [d_inplane[0], d_inplane[1], d_zz, 0.0, 0.0, d_inplane[2]];
+            let update = return_mapping_3d(material, &states[ip], &strain_inc);
+            let sigma_zz = update.stress[2];
+            if sigma_zz.abs() < 1e-12 {
+                break;
+            }
+            let c_zz = update.tangent[2 * 6 + 2];
+            if c_zz.abs() < 1e-30 {
+                break;
+            }
+            d_zz -= sigma_zz / c_zz;
+        }
+
+        // Final 3D return mapping with converged out-of-plane increment.
+        let strain_inc = [d_inplane[0], d_inplane[1], d_zz, 0.0, 0.0, d_inplane[2]];
+        let update = return_mapping_3d(material, &states[ip], &strain_inc);
+        update_plastic_state(&mut states[ip], &update, material);
+        committed_strain[ip] = [total[0], total[1], committed[2] + d_zz, 0.0, 0.0, total[2]];
+    }
+}
+
+fn element_strains(
+    corot: &CorotationalShellForm,
+    elem_idx: usize,
+    global_solution: &[f64],
+) -> ([f64; 3], [f64; 3]) {
+    let elem = &corot.elements[elem_idx];
+    let dofs = elem.global_dofs();
+
+    // Global displacements
+    let mut u_global = [0.0; 18];
+    for (i, &d) in dofs.iter().enumerate() {
+        u_global[i] = global_solution[d];
+    }
+
+    // Rotate to corotated local frame
+    let def_pts = corot.deformed_points(elem_idx, global_solution);
+    let rot_def = CorotationalShellForm::deformed_rotation(&def_pts);
+    let t18 = CorotationalShellForm::build_rotation_18x18(&rot_def);
+
+    let mut d_local = [0.0; 18];
+    for i in 0..18 {
+        for j in 0..18 {
+            d_local[i] += t18[i * 18 + j] * u_global[j];
+        }
+    }
+
+    // Extract membrane DOFs: [u1, v1, u2, v2, u3, v3]
+    let d_m = [
+        d_local[0],
+        d_local[1],
+        d_local[6],
+        d_local[7],
+        d_local[12],
+        d_local[13],
+    ];
+    // Extract bending DOFs: [w1, θx1, θy1, w2, θx2, θy2, w3, θx3, θy3]
+    let d_b = [
+        d_local[2],
+        d_local[3],
+        d_local[4],
+        d_local[8],
+        d_local[9],
+        d_local[10],
+        d_local[14],
+        d_local[15],
+        d_local[16],
+    ];
+
+    // CST membrane strain: ε_m = B_m * d_m
+    let b_m = elem.cst_b_matrix();
+    let mut eps_m = [0.0; 3];
+    for i in 0..3 {
+        for j in 0..6 {
+            eps_m[i] += b_m[i * 6 + j] * d_m[j];
+        }
+    }
+
+    // DKT curvature at centroid: κ = B_b(1/3, 1/3) * d_b
+    let b_b = dkt::dkt_b_matrix_at(&elem.local_coords, elem.area, 1.0 / 3.0, 1.0 / 3.0);
+    let mut kappa = [0.0; 3];
+    for i in 0..3 {
+        for j in 0..9 {
+            kappa[i] += b_b[i * 9 + j] * d_b[j];
+        }
+    }
+
+    (eps_m, kappa)
 }
 
 /// Add `scale * B1^T * D * B2` into matrix `k` at positions `(rows[i], cols[j])`.

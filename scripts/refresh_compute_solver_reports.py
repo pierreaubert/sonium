@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -63,7 +64,46 @@ def main():
         primary.setdefault('repair_history', []).append(dict(original=original, replacement=repaired,
             reason='Cargo appended --bench was treated as a case filter; initial invocation timed no cases'))
         primary['runs'][index] = repaired
-        primary['primary_finished_at'] = primary['finished_at']
+        primary.setdefault('primary_finished_at', primary['finished_at'])
+        primary['finished_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        (directory / 'summary.json').write_text(json.dumps(primary, indent=2) + '\n')
+    # Defer this benchmark-only source correction until all primary timing is
+    # terminal, then rerun the entire target with its normal workload.
+    for index, original in enumerate(primary['runs']):
+        if original['bench'] != 'petsc_compare_bench' or original['backend'] != 'cpu' or not original['returncode']:
+            continue
+        if 'assertion failed: n >= 10' not in Path(original['log']).read_text():
+            continue
+        import bench_machine
+        source = ROOT / original['source']
+        before = source.read_text()
+        old = 'c.benchmark_group("petsc_compare/sota_amg_profiles");\n    group.sample_size(5);'
+        new = 'c.benchmark_group("petsc_compare/sota_amg_profiles");\n    // Criterion requires at least ten samples.\n    group.sample_size(10);'
+        if before.count(old) != 1:
+            raise SystemExit('Criterion sample-count repair no longer matches the benchmark source')
+        after = before.replace(old, new, 1)
+        source.write_text(after)
+        revision = dict(path=str(source.relative_to(ROOT)),
+                        before_sha256=hashlib.sha256(before.encode()).hexdigest(),
+                        after_sha256=hashlib.sha256(after.encode()).hexdigest(),
+                        changed_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                        reason='Raise invalid Criterion sample size 5 to its minimum 10 after primary timing finishes')
+        primary.setdefault('source_revisions', []).append(revision)
+        (directory / 'summary.json').write_text(json.dumps(primary, indent=2) + '\n')
+        repair = {key: original[key] for key in ['backend', 'package', 'bench', 'command', 'manifest_dir', 'source']}
+        repair_dir = directory / 'repair-petsc-criterion-samples'
+        repair_dir.mkdir(exist_ok=True)
+        print('Starting full PETSc comparison rerun after correcting Criterion sample count', flush=True)
+        status = bench_machine.execute([repair], repair_dir, env, primary['hardware'], [])
+        repaired = json.loads((repair_dir / 'summary.json').read_text())['runs'][0]
+        if status:
+            primary.setdefault('repair_attempts', []).append(dict(original=original, replacement=repaired,
+                reason='Criterion sample-count repair rerun failed; original failure retained'))
+        else:
+            primary.setdefault('repair_history', []).append(dict(original=original, replacement=repaired,
+                reason='Final AMG profile group panicked at invalid Criterion sample size 5; full target rerun with minimum 10'))
+            primary['runs'][index] = repaired
+        primary.setdefault('primary_finished_at', primary['finished_at'])
         primary['finished_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         (directory / 'summary.json').write_text(json.dumps(primary, indent=2) + '\n')
     # Build the local reference from installed PETSc headers/libraries only.

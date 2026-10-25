@@ -7,7 +7,7 @@ encodes the sim-room frequency sweep as a movie, renders fixed-camera
 to a movie plus keeper stills.
 
 Usage:
-    python3 scripts/website_gallery.py --work-dir /tmp/wgal --out-dir website/public/gallery
+    python3 scripts/website_gallery.py --work-dir target/website-galleries --out-dir ../website/public/gallery
     python3 scripts/website_gallery.py --stages movie,renders3d,finalize ...
 
 Stages: generate, trim, movie, renders3d, finalize (default: all).
@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -81,6 +82,10 @@ def stage_generate(work: Path) -> None:
          "--cfd-picard-iterations", str(PCFAN_PICARD_ITERATIONS),
          "--cfd-direct-solver",
          "--cfd-linear-iterations", "40"])
+    run([cargo, "run", "--release", "-p", "sonium-sim-speaker-modeling",
+         "--example", "port_optim_gallery", "--", str(work / "port-optim")])
+    run([cargo, "run", "--release", "-p", "sonium-sim-propellers",
+         "--bin", "propeller-3d-opt", "--", "--gallery", str(work / "propeller")])
 
 
 # --- stage: trim --------------------------------------------------------
@@ -242,14 +247,39 @@ def check_manifest(gallery: Path) -> None:
 
 
 def stage_finalize(work: Path, out: Path) -> None:
+    if work.resolve() == out.resolve():
+        raise ValueError('work and output directories must differ')
     check_manifest(work / "roomsim")
     check_manifest(work / "sim-room" / "fast-hybrid" / "small_stereo_2_0")
     check_manifest(work / "pcfan")
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    for name in ("roomsim", "sim-room", "sim-room-data", "pcfan"):
-        shutil.copytree(work / name, out / name)
+    names = ["roomsim", "sim-room", "sim-room-data", "pcfan"]
+    for name in ("port-optim", "propeller"):
+        if (work / name).is_dir():
+            check_manifest(work / name)
+            names.append(name)
+        elif not (out / name / "gallery.json").is_file():
+            raise ValueError(f"missing {name} gallery; run the generate stage first")
+    # Replace only the galleries generated in this work directory. Removing
+    # the entire output root also removed independently generated galleries.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.gallery-publish-', dir=out.parent) as temporary:
+        staged = Path(temporary)
+        # Complete every copy before replacing any published subtree. Disk
+        # exhaustion during copying must leave the previous site usable.
+        for name in names:
+            shutil.copytree(work / name, staged / name)
+        out.mkdir(parents=True, exist_ok=True)
+        (staged / 'previous').mkdir()
+        for name in names:
+            destination, backup = out / name, staged / 'previous' / name
+            if destination.exists():
+                destination.replace(backup)
+            try:
+                (staged / name).replace(destination)
+            except OSError:
+                if backup.exists():
+                    backup.replace(destination)
+                raise
     total_mb = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"published {out} ({total_mb / 1e6:.1f} MB)")
 

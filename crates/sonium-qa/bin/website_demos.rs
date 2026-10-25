@@ -17,12 +17,123 @@ use sonium_fem::io::vtk::{CellKind, MeshView, VtuWriter};
 use sonium_fem::mesh::Mesh;
 use sonium_fem::mesh::generators::unit_square_triangles;
 use sonium_fem::physics::fluid::stokes::navier_stokes::{
+    BackendPreconditionerKind, BackendPressureSchurPreconditionerKind,
     LinearSolverCpuPreconditionerKind, NavierStokesConfig, solve_bdf_step_cached,
 };
 use sonium_fem::physics::fluid::stokes::time_stepping::{BdfConfig, BdfState};
 use sonium_fem::physics::fluid::stokes::workspace::BdfWorkspace;
 use sonium_fem::spaces::{FunctionSpace, H1Space, VectorH1Space};
 use sonium_qa::analytical::ns_taylor_green_vortex;
+
+#[path = "website_demos/motor.rs"]
+mod motor;
+
+#[derive(serde::Deserialize)]
+struct DemoMeshConfig {
+    dimension: u32,
+    grid: Vec<usize>,
+}
+
+fn mesh_configurations() -> Result<std::collections::BTreeMap<String, DemoMeshConfig>, String> {
+    let configurations: std::collections::BTreeMap<String, DemoMeshConfig> =
+        serde_json::from_str(include_str!("../../../scripts/website_demo_meshes.json"))
+            .map_err(|error| format!("invalid demo mesh catalogue: {error}"))?;
+    for (name, configuration) in &configurations {
+        if !(1..=3).contains(&configuration.dimension)
+            || configuration.grid.is_empty()
+            || configuration.grid.contains(&0)
+        {
+            return Err(format!("invalid spatial mesh configuration for {name}"));
+        }
+    }
+    Ok(configurations)
+}
+
+fn demo_mesh_scale() -> Result<usize, String> {
+    match std::env::var("SONIUM_DEMO_MESH_SCALE") {
+        Ok(value) => value
+            .parse::<usize>()
+            .ok()
+            .filter(|scale| (1..=4).contains(scale))
+            .ok_or_else(|| "SONIUM_DEMO_MESH_SCALE must be an integer from 1 to 4".into()),
+        Err(std::env::VarError::NotPresent) => Ok(2),
+        Err(error) => Err(format!("invalid SONIUM_DEMO_MESH_SCALE: {error}")),
+    }
+}
+
+fn scaled_grid<const N: usize>(mut grid: [usize; N], scale: usize) -> Result<[usize; N], String> {
+    if !(1..=4).contains(&scale) {
+        return Err("mesh scale must be from 1 to 4".into());
+    }
+    for count in &mut grid {
+        if *count == 0 {
+            return Err("mesh subdivisions must be positive".into());
+        }
+        *count = count
+            .checked_mul(scale)
+            .ok_or("mesh subdivision overflow")?;
+    }
+    Ok(grid)
+}
+
+fn demo_grid<const N: usize>(name: &str) -> Result<[usize; N], String> {
+    let mut configurations = mesh_configurations()?;
+    let grid = configurations
+        .remove(name)
+        .ok_or_else(|| format!("no mesh configuration for {name}"))?
+        .grid;
+    let base: [usize; N] = grid
+        .try_into()
+        .map_err(|_| format!("{name} requires {N} mesh controls"))?;
+    scaled_grid(base, demo_mesh_scale()?)
+}
+
+fn print_mesh_plan() -> Result<(), String> {
+    let scale = demo_mesh_scale()?;
+    let mut demos = serde_json::Map::new();
+    for (name, configuration) in mesh_configurations()? {
+        let grid: Vec<_> = configuration
+            .grid
+            .iter()
+            .map(|value| value.checked_mul(scale).ok_or("mesh subdivision overflow"))
+            .collect::<Result<_, _>>()?;
+        demos.insert(
+            name,
+            serde_json::json!({
+                "base_grid": configuration.grid,
+                "grid": grid,
+                "dimension": configuration.dimension,
+                "spatial_dof_multiplier": scale.pow(configuration.dimension),
+            }),
+        );
+    }
+    println!(
+        "{}",
+        serde_json::json!({"mesh_scale": scale, "demos": demos})
+    );
+    Ok(())
+}
+
+/// Match P1 nodal coordinates to mesh vertices without quadratic scans.
+fn nodal_dof_nodes(mesh: &Mesh, coordinates: &[[f64; 3]]) -> Result<Vec<usize>, String> {
+    let key = |point: [f64; 3]| point.map(|value| if value == 0.0 { 0 } else { value.to_bits() });
+    let mut nodes = std::collections::HashMap::with_capacity(mesh.nodes.len());
+    for (index, point) in mesh.nodes.iter().enumerate() {
+        nodes
+            .entry(key([point.x, point.y, point.z]))
+            .or_insert(index);
+    }
+    coordinates
+        .iter()
+        .enumerate()
+        .map(|(dof, point)| {
+            nodes
+                .get(&key(*point))
+                .copied()
+                .ok_or_else(|| format!("DOF {dof} has no matching mesh vertex"))
+        })
+        .collect()
+}
 
 /// In-memory mesh exposed to the VTU writer.
 struct SimpleMesh {
@@ -124,7 +235,11 @@ fn write_manifest(
         field_range.0,
         field_range.1,
     );
-    std::fs::write(out_dir.join("manifest.json"), body).map_err(|e| format!("manifest write: {e}"))
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&body).map_err(|error| format!("manifest encode: {error}"))?;
+    manifest["mesh_scale"] = serde_json::json!(demo_mesh_scale()?);
+    std::fs::write(out_dir.join("manifest.json"), manifest.to_string())
+        .map_err(|e| format!("manifest write: {e}"))
 }
 
 /// Build a `SimpleMesh` from a FEM mesh (triangles and tetrahedra only).
@@ -283,7 +398,10 @@ fn thermal_capacity_quadrature_order() -> usize {
 fn taylor_green(out_dir: &Path) -> Result<(), String> {
     // Demo parameters: coarser than the QA gate, larger viscosity so the
     // decay is visible inside a short movie.
-    let mesh_n = 80usize;
+    let [mesh_n, mesh_y] = demo_grid("taylor-green")?;
+    if mesh_n != mesh_y {
+        return Err("Taylor-Green requires a square grid".into());
+    }
     let nu = 0.04f64;
     let dt = 0.08f64;
     let steps = 75usize;
@@ -309,6 +427,10 @@ fn taylor_green(out_dir: &Path) -> Result<(), String> {
         linear_solver_max_iterations: 3000,
         linear_solver_tolerance: 1e-8,
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+        // The velocity-pressure system has near-zero pressure diagonals:
+        // precondition its Schur complement instead of inverting the full diagonal.
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
+        linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
         ..Default::default()
     };
     let bdf = BdfConfig::bdf2(dt, steps);
@@ -331,18 +453,10 @@ fn taylor_green(out_dir: &Path) -> Result<(), String> {
     if velocity_coords.len() != 2 * n_nodes {
         return Err("velocity dof layout is not nodal pairs".to_string());
     }
-    let mut dof_pair_node = vec![usize::MAX; n_nodes];
-    for pair in 0..n_nodes {
-        let point = velocity_coords[2 * pair];
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9 && (candidate.y - point[1]).abs() < 1e-9
-            })
-            .ok_or("velocity dof pair has no matching mesh node")?;
-        dof_pair_node[pair] = node;
-    }
+    let dof_pair_node: Vec<_> = nodal_dof_nodes(&mesh, &velocity_coords)?
+        .into_iter()
+        .step_by(2)
+        .collect();
 
     // The solver's BC callback carries no time argument, so the current
     // step time is shared through a cell and advanced before each step:
@@ -397,6 +511,14 @@ fn taylor_green(out_dir: &Path) -> Result<(), String> {
             &workspace,
         ) {
             return Err(format!("Taylor-Green BDF solve failed at step {step}"));
+        }
+        if step == 0
+            && let Some(telemetry) = workspace.last_linear_solve_telemetry()
+        {
+            eprintln!(
+                "Taylor-Green first step: backend={:?}, residual={:.3e}",
+                telemetry.resolved_linear_solver_backend, telemetry.true_relative_residual
+            );
         }
         let time = dt * (step + 1) as f64;
         frames.push(dump(&state, step + 1, time, &mut max_speed)?);
@@ -806,8 +928,9 @@ fn crush(out_dir: &Path) -> Result<(), String> {
             .and_then(|v| v.parse().ok())
             .unwrap_or(default)
     };
-    let n_around = env_usize("CRUSH_N_AROUND", 40);
-    let n_axial = env_usize("CRUSH_N_AXIAL", 24);
+    let [default_around, default_axial] = demo_grid("crush")?;
+    let n_around = env_usize("CRUSH_N_AROUND", default_around);
+    let n_axial = env_usize("CRUSH_N_AXIAL", default_axial);
     let dt_scale = env_f64("CRUSH_DT_SCALE", 1.0);
     // `gauss5`: 5-point Gauss layers (shipped). `linear3`: 3
     // surface-sampled piecewise-linear layers, the TYPE1 rule of the
@@ -1434,7 +1557,8 @@ fn necking(out_dir: &Path) -> Result<(), String> {
         Ok(x)
     }
 
-    let n = 96usize;
+    let [n, n_around] = demo_grid("necking")?;
+    let mesh_scale = demo_mesh_scale()?;
     let steps = 200usize;
     let imperfection = 0.01f64;
     let end_extension = 0.32f64;
@@ -1451,7 +1575,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
     let mut states = vec![PointState::default(); 2 * n];
 
     // Surface of revolution: one ring per bar node.
-    let n_around = 20usize;
+
     let radius0 = (AREA / std::f64::consts::PI).sqrt() * 6.0; // exaggerated for legibility
     let mut cells: Vec<(CellKind, Vec<u64>)> = Vec::new();
     for e in 0..n {
@@ -1602,7 +1726,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
         let mut velocity = vec![0.0f64; n + 1];
         let mut dyn_time = 0.0f64;
         let mut dyn_step = 0usize;
-        while u[n] < target_extension && dyn_step < 200_000 {
+        while u[n] < target_extension && dyn_step < 200_000 * mesh_scale {
             let trial = assemble(&u, &states, imperfection, &mat)?;
             states = trial.states;
             let ramp = (dyn_time / 0.02).min(1.0);
@@ -1617,7 +1741,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
             u[n] += end_velocity * ramp * dyn_dt;
             dyn_time += dyn_dt;
             dyn_step += 1;
-            if dyn_step % 60 == 0 {
+            if dyn_step % (60 * mesh_scale) == 0 {
                 frame_index += 1;
                 frames.push(dump(&u, &states, frame_index, &mut max_strain)?);
                 times.push(u[n]);
@@ -1704,7 +1828,10 @@ fn plate_modes(out_dir: &Path) -> Result<(), String> {
 
     // Clamped square steel plate, 260 mm across, 3 mm thick.
     let side = 0.26f64;
-    let grid = 24usize; // elements per side
+    let [grid, grid_y] = demo_grid("plate-modes")?;
+    if grid != grid_y {
+        return Err("plate modes require a square grid".into());
+    }
     let nodes_per_side = grid + 1;
     let n_nodes = nodes_per_side * nodes_per_side;
     let n_dofs = n_nodes * 6;
@@ -1812,10 +1939,9 @@ fn plate_modes(out_dir: &Path) -> Result<(), String> {
     };
     let config = LobpcgConfig {
         num_eigenvalues: 4,
-        // 2400 iterations: the doubled grid (24 per side) needs
-        // roughly 3-4x the iterations of the original 12-grid solve
-        // to reach the same 1e-8 residual.
-        max_iterations: 2400,
+        // Jacobi-preconditioned LOBPCG needs a larger iteration budget
+        // as the grid is refined; keep the same residual tolerance.
+        max_iterations: 2400 * demo_mesh_scale()?.pow(2),
         tolerance: 1e-8,
         block_padding: 4,
     };
@@ -1908,7 +2034,9 @@ fn room_wave(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::mesh::generators::box_mesh_tetrahedra;
 
     let (lx, ly, lz) = (3.6f64, 2.8f64, 2.4f64);
-    let mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, 48, 36, 32);
+    let [nx, ny, nz] = demo_grid("room-wave")?;
+    let mesh_scale = demo_mesh_scale()?;
+    let mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, nx, ny, nz);
     let n = mesh.nodes.len();
     let c = 343.0f64;
     let source = [1.8, 1.4, 1.2];
@@ -2030,11 +2158,14 @@ fn room_wave(out_dir: &Path) -> Result<(), String> {
         })
         .collect();
     let mut previous = pressure.clone();
-    let h = lx / 48.0;
+    let h = (lx / nx as f64).min(ly / ny as f64).min(lz / nz as f64);
     let dt = 0.45 * h / (c * 3.0f64.sqrt());
     let total_time = 0.012f64;
-    let steps = (total_time / dt) as usize;
-    let frame_every = (steps / 72).max(1);
+    // Preserve the coarse run's physical horizon and output cadence as the
+    // stable timestep shrinks with the spatial grid spacing.
+    let base_steps = (total_time / (dt * mesh_scale as f64)) as usize;
+    let steps = base_steps * mesh_scale;
+    let frame_every = (base_steps / 72).max(1) * mesh_scale;
 
     let mut frames = Vec::new();
     let mut times = Vec::new();
@@ -2106,8 +2237,7 @@ fn arch(out_dir: &Path) -> Result<(), String> {
     let span = 1.0f64;
     let rise = 0.09f64;
     let width = 0.14f64;
-    let n_along = 48usize;
-    let n_across = 6usize;
+    let [n_along, n_across] = demo_grid("arch")?;
     let radius = ((span / 2.0).powi(2) + rise.powi(2)) / (2.0 * rise);
     let phi_max = (span / 2.0 / radius).asin();
     let section = ShellSection::new(200.0e9, 0.3, 0.004, 7800.0);
@@ -2368,7 +2498,9 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
     // Domain and discretisation. Box edge 4 m holds ~2 wavelengths at the
     // blade-passage frequency below; 20 cells/edge keeps h <= lambda/10.
     let (lx, ly, lz) = (4.0f64, 4.0f64, 4.0f64);
-    let mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, 40, 40, 40);
+    let [nx, ny, nz] = demo_grid("propeller-noise")?;
+    let mesh_scale = demo_mesh_scale()?;
+    let mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, nx, ny, nz);
     let n = mesh.nodes.len();
     let c = 343.0f64;
     let center = [lx / 2.0, ly / 2.0, lz / 2.0];
@@ -2400,7 +2532,7 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
                 + (node.z - center[2]).powi(2))
             .sqrt();
             let t = ((d - 1.4) / 0.6).clamp(0.0, 1.0);
-            1.0 - 0.10 * t * t
+            (1.0 - 0.10 * t * t).powf(1.0 / mesh_scale as f64)
         })
         .collect();
 
@@ -2409,14 +2541,14 @@ fn propeller_noise(out_dir: &Path) -> Result<(), String> {
         .iter()
         .map(|node| [node.x, node.y, node.z])
         .collect();
-    let locator = NearestLocator::new(&node_positions, lx / 40.0);
+    let locator = NearestLocator::new(&node_positions, lx / nx as f64);
     let nearest = |target: [f64; 3]| locator.nearest(target);
 
-    let h = lx / 40.0;
+    let h = (lx / nx as f64).min(ly / ny as f64).min(lz / nz as f64);
     let dt = 0.45 * h / (c * 3.0f64.sqrt());
     // Four revolutions at ~220 steps each; dump every 12 steps (~73 frames).
-    let steps = 880usize;
-    let frame_every = 12usize;
+    let steps = 880 * mesh_scale;
+    let frame_every = 12 * mesh_scale;
 
     let mut pressure = vec![0.0f64; n];
     let mut previous = vec![0.0f64; n];
@@ -2528,7 +2660,8 @@ fn thermal_spreading(out_dir: &Path) -> Result<(), String> {
     // by dropping air-gap elements. Nodes left without elements (in the
     // gaps) are pinned to ambient below; they carry no geometry.
     let (lx, ly, lz) = (0.30f64, 0.22f64, 0.045f64);
-    let mut mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, 60, 88, 18);
+    let [nx, ny, nz] = demo_grid("thermal-spreading")?;
+    let mut mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, nx, ny, nz);
     let fin_bands = [
         (0.010f64, 0.020f64),
         (0.055, 0.065),
@@ -2819,7 +2952,7 @@ fn melting_plate(out_dir: &Path) -> Result<(), String> {
     // centroid falls inside the radius, as in the heatsink demo.
     let (lx, ly, lz) = (0.30f64, 0.30f64, 0.012f64);
     let hole_radius = 0.045f64;
-    let (nx, ny, nz) = (120usize, 120usize, 4usize);
+    let [nx, ny, nz] = demo_grid("melting-plate")?;
     let mut mesh = box_mesh_tetrahedra(0.0, lx, 0.0, ly, 0.0, lz, nx, ny, nz);
     let (cx, cy) = (lx / 2.0, ly / 2.0);
     let radius_of = |x: f64, y: f64| ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
@@ -2867,19 +3000,7 @@ fn melting_plate(out_dir: &Path) -> Result<(), String> {
     let dof_coords = space
         .dof_coordinates(&mesh)
         .ok_or("P1 space did not expose nodal coordinates")?;
-    let mut dof_node = vec![usize::MAX; n_dofs];
-    for (dof, point) in dof_coords.iter().enumerate() {
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9
-                    && (candidate.y - point[1]).abs() < 1e-9
-                    && (candidate.z - point[2]).abs() < 1e-9
-            })
-            .ok_or("melting-plate dof has no matching mesh node")?;
-        dof_node[dof] = node;
-    }
+    let dof_node = nodal_dof_nodes(&mesh, &dof_coords)?;
 
     let conduction = ConductionForm::from_conductivity(material.conductivity);
     let capacity = HeatCapacityForm::new(&material);
@@ -3357,14 +3478,10 @@ fn sloshing_core_model(
         .dof_coordinates(&mesh)
         .ok_or("P1 phase space did not expose nodal coordinates")?;
     let mut grid_phase_dof = vec![usize::MAX; grid_size];
-    for (dof, point) in phase_coords.iter().enumerate() {
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9 && (candidate.y - point[1]).abs() < 1e-9
-            })
-            .ok_or("phase dof has no matching mesh node")?;
+    for (dof, node) in nodal_dof_nodes(&mesh, &phase_coords)?
+        .into_iter()
+        .enumerate()
+    {
         grid_phase_dof[node_grid[node]] = dof;
     }
     if grid_phase_dof.contains(&usize::MAX) {
@@ -3376,14 +3493,10 @@ fn sloshing_core_model(
         .dof_coordinates(&mesh)
         .ok_or("P1 pressure space did not expose nodal coordinates")?;
     let mut grid_pressure_dof = vec![usize::MAX; grid_size];
-    for (dof, point) in pressure_coords.iter().enumerate() {
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9 && (candidate.y - point[1]).abs() < 1e-9
-            })
-            .ok_or("pressure dof has no matching mesh node")?;
+    for (dof, node) in nodal_dof_nodes(&mesh, &pressure_coords)?
+        .into_iter()
+        .enumerate()
+    {
         grid_pressure_dof[node_grid[node]] = dof;
     }
     if grid_pressure_dof.contains(&usize::MAX) {
@@ -3408,18 +3521,10 @@ fn sloshing_core_model(
     if velocity_coords.len() != 2 * n_nodes {
         return Err("velocity dof layout is not nodal pairs".to_string());
     }
-    let mut dof_pair_node = vec![usize::MAX; n_nodes];
-    for pair in 0..n_nodes {
-        let point = velocity_coords[2 * pair];
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9 && (candidate.y - point[1]).abs() < 1e-9
-            })
-            .ok_or("velocity dof pair has no matching mesh node")?;
-        dof_pair_node[pair] = node;
-    }
+    let dof_pair_node: Vec<_> = nodal_dof_nodes(&mesh, &velocity_coords)?
+        .into_iter()
+        .step_by(2)
+        .collect();
     let nodal_velocity = |state: &BdfState| -> Vec<[f64; 2]> {
         let mut vel = vec![[0.0f64; 2]; n_nodes];
         for pair in 0..n_nodes {
@@ -3460,11 +3565,16 @@ fn sloshing_core_model(
     // same total time `steps * dt_nominal` as the fixed-step version;
     // `steps` now only sets that horizon, and `max_steps` bounds the
     // adaptive step count (reached only if dt sits at its floor).
-    let dt_nominal = 0.0125f64;
+    let time_scale = if out_dir.is_some() {
+        demo_mesh_scale()?
+    } else {
+        1
+    };
+    let dt_nominal = 0.0125f64 / time_scale as f64;
     let mut stepper =
         AdaptiveStepController::new(dt_nominal, 0.5, dt_nominal / 20.0, dt_nominal * 2.0, 1.25);
-    let t_end = dt_nominal * steps as f64;
-    let max_steps = steps * 24 + 16;
+    let t_end = 0.0125 * steps as f64;
+    let max_steps = steps * time_scale * 24 + 16;
     let mut bdf = BdfConfig::bdf2(dt_nominal, steps);
     let mut workspace = BdfWorkspace::new(&mesh, &v_space, &p_space);
     let gauge = mesh
@@ -4163,21 +4273,22 @@ fn sloshing_core_model(
     Ok(stats)
 }
 
-/// Movie wrapper: 100 mm amplitude at the doubled demo resolution
-/// (200 x 50), five drive periods.
+/// Driven sloshing at 100 mm amplitude over five drive periods.
 fn sloshing_tank(out_dir: &Path) -> Result<(), String> {
-    sloshing_core(0.10, 200, 50, 1160, Some(out_dir))?;
+    let [nx, ny] = demo_grid("sloshing-tank")?;
+    sloshing_core(0.10, nx, ny, 1160, Some(out_dir))?;
     Ok(())
 }
 
 /// Turbulent breaking-wave movie: 250 mm amplitude (past the
-/// breaking onset found by the sweep) at 120 x 30, four drive
+/// breaking onset found by the sweep), four drive
 /// periods, with the turbulent model (WALE LES, CSF surface
 /// tension, free compressible air, pressure probes, subgrid
 /// bubble parcels). The resolved `sloshing-tank` demo above is
-/// unchanged and remains the non-breaking reference.
+/// remains the non-breaking reference.
 fn sloshing_turbulent(out_dir: &Path) -> Result<(), String> {
-    sloshing_core_model(0.25, 120, 30, 928, Some(out_dir), &SloshModel::turbulent())?;
+    let [nx, ny] = demo_grid("sloshing-turbulent")?;
+    sloshing_core_model(0.25, nx, ny, 928, Some(out_dir), &SloshModel::turbulent())?;
     Ok(())
 }
 
@@ -4205,88 +4316,73 @@ fn sloshing_sweep(out_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Flow past a cylinder at Re = 100: a Karman vortex street develops
-/// behind an immersed (penalised) cylinder. Same BDF2 Navier-Stokes path
-/// as the gated Taylor-Green demo; colour field is vorticity (derived by
-/// the render pipeline from the velocity frames).
+/// Flow past a cylinder using a stable Taylor-Hood velocity-pressure pair.
 fn cylinder_wake(out_dir: &Path) -> Result<(), String> {
-    use sonium_fem::mesh::generators::rectangular_mesh_triangles;
+    let [nx, ny] = demo_grid("cylinder-wake")?;
+    cylinder_wake_case(out_dir, nx, ny, 500)
+}
 
-    // Channel and cylinder (Schäfer-Turek proportions, scaled): the
-    // unsteady lift on the cylinder is the classic Aeolian dipole source.
+/// Run the cylinder movie on a specified mesh for startup regression checks.
+fn cylinder_wake_case(out_dir: &Path, nx: usize, ny: usize, steps: usize) -> Result<(), String> {
+    use sonium_fem::mesh::generators::channel_with_cylinder_triangles;
+
     let (lx, ly) = (11.0f64, 4.1f64);
     let center = (2.2f64, 2.05f64);
     let radius = 0.5f64;
-    // Mean inflow 1.0, diameter 1.0, nu = 0.01 gives Re = 100.
+    // Mean inflow 1, diameter 1 and nu = 0.01 give Re = 100.
     let nu = 0.01f64;
-    let u_mean = 1.0f64;
     let dt = 0.05f64;
-    let steps = 500usize;
-
-    let mesh = rectangular_mesh_triangles(0.0, lx, 0.0, ly, 440, 164);
-    let v_space = VectorH1Space::new(PolynomialDegree::P1, 2);
+    // The cached BDF path has no equal-order pressure stabilization. P2/P1
+    // supplies the stable Taylor-Hood pair instead. Quadratic edge DOFs are
+    // retained when sampling velocity for the movie.
+    // Removing the solid interior also removes its unconstrained pressures.
+    let mesh =
+        channel_with_cylinder_triangles(0.0, lx, 0.0, ly, nx, ny, center.0, center.1, radius);
+    let v_space = VectorH1Space::new(PolynomialDegree::P2, 2);
     let p_space = H1Space::new(PolynomialDegree::P1);
     let n_v = v_space.num_global_dofs(&mesh);
     let n_p = p_space.num_global_dofs(&mesh);
-    let geom_tol = 1e-9;
-    let inside =
-        |x: f64, y: f64| (x - center.0).powi(2) + (y - center.1).powi(2) < (radius * 0.99).powi(2);
-    let bc_dofs = locate_dofs_geometrical(&mesh, &v_space, |x, y, _z| {
-        x < geom_tol || y < geom_tol || (ly - y) < geom_tol || inside(x, y)
-    });
-    let config = NavierStokesConfig {
+    // Boundary markers include quadratic edge DOFs on the polygonal circle.
+    // A radius predicate would miss its edge midpoints inside the true circle.
+    let mut bc_dofs = v_space.boundary_dofs(&mesh, 1);
+    bc_dofs.extend(v_space.boundary_dofs(&mesh, 3));
+    bc_dofs.extend(v_space.boundary_dofs(&mesh, 4));
+    bc_dofs.sort_unstable();
+    bc_dofs.dedup();
+    let mut config = NavierStokesConfig {
         mu: nu,
         rho: 1.0,
         use_direct_solver: false,
-        linear_solver_max_iterations: 8000,
+        use_residual_stabilisation: false,
+        // FGMRES counts restart cycles of 50 Krylov vectors.
+        linear_solver_max_iterations: 160,
         linear_solver_tolerance: 1e-6,
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+        cache_body_force_assembly: true,
+        // Startup is sensitive to stale Schur factors. Rebuild each timestep.
+        linear_solver_setup_max_lag_steps: 0,
         ..Default::default()
     };
     let bdf = BdfConfig::bdf2(dt, steps);
     let mut workspace = BdfWorkspace::new(&mesh, &v_space, &p_space);
-    // Pin pressure at an outlet node (natural outflow elsewhere).
     let gauge = mesh
         .nodes
         .iter()
         .enumerate()
         .min_by(|(_, a), (_, b)| {
-            let da = (a.x - (lx - 0.1)).powi(2) + (a.y - center.1).powi(2);
-            let db = (b.x - (lx - 0.1)).powi(2) + (b.y - center.1).powi(2);
-            da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+            let da = (a.x - lx).powi(2) + (a.y - center.1).powi(2);
+            let db = (b.x - lx).powi(2) + (b.y - center.1).powi(2);
+            da.total_cmp(&db)
         })
         .map(|(index, _)| index)
         .ok_or("cylinder mesh has no nodes")?;
     workspace.set_pressure_gauge(gauge, 0.0);
     let velocity_coords = v_space
         .dof_coordinates(&mesh)
-        .ok_or("P1 velocity space did not expose nodal coordinates")?;
-
-    let simple = simple_mesh_from_fem(&mesh)?;
-    let n_nodes = mesh.nodes.len();
-    if velocity_coords.len() != 2 * n_nodes {
-        return Err("velocity dof layout is not nodal pairs".to_string());
-    }
-    let mut dof_pair_node = vec![usize::MAX; n_nodes];
-    for pair in 0..n_nodes {
-        let point = velocity_coords[2 * pair];
-        let node = mesh
-            .nodes
-            .iter()
-            .position(|candidate| {
-                (candidate.x - point[0]).abs() < 1e-9 && (candidate.y - point[1]).abs() < 1e-9
-            })
-            .ok_or("velocity dof pair has no matching mesh node")?;
-        dof_pair_node[pair] = node;
-    }
-
-    // Parabolic inflow profile (peak 1.5 * mean) used for both the inlet
-    // Dirichlet data and the initial condition.
-    let parabola = |y: f64| 1.5 * u_mean * 4.0 * y * (ly - y) / (ly * ly);
+        .ok_or("velocity space did not expose nodal coordinates")?;
+    let parabola = |y: f64| 1.5 * 4.0 * y * (ly - y) / (ly * ly);
     let bc = |x: f64, y: f64, _z: f64| {
-        if inside(x, y) {
-            vec![0.0, 0.0]
-        } else if x < geom_tol {
+        if x < 1e-9 {
             vec![parabola(y), 0.0]
         } else {
             vec![0.0, 0.0]
@@ -4294,122 +4390,134 @@ fn cylinder_wake(out_dir: &Path) -> Result<(), String> {
     };
     let mut state = BdfState::from_rest(n_v, n_p);
     for (dof, point) in velocity_coords.iter().enumerate() {
-        state.velocity[dof] = if inside(point[0], point[1]) {
-            0.0
-        } else if dof % 2 == 0 {
+        state.velocity[dof] = if dof % 2 == 0 {
             parabola(point[1])
         } else {
             0.0
         };
-        state.velocity_prev[dof] = state.velocity[dof];
+    }
+    for &dof in &bc_dofs {
+        let point = velocity_coords[dof];
+        state.velocity[dof] = bc(point[0], point[1], point[2])[dof % 2];
+    }
+    state.velocity_prev = state.velocity.clone();
+    if std::env::var_os("SONIUM_CYLINDER_RESTART_BIN").is_some() {
+        return Err("P1 velocity-only cylinder restarts are incompatible with the Taylor-Hood mesh; restart from the initial condition".into());
     }
 
-    // Optional restart from a saved per-node velocity field (x, y, u, v
-    // little-endian f64 per mesh node, in mesh-node order), used to resume
-    // a long run whose linear solve failed mid-way without discarding the
-    // frames already on disk. The first resumed step runs BDF1 because
-    // the true previous time level is not in the restart file.
-    let restart_step = std::env::var("SONIUM_CYLINDER_RESTART_BIN")
-        .ok()
-        .map(|bin_path| -> Result<usize, String> {
-            let step: usize = std::env::var("SONIUM_CYLINDER_RESTART_STEP")
-                .map_err(|_| "SONIUM_CYLINDER_RESTART_STEP not set".to_string())?
-                .parse()
-                .map_err(|_| "bad SONIUM_CYLINDER_RESTART_STEP".to_string())?;
-            let raw =
-                std::fs::read(&bin_path).map_err(|e| format!("restart file {bin_path}: {e}"))?;
-            if raw.len() != 32 * n_nodes {
-                return Err(format!(
-                    "restart file has {} bytes, expected {}",
-                    raw.len(),
-                    32 * n_nodes
-                ));
-            }
-            let mut values = vec![0.0f64; 4 * n_nodes];
-            for (i, chunk) in raw.chunks_exact(8).enumerate() {
-                values[i] = f64::from_le_bytes(chunk.try_into().unwrap());
-            }
-            for pair in 0..n_nodes {
-                let node = dof_pair_node[pair];
-                let (x, y) = (values[4 * node], values[4 * node + 1]);
-                let point = mesh.nodes[node];
-                if (point.x - x).abs() > 1e-9 || (point.y - y).abs() > 1e-9 {
-                    return Err(format!("restart point {node} does not match mesh node"));
-                }
-                state.velocity[2 * pair] = values[4 * node + 2];
-                state.velocity[2 * pair + 1] = values[4 * node + 3];
-            }
-            state.velocity_prev = state.velocity.clone();
-            state.pressure = vec![0.0; n_p];
-            state.time = dt * step as f64;
-            state.step = step;
-            Ok(step)
-        })
-        .transpose()?
-        .unwrap_or(0);
-
+    // Linearize each quadratic triangle into four movie triangles. Retaining
+    // edge DOFs preserves the old movie's spatial sampling density and avoids
+    // discarding the higher-order velocity when deriving vorticity.
+    let points: Vec<_> = velocity_coords.iter().step_by(2).copied().collect();
+    let n_nodes = points.len();
+    let mut cells = Vec::with_capacity(4 * mesh.elements.len());
+    const SUBTRIANGLES: [[usize; 3]; 4] = [[0, 3, 5], [3, 1, 4], [5, 4, 2], [3, 4, 5]];
+    for element in 0..mesh.elements.len() {
+        let dofs = v_space.local_to_global(&mesh, element);
+        if dofs.len() != 12 {
+            return Err("cylinder movie requires quadratic triangle velocities".into());
+        }
+        for triangle in SUBTRIANGLES {
+            cells.push((
+                CellKind::Triangle,
+                triangle.map(|local| (dofs[2 * local] / 2) as u64).to_vec(),
+            ));
+        }
+    }
+    let simple = SimpleMesh { points, cells };
     let mut frames = Vec::new();
     let mut times = Vec::new();
     let mut max_speed: f64 = 0.0;
     let dump = |state: &BdfState, step: usize, max_speed: &mut f64| {
         let mut velocity = vec![[0.0f64; 3]; n_nodes];
         let mut speed = vec![0.0f64; n_nodes];
-        for pair in 0..n_nodes {
-            let node = dof_pair_node[pair];
-            let u = state.velocity[2 * pair];
-            let v = state.velocity[2 * pair + 1];
+        for node in 0..n_nodes {
+            let u = state.velocity[2 * node];
+            let v = state.velocity[2 * node + 1];
+            if !u.is_finite() || !v.is_finite() {
+                return Err(format!(
+                    "nonfinite cylinder velocity at step {step}, node {node}"
+                ));
+            }
             velocity[node] = [u, v, 0.0];
-            let magnitude = (u * u + v * v).sqrt();
-            *max_speed = max_speed.max(magnitude);
-            speed[node] = magnitude;
+            speed[node] = u.hypot(v);
+            *max_speed = max_speed.max(speed[node]);
         }
-        let fields = FrameFields {
-            point_scalars: vec![("speed", speed)],
-            point_vectors: vec![("velocity", velocity)],
-            cell_scalars: Vec::new(),
-        };
-        write_frame(out_dir, &format!("frame_{step:04}"), &simple, &fields)
+        write_frame(
+            out_dir,
+            &format!("frame_{step:04}"),
+            &simple,
+            &FrameFields {
+                point_scalars: vec![("speed", speed)],
+                point_vectors: vec![("velocity", velocity)],
+                cell_scalars: Vec::new(),
+            },
+        )
     };
-
-    if restart_step == 0 {
-        frames.push(dump(&state, 0, &mut max_speed)?);
-        times.push(0.0);
-    } else {
-        for s in (0..=restart_step).step_by(10) {
-            frames.push(format!("frame_{s:04}.vtu"));
-            times.push(dt * s as f64);
-        }
-        max_speed = state
-            .velocity
-            .chunks(2)
-            .map(|v| (v[0] * v[0] + v[1] * v[1]).sqrt())
-            .fold(0.0f64, f64::max);
-    }
-    let bdf_first = BdfConfig::bdf1(dt, steps);
-    for step in restart_step..steps {
-        let step_config = if step == restart_step && restart_step > 0 {
-            &bdf_first
-        } else {
-            &bdf
-        };
+    frames.push(dump(&state, 0, &mut max_speed)?);
+    times.push(0.0);
+    for step in 0..steps {
         if !solve_bdf_step_cached(
             &mesh,
             &v_space,
             &p_space,
             &config,
-            step_config,
+            &bdf,
             &mut state,
             &bc,
             &bc_dofs,
             &[],
             &workspace,
         ) {
-            return Err(format!("cylinder BDF solve failed at step {step}"));
+            if config.linear_solver_cpu_preconditioner
+                != LinearSolverCpuPreconditionerKind::IlutSchur
+            {
+                return Err(format!(
+                    "cylinder BDF ILU-Schur solve failed at step {step} (t={:.3}): {:?}",
+                    state.time,
+                    workspace.last_linear_solve_telemetry()
+                ));
+            }
+            eprintln!(
+                "cylinder: ILUT-Schur failed at step {step} (t={:.3}); retrying with ILU-Schur: {:?}",
+                state.time,
+                workspace.last_linear_solve_telemetry()
+            );
+            // A failed solve leaves both BDF history levels untouched.
+            config.linear_solver_cpu_preconditioner = LinearSolverCpuPreconditionerKind::IluSchur;
+            workspace.set_pressure_gauge(gauge, 0.0);
+            if !solve_bdf_step_cached(
+                &mesh,
+                &v_space,
+                &p_space,
+                &config,
+                &bdf,
+                &mut state,
+                &bc,
+                &bc_dofs,
+                &[],
+                &workspace,
+            ) {
+                return Err(format!(
+                    "cylinder BDF solve failed with ILUT-Schur and ILU-Schur at step {step} (t={:.3}): {:?}",
+                    state.time,
+                    workspace.last_linear_solve_telemetry()
+                ));
+            }
         }
-        let time = dt * (step + 1) as f64;
         if (step + 1) % 10 == 0 || step + 1 == steps {
             frames.push(dump(&state, step + 1, &mut max_speed)?);
-            times.push(time);
+            times.push(state.time);
+            if let Some(report) = workspace.last_linear_solve_telemetry() {
+                println!(
+                    "cylinder: step {}/{} t={:.2}, iterations={}, residual={:.3e}",
+                    step + 1,
+                    steps,
+                    state.time,
+                    report.iterations,
+                    report.true_relative_residual
+                );
+            }
         }
     }
     println!("cylinder: {steps} steps, max speed {max_speed:.3}");
@@ -4443,7 +4551,8 @@ fn cylinder_mach1(out_dir: &Path) -> Result<(), String> {
         gas_constant: 1.0,
     };
     let free = ConservativeState::from_primitive(1.0, [1.0, 0.0, 0.0], 1.0 / gas.gamma, gas);
-    let mesh = channel_with_cylinder_triangles(-5.0, 12.0, -4.0, 4.0, 68, 32, 0.0, 0.0, 0.5);
+    let [nx, ny] = demo_grid("cylinder-mach1")?;
+    let mesh = channel_with_cylinder_triangles(-5.0, 12.0, -4.0, 4.0, nx, ny, 0.0, 0.0, 0.5);
     let simple = simple_mesh_from_fem(&mesh)?;
     let mut boundaries: HashMap<i32, CompressibleBoundaryCondition> = HashMap::new();
     boundaries.insert(1, CompressibleBoundaryCondition::FarField(free));
@@ -4601,7 +4710,8 @@ fn naca0012(out_dir: &Path) -> Result<(), String> {
         1.0 / gas.gamma,
         gas,
     );
-    let mesh = channel_with_airfoil_triangles(-6.0, 12.0, -5.0, 5.0, 90, 50, 0.0, 0.0, 1.0);
+    let [nx, ny] = demo_grid("naca0012")?;
+    let mesh = channel_with_airfoil_triangles(-6.0, 12.0, -5.0, 5.0, nx, ny, 0.0, 0.0, 1.0);
     let simple = simple_mesh_from_fem(&mesh)?;
     let mut boundaries: HashMap<i32, CompressibleBoundaryCondition> = HashMap::new();
     boundaries.insert(1, CompressibleBoundaryCondition::FarField(free));
@@ -4737,6 +4847,143 @@ mod audit_regression_tests {
     use super::*;
 
     #[test]
+    fn refinement_halves_spacing_on_every_axis_and_checks_bounds() {
+        let coarse = sonium_fem::mesh::generators::box_mesh_tetrahedra(
+            0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 2, 3, 4,
+        );
+        let [nx, ny, nz] = scaled_grid([2, 3, 4], 2).unwrap();
+        let fine = sonium_fem::mesh::generators::box_mesh_tetrahedra(
+            0.0, 1.0, 0.0, 1.0, 0.0, 1.0, nx, ny, nz,
+        );
+        assert_eq!(fine.num_elements(), 8 * coarse.num_elements());
+        assert_eq!(fine.num_nodes(), 5 * 7 * 9);
+        assert_eq!(scaled_grid([2, 3, 4], 1).unwrap(), [2, 3, 4]);
+        assert!(scaled_grid([usize::MAX], 2).is_err());
+        assert!(scaled_grid([0], 2).is_err());
+        assert!(scaled_grid([1], 0).is_err());
+        assert!(scaled_grid([1], 5).is_err());
+    }
+
+    #[test]
+    fn indexed_nodal_mapping_handles_reordered_components_and_signed_zero() {
+        let mut mesh = Mesh::new(2);
+        mesh.add_node(sonium_fem::mesh::Point::new_2d(0.0, 0.0));
+        mesh.add_node(sonium_fem::mesh::Point::new_2d(1.0, 0.0));
+        let coordinates = [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [-0.0, 0.0, 0.0]];
+        assert_eq!(nodal_dof_nodes(&mesh, &coordinates).unwrap(), [1, 1, 0]);
+        assert!(nodal_dof_nodes(&mesh, &[[2.0, 0.0, 0.0]]).is_err());
+    }
+
+    #[test]
+    fn cylinder_startup_uses_the_production_path_and_writes_finite_frames() {
+        let root =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/cylinder-startup/tests");
+        std::fs::create_dir_all(&root).expect("test directory");
+        let output = tempfile::tempdir_in(root).expect("test output");
+        cylinder_wake_case(output.path(), 22, 8, 4).expect("Taylor-Hood startup must converge");
+        let manifest: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(output.path().join("manifest.json")).expect("manifest"),
+        )
+        .expect("valid manifest");
+        assert_eq!(manifest["frames"].as_array().expect("frames").len(), 2);
+        assert!((manifest["times"][1].as_f64().expect("final time") - 0.2).abs() < 1e-12);
+        let frame = std::fs::read_to_string(output.path().join("frame_0004.vtu")).expect("VTU");
+        assert!(frame.contains("Name=\"velocity\""));
+        assert!(frame.contains("Name=\"speed\""));
+    }
+
+    #[test]
+    fn failed_bdf_solve_can_retry_without_advancing_history() {
+        let mesh = unit_square_triangles(64);
+        let v_space = VectorH1Space::new(PolynomialDegree::P1, 2);
+        let p_space = H1Space::new(PolynomialDegree::P1);
+        let mut workspace = BdfWorkspace::new(&mesh, &v_space, &p_space);
+        let bc_dofs = locate_dofs_geometrical(&mesh, &v_space, |x, y, _| {
+            x < 1e-9 || y < 1e-9 || x > 1.0 - 1e-9 || y > 1.0 - 1e-9
+        });
+        let bc = |_: f64, _: f64, _: f64| vec![0.0, 0.0];
+        let mut state = BdfState::from_rest(workspace.n_v, workspace.n_p);
+        for (dof, point) in v_space.dof_coordinates(&mesh).unwrap().iter().enumerate() {
+            state.velocity[dof] = (7.0 * point[0]).sin() * (5.0 * point[1]).sin();
+        }
+        state.velocity_prev = state.velocity.clone();
+        let initial = state.clone();
+        let bdf = BdfConfig::bdf2(0.05, 1);
+        // Deliberately exhaust the primary solve's single restart to exercise the
+        // failure path on a real assembled system, then retry at the same dt
+        // and tolerance with the cylinder's fallback preconditioner.
+        let mut config = NavierStokesConfig {
+            mu: 0.01,
+            use_direct_solver: false,
+            linear_solver_backend:
+                sonium_fem::physics::fluid::stokes::navier_stokes::LinearSolverBackend::Cpu,
+            linear_solver_max_iterations: 1,
+            linear_solver_tolerance: 1e-10,
+            linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
+            ..Default::default()
+        };
+        assert!(!solve_bdf_step_cached(
+            &mesh,
+            &v_space,
+            &p_space,
+            &config,
+            &bdf,
+            &mut state,
+            &bc,
+            &bc_dofs,
+            &[],
+            &workspace,
+        ));
+        assert_eq!(state.velocity, initial.velocity);
+        assert_eq!(state.velocity_prev, initial.velocity_prev);
+        assert_eq!(state.pressure, initial.pressure);
+        assert_eq!(state.time, initial.time);
+        assert_eq!(state.step, initial.step);
+
+        config.linear_solver_max_iterations = 100;
+        config.linear_solver_cpu_preconditioner = LinearSolverCpuPreconditionerKind::IluSchur;
+        workspace.set_pressure_gauge(workspace.pressure_pin, workspace.pressure_pin_value);
+        assert!(solve_bdf_step_cached(
+            &mesh,
+            &v_space,
+            &p_space,
+            &config,
+            &bdf,
+            &mut state,
+            &bc,
+            &bc_dofs,
+            &[],
+            &workspace,
+        ));
+        assert_eq!(state.velocity_prev, initial.velocity);
+        assert_eq!(state.step, initial.step + 1);
+        assert_eq!(state.time, initial.time + bdf.dt);
+        let telemetry = workspace.last_linear_solve_telemetry().unwrap();
+        assert_eq!(
+            telemetry.solver,
+            sonium_fem::physics::fluid::stokes::workspace::BdfLinearSolverKind::FgmresIluSchur
+        );
+        assert!(telemetry.true_relative_residual <= config.linear_solver_tolerance);
+
+        let mut reference = initial;
+        let reference_workspace = BdfWorkspace::new(&mesh, &v_space, &p_space);
+        assert!(solve_bdf_step_cached(
+            &mesh,
+            &v_space,
+            &p_space,
+            &config,
+            &bdf,
+            &mut reference,
+            &bc,
+            &bc_dofs,
+            &[],
+            &reference_workspace,
+        ));
+        let error = sonium_qa::relative_error(&state.velocity, &reference.velocity);
+        assert!(error < 1e-7, "retry differs from fresh solve: {error}");
+    }
+
+    #[test]
     fn taylor_green_boundary_value_decays_with_time() {
         // At (x, y) = (0, pi/2) the exact u velocity is -exp(-2*nu*t);
         // with nu = 0.04 at t = 6 it must be ~-0.6188, not the t=0 value -1.
@@ -4831,10 +5078,25 @@ mod audit_regression_tests {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 2 && args[1] == "--mesh-plan" {
+        if let Err(error) = print_mesh_plan() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if args.len() != 3 {
-        eprintln!("usage: qa-website-demos <demo> <out-dir>");
+        eprintln!("usage: qa-website-demos <demo> <out-dir> | --mesh-plan");
         std::process::exit(2);
     }
+    let scale = match demo_mesh_scale() {
+        Ok(scale) => scale,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    };
+    println!("mesh refinement: {scale}x subdivisions per spatial axis");
     let out_dir = PathBuf::from(&args[2]);
     if let Err(error) = std::fs::create_dir_all(&out_dir) {
         eprintln!("cannot create {}: {error}", out_dir.display());
@@ -4848,6 +5110,7 @@ fn main() {
         "room-wave" => room_wave(&out_dir),
         "arch" => arch(&out_dir),
         "propeller-noise" => propeller_noise(&out_dir),
+        "motor" => motor::run(&out_dir),
         "thermal-spreading" => thermal_spreading(&out_dir),
         "melting-plate" => melting_plate(&out_dir),
         "sloshing-tank" => sloshing_tank(&out_dir),

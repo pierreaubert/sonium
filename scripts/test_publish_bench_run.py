@@ -8,6 +8,40 @@ import publish_bench_run as publish
 
 
 class PublicationTests(unittest.TestCase):
+    def test_complete_failed_validation_is_retained_with_failure_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / 'ITERATIVE_PERF.json'
+            data = {'runs': [dict(scalar='f64', engine='sonium', solver='gmres', n=10000, converged=False)],
+                    'validation': dict(failed=1, passed=0, total_comparisons=1,
+                                       failures=[dict(solver='gmres', n=10000, reason='Convergence mismatch')])}
+            source.write_text(json.dumps(data))
+            report = dict(finished_at='2026-10-24', runs=[dict(
+                name='iterative', returncode=1, published=False, output=str(source))])
+            out = directory / 'published'
+            out.mkdir()
+            publish.retain_failed_iterative(directory, out, report)
+            self.assertEqual(json.loads((out / source.name).read_text()), data)
+            self.assertEqual(report['runs'][0]['returncode'], 1)
+            self.assertFalse(report['runs'][0]['published'])
+            self.assertTrue(report['runs'][0]['failure_data_published'])
+            page = publish.supplemental_cpu_tables(directory, 'sparse-solvers', report)
+            self.assertIn('**Validation failed:** 1', page)
+            self.assertIn('Convergence mismatch', page)
+            self.assertIn('false', page)
+
+    def test_incomplete_failed_report_is_not_copied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / 'ITERATIVE_PERF.json'
+            source.write_text(json.dumps({'runs': [{}], 'validation': dict(failed=1, passed=0, total_comparisons=1)}))
+            report = dict(finished_at='2026-10-24', runs=[dict(name='iterative', returncode=1, published=False, output=str(source))])
+            out = directory / 'published'
+            out.mkdir()
+            publish.retain_failed_iterative(directory, out, report)
+            self.assertFalse((out / source.name).exists())
+            self.assertNotIn('failure_data_published', report['runs'][0])
+
     def test_failed_supplemental_output_is_not_published_as_passed(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
@@ -70,7 +104,9 @@ class PublicationTests(unittest.TestCase):
                            hardware={'system': 'Linux', 'machine': 'x86_64', 'cpu_threads': 128},
                            environment={}, runs=runs, planned_runs=runs)
             (directory / 'summary.json').write_text(json.dumps(summary))
-            (directory / 'source-provenance.json').write_text('{"source_sha256": {}}')
+            (directory / 'source-provenance.json').write_text(json.dumps({
+                'source_sha256': {}, 'cpu': 'Model name: Test CPU\n', 'openblas': 'test BLAS'}))
+            (directory / 'gpu-before.csv').write_text('name, driver_version\nTest GPU, 1.2\n')
             out = directory / 'published'
             self.assertEqual(publish.publish(directory, out), 2)
             self.assertIn('20.00 ns', (out / 'x86-blas.md').read_text())
@@ -79,6 +115,9 @@ class PublicationTests(unittest.TestCase):
             artifact = json.loads((out / 'compute-solvers-benchmarks-2026-10-24.json').read_text())
             self.assertEqual(len(artifact['measurements']), 2)
             self.assertFalse(artifact['source_changed_since_capture'])
+            self.assertEqual(artifact['summary']['hardware']['cpu_model'], 'Test CPU')
+            self.assertEqual(artifact['summary']['hardware']['gpu_model'], 'Test GPU')
+            self.assertIn('Test GPU', next(row for row in artifact['website_platforms'] if row['id'] == 'cuda')['lede'])
             self.assertEqual({row['id'] for row in artifact['website_platforms']}, {'x86', 'cuda'})
             for platform in artifact['website_platforms']:
                 for section in platform['sections']:

@@ -466,7 +466,8 @@ type AmgProfile = (&'static str, fn() -> AmgConfig);
 
 fn bench_sota_amg_profiles(c: &mut Criterion) {
     let mut group = c.benchmark_group("petsc_compare/sota_amg_profiles");
-    group.sample_size(5);
+    // Criterion requires at least ten samples.
+    group.sample_size(10);
     group.warm_up_time(Duration::from_secs(1));
     group.measurement_time(Duration::from_secs(30));
 
