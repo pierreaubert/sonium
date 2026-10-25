@@ -1,6 +1,2247 @@
 {
+  "schema": "sonium.cuda2-bem.baseline-summary/v1",
   "base_commit": "7a80679a16636456cf659d0c49727a3fc6ced509",
-  "state": "initializing",
   "temporary_root": "/home/pierre/tmp/cuda2-bem",
-  "gpu_lock": "/home/pierre/tmp/sonium-cuda2-gpu.lock"
+  "rows": [
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "1",
+          "0.1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 0.16717524593695998,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s1-kd0.1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+      "N": 80,
+      "kD": 0.1,
+      "kh_summary": {
+        "max": 0.020334461792877748,
+        "min": 0.018661467319575784,
+        "p50": 0.018661467319575787
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "12532db866d8e8607d686bac2b850b4af7f8ecf7a929570f75142e3fec016d11",
+      "hmatrix": {
+        "operator_error": 8.202090934600895e-15,
+        "accuracy_pass": true,
+        "setup_ms": 62.275969,
+        "apply_ms": 0.05831599999999999,
+        "bytes": 102400,
+        "low_rank_blocks": 0,
+        "rank_summary": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p90": 0,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 8.24054242079916e-15,
+        "accuracy_pass": true,
+        "setup_ms": 64.380795,
+        "apply_ms": 0.3613845,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 6400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 17.033902,
+        "apply_ms": 0.0025849999999999996,
+        "bytes": 102400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 62.334285,
+            "mlfmm": 64.7421795,
+            "tbem": 17.036487
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 62.859129,
+            "mlfmm": 67.99464,
+            "tbem": 17.059752
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 68.107569,
+            "mlfmm": 100.51924500000001,
+            "tbem": 17.292402000000003
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "1",
+          "1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 0.17395609780214727,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s1-kd1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+      "N": 80,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.20334461792877745,
+        "min": 0.18661467319575784,
+        "p50": 0.18661467319575786
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "1b00da17958c8f9d1ef778d6fa6754e0c0809d067ddfe8a7cad58a1e24fdf382",
+      "hmatrix": {
+        "operator_error": 1.204409139721193e-15,
+        "accuracy_pass": true,
+        "setup_ms": 62.773441,
+        "apply_ms": 0.05809,
+        "bytes": 102400,
+        "low_rank_blocks": 0,
+        "rank_summary": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p90": 0,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.186158495789378e-15,
+        "accuracy_pass": true,
+        "setup_ms": 70.656521,
+        "apply_ms": 0.36729049999999996,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 6400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 17.293213,
+        "apply_ms": 0.0025849999999999996,
+        "bytes": 102400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 62.831531,
+            "mlfmm": 71.0238115,
+            "tbem": 17.295798
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 63.354341,
+            "mlfmm": 74.329426,
+            "tbem": 17.319063
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 68.582441,
+            "mlfmm": 107.385571,
+            "tbem": 17.551713000000003
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "1",
+          "10",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 0.28061793302185833,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s1-kd10-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "3e1fd1b40d312c364e0185d1db20b4dac4d0f9fabf176b6c4750238618e6101e",
+      "N": 80,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 2.0334461792877745,
+        "min": 1.8661467319575784,
+        "p50": 1.8661467319575786
+      },
+      "physical_mesh_admitted": false,
+      "artifact_sha256": "e1336caee01ac4b31a607185902c12e4659a16cd0b1d09725d0c576b23b5309a",
+      "hmatrix": {
+        "operator_error": 2.728960309025392e-16,
+        "accuracy_pass": true,
+        "setup_ms": 67.221536,
+        "apply_ms": 0.058054999999999995,
+        "bytes": 102400,
+        "low_rank_blocks": 0,
+        "rank_summary": {
+          "max": 0,
+          "mean": 0.0,
+          "min": 0,
+          "p50": 0,
+          "p90": 0,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 2.8373955524204277e-16,
+        "accuracy_pass": true,
+        "setup_ms": 148.88783999999998,
+        "apply_ms": 0.553879,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 6400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 17.843144,
+        "apply_ms": 0.002395,
+        "bytes": 102400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 67.279591,
+            "mlfmm": 149.44171899999998,
+            "tbem": 17.845539
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 67.802086,
+            "mlfmm": 154.42663,
+            "tbem": 17.867093999999998
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 73.027036,
+            "mlfmm": 204.27573999999998,
+            "tbem": 18.082644
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "0.1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 0.8292688340879977,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s2-kd0.1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+      "N": 320,
+      "kD": 0.1,
+      "kh_summary": {
+        "max": 0.01069045921271365,
+        "min": 0.009491088511329269,
+        "p50": 0.009544725215645613
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "3fa71ac0c5c43be1a6f5be7e8b4a5dd9830508e565567e06a0a245ecf2ac0700",
+      "hmatrix": {
+        "operator_error": 2.7660993412349864e-14,
+        "accuracy_pass": true,
+        "setup_ms": 381.724507,
+        "apply_ms": 0.5992755,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 3.085633144696035e-14,
+        "accuracy_pass": true,
+        "setup_ms": 177.708826,
+        "apply_ms": 0.7079915,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 199.64119499999998,
+        "apply_ms": 0.046989,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 382.3237825,
+            "mlfmm": 178.41681749999998,
+            "tbem": 199.68818399999998
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 387.717262,
+            "mlfmm": 184.788741,
+            "tbem": 200.11108499999997
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 441.652057,
+            "mlfmm": 248.50797599999999,
+            "tbem": 204.340095
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 0.8355354419909418,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s2-kd1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+      "N": 320,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.10690459212713649,
+        "min": 0.09491088511329268,
+        "p50": 0.09544725215645612
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "a267d7d0527c3ad2683332122a1ea4aa106068c5a4bba2bde0f38ae7e36e4556",
+      "hmatrix": {
+        "operator_error": 3.4051419246791056e-15,
+        "accuracy_pass": true,
+        "setup_ms": 380.39055,
+        "apply_ms": 0.6024065,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 3.5350251618196136e-15,
+        "accuracy_pass": true,
+        "setup_ms": 171.052949,
+        "apply_ms": 0.696945,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 216.713861,
+        "apply_ms": 0.037551,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 380.9929565,
+            "mlfmm": 171.749894,
+            "tbem": 216.75141200000002
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 386.414615,
+            "mlfmm": 178.022399,
+            "tbem": 217.089371
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 440.63120000000004,
+            "mlfmm": 240.74744900000002,
+            "tbem": 220.468961
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 1.8779835919849575,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s2-kd10-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+      "N": 320,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 1.069045921271365,
+        "min": 0.9491088511329269,
+        "p50": 0.9544725215645612
+      },
+      "physical_mesh_admitted": false,
+      "artifact_sha256": "9573cc3fafb583f9dcefe3c77cf678b86d2971a8a1b4a4c15191f0275b941407",
+      "hmatrix": {
+        "operator_error": 5.413415479084129e-16,
+        "accuracy_pass": true,
+        "setup_ms": 381.06784300000004,
+        "apply_ms": 0.5798235,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 4.604635399631637e-16,
+        "accuracy_pass": true,
+        "setup_ms": 1016.987558,
+        "apply_ms": 1.1118105,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 223.029452,
+        "apply_ms": 0.047925499999999996,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 381.6476665,
+            "mlfmm": 1018.0993685000001,
+            "tbem": 223.07737749999998
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 386.866078,
+            "mlfmm": 1028.105663,
+            "tbem": 223.508707
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 439.05019300000004,
+            "mlfmm": 1128.168608,
+            "tbem": 227.822002
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "3",
+          "0.1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 8.82041919301264,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s3-kd0.1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+      "N": 1280,
+      "kD": 0.1,
+      "kh_summary": {
+        "max": 0.005417196216663877,
+        "min": 0.004765196989536363,
+        "p50": 0.004823822988110963
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "057c49b5e73259892c76570cc6364811983debd5d15fe0850f387560e5e74cfa",
+      "hmatrix": {
+        "operator_error": 6.626637482866555e-06,
+        "accuracy_pass": true,
+        "setup_ms": 3001.677806,
+        "apply_ms": 3.0030525,
+        "bytes": 23515728,
+        "low_rank_blocks": 2108,
+        "rank_summary": {
+          "max": 14,
+          "mean": 7.7846299810246675,
+          "min": 1,
+          "p50": 10,
+          "p90": 12,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.387989060521642e-13,
+        "accuracy_pass": true,
+        "setup_ms": 2264.631299,
+        "apply_ms": 2.3910785,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 1638400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 3240.261328,
+        "apply_ms": 0.5782305,
+        "bytes": 26214400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 3004.6808585000003,
+            "mlfmm": 2267.0223775,
+            "tbem": 3240.8395585
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 3031.7083310000003,
+            "mlfmm": 2288.542084,
+            "tbem": 3246.043633
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 3301.983056,
+            "mlfmm": 2503.739149,
+            "tbem": 3298.084378
+          },
+          "lowest_observed": "mlfmm"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "3",
+          "1",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 9.384265778120607,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s3-kd1-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+      "N": 1280,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.05417196216663876,
+        "min": 0.047651969895363626,
+        "p50": 0.04823822988110963
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "0d6879aa81c7605e3b01f668c378d1716f1c78c6a5867bf4959048e5ca87000c",
+      "hmatrix": {
+        "operator_error": 6.328546836561861e-07,
+        "accuracy_pass": true,
+        "setup_ms": 3106.313568,
+        "apply_ms": 3.060852,
+        "bytes": 23735248,
+        "low_rank_blocks": 2094,
+        "rank_summary": {
+          "max": 14,
+          "mean": 7.874403056351481,
+          "min": 1,
+          "p50": 11,
+          "p90": 12,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.3585783089882576e-14,
+        "accuracy_pass": true,
+        "setup_ms": 2221.335003,
+        "apply_ms": 2.4525300000000003,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 1638400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 3736.279648,
+        "apply_ms": 0.5893815,
+        "bytes": 26214400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 3109.37442,
+            "mlfmm": 2223.787533,
+            "tbem": 3736.8690295
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 3136.9220880000003,
+            "mlfmm": 2245.860303,
+            "tbem": 3742.173463
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 3412.398768,
+            "mlfmm": 2466.5880030000003,
+            "tbem": 3795.217798
+          },
+          "lowest_observed": "mlfmm"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "3",
+          "10",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 13.618681692052633,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s3-kd10-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+      "N": 1280,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 0.5417196216663877,
+        "min": 0.4765196989536363,
+        "p50": 0.4823822988110963
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "bda960acb3bfb0fb6d163740ea21d20f4d34018c988c478105079044d782006a",
+      "hmatrix": {
+        "operator_error": 1.3223030968298834e-07,
+        "accuracy_pass": true,
+        "setup_ms": 3542.4057380000004,
+        "apply_ms": 3.1438040000000003,
+        "bytes": 25725008,
+        "low_rank_blocks": 1762,
+        "rank_summary": {
+          "max": 16,
+          "mean": 8.326901248581159,
+          "min": 1,
+          "p50": 12,
+          "p90": 14,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.8168172748400507e-10,
+        "accuracy_pass": true,
+        "setup_ms": 4527.386217,
+        "apply_ms": 16.032199,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 931576,
+        "near_fraction": 0.5685888671875,
+        "far_translations": 29328
+      },
+      "tbem": {
+        "setup_ms": 3671.477718,
+        "apply_ms": 0.589441,
+        "bytes": 26214400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 3545.549542,
+            "mlfmm": 4543.418416,
+            "tbem": 3672.067159
+          },
+          "lowest_observed": "hmatrix"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 3573.8437780000004,
+            "mlfmm": 4687.708207000001,
+            "tbem": 3677.372128
+          },
+          "lowest_observed": "hmatrix"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 3856.7861380000004,
+            "mlfmm": 6130.606117,
+            "tbem": 3730.4218180000003
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "ellipsoid",
+          "16"
+        ],
+        "elapsed_seconds": 0.7567584360949695,
+        "exit_code": 0,
+        "artifact": "b0-cpu-ellipsoid-s2-kd1-leaf16.json"
+      },
+      "geometry": "ellipsoid",
+      "geometry_hash": "5e7f0a34781ab909e38040eff7440f60638afe2a8d6aa2dd2c911bee88b657c4",
+      "N": 320,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.08800511002104018,
+        "min": 0.05600661386757975,
+        "p50": 0.07121194317169006
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "f29a7532b2589de3bff85fabc6377a2d0f8c0ba9127008eb05badedd7e457372",
+      "hmatrix": {
+        "operator_error": 4.218662656504295e-15,
+        "accuracy_pass": true,
+        "setup_ms": 305.334964,
+        "apply_ms": 0.3022225,
+        "bytes": 1648896,
+        "low_rank_blocks": 164,
+        "rank_summary": {
+          "max": 2,
+          "mean": 2.0,
+          "min": 2,
+          "p50": 2,
+          "p90": 2,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 4.106504643416529e-15,
+        "accuracy_pass": true,
+        "setup_ms": 184.870699,
+        "apply_ms": 0.6892405,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 209.492101,
+        "apply_ms": 0.0508365,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 305.63718650000004,
+            "mlfmm": 185.5599395,
+            "tbem": 209.5429375
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 308.357189,
+            "mlfmm": 191.763104,
+            "tbem": 210.000466
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 335.557214,
+            "mlfmm": 253.79474900000002,
+            "tbem": 214.575751
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "ellipsoid",
+          "16"
+        ],
+        "elapsed_seconds": 1.1679486869834363,
+        "exit_code": 0,
+        "artifact": "b0-cpu-ellipsoid-s2-kd10-leaf16.json"
+      },
+      "geometry": "ellipsoid",
+      "geometry_hash": "5e7f0a34781ab909e38040eff7440f60638afe2a8d6aa2dd2c911bee88b657c4",
+      "N": 320,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 0.8800511002104019,
+        "min": 0.5600661386757975,
+        "p50": 0.7121194317169006
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "a130fc53a1b0e93c3b30910e88e2e825830cf9f19a2c19a6ede369467da52bb0",
+      "hmatrix": {
+        "operator_error": 5.307737132504949e-16,
+        "accuracy_pass": true,
+        "setup_ms": 305.193466,
+        "apply_ms": 0.299998,
+        "bytes": 1648896,
+        "low_rank_blocks": 164,
+        "rank_summary": {
+          "max": 2,
+          "mean": 2.0,
+          "min": 2,
+          "p50": 2,
+          "p90": 2,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 5.15787296919006e-16,
+        "accuracy_pass": true,
+        "setup_ms": 522.45861,
+        "apply_ms": 0.9220619999999999,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 201.888921,
+        "apply_ms": 0.037280499999999994,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 305.493464,
+            "mlfmm": 523.380672,
+            "tbem": 201.92620150000002
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 308.193446,
+            "mlfmm": 531.6792300000001,
+            "tbem": 202.261726
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 335.193266,
+            "mlfmm": 614.66481,
+            "tbem": 205.616971
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "separated",
+          "16"
+        ],
+        "elapsed_seconds": 3.272663607960567,
+        "exit_code": 0,
+        "artifact": "b0-cpu-separated-s2-kd1-leaf16.json"
+      },
+      "geometry": "separated",
+      "geometry_hash": "c3fea1cb7c88ddef083a5d32716410615b1f3653d7c89001bd6f4465181147e3",
+      "N": 640,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.02672614803178413,
+        "min": 0.023727721278323163,
+        "p50": 0.02386181303911403
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "d66dcb7918f7f1d330f01d1463f488a7fed9077ed0427326ec6dfd161142453f",
+      "hmatrix": {
+        "operator_error": 2.0758651701322823e-14,
+        "accuracy_pass": true,
+        "setup_ms": 1597.8908029999998,
+        "apply_ms": 2.328585,
+        "bytes": 6601984,
+        "low_rank_blocks": 3024,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 2.1713413229705536e-14,
+        "accuracy_pass": true,
+        "setup_ms": 689.857718,
+        "apply_ms": 1.2573915,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 409600,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 807.94389,
+        "apply_ms": 0.0739445,
+        "bytes": 6553600
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 1600.2193879999998,
+            "mlfmm": 691.1151095,
+            "tbem": 808.0178345
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 1621.1766529999998,
+            "mlfmm": 702.4316329999999,
+            "tbem": 808.683335
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 1830.7493029999998,
+            "mlfmm": 815.596868,
+            "tbem": 815.33834
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "separated",
+          "16"
+        ],
+        "elapsed_seconds": 3.405605564126745,
+        "exit_code": 0,
+        "artifact": "b0-cpu-separated-s2-kd10-leaf16.json"
+      },
+      "geometry": "separated",
+      "geometry_hash": "c3fea1cb7c88ddef083a5d32716410615b1f3653d7c89001bd6f4465181147e3",
+      "N": 640,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 0.2672614803178413,
+        "min": 0.23727721278323163,
+        "p50": 0.2386181303911403
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "b1f8c68738e29c019af4e3d81fd3dca1cfc09c78cfc708ca16b7c72214563713",
+      "hmatrix": {
+        "operator_error": 1.3118286575959372e-15,
+        "accuracy_pass": true,
+        "setup_ms": 1609.7790679999998,
+        "apply_ms": 2.287077,
+        "bytes": 6601984,
+        "low_rank_blocks": 3024,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 0.08788731170743289,
+        "accuracy_pass": false,
+        "setup_ms": 655.144693,
+        "apply_ms": 2.6716949999999997,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 191904,
+        "near_fraction": 0.468515625,
+        "far_translations": 4016
+      },
+      "tbem": {
+        "setup_ms": 819.137088,
+        "apply_ms": 0.08838750000000001,
+        "bytes": 6553600
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 1612.0661449999998,
+            "tbem": 819.2254754999999
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 1632.6498379999998,
+            "tbem": 820.0209629999999
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 1838.4867679999998,
+            "tbem": 827.975838
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "gap",
+          "16"
+        ],
+        "elapsed_seconds": 3.244019703939557,
+        "exit_code": 0,
+        "artifact": "b0-cpu-gap-s2-kd1-leaf16.json"
+      },
+      "geometry": "gap",
+      "geometry_hash": "d22ff9a92b66d86320a372c8d7000f16e01ebd3ecf1f1d536959628c37bd08f5",
+      "N": 640,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.05318636424235647,
+        "min": 0.04721934582750878,
+        "p50": 0.0474861951027145
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "f755c076df33ac4349895aa33dd7ce5795953a23c7cccc48b9c5cbdc0edb6096",
+      "hmatrix": {
+        "operator_error": 9.451705786895413e-15,
+        "accuracy_pass": true,
+        "setup_ms": 1603.146575,
+        "apply_ms": 2.3207305000000003,
+        "bytes": 6600832,
+        "low_rank_blocks": 2952,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 9.610269499664851e-15,
+        "accuracy_pass": true,
+        "setup_ms": 618.3703820000001,
+        "apply_ms": 1.236697,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 409600,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 841.993938,
+        "apply_ms": 0.075648,
+        "bytes": 6553600
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 1605.4673055,
+            "mlfmm": 619.6070790000001,
+            "tbem": 842.069586
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 1626.35388,
+            "mlfmm": 630.7373520000001,
+            "tbem": 842.750418
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 1835.219625,
+            "mlfmm": 742.0400820000001,
+            "tbem": 849.558738
+          },
+          "lowest_observed": "mlfmm"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "gap",
+          "16"
+        ],
+        "elapsed_seconds": 3.9857244449667633,
+        "exit_code": 0,
+        "artifact": "b0-cpu-gap-s2-kd10-leaf16.json"
+      },
+      "geometry": "gap",
+      "geometry_hash": "d22ff9a92b66d86320a372c8d7000f16e01ebd3ecf1f1d536959628c37bd08f5",
+      "N": 640,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 0.5318636424235647,
+        "min": 0.4721934582750878,
+        "p50": 0.474861951027145
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "59d9ba07de22dbaaaaa54aa9f8ff27f17fa5b8a04ebb89e45a2b0197ee193086",
+      "hmatrix": {
+        "operator_error": 8.03856745384688e-16,
+        "accuracy_pass": true,
+        "setup_ms": 1617.90176,
+        "apply_ms": 2.3048555,
+        "bytes": 6600832,
+        "low_rank_blocks": 2952,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.1743459916282188e-05,
+        "accuracy_pass": true,
+        "setup_ms": 1068.679502,
+        "apply_ms": 3.191655,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 351888,
+        "near_fraction": 0.8591015625,
+        "far_translations": 4528
+      },
+      "tbem": {
+        "setup_ms": 878.16247,
+        "apply_ms": 0.087992,
+        "bytes": 6553600
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 1620.2066155,
+            "mlfmm": 1071.871157,
+            "tbem": 878.250462
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 1640.950315,
+            "mlfmm": 1100.5960519999999,
+            "tbem": 879.04239
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 1848.38731,
+            "mlfmm": 1387.845002,
+            "tbem": 886.96167
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "graded",
+          "16"
+        ],
+        "elapsed_seconds": 0.7308536409400403,
+        "exit_code": 0,
+        "artifact": "b0-cpu-graded-s2-kd1-leaf16.json"
+      },
+      "geometry": "graded",
+      "geometry_hash": "bfbe5f691618fdd40a603cfa4a5577e162c380b1fee1916f2158e9969b02b275",
+      "N": 320,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.13455405823235694,
+        "min": 0.07156357869373796,
+        "p50": 0.09418694997786226
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "45d0e49a5a1daca6d9cb9c550a04aa716468a96c5f9b71fa77cb8b99822509ae",
+      "hmatrix": {
+        "operator_error": 3.163372781412333e-15,
+        "accuracy_pass": true,
+        "setup_ms": 292.733297,
+        "apply_ms": 0.28512,
+        "bytes": 1648896,
+        "low_rank_blocks": 164,
+        "rank_summary": {
+          "max": 2,
+          "mean": 2.0,
+          "min": 2,
+          "p50": 2,
+          "p90": 2,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 3.199217324473391e-15,
+        "accuracy_pass": true,
+        "setup_ms": 178.74701000000002,
+        "apply_ms": 0.7126895,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 202.286464,
+        "apply_ms": 0.065419,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 293.018417,
+            "mlfmm": 179.45969950000003,
+            "tbem": 202.351883
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 295.584497,
+            "mlfmm": 185.873905,
+            "tbem": 202.940654
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 321.245297,
+            "mlfmm": 250.01596,
+            "tbem": 208.828364
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "graded",
+          "16"
+        ],
+        "elapsed_seconds": 1.735381331993267,
+        "exit_code": 0,
+        "artifact": "b0-cpu-graded-s2-kd10-leaf16.json"
+      },
+      "geometry": "graded",
+      "geometry_hash": "bfbe5f691618fdd40a603cfa4a5577e162c380b1fee1916f2158e9969b02b275",
+      "N": 320,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 1.3455405823235695,
+        "min": 0.7156357869373796,
+        "p50": 0.9418694997786226
+      },
+      "physical_mesh_admitted": false,
+      "artifact_sha256": "1aefd12d4c1f7ec8841db2604b5f1c26b471b340f82f59c17e99148a94c5793b",
+      "hmatrix": {
+        "operator_error": 5.099579349376572e-16,
+        "accuracy_pass": true,
+        "setup_ms": 293.698515,
+        "apply_ms": 0.2890525,
+        "bytes": 1648896,
+        "low_rank_blocks": 164,
+        "rank_summary": {
+          "max": 2,
+          "mean": 2.0,
+          "min": 2,
+          "p50": 2,
+          "p90": 2,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 4.643977546808949e-16,
+        "accuracy_pass": true,
+        "setup_ms": 1004.5073920000001,
+        "apply_ms": 1.198004,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 200.322815,
+        "apply_ms": 0.041669,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 293.9875675,
+            "mlfmm": 1005.7053960000001,
+            "tbem": 200.364484
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 296.58904,
+            "mlfmm": 1016.4874320000001,
+            "tbem": 200.73950499999998
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 322.603765,
+            "mlfmm": 1124.307792,
+            "tbem": 204.489715
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "1",
+          "interior",
+          "16"
+        ],
+        "elapsed_seconds": 0.8594074680004269,
+        "exit_code": 0,
+        "artifact": "b0-cpu-interior-s2-kd1-leaf16.json"
+      },
+      "geometry": "interior",
+      "geometry_hash": "1946864f85bc6d14c42410f4ef4e0185c98812bdefbf62b56d3a1acfe61e1bff",
+      "N": 320,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.10690459212713649,
+        "min": 0.09491088511329268,
+        "p50": 0.09544725215645612
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "58a6d45716b1a7b2f64fd4ef91c4e809a7f786c794dbbd44d1d8f2cbd3948d89",
+      "hmatrix": {
+        "operator_error": 1.696410994480238e-15,
+        "accuracy_pass": true,
+        "setup_ms": 381.87328399999996,
+        "apply_ms": 0.5971055000000001,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.7766768031265355e-15,
+        "accuracy_pass": true,
+        "setup_ms": 185.692435,
+        "apply_ms": 0.714744,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 220.410459,
+        "apply_ms": 0.0539925,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 382.47038949999995,
+            "mlfmm": 186.40717899999999,
+            "tbem": 220.4644515
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 387.84433899999993,
+            "mlfmm": 192.83987499999998,
+            "tbem": 220.950384
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 441.58383399999997,
+            "mlfmm": 257.166835,
+            "tbem": 225.809709
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "10",
+          "interior",
+          "16"
+        ],
+        "elapsed_seconds": 1.8339293880853802,
+        "exit_code": 0,
+        "artifact": "b0-cpu-interior-s2-kd10-leaf16.json"
+      },
+      "geometry": "interior",
+      "geometry_hash": "1946864f85bc6d14c42410f4ef4e0185c98812bdefbf62b56d3a1acfe61e1bff",
+      "N": 320,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 1.069045921271365,
+        "min": 0.9491088511329269,
+        "p50": 0.9544725215645612
+      },
+      "physical_mesh_admitted": false,
+      "artifact_sha256": "a9a2b4511e1fd02e632fb953df009d67cf11ee8647f9a0894e5d30518bcd3a41",
+      "hmatrix": {
+        "operator_error": 6.579064431458401e-16,
+        "accuracy_pass": true,
+        "setup_ms": 394.236429,
+        "apply_ms": 0.6086480000000001,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 5.050796187451987e-16,
+        "accuracy_pass": true,
+        "setup_ms": 996.678314,
+        "apply_ms": 1.1808915,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 201.43114400000002,
+        "apply_ms": 0.050911,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 394.845077,
+            "mlfmm": 997.8592055,
+            "tbem": 201.48205500000003
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 400.322909,
+            "mlfmm": 1008.487229,
+            "tbem": 201.940254
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 455.101229,
+            "mlfmm": 1114.767464,
+            "tbem": 206.52224400000003
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "2",
+          "50",
+          "sphere",
+          "16"
+        ],
+        "elapsed_seconds": 3.802497584139928,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s2-kd50-leaf16.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "a872745b524d6b14d844a8d323736b6e4bc5cabb035d26dd7abc384e7e4d170d",
+      "N": 320,
+      "kD": 50.0,
+      "kh_summary": {
+        "max": 5.345229606356824,
+        "min": 4.745544255664634,
+        "p50": 4.7723626078228065
+      },
+      "physical_mesh_admitted": false,
+      "artifact_sha256": "45ff94bc5d8600164beb2f571aebd1a7dd774a7423566fc161292b5470486a32",
+      "hmatrix": {
+        "operator_error": 4.501711350166907e-16,
+        "accuracy_pass": true,
+        "setup_ms": 398.403652,
+        "apply_ms": 0.6137975,
+        "bytes": 1649280,
+        "low_rank_blocks": 680,
+        "rank_summary": {
+          "max": 1,
+          "mean": 1.0,
+          "min": 1,
+          "p50": 1,
+          "p90": 1,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 4.152778428243901e-16,
+        "accuracy_pass": true,
+        "setup_ms": 2635.7331240000003,
+        "apply_ms": 1.615495,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 102400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 204.92728499999998,
+        "apply_ms": 0.0567775,
+        "bytes": 1638400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 399.0174495,
+            "mlfmm": 2637.3486190000003,
+            "tbem": 204.9840625
+          },
+          "lowest_observed": "tbem"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 404.541627,
+            "mlfmm": 2651.8880740000004,
+            "tbem": 205.49506
+          },
+          "lowest_observed": "tbem"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 459.783402,
+            "mlfmm": 2797.2826240000004,
+            "tbem": 210.605035
+          },
+          "lowest_observed": "tbem"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "3",
+          "1",
+          "sphere",
+          "4"
+        ],
+        "elapsed_seconds": 8.739441219950095,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s3-kd1-leaf4.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+      "N": 1280,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.05417196216663876,
+        "min": 0.047651969895363626,
+        "p50": 0.04823822988110963
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "eb5422d4167248de8712dbbe4e5905cc587a3467b4a20cd221d511dade808d8c",
+      "hmatrix": {
+        "operator_error": 6.328546836561861e-07,
+        "accuracy_pass": true,
+        "setup_ms": 3123.650439,
+        "apply_ms": 3.1656755,
+        "bytes": 23735248,
+        "low_rank_blocks": 2094,
+        "rank_summary": {
+          "max": 14,
+          "mean": 7.874403056351481,
+          "min": 1,
+          "p50": 11,
+          "p90": 12,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 0.2869793740516143,
+        "accuracy_pass": false,
+        "setup_ms": 1567.950079,
+        "apply_ms": 5.095886500000001,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 1068776,
+        "near_fraction": 0.6523291015625,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 3511.11281,
+        "apply_ms": 0.690809,
+        "bytes": 26214400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 3126.8161145,
+            "tbem": 3511.8036190000003
+          },
+          "lowest_observed": "hmatrix"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 3155.307194,
+            "tbem": 3518.0209
+          },
+          "lowest_observed": "hmatrix"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 3440.2179889999998,
+            "tbem": 3580.19371
+          },
+          "lowest_observed": "hmatrix"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "3",
+          "1",
+          "sphere",
+          "64"
+        ],
+        "elapsed_seconds": 9.494992913911119,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s3-kd1-leaf64.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "8b61802c6b4ee6c2bf1d7fe1ae58d40d003b7a86935678c5983dff37ed847b62",
+      "N": 1280,
+      "kD": 1.0,
+      "kh_summary": {
+        "max": 0.05417196216663876,
+        "min": 0.047651969895363626,
+        "p50": 0.04823822988110963
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "cb5bdd9a44b85fcf6de628155d142dcad237343effd5acd7caa86d382750d017",
+      "hmatrix": {
+        "operator_error": 6.328546836561861e-07,
+        "accuracy_pass": true,
+        "setup_ms": 3121.6399770000003,
+        "apply_ms": 3.13634,
+        "bytes": 23735248,
+        "low_rank_blocks": 2094,
+        "rank_summary": {
+          "max": 14,
+          "mean": 7.874403056351481,
+          "min": 1,
+          "p50": 11,
+          "p90": 12,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 1.21272216516232e-14,
+        "accuracy_pass": true,
+        "setup_ms": 2412.4673589999998,
+        "apply_ms": 1.7732885,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 1638400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 3680.836976,
+        "apply_ms": 0.648909,
+        "bytes": 26214400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 3124.7763170000003,
+            "mlfmm": 2414.2406475,
+            "tbem": 3681.485885
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 3153.0033770000005,
+            "mlfmm": 2430.2002439999997,
+            "tbem": 3687.326066
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 3435.2739770000003,
+            "mlfmm": 2589.7962089999996,
+            "tbem": 3745.727876
+          },
+          "lowest_observed": "mlfmm"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    },
+    {
+      "manifest": "b0-cpu-runs.json",
+      "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+      "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+      "attempt": {
+        "command": [
+          "taskset",
+          "-c",
+          "8-11",
+          "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+          "4",
+          "0.1",
+          "sphere",
+          "32"
+        ],
+        "elapsed_seconds": 172.89695508009754,
+        "exit_code": 0,
+        "artifact": "b0-cpu-sphere-s4-kd0.1-leaf32.json"
+      },
+      "geometry": "sphere",
+      "geometry_hash": "a3cdd397cba3d0e3740de523215804c08d9c20b55701d3abde3a23c70c911597",
+      "N": 5120,
+      "kD": 0.1,
+      "kh_summary": {
+        "max": 0.0027178233430532467,
+        "min": 0.0023850421675870714,
+        "p50": 0.002415317499272081
+      },
+      "physical_mesh_admitted": true,
+      "artifact_sha256": "7a5bfbcfa74bf75fd4a05b2d6c9cd39ceef36acaa699d4a90714a43a88a3d65f",
+      "hmatrix": {
+        "operator_error": 1.0450429378307056e-05,
+        "accuracy_pass": true,
+        "setup_ms": 51542.072222,
+        "apply_ms": 105.6112665,
+        "bytes": 336778432,
+        "low_rank_blocks": 57335,
+        "rank_summary": {
+          "max": 14,
+          "mean": 4.978250632249063,
+          "min": 2,
+          "p50": 5,
+          "p90": 8,
+          "saturated": 0
+        },
+        "near_entries": null,
+        "near_fraction": null,
+        "far_translations": null
+      },
+      "mlfmm": {
+        "operator_error": 4.943454236610803e-13,
+        "accuracy_pass": true,
+        "setup_ms": 38721.916091,
+        "apply_ms": 15.42805,
+        "bytes": null,
+        "low_rank_blocks": null,
+        "rank_summary": null,
+        "near_entries": 26214400,
+        "near_fraction": 1.0,
+        "far_translations": 0
+      },
+      "tbem": {
+        "setup_ms": 76853.509054,
+        "apply_ms": 11.16453,
+        "bytes": 419430400
+      },
+      "setup_plus_apply_model": {
+        "1": {
+          "totals_ms": {
+            "hmatrix": 51647.6834885,
+            "mlfmm": 38737.344141,
+            "tbem": 76864.67358399999
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "10": {
+          "totals_ms": {
+            "hmatrix": 52598.184887,
+            "mlfmm": 38876.196591,
+            "tbem": 76965.154354
+          },
+          "lowest_observed": "mlfmm"
+        },
+        "100": {
+          "totals_ms": {
+            "hmatrix": 62103.198872,
+            "mlfmm": 40264.721091,
+            "tbem": 77969.96205399999
+          },
+          "lowest_observed": "mlfmm"
+        }
+      },
+      "decision": "characterization_only_no_default_change",
+      "independent_residual_scope": "production TBEM operator probes; no physical solve residual/field certification",
+      "field_error": null,
+      "field_error_reason": "separate B4/B6/B7 solve and field studies"
+    }
+  ],
+  "accuracy_contract": {
+    "operator_target": 0.001,
+    "represented_residual_target": 1e-08,
+    "independent_residual_target": 0.001,
+    "field_target": 0.01,
+    "reference": "Current production TBEM; B1 independently studies quadrature, B4/B6/B7 physical observables"
+  },
+  "limitations": [
+    "Model counts operator applications, not Krylov iterations or complete solves.",
+    "Setup is one observed trial, no confidence-certified setup break-even.",
+    "Apply distributions are three rounds x10; no baseline/candidate implementation promotion from these characterization rows.",
+    "Physical mesh heuristic is necessary admission only, not physical-error proof.",
+    "Compressed-only capacity rows have no full dense independent action error.",
+    "Host peak, hardware memory traffic, occupancy and spills are not fabricated."
+  ]
 }

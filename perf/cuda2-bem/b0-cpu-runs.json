@@ -1,0 +1,364 @@
+{
+  "commit": "127c73c531e409ff645549c4a62a6821bce11584",
+  "binary": "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+  "binary_sha256": "4cb1c6637c0d083978ec6cc09a7526a1cc07df42437233cf238bf84d2cccd748",
+  "harness_sha256": "bfb2355d9e7118278dc5fd6463599aed0713315ef671f2ed567759fe9d0f6f67",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "cpu": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           43 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  128\nOn-line CPU(s) list:                     0-127\nVendor ID:                               AuthenticAMD\nModel name:                              AMD Ryzen Threadripper PRO 3995WX 64-Cores\nCPU family:                              23\nModel:                                   49\nThread(s) per core:                      2\nCore(s) per socket:                      64\nSocket(s):                               1\nStepping:                                0\nFrequency boost:                         enabled\nCPU(s) scaling MHz:                      68%\nCPU max MHz:                             4308.3979\nCPU min MHz:                             2200.0000\nBogoMIPS:                                5389.61\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local clzero irperf xsaveerptr rdpru wbnoinvd arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip rdpid overflow_recov succor smca sev sev_es ibpb_exit_to_user\nVirtualization:                          AMD-V\nL1d cache:                               2 MiB (64 instances)\nL1i cache:                               2 MiB (64 instances)\nL2 cache:                                32 MiB (64 instances)\nL3 cache:                                256 MiB (16 instances)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-127\nVulnerability Gather data sampling:      Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Mitigation; untrained return thunk; SMT enabled with STIBP protection\nVulnerability Spec rstack overflow:      Mitigation; Safe RET\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Mitigation; IBPB before exit to userspace\n",
+  "cuda": false,
+  "timestamp": "2026-10-25T19:34:58.108066+00:00",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "cpu_affinity": "8-11",
+  "rows": [
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "1",
+        "0.1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 0.16717524593695998,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s1-kd0.1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "1",
+        "1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 0.17395609780214727,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s1-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "1",
+        "10",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 0.28061793302185833,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s1-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "0.1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 0.8292688340879977,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s2-kd0.1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 0.8355354419909418,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 1.8779835919849575,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "3",
+        "0.1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 8.82041919301264,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s3-kd0.1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "3",
+        "1",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 9.384265778120607,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s3-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "3",
+        "10",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 13.618681692052633,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s3-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "ellipsoid",
+        "16"
+      ],
+      "elapsed_seconds": 0.7567584360949695,
+      "exit_code": 0,
+      "artifact": "b0-cpu-ellipsoid-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "ellipsoid",
+        "16"
+      ],
+      "elapsed_seconds": 1.1679486869834363,
+      "exit_code": 0,
+      "artifact": "b0-cpu-ellipsoid-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "separated",
+        "16"
+      ],
+      "elapsed_seconds": 3.272663607960567,
+      "exit_code": 0,
+      "artifact": "b0-cpu-separated-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "separated",
+        "16"
+      ],
+      "elapsed_seconds": 3.405605564126745,
+      "exit_code": 0,
+      "artifact": "b0-cpu-separated-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "gap",
+        "16"
+      ],
+      "elapsed_seconds": 3.244019703939557,
+      "exit_code": 0,
+      "artifact": "b0-cpu-gap-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "gap",
+        "16"
+      ],
+      "elapsed_seconds": 3.9857244449667633,
+      "exit_code": 0,
+      "artifact": "b0-cpu-gap-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "graded",
+        "16"
+      ],
+      "elapsed_seconds": 0.7308536409400403,
+      "exit_code": 0,
+      "artifact": "b0-cpu-graded-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "graded",
+        "16"
+      ],
+      "elapsed_seconds": 1.735381331993267,
+      "exit_code": 0,
+      "artifact": "b0-cpu-graded-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "1",
+        "interior",
+        "16"
+      ],
+      "elapsed_seconds": 0.8594074680004269,
+      "exit_code": 0,
+      "artifact": "b0-cpu-interior-s2-kd1-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "10",
+        "interior",
+        "16"
+      ],
+      "elapsed_seconds": 1.8339293880853802,
+      "exit_code": 0,
+      "artifact": "b0-cpu-interior-s2-kd10-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "2",
+        "50",
+        "sphere",
+        "16"
+      ],
+      "elapsed_seconds": 3.802497584139928,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s2-kd50-leaf16.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "3",
+        "1",
+        "sphere",
+        "4"
+      ],
+      "elapsed_seconds": 8.739441219950095,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s3-kd1-leaf4.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "3",
+        "1",
+        "sphere",
+        "64"
+      ],
+      "elapsed_seconds": 9.494992913911119,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s3-kd1-leaf64.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "4",
+        "0.1",
+        "sphere",
+        "32"
+      ],
+      "elapsed_seconds": 172.89695508009754,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s4-kd0.1-leaf32.json"
+    }
+  ]
+}

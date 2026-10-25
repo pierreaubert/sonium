@@ -1,0 +1,306 @@
+{
+  "N": 320,
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "cuda": null,
+  "dense": {
+    "apply_ms_rounds": [
+      [
+        0.07415100000000001,
+        0.07195700000000001,
+        0.071705,
+        0.07188699999999999,
+        0.069521,
+        0.06978200000000001,
+        0.07065400000000001,
+        0.06940099999999999,
+        0.071806,
+        0.071996
+      ],
+      [
+        0.06938100000000001,
+        0.079501,
+        0.071225,
+        0.050926,
+        0.050225,
+        0.050836,
+        0.048702999999999996,
+        0.050915999999999996,
+        0.049404,
+        0.049464
+      ],
+      [
+        0.050105000000000004,
+        0.048572000000000004,
+        0.048562,
+        0.048552,
+        0.048492,
+        0.050325999999999996,
+        0.050906,
+        0.049444,
+        0.050095,
+        0.049394
+      ]
+    ],
+    "bytes": 1638400,
+    "setup_ms": 201.43114400000002
+  },
+  "density": 1.21,
+  "diameter": 2.0,
+  "field_error": null,
+  "field_error_reason": "operator-only baseline; physical solve/field validation in B4/B6/B7",
+  "formulation": "Burton-Miller velocity boundary",
+  "frequency_hz": 272.95072740260053,
+  "geometry": "interior",
+  "geometry_hash": "1946864f85bc6d14c42410f4ef4e0185c98812bdefbf62b56d3a1acfe61e1bff",
+  "geometry_order": 1,
+  "h_summary": {
+    "max": 0.21380918425427298,
+    "min": 0.18982177022658536,
+    "p50": 0.19089450431291224
+  },
+  "hmatrix": {
+    "apply_ms_rounds": [
+      [
+        0.618472,
+        0.620565,
+        0.608894,
+        0.619373,
+        0.6201139999999999,
+        0.608963,
+        0.620696,
+        0.608843,
+        0.610386,
+        0.6088330000000001
+      ],
+      [
+        0.608362,
+        0.611107,
+        0.60172,
+        0.608432,
+        0.608463,
+        0.602772,
+        0.6056469999999999,
+        0.600237,
+        0.6043449999999999,
+        0.608072
+      ],
+      [
+        0.599505,
+        0.604525,
+        0.600256,
+        0.605045,
+        0.61219,
+        0.5993459999999999,
+        0.611778,
+        0.610787,
+        0.599406,
+        0.608913
+      ]
+    ],
+    "bytes": 1649280,
+    "compression_ratio": 0.9934031819945673,
+    "dense_blocks": 2456,
+    "dense_entries": 98264,
+    "dense_fallback_count": null,
+    "dense_fallback_reason": "baseline API merges geometric near and rank-cap fallback dense blocks; B2 diagnostics will separate",
+    "errors": [
+      {
+        "probe": "constant",
+        "relative_error": 6.579064431458401e-16
+      },
+      {
+        "probe": "localized",
+        "relative_error": 5.1108372485470304e-18
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 4.438128772483346e-16
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 4.3219704788937463e-16
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 4.505939728829877e-16
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 4.2095047617340425e-16
+      }
+    ],
+    "low_rank_blocks": 680,
+    "rank_summary": {
+      "max": 1,
+      "mean": 1.0,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "saturated": 0
+    },
+    "setup_ms": 394.236429
+  },
+  "k": 5.0,
+  "kD": 10.0,
+  "kh_summary": {
+    "max": 1.069045921271365,
+    "min": 0.9491088511329269,
+    "p50": 0.9544725215645612
+  },
+  "leaf_target": 16,
+  "missing_metrics": {
+    "HBM_traffic": "hardware counters unavailable unless profiler permissions permit",
+    "occupancy_spills": "not inferred from launch counts",
+    "peak_host_bytes": "external process RSS only; not exact allocation peak"
+  },
+  "mlfmm": {
+    "apply_ms_rounds": [
+      [
+        1.153535,
+        1.1719,
+        1.1852550000000002,
+        1.178683,
+        1.189553,
+        1.174605,
+        1.146722,
+        1.16662,
+        1.181508,
+        1.207256
+      ],
+      [
+        1.197749,
+        1.180275,
+        1.183242,
+        1.213719,
+        1.183722,
+        1.202247,
+        1.2195,
+        1.206695,
+        1.2810160000000002,
+        1.200253
+      ],
+      [
+        1.167361,
+        1.147293,
+        1.135691,
+        1.1278460000000001,
+        1.158404,
+        1.141893,
+        1.435489,
+        1.3953929999999999,
+        1.172611,
+        1.112196
+      ]
+    ],
+    "errors": [
+      {
+        "probe": "constant",
+        "relative_error": 5.050796187451987e-16
+      },
+      {
+        "probe": "localized",
+        "relative_error": 0.0
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 4.179943156673522e-16
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 4.4034495585326575e-16
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 4.1270564541028153e-16
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 3.9367410939496863e-16
+      }
+    ],
+    "far_share": [
+      {
+        "far_share": 2.7690235873921045e-16,
+        "probe": "constant"
+      },
+      {
+        "far_share": 0.0,
+        "probe": "localized"
+      },
+      {
+        "far_share": 2.0564586272334006e-16,
+        "probe": "oscillatory"
+      },
+      {
+        "far_share": 2.613729426976589e-16,
+        "probe": "random-17"
+      },
+      {
+        "far_share": 2.420312337749965e-16,
+        "probe": "random-41"
+      },
+      {
+        "far_share": 2.1367054342105472e-16,
+        "probe": "random-103"
+      }
+    ],
+    "far_translations": 0,
+    "levels": 3,
+    "near_entries": 102400,
+    "near_fraction": 1.0,
+    "setup_ms": 996.678314,
+    "sphere_points_per_level": [
+      924,
+      924,
+      924
+    ],
+    "translation_active_points": 0,
+    "translation_full_points": 0
+  },
+  "operator_error_target": 0.001,
+  "physical_mesh_admission_reason": "panel sqrt(area) <= wavelength/6; necessary heuristic, not physical-error certificate",
+  "physical_mesh_admitted": false,
+  "quadrature_reference": "current production TBEM; not high-accuracy independent quadrature",
+  "sample_design": "3 warmup then three rounds x10 samples; baseline characterization, not promotion comparison",
+  "schema": "sonium.cuda2-bem.baseline/v1",
+  "sound_speed": 343.0,
+  "stabilization_sign": 1.0,
+  "subdivision": 2,
+  "tree": [
+    {
+      "cluster_ka": {
+        "max": 8.409091873487759,
+        "min": 8.409091873487759,
+        "p50": 8.409091873487759
+      },
+      "clusters": 1,
+      "order": 21,
+      "phi": 44,
+      "theta": 21
+    },
+    {
+      "cluster_ka": {
+        "max": 4.204545936743879,
+        "min": 4.204545936743879,
+        "p50": 4.204545936743879
+      },
+      "clusters": 8,
+      "order": 21,
+      "phi": 44,
+      "theta": 21
+    },
+    {
+      "cluster_ka": {
+        "max": 2.1022729683719397,
+        "min": 2.1022729683719397,
+        "p50": 2.1022729683719397
+      },
+      "clusters": 56,
+      "order": 21,
+      "phi": 44,
+      "theta": 21
+    }
+  ],
+  "tree_ms": 0.102464
+}
