@@ -14,6 +14,7 @@
 //! cargo bench -p sonium-compute --bench block_gmres_accelerator --features metal
 //! ```
 
+// Rust guideline compliant 2026-02-21
 use criterion::{Criterion, criterion_group, criterion_main};
 use sonium_compute::{
     Backend, BlockGmresConfig, BlockGmresWorkspace, CpuBackend, DeviceCsr,
@@ -47,6 +48,39 @@ fn bench_backend<B: Backend>(criterion: &mut Criterion, name: &str, backend: &B)
     let preconditioner = IdentityDevicePreconditioner;
     let mut workspace = BlockGmresWorkspace::new(N);
 
+    // Certify the deterministic diagonal fixture independently before timing.
+    let warm_status = gmres_backend_block_preconditioned_with_workspace(
+        backend,
+        &operator,
+        &preconditioner,
+        &rhs,
+        None,
+        &mut out,
+        RHS,
+        &config,
+        &mut workspace,
+    )
+    .expect("diagonal benchmark warmup should succeed");
+    assert!(
+        warm_status.converged,
+        "unconverged benchmark warmup: {warm_status:?}"
+    );
+    let mut solution = vec![0.0_f32; rhs_host.len()];
+    backend
+        .try_copy_d2h(&out, &mut solution)
+        .expect("benchmark solution download");
+    let residual_sq: f64 = solution
+        .iter()
+        .zip(&rhs_host)
+        .map(|(&x, &b)| (2.0_f64 * f64::from(x) - f64::from(b)).powi(2))
+        .sum();
+    let rhs_sq: f64 = rhs_host.iter().map(|&b| f64::from(b).powi(2)).sum();
+    let true_residual = (residual_sq / rhs_sq).sqrt();
+    assert!(
+        true_residual.is_finite() && true_residual <= f64::from(config.tolerance),
+        "invalid benchmark true residual: {true_residual}"
+    );
+
     criterion.bench_function(&format!("block_gmres/{name}/n{N}/rhs{RHS}"), |bencher| {
         bencher.iter(|| {
             let before = backend.transfer_stats();
@@ -62,6 +96,7 @@ fn bench_backend<B: Backend>(criterion: &mut Criterion, name: &str, backend: &B)
                 &mut workspace,
             )
             .expect("diagonal benchmark system should converge");
+            assert!(status.converged, "unconverged benchmark sample: {status:?}");
             let after = backend.transfer_stats();
             black_box((
                 status.block_iterations,
@@ -78,8 +113,12 @@ fn block_gmres_accelerator(c: &mut Criterion) {
     bench_backend(c, "cpu", &cpu);
 
     #[cfg(feature = "cuda")]
-    if let Ok(cuda) = sonium_compute::CudaBackend::new_default() {
-        bench_backend(c, "cuda", &cuda);
+    match sonium_compute::CudaBackend::new_default() {
+        Ok(cuda) => bench_backend(c, "cuda", &cuda),
+        Err(error) => assert!(
+            std::env::var_os("SONIUM_REQUIRE_CUDA").is_none(),
+            "CUDA required: {error}"
+        ),
     }
 
     #[cfg(feature = "metal")]
