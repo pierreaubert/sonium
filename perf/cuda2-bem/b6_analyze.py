@@ -19,7 +19,7 @@ def ratio_interval(baseline, candidate):
 def main():
     results = []
     for path in sorted(Path("perf/cuda2-bem").glob("b6-workflow-*.json")):
-        if path.name.endswith(".guard.json"):
+        if path.name.endswith(".guard.json") or path.name == "b6-workflow-summary.json":
             continue
         data = json.loads(path.read_text())
         guard = json.loads(path.with_suffix(path.suffix+".guard.json").read_text())
