@@ -139,7 +139,14 @@ fn measure_extraction(
 }
 
 fn extraction(output: &mut File) -> anyhow::Result<()> {
-    for n in [320, 1280, 5120, 20_000] {
+    let limit = std::env::var("SONIUM_B4_MAX_N")
+        .ok()
+        .and_then(|x| x.parse::<usize>().ok())
+        .unwrap_or(usize::MAX);
+    for n in [320, 1280, 5120, 20_000]
+        .into_iter()
+        .filter(|&n| n <= limit)
+    {
         let width = 40;
         let clusters: Vec<Vec<usize>> = (0..n)
             .collect::<Vec<_>>()
@@ -189,6 +196,9 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
     }
     for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0), (3, 10.0)] {
         let mesh = mesh(subdivision);
+        if mesh.elements.len() > limit {
+            continue;
+        }
         let params = physics(kd);
         let start = Instant::now();
         let system = build_mlfmm_system_stabilized(

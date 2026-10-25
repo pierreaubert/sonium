@@ -169,41 +169,52 @@ fn extract<'a>(
     row_ptrs.push(0);
     let mut col_indices = Vec::new();
     let mut values = Vec::new();
-    let mut row: Vec<(usize, usize, Complex64)> = Vec::new();
+    let mut accumulator = Vec::new();
+    reserve(&mut accumulator, n)?;
+    accumulator.resize(n, Complex64::new(0.0, 0.0));
+    let mut generation = Vec::new();
+    reserve(&mut generation, n)?;
+    generation.resize(n, usize::MAX);
+    let mut touched = Vec::new();
     for (row_index, tasks) in rows.into_iter().enumerate() {
-        row.clear();
+        touched.clear();
         for (block_index, local_row) in tasks {
             let block = &retained[block_index];
             let field = &maps[block.field];
-            reserve(&mut row, field.len())?;
+            reserve(&mut touched, field.len())?;
             for (local_col, &global_col) in field.iter().enumerate() {
-                let sequence = row.len();
-                row.push((
-                    global_col,
-                    sequence,
-                    block.coefficients[[local_row, local_col]],
-                ));
+                if generation[global_col] != row_index {
+                    generation[global_col] = row_index;
+                    accumulator[global_col] = Complex64::new(0.0, 0.0);
+                    touched.push(global_col);
+                }
+                // Add immediately in original block/local-row order. Sorting
+                // only unique column indices cannot reorder floating sums.
+                accumulator[global_col] += block.coefficients[[local_row, local_col]];
             }
         }
-        // The insertion ordinal preserves dense-extraction addition order,
-        // while an unstable sort avoids allocating another row-sized buffer.
-        row.sort_unstable_by_key(|entry| (entry.0, entry.1));
-        let mut position = 0;
-        while position < row.len() {
-            let column = row[position].0;
-            let mut value = Complex64::new(0.0, 0.0);
-            while position < row.len() && row[position].0 == column {
-                value += row[position].2;
-                position += 1;
-            }
-            if !value.norm().is_finite() {
+        // Scanning the reusable row is cheaper than sorting when most
+        // columns are present; sparse rows sort only their touched indices.
+        // The one-eighth boundary keeps sorting work below a dense scan's
+        // linear range in the measured near-field workloads.
+        if touched.len() > n / 8 {
+            touched.clear();
+            reserve(&mut touched, n)?;
+            touched.extend((0..n).filter(|&column| generation[column] == row_index));
+        } else {
+            touched.sort_unstable();
+        }
+        reserve(&mut col_indices, touched.len())?;
+        reserve(&mut values, touched.len())?;
+        for &column in &touched {
+            let value = accumulator[column];
+            let magnitude = value.norm();
+            if !magnitude.is_finite() {
                 return Err(NearFieldSparseError::Construction(format!(
                     "non-finite accumulated value at ({row_index}, {column})"
                 )));
             }
-            if value.norm() > threshold {
-                reserve(&mut col_indices, 1)?;
-                reserve(&mut values, 1)?;
+            if magnitude > threshold {
                 col_indices.push(column);
                 values.push(value);
             }
