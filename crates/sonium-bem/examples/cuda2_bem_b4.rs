@@ -806,6 +806,100 @@ fn cuda(output: &mut File) -> anyhow::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "cuda")]
+fn local_factor_reference(output: &mut File) -> anyhow::Result<()> {
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig, Transpose};
+    let mesh = mesh(2);
+    let params = physics(1.0);
+    let system = build_mlfmm_system_stabilized(
+        &mesh.elements,
+        &mesh.nodes,
+        build_cluster_tree(&mesh.elements, 64, &params),
+        &params,
+        1.0,
+        1.0,
+    );
+    let block = system
+        .near_matrix
+        .iter()
+        .filter(|b| b.source_cluster == b.field_cluster)
+        .max_by_key(|b| b.coefficients.nrows())
+        .unwrap();
+    let matrix = &block.coefficients;
+    let n = matrix.nrows();
+    let cpu = sonium_solvers::lu_factorize(matrix)?;
+    let pool = MemoryPool::new(CudaBackend::new_default()?, MemoryPoolConfig::default())?;
+    let backend = pool.backend();
+    let packed: Vec<_> = (0..n)
+        .flat_map(|column| (0..n).map(move |row| matrix[[row, column]]))
+        .collect();
+    let gpu = backend.dense_lu_c64_from_column_major(n, &packed)?;
+    for nrhs in [1, 4, 16] {
+        for transpose in [false, true] {
+            let exact: Vec<_> = (0..n * nrhs)
+                .map(|i| Complex64::new((i as f64 * 0.13).sin(), (i as f64 * 0.17).cos()))
+                .collect();
+            let rhs: Vec<_> = (0..nrhs)
+                .flat_map(|column| {
+                    let x = &exact[column * n..(column + 1) * n];
+                    (0..n).map(move |row| {
+                        (0..n)
+                            .map(|col| {
+                                if transpose {
+                                    matrix[[col, row]].conj() * x[col]
+                                } else {
+                                    matrix[[row, col]] * x[col]
+                                }
+                            })
+                            .sum::<Complex64>()
+                    })
+                })
+                .collect();
+            let mut host = vec![Complex64::default(); n * nrhs];
+            for column in 0..nrhs {
+                if transpose {
+                    cpu.solve_conj_transpose_into(
+                        &rhs[column * n..(column + 1) * n],
+                        &mut host[column * n..(column + 1) * n],
+                    )?;
+                } else {
+                    cpu.solve_into(
+                        &rhs[column * n..(column + 1) * n],
+                        &mut host[column * n..(column + 1) * n],
+                    )?;
+                }
+            }
+            let mut input = pool.try_alloc(n * nrhs)?;
+            let mut result = pool.try_alloc(n * nrhs)?;
+            backend.try_copy_h2d(&rhs, input.raw_mut())?;
+            backend.dense_lu_c64_solve_block(
+                &gpu,
+                input.raw(),
+                result.raw_mut(),
+                if transpose {
+                    Transpose::ConjTrans
+                } else {
+                    Transpose::NoTrans
+                },
+                nrhs,
+            )?;
+            let mut actual = vec![Complex64::default(); n * nrhs];
+            backend.try_copy_d2h(result.raw(), &mut actual)?;
+            let gpu_error = relative(&actual, &exact);
+            let cpu_error = relative(&host, &exact);
+            anyhow::ensure!(
+                gpu_error < 1e-12 && cpu_error < 1e-12,
+                "local factor reference mismatch {gpu_error} {cpu_error}"
+            );
+            emit(
+                output,
+                json!({"task":"B4","case":format!("actual-near-selfblock-{n}-rhs{nrhs}-hermitian{transpose}"),"geometry_hash":geometry_hash(&mesh),"N":n,"global_N":system.num_dofs,"backend":"cuSOLVER retained c64 vs host LU","nrhs":nrhs,"action":if transpose {"Hermitian"} else {"forward"},"gpu_solution_error":gpu_error,"cpu_solution_error":cpu_error,"timing":null,"timing_reason":"Unrelated main GPU process4090559 remains live; correctness-only comparator, no timing or profiling run","decision":"numerically admitted local factor comparator; no new preconditioner dispatch"}),
+            )?;
+        }
+    }
+    Ok(())
+}
+
 fn extraction_memory(output: &mut File, baseline: bool) -> anyhow::Result<()> {
     let n = 20_000;
     let system = synthetic(n);
@@ -837,6 +931,8 @@ fn main() -> anyhow::Result<()> {
         "preconditioners" => preconditioners(&mut output),
         #[cfg(feature = "cuda")]
         "cuda" => cuda(&mut output),
+        #[cfg(feature = "cuda")]
+        "local-factor-reference" => local_factor_reference(&mut output),
         _ => anyhow::bail!("unknown mode or CUDA feature missing"),
     }
 }
