@@ -78,13 +78,6 @@ impl LowRankBlock {
         };
         let old_rank = self.rank;
         let old_bytes = self.factors.bytes();
-        if old_rank == 0 {
-            return Ok(HMatrixRecompressionReport {
-                ranks: [0, 0],
-                bytes: [old_bytes, old_bytes],
-                relative_factor_error: 0.,
-            });
-        }
         if u.ncols() != old_rank
             || v.ncols() != old_rank
             || u.nrows() < old_rank
@@ -95,6 +88,13 @@ impl LowRankBlock {
                 .any(|z| !z.is_finite())
         {
             return Err(E::Invalid("incompatible, wide or nonfinite factors".into()));
+        }
+        if old_rank == 0 {
+            return Ok(HMatrixRecompressionReport {
+                ranks: [0, 0],
+                bytes: [old_bytes, old_bytes],
+                relative_factor_error: 0.,
+            });
         }
         let qu =
             QrFactorization::factorize_pivoted(&u).map_err(|e| E::Factorization(e.to_string()))?;
@@ -202,7 +202,33 @@ mod tests {
                 }),
             },
         };
+        let LowRankFactors::F64 { u, v } = &block.factors else {
+            unreachable!()
+        };
+        let matrix = DenseMatrix::from_fn(u.nrows(), v.nrows(), |i, j| {
+            (0..3).map(|k| u[(i, k)] * v[(j, k)]).sum::<Complex64>()
+        });
         let report = block.try_recompress_qr(1e-10).unwrap();
+        let input = (0..5)
+            .map(|i| Complex64::new(i as f64 * 0.3, 0.2 - i as f64 * 0.1))
+            .collect::<Vec<_>>();
+        for hermitian in [false, true] {
+            let got = if hermitian {
+                block.factors.apply_hermitian(&input)
+            } else {
+                block.factors.apply_transpose(&input)
+            };
+            for (j, value) in got.iter().enumerate() {
+                let expected = (0..5)
+                    .map(|i| {
+                        let a = matrix[(i, j)];
+                        let factor = if hermitian { a.conj() } else { a };
+                        factor * input[i]
+                    })
+                    .sum::<Complex64>();
+                assert!((*value - expected).norm() < 1e-10);
+            }
+        }
         assert!(report.ranks[1] < report.ranks[0]);
         assert!(report.relative_factor_error < 1e-10);
         let old = block.rank;

@@ -1,5 +1,7 @@
 //! Test-only matrix-entry and HCA phase diagnostics, absent from production builds.
 
+// Rust guideline compliant 2026-02-21
+
 use super::*;
 use std::collections::{HashMap, VecDeque};
 use std::time::Instant;
@@ -102,6 +104,10 @@ fn b2_compression_probe() {
         .unwrap_or_else(|_| "10".into())
         .parse()
         .unwrap();
+    assert!(
+        subdivision <= 3 && kd.is_finite() && kd > 0.,
+        "bounded study controls"
+    );
     let mut mesh = crate::core::mesh::generators::generate_icosphere_mesh(1., subdivision);
     for (i, e) in mesh.elements.iter_mut().enumerate() {
         e.dof_addresses = vec![i];

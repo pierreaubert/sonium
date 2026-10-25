@@ -175,6 +175,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let k = kd / 8.;
     let physics = PhysicsParams::new(k * 343. / (2. * std::f64::consts::PI), 343., 1.21, false);
     let c = clusters(&elements);
+    let direct_started = Instant::now();
     let direct = build_tbem_system_stabilized(
         &elements,
         &nodes,
@@ -183,6 +184,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         1.,
     )
     .matrix;
+    let direct_setup_ms = elapsed_ms(direct_started);
     let start = Instant::now();
     let a = DenseMatrix::from_fn(n, n, |i, j| direct[(i, n + j)]);
     let transposed = DenseMatrix::from_fn(n, n, |i, j| a[(j, i)]);
@@ -275,10 +277,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let error = frob / norm(a.as_slice());
     let x = probes(n)[0].1.clone();
     let mut timings = Vec::new();
-    for _ in 0..30 {
-        let start = Instant::now();
-        std::hint::black_box(apply(&x, 0));
-        timings.push(elapsed_ms(start));
+    let mut direct_timings = Vec::new();
+    for round in 0..3 {
+        for sample in 0..10 {
+            for path in if (sample + round) % 2 == 0 {
+                [0, 1]
+            } else {
+                [1, 0]
+            } {
+                let start = Instant::now();
+                if path == 0 {
+                    std::hint::black_box(a.matvec(&x));
+                    direct_timings.push(elapsed_ms(start));
+                } else {
+                    std::hint::black_box(apply(&x, 0));
+                    timings.push(elapsed_ms(start));
+                }
+            }
+        }
     }
     // Left/right phase peeling is unitary and cannot change the algebraic rank
     // of one fixed block. Directional interpolation benefits require admissible
@@ -292,7 +308,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &json!({"schema":"sonium.cuda2-bem.nested-prototype/v1","geometry":"two separated unit icospheres, centers6apart","N":2*n,"cross_block_shape":[n,n],"kD":kd,"parent_cluster_diameter":2.,"cluster_surface_separation":4.,"parabolic_ratio_kD2_over_distance":k,"parabolic_eta1_admitted":k<=1.,"row_rank":row.rank,"column_rank":col.rank,"phase_peeled_row_rank":peeled_rank,"nested_row_error":row.nested_error,"nested_column_error":col.nested_error,"direct_cross_frobenius_error":error,"target":1e-5,"accuracy_pass":error<=1e-5&&checks.iter().all(|c|c["relative_error"].as_f64().unwrap()<=1e-3),"checks":checks,"setup_ms":setup,"apply_ms":timings,"retained_nested_bytes":row.bytes+col.bytes+coupling.as_slice().len()*16,"dense_cross_bytes":n*n*16,"construction_dense_and_Q_lower_bound_bytes":direct.as_slice().len()*16+4*n*n*16,"peak_host_bytes":null,"peak_host_bytes_reason":"external process RSS required; final retained bytes are exact, construction lowerbound excludes QR work buffers","near_field":"not approximated or counted in the cross-block experiment","decision":"restricted prototype only; no directional or production H2 promotion","references":["https://arxiv.org/html/1510.07087v5#S2","https://arxiv.org/html/2310.00111v4#S3"]})
+            &json!({"schema":"sonium.cuda2-bem.nested-prototype/v1","geometry":"two separated unit icospheres, centers6apart","N":2*n,"cross_block_shape":[n,n],"kD":kd,"parent_cluster_diameter":2.,"cluster_surface_separation":4.,"parabolic_ratio_kD2_over_distance":k,"parabolic_eta1_admitted":k<=1.,"row_rank":row.rank,"column_rank":col.rank,"phase_peeled_row_rank":peeled_rank,"nested_row_error":row.nested_error,"nested_column_error":col.nested_error,"direct_cross_frobenius_error":error,"target":1e-5,"accuracy_pass":error<=1e-5&&checks.iter().all(|c|c["relative_error"].as_f64().unwrap()<=1e-3),"checks":checks,"direct_assembly_ms":direct_setup_ms,"basis_setup_ms":setup,"cold_total_setup_ms":direct_setup_ms+setup,"apply_ms":timings,"direct_apply_ms":direct_timings,"timing_eligibility":"diagnostic unless CPU reservation and source/binary provenance are recorded by runner","retained_nested_bytes":row.bytes+col.bytes+coupling.as_slice().len()*16,"dense_cross_bytes":n*n*16,"construction_dense_and_Q_lower_bound_bytes":direct.as_slice().len()*16+4*n*n*16,"peak_host_bytes":null,"peak_host_bytes_reason":"external process RSS required; final retained bytes are exact, construction lowerbound excludes QR work buffers","near_field":"not approximated or counted in the cross-block experiment","decision":"restricted prototype only; no directional or production H2 promotion","references":["https://arxiv.org/html/1510.07087v5#S2","https://arxiv.org/html/2310.00111v4#S3"]})
         )?
     );
     Ok(())

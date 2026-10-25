@@ -322,27 +322,78 @@ fn bad_numeric_action_does_not_poison_later_scalar_actions() {
             CudaHMatrixC64::new(pool.clone(), 5, d, l)
         }
         .unwrap();
-        let mut x = pool.try_alloc(5).unwrap();
-        let mut y = pool.try_alloc(5).unwrap();
-        let good = vec![C::new(0.4, -0.1); 5];
-        let expected = (0..5)
-            .map(|i| (0..5).map(|j| matrix[i * 5 + j] * good[j]).sum::<C>())
-            .collect::<Vec<_>>();
-        for bad in [C::new(f64::NAN, 0.), C::new(f64::MAX, 0.)] {
-            pool.backend()
-                .try_copy_h2d(&vec![bad; 5], x.raw_mut())
-                .unwrap();
-            DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut()).unwrap();
-            pool.backend().try_copy_h2d(&good, x.raw_mut()).unwrap();
-            DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut()).unwrap();
-            let mut got = vec![C::default(); 5];
-            pool.backend().try_copy_d2h(y.raw(), &mut got).unwrap();
-            assert!(
-                got.iter()
-                    .zip(&expected)
-                    .all(|(a, b)| a.re.is_finite() && a.im.is_finite() && (*a - *b).norm() < 1e-11),
-                "recovery failed batched={batched}: {got:?}"
-            );
+        for width in [1, 4] {
+            let count = 5 * width;
+            let mut x = pool.try_alloc(count).unwrap();
+            let mut y = pool.try_alloc(count).unwrap();
+            let good = vec![C::new(0.4, -0.1); count];
+            let expected = (0..count)
+                .map(|i| (0..5).map(|j| matrix[(i % 5) * 5 + j] * good[j]).sum::<C>())
+                .collect::<Vec<_>>();
+            for bad in [C::new(f64::NAN, 0.), C::new(f64::MAX, 0.)] {
+                pool.backend()
+                    .try_copy_h2d(&vec![bad; count], x.raw_mut())
+                    .unwrap();
+                if width == 1 {
+                    DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut())
+                        .unwrap();
+                } else {
+                    operator
+                        .try_apply_colmajor(pool.backend(), width, x.raw(), y.raw_mut())
+                        .unwrap();
+                }
+                pool.backend().try_copy_h2d(&good, x.raw_mut()).unwrap();
+                if width == 1 {
+                    DeviceOperator::try_apply(&operator, pool.backend(), x.raw(), y.raw_mut())
+                        .unwrap();
+                } else {
+                    operator
+                        .try_apply_colmajor(pool.backend(), width, x.raw(), y.raw_mut())
+                        .unwrap();
+                }
+                let mut got = vec![C::default(); count];
+                pool.backend().try_copy_d2h(y.raw(), &mut got).unwrap();
+                assert!(
+                    got.iter().zip(&expected).all(|(a, b)| a.re.is_finite()
+                        && a.im.is_finite()
+                        && (*a - *b).norm() < 1e-11),
+                    "recovery failed batched={batched}, width={width}: {got:?}"
+                );
+            }
         }
     }
+}
+
+#[test]
+fn zero_rank_preflight_fits_exact_retained_quota() {
+    let backend = match CudaBackend::new(0) {
+        Ok(b) => b,
+        Err(e) => {
+            assert!(
+                std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
+                "CUDA required: {e}"
+            );
+            return;
+        }
+    };
+    let low = vec![Low {
+        row_indices: (0..5).collect(),
+        col_indices: (0..5).collect(),
+        u: Vec::new(),
+        v: Vec::new(),
+        rank: 0,
+    }];
+    let roomy = MemoryPool::new(backend, MemoryPoolConfig::with_cap(1 << 20)).unwrap();
+    let op = CudaHMatrixC64::new_batched(roomy.clone(), 5, Vec::new(), low.clone()).unwrap();
+    let retained = roomy.bytes_in_use();
+    drop(op);
+    let tight = MemoryPool::new(
+        CudaBackend::new(0).unwrap(),
+        MemoryPoolConfig::with_cap(retained),
+    )
+    .unwrap();
+    let op = CudaHMatrixC64::new_batched(tight.clone(), 5, Vec::new(), low).unwrap();
+    assert_eq!(tight.bytes_in_use(), retained);
+    drop(op);
+    assert_eq!(tight.bytes_in_use(), 0);
 }

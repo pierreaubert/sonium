@@ -4,8 +4,8 @@
 //! are approximated as low-rank `U V^T` factorisations using interpolation-seeded
 //! HCA by default, while near-field blocks are stored as dense matrices.
 //!
-//! Combined with iterative solvers (BiCGSTAB/GMRES), this enables O(N log N)
-//! assembly and O(N log N) per iteration for the matrix-vector product.
+//! Storage and execution cost depend on numerical ranks, dense near blocks and
+//! rank-cap fallbacks. No frequency-independent complexity guarantee is implied.
 
 use num_complex::{Complex32, Complex64};
 use rayon::prelude::*;
@@ -1117,11 +1117,10 @@ pub struct HMatrix {
 
 /// Per-block rank statistics for a populated H-matrix.
 ///
-/// `saturated_count` is the number of low-rank blocks where ACA terminated
-/// because the user-supplied `max_rank` cap was reached rather than the
-/// tolerance criterion. A non-zero saturation fraction means the H-matrix
-/// is silently under-resolved and either `max_rank` should be raised or the
-/// approximation scheme upgraded (HCA/ACA-GP — see Stage 1.1 in `bem-step1.md`).
+/// `saturated_count` counts retained unresolved low-rank factors. The production
+/// builder instead converts failed compression to a dense block, so a zero count
+/// does not prove rank caps were inactive. Distinguish geometric near blocks from
+/// dense rank-cap fallback blocks when evaluating compression quality.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RankStats {
     /// Number of low-rank blocks contributing to the statistics.

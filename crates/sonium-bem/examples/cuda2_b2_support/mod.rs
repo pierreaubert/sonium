@@ -130,8 +130,12 @@ pub(super) fn fixture(
 }
 
 pub(super) fn clusters(elements: &[Element]) -> Vec<Cluster> {
+    clusters_with_leaf(elements, 32)
+}
+
+pub(super) fn clusters_with_leaf(elements: &[Element], leaf: usize) -> Vec<Cluster> {
     let centers = elements.iter().map(|e| e.center).collect::<Vec<_>>();
-    let mut tree = sonium_bem::core::mesh::octree::Octree::build(&centers, 32, 8);
+    let mut tree = sonium_bem::core::mesh::octree::Octree::build(&centers, leaf, 8);
     tree.compute_interaction_lists(1.2);
     let leaves = tree.leaves();
     let map = leaves
