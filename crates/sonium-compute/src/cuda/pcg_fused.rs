@@ -1,7 +1,8 @@
 //! Explicit prepared real Jacobi PCG with resident scalars and guarded replay.
 //!
-//! The candidate retains cuSPARSE SpMV and standard PCG recurrences. Each replay
-//! performs one iteration; only the four-word control record is observed by the
+//! The candidate retains cuSPARSE SpMV and standard PCG recurrences. A replay
+//! covers only custom phases after ordinary cuSPARSE SpMV submission; only
+//! the four-word control record is observed by the
 //! host. Dot accumulation is f64 for both supported vector types. Euclidean norms
 //! use scaled sum-of-squares reductions; unrepresentable dot products terminate instead
 //! of silently reporting convergence. This is an opt-in experiment, not dispatch.
@@ -32,6 +33,22 @@ struct Kernels {
     finalize: CudaFunction,
 }
 
+// Raw addresses never escape this owner or its private captured graph. Buffer
+// event guards are acquired/dropped on the ordinary backend stream beforehand;
+// capture receives only values, so cudarc cannot add cross-stream dependencies.
+struct GraphPointers {
+    b: u64,
+    x: u64,
+    r: u64,
+    z: u64,
+    p: u64,
+    q: u64,
+    inverse: u64,
+    partial: u64,
+    scalars: u64,
+    control: u64,
+}
+
 /// Prepared CUDA PCG iteration for a fixed real SPD matrix and diagonal action.
 ///
 /// The caller admits a symmetric positive-definite physical operator. Positive,
@@ -42,6 +59,9 @@ struct Kernels {
 /// This owns its matrix, RHS, solution and scratch. Graphs are private, dropped
 /// before their referenced storage, and replay requires mutable access. New RHS
 /// and guesses reset all solver state; numeric refresh drops and rebuilds replay.
+/// Capture uses an unexposed preparation stream and raw private-buffer addresses.
+/// Vendor SpMV remains outside the graph on the ordinary backend stream, which
+/// also runs replay and uploads; unrelated safe pool submissions cannot be captured.
 /// Dot accumulation is widened for f32 and must be labeled separately in timing.
 pub struct CudaPcgPrepared<'a, T: DeviceScalar> {
     // Drop graph before every dependency. Never export it independently.
@@ -90,7 +110,9 @@ impl<'a, T: DeviceScalar> CudaPcgPrepared<'a, T> {
     /// `inverse` contains the positive inverse diagonal (ones admit identity).
     /// `replay=false` runs the same fused/device-scalar arithmetic without graphs,
     /// allowing an isolated graph-replay comparison. Preparation includes vendor
-    /// preprocessing and optional graph construction, never timed as warm solve.
+    /// preprocessing and optional private custom-segment graph construction, never
+    /// timed as warm solve. Vendor SpMV is submitted separately on every iteration;
+    /// it is not captured or rebound to the unexposed preparation stream.
     ///
     /// # Errors
     /// Rejects unsupported types, shape/stream mismatch, invalid controls or
@@ -207,14 +229,24 @@ impl<'a, T: DeviceScalar> CudaPcgPrepared<'a, T> {
 
     fn prepare_graph(&mut self) -> BackendResult<()> {
         let backend = self.pool.backend();
-        // Materialize cuSPARSE preprocessing before capture. Both capture and
-        // replay use p->q; initial A*x only changes descriptor pointers outside
-        // replay and cannot invalidate the captured stable buffer addresses.
+        // Warm retained cuSPARSE preprocessing only on its ordinary backend
+        // stream. Vendor handles are never rebound or used inside private capture.
         self.matrix
             .try_apply(backend, self.p.raw(), self.q.raw_mut())?;
         backend.try_synchronize()?;
         if self.replay {
-            self.graph = Some(backend.try_capture_graph_checked(|_| self.enqueue_iteration())?);
+            let pointers = self.graph_pointers()?;
+            // SAFETY: pointers were extent/type/context checked before capture.
+            // The closure launches only custom kernels on its unexposed stream,
+            // with raw u64 arguments (no allocation, vendor call or slice event
+            // tracking). This owner keeps every allocation/function alive, drops
+            // graph first and permits replay/mutation only through &mut self.
+            // Replay and allocation retirement use the original backend stream.
+            self.graph = Some(unsafe {
+                backend.try_capture_private_graph_checked(|stream| {
+                    self.enqueue_private_custom_iteration(stream, &pointers)
+                })?
+            });
         }
         Ok(())
     }
@@ -323,6 +355,10 @@ impl<'a, T: DeviceScalar> CudaPcgPrepared<'a, T> {
         backend.try_copy_d2h(self.control.raw(), &mut control)?;
         while control[0] == 0 {
             if let Some(graph) = &self.graph {
+                // The shared vendor handle stays on its ordinary stream. Graph
+                // replay targets that same stream, ordering q before custom dot.
+                self.matrix
+                    .try_apply(backend, self.p.raw(), self.q.raw_mut())?;
                 graph.try_launch()?;
             } else {
                 self.enqueue_iteration()?;
@@ -393,6 +429,131 @@ impl<'a, T: DeviceScalar> CudaPcgPrepared<'a, T> {
             .try_copy_h2d(inverse, self.inverse.raw_mut())?;
         self.prepare_graph()?;
         self.numeric_ready = true;
+        Ok(())
+    }
+
+    fn graph_pointers(&self) -> BackendResult<GraphPointers> {
+        let backend = self.pool.backend();
+        let n = self.matrix.n();
+        Ok(GraphPointers {
+            b: graph_pointer(backend, self.b.raw(), n)?,
+            x: graph_pointer(backend, self.x.raw(), n)?,
+            r: graph_pointer(backend, self.r.raw(), n)?,
+            z: graph_pointer(backend, self.z.raw(), n)?,
+            p: graph_pointer(backend, self.p.raw(), n)?,
+            q: graph_pointer(backend, self.q.raw(), n)?,
+            inverse: graph_pointer(backend, self.inverse.raw(), n)?,
+            partial: graph_pointer(backend, self.partial.raw(), n.div_ceil(256) * 3)?,
+            scalars: graph_pointer(backend, self.scalars.raw(), 6)?,
+            control: graph_pointer(backend, self.control.raw(), 4)?,
+        })
+    }
+
+    fn enqueue_private_custom_iteration(
+        &self,
+        stream: &Arc<CudaStream>,
+        v: &GraphPointers,
+    ) -> BackendResult<()> {
+        let backend = self.pool.backend();
+        let n = self.matrix.n() as u32;
+        let blocks = n.div_ceil(256);
+        let initial = 0i32;
+        let scalar_max = if TypeId::of::<T>() == TypeId::of::<f32>() {
+            f32::MAX as f64
+        } else {
+            f64::MAX
+        };
+        let vector_config = LaunchConfig {
+            grid_dim: (blocks, 1, 1),
+            block_dim: (256, 1, 1),
+            shared_mem_bytes: 0,
+        };
+        let scalar_config = LaunchConfig {
+            grid_dim: (1, 1, 1),
+            block_dim: (1, 1, 1),
+            shared_mem_bytes: 0,
+        };
+        // SAFETY: the only caller holds this owner's private allocation addresses
+        // after exact extent/stream checks. Constructor TypeId admission fixes
+        // vector ABIs; scalar/control layouts are six f64/four i32 entries. The
+        // callback's temporary stream is not retained/exposed. Passing pointer
+        // values avoids slice event tracking and cross-stream capture edges.
+        unsafe {
+            backend.try_custom_kernel_preflight()?;
+            backend.record_custom_kernel_launch();
+            stream
+                .launch_builder(&self.kernels.dot)
+                .arg(&n)
+                .arg(&v.p)
+                .arg(&v.q)
+                .arg(&v.control)
+                .arg(&v.partial)
+                .launch(vector_config)
+                .map_err(|e| backend.custom_kernel_error("pcg_private_dot", format!("{e:?}")))?;
+            let phase = 1i32;
+            backend.try_custom_kernel_preflight()?;
+            backend.record_custom_kernel_launch();
+            stream
+                .launch_builder(&self.kernels.finalize)
+                .arg(&blocks)
+                .arg(&v.partial)
+                .arg(&v.scalars)
+                .arg(&v.control)
+                .arg(&self.tolerance)
+                .arg(&self.maximum)
+                .arg(&phase)
+                .arg(&scalar_max)
+                .launch(scalar_config)
+                .map_err(|e| backend.custom_kernel_error("pcg_private_alpha", format!("{e:?}")))?;
+            backend.try_custom_kernel_preflight()?;
+            backend.record_custom_kernel_launch();
+            stream
+                .launch_builder(&self.kernels.vectors)
+                .arg(&n)
+                .arg(&v.b)
+                .arg(&v.x)
+                .arg(&v.r)
+                .arg(&v.z)
+                .arg(&v.p)
+                .arg(&v.q)
+                .arg(&v.inverse)
+                .arg(&v.scalars)
+                .arg(&v.control)
+                .arg(&v.partial)
+                .arg(&initial)
+                .launch(vector_config)
+                .map_err(|e| {
+                    backend.custom_kernel_error("pcg_private_vectors", format!("{e:?}"))
+                })?;
+            let phase = 2i32;
+            backend.try_custom_kernel_preflight()?;
+            backend.record_custom_kernel_launch();
+            stream
+                .launch_builder(&self.kernels.finalize)
+                .arg(&blocks)
+                .arg(&v.partial)
+                .arg(&v.scalars)
+                .arg(&v.control)
+                .arg(&self.tolerance)
+                .arg(&self.maximum)
+                .arg(&phase)
+                .arg(&scalar_max)
+                .launch(scalar_config)
+                .map_err(|e| backend.custom_kernel_error("pcg_private_beta", format!("{e:?}")))?;
+            backend.try_custom_kernel_preflight()?;
+            backend.record_custom_kernel_launch();
+            stream
+                .launch_builder(&self.kernels.direction)
+                .arg(&n)
+                .arg(&v.z)
+                .arg(&v.p)
+                .arg(&v.scalars)
+                .arg(&v.control)
+                .launch(vector_config)
+                .map_err(|e| {
+                    backend.custom_kernel_error("pcg_private_direction", format!("{e:?}"))
+                })?;
+        }
         Ok(())
     }
 
@@ -531,4 +692,26 @@ fn valid_buffer<T: BufferElement>(backend: &CudaBackend, buffer: &CudaBuffer<T>)
         .raw()
         .is_some_and(|raw| Arc::ptr_eq(raw.stream(), &backend.stream))
         || buffer.len() == 0
+}
+
+// Pointer extraction happens outside capture and only on the owning stream.
+// No CudaSlice/SyncOnDrop guard enters the private capture callback. All graph
+// execution, later accesses and CudaSlice async retirement remain stream-ordered.
+fn graph_pointer<T: BufferElement>(
+    backend: &CudaBackend,
+    buffer: &CudaBuffer<T>,
+    expected: usize,
+) -> BackendResult<u64> {
+    let raw = buffer
+        .raw()
+        .ok_or_else(|| invalid("missing graph allocation"))?;
+    if buffer.len() != expected
+        || expected.checked_mul(std::mem::size_of::<T>()) != Some(raw.len())
+        || !Arc::ptr_eq(raw.stream(), &backend.stream)
+    {
+        return Err(invalid("invalid graph allocation extent/stream"));
+    }
+    let (pointer, guard) = raw.device_ptr(&backend.stream);
+    drop(guard);
+    Ok(pointer)
 }

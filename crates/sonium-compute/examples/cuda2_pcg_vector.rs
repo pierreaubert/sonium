@@ -170,6 +170,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "host_vector_prepare_ms":host_prepare_ms,"candidate_prepare_ms":setups,"setup_scope":"candidate compile+scratch+vendor preprocess+capture; matrix upload excluded for all modes",
         "reset_scope":"all modes zero initial guess, resident identical RHS; device-control candidates additionally copy RHS device-to-device; host-vector baseline directly borrows resident RHS; reset included",
         "host_control_note":"alpha/beta/curvature/stopping on host; cuBLAS p^Tq readback + fused rho/norm host readback; scalar kernel args not H2D uploads; parallel partial finalization; no capture",
+        "graph_scope":"custom phases captured privately; cuSPARSE outside graph on backend stream; replay/upload backend stream",
         "profiling_note":"launch/sync/transfer totals unavailable without profiler; tracked counters omit vendor scalar downloads and expanded graph nodes",
         "samples":records})
         )?

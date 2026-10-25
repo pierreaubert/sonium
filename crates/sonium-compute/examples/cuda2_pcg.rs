@@ -142,7 +142,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if status != 1 || !tr.is_finite() || tr > 1e-8 || !be.is_finite() {
                     return Err(format!("mode{mode} status{status} true_residual{tr}").into());
                 }
-                records.push(json!({"round":round,"sample":sample,"mode":(["baseline_unfused_host_scalars","fused_device_scalars","fused_device_scalars_graph"][mode]),
+                records.push(json!({"round":round,"sample":sample,"mode":(["baseline_unfused_host_scalars","fused_device_scalars","fused_device_scalars_private_custom_graph"][mode]),
             "timing_scope":if round==0{"first_solve"}else{"warm_resident_solve_including_reset"},"solve_ms":solve_ms,"download_ms":download_ms,
             "iterations":iterations,"termination":"converged","recurrence_relative_residual":recursive,"true_relative_residual":tr,"backward_error":be,
             "allocation_operations":stats.allocation_operations,"staging_allocation_operations":stats.staging_allocation_operations,"host_syncs":null,"explicit_synchronize_calls":stats.synchronization_calls,
@@ -153,10 +153,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &json!({"task_id":"P2","fixture":"screened_poisson_1d","fixture_hash":hash,"dtype":"f64","arithmetic_mode":"full_precision",
+            &json!({"task_id":"P2-private-capture","fixture":"screened_poisson_1d","fixture_hash":hash,"dtype":"f64","arithmetic_mode":"full_precision",
         "shape":[n,n],"nnz":vals.len(),"nrhs":1,"preconditioner":"jacobi","tolerance":1e-8,"max_iterations":200,
         "candidate_prepare_ms":setups,"setup_scope":"candidate compile+scratch+vendor preprocess+capture; matrix upload excluded for all modes",
         "reset_scope":"all modes zero initial guess, resident identical RHS; candidate additionally copies RHS device-to-device; reset included",
+        "graph_scope":"custom dot/scalar/vector/direction phases only; private preparation stream; cuSPARSE remains outside graph on backend stream; replay/upload backend stream",
         "profiling_note":"launch/sync/transfer totals unavailable without profiler; tracked counters omit vendor scalar downloads and expanded graph nodes",
         "samples":records})
         )?
