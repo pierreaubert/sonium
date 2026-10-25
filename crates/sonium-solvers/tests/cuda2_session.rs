@@ -58,7 +58,9 @@ fn cuda2_real_session_reuse_refresh_and_fallback() {
     .unwrap();
     assert!(session.try_enable_cuda2().unwrap());
     let used = pool.backend().begin_runtime_stats().live_allocation_bytes;
-    let blocker = pool.try_alloc::<u8>(pool.cap_bytes() - used).unwrap();
+    let blocker = pool
+        .try_alloc::<i32>((pool.cap_bytes() - used) / std::mem::size_of::<i32>())
+        .unwrap();
     let in_use = pool.bytes_in_use();
     let before = pool.backend().begin_runtime_stats();
     assert!(session.try_enable_cuda2().unwrap());
