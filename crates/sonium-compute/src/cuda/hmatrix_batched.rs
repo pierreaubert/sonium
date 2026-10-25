@@ -145,6 +145,15 @@ impl Batched {
                 "64-bit descriptors and signed-i32 dimension required",
             ));
         }
+        let backend = pool.backend();
+        backend.check_pending_error()?;
+        if backend.stream().capture_status().map_err(failed)?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid(
+                "batched preparation cannot allocate during capture",
+            ));
+        }
         // These irreducible row offsets and scalar-view buffers alone must fit;
         // reject before constructing O(n) host tables on impossible inputs.
         let mut minimum = n

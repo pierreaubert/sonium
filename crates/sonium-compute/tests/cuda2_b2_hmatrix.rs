@@ -149,6 +149,26 @@ fn packed_block_orientations_and_publication() {
     b.try_copy_d2h(y.raw(), &mut after).unwrap();
     assert_eq!(after, sentinel);
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
+    let retained_bytes = pool.bytes_in_use();
+    assert!(operator.try_reserve_batched_rhs(300_000).is_err());
+    assert_eq!(
+        pool.bytes_in_use(),
+        retained_bytes,
+        "failed second scratch allocation must roll back"
+    );
+    assert!(operator.try_reserve_batched_rhs(usize::MAX).is_err());
+    DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
+    b.stream()
+        .begin_capture(
+            cudarc::driver::sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL,
+        )
+        .unwrap();
+    assert!(DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).is_err());
+    let (d, l, _) = fixture();
+    assert!(CudaHMatrixC64::new_batched(pool.clone(), 5, d, l).is_err());
+    let graph = b.stream().end_capture().unwrap();
+    drop(graph);
+    DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
     let foreign = MemoryPool::new(
         CudaBackend::new(0).unwrap(),
         MemoryPoolConfig::with_cap(1 << 20),
@@ -174,4 +194,108 @@ fn packed_block_orientations_and_publication() {
     let (mut d, l, _) = fixture();
     d[0].row_indices[0] = d[0].row_indices[1];
     assert!(CudaHMatrixC64::new_batched(pool.clone(), 5, d, l).is_err());
+}
+
+#[test]
+fn dense_only_low_only_zero_rank_and_empty_blocks() {
+    let backend = match CudaBackend::new(0) {
+        Ok(b) => b,
+        Err(e) => {
+            assert!(
+                std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
+                "CUDA required: {e}"
+            );
+            eprintln!("SKIP native H-matrix: {e}");
+            return;
+        }
+    };
+    let pool = MemoryPool::new(backend, MemoryPoolConfig::with_cap(32 << 20)).unwrap();
+    for kind in 0..4 {
+        let (mut dense, mut low, _) = fixture();
+        match kind {
+            0 => low.clear(),
+            1 => dense.clear(),
+            2 => {
+                dense.clear();
+                for b in &mut low {
+                    b.rank = 0;
+                    b.u.clear();
+                    b.v.clear();
+                }
+            }
+            _ => {
+                dense.clear();
+                low.clear();
+            }
+        }
+        let mut expected_matrix = vec![C::default(); 25];
+        for b in &dense {
+            for (i, &r) in b.row_indices.iter().enumerate() {
+                for (j, &c) in b.col_indices.iter().enumerate() {
+                    expected_matrix[r * 5 + c] += b.matrix[i * b.col_indices.len() + j];
+                }
+            }
+        }
+        for b in &low {
+            for (i, &r) in b.row_indices.iter().enumerate() {
+                for (j, &c) in b.col_indices.iter().enumerate() {
+                    for k in 0..b.rank {
+                        expected_matrix[r * 5 + c] += b.u[i * b.rank + k] * b.v[j * b.rank + k];
+                    }
+                }
+            }
+        }
+        let operator = CudaHMatrixC64::new_batched(pool.clone(), 5, dense, low).unwrap();
+        operator.try_reserve_batched_rhs(4).unwrap();
+        let values = (0..20)
+            .map(|i| C::new(i as f64 * 0.07, -0.1))
+            .collect::<Vec<_>>();
+        let mut x = pool.try_alloc(20).unwrap();
+        let mut y = pool.try_alloc(20).unwrap();
+        pool.backend().try_copy_h2d(&values, x.raw_mut()).unwrap();
+        for action in 0..3 {
+            let before = pool.backend().begin_runtime_stats();
+            match action {
+                0 => operator.try_apply_colmajor(pool.backend(), 4, x.raw(), y.raw_mut()),
+                1 => operator.try_apply_transpose_colmajor_raw(4, x.raw(), y.raw_mut()),
+                _ => operator.try_apply_hermitian_colmajor_raw(4, x.raw(), y.raw_mut()),
+            }
+            .unwrap();
+            assert_eq!(
+                pool.backend()
+                    .runtime_stats_since(before)
+                    .allocation_operations,
+                0
+            );
+            let mut got = vec![C::default(); 20];
+            pool.backend().try_copy_d2h(y.raw(), &mut got).unwrap();
+            for col in 0..4 {
+                for row in 0..5 {
+                    let expected = (0..5)
+                        .map(|j| {
+                            let a = match action {
+                                0 => expected_matrix[row * 5 + j],
+                                1 => expected_matrix[j * 5 + row],
+                                _ => expected_matrix[j * 5 + row].conj(),
+                            };
+                            a * values[col * 5 + j]
+                        })
+                        .sum::<C>();
+                    assert!((got[col * 5 + row] - expected).norm() < 1e-11);
+                }
+            }
+        }
+    }
+    let empty = CudaHMatrixC64::new_batched(pool.clone(), 0, Vec::new(), Vec::new()).unwrap();
+    let x = pool.try_alloc::<C>(0).unwrap();
+    let mut y = pool.try_alloc::<C>(0).unwrap();
+    for rhs in [0, 1, 4] {
+        let before = pool.backend().begin_runtime_stats();
+        empty
+            .try_apply_colmajor(pool.backend(), rhs, x.raw(), y.raw_mut())
+            .unwrap();
+        let stats = pool.backend().runtime_stats_since(before);
+        assert_eq!(stats.kernel_launches, 0);
+        assert_eq!(stats.allocation_operations, 0);
+    }
 }
