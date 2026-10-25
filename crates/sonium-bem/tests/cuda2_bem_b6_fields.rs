@@ -110,8 +110,23 @@ fn near_centers_edges_vertices_and_high_phase_are_certified() {
                 // near derivative cannot mask an inaccurate pressure potential.
                 let pressure_error = relative(&actual.values[..2], &r72[..2]);
                 let gradient_error = relative(&actual.values[2..], &r72[2..]);
+                let mut layer_error = 0.0_f64;
+                for layer in 0..2 {
+                    let potential =
+                        (actual.values[layer] - r72[layer]).norm() / r72[layer].norm().max(1e-30);
+                    let a: Vec<_> = (0..3)
+                        .map(|axis| actual.values[2 + 2 * axis + layer])
+                        .collect();
+                    let b: Vec<_> = (0..3).map(|axis| r72[2 + 2 * axis + layer]).collect();
+                    let derivative = relative(&a, &b);
+                    layer_error = layer_error.max(potential).max(derivative);
+                }
+                assert!(
+                    layer_error < 1e-6,
+                    "separate D/S layers k={k} x={x:?}: {layer_error}"
+                );
                 println!(
-                    "B6_REFERENCE,k={k},d={distance},x={},y={},leaves={},pressure={pressure_error:e},gradient={gradient_error:e},reference={reference_error:e}",
+                    "B6_REFERENCE,k={k},d={distance},x={},y={},leaves={},pressure={pressure_error:e},gradient={gradient_error:e},layers={layer_error:e},reference={reference_error:e}",
                     anchor[0], anchor[1], actual.leaves
                 );
                 assert!(
