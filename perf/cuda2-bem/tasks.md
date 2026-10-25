@@ -8,13 +8,13 @@ GPU timings/tests use the shared home GPU lock, inspect unrelated utilization.
 
 | Task | Branch | Exclusive edits | Output | State |
 |---|---|---|---|---|
-| B0 | cuda2-bem-b0 | perf/cuda2-bem/b0*, baseline.*, capabilities.md, algorithm-audit.md; new examples/cuda2_bem_baseline.rs | baseline/capability audit and harness | wave0 |
-| B1 | cuda2-bem-b1 | BEM integration/ and assembly/tbem.rs, tbem_device.rs; compute quadrature_assembly.rs and pair kernels; new b1 tests/examples | b1* artifacts | wave0 characterization then wave1 implementation |
-| B2 | cuda2-bem-b2 | BEM assembly/hmatrix.rs; compute cuda/hmatrix.rs; separate hmatrix kernels; new b2 tests/examples | b2* artifacts | pending |
-| B3 | cuda2-bem-b3 | BEM assembly/mlfmm.rs, mlfmm_cuda.rs; compute cuda/mlfmm.rs; separate mlfmm kernels; new b3 tests/examples | b3* artifacts | pending |
-| B4 | cuda2-bem-b4 | new BEM preconditioner helpers; surface_mass.rs and near-field extraction by agreed handoff; new b4 tests/examples | b4* artifacts | wave0 audit then wave2 |
-| B5 | cuda2-bem-b5 | solver/frequency_sweep*.rs, separate cache helpers; new b5 tests/examples | b5* artifacts | pending |
-| B6 | cuda2-bem-b6 | postprocess/ and separate field kernels; new b6 tests/examples | b6* artifacts | pending |
+| B0 | cuda2-bem-b0 | perf/cuda2-bem/b0*, baseline.*, capabilities.md, algorithm-audit.md; new examples/cuda2_bem_baseline.rs | baseline/capability audit and harness | delivered; final corpus audit pending |
+| B1 | cuda2-bem-b1 | BEM integration/ and assembly/tbem.rs, tbem_device.rs; compute quadrature_assembly.rs and pair kernels; new b1 tests/examples | b1* artifacts | delivered, explicit opt-in; final regression pending |
+| B2 | cuda2-bem-b2 | BEM assembly/hmatrix.rs; compute cuda/hmatrix.rs; separate hmatrix kernels; new b2 tests/examples | b2* artifacts | delivered native/compression studies |
+| B3 | cuda2-bem-b3 | BEM assembly/mlfmm.rs, mlfmm_cuda.rs; compute cuda/mlfmm.rs; separate mlfmm kernels; new b3 tests/examples | b3* artifacts | native/wideband evidence integrated; directional prototype active |
+| B4 | cuda2-bem-b4 | new BEM preconditioner helpers; surface_mass.rs and near-field extraction by agreed handoff; new b4 tests/examples | b4* artifacts | delivered matched/physical studies |
+| B5 | cuda2-bem-b5 | solver/frequency_sweep*.rs, separate cache helpers; new b5 tests/examples | b5* artifacts | source integrated; controlled studies active |
+| B6 | cuda2-bem-b6 | postprocess/ and separate field kernels; new b6 tests/examples | b6* artifacts | primitives integrated; native/physical studies active |
 | B7 | coordinator | bem_solver.rs, bem_solver_cuda*.rs, shared module registration/traits/manifests/backend wiring, final reports/tasks | integration/report | active |
 
 Workers must request shared module/manifest wiring; no concurrent shared edits.

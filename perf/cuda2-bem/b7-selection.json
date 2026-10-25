@@ -1,0 +1,216 @@
+{
+  "schema": "sonium.cuda2-bem.selection-calibration/v1",
+  "commit": "452f42663d2dc94dd7f770bc5ba4dcb81e55d5c8",
+  "input_sha256": "29acd2d5d0ffa88838990e9f3cbdd5901a4793b52e65b19a026bfd55768e61ba",
+  "training_artifacts": [
+    "b2-final-cuda-sphere-s1-kd10-forward.json",
+    "b2-final-cuda-sphere-s3-kd10-forward.json"
+  ],
+  "model": "per-RHS affine resident-action cost in actual prepared packed bytes; two training sizes, no extrapolation",
+  "restrictions": {
+    "backend": "native CUDA RTX PRO6000 Blackwell",
+    "dtype": "c64",
+    "kD": 10,
+    "method": "same Hmatrix approximation, forward execution only",
+    "nrhs": [
+      1,
+      4,
+      16,
+      64
+    ],
+    "requires_preparation": true,
+    "memory_scope": "pool-owned preparation, not whole driver/module peak"
+  },
+  "models": [
+    {
+      "arm": "legacy",
+      "nrhs": 1,
+      "intercept_ms": 0.367657839997432,
+      "ms_per_prepared_byte": 2.7864918433250727e-06,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "packed",
+      "nrhs": 1,
+      "intercept_ms": 0.09886834503357686,
+      "ms_per_prepared_byte": 3.946289852467225e-08,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "legacy",
+      "nrhs": 4,
+      "intercept_ms": 1.407902468503486,
+      "ms_per_prepared_byte": 1.1145934197686213e-05,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "packed",
+      "nrhs": 4,
+      "intercept_ms": 0.0987226206294218,
+      "ms_per_prepared_byte": 4.047420102464016e-08,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "legacy",
+      "nrhs": 16,
+      "intercept_ms": 5.583276240545704,
+      "ms_per_prepared_byte": 4.455735829342202e-05,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "packed",
+      "nrhs": 16,
+      "intercept_ms": 0.09643594595087376,
+      "ms_per_prepared_byte": 4.507646280864395e-08,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "legacy",
+      "nrhs": 64,
+      "intercept_ms": 22.284302439860557,
+      "ms_per_prepared_byte": 0.00017814263209255145,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    },
+    {
+      "arm": "packed",
+      "nrhs": 64,
+      "intercept_ms": 0.08232232847010182,
+      "ms_per_prepared_byte": 1.4782816091216085e-07,
+      "input_range_bytes": [
+        153984,
+        31306384
+      ]
+    }
+  ],
+  "held_out": [
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 1,
+      "arm": "legacy",
+      "predicted_apply_ms": 7.09108369505014,
+      "measured_apply_ms": 13.162272,
+      "relative_prediction_error": 0.4612568639327511,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 1,
+      "arm": "packed",
+      "predicted_apply_ms": 0.19408695221941163,
+      "measured_apply_ms": 0.5286824999999999,
+      "relative_prediction_error": 0.6328856124055333,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 4,
+      "arm": "legacy",
+      "predicted_apply_ms": 28.301525840469434,
+      "measured_apply_ms": 52.5618225,
+      "relative_prediction_error": 0.4615573719790741,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 4,
+      "arm": "packed",
+      "predicted_apply_ms": 0.19638136321053917,
+      "measured_apply_ms": 0.5452185,
+      "relative_prediction_error": 0.6398116292632419,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 16,
+      "arm": "legacy",
+      "predicted_apply_ms": 113.09412200184512,
+      "measured_apply_ms": 210.1393195,
+      "relative_prediction_error": 0.46181360884322686,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 16,
+      "arm": "packed",
+      "predicted_apply_ms": 0.20519932030918964,
+      "measured_apply_ms": 0.54575,
+      "relative_prediction_error": 0.6240049101068444,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 64,
+      "arm": "legacy",
+      "predicted_apply_ms": 452.1182462812226,
+      "measured_apply_ms": 840.3426835,
+      "relative_prediction_error": 0.4619834798844624,
+      "within_frozen_25pct_budget": false
+    },
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "geometry": "ellipsoid",
+      "N": 320,
+      "nrhs": 64,
+      "arm": "packed",
+      "predicted_apply_ms": 0.43901157612126185,
+      "measured_apply_ms": 0.5463260000000001,
+      "relative_prediction_error": 0.19642928192825937,
+      "within_frozen_25pct_budget": true
+    }
+  ],
+  "held_out_budget": 0.25,
+  "all_held_out_pass": false,
+  "out_of_domain_small_scalar": {
+    "N": 20,
+    "actual_legacy_over_packed": 0.8600715951108077,
+    "decision": "retain explicit choice; do not extrapolate the model below training range"
+  },
+  "automatic_dispatch_promoted": false,
+  "decision": "no-go cost dispatch: held-out error exceeds frozen prediction budget",
+  "fallback": "report existing backend policy and exact admission notes through diagnose_execution; no predicted total time",
+  "not_predicted": [
+    "compression ranks before construction",
+    "near-field fraction before construction",
+    "independent certification",
+    "field accuracy",
+    "field cost",
+    "frequency refresh",
+    "whole certified solve"
+  ],
+  "reason": "resident operator times cannot calibrate all stages of time to a verified acoustic result; setup and certification can dominate"
+}
