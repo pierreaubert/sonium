@@ -1,0 +1,107 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-compute)
+warning: unnecessary parentheses around method argument
+  --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:63:22
+   |
+63 |         offsets.push((tasks.len() / 4));
+   |                      ^               ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+63 -         offsets.push((tasks.len() / 4));
+63 +         offsets.push(tasks.len() / 4);
+   |
+
+warning: unnecessary parentheses around method argument
+   --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:224:30
+    |
+224 |                 offsets.push((edges.len() / 2));
+    |                              ^               ^
+    |
+help: remove these parentheses
+    |
+224 -                 offsets.push((edges.len() / 2));
+224 +                 offsets.push(edges.len() / 2);
+    |
+
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-xem)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-fft)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-mesher)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-solvers)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-wave)
+warning: `sonium-compute` (lib) generated 2 warnings (run `cargo fix --lib -p sonium-compute` to apply 2 suggestions)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 40s
+     Running unittests src/lib.rs (/home/pierre/tmp/cuda2-bem/b2-target/debug/deps/sonium_bem-12503b0dfb3a9ad7)
+
+running 58 tests
+test core::assembly::hmatrix::b2_probe::b2_compression_probe ... ignored, manual B2 construction cost/count/cache experiment
+test core::assembly::hmatrix::recompress::tests::complex_recompression_preserves_nonconjugate_factors_and_reduces_redundancy ... ok
+test core::assembly::hmatrix::tests::block_jacobi_is_exact_on_diagonal_blocks ... ok
+test core::assembly::hmatrix::tests::checked_hmatrix_operator_rejects_bad_vectors ... ok
+test core::assembly::hmatrix::tests::checked_hmatrix_block_operator_matches_columns_and_rejects_bad_shapes ... ok
+test core::assembly::hmatrix::tests::compressed_density_derivative_matches_central_difference ... ok
+test core::assembly::hmatrix::tests::compressed_wavenumber_derivative_has_central_difference_taylor_slope ... ok
+test core::assembly::hmatrix::tests::curved_quad4_dof_proxies_carry_collocation_normals ... ok
+test core::assembly::hmatrix::tests::exact_wavenumber_derivative_matvec_matches_central_difference ... ok
+test core::assembly::hmatrix::tests::full_matrix_entry_wavenumber_derivative_covers_singular_self_term ... ok
+test core::assembly::hmatrix::tests::compressed_wavenumber_derivative_matches_reference_and_stays_compressed ... ok
+test core::assembly::hmatrix::tests::higher_order_hmatrix_matches_linear_tbem_on_far_blocks ... ok
+test core::assembly::hmatrix::tests::higher_order_hmatrix_matches_quadratic_tbem_on_far_blocks ... ok
+test core::assembly::hmatrix::tests::hmatrix_derivative_reference_preserves_block_schedule_and_exact_values ... ok
+test core::assembly::hmatrix::tests::hmatrix_relative_action_error_checks_all_actions_and_rejects_bad_reference ... ok
+test core::assembly::hmatrix::tests::hmatrix_velocity_operator_block_transpose_and_hermitian_contracts ... ok
+test core::assembly::hmatrix::tests::hmatrix_velocity_operator_matches_dense_rhs_and_exercises_far_field ... ok
+test core::assembly::hmatrix::tests::hmatrix_velocity_operator_rejects_malformed_inputs_and_build_parameters ... ok
+test core::assembly::hmatrix::tests::public_builder_matches_explicit_and_dense_across_ka_transition ... ok
+test core::assembly::hmatrix::tests::quad4_linear_hmatrix_matches_tbem ... ok
+test core::assembly::hmatrix::tests::compressed_quadratic_density_derivative_matches_central_difference ... ok
+test core::assembly::hmatrix::tests::regular_matrix_entry_wavenumber_derivative_is_typed_and_finite ... ok
+test core::assembly::hmatrix::tests::test_aca_gp_basic ... ok
+test core::assembly::hmatrix::tests::test_aca_partial_pivot ... ok
+test core::assembly::hmatrix::tests::test_aca_plus_basic ... ok
+test core::assembly::hmatrix::tests::test_apply_tbem_stabilized_exact_hermitian_parity ... ok
+test core::assembly::hmatrix::tests::test_build_hmatrix ... ok
+test core::assembly::hmatrix::tests::test_build_hmatrix_thread_count_determinism ... ok
+test core::assembly::hmatrix::tests::test_build_hmatrix_variant_dispatch ... ok
+test core::assembly::hmatrix::tests::test_centroid_anchor_is_innermost ... ok
+test core::assembly::hmatrix::tests::test_compute_matrix_entry ... ok
+test core::assembly::hmatrix::tests::quad4_quadratic_hmatrix_matches_tbem ... ok
+test core::assembly::hmatrix::tests::test_exact_stabilized_hermitian_rejects_higher_order_layout ... ok
+test core::assembly::hmatrix::tests::test_exact_stabilized_rejects_higher_order_layout ... ok
+test core::assembly::hmatrix::tests::test_hca_basic ... ok
+test core::assembly::hmatrix::tests::test_exact_stabilized_matvec_matches_dense_system ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_apply_block_matches_column_matvec_for_both_precisions ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_hermitian_dense_parity ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_linear_operator ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_lowrank_f32_scaling_dynamic_range ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_hermitian_dense_parity_f32_storage ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_matvec ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_lowrank_f32_storage_parity_and_memory ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_matvec_dense_parity_complex ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_rank_stats_empty ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_partitions_cover_blocks_once ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_rank_stats_summary ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_transpose_block_matches_columns ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_transpose_dense_parity ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_transpose_partitions_cover_blocks_once ... ok
+test core::assembly::hmatrix::tests::test_lowrank_factors_apply_hermitian_synthetic ... ok
+test core::assembly::hmatrix::tests::test_lowrank_factors_transpose_block_matches_columns ... ok
+test core::assembly::hmatrix::tests::test_morton_ordered_cluster_indices_are_spatial ... ok
+test core::assembly::hmatrix::tests::test_transfer_admittance_changes_hmatrix_entry ... ok
+test core::assembly::hmatrix::tests::test_velocity_with_admittance_changes_hmatrix_entry ... ok
+test core::assembly::hmatrix::tests::test_hmatrix_transpose_hermitian_thread_determinism ... ok
+test core::assembly::hmatrix::tests::higher_order_hmatrix_wavenumber_derivative_matches_centered_difference ... ok
+test core::assembly::hmatrix::tests::block_jacobi_beats_jacobi_on_icosphere ... ok
+
+test result: ok. 57 passed; 0 failed; 1 ignored; 0 measured; 542 filtered out; finished in 0.96s
+

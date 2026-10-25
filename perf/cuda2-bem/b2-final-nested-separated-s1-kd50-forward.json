@@ -1,0 +1,193 @@
+{
+  "N": 160,
+  "accuracy_pass": true,
+  "apply_ms": [
+    0.018355,
+    0.01575,
+    0.01568,
+    0.015588999999999999,
+    0.01569,
+    0.01554,
+    0.015569,
+    0.015529999999999999,
+    0.015760000000000003,
+    0.015709,
+    0.015639999999999998,
+    0.01569,
+    0.015609,
+    0.01563,
+    0.015590000000000001,
+    0.01563,
+    0.015569999999999999,
+    0.01561,
+    0.015549999999999998,
+    0.015649,
+    0.01562,
+    0.015590000000000001,
+    0.015639999999999998,
+    0.0156,
+    0.015588999999999999,
+    0.015559000000000002,
+    0.015569999999999999,
+    0.015599000000000002,
+    0.015639999999999998,
+    0.015569999999999999
+  ],
+  "basis_setup_ms": 44.344788,
+  "checks": [
+    {
+      "orientation": "forward",
+      "probe": "constant",
+      "relative_error": 2.132117351809425e-06
+    },
+    {
+      "orientation": "transpose",
+      "probe": "constant",
+      "relative_error": 1.3771230465425747e-06
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "constant",
+      "relative_error": 1.3771230465425747e-06
+    },
+    {
+      "orientation": "forward",
+      "probe": "localized",
+      "relative_error": 3.876043694440298e-05
+    },
+    {
+      "orientation": "transpose",
+      "probe": "localized",
+      "relative_error": 1.2616600815748558e-05
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "localized",
+      "relative_error": 1.2616600815748558e-05
+    },
+    {
+      "orientation": "forward",
+      "probe": "oscillatory",
+      "relative_error": 4.569251461360348e-06
+    },
+    {
+      "orientation": "transpose",
+      "probe": "oscillatory",
+      "relative_error": 5.6159748947600205e-06
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "oscillatory",
+      "relative_error": 4.251168172984643e-06
+    },
+    {
+      "orientation": "forward",
+      "probe": "random-17",
+      "relative_error": 3.861066729150505e-06
+    },
+    {
+      "orientation": "transpose",
+      "probe": "random-17",
+      "relative_error": 3.997917751980058e-06
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "random-17",
+      "relative_error": 9.874986108965698e-06
+    },
+    {
+      "orientation": "forward",
+      "probe": "random-41",
+      "relative_error": 7.596064997305855e-06
+    },
+    {
+      "orientation": "transpose",
+      "probe": "random-41",
+      "relative_error": 7.018636324294698e-06
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "random-41",
+      "relative_error": 5.511277432837142e-06
+    },
+    {
+      "orientation": "forward",
+      "probe": "random-103",
+      "relative_error": 4.20668721447432e-06
+    },
+    {
+      "orientation": "transpose",
+      "probe": "random-103",
+      "relative_error": 3.7565975779735997e-06
+    },
+    {
+      "orientation": "hermitian",
+      "probe": "random-103",
+      "relative_error": 3.047183870272701e-06
+    }
+  ],
+  "cluster_surface_separation": 4.0,
+  "cold_total_setup_ms": 108.46872199999999,
+  "column_rank": 31,
+  "construction_dense_and_Q_lower_bound_bytes": 819200,
+  "cross_block_shape": [
+    80,
+    80
+  ],
+  "decision": "restricted prototype only; no directional or production H2 promotion",
+  "dense_cross_bytes": 102400,
+  "direct_apply_ms": [
+    0.005601,
+    0.003086,
+    0.002746,
+    0.0027559999999999998,
+    0.002715,
+    0.002775,
+    0.002706,
+    0.002735,
+    0.002716,
+    0.0028250000000000003,
+    0.0028049999999999998,
+    0.002766,
+    0.0027760000000000003,
+    0.002765,
+    0.002765,
+    0.002705,
+    0.0027860000000000003,
+    0.002765,
+    0.002765,
+    0.0027559999999999998,
+    0.002785,
+    0.0028150000000000002,
+    0.002735,
+    0.002775,
+    0.002736,
+    0.0027760000000000003,
+    0.002735,
+    0.002735,
+    0.002725,
+    0.002775
+  ],
+  "direct_assembly_ms": 64.12393399999999,
+  "direct_cross_frobenius_error": 5.151347596672928e-06,
+  "geometry": "two separated unit icospheres, centers6apart",
+  "kD": 50.0,
+  "near_field": "not approximated or counted in the cross-block experiment",
+  "nested_column_error": 0.0,
+  "nested_row_error": 0.0,
+  "parabolic_eta1_admitted": false,
+  "parabolic_ratio_kD2_over_distance": 6.25,
+  "parent_cluster_diameter": 2.0,
+  "peak_host_bytes": null,
+  "peak_host_bytes_reason": "external process RSS required; final retained bytes are exact, construction lowerbound excludes QR work buffers",
+  "phase_peeled_row_rank": 31,
+  "references": [
+    "https://arxiv.org/html/1510.07087v5#S2",
+    "https://arxiv.org/html/2310.00111v4#S3"
+  ],
+  "retained_nested_bytes": 96016,
+  "row_rank": 31,
+  "schema": "sonium.cuda2-bem.nested-prototype/v1",
+  "target": 1e-05,
+  "timing_eligibility": "diagnostic unless CPU reservation and source/binary provenance are recorded by runner"
+}

@@ -1,0 +1,11 @@
+========= COMPUTE-SANITIZER
+
+running 4 tests
+test bad_numeric_action_does_not_poison_later_scalar_actions ... ok
+test dense_only_low_only_zero_rank_and_empty_blocks ... ok
+test packed_block_orientations_and_publication ... ok
+test zero_rank_preflight_fits_exact_retained_quota ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.42s
+
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

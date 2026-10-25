@@ -1,0 +1,52 @@
+{
+  "schema": "sonium.cuda2-bem.b2-runs/v1",
+  "mode": "mixed",
+  "tag": "final",
+  "commit": "04d0ae28df92b88cd08d01a603333ac8734eefb7",
+  "source_sha256": {
+    "crates/sonium-compute/src/cuda/hmatrix.rs": "7b7882b17b71dd21d367019d021a2f9def9e00caaa4acec8172fb6ac860fbecb",
+    "crates/sonium-compute/src/cuda/hmatrix_batched.rs": "1bf1afe2cce672de122fb1fc5a0dfbc60210ea5ef1770fe9f278ba1c520362a6",
+    "crates/sonium-compute/src/cuda/kernels/hmatrix_batched.cu": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+    "crates/sonium-bem/src/core/assembly/hmatrix.rs": "0aa6928194d80a423a1b6f8a0fa726af1d7674c84df80eab2156b65e5a7b21ba",
+    "crates/sonium-bem/src/core/assembly/hmatrix_recompress.rs": "a46b1b066d03902c3611300cf7668159576f31631f5c7f41d8853824fe4d4830",
+    "crates/sonium-bem/examples/cuda2_b2_study.rs": "890fe373a878abf3493917318d0fdb1d332bf846fa88b7c43c01a52a96ce024b",
+    "crates/sonium-bem/examples/cuda2_b2_nested.rs": "4be059511df4fe56b1bd86b41d1b58a70eca0ea4440887090addc7912c274f0a",
+    "crates/sonium-bem/examples/cuda2_b2_support/mod.rs": "f77198c1199ca3c7ed1550f0e35b409f00af71f495db51ea7a6315b1b018a3b9",
+    "crates/sonium-bem/examples/cuda2_b2_pivots.rs": "d8f6747b9a2b1c516f30d5fad43b38c25f8777e586a29f370dffd65f6e2c74f9",
+    "crates/sonium-bem/examples/cuda2_b2_policy.rs": "ac48fc5a5f62db7be2c618673ef4d5c31e4c136b1f6dc028c928582b360901eb",
+    "perf/cuda2-bem/b2_mixed.cu": "45e07d050d1fb44216dd07b6a5c5298ff4fb1a4ed8a79c320d2bb7fcc9d9ead4"
+  },
+  "attempts": [
+    {
+      "name": "b2-final-mixed-sphere-s3-kd10-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-mixed",
+        "/home/pierre/tmp/cuda2-bem/b2-factors.bin"
+      ],
+      "binary_sha256": "0d6b9dc579ba42962f77a712b0d212776ee47ee0646f33b69da639d692609661",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:14:05.629076+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "gpu_processes_before": "",
+      "gpu_before": "name, driver_version, memory.total [MiB], memory.used [MiB], utilization.gpu [%]\nNVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB, 71 MiB, 0 %\n",
+      "exit_code": 0,
+      "elapsed_seconds": 0.5541192810051143,
+      "gpu_processes_after": "",
+      "peak_process_rss_bytes": 145813504,
+      "artifact": "b2-final-mixed-sphere-s3-kd10-forward.json",
+      "artifact_sha256": "7ce1263cce64427cf99ed36fce173f7466ca9ed7021667c2130dbd00e6c415f1"
+    }
+  ],
+  "diff_sha256": "ac51abb59b2542e493847b70da1ad35df24778ad4a63fb40353eee64fdcf86c0",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "runner_sha256": "88a67514f7ed3f40c61cad627979e7e5a0d899b0d3c31c259a69261c3b9c8795",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Jun_09_02:43:40_PM_PDT_2026\nCuda compilation tools, release 13.3, V13.3.73\nBuild cuda_13.3.r13.3/compiler.38244171_0\n",
+  "factor_file_sha256": "494a3c125b6542063af9c5809762d25ea3f07b53788082c34b32bf0573fc7fe6",
+  "build_command": "nvcc -O3 -std=c++17 perf/cuda2-bem/b2_mixed.cu -o \"$HOME/tmp/cuda2-bem/b2-mixed\""
+}

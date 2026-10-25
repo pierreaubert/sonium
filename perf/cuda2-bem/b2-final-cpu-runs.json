@@ -1,0 +1,145 @@
+{
+  "schema": "sonium.cuda2-bem.b2-runs/v1",
+  "mode": "cpu",
+  "tag": "final",
+  "commit": "21ed7a569af42c1fe34b54bfeafb9885fc07e2a3",
+  "source_sha256": {
+    "crates/sonium-compute/src/cuda/hmatrix.rs": "1a95f92ab9783bd337d8b69326b7ed88424d2d9e9eab955f89867e4ff24d5d20",
+    "crates/sonium-compute/src/cuda/hmatrix_batched.rs": "ab07c307817d9b16603f27b2ee3d3d24a404536eecfd04780b13719866fd75eb",
+    "crates/sonium-compute/src/cuda/kernels/hmatrix_batched.cu": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+    "crates/sonium-bem/src/core/assembly/hmatrix.rs": "0aa6928194d80a423a1b6f8a0fa726af1d7674c84df80eab2156b65e5a7b21ba",
+    "crates/sonium-bem/src/core/assembly/hmatrix_recompress.rs": "a46b1b066d03902c3611300cf7668159576f31631f5c7f41d8853824fe4d4830",
+    "crates/sonium-bem/examples/cuda2_b2_study.rs": "890fe373a878abf3493917318d0fdb1d332bf846fa88b7c43c01a52a96ce024b",
+    "crates/sonium-bem/examples/cuda2_b2_nested.rs": "4be059511df4fe56b1bd86b41d1b58a70eca0ea4440887090addc7912c274f0a",
+    "crates/sonium-bem/examples/cuda2_b2_support/mod.rs": "5e5b87478b38b92168de6dfff1322dc046841ca86642ac18b4bd64ff77471670"
+  },
+  "attempts": [
+    {
+      "name": "b2-final-cpu-sphere-s3-kd1-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_study",
+        "3",
+        "1",
+        "sphere",
+        "cpu"
+      ],
+      "binary_sha256": "4c63e051b7158424fa314795e82f0d20a135a345bbcceb4e4075c1b0d5e820d8",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:04:55.909611+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 39.12084524007514,
+      "peak_process_rss_bytes": 1158967296,
+      "artifact": "b2-final-cpu-sphere-s3-kd1-forward.json",
+      "artifact_sha256": "178822ef5287a7b50ae6f0826ce7e2c382348122f18a1fa925b4dca23df605db"
+    },
+    {
+      "name": "b2-final-cpu-sphere-s3-kd10-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_study",
+        "3",
+        "10",
+        "sphere",
+        "cpu"
+      ],
+      "binary_sha256": "4c63e051b7158424fa314795e82f0d20a135a345bbcceb4e4075c1b0d5e820d8",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:05:35.278509+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 43.67495404696092,
+      "peak_process_rss_bytes": 629952512,
+      "artifact": "b2-final-cpu-sphere-s3-kd10-forward.json",
+      "artifact_sha256": "522eac10f9af00413de697aba0c1c774add2c7b9bff867a91ef393e27a1ee991"
+    },
+    {
+      "name": "b2-final-cpu-sphere-s3-kd50-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_study",
+        "3",
+        "50",
+        "sphere",
+        "cpu"
+      ],
+      "binary_sha256": "4c63e051b7158424fa314795e82f0d20a135a345bbcceb4e4075c1b0d5e820d8",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:06:19.500408+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 49.96239114087075,
+      "peak_process_rss_bytes": 653017088,
+      "artifact": "b2-final-cpu-sphere-s3-kd50-forward.json",
+      "artifact_sha256": "cb02d6c0934c2cc8a03f0ad78e27c483dd885a14011e204f9fb1620a258cc473"
+    },
+    {
+      "name": "b2-final-cpu-ellipsoid-s2-kd10-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_study",
+        "2",
+        "10",
+        "ellipsoid",
+        "cpu"
+      ],
+      "binary_sha256": "4c63e051b7158424fa314795e82f0d20a135a345bbcceb4e4075c1b0d5e820d8",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:07:09.525954+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 3.121454637963325,
+      "peak_process_rss_bytes": 45694976,
+      "artifact": "b2-final-cpu-ellipsoid-s2-kd10-forward.json",
+      "artifact_sha256": "6017e95d9bb389fd25855111402c606588d25a9cb83c2015d624ed6abc6c610f"
+    },
+    {
+      "name": "b2-final-cpu-separated-s2-kd10-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_study",
+        "2",
+        "10",
+        "separated",
+        "cpu"
+      ],
+      "binary_sha256": "4c63e051b7158424fa314795e82f0d20a135a345bbcceb4e4075c1b0d5e820d8",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:07:12.665738+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "exit_code": 0,
+      "elapsed_seconds": 16.213333115912974,
+      "peak_process_rss_bytes": 205504512,
+      "artifact": "b2-final-cpu-separated-s2-kd10-forward.json",
+      "artifact_sha256": "3b641b550a96cd12095fa3d6019aebf2df7e2f9fdbfff9f6043fbe15bfaa69b8"
+    }
+  ],
+  "diff_sha256": "c3811c14cc173ef0a88aa1621345f48e6eb0d0e813db3b249c0e92ef8f0d1ed1",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n"
+}

@@ -1,0 +1,2525 @@
+{
+  "schema": "sonium.cuda2-bem.b2-summary/v1",
+  "timing_scope": "native primitive and identity-preconditioned solver comparisons; independent corrected direct TBEM reference, physical field certification belongs to B7",
+  "native": [
+    {
+      "artifact": "b2-final-cuda-ellipsoid-s2-kd10-forward.json",
+      "N": 320,
+      "geometry": "ellipsoid",
+      "kD": 10.0,
+      "orientation": "forward",
+      "eligible": true,
+      "legacy_setup_ms": 43.947851,
+      "packed_setup_ms": 21.920594,
+      "legacy_preparation_pool_bytes": 5040168,
+      "packed_preparation_pool_bytes": 2412864,
+      "dense_matrix_bytes": 1638400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 13.162272,
+          "packed_ms": 0.5286824999999999,
+          "vendor_dense_ms": 0.071046,
+          "legacy_over_packed": 24.896364074846435,
+          "paired_bootstrap_ratio_95pct": [
+            24.087532243881327,
+            24.929904736652716
+          ],
+          "round_ratios": [
+            24.90351746814943,
+            24.817645450517126,
+            24.89802085264309
+          ],
+          "max_represented_error": 3.6032262292846973e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 9112040
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 52.5618225,
+          "packed_ms": 0.5452185,
+          "vendor_dense_ms": 1.091139,
+          "legacy_over_packed": 96.40506053994865,
+          "paired_bootstrap_ratio_95pct": [
+            93.31515943989646,
+            96.6675985514097
+          ],
+          "round_ratios": [
+            96.58594418984126,
+            96.39960309490598,
+            96.37691699793172
+          ],
+          "max_represented_error": 8.597698245271023e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 9184232
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 210.1393195,
+          "packed_ms": 0.54575,
+          "vendor_dense_ms": 1.0921759999999998,
+          "legacy_over_packed": 385.0468520384792,
+          "paired_bootstrap_ratio_95pct": [
+            371.94830312947767,
+            385.89865156448275
+          ],
+          "round_ratios": [
+            384.66704954823024,
+            384.6572649510068,
+            385.5129234864656
+          ],
+          "max_represented_error": 8.60664966146839e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 9462632
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 840.3426835,
+          "packed_ms": 0.5463260000000001,
+          "vendor_dense_ms": 1.093653,
+          "legacy_over_packed": 1538.1707689181915,
+          "paired_bootstrap_ratio_95pct": [
+            1479.3001336086481,
+            1540.8854525467877
+          ],
+          "round_ratios": [
+            1531.0386884212562,
+            1540.606867496496,
+            1538.7505756882392
+          ],
+          "max_represented_error": 8.70988853335676e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 10576232
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cuda-sphere-s0-kd10-forward.json",
+      "N": 20,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "forward",
+      "eligible": true,
+      "legacy_setup_ms": 9.883743,
+      "packed_setup_ms": 18.312063,
+      "legacy_preparation_pool_bytes": 20080,
+      "packed_preparation_pool_bytes": 9264,
+      "dense_matrix_bytes": 6400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 0.0365195,
+          "packed_ms": 0.042461,
+          "vendor_dense_ms": 0.059543,
+          "legacy_over_packed": 0.8600715951108077,
+          "paired_bootstrap_ratio_95pct": [
+            0.5838123856806899,
+            1.3392290249433108
+          ],
+          "round_ratios": [
+            0.8460436890354842,
+            0.8609574268567144,
+            1.1039894887720976
+          ],
+          "max_represented_error": 2.4082741093944443e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 36704
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 0.094114,
+          "packed_ms": 0.043453000000000006,
+          "vendor_dense_ms": 0.1688615,
+          "legacy_over_packed": 2.1658803764987455,
+          "paired_bootstrap_ratio_95pct": [
+            1.5367844698855149,
+            2.712378668757061
+          ],
+          "round_ratios": [
+            2.1642694405449565,
+            2.2134659885120933,
+            2.122794150832694
+          ],
+          "max_represented_error": 3.1717114086368113e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 39904
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 0.32729850000000005,
+          "packed_ms": 0.046463000000000004,
+          "vendor_dense_ms": 0.170344,
+          "legacy_over_packed": 7.04428254740331,
+          "paired_bootstrap_ratio_95pct": [
+            4.969168360085546,
+            7.571366419422956
+          ],
+          "round_ratios": [
+            6.840052964665896,
+            7.1857337643772965,
+            7.524514518640652
+          ],
+          "max_represented_error": 3.0330495662411094e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 52384
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 1.257196,
+          "packed_ms": 0.046784,
+          "vendor_dense_ms": 0.1711765,
+          "legacy_over_packed": 26.87234952120383,
+          "paired_bootstrap_ratio_95pct": [
+            19.05681809553458,
+            28.52466306666062
+          ],
+          "round_ratios": [
+            25.32711971767261,
+            28.226211082387326,
+            26.562929399367754
+          ],
+          "max_represented_error": 2.8638600356654417e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 102304
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cuda-sphere-s1-kd10-forward.json",
+      "N": 80,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "forward",
+      "eligible": true,
+      "legacy_setup_ms": 12.025224,
+      "packed_setup_ms": 18.627774,
+      "legacy_preparation_pool_bytes": 315200,
+      "packed_preparation_pool_bytes": 153984,
+      "dense_matrix_bytes": 102400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 0.796733,
+          "packed_ms": 0.104945,
+          "vendor_dense_ms": 0.0675385,
+          "legacy_over_packed": 7.591910048120445,
+          "paired_bootstrap_ratio_95pct": [
+            6.076769782277554,
+            7.890486496101508
+          ],
+          "round_ratios": [
+            6.930812567808391,
+            7.784776979823147,
+            7.583287439705268
+          ],
+          "max_represented_error": 2.0241780602100775e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 575424
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 3.124198,
+          "packed_ms": 0.10495499999999999,
+          "vendor_dense_ms": 0.330284,
+          "legacy_over_packed": 29.76702396265066,
+          "paired_bootstrap_ratio_95pct": [
+            24.718340041593848,
+            30.85460211966888
+          ],
+          "round_ratios": [
+            29.584729505051797,
+            28.64446592689654,
+            30.82141606278704
+          ],
+          "max_represented_error": 4.53109718240919e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 588224
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 12.4443965,
+          "packed_ms": 0.103377,
+          "vendor_dense_ms": 0.3224145,
+          "legacy_over_packed": 120.37877380848738,
+          "paired_bootstrap_ratio_95pct": [
+            100.62623068805318,
+            122.20566832631174
+          ],
+          "round_ratios": [
+            118.69967571176498,
+            121.28862240421176,
+            119.98046323299027
+          ],
+          "max_represented_error": 4.2233607277773514e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 638144
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 49.7154175,
+          "packed_ms": 0.1050855,
+          "vendor_dense_ms": 0.322735,
+          "legacy_over_packed": 473.09493222185745,
+          "paired_bootstrap_ratio_95pct": [
+            399.34140817014986,
+            480.7858966177409
+          ],
+          "round_ratios": [
+            466.80341242460514,
+            477.5151481671847,
+            470.7366183245503
+          ],
+          "max_represented_error": 4.326063057817668e-16,
+          "packed_launch_counts": [
+            1
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 837824
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cuda-sphere-s3-kd10-forward.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "forward",
+      "eligible": true,
+      "legacy_setup_ms": 166.74078,
+      "packed_setup_ms": 77.315909,
+      "legacy_preparation_pool_bytes": 77794864,
+      "packed_preparation_pool_bytes": 31306384,
+      "dense_matrix_bytes": 26214400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 87.6026415,
+          "packed_ms": 1.334309,
+          "vendor_dense_ms": 0.0975045,
+          "legacy_over_packed": 65.65393885524269,
+          "paired_bootstrap_ratio_95pct": [
+            64.92896716367467,
+            65.73166117174615
+          ],
+          "round_ratios": [
+            65.60715972097145,
+            65.61268126226919,
+            65.77162339310196
+          ],
+          "max_represented_error": 6.878178643614548e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 135611840
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 350.3467985,
+          "packed_ms": 1.3658235,
+          "vendor_dense_ms": 0.806829,
+          "legacy_over_packed": 256.5095698675561,
+          "paired_bootstrap_ratio_95pct": [
+            252.7790193040583,
+            256.89780905218294
+          ],
+          "round_ratios": [
+            255.97484766760942,
+            256.52262303460213,
+            256.7149450783786
+          ],
+          "max_represented_error": 6.384067534044304e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 136755648
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 1400.5130450000001,
+          "packed_ms": 1.507617,
+          "vendor_dense_ms": 0.9204595,
+          "legacy_over_packed": 928.9581140302877,
+          "paired_bootstrap_ratio_95pct": [
+            917.0790091826376,
+            929.3965635319225
+          ],
+          "round_ratios": [
+            926.3939073566887,
+            929.142975522164,
+            928.2455532799313
+          ],
+          "max_represented_error": 6.504663171323457e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 141075648
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 5599.285949499999,
+          "packed_ms": 4.7102875,
+          "vendor_dense_ms": 1.7103115,
+          "legacy_over_packed": 1188.7354964001665,
+          "paired_bootstrap_ratio_95pct": [
+            1183.2440467838283,
+            1189.9491789510016
+          ],
+          "round_ratios": [
+            1187.559398080394,
+            1189.9162794172153,
+            1184.5996488787448
+          ],
+          "max_represented_error": 7.194432051893645e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 158355648
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cuda-sphere-s3-kd10-hermitian.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "hermitian",
+      "eligible": true,
+      "legacy_setup_ms": 167.999454,
+      "packed_setup_ms": 75.64169299999999,
+      "legacy_preparation_pool_bytes": 77794864,
+      "packed_preparation_pool_bytes": 31306384,
+      "dense_matrix_bytes": 26214400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 87.9082885,
+          "packed_ms": 1.2598194999999999,
+          "vendor_dense_ms": 0.098074,
+          "legacy_over_packed": 69.77847898052063,
+          "paired_bootstrap_ratio_95pct": [
+            68.54954372927482,
+            69.85784728204378
+          ],
+          "round_ratios": [
+            69.79672740438552,
+            69.68761121053747,
+            69.80219171621312
+          ],
+          "max_represented_error": 6.620683595158504e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 135611840
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 351.64379699999995,
+          "packed_ms": 1.3010485,
+          "vendor_dense_ms": 0.8095680000000001,
+          "legacy_over_packed": 270.2772394726253,
+          "paired_bootstrap_ratio_95pct": [
+            264.59778914315945,
+            270.48953506126577
+          ],
+          "round_ratios": [
+            268.150367723735,
+            270.2220806526477,
+            270.5429716351125
+          ],
+          "max_represented_error": 6.398490357546423e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 136755648
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 1406.4978965,
+          "packed_ms": 1.4279700000000002,
+          "vendor_dense_ms": 0.9215925,
+          "legacy_over_packed": 984.9631970559604,
+          "paired_bootstrap_ratio_95pct": [
+            972.4409969257872,
+            985.9625821800612
+          ],
+          "round_ratios": [
+            984.8851719358745,
+            985.7204133448827,
+            984.615112010562
+          ],
+          "max_represented_error": 6.403851791481889e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 141075648
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 5626.000631,
+          "packed_ms": 4.2483205,
+          "vendor_dense_ms": 1.713381,
+          "legacy_over_packed": 1324.2881818826993,
+          "paired_bootstrap_ratio_95pct": [
+            1318.7082969298233,
+            1325.4227134294663
+          ],
+          "round_ratios": [
+            1321.824953723097,
+            1325.7351378717906,
+            1324.6597371643045
+          ],
+          "max_represented_error": 7.110884776321203e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 158355648
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cuda-sphere-s3-kd10-transpose.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "transpose",
+      "eligible": true,
+      "legacy_setup_ms": 161.51158299999997,
+      "packed_setup_ms": 75.802053,
+      "legacy_preparation_pool_bytes": 77794864,
+      "packed_preparation_pool_bytes": 31306384,
+      "dense_matrix_bytes": 26214400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 87.5305535,
+          "packed_ms": 1.2342240000000002,
+          "vendor_dense_ms": 0.09732350000000001,
+          "legacy_over_packed": 70.91950367194283,
+          "paired_bootstrap_ratio_95pct": [
+            69.63849530503826,
+            70.98011493222907
+          ],
+          "round_ratios": [
+            70.83441585767328,
+            70.95966265700974,
+            70.93493498847423
+          ],
+          "max_represented_error": 6.553898989920429e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 135611840
+        },
+        {
+          "rhs": 4,
+          "legacy_ms": 350.155184,
+          "packed_ms": 1.2770505,
+          "vendor_dense_ms": 0.8048705,
+          "legacy_over_packed": 274.1905539365906,
+          "paired_bootstrap_ratio_95pct": [
+            270.3008254000112,
+            274.48273502317153
+          ],
+          "round_ratios": [
+            273.84714347163015,
+            274.4273607933205,
+            274.24566227927613
+          ],
+          "max_represented_error": 6.060500475391769e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 136755648
+        },
+        {
+          "rhs": 16,
+          "legacy_ms": 1400.1383219999998,
+          "packed_ms": 1.40235,
+          "vendor_dense_ms": 0.9183190000000001,
+          "legacy_over_packed": 998.4228773130815,
+          "paired_bootstrap_ratio_95pct": [
+            986.2022484097653,
+            998.8120183525834
+          ],
+          "round_ratios": [
+            998.4258074061925,
+            998.528362842414,
+            998.1919941677243
+          ],
+          "max_represented_error": 6.333427971821259e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 141075648
+        },
+        {
+          "rhs": 64,
+          "legacy_ms": 5625.4867895,
+          "packed_ms": 4.260641000000001,
+          "vendor_dense_ms": 1.7133194999999999,
+          "legacy_over_packed": 1320.3381344497222,
+          "paired_bootstrap_ratio_95pct": [
+            1317.2072456877695,
+            1322.0992489844073
+          ],
+          "round_ratios": [
+            1317.5146583506596,
+            1317.4682535444736,
+            1322.0434740361977
+          ],
+          "max_represented_error": 7.090405715957907e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 158355648
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-gmres-sphere-s3-kd10-forward.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "orientation": "forward",
+      "eligible": true,
+      "legacy_setup_ms": 164.06555600000002,
+      "packed_setup_ms": 75.802047,
+      "legacy_preparation_pool_bytes": 77794864,
+      "packed_preparation_pool_bytes": 31306384,
+      "dense_matrix_bytes": 26214400,
+      "rows": [
+        {
+          "rhs": 1,
+          "legacy_ms": 87.4825365,
+          "packed_ms": 1.3291475,
+          "vendor_dense_ms": 0.0974265,
+          "legacy_over_packed": 65.81853142709895,
+          "paired_bootstrap_ratio_95pct": [
+            64.86717796790198,
+            65.89525195842121
+          ],
+          "round_ratios": [
+            65.78789690305364,
+            65.83213819685777,
+            65.8350665125394
+          ],
+          "max_represented_error": 6.878178643614548e-16,
+          "packed_launch_counts": [
+            2
+          ],
+          "coexisting_all_paths_pool_peak_bytes": 135611840
+        }
+      ],
+      "gmres": {
+        "host_ms": 51.8976945,
+        "cuda2_ms": 46.9367175,
+        "host_over_cuda2": 1.1056950137171395,
+        "paired_bootstrap_ratio_95pct": [
+          1.1051416204329578,
+          1.1061134284533811
+        ],
+        "host_setup_ms": 0.242814,
+        "cuda2_setup_ms": 282.708823,
+        "setup_amortization_solves": 56.93757681198683,
+        "max_direct_residual": 1.1333365570917092e-07,
+        "max_represented_residual": 5.185476262889454e-09,
+        "iterations": [
+          29
+        ],
+        "preconditioner": "identity, identical for both controls"
+      }
+    }
+  ],
+  "cpu": [
+    {
+      "artifact": "b2-final-cpu-ellipsoid-s2-kd10-forward.json",
+      "N": 320,
+      "geometry": "ellipsoid",
+      "kD": 10.0,
+      "physical_mesh_admitted": true,
+      "rows": [
+        {
+          "variant": "PartialPivot",
+          "storage": "F64",
+          "setup_ms": 286.480344,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 64384,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1648896
+          },
+          "max_direct_probe_error": 5.298923488467069e-16,
+          "apply_ms": 0.33274950000000003,
+          "recompression": {
+            "setup_ms": 1.398817,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.315874585758421e-16,
+            "speedup": 1.0080684226460794
+          }
+        },
+        {
+          "variant": "PartialPivot",
+          "storage": "F32",
+          "setup_ms": 277.525148,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 34816,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1619328
+          },
+          "max_direct_probe_error": 2.9464766802526534e-10,
+          "apply_ms": 0.298404,
+          "recompression": {
+            "setup_ms": 1.3011609999999998,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 2.9464767002168756e-10,
+            "speedup": 0.919060124565514
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F64",
+          "setup_ms": 305.739029,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 64384,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1648896
+          },
+          "max_direct_probe_error": 5.302524723527638e-16,
+          "apply_ms": 0.335214,
+          "recompression": {
+            "setup_ms": 1.296401,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.306776704674327e-16,
+            "speedup": 1.025060924710206
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F32",
+          "setup_ms": 301.863791,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 34816,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1619328
+          },
+          "max_direct_probe_error": 3.505428914684924e-10,
+          "apply_ms": 0.300142,
+          "recompression": {
+            "setup_ms": 1.30061,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.5054289217200673e-10,
+            "speedup": 0.9028016043503734
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F64",
+          "setup_ms": 306.256643,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 64384,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1648896
+          },
+          "max_direct_probe_error": 5.305153186419128e-16,
+          "apply_ms": 0.33319,
+          "recompression": {
+            "setup_ms": 1.272647,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.298028810354383e-16,
+            "speedup": 1.0261426055309824
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F32",
+          "setup_ms": 318.946457,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 34816,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1619328
+          },
+          "max_direct_probe_error": 3.4172508327736307e-10,
+          "apply_ms": 0.29918049999999996,
+          "recompression": {
+            "setup_ms": 1.314075,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.4172508416846153e-10,
+            "speedup": 0.9171131517967704
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F64",
+          "setup_ms": 344.89524900000004,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 64384,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1648896
+          },
+          "max_direct_probe_error": 5.307737132504949e-16,
+          "apply_ms": 0.3363415,
+          "recompression": {
+            "setup_ms": 1.288186,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.309911859203416e-16,
+            "speedup": 1.0309194317443586
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F32",
+          "setup_ms": 319.76732899999996,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 34816,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1619328
+          },
+          "max_direct_probe_error": 3.231343014144286e-10,
+          "apply_ms": 0.29659050000000003,
+          "recompression": {
+            "setup_ms": 1.307954,
+            "rank_before": 328,
+            "rank_after": 328,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.2313430052574506e-10,
+            "speedup": 0.9205914754301854
+          }
+        },
+        {
+          "variant": "Hca_rankcap2_dense_fallback",
+          "storage": null,
+          "setup_ms": 255.82809899999998,
+          "diagnostics": {
+            "dense_blocks": 860,
+            "dense_fallback_bytes": 776128,
+            "dense_fallback_count": 396,
+            "factor_bytes": 64384,
+            "geometric_near_bytes": 808384,
+            "low_rank_blocks": 164,
+            "rank": {
+              "max": 2,
+              "mean": 2.0,
+              "min": 2,
+              "p50": 2,
+              "p90": 2,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 1648896
+          },
+          "max_direct_probe_error": 5.307737132504949e-16,
+          "apply_ms": null,
+          "recompression": null
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cpu-separated-s2-kd10-forward.json",
+      "N": 640,
+      "geometry": "separated",
+      "kD": 10.0,
+      "physical_mesh_admitted": true,
+      "rows": [
+        {
+          "variant": "PartialPivot",
+          "storage": "F64",
+          "setup_ms": 1306.9373799999998,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 342784,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6601984
+          },
+          "max_direct_probe_error": 1.3118286575959372e-15,
+          "apply_ms": 2.578526,
+          "recompression": {
+            "setup_ms": 7.969293,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3114340610740424e-15,
+            "speedup": 1.0232704210605992
+          }
+        },
+        {
+          "variant": "PartialPivot",
+          "storage": "F32",
+          "setup_ms": 1330.3064259999999,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 219776,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6478976
+          },
+          "max_direct_probe_error": 6.587048675669779e-10,
+          "apply_ms": 1.9210825,
+          "recompression": {
+            "setup_ms": 6.598029,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.587048657579904e-10,
+            "speedup": 0.7616379224918047
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F64",
+          "setup_ms": 1560.041033,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 342784,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6601984
+          },
+          "max_direct_probe_error": 1.3118286575959372e-15,
+          "apply_ms": 2.6394320000000002,
+          "recompression": {
+            "setup_ms": 6.484673,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3114340610740424e-15,
+            "speedup": 1.0279963781168155
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F32",
+          "setup_ms": 1521.5748260000003,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 219776,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6478976
+          },
+          "max_direct_probe_error": 6.587048675669779e-10,
+          "apply_ms": 1.9354145,
+          "recompression": {
+            "setup_ms": 6.6249400000000005,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.587048657579904e-10,
+            "speedup": 0.7604707511249568
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F64",
+          "setup_ms": 1654.789482,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 342784,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6601984
+          },
+          "max_direct_probe_error": 1.3118286575959372e-15,
+          "apply_ms": 2.6306605,
+          "recompression": {
+            "setup_ms": 6.546601,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3114340610740424e-15,
+            "speedup": 1.0378289538539918
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F32",
+          "setup_ms": 1560.5253599999999,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 219776,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6478976
+          },
+          "max_direct_probe_error": 6.587048675669779e-10,
+          "apply_ms": 1.9883959999999998,
+          "recompression": {
+            "setup_ms": 6.617245,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.587048657579904e-10,
+            "speedup": 0.7703015630858089
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F64",
+          "setup_ms": 1848.404184,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 342784,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6601984
+          },
+          "max_direct_probe_error": 1.3118286575959372e-15,
+          "apply_ms": 2.6623755,
+          "recompression": {
+            "setup_ms": 6.49931,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3114340610740424e-15,
+            "speedup": 1.0418103861215984
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F32",
+          "setup_ms": 1809.3450629999998,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 219776,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6478976
+          },
+          "max_direct_probe_error": 6.587048675669779e-10,
+          "apply_ms": 1.9748095,
+          "recompression": {
+            "setup_ms": 6.640339,
+            "rank_before": 3024,
+            "rank_after": 3024,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.587048657579904e-10,
+            "speedup": 0.7710253025534469
+          }
+        },
+        {
+          "variant": "Hca_rankcap2_dense_fallback",
+          "storage": null,
+          "setup_ms": 1465.951707,
+          "diagnostics": {
+            "dense_blocks": 9520,
+            "dense_fallback_bytes": 5358592,
+            "dense_fallback_count": 7968,
+            "factor_bytes": 342784,
+            "geometric_near_bytes": 900608,
+            "low_rank_blocks": 3024,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 6601984
+          },
+          "max_direct_probe_error": 1.3118286575959372e-15,
+          "apply_ms": null,
+          "recompression": null
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cpu-sphere-s3-kd1-forward.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 1.0,
+      "physical_mesh_admitted": true,
+      "rows": [
+        {
+          "variant": "PartialPivot",
+          "storage": "F64",
+          "setup_ms": 2765.776554,
+          "diagnostics": {
+            "dense_blocks": 1080,
+            "dense_fallback_bytes": 3222224,
+            "dense_fallback_count": 304,
+            "factor_bytes": 13743792,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2056,
+            "rank": {
+              "max": 16,
+              "mean": 8.024805447470817,
+              "min": 1,
+              "p50": 11,
+              "p90": 13,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 24160768
+          },
+          "max_direct_probe_error": 3.616757333076919e-07,
+          "apply_ms": 3.2727779999999997,
+          "recompression": {
+            "setup_ms": 423.560481,
+            "rank_before": 16499,
+            "rank_after": 15935,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.617031979787012e-07,
+            "speedup": 1.0047605088639882
+          }
+        },
+        {
+          "variant": "PartialPivot",
+          "storage": "F32",
+          "setup_ms": 2824.224356,
+          "diagnostics": {
+            "dense_blocks": 1080,
+            "dense_fallback_bytes": 3222224,
+            "dense_fallback_count": 304,
+            "factor_bytes": 6904792,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2056,
+            "rank": {
+              "max": 16,
+              "mean": 8.024805447470817,
+              "min": 1,
+              "p50": 11,
+              "p90": 13,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 17321768
+          },
+          "max_direct_probe_error": 3.6170057600189824e-07,
+          "apply_ms": 2.6738359999999997,
+          "recompression": {
+            "setup_ms": 426.36220099999997,
+            "rank_before": 16499,
+            "rank_after": 15935,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.6172786961575256e-07,
+            "speedup": 0.8075924814336628
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F64",
+          "setup_ms": 3468.157658,
+          "diagnostics": {
+            "dense_blocks": 1045,
+            "dense_fallback_bytes": 2840400,
+            "dense_fallback_count": 269,
+            "factor_bytes": 13716544,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2091,
+            "rank": {
+              "max": 15,
+              "mean": 7.877092300334768,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 23751696
+          },
+          "max_direct_probe_error": 3.654701913581018e-07,
+          "apply_ms": 3.477584,
+          "recompression": {
+            "setup_ms": 409.299684,
+            "rank_before": 16471,
+            "rank_after": 16202,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.6545887389897505e-07,
+            "speedup": 1.0206340397122544
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F32",
+          "setup_ms": 4016.6117689999996,
+          "diagnostics": {
+            "dense_blocks": 1045,
+            "dense_fallback_bytes": 2840400,
+            "dense_fallback_count": 269,
+            "factor_bytes": 6891728,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2091,
+            "rank": {
+              "max": 15,
+              "mean": 7.877092300334768,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 16926880
+          },
+          "max_direct_probe_error": 3.655154724672272e-07,
+          "apply_ms": 2.8897125,
+          "recompression": {
+            "setup_ms": 419.696266,
+            "rank_before": 16471,
+            "rank_after": 16202,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 3.6550432935027445e-07,
+            "speedup": 0.8380736302188745
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F64",
+          "setup_ms": 3503.093049,
+          "diagnostics": {
+            "dense_blocks": 1014,
+            "dense_fallback_bytes": 2507616,
+            "dense_fallback_count": 238,
+            "factor_bytes": 14028768,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2122,
+            "rank": {
+              "max": 14,
+              "mean": 7.939679547596607,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 23731136
+          },
+          "max_direct_probe_error": 2.459989765132713e-07,
+          "apply_ms": 3.4041585000000003,
+          "recompression": {
+            "setup_ms": 419.112484,
+            "rank_before": 16848,
+            "rank_after": 16588,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 2.4599790368389077e-07,
+            "speedup": 0.9815132930462246
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F32",
+          "setup_ms": 3576.97387,
+          "diagnostics": {
+            "dense_blocks": 1014,
+            "dense_fallback_bytes": 2507616,
+            "dense_fallback_count": 238,
+            "factor_bytes": 7048336,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2122,
+            "rank": {
+              "max": 14,
+              "mean": 7.939679547596607,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 16750704
+          },
+          "max_direct_probe_error": 2.4589453418265924e-07,
+          "apply_ms": 2.607789,
+          "recompression": {
+            "setup_ms": 420.278422,
+            "rank_before": 16848,
+            "rank_after": 16588,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 2.458931835956857e-07,
+            "speedup": 0.770442313519989
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F64",
+          "setup_ms": 3500.398305,
+          "diagnostics": {
+            "dense_blocks": 1042,
+            "dense_fallback_bytes": 2816992,
+            "dense_fallback_count": 266,
+            "factor_bytes": 13723504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2094,
+            "rank": {
+              "max": 14,
+              "mean": 7.874403056351481,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 23735248
+          },
+          "max_direct_probe_error": 6.328546836561861e-07,
+          "apply_ms": 3.4042735,
+          "recompression": {
+            "setup_ms": 409.36724200000003,
+            "rank_before": 16489,
+            "rank_after": 16241,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.32811261437158e-07,
+            "speedup": 0.9887513681906206
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F32",
+          "setup_ms": 3446.096073,
+          "diagnostics": {
+            "dense_blocks": 1042,
+            "dense_fallback_bytes": 2816992,
+            "dense_fallback_count": 266,
+            "factor_bytes": 6895256,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 2094,
+            "rank": {
+              "max": 14,
+              "mean": 7.874403056351481,
+              "min": 1,
+              "p50": 11,
+              "p90": 12,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 16907000
+          },
+          "max_direct_probe_error": 6.328068150974881e-07,
+          "apply_ms": 2.7238404999999997,
+          "recompression": {
+            "setup_ms": 408.433926,
+            "rank_before": 16489,
+            "rank_after": 16241,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 6.327635564532841e-07,
+            "speedup": 0.7987544886753464
+          }
+        },
+        {
+          "variant": "Hca_rankcap2_dense_fallback",
+          "storage": null,
+          "setup_ms": 3143.875144,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 1.213171606370855e-14,
+          "apply_ms": null,
+          "recompression": null
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cpu-sphere-s3-kd10-forward.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 10.0,
+      "physical_mesh_admitted": true,
+      "rows": [
+        {
+          "variant": "PartialPivot",
+          "storage": "F64",
+          "setup_ms": 3448.1682020000003,
+          "diagnostics": {
+            "dense_blocks": 1570,
+            "dense_fallback_bytes": 8280928,
+            "dense_fallback_count": 794,
+            "factor_bytes": 10513152,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1566,
+            "rank": {
+              "max": 16,
+              "mean": 7.935504469987229,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 25988832
+          },
+          "max_direct_probe_error": 1.2887947159194774e-07,
+          "apply_ms": 3.281008,
+          "recompression": {
+            "setup_ms": 488.133463,
+            "rank_before": 12427,
+            "rank_after": 12368,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.2889022768376463e-07,
+            "speedup": 0.9861043035217517
+          }
+        },
+        {
+          "variant": "PartialPivot",
+          "storage": "F32",
+          "setup_ms": 3465.350045,
+          "diagnostics": {
+            "dense_blocks": 1570,
+            "dense_fallback_bytes": 8280928,
+            "dense_fallback_count": 794,
+            "factor_bytes": 5281632,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1566,
+            "rank": {
+              "max": 16,
+              "mean": 7.935504469987229,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 20757312
+          },
+          "max_direct_probe_error": 1.2887724859576073e-07,
+          "apply_ms": 2.981602,
+          "recompression": {
+            "setup_ms": 485.261114,
+            "rank_before": 12427,
+            "rank_after": 12368,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.2888785516690608e-07,
+            "speedup": 0.9075283437327303
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F64",
+          "setup_ms": 3930.399133,
+          "diagnostics": {
+            "dense_blocks": 1318,
+            "dense_fallback_bytes": 5592064,
+            "dense_fallback_count": 542,
+            "factor_bytes": 12923184,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1818,
+            "rank": {
+              "max": 15,
+              "mean": 8.441694169416941,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 25710000
+          },
+          "max_direct_probe_error": 1.3769019415183235e-07,
+          "apply_ms": 3.4684955,
+          "recompression": {
+            "setup_ms": 582.862159,
+            "rank_before": 15347,
+            "rank_after": 15323,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3767802894051888e-07,
+            "speedup": 1.0087912778239232
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F32",
+          "setup_ms": 4187.0006730000005,
+          "diagnostics": {
+            "dense_blocks": 1318,
+            "dense_fallback_bytes": 5592064,
+            "dense_fallback_count": 542,
+            "factor_bytes": 6490680,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1818,
+            "rank": {
+              "max": 15,
+              "mean": 8.441694169416941,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 19277496
+          },
+          "max_direct_probe_error": 1.377917355850118e-07,
+          "apply_ms": 2.940353,
+          "recompression": {
+            "setup_ms": 586.529116,
+            "rank_before": 15347,
+            "rank_after": 15323,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3777969177799338e-07,
+            "speedup": 0.8417248540592647
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F64",
+          "setup_ms": 3948.185904,
+          "diagnostics": {
+            "dense_blocks": 1296,
+            "dense_fallback_bytes": 5389120,
+            "dense_fallback_count": 520,
+            "factor_bytes": 13105728,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1840,
+            "rank": {
+              "max": 15,
+              "mean": 8.469565217391304,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 25689600
+          },
+          "max_direct_probe_error": 1.2729687634996678e-07,
+          "apply_ms": 3.4568125,
+          "recompression": {
+            "setup_ms": 590.324336,
+            "rank_before": 15584,
+            "rank_after": 15569,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.272998336488612e-07,
+            "speedup": 1.0010757017897582
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F32",
+          "setup_ms": 4168.475842000001,
+          "diagnostics": {
+            "dense_blocks": 1296,
+            "dense_fallback_bytes": 5389120,
+            "dense_fallback_count": 520,
+            "factor_bytes": 6582304,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1840,
+            "rank": {
+              "max": 15,
+              "mean": 8.469565217391304,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 19166176
+          },
+          "max_direct_probe_error": 1.2736807212163933e-07,
+          "apply_ms": 2.9045695,
+          "recompression": {
+            "setup_ms": 592.36997,
+            "rank_before": 15584,
+            "rank_after": 15569,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.273709651355503e-07,
+            "speedup": 0.8360528550589549
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F64",
+          "setup_ms": 4044.630392,
+          "diagnostics": {
+            "dense_blocks": 1374,
+            "dense_fallback_bytes": 6146528,
+            "dense_fallback_count": 598,
+            "factor_bytes": 12383728,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1762,
+            "rank": {
+              "max": 16,
+              "mean": 8.326901248581159,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 25725008
+          },
+          "max_direct_probe_error": 1.3223030968298834e-07,
+          "apply_ms": 3.4249865,
+          "recompression": {
+            "setup_ms": 560.329732,
+            "rank_before": 14672,
+            "rank_after": 14636,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.3226037266302917e-07,
+            "speedup": 0.989530842256004
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F32",
+          "setup_ms": 3993.104293,
+          "diagnostics": {
+            "dense_blocks": 1374,
+            "dense_fallback_bytes": 6146528,
+            "dense_fallback_count": 598,
+            "factor_bytes": 6220056,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 1762,
+            "rank": {
+              "max": 16,
+              "mean": 8.326901248581159,
+              "min": 1,
+              "p50": 12,
+              "p90": 14,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 19561336
+          },
+          "max_direct_probe_error": 1.322658192602965e-07,
+          "apply_ms": 2.8706495,
+          "recompression": {
+            "setup_ms": 582.2507820000001,
+            "rank_before": 14672,
+            "rank_after": 14636,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 1.322957910923842e-07,
+            "speedup": 0.8178283897852487
+          }
+        },
+        {
+          "variant": "Hca_rankcap2_dense_fallback",
+          "storage": null,
+          "setup_ms": 3113.069946,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 1.1928555221268432e-15,
+          "apply_ms": null,
+          "recompression": null
+        }
+      ]
+    },
+    {
+      "artifact": "b2-final-cpu-sphere-s3-kd50-forward.json",
+      "N": 1280,
+      "geometry": "sphere",
+      "kD": 50.0,
+      "physical_mesh_admitted": false,
+      "rows": [
+        {
+          "variant": "PartialPivot",
+          "storage": "F64",
+          "setup_ms": 4624.883201000001,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 7.518330383108056e-16,
+          "apply_ms": 2.924131,
+          "recompression": {
+            "setup_ms": 4.144573,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 7.51703818399477e-16,
+            "speedup": 1.02226995528607
+          }
+        },
+        {
+          "variant": "PartialPivot",
+          "storage": "F32",
+          "setup_ms": 4502.824065999999,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 149632,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26097408
+          },
+          "max_direct_probe_error": 5.140027873672885e-10,
+          "apply_ms": 2.8296505,
+          "recompression": {
+            "setup_ms": 3.9112679999999997,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.140027882824926e-10,
+            "speedup": 0.9516127677375888
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F64",
+          "setup_ms": 5469.824443,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 7.518330383108056e-16,
+          "apply_ms": 3.0176745,
+          "recompression": {
+            "setup_ms": 3.795207,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 7.51703818399477e-16,
+            "speedup": 1.0312951380395556
+          }
+        },
+        {
+          "variant": "Plus",
+          "storage": "F32",
+          "setup_ms": 5537.165585000001,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 149632,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26097408
+          },
+          "max_direct_probe_error": 5.140027873672885e-10,
+          "apply_ms": 2.8431615,
+          "recompression": {
+            "setup_ms": 3.906378,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.140027882824926e-10,
+            "speedup": 0.9626947137248318
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F64",
+          "setup_ms": 5341.780712000001,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 7.518330383108056e-16,
+          "apply_ms": 3.054524,
+          "recompression": {
+            "setup_ms": 3.844972,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 7.51703818399477e-16,
+            "speedup": 1.0473586812535822
+          }
+        },
+        {
+          "variant": "Gp",
+          "storage": "F32",
+          "setup_ms": 5471.912667,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 149632,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26097408
+          },
+          "max_direct_probe_error": 5.140027873672885e-10,
+          "apply_ms": 2.7830465,
+          "recompression": {
+            "setup_ms": 3.9346119999999996,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.140027882824926e-10,
+            "speedup": 0.9395902761649103
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F64",
+          "setup_ms": 5431.1632420000005,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 7.518330383108056e-16,
+          "apply_ms": 3.0011520000000003,
+          "recompression": {
+            "setup_ms": 3.836144,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 7.51703818399477e-16,
+            "speedup": 1.0044584546700357
+          }
+        },
+        {
+          "variant": "Hca",
+          "storage": "F32",
+          "setup_ms": 5484.554424,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 149632,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26097408
+          },
+          "max_direct_probe_error": 5.140027873672885e-10,
+          "apply_ms": 2.8176375,
+          "recompression": {
+            "setup_ms": 4.029082,
+            "rank_before": 680,
+            "rank_after": 680,
+            "failed_certifications": 0,
+            "max_direct_probe_error": 5.140027882824926e-10,
+            "speedup": 0.9401644409328597
+          }
+        },
+        {
+          "variant": "Hca_rankcap2_dense_fallback",
+          "storage": null,
+          "setup_ms": 3266.8864360000002,
+          "diagnostics": {
+            "dense_blocks": 2456,
+            "dense_fallback_bytes": 18753024,
+            "dense_fallback_count": 1680,
+            "factor_bytes": 277504,
+            "geometric_near_bytes": 7194752,
+            "low_rank_blocks": 680,
+            "rank": {
+              "max": 1,
+              "mean": 1.0,
+              "min": 1,
+              "p50": 1,
+              "p90": 1,
+              "saturated_unresolved": 0
+            },
+            "stored_bytes": 26225280
+          },
+          "max_direct_probe_error": 7.518330383108056e-16,
+          "apply_ms": null,
+          "recompression": null
+        }
+      ]
+    }
+  ],
+  "nested": [
+    {
+      "artifact": "b2-final-nested-separated-s1-kd1-forward.json",
+      "N": 160,
+      "kD": 1.0,
+      "row_rank": 28,
+      "column_rank": 27,
+      "phase_peeled_row_rank": 28,
+      "direct_cross_frobenius_error": 6.006095863387066e-06,
+      "retained_nested_bytes": 83776,
+      "dense_cross_bytes": 102400,
+      "construction_dense_and_Q_lower_bound_bytes": 819200,
+      "basis_setup_ms": 33.459537,
+      "cold_total_setup_ms": 94.896519,
+      "parabolic_eta1_admitted": true,
+      "max_probe_error": 1.7081602820754317e-05,
+      "direct_over_nested_action_speedup": 0.18998387888133456
+    },
+    {
+      "artifact": "b2-final-nested-separated-s1-kd10-forward.json",
+      "N": 160,
+      "kD": 10.0,
+      "row_rank": 24,
+      "column_rank": 24,
+      "phase_peeled_row_rank": 24,
+      "direct_cross_frobenius_error": 4.684799590947238e-06,
+      "retained_nested_bytes": 90368,
+      "dense_cross_bytes": 102400,
+      "construction_dense_and_Q_lower_bound_bytes": 819200,
+      "basis_setup_ms": 40.024922999999994,
+      "cold_total_setup_ms": 104.15458799999999,
+      "parabolic_eta1_admitted": false,
+      "max_probe_error": 2.798041990855728e-05,
+      "direct_over_nested_action_speedup": 0.20102778835173202
+    },
+    {
+      "artifact": "b2-final-nested-separated-s1-kd50-forward.json",
+      "N": 160,
+      "kD": 50.0,
+      "row_rank": 31,
+      "column_rank": 31,
+      "phase_peeled_row_rank": 31,
+      "direct_cross_frobenius_error": 5.151347596672928e-06,
+      "retained_nested_bytes": 96016,
+      "dense_cross_bytes": 102400,
+      "construction_dense_and_Q_lower_bound_bytes": 819200,
+      "basis_setup_ms": 44.344788,
+      "cold_total_setup_ms": 108.46872199999999,
+      "parabolic_eta1_admitted": false,
+      "max_probe_error": 3.876043694440298e-05,
+      "direct_over_nested_action_speedup": 0.17713571863288383
+    },
+    {
+      "artifact": "b2-final-nested-separated-s2-kd10-forward.json",
+      "N": 640,
+      "kD": 10.0,
+      "row_rank": 24,
+      "column_rank": 24,
+      "phase_peeled_row_rank": 24,
+      "direct_cross_frobenius_error": 6.08435317641805e-06,
+      "retained_nested_bytes": 260096,
+      "dense_cross_bytes": 1638400,
+      "construction_dense_and_Q_lower_bound_bytes": 13107200,
+      "basis_setup_ms": 952.289266,
+      "cold_total_setup_ms": 1861.043776,
+      "parabolic_eta1_admitted": false,
+      "max_probe_error": 7.98780840514873e-05,
+      "direct_over_nested_action_speedup": 1.1466043890865956
+    }
+  ],
+  "artifacts": {
+    "b2-final-cpu-ellipsoid-s2-kd10-forward.json": "6017e95d9bb389fd25855111402c606588d25a9cb83c2015d624ed6abc6c610f",
+    "b2-final-cpu-separated-s2-kd10-forward.json": "3b641b550a96cd12095fa3d6019aebf2df7e2f9fdbfff9f6043fbe15bfaa69b8",
+    "b2-final-cpu-sphere-s3-kd1-forward.json": "178822ef5287a7b50ae6f0826ce7e2c382348122f18a1fa925b4dca23df605db",
+    "b2-final-cpu-sphere-s3-kd10-forward.json": "522eac10f9af00413de697aba0c1c774add2c7b9bff867a91ef393e27a1ee991",
+    "b2-final-cpu-sphere-s3-kd50-forward.json": "cb02d6c0934c2cc8a03f0ad78e27c483dd885a14011e204f9fb1620a258cc473",
+    "b2-final-cuda-ellipsoid-s2-kd10-forward.json": "9509e2f6905e4ad2e371164fc2d99ae066e227cb13091f5e8931205a311f1792",
+    "b2-final-cuda-sphere-s0-kd10-forward.json": "3d3e0ddb658b2bf916826ea1952aa8f44137646ea1f88e12d0338e9e3434a47e",
+    "b2-final-cuda-sphere-s1-kd10-forward.json": "6c5c535b4545dbe9d95486c4c75ab07b88558b1fef2832918bc70dd8bc4b87d2",
+    "b2-final-cuda-sphere-s3-kd10-forward.json": "cc94c333904e794212d35cdccf102fd9fd337e443c7c456ec0694b242a35c139",
+    "b2-final-cuda-sphere-s3-kd10-hermitian.json": "e0a32c96e793cc61d594bfe9e865185d40e535606e523cfb19608c39f263aa0d",
+    "b2-final-cuda-sphere-s3-kd10-transpose.json": "006a94a63257621b6a319cfd9588760c1114a26fc650ef851284898cf25c0e21",
+    "b2-final-gmres-sphere-s3-kd10-forward.json": "91413dc531fad9f64661bc4af6a95917c8a77d13f5b650302330d3b5ccb83414",
+    "b2-final-mixed-sphere-s3-kd10-forward.json": "7ce1263cce64427cf99ed36fce173f7466ca9ed7021667c2130dbd00e6c415f1",
+    "b2-final-nested-separated-s1-kd1-forward.json": "c91b8beabb1a41ffa1e834d34b7d078c0e07bb52d497f458446030bd7eb9494b",
+    "b2-final-nested-separated-s1-kd10-forward.json": "207f191b10ec3d83e472291d6159bd1c17f72695b73206c9f97657d93d91fbc2",
+    "b2-final-nested-separated-s1-kd50-forward.json": "153901d0da398620357ded612d2909cef28a10ee05ad9df684df9743bb4781a7",
+    "b2-final-nested-separated-s2-kd10-forward.json": "e805d1d8d8839068657840baf29e5c0ffbd2ded10ad554a42dc62eb41e6f8c73",
+    "b2-final-pivots-sphere-s3-kd10-forward.json": "76015114810dff44c0dd7f44b73003f2aafd8f5ec2ed6e28661a75e8b43b4803",
+    "b2-final-policy-sphere-s3-kd10-forward.json": "4ba2c7a51dc6e5071a5f566593fc92ca14d137aa8b6b1cc1f2883a3b8f50d4c5",
+    "b2-final-probe-sphere-s3-kd10-forward.json": "e68d7c35a0decb29e43c5140a7600d8812b1368a56470690e18bfb55701ff4f5"
+  },
+  "mixed": {
+    "artifact": "b2-final-mixed-sphere-s3-kd10-forward.json",
+    "factor_bytes": [
+      3245216,
+      1622608
+    ],
+    "rows": [
+      {
+        "rhs": 1,
+        "stress": 0,
+        "relative_error": 2.36277e-08,
+        "cpu_error": 7.77102e-17,
+        "c64_over_c32_speedup": 0.7142147117296223
+      },
+      {
+        "rhs": 4,
+        "stress": 0,
+        "relative_error": 2.43073e-08,
+        "cpu_error": 8.19179e-17,
+        "c64_over_c32_speedup": 0.68488348113013
+      },
+      {
+        "rhs": 16,
+        "stress": 0,
+        "relative_error": 2.43081e-08,
+        "cpu_error": 8.19464e-17,
+        "c64_over_c32_speedup": 0.6240822320117474
+      },
+      {
+        "rhs": 64,
+        "stress": 0,
+        "relative_error": 2.4312e-08,
+        "cpu_error": 8.20632e-17,
+        "c64_over_c32_speedup": 0.6034604612203229
+      },
+      {
+        "rhs": 1,
+        "stress": 1,
+        "relative_error": 2.36277e-08,
+        "cpu_error": 7.69402e-17,
+        "c64_over_c32_speedup": 0.7406100327703554
+      },
+      {
+        "rhs": 4,
+        "stress": 1,
+        "relative_error": 2.43073e-08,
+        "cpu_error": 8.22361e-17,
+        "c64_over_c32_speedup": 0.6949814890991362
+      },
+      {
+        "rhs": 16,
+        "stress": 1,
+        "relative_error": 2.43081e-08,
+        "cpu_error": 8.22848e-17,
+        "c64_over_c32_speedup": 0.6238873044680666
+      },
+      {
+        "rhs": 64,
+        "stress": 1,
+        "relative_error": 2.4312e-08,
+        "cpu_error": 8.24014e-17,
+        "c64_over_c32_speedup": 0.6038061830842124
+      }
+    ]
+  },
+  "pivots": {
+    "artifact": "b2-final-pivots-sphere-s3-kd10-forward.json",
+    "blocks": 32,
+    "sequential_stages": 8,
+    "max_independent_entry_error": 5.1259018474505305e-15,
+    "total_packing_ms": 17.465749,
+    "total_gpu_upload_evaluate_readback_ms": 15.683422,
+    "total_matched_cpu_entry_ms": 96.261702
+  },
+  "policy": {
+    "artifact": "b2-final-policy-sphere-s3-kd10-forward.json",
+    "rows": [
+      {
+        "bytes": 26225280,
+        "dense_blocks": 2456,
+        "dense_fallback_blocks": 1680,
+        "depth": 8,
+        "experiment": "rankcap2_further_geometric_subdivision_vs_dense_fallback",
+        "interaction": 1.2,
+        "leaf": 32,
+        "low_rank_blocks": 680,
+        "probe_errors": [
+          1.1928555221268432e-15,
+          1.5703318259134678e-19,
+          7.00137415553469e-16,
+          7.015859916297406e-16,
+          6.756865451407035e-16,
+          6.966408574173319e-16,
+          1.1411135510987742e-15
+        ],
+        "setup_ms": 3338.97323,
+        "unresolved_retained": 0
+      },
+      {
+        "bytes": 26861952,
+        "dense_blocks": 37712,
+        "dense_fallback_blocks": 34512,
+        "depth": 8,
+        "experiment": "rankcap2_further_geometric_subdivision_vs_dense_fallback",
+        "interaction": 1.2,
+        "leaf": 16,
+        "low_rank_blocks": 12464,
+        "probe_errors": [
+          1.4131409382855579e-15,
+          4.085454201797377e-19,
+          9.102095070075904e-16,
+          9.00350188229227e-16,
+          9.182396633103544e-16,
+          8.730848451674971e-16,
+          1.246382119750491e-15
+        ],
+        "setup_ms": 6069.0715900000005,
+        "unresolved_retained": 0
+      },
+      {
+        "bytes": 29352960,
+        "dense_blocks": 39584,
+        "dense_fallback_blocks": 34800,
+        "depth": 8,
+        "experiment": "rankcap2_further_geometric_subdivision_vs_dense_fallback",
+        "interaction": 1.2,
+        "leaf": 8,
+        "low_rank_blocks": 62816,
+        "probe_errors": [
+          1.491268285940012e-15,
+          1.2773198320468752e-18,
+          1.0015845434483131e-15,
+          9.800601450152514e-16,
+          9.96670951568081e-16,
+          9.89412999782106e-16,
+          1.301845295175895e-15
+        ],
+        "setup_ms": 6241.764709,
+        "unresolved_retained": 0
+      },
+      {
+        "bytes": 17590656,
+        "experiment": "uniform_ACA_tolerance_sensitivity",
+        "probe_errors": [
+          4.334278703354608e-05,
+          2.954273899371812e-06,
+          5.351878102330997e-06,
+          6.63240329469546e-06,
+          6.181367929038078e-06,
+          6.576213548847908e-06,
+          4.334490258093459e-05
+        ],
+        "rank_sum": 12646,
+        "setup_ms": 2402.700226,
+        "tolerance": 0.001
+      },
+      {
+        "bytes": 25725008,
+        "experiment": "uniform_ACA_tolerance_sensitivity",
+        "probe_errors": [
+          1.3223030968298834e-07,
+          6.81618687665752e-08,
+          5.122247988680667e-08,
+          5.4576537977265e-08,
+          5.594215384856702e-08,
+          5.274775728292679e-08,
+          1.322538833575667e-07
+        ],
+        "rank_sum": 14672,
+        "setup_ms": 4095.2835399999994,
+        "tolerance": 1e-05
+      },
+      {
+        "experiment": "block_specific_recompression_budget",
+        "probe_errors": [
+          1.3226772773975267e-07,
+          6.818325549862578e-08,
+          5.126137874592361e-08,
+          5.460280847766039e-08,
+          5.5905132281797637e-08,
+          5.273523273388985e-08,
+          1.322912213231176e-07
+        ],
+        "relative_frobenius_bound_to_original_low_rank_submatrix": 2.0127357067066087e-07,
+        "scope": "disjoint low-rank blocks; exact block reconstruction certification; direct physical operator probes remain independent",
+        "setup_ms": 611.382616
+      },
+      {
+        "bytes": 26225280,
+        "experiment": "uniform_ACA_tolerance_sensitivity",
+        "probe_errors": [
+          1.1928555221268432e-15,
+          1.5703318259134678e-19,
+          7.00137415553469e-16,
+          7.015859916297406e-16,
+          6.756865451407035e-16,
+          6.966408574173319e-16,
+          1.1411135510987742e-15
+        ],
+        "rank_sum": 680,
+        "setup_ms": 5526.905781,
+        "tolerance": 1e-07
+      }
+    ]
+  },
+  "entry_probe": [
+    {
+      "variant": "PartialPivot",
+      "build_ms": 15847.014253,
+      "instrumentation": {
+        "actual_entry_evaluations": 2129744,
+        "cache_capacity": 0,
+        "cache_hits": 0,
+        "entry_elapsed_ms": 15654.064594,
+        "entry_requests": 2129744,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "PartialPivot",
+      "build_ms": 14161.367363,
+      "instrumentation": {
+        "actual_entry_evaluations": 1874987,
+        "cache_capacity": 256,
+        "cache_hits": 254757,
+        "entry_elapsed_ms": 13696.289212,
+        "entry_requests": 2129744,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "Plus",
+      "build_ms": 18484.081151000002,
+      "instrumentation": {
+        "actual_entry_evaluations": 2473268,
+        "cache_capacity": 0,
+        "cache_hits": 0,
+        "entry_elapsed_ms": 18290.748847,
+        "entry_requests": 2473268,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "Plus",
+      "build_ms": 14170.88457,
+      "instrumentation": {
+        "actual_entry_evaluations": 1803606,
+        "cache_capacity": 256,
+        "cache_hits": 669662,
+        "entry_elapsed_ms": 13674.490028,
+        "entry_requests": 2473268,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "Gp",
+      "build_ms": 19235.316170000002,
+      "instrumentation": {
+        "actual_entry_evaluations": 2473813,
+        "cache_capacity": 0,
+        "cache_hits": 0,
+        "entry_elapsed_ms": 19023.248668,
+        "entry_requests": 2473813,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "Gp",
+      "build_ms": 13980.253302,
+      "instrumentation": {
+        "actual_entry_evaluations": 1795989,
+        "cache_capacity": 256,
+        "cache_hits": 677824,
+        "entry_elapsed_ms": 13510.991696,
+        "entry_requests": 2473813,
+        "hca_refinement_ms": 0.0,
+        "hca_seed_ms": 0.0,
+        "refinement_entries": 0,
+        "seed_entries": 0
+      }
+    },
+    {
+      "variant": "Hca",
+      "build_ms": 18563.034301,
+      "instrumentation": {
+        "actual_entry_evaluations": 2534202,
+        "cache_capacity": 0,
+        "cache_hits": 0,
+        "entry_elapsed_ms": 18361.934842,
+        "entry_requests": 2534202,
+        "hca_refinement_ms": 11623.609172,
+        "hca_seed_ms": 537.598119,
+        "refinement_entries": 1625292,
+        "seed_entries": 75080
+      }
+    },
+    {
+      "variant": "Hca",
+      "build_ms": 14134.525162,
+      "instrumentation": {
+        "actual_entry_evaluations": 1832122,
+        "cache_capacity": 256,
+        "cache_hits": 702080,
+        "entry_elapsed_ms": 13645.875302,
+        "entry_requests": 2534202,
+        "hca_refinement_ms": 7317.423075,
+        "hca_seed_ms": 558.562458,
+        "refinement_entries": 970870,
+        "seed_entries": 75080
+      }
+    }
+  ]
+}

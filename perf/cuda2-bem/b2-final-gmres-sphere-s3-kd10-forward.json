@@ -1,0 +1,1310 @@
+{
+  "N": 1280,
+  "basis": "constant discontinuous Tri3",
+  "cpu": [],
+  "cuda": {
+    "baseline_pool_bytes": 77794864,
+    "baseline_setup_ms": 164.06555600000002,
+    "blocks": [
+      {
+        "eligible_for_promotion": true,
+        "nrhs": 1,
+        "packed_workspace_pool_peak_bytes": 135611840,
+        "records": [
+          {
+            "ms": 1.367907,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 0.09698499999999999,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 87.490107,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 0.15646000000000002,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 87.480148,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 1.330476,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 87.502021,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 1.329003,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 0.09567300000000001,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 1.370211,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 0.095653,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 87.48918599999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 0.126231,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 87.481921,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 1.327089,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 87.541426,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 1.326257,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 0.095754,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 1.367276,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 0.09730699999999999,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 87.480738,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 0.12485900000000001,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 87.48315199999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 1.329273,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 87.51081500000001,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 1.328853,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 0.095452,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 1.366725,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 0.095903,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 87.490256,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 1,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 0.156279,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 87.47925500000001,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 1.331167,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 87.50288,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 1.326678,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 0.09611399999999999,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 1.3694600000000001,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 0.111333,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 87.48168000000001,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 0.15274200000000002,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 87.475948,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 1.326788,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 87.511957,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 1.32714,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 0.09578300000000001,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 1.366204,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 0.09658399999999999,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 87.49436200000001,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 0.127283,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 87.481447,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 1.330576,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 87.523658,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 1.326538,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 0.105733,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 1.3728259999999999,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 0.097397,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 87.47803,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 0.153283,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 87.47629699999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 1.325256,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 2,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 87.50136599999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 1.328522,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 0.096234,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 0
+          },
+          {
+            "ms": 1.370041,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 0.11063100000000001,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 87.47801,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 1
+          },
+          {
+            "ms": 0.12531,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 87.48090599999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 1.329022,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 2
+          },
+          {
+            "ms": 87.49483199999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 1.3310570000000002,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 0.097878,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 3
+          },
+          {
+            "ms": 1.368929,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 0.096084,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 87.47868,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 4
+          },
+          {
+            "ms": 0.126652,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 87.473099,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 1.3258059999999998,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 5
+          },
+          {
+            "ms": 87.503828,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 1.327159,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 0.097456,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 6
+          },
+          {
+            "ms": 1.366976,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 0.096374,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 87.478069,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 7
+          },
+          {
+            "ms": 0.124037,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 87.471437,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 1.326177,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 8
+          },
+          {
+            "ms": 87.50479999999999,
+            "path": "legacy_column_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 6661, library_operations: 0, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 1.328041,
+            "path": "packed_native_blocks",
+            "relative_represented_error": 1.1891340101168667e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 2, library_operations: 0, synchronization_calls: 2, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          },
+          {
+            "ms": 0.09709599999999999,
+            "path": "represented_dense_vendor_gemm",
+            "relative_represented_error": 6.878178643614548e-16,
+            "round": 3,
+            "runtime_stats": "CudaRuntimeStatsSnapshot { kernel_launches: 0, library_operations: 1, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 0, d2d_bytes: 0 }, live_allocation_bytes: 135611840, allocation_high_water_bytes: 135611840, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 101357715456, initialization_free_bytes: 101183651840, measured_driver_bytes: 830537728 } }",
+            "sample": 9
+          }
+        ]
+      }
+    ],
+    "candidate_pool_bytes": 31306384,
+    "candidate_setup_ms": 75.802047,
+    "dense_comparator_materialization_ms": 22.868112,
+    "dense_comparator_matrix_bytes": 26214400,
+    "eligible_for_promotion": true,
+    "gmres": {
+      "device_control_setup_ms": 282.708823,
+      "eligible_for_promotion": true,
+      "host_control_setup_ms": 0.242814,
+      "preconditioner": "identity, identical for both controls",
+      "records": [
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 0,
+          "solve_ms": 51.985706
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 0,
+          "solve_ms": 46.91792
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 1,
+          "solve_ms": 46.925404
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 1,
+          "solve_ms": 51.916301999999995
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 2,
+          "solve_ms": 51.932544
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 2,
+          "solve_ms": 46.97564
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 3,
+          "solve_ms": 47.009255
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 3,
+          "solve_ms": 51.918997000000005
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 4,
+          "solve_ms": 51.954646
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 4,
+          "solve_ms": 46.983465
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 5,
+          "solve_ms": 46.95424
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 5,
+          "solve_ms": 52.214122
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 6,
+          "solve_ms": 51.900502
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 6,
+          "solve_ms": 46.921166
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 7,
+          "solve_ms": 46.968105
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 7,
+          "solve_ms": 52.021553
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 8,
+          "solve_ms": 51.930569000000006
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 8,
+          "solve_ms": 47.017029
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 1,
+          "sample": 9,
+          "solve_ms": 46.982753
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 1,
+          "sample": 9,
+          "solve_ms": 51.883218
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 0,
+          "solve_ms": 51.931962
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 0,
+          "solve_ms": 46.916537
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 1,
+          "solve_ms": 46.930163
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 1,
+          "solve_ms": 51.972138
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 2,
+          "solve_ms": 51.89452
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 2,
+          "solve_ms": 46.946453
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 3,
+          "solve_ms": 46.99702
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 3,
+          "solve_ms": 51.843861999999994
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 4,
+          "solve_ms": 51.880181
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 4,
+          "solve_ms": 46.925402999999996
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 5,
+          "solve_ms": 46.956622
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 5,
+          "solve_ms": 51.897194
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 6,
+          "solve_ms": 51.845726
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 6,
+          "solve_ms": 46.922467000000005
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 7,
+          "solve_ms": 46.955921
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 7,
+          "solve_ms": 51.843702
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 8,
+          "solve_ms": 51.909137
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 8,
+          "solve_ms": 46.886878
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 2,
+          "sample": 9,
+          "solve_ms": 46.951633
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 2,
+          "sample": 9,
+          "solve_ms": 51.807052
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 0,
+          "solve_ms": 51.819676
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 0,
+          "solve_ms": 46.899864
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 1,
+          "solve_ms": 46.934229
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 1,
+          "solve_ms": 51.898195
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 2,
+          "solve_ms": 51.875862000000005
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 2,
+          "solve_ms": 46.92459
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 3,
+          "solve_ms": 46.942294000000004
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 3,
+          "solve_ms": 51.831748
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 4,
+          "solve_ms": 51.882884999999995
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 4,
+          "solve_ms": 46.915372
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 5,
+          "solve_ms": 46.946662
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 5,
+          "solve_ms": 51.912832
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 6,
+          "solve_ms": 51.83306
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 6,
+          "solve_ms": 46.906916
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 7,
+          "solve_ms": 46.91968
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 7,
+          "solve_ms": 51.804995999999996
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 8,
+          "solve_ms": 51.898605
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 8,
+          "solve_ms": 46.93513
+        },
+        {
+          "independent_direct_residual": 1.1333365570917092e-07,
+          "iterations": 29,
+          "path": "cuda2_device_control",
+          "represented_residual": 5.185476262889454e-09,
+          "round": 3,
+          "sample": 9,
+          "solve_ms": 46.938305
+        },
+        {
+          "independent_direct_residual": 1.1333365570703498e-07,
+          "iterations": 29,
+          "path": "host_control",
+          "represented_residual": 5.1854762527197295e-09,
+          "round": 3,
+          "sample": 9,
+          "solve_ms": 51.870831
+        }
+      ]
+    },
+    "initial_competitors": "",
+    "orientation": "forward"
+  },
+  "field_error": null,
+  "field_error_reason": "operator study; public field certification B7",
+  "formulation": "matched stabilized Burton-Miller with beta_scale1",
+  "geometry": "sphere",
+  "geometry_hash": "8e00c13a392e1d8504ad22375f3d1c8f23fb9aa692e8d492bb291399e34aca40",
+  "geometry_order": 1,
+  "kD": 10.0,
+  "kh_summary": {
+    "max": 0.5417196216663877,
+    "min": 0.4765196989536363,
+    "p50": 0.4823822988110963
+  },
+  "operator_error_budget": 0.001,
+  "physical_mesh_admission_reason": "sqrt(panel area)<=wavelength/6 is only a necessary heuristic; physical field certification remains separate",
+  "physical_mesh_admitted": true,
+  "quadrature_reference": "current corrected production TBEM, independent graded-Duffy integral evidence B1",
+  "schema": "sonium.cuda2-bem.hmatrix-study/v1"
+}

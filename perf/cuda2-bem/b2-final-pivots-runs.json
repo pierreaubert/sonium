@@ -1,0 +1,45 @@
+{
+  "schema": "sonium.cuda2-bem.b2-runs/v1",
+  "mode": "pivots",
+  "tag": "final",
+  "commit": "04d0ae28df92b88cd08d01a603333ac8734eefb7",
+  "source_sha256": {
+    "crates/sonium-compute/src/cuda/hmatrix.rs": "7b7882b17b71dd21d367019d021a2f9def9e00caaa4acec8172fb6ac860fbecb",
+    "crates/sonium-compute/src/cuda/hmatrix_batched.rs": "1bf1afe2cce672de122fb1fc5a0dfbc60210ea5ef1770fe9f278ba1c520362a6",
+    "crates/sonium-compute/src/cuda/kernels/hmatrix_batched.cu": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+    "crates/sonium-bem/src/core/assembly/hmatrix.rs": "0aa6928194d80a423a1b6f8a0fa726af1d7674c84df80eab2156b65e5a7b21ba",
+    "crates/sonium-bem/src/core/assembly/hmatrix_recompress.rs": "a46b1b066d03902c3611300cf7668159576f31631f5c7f41d8853824fe4d4830",
+    "crates/sonium-bem/examples/cuda2_b2_study.rs": "890fe373a878abf3493917318d0fdb1d332bf846fa88b7c43c01a52a96ce024b",
+    "crates/sonium-bem/examples/cuda2_b2_nested.rs": "4be059511df4fe56b1bd86b41d1b58a70eca0ea4440887090addc7912c274f0a",
+    "crates/sonium-bem/examples/cuda2_b2_support/mod.rs": "5e5b87478b38b92168de6dfff1322dc046841ca86642ac18b4bd64ff77471670"
+  },
+  "attempts": [
+    {
+      "name": "b2-final-pivots-sphere-s3-kd10-forward",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b2-target/release/examples/cuda2_b2_pivots"
+      ],
+      "binary_sha256": "e39ba6431744b912b63f056d139d3063022dda26be2d95ce2f2c1fcf24cd4b2b",
+      "source_files_snapshot": "manifest source_sha256",
+      "timestamp": "2026-10-25T21:09:49.254900+00:00",
+      "environment": {
+        "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+        "RAYON_NUM_THREADS": "4",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "SONIUM_B2_ACTION": "forward"
+      },
+      "gpu_processes_before": "",
+      "gpu_before": "name, driver_version, memory.total [MiB], memory.used [MiB], utilization.gpu [%]\nNVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB, 71 MiB, 73 %\n",
+      "exit_code": 0,
+      "elapsed_seconds": 4.710295319091529,
+      "gpu_processes_after": "",
+      "peak_process_rss_bytes": 488124416,
+      "artifact": "b2-final-pivots-sphere-s3-kd10-forward.json",
+      "artifact_sha256": "76015114810dff44c0dd7f44b73003f2aafd8f5ec2ed6e28661a75e8b43b4803"
+    }
+  ],
+  "diff_sha256": "e6a6f1518090b2f1c91035b477335e22a2e00ab9fd4ca821a114a7df67ed291e",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "runner_sha256": "a53f0d543ae1666726beaf7f401ea1941276ea1509821fe8a94043aba45c8937"
+}

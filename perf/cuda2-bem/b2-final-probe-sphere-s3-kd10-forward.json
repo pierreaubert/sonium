@@ -1,0 +1,170 @@
+[
+  {
+    "N": 1280,
+    "build_ms": 15847.014253,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1570,
+    "instrumentation": {
+      "actual_entry_evaluations": 2129744,
+      "cache_capacity": 0,
+      "cache_hits": 0,
+      "entry_elapsed_ms": 15654.064594,
+      "entry_requests": 2129744,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1566,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "PartialPivot"
+  },
+  {
+    "N": 1280,
+    "build_ms": 14161.367363,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1570,
+    "instrumentation": {
+      "actual_entry_evaluations": 1874987,
+      "cache_capacity": 256,
+      "cache_hits": 254757,
+      "entry_elapsed_ms": 13696.289212,
+      "entry_requests": 2129744,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1566,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "PartialPivot"
+  },
+  {
+    "N": 1280,
+    "build_ms": 18484.081151000002,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1318,
+    "instrumentation": {
+      "actual_entry_evaluations": 2473268,
+      "cache_capacity": 0,
+      "cache_hits": 0,
+      "entry_elapsed_ms": 18290.748847,
+      "entry_requests": 2473268,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1818,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Plus"
+  },
+  {
+    "N": 1280,
+    "build_ms": 14170.88457,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1318,
+    "instrumentation": {
+      "actual_entry_evaluations": 1803606,
+      "cache_capacity": 256,
+      "cache_hits": 669662,
+      "entry_elapsed_ms": 13674.490028,
+      "entry_requests": 2473268,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1818,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Plus"
+  },
+  {
+    "N": 1280,
+    "build_ms": 19235.316170000002,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1296,
+    "instrumentation": {
+      "actual_entry_evaluations": 2473813,
+      "cache_capacity": 0,
+      "cache_hits": 0,
+      "entry_elapsed_ms": 19023.248668,
+      "entry_requests": 2473813,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1840,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Gp"
+  },
+  {
+    "N": 1280,
+    "build_ms": 13980.253302,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1296,
+    "instrumentation": {
+      "actual_entry_evaluations": 1795989,
+      "cache_capacity": 256,
+      "cache_hits": 677824,
+      "entry_elapsed_ms": 13510.991696,
+      "entry_requests": 2473813,
+      "hca_refinement_ms": 0.0,
+      "hca_seed_ms": 0.0,
+      "refinement_entries": 0,
+      "seed_entries": 0
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1840,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Gp"
+  },
+  {
+    "N": 1280,
+    "build_ms": 18563.034301,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1374,
+    "instrumentation": {
+      "actual_entry_evaluations": 2534202,
+      "cache_capacity": 0,
+      "cache_hits": 0,
+      "entry_elapsed_ms": 18361.934842,
+      "entry_requests": 2534202,
+      "hca_refinement_ms": 11623.609172,
+      "hca_seed_ms": 537.598119,
+      "refinement_entries": 1625292,
+      "seed_entries": 75080
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1762,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Hca"
+  },
+  {
+    "N": 1280,
+    "build_ms": 14134.525162,
+    "cache_generation": "fresh per build; no cross-frequency cache reuse",
+    "dense_blocks": 1374,
+    "instrumentation": {
+      "actual_entry_evaluations": 1832122,
+      "cache_capacity": 256,
+      "cache_hits": 702080,
+      "entry_elapsed_ms": 13645.875302,
+      "entry_requests": 2534202,
+      "hca_refinement_ms": 7317.423075,
+      "hca_seed_ms": 558.562458,
+      "refinement_entries": 970870,
+      "seed_entries": 75080
+    },
+    "kD": 10.0,
+    "low_rank_blocks": 1762,
+    "timing_scope": "test-only counter/cache prototype, not production promotion timing",
+    "variant": "Hca"
+  }
+]

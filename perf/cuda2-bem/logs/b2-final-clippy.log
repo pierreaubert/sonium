@@ -1,0 +1,69 @@
+warning: unnecessary parentheses
+  --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:63:22
+   |
+63 |         offsets.push((tasks.len() / 4));
+   |                      ^^^^^^^^^^^^^^^^^ help: remove them: `tasks.len() / 4`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#double_parens
+   = note: `#[warn(clippy::double_parens)]` on by default
+
+warning: unnecessary parentheses around method argument
+  --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:63:22
+   |
+63 |         offsets.push((tasks.len() / 4));
+   |                      ^               ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+63 -         offsets.push((tasks.len() / 4));
+63 +         offsets.push(tasks.len() / 4);
+   |
+
+warning: unnecessary parentheses
+   --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:224:30
+    |
+224 |                 offsets.push((edges.len() / 2));
+    |                              ^^^^^^^^^^^^^^^^^ help: remove them: `edges.len() / 2`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#double_parens
+
+warning: unnecessary parentheses around method argument
+   --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:224:30
+    |
+224 |                 offsets.push((edges.len() / 2));
+    |                              ^               ^
+    |
+help: remove these parentheses
+    |
+224 -                 offsets.push((edges.len() / 2));
+224 +                 offsets.push(edges.len() / 2);
+    |
+
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 5 warnings (run `cargo clippy --fix --lib -p sonium-compute -- ` to apply 4 suggestions)
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b2/crates/sonium-bem)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.38s

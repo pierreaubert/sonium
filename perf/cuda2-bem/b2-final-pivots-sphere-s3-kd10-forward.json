@@ -1,0 +1,170 @@
+{
+  "blocks": 32,
+  "max_independent_entry_error": 5.1259018474505305e-15,
+  "performance_scope": "stage characterization including first JIT; no controlled 3x10 promotion claim",
+  "records": [
+    {
+      "gpu_upload_evaluate_readback_ms": 10.849122,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.158304,
+      "packing_ms": 2.556692,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 0
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.252661,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.005172,
+      "packing_ms": 0.348514,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 364,
+      "stage": 0
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.520893,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.737572,
+      "packing_ms": 1.882958,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 1
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.242071,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.936481000000001,
+      "packing_ms": 0.190553,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 390,
+      "stage": 1
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.33151200000000003,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.999531,
+      "packing_ms": 1.858472,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 2
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.24993599999999996,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.015692,
+      "packing_ms": 0.188619,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 390,
+      "stage": 2
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.39204700000000003,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.050589,
+      "packing_ms": 1.927302,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 3
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.252771,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.009189,
+      "packing_ms": 0.184011,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 364,
+      "stage": 3
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.382779,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.066719,
+      "packing_ms": 1.894349,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 4
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.274062,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.008498,
+      "packing_ms": 0.196224,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 403,
+      "stage": 4
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.38843,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.987819,
+      "packing_ms": 1.8932280000000001,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 5
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.274513,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.086988,
+      "packing_ms": 0.176376,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 364,
+      "stage": 5
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.408278,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.1582740000000005,
+      "packing_ms": 1.938684,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 6
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.255076,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 6.142593,
+      "packing_ms": 0.200271,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 390,
+      "stage": 6
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.356229,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.996255,
+      "packing_ms": 1.838753,
+      "pairs": 960,
+      "pass": "row",
+      "samples": 4680,
+      "stage": 7
+    },
+    {
+      "gpu_upload_evaluate_readback_ms": 0.253042,
+      "independent_blocks": 32,
+      "matched_cpu_entries_ms": 5.902026,
+      "packing_ms": 0.190743,
+      "pairs": 960,
+      "pass": "column",
+      "samples": 403,
+      "stage": 7
+    }
+  ],
+  "schema": "sonium.cuda2-bem.batched-pivot/v1",
+  "scope": "bounded real ACA row/column requests; CPU pivot decisions and c64 factor updates; native upload/evaluation/readback across independent far blocks; no production compression policy change",
+  "sequential_stages": 8
+}
