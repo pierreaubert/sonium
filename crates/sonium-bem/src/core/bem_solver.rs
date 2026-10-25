@@ -55,6 +55,11 @@ use num_complex::Complex64;
 use sonium_solvers::dense::DenseMatrix;
 use std::f64::consts::PI;
 
+#[path = "bem_solver_selection.rs"]
+mod selection;
+#[doc(inline)]
+pub use selection::{BemExecutionBackend, BemExecutionDiagnostics, BemExecutionWorkload};
+
 use crate::core::admission::{BemResourceBudget, BemResourceRequest};
 use crate::core::assembly::common::count_dofs;
 use crate::core::assembly::galerkin::assemble_galerkin_single_layer_with_global_dofs;

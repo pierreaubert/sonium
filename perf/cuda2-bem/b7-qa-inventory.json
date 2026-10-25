@@ -1,0 +1,175 @@
+{
+  "qa_workspace": "current implementation workspace; sonium-qa is a member (stale AGENTS sibling-workspace note)",
+  "bins": [
+    {
+      "source": "bem_tbem_quadrature_policy_reference",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-tbem-quadrature-policy-reference",
+          "path": "bin/bem_tbem_quadrature_policy_reference.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_near_singular_quadrature_reference",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-near-singular-quadrature-reference",
+          "path": "bin/bem_near_singular_quadrature_reference.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_hmatrix_operator_accuracy",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-hmatrix-operator-accuracy",
+          "path": "bin/bem_hmatrix_operator_accuracy.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_fmm_operator_accuracy",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-fmm-operator-accuracy",
+          "path": "bin/bem_fmm_operator_accuracy.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_mlfmm_audit",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-mlfmm-audit",
+          "path": "bin/bem_mlfmm_audit.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_slfmm_checked_admission",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-slfmm-checked-admission",
+          "path": "bin/bem_slfmm_checked_admission.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_mlfmm_checked_admission",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-mlfmm-checked-admission",
+          "path": "bin/bem_mlfmm_checked_admission.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_sphere_formulation_matrix",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-sphere-formulation-matrix",
+          "path": "bin/bem_sphere_formulation_matrix.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_sphere_field_pattern",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-sphere-field-pattern",
+          "path": "bin/bem_sphere_field_pattern.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_compressed_field_parity",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-compressed-field-parity",
+          "path": "bin/bem_compressed_field_parity.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_freq_sweep_recycling",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-freq-sweep-recycling",
+          "path": "bin/bem_freq_sweep_recycling.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries",
+            "legacy-sims"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_adjoint_compressed_backends",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-adjoint-compressed-backends",
+          "path": "bin/bem_adjoint_compressed_backends.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "bem_forward_frequency_batch_compressed",
+      "cargo_bins": [
+        {
+          "name": "qa-bem-forward-frequency-batch-compressed",
+          "path": "bin/bem_forward_frequency_batch_compressed.rs",
+          "test": false,
+          "required-features": [
+            "qa-binaries"
+          ]
+        }
+      ]
+    }
+  ]
+}
