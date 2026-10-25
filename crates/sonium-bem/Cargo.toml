@@ -107,3 +107,7 @@ harness = false
 [[bench]]
 name = "hmatrix_matvec"
 harness = false
+
+[[example]]
+name = "cuda2_b2_pivots"
+required-features = ["cuda"]
