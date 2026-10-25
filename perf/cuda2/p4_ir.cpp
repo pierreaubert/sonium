@@ -62,7 +62,7 @@ int main(int argc,char** argv) {
         a[row+col*n]=family=="ill" ? 1.0+(row==col?1e-9:0.0) : (row==col ? n+2.0 : ((row*13+col*7)%19)/19.0-0.5);
     for(int row=0;row<n;++row) { long double sum=0; for(int col=0;col<n;++col) sum+=(long double)a[row+col*n]*expected[col]; b[row]=(double)sum; }
     auto setup_start=Clock::now();
-    Device da(n*n*sizeof(double)),db(n*sizeof(double)),dx(n*sizeof(double)),piv(n*sizeof(int)),info(sizeof(int));
+    Device da(n*n*sizeof(double)),db(n*sizeof(double)),dx(n*sizeof(double)),piv(n*sizeof(int)),info(sizeof(int)),factor_info(sizeof(int));
     cuda_check(cudaMemcpy(da.p,a.data(),n*n*sizeof(double),cudaMemcpyHostToDevice));
     cuda_check(cudaMemcpy(db.p,b.data(),n*sizeof(double),cudaMemcpyHostToDevice));
     int lwork=0;
@@ -104,6 +104,20 @@ int main(int argc,char** argv) {
             cuda_check(cudaDeviceSynchronize());solve_ms=elapsed(phase_start);
         }
         double total_ms=elapsed(total_start);
+        if(!ir) {
+            // Primary matched cold scope: one final sync, no intervening info
+            // readback. Separate factor/solve observations above are diagnostic.
+            cuda_check(cudaMemcpy(da.p,a.data(),n*n*sizeof(double),cudaMemcpyHostToDevice));
+            cuda_check(cudaMemcpy(dx.p,db.p,n*sizeof(double),cudaMemcpyDeviceToDevice));
+            cuda_check(cudaDeviceSynchronize());
+            auto t=Clock::now();
+            solver_check(cusolverDnDgetrf(handle.h,n,n,da.d(),n,work.d(),piv.i(),factor_info.i()));
+            status=cusolverDnDgetrs(handle.h,CUBLAS_OP_N,n,1,da.d(),n,piv.i(),dx.d(),n,info.i());
+            cuda_check(cudaDeviceSynchronize());total_ms=elapsed(t);
+            int factor_status=0;
+            cuda_check(cudaMemcpy(&factor_status,factor_info.p,sizeof(int),cudaMemcpyDeviceToHost));
+            if(factor_status!=0) throw std::runtime_error("matched FP64 factor failed");
+        }
         cuda_check(cudaMemcpy(&status_info,info.p,sizeof(int),cudaMemcpyDeviceToHost));
         cuda_check(cudaMemcpy(actual.data(),dx.p,n*sizeof(double),cudaMemcpyDeviceToHost));
         auto certificate=certify(a,b,actual,expected,n);
