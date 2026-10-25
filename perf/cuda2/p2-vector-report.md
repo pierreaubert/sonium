@@ -1,5 +1,12 @@
 # P2-A: separately evaluated host-controlled vector fusion
 
+> Safety revision: whole-iteration graph capture described in these historical
+> B/C measurements was removed. Current PCG captures only custom phases on a
+> private preparation stream; vendor SpMV stays outside the graph. See
+> `p2-safe-graphs-report.md` and `p2-safe-graphs-results.json` for current
+> evidence. P2-A host-controlled vector-fusion rows remain benchmark evidence.
+
+
 Base `b2bb2c71636bf217942b28f3c77525f8c4ce1bb7` from the integration worktree.
 Code commit `3565238` adds only a benchmark example and its private CUDA/Rust
 helpers; no production API, generic backend contract, or dispatch changes.

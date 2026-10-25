@@ -1,0 +1,12 @@
+512 baseline_unfused_host_scalars 2.640345 1.0000 0.6000
+512 fused_device_scalars 1.584198 1.6667 1.0000
+512 fused_device_scalars_private_custom_graph 1.589247 1.6614 0.9968
+1024 baseline_unfused_host_scalars 2.665228 1.0000 0.6605
+1024 fused_device_scalars 1.760301 1.5141 1.0000
+1024 fused_device_scalars_private_custom_graph 1.782422 1.4953 0.9876
+10000 baseline_unfused_host_scalars 2.983328 1.0000 0.9662
+10000 fused_device_scalars 2.882512 1.0350 1.0000
+10000 fused_device_scalars_private_custom_graph 2.835378 1.0522 1.0166
+100000 baseline_unfused_host_scalars 3.166253 1.0000 4.4550
+100000 fused_device_scalars 14.105593 0.2245 1.0000
+100000 fused_device_scalars_private_custom_graph 14.135779 0.2240 0.9979
