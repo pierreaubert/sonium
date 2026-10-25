@@ -1,10 +1,10 @@
 //! Separate host-scalar vector-fusion, device-control and graph experiments.
 
+// Rust guideline compliant 2026-02-21
 #[cfg(feature = "cuda")]
 #[path = "cuda2_pcg_vector/host.rs"]
 mod host;
 
-// Rust guideline compliant 2026-02-21
 #[cfg(feature = "cuda")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use serde_json::json;

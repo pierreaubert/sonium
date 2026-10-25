@@ -166,7 +166,7 @@ impl<'a> HostScalarPcg<'a> {
         let n = self.matrix.n() as u32;
         // SAFETY: the private caller supplies the n-entry resident RHS on this
         // backend. All other vectors are distinct n-entry pool buffers. ABI is
-        // f64, partials have 3*ceil(n/256) entries and block size is fixed at256.
+        // f64, partials have 3*ceil(n/256) entries and block size is fixed at 256.
         unsafe {
             self.pool
                 .backend()
@@ -194,7 +194,7 @@ impl<'a> HostScalarPcg<'a> {
     }
     fn reduce(&mut self) -> Result<[f64; 3]> {
         let blocks = self.matrix.n().div_ceil(256) as u32;
-        // SAFETY: one256-thread block reduces exactly the prepared partial span
+        // SAFETY: one 256-thread block reduces exactly the prepared partial span
         // into three private f64 outputs. All lanes reach every shared barrier.
         unsafe {
             self.pool
