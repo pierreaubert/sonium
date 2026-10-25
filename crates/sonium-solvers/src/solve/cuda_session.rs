@@ -4,9 +4,11 @@
 use super::*;
 use sonium_compute::{Buffer, CudaBuffer, DeviceBufferLike};
 
+mod cuda2;
 mod preconditioner;
 mod prepared;
 mod update;
+use cuda2::Cuda2Execution;
 use preconditioner::SessionPreconditioner;
 #[doc(inline)]
 pub use update::CudaLinearUpdateStatus;
@@ -94,6 +96,7 @@ where
     published: bool,
     warm_start_available: bool,
     numeric_ready: bool,
+    cuda2: Option<Cuda2Execution<'a, T>>,
 }
 
 impl<T> std::fmt::Debug for CudaLinearSolveSession<'_, T>
@@ -300,6 +303,7 @@ where
             published: false,
             warm_start_available: false,
             numeric_ready: true,
+            cuda2: None,
         })
     }
 
@@ -324,6 +328,9 @@ where
     pub fn solution_device(&self) -> Option<&CudaBuffer<T>> {
         if !self.published {
             return None;
+        }
+        if let Some(execution) = &self.cuda2 {
+            return Some(execution.output.raw());
         }
         match &self.krylov {
             KrylovSession::Gmres(session) => session.solution(),
@@ -375,37 +382,55 @@ where
                 "CUDA RHS must have matching dimensions, allocation and session stream".into(),
             ));
         }
-        let (iterations, residual, converged) = match &mut self.krylov {
-            KrylovSession::Gmres(session) => {
-                let result = session
-                    .solve(
-                        &self.matrix,
-                        self.preconditioner.action(),
-                        rhs,
-                        initial,
-                        &self.controls,
-                        None,
+        let (iterations, residual, converged) = if let Some(execution) = &mut self.cuda2 {
+            execution.solve(
+                self.pool.backend(),
+                &self.matrix,
+                self.preconditioner.action(),
+                rhs,
+                initial,
+                &self.config,
+            )?
+        } else {
+            match &mut self.krylov {
+                KrylovSession::Gmres(session) => {
+                    let result = session
+                        .solve(
+                            &self.matrix,
+                            self.preconditioner.action(),
+                            rhs,
+                            initial,
+                            &self.controls,
+                            None,
+                        )
+                        .map_err(backend_error)?;
+                    (
+                        result.iterations,
+                        result.true_residual.to_f64().unwrap_or(f64::INFINITY),
+                        result.converged,
                     )
-                    .map_err(backend_error)?;
-                (result.iterations, result.true_residual, result.converged)
-            }
-            KrylovSession::Pcg(session) => {
-                let result = session
-                    .solve(
-                        &self.matrix,
-                        self.preconditioner.action(),
-                        rhs,
-                        initial,
-                        &PcgBackendConfig {
-                            max_iterations: self.config.max_iterations,
-                            tolerance: self.controls.tolerance,
-                        },
+                }
+                KrylovSession::Pcg(session) => {
+                    let result = session
+                        .solve(
+                            &self.matrix,
+                            self.preconditioner.action(),
+                            rhs,
+                            initial,
+                            &PcgBackendConfig {
+                                max_iterations: self.config.max_iterations,
+                                tolerance: self.controls.tolerance,
+                            },
+                        )
+                        .map_err(backend_error)?;
+                    (
+                        result.iterations,
+                        result.true_residual.to_f64().unwrap_or(f64::INFINITY),
+                        result.converged,
                     )
-                    .map_err(backend_error)?;
-                (result.iterations, result.true_residual, result.converged)
+                }
             }
         };
-        let residual = residual.to_f64().unwrap_or(f64::INFINITY);
         if !converged || !residual.is_finite() || residual > self.config.tolerance {
             return Err(LinearSolveError::NotConverged {
                 iterations,

@@ -1,0 +1,308 @@
+{
+  "rows": [
+    {
+      "arithmetic_mode": "full_precision",
+      "baseline_id": null,
+      "d2h_bytes": null,
+      "decision": "baseline_only",
+      "device": "cuda",
+      "dtype": "f64",
+      "fixture": "screened_poisson_1d",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "h2d_bytes": null,
+      "host_syncs": null,
+      "launches": null,
+      "max_iterations": 200,
+      "nnz": 29998,
+      "nrhs": 1,
+      "peak_bytes": null,
+      "preconditioner": "jacobi",
+      "refresh_ms": null,
+      "samples": [
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.018775,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 0,
+          "solve_ms": 14.206942999999999,
+          "termination": "converged",
+          "timing_scope": "first_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.017803,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 1,
+          "solve_ms": 2.969383,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016772000000000002,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 2,
+          "solve_ms": 2.955727,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016772000000000002,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 3,
+          "solve_ms": 2.9643230000000003,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016922000000000003,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 4,
+          "solve_ms": 2.956058,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016881999999999998,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 5,
+          "solve_ms": 2.961779,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016531,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 6,
+          "solve_ms": 2.960076,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016632,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 7,
+          "solve_ms": 2.96782,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016462,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 8,
+          "solve_ms": 2.954605,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016741000000000002,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 9,
+          "solve_ms": 2.9540640000000002,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        },
+        {
+          "backward_error": 1.3068167292048412e-8,
+          "download_ms": 0.016631,
+          "iterations": 18,
+          "recurrence_relative_residual": 7.09304458276732e-9,
+          "sample": 10,
+          "solve_ms": 2.9429130000000003,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 7.093044707685975e-9
+        }
+      ],
+      "setup_ms": 9.127635,
+      "shape": [
+        10000,
+        10000
+      ],
+      "solver": "pcg",
+      "speedup": null,
+      "task_id": "P0",
+      "tolerance": 1e-8,
+      "uncertainty": null
+    },
+    {
+      "arithmetic_mode": "full_precision",
+      "baseline_id": null,
+      "d2h_bytes": null,
+      "decision": "baseline_only",
+      "device": "cuda",
+      "dtype": "f64",
+      "fixture": "nonsymmetric_tridiagonal",
+      "fixture_hash": "4ca7d915e4cdcccd7282e014f69efbde9c2a807d0e46b1df783aad0119930aca",
+      "h2d_bytes": null,
+      "host_syncs": null,
+      "launches": null,
+      "max_iterations": 200,
+      "nnz": 29998,
+      "nrhs": 1,
+      "peak_bytes": null,
+      "preconditioner": "identity",
+      "refresh_ms": null,
+      "samples": [
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016582000000000003,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 0,
+          "solve_ms": 5.649488,
+          "termination": "converged",
+          "timing_scope": "first_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016391,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 1,
+          "solve_ms": 5.494976,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016631,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 2,
+          "solve_ms": 5.504643,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016611,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 3,
+          "solve_ms": 5.519742,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016341,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 4,
+          "solve_ms": 5.509202999999999,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016551,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 5,
+          "solve_ms": 5.499264,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016452,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 6,
+          "solve_ms": 5.496698,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016321,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 7,
+          "solve_ms": 5.494906,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016211,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 8,
+          "solve_ms": 5.4924,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016461,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 9,
+          "solve_ms": 5.479966999999999,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        },
+        {
+          "backward_error": 2.7516292447063143e-8,
+          "download_ms": 0.016281,
+          "iterations": 16,
+          "recurrence_relative_residual": 9.55313446337961e-9,
+          "sample": 10,
+          "solve_ms": 5.485728,
+          "termination": "converged",
+          "timing_scope": "warm_resident_solve",
+          "true_relative_residual": 9.553134426509199e-9
+        }
+      ],
+      "setup_ms": 0.395178,
+      "shape": [
+        10000,
+        10000
+      ],
+      "solver": "gmres",
+      "speedup": null,
+      "task_id": "P0",
+      "tolerance": 1e-8,
+      "uncertainty": null
+    }
+  ]
+}

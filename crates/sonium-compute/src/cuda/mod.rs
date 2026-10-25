@@ -23,9 +23,10 @@ pub mod quadrature_assembly;
 mod mlfmm;
 #[cfg(feature = "cuda")]
 pub use cublas::{
-    CudaAllocationLedger, CudaBackend, CudaDenseJacobi, CudaBemFieldOperatorC64, CudaBemQuadratureOperatorC64,
-    CudaBemRegularPairOperatorC64, CudaBuffer, CudaDenseCholF64, CudaDenseLuC32, CudaDenseLuC64,
-    CudaDenseLuF64, CudaDriverResourceStatsSnapshot, CudaGraphReplay, CudaRuntimeStatsSnapshot,
+    CudaAllocationLedger, CudaBackend, CudaBemFieldOperatorC64, CudaBemQuadratureOperatorC64,
+    CudaBemRegularPairOperatorC64, CudaBuffer, CudaDenseCholF64, CudaDenseJacobi, CudaDenseLuC32,
+    CudaDenseLuC64, CudaDenseLuF64, CudaDriverResourceStatsSnapshot, CudaGraphReplay,
+    CudaKrylovKernels, CudaPcgOutcome, CudaPcgPrepared, CudaResidualNorm, CudaRuntimeStatsSnapshot,
 };
 #[cfg(feature = "cuda")]
 pub use hmatrix::{

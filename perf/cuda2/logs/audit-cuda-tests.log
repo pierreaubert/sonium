@@ -1,0 +1,2458 @@
+    Blocking waiting for file lock on build directory
+   Compiling sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+   Compiling sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers)
+warning: variable does not need to be mutable
+   --> crates/sonium-compute/examples/cublas2_tmp.rs:607:9
+    |
+607 |     let mut wbuf = stream.alloc_zeros::<u8>(buf_bytes.max(1)).expect("wbuf");
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-compute` (example "cublas2_tmp") generated 1 warning (run `cargo fix --example "cublas2_tmp" -p sonium-compute` to apply 1 suggestion)
+    Finished `test` profile [optimized + debuginfo] target(s) in 31.90s
+     Running unittests src/lib.rs (target/debug/deps/sonium_compute-e319a7b90f6cc346)
+
+running 761 tests
+test backend::checked_projection_allocation_tests::projection_reports_checked_coefficient_allocation_failure ... ok
+test backend::reduction_contract_tests::checked_axpy_rejects_mismatched_lengths_and_updates_valid_vectors ... ok
+test backend::reduction_contract_tests::checked_blas_rejects_non_finite_scalar_parameters ... ok
+test backend::reduction_contract_tests::checked_dot_rejects_non_finite_reduction_results ... ok
+test backend::reduction_contract_tests::checked_gather_rejects_negative_and_out_of_range_indices ... ok
+test backend::reduction_contract_tests::checked_norm_rejects_non_finite_reduction_results ... ok
+test backend::reduction_contract_tests::checked_reductions_accept_large_finite_components ... ok
+test backend::reduction_contract_tests::checked_scale_and_norm_use_the_checked_backend_boundary ... ok
+test backend::reduction_contract_tests::checked_spmm_rejects_overlapping_leading_dimensions ... ok
+test backend::reduction_contract_tests::checked_spmm_rejects_short_strided_rhs_buffers ... ok
+test backend::reduction_contract_tests::checked_spmv_converts_dimension_assertions_to_typed_errors ... ok
+test backend::reduction_contract_tests::checked_strided_multi_dot_rejects_nonfinite_inputs_in_fixed_order_modes ... ok
+test backend::reduction_contract_tests::checked_strided_multi_dot_validates_shape_and_fixed_order ... ok
+test backend::reduction_contract_tests::deterministic_dot_rejects_mismatched_lengths ... ok
+test backend::reduction_contract_tests::deterministic_norm_uses_checked_transfer_and_finite_input_contract ... ok
+test backend::reduction_contract_tests::legacy_strided_reductions_reject_bad_shapes_without_panicking ... ok
+test backend::reduction_contract_tests::legacy_strided_reductions_reject_nonfinite_inputs_without_mutation ... ok
+test backend::reduction_contract_tests::reproducible_reductions_match_deterministic_for_all_public_scalars ... ok
+test backend::tests::allocation_ledger_injected_driver_failure_is_retryable ... ok
+test backend::tests::allocation_ledger_keeps_quota_until_last_deferred_owner_drops ... ok
+test backend::tests::allocation_ledger_rejects_before_driver_and_refunds_failed_attempts ... ok
+test backend::tests::buffer_view_rejects_index_arithmetic_overflow ... ok
+test backend::tests::capability_states_distinguish_native_vendor_and_host_fallbacks ... ok
+test backend::tests::capability_table_declares_new_checked_primitives ... ok
+test backend::tests::checked_axpy_many_rejects_unsupported_mock_capability ... ok
+test backend::tests::checked_axpy_many_validates_coefficients_and_basis_shapes ... ok
+test backend::tests::checked_batched_blas_validates_every_item_before_dispatch ... ok
+test backend::tests::checked_batched_local_contract_matches_host_reference ... ok
+test backend::tests::checked_bem_batch_rejects_nonfinite_inputs_and_preserves_shape ... ok
+test backend::tests::checked_bem_dispatch_accepts_native_capability ... ok
+test backend::tests::checked_bem_dispatch_rejects_host_fallback ... ok
+test backend::tests::checked_cpu_axpy_many_matches_independent_linear_combination ... ok
+test backend::tests::checked_csr_transpose_preserves_stable_row_order_and_output_on_error ... ok
+test backend::tests::checked_fft_strided_view_descriptor_covers_padding_and_overflow ... ok
+test backend::tests::checked_fft_view_descriptor_covers_batch_layout_and_rejection_contract ... ok
+test backend::tests::checked_host_precision_cast_rejects_mismatch_without_mutation ... ok
+test backend::tests::checked_host_staging_capacity_reserves_quota_before_vector_growth ... ok
+test backend::tests::checked_host_staging_reports_capacity_overflow_without_panicking ... ok
+test backend::tests::checked_legacy_backend_panic_becomes_operation_error ... ok
+test backend::tests::checked_multi_dot_into_covers_all_device_scalar_families ... ok
+test backend::tests::checked_multi_dot_into_preserves_output_when_a_later_basis_fails ... ok
+test backend::tests::checked_multi_dot_into_reuses_caller_storage_and_rejects_wrong_shape ... ok
+test backend::tests::checked_nd_byte_strided_views_copy_in_logical_row_major_order ... ok
+test backend::tests::checked_nd_view_copies_reject_count_mismatch_without_mutation ... ok
+test backend::tests::checked_nd_views_reject_bad_byte_strides_and_define_overlap_semantics ... ok
+test backend::tests::checked_reductions_validate_shapes_before_dispatch ... ok
+test backend::tests::checked_result_collection_is_fallible_and_shape_checked ... ok
+test backend::tests::checked_segmented_sum_has_deterministic_overwrite_and_validation ... ok
+test backend::tests::checked_spmv_csr_rejects_malformed_metadata_before_prebake ... ok
+test backend::tests::checked_spmv_csr_validates_dimensions_and_computes_result ... ok
+test backend::tests::checked_strided_span_validates_padded_layouts_and_overflow ... ok
+test backend::tests::checked_strided_views_copy_only_validated_elements ... ok
+test backend::tests::cpu_checked_csr_prebake_rejects_row_bucket_structure_before_dispatch ... ok
+test backend::tests::cpu_compatibility_multi_dot_paths_preserve_results_and_reject_bad_shapes ... ok
+test backend::tests::csr_row_bucket_stats_reject_malformed_row_pointers_without_panicking ... ok
+test backend::tests::default_checked_csr_boundaries_poll_pending_backend_state ... ok
+test backend::tests::dense_validation_rejects_matrix_span_overflow ... ok
+test backend::tests::deterministic_segmented_sum_is_reproducible_and_preserves_output_on_failure ... ok
+test backend::tests::empty_views_are_valid_and_touch_no_storage ... ok
+test backend::tests::host_staging_vec_is_accounted_and_refunded ... ok
+test backend::tests::host_staging_vec_rejects_quota_and_size_overflow ... ok
+test backend::tests::host_syrk_compute_round_trips_all_variants ... ok
+test backend::tests::host_trsm_compute_round_trips_all_variants ... ok
+test backend::tests::legacy_precision_cast_wrappers_delegate_to_checked_paths ... ok
+test backend::tests::multi_dot_capability_includes_reduction_mode_residency ... ok
+test backend::tests::multidimensional_view_descriptor_checks_rank_and_allocation_bounds ... ok
+test backend::tests::overlapping_in_place_view_copy_has_memmove_semantics ... ok
+test backend::tests::reduction_capabilities_expose_order_and_accumulation_policy ... ok
+test backend::tests::strided_device_view_copy_stages_separate_buffers ... ok
+test backend::tests::strided_views_report_exact_element_overlap ... ok
+test backend::tests::unsupported_scalar_capability_is_typed_before_dispatch ... ok
+test backend::tests::view_descriptor_rejects_invalid_public_metadata ... ok
+test backend::tests::view_descriptor_try_new_validates_owned_metadata ... ok
+test backend::tests::view_layout_metadata_is_checked_before_binding ... ok
+test backend::tests::views_report_overflow_and_exact_overlap_without_index_access ... ok
+test bem_cpu::tests::batch_empty_is_empty ... ok
+test bem_cpu::tests::batch_matches_scalar_on_fixture ... ok
+test bem_cpu::tests::skipped_count_flags_touching_pairs ... ok
+test block_krylov::initial_qr_tests::cpu_initial_qr_reconstructs_and_clears_all_scalars ... ok
+test block_krylov::initial_qr_tests::cuda_initial_qr_reconstructs_and_clears_all_scalars ... ok
+test block_krylov::tests::block_gmres_default_config_is_finite_without_unchecked_conversion ... ok
+test block_krylov::tests::block_gmres_deflates_dependent_initial_residuals ... ok
+test block_krylov::tests::block_gmres_rejects_invalid_tolerance_before_execution ... ok
+test block_krylov::tests::block_gmres_rejects_non_finite_rhs_and_initial_guess ... ok
+test block_krylov::tests::block_gmres_rejects_zero_iteration_budget_before_execution ... ok
+test block_krylov::tests::block_gmres_solves_two_real_rhs_with_one_operator_path ... ok
+test block_krylov::tests::block_gmres_supports_complex32_and_deflates_zero_rhs ... ok
+test block_krylov::tests::block_gmres_supports_complex64 ... ok
+test block_krylov::tests::block_gmres_supports_f32 ... ok
+test block_krylov::tests::block_gmres_workspace_reuses_and_clears_device_buffers ... ok
+test block_krylov::tests::block_helper_size_failures_are_typed ... ok
+test block_krylov::tests::block_host_capacity_failure_is_typed ... ok
+test block_krylov::tests::checked_block_transfers_map_shape_errors_without_panicking ... ok
+test block_krylov::tests::complex64_least_squares_keeps_hermitian_products ... ok
+test block_krylov::tests::rank_deficient_fallback_preserves_scalar_error_taxonomy ... ok
+test block_operator::tests::block_layout_computes_offsets ... ok
+test block_operator::tests::checked_block_layout_rejects_invalid_sizes_and_overflow ... ok
+test block_operator::tests::checked_device_block_operator_rejects_invalid_global_and_local_shapes ... ok
+test block_operator::tests::checked_device_block_operator_rejects_single_and_multi_rhs_shapes ... ok
+test block_operator::tests::checked_device_csr_block_colmajor_contains_malformed_prebake ... ok
+test block_operator::tests::checked_generic_block_apply_contains_legacy_panics ... ok
+test block_operator::tests::checked_generic_block_apply_propagates_pending_backend_errors ... ok
+test block_operator::tests::device_block_operator_apply_colmajor_matches_host_block_result ... ok
+test block_operator::tests::device_block_operator_cpu_matches_host_block_result ... ok
+test block_operator::tests::device_block_operator_rejects_rectangular_global_system - should panic ... ok
+test block_operator::tests::reusable_block_workspace_preserves_results_and_capacity ... ok
+test block_operator::tests::reusable_block_workspace_rejects_a_different_layout ... ok
+test block_operator::tests::square_device_block_wraps_arbitrary_device_operator ... ok
+test cpu::blas1::tests::apply_ab_c32_row_matches_scalar ... ok
+test cpu::blas1::tests::apply_ab_c64_row_matches_scalar ... ok
+test cpu::blas1::tests::axpy_c32_matches_scalar ... ok
+test cpu::blas1::tests::axpy_c64_matches_scalar ... ok
+test cpu::blas1::tests::axpy_f32_matches_scalar ... ok
+test cpu::blas1::tests::axpy_f64_matches_scalar ... ok
+test cpu::blas1::tests::axpy_many_c32_matches_scalar ... ok
+test cpu::blas1::tests::axpy_many_c64_matches_scalar ... ok
+test cpu::blas1::tests::axpy_par_threshold_matches_scalar ... ok
+test cpu::blas1::tests::dlassq_row_update_avx2_matches_scalar_bitwise ... ok
+test cpu::blas1::tests::dlassq_row_update_f32_matches_scalar_bitwise ... ok
+test cpu::blas1::tests::dlassq_row_update_f64_matches_scalar_bitwise ... ok
+test cpu::blas1::tests::dot4_f32_matches_scalar ... ok
+test cpu::blas1::tests::dot4_f64_matches_scalar ... ok
+test cpu::blas1::tests::dot_par_arms_match_scalar ... ok
+test cpu::blas1::tests::dot_real_matches_scalar ... ok
+test cpu::blas1::tests::dotc_complex_hermitian_matches_scalar ... ok
+test cpu::blas1::tests::ger_update_c32_matches_scalar ... ok
+test cpu::blas1::tests::ger_update_c64_matches_scalar ... ok
+test cpu::blas1::tests::ger_update_f32_matches_axpy_loop ... ok
+test cpu::blas1::tests::ger_update_f64_matches_axpy_loop ... ok
+test cpu::blas1::tests::max_norm_checked_c32_matches_scalar ... ok
+test cpu::blas1::tests::max_norm_checked_c64_matches_scalar ... ok
+test cpu::blas1::tests::max_norm_checked_matches_split_passes ... ok
+test cpu::blas1::tests::nrm2_matches_scalar ... ok
+test cpu::blas1::tests::pivot_scan_c32_matches_scalar ... ok
+test cpu::blas1::tests::pivot_scan_c64_matches_scalar ... ok
+test cpu::blas1::tests::pivot_scan_matches_scalar_bitwise ... ok
+test cpu::blas1::tests::scal_complex_matches_scalar ... ok
+test cpu::blas1::tests::scal_par_threshold_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_ambient8_matches_raw ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_concurrent_broadcast_matches ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_parallel_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_pinned_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_mt_override_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_parallel_matches_scalar ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_pinned_matches_scope ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_propagates_nan ... ok
+test cpu::blas2::avx2::tests::avx2_gemv_trans_tile_matches_scalar ... ok
+test cpu::blas2::avx2::tests::spread_pool_for_ambient_floors_width ... ok
+test cpu::blas2::avx2::tests::sweep_f32_pairing_bitwise ... ok
+test cpu::blas2::avx2::tests::sweep_f64_pairing_tolerance ... ok
+test cpu::blas2::avx2::tests::sweep_quad_split_bitwise ... ok
+test cpu::blas2::avx2::tests::trans_routing_gate ... ok
+test cpu::blas2::avx2::tests::trans_tasks_1x_boundary ... ok
+test cpu::blas2::complex4m::tests::gemv_c32_conjtrans_matches_scalar ... ok
+test cpu::blas2::complex4m::tests::gemv_c64_n_matches_reference ... ok
+test cpu::blas2::complex4m::tests::gemv_c64_trans_matches_scalar ... ok
+test cpu::blas2::complex_native::tests::gemv_c32_alpha_beta_edge_cases ... ok
+test cpu::blas2::complex_native::tests::gemv_c32_matches_scalar_all_ops ... ok
+test cpu::blas2::complex_native::tests::gemv_c64_alpha_beta_edge_cases ... ok
+test cpu::blas2::complex_native::tests::gemv_c64_matches_scalar_all_ops ... ok
+test cpu::blas2::complex_native::tests::gemv_complex_parallel_path_matches_scalar ... ok
+test cpu::blas2::tests::complex4m_matches_complex_native_for_all_transpose_modes ... ok
+test cpu::blas2::tests::gemv_c32_conjtrans_hermitian ... ok
+test cpu::blas2::tests::gemv_f64_notrans_matches_ref ... ok
+test cpu::blas2::tests::gemv_f64_trans_matches_ref ... ok
+test cpu::blas2::tests::gemv_trans_propagates_nan_with_zero_x ... ok
+test cpu::blas2::tests::real_transpose_zero_rows_is_a_noop ... ok
+test cpu::blas3::avx2::tests::avx2_cpt_floor_bitwise_neutral ... ok
+test cpu::blas3::avx2::tests::avx2_dgemm_alpha_zero_scales_c ... ok
+test cpu::blas3::avx2::tests::avx2_dgemm_matches_scalar_with_tails_and_trans_a ... ok
+test cpu::blas3::avx2::tests::avx2_dgemm_packed_matches_scalar_with_tails ... ok
+test cpu::blas3::avx2::tests::avx2_dkc512_matches_scalar ... ok
+test cpu::blas3::avx2::tests::avx2_kc512_matches_scalar ... ok
+test cpu::blas3::avx2::tests::avx2_m_fuse_matches_legacy_bitwise_f32 ... ok
+test cpu::blas3::avx2::tests::avx2_m_fuse_matches_legacy_bitwise_f64 ... ok
+test cpu::blas3::avx2::tests::avx2_nsplit_matches_scalar_with_tails ... ok
+test cpu::blas3::avx2::tests::avx2_parallel_matches_scalar_with_tails_and_kc_passes ... ok
+test cpu::blas3::avx2::tests::avx2_sgemm_kc_multi_pass_matches_scalar ... ok
+test cpu::blas3::avx2::tests::avx2_sgemm_matches_scalar_with_tails ... ok
+test cpu::blas3::avx2::tests::avx2_sgemm_packed_matches_scalar_with_tails ... ok
+test cpu::blas3::avx2::tests::avx2_st_apack_matches_legacy_bitwise ... ok
+test cpu::blas3::avx2::tests::avx2_st_apack_matches_legacy_bitwise_f64 ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_matches_scalar_mt ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_mt_pack_matches_gather_bitwise ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_mt_tls_pack_matches_fresh_bitwise ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_n_pack_matches_gather_bitwise ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_n_par_pack_matches_serial_bitwise ... ok
+test cpu::blas3::avx2::tests::avx2_trans_a_serial_pack_matches_scalar ... ok
+test cpu::blas3::avx2::tests::avx2_trans_b_matches_scalar ... ok
+test cpu::blas3::avx2::tests::avx2_wave_snap_bitwise_neutral ... ok
+test cpu::blas3::avx2::tests::gemm_f32_narrow_bands_audit ... ok
+test cpu::blas3::avx2::tests::gemm_f64_narrow_bands_audit ... ok
+test cpu::blas3::avx2::tests::gemm_l3_fit_cpt_gates_and_invariants ... ok
+test cpu::blas3::avx2::tests::gemm_m_fuse_kc_audit ... ok
+test cpu::blas3::avx2::tests::gemm_m_split_matches_default_square ... ok
+test cpu::blas3::avx2::tests::gemm_rankk_m_split_matches_off_path ... ok
+test cpu::blas3::avx2::tests::pack_a_mt_shape_gates_thin_m ... ok
+test cpu::blas3::avx2::tests::pack_trans_f32_matches_scalar ... ok
+test cpu::blas3::avx2::tests::pack_trans_f64_matches_scalar ... ok
+test cpu::blas3::avx2::tests::small_single_pass_parallel_parity ... ok
+test cpu::blas3::avx2::tests::sweep_f32_nonfinal_band_respects_r1 ... ok
+test cpu::blas3::avx2::tests::sweep_f64_nonfinal_band_respects_r1 ... ok
+test cpu::blas3::complex3m::tests::apply_ab3_rows_match_scalar_bitwise ... ok
+test cpu::blas3::complex3m::tests::gemm_c32_3m_larger_matches_reference ... ok
+test cpu::blas3::complex3m::tests::gemm_c32_3m_matches_reference_beta_zero ... ok
+test cpu::blas3::complex3m::tests::gemm_c32_3m_mt_shapes_match_reference ... ok
+test cpu::blas3::complex3m::tests::gemm_c32_fused_matches_phased ... ok
+test cpu::blas3::complex3m::tests::gemm_c64_3m_matches_reference ... ok
+test cpu::blas3::complex3m::tests::gemm_c64_3m_mt_shapes_match_reference ... ok
+test cpu::blas3::complex3m::tests::gemm_c64_pool_stable_across_repeated_calls ... ok
+test cpu::blas3::complex3m::tests::gemm_c64_schur_thin_strided_matches_reference ... ok
+test cpu::blas3::complex3m::tests::split_add_matches_scalar_bitwise ... ok
+test cpu::blas3::complex_native32::tests::native_beta0_scales_without_c_read ... ok
+test cpu::blas3::complex_native32::tests::native_k0_scales_c ... ok
+test cpu::blas3::complex_native32::tests::native_matches_naive_strided ... ok
+test cpu::blas3::complex_native32::tests::native_parallel_matches_naive ... ok
+test cpu::blas3::complex_native32::tests::native_serial_matches_naive ... ok
+test cpu::blas3::complex_native32::tests::serial_pb_bitwise_agreement ... ok
+test cpu::blas3::complex_native::tests::forced_3m_matches_naive ... ok
+test cpu::blas3::complex_native::tests::native_beta0_scales_without_c_read ... ok
+test cpu::blas3::complex_native::tests::native_k0_scales_c ... ok
+test cpu::blas3::complex_native::tests::native_matches_naive_strided ... ok
+test cpu::blas3::complex_native::tests::native_parallel_matches_naive ... ok
+test cpu::blas3::complex_native::tests::native_serial_matches_naive ... ok
+test cpu::blas3::complex_think::tests::think_gate_falls_back_off_shape ... ok
+test cpu::blas3::complex_think::tests::think_gated_pairs_match_reference ... ok
+test cpu::blas3::complex_think::tests_c32::cthink_gated_pairs_match_reference ... ok
+test cpu::blas3::syrk::tests::herk_notrans_matches_reference ... ok
+test cpu::blas3::syrk::tests::syrk_band_plan_mtnb_gates ... ok
+test cpu::blas3::syrk::tests::syrk_band_wide_heap_stash_matches_reference ... ok
+test cpu::blas3::syrk::tests::syrk_beta_triage_large_and_degenerate ... ok
+test cpu::blas3::syrk::tests::syrk_complex_spot_check ... ok
+test cpu::blas3::syrk::tests::syrk_f32_spot_check ... ok
+test cpu::blas3::syrk::tests::syrk_f64_all_variants ... ok
+test cpu::blas3::syrk::tests::team_slices_match_whole_syrk ... ok
+test cpu::blas3::tests::align64_slice_properties ... ok
+test cpu::blas3::tests::broadcast_bands_covers_exactly_once ... ok
+test cpu::blas3::tests::broadcast_bands_from_spin_worker_takes_fallback ... ok
+test cpu::blas3::tests::broadcast_bands_panic_resumes_on_caller ... ok
+test cpu::blas3::tests::broadcast_bands_zero_is_noop ... ok
+test cpu::blas3::tests::complex3m_c32_all_transpose_combinations_match_scalar ... ok
+test cpu::blas3::tests::complex3m_c64_all_transpose_combinations_match_scalar ... ok
+test cpu::blas3::tests::gemm_c32_transposed_operands_use_4m_and_match_scalar ... ok
+test cpu::blas3::tests::gemm_c64_conjtrans ... ok
+test cpu::blas3::tests::gemm_c64_transposed_operands_use_4m_and_match_scalar ... ok
+test cpu::blas3::tests::gemm_f32_transb_uses_fast_path_and_matches_scalar ... ok
+test cpu::blas3::tests::gemm_f64_basic ... ok
+test cpu::blas3::tests::gemm_f64_transa ... ok
+test cpu::blas3::tests::gemm_f64_transb_uses_fast_path_and_matches_scalar ... ok
+test cpu::blas3::tests::nested_gemm_c64_stress_no_refcell_panic ... ok
+test cpu::blas3::tests::nested_gemm_f64_transb_stress_no_refcell_panic ... ok
+test cpu::blas3::tests::pack_parallel_matches_serial ... ok
+test cpu::blas3::tests::pack_transpose_blocked_matches_naive ... ok
+test cpu::blas3::tests::real_gemm_dispatch_threshold_matches_scalar_with_beta ... ok
+test cpu::blas3::tests::run_compact_returns_value_on_both_paths ... ok
+test cpu::blas3::tests::run_compact_uses_compact_pool_when_it_applies ... ok
+test cpu::blas3::tests::run_compact_wide_uses_wide_pool_when_built ... ok
+test cpu::blas3::tests::run_mirror_returns_nests_and_propagates_panic ... ok
+test cpu::blas3::tests::run_on_worker_returns_nests_and_propagates_panic ... ok
+test cpu::blas3::tests::scope_for_macs_deep_nesting_terminates ... ok
+test cpu::blas3::tests::scope_pinned_computes_and_nests ... ok
+test cpu::blas3::tests::scratch_pool_is_reentrant_across_rayon_scope ... ok
+test cpu::blas3::tests::small_pool_routing_matches_scalar ... ok
+test cpu::blas3::tests::worker_affinity_pins_only_the_spawned_thread ... ok
+test cpu::blas3::trsm::tests::band_c32_avx2_matches_generic ... ok
+test cpu::blas3::trsm::tests::band_c64_avx2_matches_generic ... ok
+test cpu::blas3::trsm::tests::fused_routing_gate ... ok
+test cpu::blas3::trsm::tests::narrow_width_gate ... ok
+test cpu::blas3::trsm::tests::panel_nb_gate ... ok
+test cpu::blas3::trsm::tests::team_slices_match_whole_right ... ok
+test cpu::blas3::trsm::tests::trsm_band_lane_tail_bitwise ... ok
+test cpu::blas3::trsm::tests::trsm_band_packed_matches_narrow_bitwise ... ok
+test cpu::blas3::trsm::tests::trsm_blocked_matches_rowwise_bitwise ... ok
+test cpu::blas3::trsm::tests::trsm_complex_spot_check ... ok
+test cpu::blas3::trsm::tests::trsm_f32_left_lower_notrans_tiers_match_reference ... ok
+test cpu::blas3::trsm::tests::trsm_f32_spot_check ... ok
+test cpu::blas3::trsm::tests::trsm_f64_all_variants ... ok
+test cpu::blas3::trsm::tests::trsm_left_conjtrans_fused_matches_panel_loop ... ok
+test cpu::blas3::trsm::tests::trsm_left_trans_fused_matches_panel_loop ... ok
+test cpu::blas3::trsm::tests::trsm_left_upper_fused_matches_panel_loop ... ok
+test cpu::blas3::trsm::tests::trsm_right_fused_matches_panel_loop ... ok
+test cpu::blas3::trsm::tests::trsm_right_inverted_matches_naive ... ok
+test cpu::blas3::trsm::tests::trsm_tile_pack_f64_matches_scalar_bitwise ... ok
+test cpu::parallelism::tests::serial_hatch_forces_serial ... ok
+test cpu::spin_pool::tests::bands_cover_exactly_once ... ok
+test cpu::spin_pool::tests::bands_k_covers_exactly_once_on_first_k_workers ... ok
+test cpu::spin_pool::tests::broadcast_runs_every_worker_once ... ok
+test cpu::spin_pool::tests::concurrent_broadcasts_serialize ... ok
+test cpu::spin_pool::tests::empty_bands_are_noop ... ok
+test cpu::spin_pool::tests::on_worker_detects_nesting ... ok
+test cpu::spin_pool::tests::parked_workers_wake ... ok
+test cpu::spin_pool::tests::repeated_create_drop_joins_cleanly ... ok
+test cpu::spin_pool::tests::worker_panic_resumes_on_caller_and_pool_survives ... ok
+test cpu::tests::axpy_f32_via_blas1 ... ok
+test cpu::tests::axpy_f64_simd_path_parity ... ok
+test cpu::tests::axpy_f64_via_blas1 ... ok
+test cpu::tests::axpy_many_c32_handles_complex_coefficients ... ok
+test cpu::tests::axpy_many_f64_fuses_linear_combination ... ok
+test cpu::tests::checked_cpu_view_copy_rejects_length_mismatch_without_mutation ... ok
+test cpu::tests::checked_cpu_views_copy_strided_data_without_full_buffer_staging ... ok
+test cpu::tests::checked_dense_dispatch_rejects_invalid_shape_without_mutation ... ok
+test cpu::tests::checked_gather_and_cast_dispatch_reject_invalid_layouts ... ok
+test cpu::tests::checked_prebaked_spmv_rejects_malformed_descriptor_without_mutation ... ok
+test cpu::tests::checked_prebaked_spmv_rejects_nonfinite_inputs ... ok
+test cpu::tests::checked_prebaked_spmv_rejects_padded_input_without_mutation ... ok
+test cpu::tests::checked_prebaked_spmv_rejects_short_buffers_without_mutation ... ok
+test cpu::tests::checked_spmm_accepts_padded_final_stride_without_overread ... ok
+test cpu::tests::checked_spmm_rejects_bad_layout_before_mutating_output ... ok
+test cpu::tests::checked_views_and_copies_reject_invalid_shapes ... ok
+test cpu::tests::complex_nrm2_does_not_route_through_complex_dot ... ok
+test cpu::tests::cpu_uninitialized_alloc_skips_zero_fill ... ok
+test cpu::tests::deterministic_reductions_use_the_explicit_policy ... ok
+test cpu::tests::dot_real_via_blas1 ... ok
+test cpu::tests::dotc_complex_hermitian ... ok
+test cpu::tests::flat_basis_helpers_match_serial_math ... ok
+test cpu::tests::legacy_spmm_rejects_bad_layout_without_panicking_or_mutating ... ok
+test cpu::tests::nrm2_f32_via_blas1 ... ok
+test cpu::tests::oversized_allocations_return_typed_oom_instead_of_panicking ... ok
+test cpu::tests::prebaked_spmv_caches_row_bucket_inspector ... ok
+test cpu::tests::prebaked_spmv_uses_bucketed_real_path ... ok
+test cpu::tests::scale_f64 ... ok
+test cpu::tests::spmm_prebaked_colmajor_matches_repeated_spmv ... ok
+test cpu::tests::spmm_prebaked_supports_strided_layout ... ok
+test cpu::tests::spmv_cpu_real_path_breaks_accumulator_dependency_chain ... ok
+test cpu::tests::spmv_cpu_uses_parallel_row_distribution ... ok
+test cpu::tests::spmv_diag ... ok
+test cpu::tests::transfer_stats_track_checked_cpu_copies ... ok
+test cuda::cublas::bem_incident::tests::incident_admission_rejects_missing_modules_without_transfers ... ok
+test cuda::cublas::csr_jacobi::tests::native_fused_csr_jacobi_sweeps ... ok
+test cuda::cublas::csr_preprocess::tests::native_csr_preprocess_reuses_analysis_after_numeric_updates ... ok
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_accepts_empty_batches ... ok
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_accepts_regular_non_power_of_two_batches ... ok
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_rejects_zero_and_partial_lengths ... ok
+test cuda::cublas::cufft::tests::cu_fft_strided_shape_validation_preserves_gaps_contract ... ok
+test cuda::cublas::cufft::tests::plans_bind_quota_tracked_driver_workspace ... ok
+test cuda::cublas::dense_diagonal::tests::native_dense_inverse_diagonal ... ok
+test cuda::cublas::dense_diagonal::tests::native_dense_jacobi_refresh_and_blocks ... ok
+test cuda::cublas::krylov_control::tests::krylov_control_terminal_states_and_capture ... ok
+test cuda::cublas::linear_combination::tests::native_linear_combination2 ... ok
+test cuda::cublas::linear_combination::tests::native_linear_combination2_disabled_preserves_output ... ok
+test cuda::cublas::private_capture_tests::private_capture_error_and_unwind_do_not_publish_partial_graphs ... ok
+test cuda::cublas::private_capture_tests::private_capture_excludes_concurrent_shared_stream_submissions ... ok
+test cuda::cublas::private_capture_tests::private_capture_foreign_context_sync_fails_without_escaping_and_recovers ... ok
+test cuda::cublas::residual_tests::native_residual_update_all_scalars_and_tails ... ok
+test cuda::cublas::residual_tests::native_residual_update_rejections_recovery_and_missing_module ... ok
+test cuda::cublas::small_jacobi::tests::native_small_csr_jacobi ... ok
+test cuda::cublas::tests::checked_dense_dispatches_bind_all_tensor_operands ... ok
+test cuda::cublas::tests::checked_dense_statuses_preserve_cublas_failure_class ... ok
+test cuda::cublas::tests::cuda_allocation_guard_tracks_live_and_high_water_bytes ... ok
+test cuda::cublas::tests::cuda_axpy_many_capability_distinguishes_fused_and_cublas_paths ... ok
+test cuda::cublas::tests::cuda_batched_dense_helpers_return_status_on_count_overflow ... ok
+test cuda::cublas::tests::cuda_bem_legacy_failure_is_retained ... ok
+test cuda::cublas::tests::cuda_cached_scratch_release_is_synchronized_and_complete ... ok
+test cuda::cublas::tests::cuda_checked_completion_paths_preserve_failure_contracts ... ok
+test cuda::cublas::tests::cuda_checked_copy_paths_record_transfer_stats ... ok
+test cuda::cublas::tests::cuda_checked_kernel_paths_preflight_sticky_errors ... ok
+test cuda::cublas::tests::cuda_checked_multi_dot_into_commits_transactionally ... ok
+test cuda::cublas::tests::cuda_checked_multi_dot_kernel_paths_are_fallible ... ok
+test cuda::cublas::tests::cuda_checked_sparse_dispatches_bind_capability_contract ... ok
+test cuda::cublas::tests::cuda_complex_gemv_helpers_reject_conjugate_transpose_without_asserting ... ok
+test cuda::cublas::tests::cuda_csr_transpose_uses_checked_cusparse_conversion ... ok
+test cuda::cublas::tests::cuda_device_loss_is_classified_before_transfer_or_allocation_fallbacks ... ok
+test cuda::cublas::tests::cuda_failure_injection_points_are_typed_and_one_shot ... ok
+test cuda::cublas::tests::cuda_fft_adapter_is_wired_and_caches_batched_plans ... ok
+test cuda::cublas::tests::cuda_fft_capability_matches_complex_only_dispatch ... ok
+test cuda::cublas::tests::cuda_fused_kernel_arguments_use_declared_widths ... ok
+test cuda::cublas::tests::cuda_gemv_batched_validates_each_vector_length_before_dispatch ... ok
+test cuda::cublas::tests::cuda_injected_launch_and_completion_failures_poison_only_terminal_contexts ... ok
+test cuda::cublas::tests::cuda_legacy_bem_wrapper_has_cpu_fallback ... ok
+test cuda::cublas::tests::cuda_legacy_copy_wrappers_retain_typed_failures ... ok
+test cuda::cublas::tests::cuda_legacy_dense_wrappers_delegate_to_checked_paths ... ok
+test cuda::cublas::tests::cuda_legacy_error_state_preserves_first_failure ... ok
+test cuda::cublas::tests::cuda_legacy_multi_dot_retains_typed_failure_without_silent_fallback ... ok
+test cuda::cublas::tests::cuda_legacy_native_wrappers_retain_typed_failures ... ok
+test cuda::cublas::tests::cuda_multi_dot_capability_matches_kernel_availability ... ok
+test cuda::cublas::tests::cuda_multi_dot_checked_zero_shapes_use_fallible_results ... ok
+test cuda::cublas::tests::cuda_native_pointer_tables_use_checked_staging ... ok
+test cuda::cublas::tests::cuda_nrm2_fallback_uses_checked_host_staging ... ok
+test cuda::cublas::tests::cuda_overrides_axpy_many_with_fused_kernel_path ... ok
+test cuda::cublas::tests::cuda_overrides_dense_batches_with_cublas_batched_calls ... ok
+test cuda::cublas::tests::cuda_overrides_multi_dot_with_fused_kernel_path ... ok
+test cuda::cublas::tests::cuda_overrides_strided_basis_axpy_with_flat_basis_kernel_path ... ok
+test cuda::cublas::tests::cuda_overrides_strided_multi_dot_with_flat_basis_kernel_path ... ok
+test cuda::cublas::tests::cuda_prebake_failed_stub_preserves_checked_error ... ok
+test cuda::cublas::tests::cuda_prebake_invalid_stub_preserves_checked_error ... ok
+test cuda::cublas::tests::cuda_rank_n_view_copy_is_device_to_device ... ok
+test cuda::cublas::tests::cuda_runtime_stats_since_reports_per_workload_deltas ... ok
+test cuda::cublas::tests::cuda_scalar_parameter_copy_has_runtime_size_guard ... ok
+test cuda::cublas::tests::cuda_sparse_checked_dispatch_does_not_turn_failed_stubs_into_success ... ok
+test cuda::cublas::tests::cuda_spmm_workspace_allocation_failure_cleans_descriptors ... ok
+test cuda::cublas::tests::cuda_strict_initialization_boundary_does_not_catch_panics ... ok
+test cuda::cublas::tests::cuda_strided_axpy_writes_back_through_output_view ... ok
+test cuda::cublas::tests::cuda_strided_kernels_bind_checked_view_offsets_and_strides ... ok
+test cuda::cublas::tests::cuda_strided_view_copy_is_device_to_device ... ok
+test cuda::cublas::tests::dense_lu_uses_checked_transfer_boundaries ... ok
+test cuda::cublas::tests::local_kernel_module_has_all_capability_family_entry_points ... ok
+test cuda::cublas::tests::nvrtc_arch_maps_known_generations ... ok
+test cuda::cublas::tests::spmv_prebaked_exposes_inspector_record ... ok
+test cuda::cublas::tests::spmv_prebaked_reuses_dense_vector_descriptors ... ok
+test cuda::explicit::tests::cast_indices_rejects_out_of_range ... ok
+test cuda::explicit::tests::critical_dt_matches_cpu_bit_exact ... ok
+test cuda::explicit::tests::critical_dt_rejects_invalid_input ... ok
+test cuda::explicit::tests::empty_scatter_and_gather_are_noops ... ok
+test cuda::explicit::tests::gather_matches_cpu_bit_exact ... ok
+test cuda::explicit::tests::hourglass_matches_cpu_bit_exact ... ok
+test cuda::explicit::tests::hourglass_rejects_invalid_input ... ok
+test cuda::explicit::tests::loader_reports_native_arch ... ok
+test cuda::explicit::tests::low_level_launches_match_cpu ... ok
+test cuda::explicit::tests::lumped_mass_matches_cpu_bit_exact ... ok
+test cuda::explicit::tests::min_dt_helpers_cover_edges ... ok
+test cuda::explicit::tests::scatter_add_matches_cpu_bit_exact ... ok
+test cuda::explicit::tests::scatter_csr_is_stable_and_checked ... ok
+test cuda::explicit::tests::scatter_rejects_bad_layout ... ok
+test cuda::explicit::tests::staging_fails_fast_on_quota ... ok
+test cuda::fem_hex::material_tests::native_material_updates_preserve_reference_and_residency ... ok
+test cuda::fem_hex::tests::hex_partial_kernel_compiles_with_nvrtc ... ok
+test cuda::fem_hex::tests::native_hex_partial_actions ... ok
+test cuda::fem_tet::tests::native_tet_p1_actions_blocks_and_warm_residency ... ok
+test cuda::fem_tet::tests::native_tet_p2_actions_blocks_and_warm_residency ... ok
+test cuda::fem_tet::tests::tetrahedral_kernels_compile_without_device ... ok
+test cuda::quadrature_assembly::tests::native_quadrature_updates_are_resident_and_checked ... ok
+test elementwise::tests::pointwise_mul_handles_real_and_complex_values ... ok
+test elementwise::tests::pointwise_mul_rejects_shape_mismatch_and_scale_real_is_exact ... ok
+test error::tests::failure_dispositions_distinguish_preflight_execution_and_context_loss ... ok
+test explicit_dt::tests::cd_amplification_grows_above_limit ... ok
+test explicit_dt::tests::cd_amplification_rejects_negative_omega - should panic ... ok
+test explicit_dt::tests::cd_amplification_unit_gains_below_limit ... ok
+test explicit_dt::tests::courant_number_is_one_at_critical_step ... ok
+test explicit_dt::tests::critical_dt_parallel_matches_serial ... ok
+test explicit_dt::tests::critical_dt_rejects_empty_mesh - should panic ... ok
+test explicit_dt::tests::critical_dt_rejects_mismatched_slices - should panic ... ok
+test explicit_dt::tests::critical_dt_rejects_nonpositive_length - should panic ... ok
+test explicit_dt::tests::critical_dt_takes_element_minimum ... ok
+test explicit_dt::tests::modal_dt_is_two_over_omega ... ok
+test explicit_dt::tests::selective_hook_lifts_only_sub_target_elements ... ok
+test explicit_dt::tests::selective_scaling_reports_total_added_mass ... ok
+test explicit_dt::tests::sound_speed_matches_steel_reference ... ok
+test explicit_dt::tests::uniform_scaling_rejects_downscaling - should panic ... ok
+test explicit_dt::tests::uniform_scaling_squares_masses ... ok
+test explicit_hourglass::tests::bulk_viscosity_batch_matches_scalar ... ok
+test explicit_hourglass::tests::bulk_viscosity_matches_hand_values ... ok
+test explicit_hourglass::tests::distorted_element_gamma_stays_orthogonal ... ok
+test explicit_hourglass::tests::forces_reject_negative_coeff - should panic ... ok
+test explicit_hourglass::tests::gamma_invariant_on_scaled_translated_cube ... ok
+test explicit_hourglass::tests::gamma_rejects_degenerate_element - should panic ... ok
+test explicit_hourglass::tests::gamma_rejects_short_coords - should panic ... ok
+test explicit_hourglass::tests::hourglass_forces_vanish_on_rigid_rotation ... ok
+test explicit_hourglass::tests::hourglass_forces_vanish_on_rigid_translation ... ok
+test explicit_hourglass::tests::q4_distorted_element_gamma_stays_orthogonal ... ok
+test explicit_hourglass::tests::q4_forces_reject_negative_coeff - should panic ... ok
+test explicit_hourglass::tests::q4_gamma_invariant_on_scaled_translated_square ... ok
+test explicit_hourglass::tests::q4_gamma_rejects_degenerate_element - should panic ... ok
+test explicit_hourglass::tests::q4_gamma_rejects_short_coords - should panic ... ok
+test explicit_hourglass::tests::q4_hourglass_forces_vanish_on_linear_field ... ok
+test explicit_hourglass::tests::q4_hourglass_forces_vanish_on_rigid_modes ... ok
+test explicit_hourglass::tests::q4_parallelogram_gamma_matches_base_mode ... ok
+test explicit_hourglass::tests::q4_stiffness_form_matches_hand_value ... ok
+test explicit_hourglass::tests::q4_unit_square_gamma_matches_base_mode ... ok
+test explicit_hourglass::tests::q4_unit_square_gamma_orthogonality_is_exact ... ok
+test explicit_hourglass::tests::q4_viscous_power_is_nonnegative_and_matches_modal_sum ... ok
+test explicit_hourglass::tests::stiffness_form_matches_hand_value ... ok
+test explicit_hourglass::tests::unit_cube_gamma_matches_base_modes ... ok
+test explicit_hourglass::tests::unit_cube_gamma_orthogonality_is_exact ... ok
+test explicit_hourglass::tests::viscosity_batch_rejects_mismatched_lens - should panic ... ok
+test explicit_hourglass::tests::viscous_power_is_nonnegative_and_matches_modal_sum ... ok
+test explicit_restart::tests::edited_payload_fails_checksum ... ok
+test explicit_restart::tests::encoding_is_deterministic ... ok
+test explicit_restart::tests::envelope_carries_schema_tag_and_checksum ... ok
+test explicit_restart::tests::file_round_trip_is_bit_exact ... ok
+test explicit_restart::tests::flipped_byte_fails_decoding ... ok
+test explicit_restart::tests::garbage_reports_json ... ok
+test explicit_restart::tests::missing_file_reports_io ... ok
+test explicit_restart::tests::non_finite_state_is_rejected_at_write ... ok
+test explicit_restart::tests::ragged_state_is_rejected ... ok
+test explicit_restart::tests::wrong_schema_is_rejected_first ... ok
+test explicit_scatter::tests::empty_scatter_is_noop ... ok
+test explicit_scatter::tests::explicit_state_interop ... ok
+test explicit_scatter::tests::gather_packs_element_rows ... ok
+test explicit_scatter::tests::gather_rejects_bad_field_length - should panic ... ok
+test explicit_scatter::tests::gather_rejects_bad_out_length - should panic ... ok
+test explicit_scatter::tests::gather_scatter_round_trip_conserves_total ... ok
+test explicit_scatter::tests::lumped_mass_rejects_bad_volumes_length - should panic ... ok
+test explicit_scatter::tests::lumped_mass_row_sum_matches_total ... ok
+test explicit_scatter::tests::lumped_mass_scatters_share_evenly ... ok
+test explicit_scatter::tests::lumped_mass_single_hex_uniform ... ok
+test explicit_scatter::tests::parallel_scatter_handles_more_threads_than_nodes ... ok
+test explicit_scatter::tests::parallel_scatter_rejects_bad_node_id - should panic ... ok
+test explicit_scatter::tests::parallel_scatter_rejects_bad_values_length - should panic ... ok
+test explicit_scatter::tests::parallel_scatter_rejects_empty_target - should panic ... ok
+test explicit_scatter::tests::scatter_accumulates_shared_nodes ... ok
+test explicit_scatter::tests::scatter_rejects_bad_values_length - should panic ... ok
+test explicit_scatter::tests::serial_parallel_scatter_agree_bit_exact ... ok
+test explicit_scatter::tests::serial_scatter_rejects_bad_node_id - should panic ... ok
+test explicit_scatter::tests::topology_accessors ... ok
+test explicit_scatter::tests::topology_rejects_empty_element - should panic ... ok
+test explicit_scatter::tests::topology_rejects_empty_offsets - should panic ... ok
+test explicit_state::tests::inconsistent_lengths_detected ... ok
+test explicit_state::tests::layout_invariants_hold ... ok
+test fem_hex::tests::diffusion_preserves_constant_nullspace ... ok
+test fem_hex::tests::dirichlet_projection_and_lifting_match_unconstrained_quadrature ... ok
+test fem_hex::tests::rejects_invalid_input_before_changing_output ... ok
+test fem_hex::tests::sum_factorization_matches_independent_quadrature ... ok
+test fem_tet::tests::affine_energy_and_constant_nullspace ... ok
+test fem_tet::tests::dirichlet_empty_full_and_invalid_sets ... ok
+test fem_tet::tests::invalid_geometry_and_lengths_fail_before_output_changes ... ok
+test fem_tet::tests::matches_quadrature_assembly_with_shared_nodes_and_reversed_orientation ... ok
+test fem_tet::tests::p2_affine_energy_nullspace_and_midpoint_validation ... ok
+test fmm_cpu::tests::checked_phase_mul_accumulate_rejects_length_mismatch ... ok
+test fmm_cpu::tests::compact_indexed_gather_selects_active_directions ... ok
+test fmm_cpu::tests::compact_indexed_scatter_accumulate_adds_active_directions ... ok
+test fmm_cpu::tests::dense_matvec_scatter_uses_contiguous_source ... ok
+test fmm_cpu::tests::gather_dot_scatter_batch_runs_multiple_blocks ... ok
+test fmm_cpu::tests::indexed_dense_matvec_accumulates_to_destination_indices ... ok
+test fmm_cpu::tests::indexed_dense_matvec_gathers_source_values ... ok
+test fmm_cpu::tests::legacy_phase_mul_accumulate_rejects_length_mismatch_without_mutation ... ok
+test fmm_cpu::tests::phase_mul_accumulate_matches_reference ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_admission_quota_and_singular ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_division_extreme_finite_quotients ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_flexible_and_orthogonality ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_real_restart_reuse_and_extreme_scale ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_zero_tolerance_rejects_underflowed_relative_residual ... ok
+test gmres::cuda_resident_graph_experiment::benchmark::cuda_resident_arnoldi_graph_benchmark ... ignored, serialized GPU timing requires explicit invocation
+test gmres::cuda_resident_graph_experiment::tests::cuda_resident_gmres_graphs_restart_rhs_numeric_and_config_reuse ... ok
+test gmres::gmres_backend_reuses_basis_reference_storage ... ok
+test gmres::reservation_tests::reservation_checks_capacity_and_refunds_partial_quota_on_clear ... ok
+test gmres::tests::backend_gmres_givens_rotation_does_not_square_large_finite_values ... ok
+test gmres::tests::backend_gmres_reports_rank_deficient_arnoldi_breakdown ... ok
+test gmres::tests::cpu_backend_gmres_solves_tridiagonal_with_identity_preconditioner ... ok
+test gmres::tests::from_host_round_trip_preserves_csr_structure ... ok
+test gmres::tests::gmres_backend_arnoldi_uses_fused_basis_ops ... ok
+test gmres::tests::gmres_backend_initial_residual_uses_operator_residual_contract ... ok
+test gmres::tests::gmres_handles_zero_rhs_with_zero_initial_guess ... ok
+test gmres::tests::gmres_rejects_invalid_iteration_budget_and_tolerance ... ok
+test gmres::tests::gmres_zero_rhs_corrects_nonzero_initial_guess ... ok
+test gmres::tests::pooled_backend_gmres_counts_internal_workspace ... ok
+test gmres::tests::pooled_backend_gmres_propagates_workspace_quota_failure ... ok
+test gmres::tests::pooled_backend_gmres_workspace_reuses_device_buffers ... ok
+test gmres_ir::tests::adaptive_inner_tolerance_preserves_convergence ... ok
+test gmres_ir::tests::adaptive_inner_tolerance_saves_iters_at_large_outer_inner_gap ... ok
+test gmres_ir::tests::fgmres_ir_handles_kappa_where_plain_ir_struggles ... ok
+test gmres_ir::tests::fgmres_ir_outer_uses_fused_basis_updates ... ok
+test gmres_ir::tests::gmres_ir_capacity_overflow_is_typed ... ok
+test gmres_ir::tests::gmres_ir_complex64_complex32_converges_on_cpu ... ok
+test gmres_ir::tests::gmres_ir_complex64_complex32_converges_on_cuda ... ok
+test gmres_ir::tests::gmres_ir_complex64_complex32_identity_precond_on_cpu ... ok
+test gmres_ir::tests::gmres_ir_converges_f64_accuracy_on_well_conditioned ... ok
+test gmres_ir::tests::gmres_ir_givens_rotation_handles_large_finite_outer_values ... ok
+test gmres_ir::tests::gmres_ir_inner_givens_rotation_handles_large_finite_values ... ok
+test gmres_ir::tests::gmres_ir_inner_uses_fused_basis_updates ... ok
+test gmres_ir::tests::gmres_ir_reports_singular_outer_arnoldi_breakdown ... ok
+test gmres_ir::tests::gmres_ir_reports_stagnation_when_target_below_f32_floor ... ok
+test gmres_ir::tests::gmres_ir_solution_is_genuinely_f64_accurate ... ok
+test gmres_ir::tests::gmres_ir_true_residual_uses_operator_residual_contract ... ok
+test gmres_ir::tests::restart_size_runs_multiple_cycles_and_converges ... ok
+test gmres_ir::tests::true_residual_telemetry_logs_checks ... ok
+test host_array::tests::matrix_column_roundtrip ... ok
+test host_array::tests::matrix_indexes_row_major ... ok
+test host_array::tests::tensor3_indexes_row_major ... ok
+test host_csr::tests::checked_constructor_returns_typed_errors ... ok
+test host_csr::tests::checked_empty_shapes_and_dimension_overflow ... ok
+test host_csr::tests::checked_hermitian_transposes_and_conjugates_complex_values ... ok
+test host_csr::tests::checked_transpose_preserves_deterministic_entry_order ... ok
+test host_csr::tests::checked_views_and_transforms_reject_nonzero_row_start ... ok
+test host_csr::tests::native_cuda_sparse_admission_rejects_nonzero_start_before_device_work ... ok
+test host_csr::tests::panicking_constructor_rejects_nonzero_row_start - should panic ... ok
+test host_csr::tests::rejects_bad_nnz_marker - should panic ... ok
+test host_csr::tests::rejects_out_of_range_columns - should panic ... ok
+test host_csr::tests::validates_and_exposes_shape ... ok
+test operator::scaled_combination_tests::scaled_sparse_combination_all_scalars ... ok
+test operator::tests::checked_csr_helpers_reject_invalid_indices_values_and_updates ... ok
+test operator::tests::checked_device_csr_colmajor_contains_malformed_prebake ... ok
+test operator::tests::checked_operator_application_contains_legacy_panics ... ok
+test operator::tests::checked_operator_boundaries_propagate_pending_backend_errors ... ok
+test operator::tests::checked_pooled_csr_helpers_propagate_validation_and_quota_errors ... ok
+test operator::tests::csr_colmajor_rejects_rectangular_shape_before_dispatch ... ok
+test operator::tests::device_csr_apply_colmajor_is_available_through_operator_trait ... ok
+test operator::tests::device_csr_checked_apply_colmajor_matches_spmm ... ok
+test operator::tests::device_csr_checked_structure_upload_rejects_out_of_range_columns ... ok
+test operator::tests::device_csr_checked_upload_rejects_malformed_structure_before_allocation ... ok
+test operator::tests::device_csr_cpu_apply_matches_expected ... ok
+test operator::tests::device_csr_structure_can_reuse_values_buffer ... ok
+test operator::tests::device_csr_update_values_replaces_values_without_reupload ... ok
+test operator::tests::device_csr_uploads_host_csr_ref ... ok
+test operator::tests::device_csr_uploads_host_diagonal ... ok
+test operator::tests::device_csr_uploads_inverse_host_diagonal ... ok
+test operator::tests::device_operator_apply_colmajor_fallback_matches_column_apply ... ok
+test operator::tests::device_operator_residual_computes_b_minus_ax ... ok
+test operator::tests::from_host_cast_does_not_collect_full_values_vec ... ok
+test operator::tests::identity_preconditioner_apply_colmajor_copies_all_columns ... ok
+test operator::tests::identity_preconditioner_copies_device_buffer ... ok
+test operator::tests::paired_device_csr_block_adjoint_matches_column_applications ... ok
+test operator::tests::paired_device_csr_rejects_rectangular_and_malformed_inputs ... ok
+test operator::tests::paired_device_csr_satisfies_complex_hermitian_identity ... ok
+test operator::tests::persistent_csr_accepts_resident_value_updates ... ok
+test operator::tests::persistent_csr_cast_update_matches_host_side_cast ... ok
+test operator::tests::persistent_csr_updates_values_without_rebuilding_operator_storage ... ok
+test operator::tests::pooled_csr_cast_rejects_invalid_input_without_panicking ... ok
+test operator::tests::pooled_csr_checked_upload_rejects_invalid_structure_without_quota_charge ... ok
+test operator::tests::pooled_device_csr_checked_apply_colmajor_matches_spmm ... ok
+test operator::tests::pooled_device_csr_counts_storage_against_quota ... ok
+test operator::tests::pooled_device_csr_rejects_over_quota_before_upload ... ok
+test operator::tests::prebaked_spmv_apply_colmajor_uses_backend_spmm ... ok
+test operator::tests::prebaked_spmv_residual_computes_b_minus_ax ... ok
+test operator_sum::tests::child_failure_does_not_publish_partial_sum ... ok
+test operator_sum::tests::native_retained_sum ... ok
+test operator_sum::tests::recursive_workspace_use_fails_without_publishing_and_can_recover ... ok
+test operator_sum::tests::retained_sum_forward_adjoint_blocks_and_residual ... ok
+test operator_tape::tests::callback_panics_and_bad_seeds_are_typed_errors ... ok
+test operator_tape::tests::device_tape_backward_budgets_only_the_reachable_branch ... ok
+test operator_tape::tests::device_tape_budget_updates_are_checked_and_transactional ... ok
+test operator_tape::tests::device_tape_callback_panics_are_typed_and_transactional ... ok
+test operator_tape::tests::device_tape_preserves_backend_failures_without_recording_nodes ... ok
+test operator_tape::tests::device_tape_replays_and_differentiates_without_host_values ... ok
+test operator_tape::tests::hermitian_callback_supports_complex_operators ... ok
+test operator_tape::tests::records_replays_and_differentiates_real_matrix_free_action ... ok
+test operator_tape::tests::tape_budget_rejects_host_backed_recording_for_device_resident_mode ... ok
+test operator_tape::tests::tape_capacity_failure_is_typed ... ok
+test operator_tape::tests::tape_metrics_enforce_device_resident_budget ... ok
+test pcg::cpu_fused::tests::fused_norm_handles_overflow_underflow_and_nonfinite ... ok
+test pcg::tests::accepts_converged_warm_start_before_search_direction_breakdown ... ok
+test pcg::tests::rejects_dimension_mismatch ... ok
+test pcg::tests::workspace_caches_four_buffers ... ok
+test perf::tests::blas1_models_account_for_complex32_as_complex ... ok
+test perf::tests::csr_spmv_model_uses_ncols_for_x_traffic ... ok
+test perf::tests::dense_models_use_complex_multiply_accumulate_counts ... ok
+test perf::tests::empty_models_have_zero_work_and_zero_intensity ... ok
+test perf::tests::extreme_shapes_saturate_accounting_instead_of_wrapping ... ok
+test perf::tests::flashlib_style_dense_models_are_gemm_shapes ... ok
+test pool::tests::allocator_panic_refunds_reserved_quota ... ok
+test pool::tests::backend_short_allocation_refunds_quota_and_fails_closed ... ok
+test pool::tests::driver_allocation_failure_refunds_reserved_quota ... ok
+test pool::tests::parse_size_handles_suffixes ... ok
+test pool::tests::quota_exhaustion_is_rejected_before_allocation_and_drop_refunds ... ok
+test precision::tests::ir_config_always_records_true_residual_checks ... ok
+test precision::tests::policy_requires_both_f64_gates ... ok
+test preconditioner::block_jacobi::tests::block_jacobi_is_exact_on_block_diagonal_system ... ok
+test preconditioner::block_jacobi::tests::block_size_one_matches_point_jacobi ... ok
+test preconditioner::block_jacobi::tests::cast_construction_matches_same_precision ... ok
+test preconditioner::block_jacobi::tests::constructor_rejects_bad_shapes ... ok
+test preconditioner::block_jacobi::tests::numeric_update_tracks_new_values ... ok
+test preconditioner::block_jacobi::tests::singular_block_falls_back_to_diagonal ... ok
+test preconditioner::chebyshev::tests::backend_chebyshev_matches_cpu_chebyshev_apply ... ok
+test preconditioner::chebyshev::tests::chebyshev_apply_colmajor_matches_column_apply ... ok
+test preconditioner::chebyshev::tests::chebyshev_beats_identity ... ok
+test preconditioner::chebyshev::tests::chebyshev_complex32_apply_runs_and_produces_meaningful_output ... ok
+test preconditioner::chebyshev::tests::chebyshev_complex32_beats_polyjacobi_on_hermitian_like ... ok
+test preconditioner::chebyshev::tests::chebyshev_degree_one_is_jacobi_richardson ... ok
+test preconditioner::chebyshev::tests::checked_chebyshev_apply_rejects_wrong_length ... ok
+test preconditioner::chebyshev::tests::checked_chebyshev_constructor_rejects_invalid_configuration ... ok
+test preconditioner::chebyshev::tests::legacy_chebyshev_apply_colmajor_is_panic_free_on_wrong_length ... ok
+test preconditioner::chebyshev::tests::legacy_chebyshev_apply_is_panic_free_on_wrong_length ... ok
+test preconditioner::chebyshev::tests::power_iteration_lambda_max_estimate_is_in_range ... ok
+test preconditioner::chebyshev::tests::power_iteration_returns_real_value_for_complex_matrix ... ok
+test preconditioner::saddle_point::tests::backend_apply_colmajor_matches_column_apply ... ok
+test preconditioner::saddle_point::tests::backend_apply_matches_upper_triangular_jacobi_schur ... ok
+test preconditioner::saddle_point::tests::backend_from_csr_host_parts_matches_matrix_adapter ... ok
+test preconditioner::saddle_point::tests::checked_apply_rejects_wrong_buffer_lengths ... ok
+test preconditioner::saddle_point::tests::checked_colmajor_rejects_workspace_overflow ... ok
+test preconditioner::saddle_point::tests::checked_constructor_rejects_malformed_velocity_csr ... ok
+test preconditioner::saddle_point::tests::external_pressure_block_apply_does_not_stage_through_host ... ok
+test preconditioner::saddle_point::tests::f32_backend_apply_matches_f64_within_precision ... ok
+test preconditioner::saddle_point::tests::stronger_pressure_schur_polynomial_reduces_pressure_coupling_error ... ok
+test preconditioner::tests::checked_device_actions_reuse_resident_storage_and_gate_unsupported_adjoints ... ok
+test preconditioner::tests::checked_point_jacobi_rejects_non_finite_diagonal ... ok
+test preconditioner::tests::checked_polynomial_apply_rejects_wrong_length ... ok
+test preconditioner::tests::checked_polynomial_constructor_rejects_invalid_degree_and_csr ... ok
+test preconditioner::tests::degree_k_on_identity_returns_input ... ok
+test preconditioner::tests::degree_one_unit_damping_matches_point_jacobi ... ok
+test preconditioner::tests::higher_degree_polynomial_converges_no_worse_than_degree_one ... ok
+test preconditioner::tests::injected_checked_failures_are_typed_transactional_and_retryable ... ok
+test preconditioner::tests::legacy_point_jacobi_apply_colmajor_is_panic_free_on_wrong_length ... ok
+test preconditioner::tests::legacy_polynomial_apply_is_panic_free_on_wrong_length ... ok
+test preconditioner::tests::point_jacobi_apply_colmajor_divides_each_column_by_diagonal ... ok
+test preconditioner::tests::point_jacobi_apply_divides_by_diagonal ... ok
+test preconditioner::tests::point_jacobi_extracts_diagonal_correctly ... ok
+test preconditioner::tests::point_jacobi_preconditioned_gmres_converges_no_slower_than_identity ... ok
+test preconditioner::tests::polynomial_jacobi_apply_colmajor_matches_column_apply ... ok
+test quadrature_assembly::tests::map_preserves_duplicates_empty_rows_and_negative_weights ... ok
+test scaled_storage::tests::bf16_scaled_storage_round_trips_complex_values ... ok
+test scaled_storage::tests::f16_scaled_storage_round_trips_real_values ... ok
+test scaled_storage::tests::zero_scaled_storage_uses_unit_scale ... ok
+test scheduler::tests::admission_prefers_least_loaded_device_and_refunds_on_drop ... ok
+test scheduler::tests::async_submission_holds_quota_until_native_completion ... ok
+test scheduler::tests::asynchronous_completion_and_cancellation_race_refunds_once ... ok
+test scheduler::tests::device_loss_completion_is_distinct_from_backend_failure ... ok
+test scheduler::tests::device_loss_during_cancellation_blocks_readmission ... ok
+test scheduler::tests::device_loss_stops_admission_until_empty_device_is_restored ... ok
+test scheduler::tests::dropped_async_submission_waits_before_cancellation_refund ... ok
+test scheduler::tests::execute_backend_holds_lease_through_checked_completion ... ok
+test scheduler::tests::execute_classifies_panics_as_failed_and_refunds_once ... ok
+test scheduler::tests::execute_records_completion_and_backend_failure_after_refunding ... ok
+test scheduler::tests::explicit_lease_outcomes_are_counted_once ... ok
+test scheduler::tests::poisoned_refund_accounts_once_and_lease_is_terminal ... ok
+test scheduler::tests::quota_and_active_limit_are_typed_and_partial_failure_refunds ... ok
+test scheduler::tests::randomized_terminal_races_preserve_classification_and_refund_once ... ok
+test scheduler::tests::repeated_completion_races_have_one_terminal_refund ... ok
+test scheduler::tests::stale_admission_candidates_report_device_loss_not_quota_exhaustion ... ok
+test segmented::tests::rejects_malformed_offsets ... ok
+test segmented::tests::sums_empty_and_nonempty_segments_in_order ... ok
+test segmented::tests::supports_complex_values ... ok
+test sme2::blas1::tests::axpy_f32_matches_scalar_large ... ok
+test sme2::blas1::tests::axpy_f32_tail ... ok
+test sme2::blas1::tests::axpy_f64_matches_scalar_large ... ok
+test sme2::blas1::tests::dot_f32_matches_scalar ... ok
+test sme2::blas1::tests::dot_f64_matches_scalar ... ok
+test sme2::blas1::tests::nrm2_f32_matches_scalar ... ok
+test sme2::blas1::tests::nrm2_f64_matches_scalar ... ok
+test sme2::blas1::tests::scal_f32_matches_scalar ... ok
+test sme2::blas1::tests::scal_f64_matches_scalar ... ok
+test sme2::blas1::tests::threshold_is_overridable_via_env ... ok
+test sme2::gemm::tests::nested_gemm_stress_matches_top_level ... ok
+test sme2::gemm::tests::pack_buffer_is_reentrant_across_rayon_scope ... ok
+test sme2::tests::test_bfgemm_basic ... ok
+test sme2::tests::test_bfgemm_odd_k_with_tails ... ok
+test sme2::tests::test_checked_bf16_gemm_rejects_bad_leading_dimension ... ok
+test sme2::tests::test_checked_dgemm_rejects_overflowing_span ... ok
+test sme2::tests::test_checked_dgemv_rejects_overflowing_matrix_extent ... ok
+test sme2::tests::test_checked_sgemm_rejects_short_a_without_mutation ... ok
+test sme2::tests::test_checked_sgemv_rejects_short_output_before_dispatch ... ok
+test sme2::tests::test_checked_sgemv_validates_zero_row_metadata_and_input ... ok
+test sme2::tests::test_detect_caps ... ok
+test sme2::tests::test_dgemm_4tile_with_mixed_tail ... ok
+test sme2::tests::test_dgemm_basic ... ok
+test sme2::tests::test_dgemm_kc_multi_pass ... ok
+test sme2::tests::test_dgemm_multi_panel_with_tail ... ok
+test sme2::tests::test_dgemm_panel8_parallel_with_tail ... ok
+test sme2::tests::test_dgemm_panel8_three_tier_crossover ... ok
+test sme2::tests::test_dgemm_parallel_mr ... ok
+test sme2::tests::test_dgemm_parallel_mr_with_kc_multi_pass ... ok
+test sme2::tests::test_dgemm_trans_a_known_answer ... ok
+test sme2::tests::test_dgemm_trans_a_panel8_parity ... ok
+test sme2::tests::test_dgemv_alpha ... ok
+test sme2::tests::test_dgemv_basic ... ok
+test sme2::tests::test_dgemv_grouped_load_and_tail ... ok
+test sme2::tests::test_sgemm_4tile_with_mixed_tail ... ok
+test sme2::tests::test_sgemm_accumulate ... ok
+test sme2::tests::test_sgemm_alpha ... ok
+test sme2::tests::test_sgemm_basic ... ok
+test sme2::tests::test_sgemm_kc_multi_pass ... ok
+test sme2::tests::test_sgemm_multi_panel_with_tail ... ok
+test sme2::tests::test_sgemm_nc_multi_block ... ok
+test sme2::tests::test_sgemm_non_tight_leading_dims ... ok
+test sme2::tests::test_sgemm_parallel_mr ... ok
+test sme2::tests::test_sgemm_parallel_mr_with_kc_multi_pass ... ok
+test sme2::tests::test_sgemm_parallel_mr_with_nc_blocking ... ok
+test sme2::tests::test_sgemm_short_a_panics - should panic ... ok
+test sme2::tests::test_sgemm_trans_a_known_answer ... ok
+test sme2::tests::test_sgemm_trans_a_parity_vs_explicit_transpose ... ok
+test sme2::tests::test_sgemv_accumulate ... ok
+test sme2::tests::test_sgemv_grouped_load_and_tail ... ok
+test sme2::tests::test_sgemv_identity ... ok
+test sme2::tests::test_sgemv_scalar_respects_y_len ... ok
+test sme2::tests::test_sgemv_short_y_is_rejected_without_mutation ... ok
+test tensor_contract::tests::contracts_complex_local_values ... ok
+test tensor_contract::tests::contracts_multiple_local_matrices_in_fixed_order ... ok
+test tensor_contract::tests::rejects_contraction_shape_mismatch ... ok
+test transpose::tests::rejects_invalid_shapes_and_short_buffers ... ok
+test transpose::tests::rejects_overlapping_source_and_destination_before_writing ... ok
+test transpose::tests::transposes_rectangular_and_tiled_shapes ... ok
+
+test result: ok. 760 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 36.19s
+
+     Running tests/batched_cuda.rs (target/debug/deps/batched_cuda-b9010537a27d4b27)
+
+running 2 tests
+test native_cuda_batched_f32_matches_host ... ok
+test native_cuda_batched_f64_matches_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/batched_dense_contract.rs (target/debug/deps/batched_dense_contract-7c9900832eaef5e2)
+
+running 3 tests
+test cpu_batched_dense_rejects_malformed_vector_lengths ... ok
+test cpu_batched_gemm_covers_all_scalar_families ... ok
+test cpu_batched_gemv_covers_all_scalar_families ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/block_fallback_workspace.rs (target/debug/deps/block_fallback_workspace-8957a46529deaa41)
+
+running 3 tests
+test cpu_dependent_blocks_reuse_scalar_workspace_all_scalars ... ok
+test cuda_dependent_blocks_reuse_scalar_workspace_all_scalars ... ok
+test fallback_pool_rejects_wrong_backend_and_reports_quota_failure ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/block_smoother.rs (target/debug/deps/block_smoother-08283367660d1e6b)
+
+running 2 tests
+test native_block_smoothers_all_scalars_shapes_and_residency ... ok
+test unavailable_block_smoothers_validate_without_mutation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/chebyshev_resident.rs (target/debug/deps/chebyshev_resident-3cce8c2ed9de1709)
+
+running 1 test
+test native_chebyshev_retained_scalar_and_block ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/chebyshev_update.rs (target/debug/deps/chebyshev_update-a66b4a43deb6d277)
+
+running 3 tests
+test native_recurrence_all_scalars_tails_and_overwrite ... ok
+test native_recurrence_rejections_and_failure_preserve_outputs ... ok
+test unavailable_recurrence_preserves_both_outputs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/cuda2_cpu_pcg.rs (target/debug/deps/cuda2_cpu_pcg-f10117e68d7cee70)
+
+running 4 tests
+test cpu_fused_pcg_deterministic_results_ignore_thread_count ... ok
+test cpu_fused_pcg_f32_and_invalid_curvature_and_quota ... ok
+test cpu_fused_pcg_parallel_phases_match_spd_solution ... ok
+test cpu_fused_pcg_reuses_warm_and_zero_rhs_and_rejects_invalid_updates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/cuda2_dense_block.rs (target/debug/deps/cuda2_dense_block-342e228b2cd273b6)
+
+running 1 test
+test retained_block_solve_layouts_and_invalid_shapes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/cuda2_residual_norm.rs (target/debug/deps/cuda2_residual_norm-1ea71f6111e8e1c4)
+
+running 2 tests
+test residual_norm_all_scalars_tails_replay_and_reuse ... ok
+test residual_norm_extremes_admission_failure_and_quota ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+     Running tests/cuda_dense_lu_resident.rs (target/debug/deps/cuda_dense_lu_resident-77caaefb47a76142)
+
+running 1 test
+test native_dense_lu_refresh_actions_and_failure_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/cuda_memory_quota_evidence.rs (target/debug/deps/cuda_memory_quota_evidence-d9427f6c6bf7c6a8)
+
+running 1 test
+test c4_cuda_memory_quota_reuse_evidence_v1 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/cuda_pcg_fused.rs (target/debug/deps/cuda_pcg_fused-803d99365f300fbe)
+
+running 5 tests
+test cuda_pcg_fused_f32_and_scaled_norm_policy ... ok
+test cuda_pcg_fused_limits_curvature_types_and_quota ... ok
+test cuda_pcg_fused_replay_reuse_and_refresh ... ok
+test cuda_pcg_private_capture_allows_concurrent_foreign_copies ... ok
+test cuda_pcg_private_capture_allows_concurrent_preparation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+
+     Running tests/cuda_scheduler_contention_evidence.rs (target/debug/deps/cuda_scheduler_contention_evidence-cd0283a3d6360c44)
+
+running 1 test
+test c4_cuda_scheduler_contention_evidence_v1 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/cuda_tiled_multidot.rs (target/debug/deps/cuda_tiled_multidot-dcc5ab5cc64f4679)
+
+running 7 tests
+test cuda_tiled_multi_dot_c32_matches_cpu_dotc ... ok
+test cuda_tiled_multi_dot_c64_matches_cpu_dotc ... ok
+test cuda_tiled_multi_dot_device_output_matches_cpu ... ok
+test cuda_tiled_multi_dot_f32_matches_cpu ... ok
+test cuda_tiled_multi_dot_f64_matches_cpu ... ok
+test cuda_tiled_multi_dot_rejects_zero_tiles ... ok
+test cuda_tiled_ptr_multi_dot_f64_matches_cpu ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/cuda_view_transfers.rs (target/debug/deps/cuda_view_transfers-07a0d7314628fbf7)
+
+running 2 tests
+test cuda_selected_transfers_cover_layouts_and_scalar_sizes ... ok
+test cuda_view_failures_preserve_destinations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/device_preconditioner_cuda.rs (target/debug/deps/device_preconditioner_cuda-47434d01d01d62a2)
+
+running 6 tests
+test native_cuda_complex32_preconditioners_match_cpu_without_action_staging ... ok
+test native_cuda_device_loss_injection_is_typed ... ok
+test native_cuda_preconditioner_setup_quota_failure_is_retryable ... ok
+test native_cuda_preconditioners_match_cpu_without_action_staging ... ok
+test native_cuda_saddle_preconditioner_f32_matches_cpu_without_action_staging ... ok
+test native_cuda_saddle_preconditioner_matches_cpu_without_action_staging ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests/diagonal_scale.rs (target/debug/deps/diagonal_scale-d830d8e898c580b6)
+
+running 3 tests
+test native_diagonal_scale_all_scalars_and_tails ... ok
+test native_diagonal_scale_rejections_and_launch_failure_preserve_output ... ok
+test unsupported_native_update_preserves_output ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/gmres_ir_checked.rs (target/debug/deps/gmres_ir_checked-8e5f784795f3c799)
+
+running 1 test
+test gmres_ir_rejects_dimension_mismatch_without_panicking ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_ir_workspace.rs (target/debug/deps/gmres_ir_workspace-409cbad7210dd550)
+
+running 3 tests
+test cpu_ir_workspace_restarts_changed_rhs_and_dimension ... ok
+test ir_workspace_quota_failure_returns_retained_storage_on_drop ... ok
+test native_ir_workspace_restarts_changed_rhs_and_dimension ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/gmres_prefix.rs (target/debug/deps/gmres_prefix-2916310e85e0447a)
+
+running 2 tests
+test cpu_workspace_accepts_smaller_iteration_budget_all_scalars ... ok
+test cuda_prefix_transfers_ignore_reserved_capacity_all_scalars ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/gmres_zero_rhs.rs (target/debug/deps/gmres_zero_rhs-3e289e5412571e84)
+
+running 2 tests
+test cpu_homogeneous_gmres_and_fgmres_all_scalars ... ok
+test cuda_homogeneous_gmres_and_fgmres_all_scalars ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/gs_color_sweep_cuda.rs (target/debug/deps/gs_color_sweep_cuda-19f2d99b684465f0)
+
+running 4 tests
+test cuda_gs_color_sweep_c32_matches_cpu ... ok
+test cuda_gs_color_sweep_complex_matches_cpu ... ok
+test cuda_gs_color_sweep_f32_matches_cpu ... ok
+test cuda_gs_color_sweep_matches_cpu_and_launches_kernel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+     Running tests/hmatrix_block.rs (target/debug/deps/hmatrix_block-3cd96485e6b507c9)
+
+running 1 test
+test native_hmatrix_block_orientations_and_validation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/jacobi_update.rs (target/debug/deps/jacobi_update-f4f33ef67fadace8)
+
+running 4 tests
+test native_jacobi_all_scalars_and_tails ... ok
+test native_jacobi_rejections_and_launch_failure_preserve_output ... ok
+test native_jacobi_update_timing ... ignored, manual native CUDA timing diagnostic
+test unsupported_native_update_preserves_output ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/jacobi_workspace.rs (target/debug/deps/jacobi_workspace-581e4380e687e144)
+
+running 4 tests
+test cpu_jacobi_alternates_scalar_and_block_after_update ... ok
+test cpu_polynomials_alternate_scalar_and_block ... ok
+test cuda_jacobi_keeps_scalar_and_block_storage_after_update ... ok
+test cuda_polynomials_retain_scalar_and_block_storage ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/memory_quota_evidence.rs (target/debug/deps/memory_quota_evidence-1a8b29223a0a25d2)
+
+running 1 test
+test c4_memory_quota_contention_evidence_v1 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/native_initialization.rs (target/debug/deps/native_initialization-377124c95748da3a)
+
+running 2 tests
+test cuda_validation_and_zero_cover_all_scalars_and_tails ... ok
+test unsupported_hooks_decline_without_mutation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/native_x86_evidence.rs (target/debug/deps/native_x86_evidence-0e4413c3e02fee03)
+
+running 3 tests
+test comparison_tests::accepted_aarch64_reference_comparison_is_checked ... ok
+test native_cpu_simd_parity_evidence_v2 ... ok
+test runtime_dispatch_exposes_scalar_fallback_without_avx2_fma ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/native_x86_sanitizer_evidence.rs (target/debug/deps/native_x86_sanitizer_evidence-899cc5c46a33c172)
+
+running 1 test
+test native_x86_sanitizer_negative_corpus_v1 ... ignored, native Linux x86_64 nightly AddressSanitizer runner only
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parity.rs (target/debug/deps/parity-c23899c2fea7ff87)
+
+running 69 tests
+test bem_regular_pair_parity::checked_bem_regular_pair_c64_rejects_non_finite_input ... ok
+test bem_regular_pair_parity::checked_bem_regular_pair_rejects_degenerate_geometry ... ok
+test bem_regular_pair_parity::cpu_bem_regular_pair_backend_surface_matches_reference ... ok
+test bem_regular_pair_parity::cpu_bem_regular_pair_c64_backend_surface_matches_reference ... ok
+test bem_regular_pair_parity::cuda_bem_regular_pair_c32_rejects_degenerate_geometry ... ok
+test bem_regular_pair_parity::cuda_bem_regular_pair_c64_matches_cpu_and_records_device_work ... ok
+test bem_regular_pair_parity::cuda_bem_regular_pair_c64_strided_views_match_cpu_without_staging ... ok
+test bem_regular_pair_parity::cuda_bem_regular_pair_empty_batch_is_noop ... ok
+test bem_regular_pair_parity::cuda_bem_regular_pair_matches_cpu ... ok
+test blas23_parity::cpu_gemm_f64_basic_matches_hand_ref ... ok
+test blas23_parity::cpu_gemv_c64_conjtrans_matches_hand_ref ... ok
+test blas23_parity::cpu_gemv_f64_notrans_matches_hand_ref ... ok
+test blas23_parity::cpu_gemv_f64_trans_matches_hand_ref ... ok
+test blas23_parity::cuda_gemm_f64_matches_cpu ... ok
+test blas23_parity::cuda_gemv_c64_conjtrans_matches_cpu ... ok
+test blas23_parity::cuda_gemv_f64_matches_cpu ... ok
+test complex::cuda_dense_cholesky_f64_solves_spd_system ... ok
+test complex::cuda_dense_lu_c32_solves_small_system ... ok
+test complex::cuda_dense_lu_c64_solves_forward_and_hermitian_systems ... ok
+test complex::cuda_dense_lu_f64_solves_and_transposed_system ... ok
+test complex::cuda_device_precision_casts_roundtrip ... ok
+test complex::cuda_fft_complex32_matches_reference_and_preserves_unscaled_inverse ... ok
+test complex::cuda_fft_complex64_matches_reference_and_preserves_unscaled_inverse ... ok
+test complex::cuda_gather4_weighted_complex32_matches_cpu ... ok
+test complex::cuda_gather4_weighted_complex64_matches_cpu ... ok
+test complex::cuda_matches_cpu_complex32 ... ok
+test complex::cuda_matches_cpu_complex64 ... ok
+test cpu_batched_gemv_gemm_match_individual_dispatch ... ok
+test cpu_capabilities_match_native_contract ... ok
+test cpu_gather4_weighted_complex64_matches_expected ... ok
+test cuda_axpy_many_complex32_matches_cpu ... ok
+test cuda_axpy_many_f64_matches_cpu ... ok
+test cuda_basis_axpy_strided_c64_matches_cpu ... ok
+test cuda_basis_axpy_strided_f64_matches_cpu ... ok
+test cuda_batched_gemv_gemm_match_individual_dispatch ... ok
+test cuda_batched_gemv_transpose_and_fallback_match_individual_dispatch ... ok
+test cuda_block_gmres_workspace_has_constant_steady_state_counters ... ok
+test cuda_capabilities_make_fallbacks_visible ... ok
+test cuda_complex_batched_gemv_gemm_match_individual_dispatch ... ok
+test cuda_csr_transpose_matches_cpu_reference ... ok
+test cuda_failure_contract::checked_descriptor_failure_is_typed_and_retryable ... ok
+test cuda_failure_contract::checked_resource_failures_preserve_outputs_refund_quota_and_retry ... ok
+test cuda_failure_contract::terminal_synchronization_device_loss_and_event_wait_are_not_reusable ... ok
+test cuda_field_residency::complex64_field_operator_reuses_device_geometry_and_matches_cpu_rule ... ok
+test cuda_field_residency::field_launch_failure_preserves_output_and_releases_workspace ... ok
+test cuda_fmm_residency::complex64_fmm_compact_shapes_are_rejected_before_dispatch ... ok
+test cuda_fmm_residency::complex64_fmm_primitives_stay_on_device_between_upload_and_readback ... ok
+test cuda_fmm_residency::complex64_fmm_strided_views_match_cpu_and_keep_residency ... ok
+test cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks ... ok
+test cuda_fmm_residency::complex64_mlfmm_resident_forward_transpose_and_hermitian_parity ... ok
+test cuda_graph_replays_bem_fem_device_resident_sequence ... ok
+test cuda_graph_replays_device_resident_krylov_update ... ok
+test cuda_graph_replays_stable_native_kernel_segment ... ok
+test cuda_graph_submission_device_loss_refunds_and_blocks_readmission ... ok
+test cuda_graph_submission_holds_and_refunds_scheduler_lease ... ok
+test cuda_graph_submission_launch_failure_refunds_and_reuses_lease ... ok
+test cuda_graph_submission_spawn_replays_and_refunds_scheduler_lease ... ok
+test cuda_matches_cpu ... ok
+test cuda_multi_dot_complex64_matches_cpu_dotc ... ok
+test cuda_multi_dot_f64_matches_cpu ... ok
+test cuda_multi_dot_strided_complex64_matches_cpu_dotc ... ok
+test cuda_multi_dot_strided_matches_cpu ... ok
+test cuda_quadrature_residency::complex64_quadrature_pair_operator_covers_bulk_singular_and_edge_channels ... ok
+test cuda_quadrature_residency::quadrature_pair_constructor_rejects_invalid_ranges_before_upload ... ok
+test cuda_quadrature_residency::regular_pair_launch_failure_preserves_output_and_releases_workspace ... ok
+test cuda_quadrature_residency::regular_pair_operator_reuses_device_geometry_and_matches_batch ... ok
+test cuda_scalar_gmres_workspace_has_constant_steady_state_counters ... ok
+test cuda_spmm_prebaked_colmajor_matches_repeated_spmv ... ok
+test cuda_spmm_prebaked_colmajor_wide_rhs_matches_cpu_reference ... ok
+
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.12s
+
+     Running tests/pcg_backend.rs (target/debug/deps/pcg_backend-b80ccdc5759b08fd)
+
+running 5 tests
+test cpu_pcg_complex_hpd_matches_real_path ... ok
+test cpu_pcg_f32_solves_poisson ... ok
+test cpu_pcg_identity_baseline_converges_slower ... ok
+test cpu_pcg_jacobi_solves_poisson ... ok
+test cpu_pcg_zero_rhs_contract ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/pcg_backend_cuda.rs (target/debug/deps/pcg_backend_cuda-da40804bc4a6148f)
+
+running 1 test
+test cuda_pcg_jacobi_matches_cpu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/persistent_residual.rs (target/debug/deps/persistent_residual-c91a89aeced3bc7c)
+
+running 2 tests
+test cpu_persistent_residual_all_scalars_and_numeric_updates ... ok
+test native_persistent_residual_all_scalars_and_checked_recovery ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/persistent_values.rs (target/debug/deps/persistent_values-3baef97353c1c7e7)
+
+running 2 tests
+test cpu_persistent_numeric_updates ... ok
+test native_persistent_numeric_updates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/polynomial_numeric_updates.rs (target/debug/deps/polynomial_numeric_updates-dabf2d371ed71d3d)
+
+running 2 tests
+test cpu_owned_polynomials_refresh_and_recover ... ok
+test cuda_owned_polynomials_refresh_without_allocations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/properties_blas.rs (target/debug/deps/properties_blas-cf0cdc227ecc1297)
+
+running 8 tests
+test blas1_reference_checks_cover_axpy_scale_dot_and_nrm2 ... ok
+test checked_dense_contract_rejects_invalid_layout_and_nonfinite_scalars ... ok
+test complex_gemv_satisfies_hermitian_inner_product_identity ... ok
+test gemm_matches_reference_for_rectangular_transpose_combinations ... ok
+test gemv_matches_reference_for_all_transpose_modes_and_tails ... ok
+test gemv_zero_columns_still_applies_beta_epilogue ... ok
+test generic_blas_property_matrix_covers_all_device_scalar_types ... ok
+test zero_extent_dense_products_are_noops ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/properties_kernels.rs (target/debug/deps/properties_kernels-e48fe3efbcb7e28a)
+
+running 15 tests
+test backend_segmented_reduction_modes_match_reference_for_real_and_complex ... ok
+test batched_gather_dot_scatter_matches_independent_reference ... ok
+test batched_local_contract_matches_independent_reference_for_scalar_families ... ok
+test bem_batch_matches_scalar_reference_for_tail_sizes ... ok
+test checked_fmm_helpers_reject_invalid_shape_and_indices_without_mutation ... ok
+test checked_view_contracts_cover_strided_rank_n_empty_and_overlap_cases ... ok
+test compact_gather_scatter_round_trip_preserves_selected_directions ... ok
+test device_csr_seeded_rectangular_multirhs_matches_scalar_reference ... ok
+test device_csr_spmv_matches_host_reference_and_rejects_shapes ... ok
+test fmm_indexed_helpers_seeded_rectangular_and_repeated_indices ... ok
+test indexed_matvec_matches_independent_reference_and_scatter ... ok
+test phase_accumulation_matches_independent_complex_loop ... ok
+test reduction_policy_modes_match_conjugating_reference_for_all_scalar_families ... ok
+test seeded_segmented_sum_matches_independent_reference ... ok
+test segmented_sum_is_deterministic_and_overwrites_output ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/quota.rs (target/debug/deps/quota-1e2475c3a2431dc7)
+
+running 6 tests
+test allocates_below_cap ... ok
+test cap_resolution_order ... ok
+test cumulative_allocations_respect_cap ... ok
+test drop_releases_bytes ... ok
+test rejects_over_cap ... ok
+test uninitialized_alloc_uses_quota_and_can_be_initialized ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reproducible_compute_evidence.rs (target/debug/deps/reproducible_compute_evidence-3c2e656f577ae882)
+
+running 1 test
+test reproducible_cpu_compute_evidence_v1 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/saddle_owned.rs (target/debug/deps/saddle_owned-5f66cddae6d59ec2)
+
+running 6 tests
+test external_pressure_survives_velocity_refresh_and_rejects_pressure_change ... ok
+test native_saddle_numeric_refresh_and_failed_upload_recovery ... ok
+test saddle_numeric_refresh_matches_fresh_scalar_and_block ... ok
+test saddle_owned_external_pressure_action_masks_scalar_and_block_results ... ok
+test saddle_owned_rejects_invalid_inputs ... ok
+test saddle_owned_survives_host_inputs_and_reuses_action ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/sparse_residual_adapters.rs (target/debug/deps/sparse_residual_adapters-d8d2747c5cb64122)
+
+running 2 tests
+test cpu_sparse_residual_adapters ... ok
+test native_sparse_residual_adapters ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/spmv_cuda.rs (target/debug/deps/spmv_cuda-b2edfc6d46f45325)
+
+running 2 tests
+test native_cuda_spmv_unchecked_keeps_dimension_checks ... ok
+test native_cuda_spmv_unchecked_matches_checked ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/syrk_cuda.rs (target/debug/deps/syrk_cuda-75ed6f911cc1eb0e)
+
+running 5 tests
+test native_cuda_dsyrk_matches_cpu_all_variants ... ok
+test native_cuda_syrk_conjtrans_complex_alpha_uses_host_fallback ... ok
+test native_cuda_syrk_conjtrans_real_herk_matches_cpu ... ok
+test native_cuda_syrk_rejects_bad_dims ... ok
+test native_cuda_syrk_spot_checks_other_types ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/trsm_cuda.rs (target/debug/deps/trsm_cuda-d02fbe8de3c6ed41)
+
+running 3 tests
+test native_cuda_dtrsm_matches_cpu_all_variants ... ok
+test native_cuda_trsm_rejects_bad_dims ... ok
+test native_cuda_trsm_spot_checks_other_types ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-29394ac7aca63a4f)
+
+running 12 tests
+test csr_spmm_rectangular_matches_wolfram ... ok
+test csr_spmv_rectangular_matches_wolfram ... ok
+test csr_transpose_matches_wolfram ... ok
+test gemv_c64_strided_matches_wolfram ... ok
+test gemv_c64_variants_match_wolfram ... ok
+test gemv_f64_notrans_matches_wolfram ... ok
+test gemv_f64_strided_matches_wolfram ... ok
+test gemv_f64_trans_matches_wolfram ... ok
+test nonfinite_contracts ... ok
+test reduction_cancellation_within_documented_bound ... ok
+test reductions_exact_match_wolfram ... ok
+test zero_dimensions_admitted ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers-21cbfd8ebe205cc3)
+
+running 131 tests
+test checkpoint_manifest::tests::backend_bundle_restore_is_checked_and_exposes_native_buffer_to_decoder ... ok
+test checkpoint_manifest::tests::backend_failure_mapping_preserves_device_loss_identity ... ok
+test checkpoint_manifest::tests::bundle_rejects_empty_state_unknown_flags_and_section_corruption ... ok
+test checkpoint_manifest::tests::bundle_rejects_truncated_trailing_and_reserved_wire_state ... ok
+test checkpoint_manifest::tests::bundle_round_trips_all_native_sections ... ok
+test checkpoint_manifest::tests::bundle_supports_krylov_only_state ... ok
+test checkpoint_manifest::tests::caller_shard_order_is_canonicalized ... ok
+test checkpoint_manifest::tests::cuda_dma_restore_survives_backend_recreation ... ok
+test checkpoint_manifest::tests::empty_payload_keeps_all_rank_boundaries ... ok
+test checkpoint_manifest::tests::rejects_gaps_duplicate_ranks_and_bad_checksums ... ok
+test checkpoint_manifest::tests::rejects_unknown_residence_and_checksum_header_mismatch ... ok
+test checkpoint_manifest::tests::rejects_wire_corruption_truncation_and_trailing_bytes ... ok
+test checkpoint_manifest::tests::rejects_world_and_rank_shape_errors ... ok
+test checkpoint_manifest::tests::split_and_assemble_is_deterministic ... ok
+test conformance::tests::every_public_record_has_a_complete_contract ... ok
+test conformance::tests::experimental_algorithms_are_explicitly_opt_in ... ok
+test conformance::tests::optimization_inventory_is_algorithm_granular ... ok
+test conformance::tests::production_rows_have_executable_reference_evidence ... ok
+test differentiable::tests::complex_hermitian_solve_matches_known_solution ... ok
+test differentiable::tests::composed_complex_adjoint_solves_preserve_transpose_and_hermitian_semantics ... ok
+test differentiable::tests::differentiable_checked_result_gates_on_original_operator_residual ... ok
+test differentiable::tests::differentiable_forward_rejects_non_finite_generated_state ... ok
+test differentiable::tests::differentiable_krylov_cancellation_interrupts_operator_and_adjoint_actions ... ok
+test differentiable::tests::differentiable_rejects_non_finite_rhs_before_krylov ... ok
+test differentiable::tests::real_forward_and_transpose_share_solver_state ... ok
+test differentiable::tests::unsupported_adjoint_is_rejected_before_krylov_iteration ... ok
+test differentiable_contract::tests::block_contract_rejects_bad_metadata_and_nonfinite_adjoint ... ok
+test differentiable_contract::tests::closure_contract_contains_callback_panics ... ok
+test differentiable_contract::tests::closure_contract_reuses_family_specific_forward_state ... ok
+test differentiable_contract::tests::default_closure_constructor_rejects_nonfinite_input_and_seed ... ok
+test differentiable_contract::tests::dimension_checked_validation_rejects_nonfinite_input_before_callback ... ok
+test differentiable_contract::tests::eigen_vector_contract_rejects_nonfinite_generated_state ... ok
+test differentiable_contract::tests::exact_dimensions_reject_callback_state_with_wrong_declared_shape ... ok
+test differentiable_contract::tests::native_contracts_reject_nonfinite_complex_states_before_adjoint ... ok
+test differentiable_contract::tests::native_family_contract_constructors_preserve_result_types ... ok
+test differentiable_contract::tests::native_transient_contract_rejects_inconsistent_adjoint_dimensions ... ok
+test differentiable_contract::tests::native_transient_contract_rejects_inconsistent_forward_dimensions ... ok
+test differentiable_contract::tests::steady_linear_solve_implements_common_contract ... ok
+test matrix_market::tests::expands_symmetric_and_pattern_entries ... ok
+test matrix_market::tests::parses_complex_general_and_hermitian_entries ... ok
+test matrix_market::tests::parses_general_real_and_size_only_forms ... ok
+test matrix_market::tests::rejects_complex_malformed_and_ambiguous_inputs ... ok
+test matrix_market::tests::rejects_malformed_count_bounds_and_non_finite_values ... ok
+test mixed_precision::tests::gmres_ir_promoted_residual_gate_rejects_projected_convergence ... ok
+test mixed_precision::tests::low_precision_failure_count_records_each_checked_boundary_failure ... ok
+test mixed_precision::tests::mixed_precision_gmres_result_validator_demotes_false_convergence ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_adjoint_applies_matrix_scaling_in_reverse_order ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_block_adjoint_matches_column_actions ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_complex_hermitian_matches_low_precision ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_plain_adjoint_matches_low_precision ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_recovers_poisoned_buffer_pool ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_rejects_unsupported_adjoint ... ok
+test mixed_precision::tests::test_cast_f16_scaling_metadata ... ok
+test mixed_precision::tests::test_cast_for_factorization_f16_equilibrates_into_range ... ok
+test mixed_precision::tests::test_cast_for_factorization_f32_is_raw_bit_identical_cast ... ok
+test mixed_precision::tests::test_cast_roundtrip_complex64_complex32 ... ok
+test mixed_precision::tests::test_cast_roundtrip_f64_f32 ... ok
+test mixed_precision::tests::test_csr_matrix_cast_complex64_to_complex32 ... ok
+test mixed_precision::tests::test_csr_matrix_cast_f64_to_f32 ... ok
+test mixed_precision::tests::test_gmres_ir_complex32_factor ... ok
+test mixed_precision::tests::test_gmres_ir_f16_cond_boundary ... ok
+test mixed_precision::tests::test_gmres_ir_f16_wide_dynamic_range_matrix ... ok
+test mixed_precision::tests::test_gmres_ir_f32_iteration_count_vs_pure_f64_ilu ... ok
+test mixed_precision::tests::test_gmres_ir_f32_nonsymmetric_reaches_f64_accuracy ... ok
+test mixed_precision::tests::test_gmres_ir_ilu_f32 ... ok
+test mixed_precision::tests::test_mixed_precision_f16_large_dynamic_range_residual ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_complex64_complex32 ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_f64_f16_converges ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_f64_f32 ... ok
+test mixed_precision::tests::test_mixed_precision_solution_quality_vs_pure_f64 ... ok
+test solve::checked_dispatch_tests::checked_amg_setup_failure_is_typed_and_transactional ... ok
+test solve::checked_dispatch_tests::checked_complex_dispatch_uses_fallible_preconditioners ... ok
+test solve::checked_dispatch_tests::checked_preconditioner_dispatch_never_panics ... ok
+test solve::cuda_pcg_tests::cuda_cg_amg_rejects_complex_symmetric_nonhermitian_input ... ok
+test solve::cuda_pcg_tests::native_cuda_cg_amg_facade_and_persistent_sessions ... ok
+test solve::cuda_prepared_tests::native_cuda_prepared_fgmres_variable_action_all_scalars ... ok
+test solve::cuda_prepared_tests::native_cuda_prepared_policy_rejection_and_recovery ... ok
+test solve::cuda_session_refresh_tests::native_cuda_public_chebyshev_rejects_nonreal_coefficients_before_upload ... ok
+test solve::cuda_session_refresh_tests::native_cuda_public_numeric_refresh_all_strategies_and_scalars ... ok
+test solve::cuda_session_refresh_tests::native_cuda_public_numeric_refresh_canonical_duplicate_layout ... ok
+test solve::cuda_session_refresh_tests::native_cuda_public_numeric_refresh_rebuild_and_recovery ... ok
+test solve::cuda_session_refresh_tests::native_cuda_public_numeric_refresh_terminal_sync_requires_recreate ... ok
+test solve::cuda_session_tests::native_cuda_public_auto_large_real_and_complex_selection ... ok
+test solve::cuda_session_tests::native_cuda_public_retained_sessions_all_strategies_and_scalars ... ok
+test solve::cuda_session_tests::native_cuda_public_session_admission_and_failed_publication ... ok
+test solve::finite_input_tests::cuda_jacobi_facade_certifies_original_system ... ok
+test solve::finite_input_tests::cuda_spd_strategies_reject_indefinite_input_before_device_setup ... ok
+test solve::finite_input_tests::explicit_backend_preserves_large_spd_assumptions ... ok
+test solve::finite_input_tests::low_precision_tolerance_underflow_is_reported_without_panicking ... ok
+test solve::finite_input_tests::rejects_malformed_csr_structure_before_dispatch ... ok
+test solve::finite_input_tests::rejects_non_finite_matrix_values ... ok
+test solve::finite_input_tests::rejects_non_finite_rhs_values ... ok
+test solve::finite_input_tests::scalable_spd_certificate_accepts_jacobi_scaled_dominance ... ok
+test solve::finite_input_tests::scalable_spd_certificate_rejects_strictly_dominant_nonsymmetric_matrix ... ok
+test solve::generated_output_tests::true_metrics_reject_non_finite_solution ... ok
+test solve::tests::cg_rejects_non_symmetric_system_before_iteration ... ok
+test solve::tests::linear_config_controls_exact_residual_frequency ... ok
+test solve::tests::linear_solve_errors_expose_canonical_status_and_accuracy ... ok
+test solve::tests::public_solve_rejects_invalid_configuration_before_dispatch ... ok
+test solve::tests::public_solve_reports_original_matrix_relative_residual ... ok
+test solve::tests::solve_spmv_plan_uses_iteration_reuse_hint ... ok
+test solve::tests::test_amg_dispatch_accepts_real_spd_system ... ok
+test solve::tests::test_amg_dispatch_checks_full_diagonal_for_complex_content ... ok
+test solve::tests::test_auto_large_complex_shifted_laplacian_picks_flexible_path ... ok
+test solve::tests::test_auto_solver_prefers_parallel_large_problem_paths ... ok
+test solve::tests::test_cg_amg_rejects_complex_system ... ok
+test solve::tests::test_cg_amg_rejects_non_positive_real_diagonal ... ok
+test solve::tests::test_cg_amg_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_fgmres_schwarz_explicit_complex_indefinite ... ok
+test solve::tests::test_fgmres_schwarz_explicit_real ... ok
+test solve::tests::test_fgmres_schwarz_explicit_with_guess ... ok
+test solve::tests::test_gmres_amg_real_dispatch_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_gmres_amg_real_guess_dispatch_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_gmres_amg_rejects_complex_system ... ok
+test solve::tests::test_saddle_point_large_amg_requires_and_reports_declared_assumption ... ok
+test solve::tests::test_solve_complex_gmres ... ok
+test solve::tests::test_solve_real_cg ... ok
+test solve::tests::test_solve_real_gmres ... ok
+test solve::tests::test_solve_real_gmres_ilu ... ok
+test solve::tests::test_solve_saddle_point_external_requires_approximation ... ok
+test solve::tests::test_solve_saddle_point_rejects_bad_external_schur_shape ... ok
+test solve::tests::test_solve_saddle_point_rejects_invalid_block_split ... ok
+test solve::tests::test_solve_saddle_point_rejects_malformed_external_schur_structure ... ok
+test solve::tests::test_solve_saddle_point_rejects_malformed_matrix_structure ... ok
+test solve::tests::test_solve_saddle_point_rejects_non_gmres ... ok
+test solve::tests::test_solve_saddle_point_rejects_pcd_lsc_without_specialized_blocks ... ok
+test solve::tests::test_solve_saddle_point_with_external_schur ... ok
+test solve::tests::test_solve_saddle_point_with_guess_rejects_bad_guess_length ... ok
+test solve::tests::test_solve_with_guess_cg_uses_warm_start ... ok
+test solve::tests::test_solve_with_guess_gmres_jacobi_uses_warm_start ... ok
+test validation_corpus::tests::corpus_is_unique_and_covers_required_classes ... ok
+
+test result: ok. 131 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.61s
+
+     Running tests/adaptive_failure_matrix.rs (target/debug/deps/adaptive_failure_matrix-ef470806090cb17d)
+
+running 2 tests
+test adaptive_krylov_failure_matrix_is_panic_free_and_non_success ... ok
+test recycled_failure_does_not_mutate_caller_state ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/array_evaluation.rs (target/debug/deps/array_evaluation-cf0b6c8443c35eb0)
+
+running 2 tests
+test facade_matrix_elements_are_evaluated_once_in_row_order ... ok
+test facade_single_row_and_vector_elements_are_evaluated_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/assumption_provenance.rs (target/debug/deps/assumption_provenance-6f8f7984359f99dd)
+
+running 2 tests
+test complex_general_result_does_not_claim_spd_evidence ... ok
+test small_spd_result_records_independent_validation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/backend_krylov.rs (target/debug/deps/backend_krylov-ccc08bb350fae519)
+
+running 2 tests
+test backend_block_solve_uses_reusable_workspace ... ok
+test backend_capabilities_and_scalar_solve_are_public ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_cg_execution.rs (target/debug/deps/compatibility_cg_execution-ae59537ed27c6209)
+
+running 1 test
+test high_level_cg_executes_all_supported_scalar_families ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_checked.rs (target/debug/deps/compatibility_checked-e2f2e3a341308ab9)
+
+running 5 tests
+test facade_result_implements_shared_result_contract ... ok
+test facade_wrapper_maps_invalid_inputs_to_canonical_failure_metadata ... ok
+test facade_wrapper_maps_nonfinite_inputs_to_canonical_failure_metadata ... ok
+test facade_wrapper_preserves_checked_result_metadata ... ok
+test generic_facade_executes_all_supported_scalar_families ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_failure_matrix.rs (target/debug/deps/compatibility_failure_matrix-677b8b1ad3ac74f9)
+
+running 1 test
+test compatibility_failure_matrix_across_scalar_families ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_method_matrix.rs (target/debug/deps/compatibility_method_matrix-7493cde51f0983a5)
+
+running 1 test
+test compatibility_method_matrix_contracts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/csr_index_width.rs (target/debug/deps/csr_index_width-2aecea6e19b04373)
+
+running 2 tests
+test checked_indexed_csr_rejects_invalid_shape_and_indices ... ok
+test checked_u32_and_u64_csr_indices_match_usize_sparse_lu ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cuda2_session.rs (target/debug/deps/cuda2_session-02db73f8d8e51fb7)
+
+running 5 tests
+test cuda2_complex_session_and_unsupported_checked_fallback ... ok
+test cuda2_large_and_unvalidated_preconditioners_retain_standard ... ok
+test cuda2_nonconvergence_hides_previous_publication_and_recovers ... ok
+test cuda2_real_identity_gmres_public_result ... ok
+test cuda2_real_session_reuse_refresh_and_fallback ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/deflated_checkpoint.rs (target/debug/deps/deflated_checkpoint-e01215c194581772)
+
+running 4 tests
+test deflated_checkpoint_preconditioned_resume_matches_fresh_and_accepts_guess ... ok
+test deflated_checkpoint_preserves_complex_vectors_and_rejects_malformed_data ... ok
+test deflated_checkpoint_round_trip_resumes_against_current_operator ... ok
+test deflated_checkpoint_round_trips_supported_scalar_families ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_block.rs (target/debug/deps/differentiable_block-16cf3d360611a486)
+
+running 7 tests
+test differentiable_block_continuation_reuses_forward_and_adjoint_iterates ... ok
+test differentiable_block_contract_rejects_forward_adjoint_dimension_mismatch ... ok
+test differentiable_block_forward_and_hermitian_adjoint_share_contract ... ok
+test differentiable_block_promotes_projected_only_configuration ... ok
+test differentiable_block_rejects_nonfinite_and_dimension_mismatch ... ok
+test differentiable_block_result_contract_rejects_bad_metadata ... ok
+test steady_differentiable_contract_rejects_stale_forward_state_before_adjoint ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/differentiable_continuation.rs (target/debug/deps/differentiable_continuation-66f6e0e122759b32)
+
+running 4 tests
+test differentiable_forward_restarts_after_promoted_residual_rejection ... ok
+test scalar_continuation_rejects_malformed_and_nonfinite_guesses ... ok
+test scalar_forward_and_adjoint_continuation_accept_converged_iterates ... ok
+test scalar_unsupported_adjoint_is_rejected_before_iteration ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_lifecycle_contract.rs (target/debug/deps/differentiable_lifecycle_contract-bebeb4c4e713f691)
+
+running 15 tests
+test block_contract_rejects_seed_and_adjoint_dimensions_independently ... ok
+test cancellation_is_checked_after_callback_returns ... ok
+test checkpoint_replay_covers_transient_eigen_and_block_contracts ... ok
+test checkpoint_replay_rejects_empty_mismatched_and_cancelled_state ... ok
+test differentiable_forward_replay_accepts_deterministic_complex_state ... ok
+test differentiable_forward_replay_rejects_nondeterministic_state ... ok
+test differentiable_lifecycle_rejects_inconsistent_iterative_result_metadata ... ok
+test differentiable_lifecycle_rejects_nonfinite_generated_outputs ... ok
+test differentiable_taylor_and_replay_boundaries_return_typed_errors ... ok
+test native_lifecycle_cancellation_rejects_before_forward_and_adjoint_callbacks ... ok
+test native_transient_and_block_contracts_verify_replay_equivalence ... ok
+test scalar_eigen_contract_preserves_family_and_valid_lifecycle ... ok
+test taylor_contract_accepts_exactly_cancelling_remainders ... ok
+test taylor_contract_reports_second_order_real_and_complex_remainders ... ok
+test transient_contract_rejects_adjoint_state_dimension_mismatch ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_result_contract.rs (target/debug/deps/differentiable_result_contract-1e5662325940a2e8)
+
+running 6 tests
+test differentiable_result_contract_covers_forward_and_adjoint_solves ... ok
+test differentiable_result_contract_rejects_bad_inner_result ... ok
+test differentiable_result_contract_rejects_forward_adjoint_dimension_mismatch ... ok
+test native_eigen_contract_rejects_malformed_result_before_adjoint_callback ... ok
+test native_eigen_contract_supports_deterministic_replay ... ok
+test native_eigen_results_are_differentiable_contract_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differential_reference.rs (target/debug/deps/differential_reference-ac77ae67a4e5bdad)
+
+running 1 test
+test dense_sparse_and_gmres_match_independent_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/direct_breakdown_matrix.rs (target/debug/deps/direct_breakdown_matrix-fa7d35acd1e6365a)
+
+running 1 test
+test singular_and_non_spd_dense_and_sparse_factors_reject ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/distributed_checkpoint.rs (target/debug/deps/distributed_checkpoint-5c8935ad71efedd4)
+
+running 18 tests
+test backend_payload_round_trip_uses_checked_transfer_and_checksum ... ok
+test bundle_preserves_krylov_preconditioner_and_factor_sections ... ok
+test bundle_round_trips_sparse_cholesky_factor_section ... ok
+test bundle_wire_rejects_unknown_flags_and_trailing_bytes ... ok
+test caller_shards_are_sorted_and_reassembled_by_rank ... ok
+test checkpoint_manifest_failures_use_shared_solver_failure_contract ... ok
+test empty_payload_has_one_valid_boundary_per_rank ... ok
+test malformed_shards_fail_closed ... ok
+test manifest_bytes_are_deterministic ... ok
+test payload_mutation_is_detected_at_manifest_construction ... ok
+test repartition_preserves_payload_when_restart_world_size_changes ... ok
+test residence_tags_round_trip_for_host_and_metal ... ok
+test sharded_mixed_precision_packet_restores_typed_state ... ok
+test typed_bundle_assembly_rejects_opaque_payloads ... ok
+test typed_bundle_sharding_replays_factor_and_repartition ... ok
+test typed_bundle_sharding_replays_ilu_and_sparse_lu_sections ... ok
+test typed_bundle_sharding_replays_sparse_lu_factor_variants ... ok
+test wire_corruption_truncation_and_trailing_bytes_are_rejected ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/eigen_breakdown_matrix.rs (target/debug/deps/eigen_breakdown_matrix-263bab5bba988ffb)
+
+running 1 test
+test lobpcg_zero_operator_returns_typed_non_success_without_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/factor_solve_properties.rs (target/debug/deps/factor_solve_properties-fa45dad57914f86f)
+
+running 20 tests
+test complex32_dense_sparse_lu_match_known_solution ... ok
+test complex_hermitian_indefinite_dense_sparse_ldlt_match ... ok
+test complex_hermitian_positive_definite_dense_sparse_cholesky_match ... ok
+test complex_lu_preserves_conjugate_free_solution_and_residual ... ok
+test complex_sparse_lu_matches_dense_and_symmetric_permutation ... ok
+test dense_and_sparse_cholesky_match_known_spd_solution ... ok
+test dense_and_sparse_lu_match_known_solution_and_residual ... ok
+test dense_and_sparse_lu_reject_exactly_singular_matrix ... ok
+test dense_block_rhs_matches_single_rhs_solves ... ok
+test f32_dense_and_sparse_lu_reconstruct_known_solution ... ok
+test f32_sparse_refinement_reports_monotone_value_update_residual ... ok
+test near_singular_dense_and_sparse_lu_report_finite_residual ... ok
+test near_singular_lu_matrix_bank_preserves_finite_block_residuals ... ok
+test seeded_complex_hpd_factor_solve_matches_dense_sparse ... ok
+test seeded_general_factor_solve_reconstructs_dense_sparse_and_block_rhs ... ok
+test sparse_lu_block_rhs_matches_single_rhs_solves ... ok
+test sparse_lu_orderings_and_symbolic_value_reuse_preserve_pivoted_solution ... ok
+test sparse_lu_preprocessing_modes_and_csr_policy_are_checked ... ok
+test sparse_lu_row_and_column_permutation_preserves_general_solution ... ok
+test symmetric_row_column_permutation_preserves_solution ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/failure_exit_matrix.rs (target/debug/deps/failure_exit_matrix-1e090ace049510fe)
+
+running 2 tests
+test direct_and_preconditioner_boundaries_reject_bad_inputs ... ok
+test nonlinear_optimization_eigen_and_transient_boundaries_reject_bad_inputs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/failure_taxonomy_contract.rs (target/debug/deps/failure_taxonomy_contract-719182efdd982ba0)
+
+running 2 tests
+test every_public_solver_family_exposes_the_shared_failure_taxonomy ... ok
+test nested_direct_errors_preserve_the_leaf_category ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gcro_dr_checkpoint.rs (target/debug/deps/gcro_dr_checkpoint-372089db3eea0008)
+
+running 4 tests
+test gcro_dr_checkpoint_preserves_complex_vectors ... ok
+test gcro_dr_checkpoint_rejects_invalid_state_and_wire_data ... ok
+test gcro_dr_checkpoint_replays_scalar_families ... ok
+test gcro_dr_checkpoint_round_trip_resumes_and_updates_subspace ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_basis_checkpoint.rs (target/debug/deps/gmres_basis_checkpoint-aa5b1861574c7203)
+
+running 10 tests
+test basis_capture_preconditioner_failure_is_typed ... ok
+test basis_capture_runs_implement_the_shared_result_contract ... ok
+test basis_checkpoint_bytes_reject_corruption_and_scalar_mismatch ... ok
+test basis_checkpoint_rejects_cross_family_scalar_restore ... ok
+test basis_checkpoint_rejects_unsafe_requests_before_operator_work ... ok
+test basis_checkpoint_replays_active_arnoldi_state ... ok
+test basis_checkpoint_supports_adaptive_restart_replay ... ok
+test basis_checkpoint_supports_all_scalar_family_round_trips ... ok
+test basis_replay_final_operator_failure_is_typed ... ok
+test complex_basis_checkpoint_replays_without_scalar_conversion ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_checkpoint_bytes.rs (target/debug/deps/gmres_checkpoint_bytes-1ffdf221469603b1)
+
+running 3 tests
+test portable_checkpoint_rejects_corruption_and_malformed_metadata ... ok
+test portable_checkpoint_round_trip_preserves_solution_metadata_and_resume ... ok
+test portable_complex_checkpoint_round_trip_preserves_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/iterative_block_workload_reference.rs (target/debug/deps/iterative_block_workload_reference-c3a0a731fe7ec544)
+
+running 1 test
+test sustained_block_gmres_matches_dense_reference_and_scalar_columns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/large_spd_assumption.rs (target/debug/deps/large_spd_assumption-06b1d703c8a270e3)
+
+running 7 tests
+test large_certified_cg_accepts_complex_hpd_certificate ... ok
+test large_certified_cg_accepts_jacobi_scaled_spd_certificate ... ok
+test large_certified_cg_rejects_missing_scalable_certificate ... ok
+test large_certified_cg_rejects_nonsymmetric_diagonal_dominance ... ok
+test large_explicit_cg_accepts_checked_positive_definite_assumption ... ok
+test large_explicit_cg_requires_a_positive_definite_assumption ... ok
+test small_certified_cg_uses_exact_validation_provenance ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_adjoint_capability.rs (target/debug/deps/mixed_precision_adjoint_capability-215c99c25d5e9a79)
+
+running 1 test
+test mixed_precision_unsupported_adjoint_rejects_before_iteration ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_adjoint_continuation.rs (target/debug/deps/mixed_precision_adjoint_continuation-a65920c43320ae45)
+
+running 3 tests
+test mixed_precision_adjoint_continuation_rejects_non_finite_guess ... ok
+test mixed_precision_coupled_hilu_preserves_adjoint_identities ... ok
+test mixed_precision_transpose_and_hermitian_continuations_accept_exact_iterates ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mixed_precision_block_checkpoint.rs (target/debug/deps/mixed_precision_block_checkpoint-adec3351e6b7aada)
+
+running 8 tests
+test block_checkpoint_rejects_nonfinite_and_malformed_metadata ... ok
+test block_checkpoint_resumes_and_accumulates_metadata ... ok
+test block_iterate_checkpoint_supports_explicit_initial_block ... ok
+test complex_block_checkpoint_preserves_high_precision_solution ... ok
+test portable_block_checkpoint_rejects_header_shape_and_payload_corruption ... ok
+test portable_block_checkpoint_rejects_invalid_scalar_and_metadata_tags ... ok
+test portable_block_checkpoint_round_trip_preserves_complex_iterate ... ok
+test portable_block_checkpoint_round_trip_preserves_real_metadata ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mixed_precision_block_continuation.rs (target/debug/deps/mixed_precision_block_continuation-bdff82da4cff8a7c)
+
+running 2 tests
+test mixed_precision_block_forces_true_residual_gate_after_low_cast_rounding ... ok
+test mixed_precision_block_still_accepts_a_valid_exact_candidate ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/mixed_precision_block_failure.rs (target/debug/deps/mixed_precision_block_failure-cdeeb6fa64707c1a)
+
+running 2 tests
+test mixed_precision_block_failure_stops_before_failed_correction_operator ... ok
+test mixed_precision_block_solver_reports_low_precision_failure_provenance ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mixed_precision_checked.rs (target/debug/deps/mixed_precision_checked-fd2a8313391f22e5)
+
+running 16 tests
+test checked_gmres_ir_ilu_rejects_malformed_high_precision_csr ... ok
+test checked_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test checked_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test checked_gmres_ir_lu_rejects_nonfinite_rhs_before_factorization ... ok
+test checked_gmres_ir_lu_reports_original_operator_residual ... ok
+test gmres_ir_continuation_entry_points_normalize_residual_metadata ... ok
+test gmres_ir_ilu_preserves_projected_estimate_on_max_iterations ... ok
+test gmres_ir_lu_preserves_projected_estimate_on_max_iterations ... ok
+test legacy_complex_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_complex_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_gmres_ir_ilu_maps_setup_failure_to_numerical_status ... ok
+test legacy_gmres_ir_ilu_rejects_invalid_pivot_tolerance ... ok
+test legacy_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test mixed_precision_continuation_rejects_initial_guess_before_setup ... ok
+test mixed_precision_continuation_rejects_nonfinite_initial_guess ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_checkpoint.rs (target/debug/deps/mixed_precision_checkpoint-d4168effa53fa58e)
+
+running 9 tests
+test checkpoint_rejects_nonfinite_iterates_and_invalid_result_metadata ... ok
+test checkpoint_resume_preserves_metadata_and_cumulative_counts ... ok
+test complex_mixed_precision_checkpoint_round_trip ... ok
+test iterate_checkpoint_and_explicit_initial_guess_are_checked ... ok
+test portable_checkpoint_rejects_header_size_and_structure_corruption ... ok
+test portable_checkpoint_rejects_invalid_scalar_and_diagnostic_tags ... ok
+test portable_checkpoint_round_trip_preserves_complex_metadata ... ok
+test portable_checkpoint_round_trip_preserves_real_metadata ... ok
+test portable_iterate_only_checkpoint_round_trip_has_no_metadata ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_recycled_deflated.rs (target/debug/deps/mixed_precision_recycled_deflated-bbc2ac1ff0ef515c)
+
+running 3 tests
+test mixed_precision_deflated_forces_high_precision_candidate_gate ... ok
+test mixed_precision_gcro_dr_continuation_accepts_exact_iterate ... ok
+test mixed_precision_recycled_continuation_accepts_exact_iterate ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_wrapper_checked.rs (target/debug/deps/mixed_precision_wrapper_checked-8dd15cd105d10be6)
+
+running 6 tests
+test checked_mixed_precision_aborts_before_operator_after_low_precision_failure ... ok
+test checked_mixed_precision_wrapper_rejects_non_finite_preconditioner_output ... ok
+test checked_mixed_precision_wrapper_rejects_nonfinite_low_precision_cast ... ok
+test checked_mixed_precision_wrapper_reports_original_operator_residual ... ok
+test checked_mixed_precision_wrapper_restarts_after_promoted_gate_rejection ... ok
+test legacy_mixed_precision_wrapper_maps_callback_panic_to_numerical_status ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/properties_metamorphic.rs (target/debug/deps/properties_metamorphic-ee8ebcef77eb6997)
+
+running 3 tests
+test gmres_is_equivariant_under_positive_scaling ... ok
+test gmres_is_equivariant_under_symmetric_permutation ... ok
+test seeded_diagonally_dominant_fixtures_preserve_scaling_relation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/recycled_checkpoint.rs (target/debug/deps/recycled_checkpoint-fef4cafe86495588)
+
+running 5 tests
+test recycled_checkpoint_preserves_complex_scalar_family_and_empty_k ... ok
+test recycled_checkpoint_rejects_corruption_and_cross_family_payloads ... ok
+test recycled_checkpoint_resume_accepts_exact_initial_guess ... ok
+test recycled_checkpoint_round_trip_resumes_with_same_subspace ... ok
+test recycled_checkpoint_round_trips_supported_scalar_families ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/saddle_point_contract.rs (target/debug/deps/saddle_point_contract-c8a60658aaec294a)
+
+running 3 tests
+test public_saddle_point_rejects_malformed_rhs_and_guess ... ok
+test public_saddle_point_rejects_unsupported_and_incomplete_configuration ... ok
+test public_saddle_point_solve_reports_residual_and_assumptions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sparse_operator_gmres.rs (target/debug/deps/sparse_operator_gmres-f92bc55343901083)
+
+running 3 tests
+test test_bsr_with_krylov_solver ... ok
+test test_checked_fgmres_rejects_non_finite_matrix_free_callback ... ok
+test test_fn_operator_with_krylov ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/spd_duplicate_contract.rs (target/debug/deps/spd_duplicate_contract-0055f9a00dcf39b8)
+
+running 3 tests
+test certified_large_spd_accepts_duplicate_off_diagonal_rows ... ok
+test cg_amg_accepts_spd_matrix_with_duplicate_off_diagonal_entries ... ok
+test cg_amg_rejects_nonpositive_coalesced_duplicate_diagonal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sweeping_schwarz_solve.rs (target/debug/deps/sweeping_schwarz_solve-81918441fce4fbc7)
+
+running 1 test
+test facade_sweeping_schwarz_beats_additive_oras ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/validation_corpus.rs (target/debug/deps/validation_corpus-18a9cb847bd4a5c9)
+
+running 10 tests
+test complex_corpus_covers_hpd_and_helmholtz_residuals ... ok
+test corpus_metadata_covers_all_required_solver_classes ... ok
+test direct_corpus_covers_spd_indefinite_and_saddle_point ... ok
+test generated_16_dof_pde_fixtures_match_metadata_and_solve ... ok
+test generated_pde_fixtures_reject_zero_dimension ... ok
+test larger_generated_pde_fixtures_cover_direct_and_iterative_workloads ... ok
+test preconditioned_corpus_covers_complex_helmholtz_gmres ... ok
+test preconditioned_corpus_covers_ilu_and_independent_residuals ... ok
+test rank_deficient_corpus_is_rejected_with_typed_failure ... ok
+test sparse_corpus_covers_nonsymmetric_scaling_and_convection_diffusion ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-f3ae8cf57a7d4a71)
+
+running 3 tests
+test facade_hilbert_matches_wolfram_solution ... ok
+test facade_illscaled_matches_wolfram_solution ... ok
+test facade_nonsymmetric_matches_wolfram_solution ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers_preconditioners-a0bfe5c2e971bda9)
+
+running 255 tests
+test amg::amg_checkpoint::tests::v2_preserves_drop_policy_and_reads_legacy_v1 ... ok
+test amg::backend_l1_tests::backend_l1_scaling_matches_row_norms_at_every_level_and_after_restore ... ok
+test amg::backend_l1_tests::native_l1_scaling_matches_row_norms_at_every_level_and_after_restore ... ok
+test amg::backend_pcg_tests::backend_pcg_cycle_is_hpd_and_checkpoint_stable ... ok
+test amg::backend_pcg_tests::native_backend_pcg_cycle_is_hpd_and_resident ... ok
+test amg::backend_profile::tests::native_phase_profile_coarse_failure_is_not_a_completed_phase ... ok
+test amg::backend_refresh_tests::cpu_amg_numeric_refresh ... ok
+test amg::backend_refresh_tests::cpu_complex_amg_numeric_refresh ... ok
+test amg::backend_refresh_tests::native_amg_numeric_refresh ... ok
+test amg::backend_zero_tests::backend_zero_start_matches_independent_cycles ... ok
+test amg::backend_zero_tests::native_small_jacobi_cycles_all_scalars ... ok
+test amg::backend_zero_tests::native_zero_start_matches_independent_cycles ... ok
+test amg::coloring::tests::nonsymmetric_edges_never_share_a_color ... ok
+test amg::coloring::tests::test_greedy_coloring_diagonal_matrix ... ok
+test amg::coloring::tests::test_greedy_coloring_valid ... ok
+test amg::cuda_c64::refresh_tests::native_c64_coarse_numeric_refresh ... ok
+test amg::cuda_c64::refresh_tests::native_c64_host_refactor_validation_and_singular_recovery ... ok
+test amg::cuda_c64::tests::native_c64_coarse_checkpoint_and_repeated_action ... ok
+test amg::interpolation::aggregation_tests::truncation_preserves_small_aggregate_all_scalars ... ok
+test amg::strength::tests::test_material_soc_3d_tensor ... ok
+test amg::strength::tests::test_material_soc_discontinuity ... ok
+test amg::strength::tests::test_material_soc_falls_back_on_size_mismatch ... ok
+test amg::strength::tests::test_material_soc_uniform_matches_standard ... ok
+test amg::strength::tests::test_symmetrize_strong ... ok
+test amg::strength::tests::test_tensor_determinant_1d ... ok
+test amg::strength::tests::test_tensor_determinant_2d ... ok
+test amg::strength::tests::test_tensor_determinant_3d ... ok
+test amg::tests::from_csr_rejects_structurally_invalid_storage_up_front ... ok
+test amg::tests::test_aggregation_coarsening_ratio ... ok
+test amg::tests::test_aggressive_coarsening_fewer_levels ... ok
+test amg::tests::test_amg_aggregation_converges ... ok
+test amg::tests::test_amg_aggregation_few_iterations ... ok
+test amg::tests::test_amg_apply_completes_without_workspace_deadlock ... ok
+test amg::tests::test_amg_chebyshev_converges ... ok
+test amg::tests::test_amg_cljp_coarsening ... ok
+test amg::tests::test_amg_complexity_targets_are_reported ... ok
+test amg::tests::test_amg_creation ... ok
+test amg::tests::test_amg_different_smoothers ... ok
+test amg::tests::test_amg_f_cycle_converges ... ok
+test amg::tests::test_amg_pmis_coarsening ... ok
+test amg::tests::test_amg_reduces_residual ... ok
+test amg::tests::test_amg_w_cycle_converges ... ok
+test amg::tests::test_amg_w_cycle_converges_faster_than_v_cycle ... ok
+test amg::tests::test_auto_symmetrize_no_poisson_regression ... ok
+test amg::tests::test_backend_amg_reduces_residual_on_cpu_backend ... ok
+test amg::tests::test_backend_checked_setup_rejects_generated_non_finite_hierarchy ... ok
+test amg::tests::test_chebyshev_smoother_reduces_residual ... ok
+test amg::tests::test_classical_auto_symmetrize_advection_converges ... ok
+test amg::tests::test_conjugated_restriction_converges_on_hpd ... ok
+test amg::tests::test_conjugated_restriction_preserves_hermitian_structure ... ok
+test amg::tests::test_default_and_fem_configs_use_parallel_components ... ok
+test amg::tests::test_default_restriction_is_transpose ... ok
+test amg::tests::test_diagnostics ... ok
+test amg::tests::test_energy_min_convergence ... ok
+test amg::tests::test_energy_min_operator_complexity ... ok
+test amg::tests::test_energy_min_preserves_constants ... ok
+test amg::tests::test_extended_i_immediate_neighbor_fallback ... ok
+test amg::tests::test_extended_i_interpolation_converges ... ok
+test amg::tests::test_f_point_smoothing_spd_poisson_converges ... ok
+test amg::tests::test_falgout_valid_splitting_and_converges ... ok
+test amg::tests::test_galerkin_drop_tol_default_and_validation ... ok
+test amg::tests::test_greedy_coloring_valid ... ok
+test amg::tests::test_hmis_amg_converges ... ok
+test amg::tests::test_hmis_produces_valid_cf_splitting ... ok
+test amg::tests::test_k_cycle_converges_at_least_as_fast_as_v_cycle ... ok
+test amg::tests::test_lair_advection_diffusion_2d_converges ... ok
+test amg::tests::test_lair_advection_diffusion_converges ... ok
+test amg::tests::test_lair_advection_diffusion_preset_converges ... ok
+test amg::tests::test_lair_complex_smoke ... ok
+test amg::tests::test_lair_f_point_smoothing_vortex ... ok
+test amg::tests::test_lair_filter_and_distance1_converge ... ok
+test amg::tests::test_lair_restriction_local_solve ... ok
+test amg::tests::test_lair_spd_poisson_still_converges ... ok
+test amg::tests::test_lair_w_cycle_converges ... ok
+test amg::tests::test_material_soc_config ... ok
+test amg::tests::test_mis_k_coarsening_ratios ... ok
+test amg::tests::test_mis_k_distance_separation ... ok
+test amg::tests::test_multicolor_gs_converges ... ok
+test amg::tests::test_multicolor_vs_sgs ... ok
+test amg::tests::test_nodal_amg_block_size_2 ... ok
+test amg::tests::test_one_sided_soc_detection ... ok
+test amg::tests::test_physics_profiles_choose_expected_parallel_paths ... ok
+test amg::tests::test_ruge_stuben_dynamic_measure_converges ... ok
+test amg::tests::test_sa_strength_matrix_comparison ... ok
+test amg::tests::test_standard_interpolation_classical_weights ... ok
+test amg::util::admission_tests::owned_structure_mirrors_hot_path_accept_set ... ok
+test amg::util::admission_tests::transpose_rejects_corrupt_public_storage_before_scatter ... ok
+test block_jacobi::tests::block_jacobi_aggregates_generated_non_finite_local_factors ... ok
+test block_jacobi::tests::block_jacobi_checkpoint_preserves_partition_metadata ... ok
+test block_jacobi::tests::block_jacobi_empty_matrix_is_an_empty_preconditioner ... ok
+test block_jacobi::tests::block_jacobi_exposes_aggregate_setup_diagnostics ... ok
+test block_jacobi::tests::block_jacobi_preserves_pivoted_ilut_forward_and_adjoint_actions ... ok
+test block_jacobi::tests::test_block_jacobi_basic_apply ... ok
+test block_jacobi::tests::test_block_jacobi_contiguous_is_default ... ok
+test block_jacobi::tests::test_block_jacobi_many_blocks ... ok
+test block_jacobi::tests::test_block_jacobi_nested_dissection_partitioning ... ok
+test block_jacobi::tests::test_block_jacobi_parallel_apply_matches_diagonal_inverse ... ok
+test block_jacobi::tests::test_block_jacobi_single_block ... ok
+test block_jacobi::tests::test_block_jacobi_stats ... ok
+test block_jacobi::tests::test_block_jacobi_with_gmres ... ok
+test chebyshev::tests::checked_constructor_rejects_overflowed_spectral_estimate ... ok
+test chebyshev::tests::checked_constructor_rejects_unrepresentable_explicit_bound ... ok
+test chebyshev::tests::from_csr_rejects_structurally_invalid_storage_up_front ... ok
+test chebyshev::tests::test_chebyshev_accepts_real_valued_complex_type ... ok
+test chebyshev::tests::test_chebyshev_degree_zero_is_jacobi ... ok
+test chebyshev::tests::test_chebyshev_large_parallel_vector_ops_reduce_diagonal_residual ... ok
+test chebyshev::tests::test_chebyshev_missing_diagonal_does_not_zero_row ... ok
+test chebyshev::tests::test_chebyshev_reduces_residual ... ok
+test chebyshev::tests::test_chebyshev_rejects_asymmetric_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_complex_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_indefinite_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_invalid_configuration ... ok
+test chebyshev::tests::test_chebyshev_rejects_non_finite_matrix_entries ... ok
+test chebyshev::tests::test_chebyshev_rejects_non_square_input ... ok
+test chebyshev::tests::test_chebyshev_with_gmres ... ok
+test chebyshev::tests::test_higher_degree_converges_faster ... ok
+test cuda_ilu::tests::native_ilu_matches_cpu_factors_all_scalars_and_small_pivots ... ok
+test cuda_ilu::tests::try_from_host_accepts_compat_regularized_factors ... ok
+test diagonal::tests::checked_diagonal_constructors_reject_non_finite_state ... ok
+test diagonal::tests::test_diagonal_complex ... ok
+test diagonal::tests::test_diagonal_from_csr ... ok
+test diagonal::tests::test_diagonal_preconditioner ... ok
+test diagonal::tests::test_diagonal_zero_entries ... ok
+test hybrid_ilu::tests::adjoint_identities_hold_for_active_augmentation ... ok
+test hybrid_ilu::tests::checked_adjoint_apply_rejects_bad_inputs ... ok
+test hybrid_ilu::tests::inactive_augmentation_keeps_exact_base_adjoint ... ok
+test hybrid_ilu::tests::transpose_and_hermitian_match_dense_reference ... ok
+test ilu::strict_setup_tests::pivot_tolerance_is_reported_in_diagnostics_policy ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_invalid_pivot_tolerance ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_missing_diagonal ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_pivot_zeroed_by_elimination ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_present_zero_final_pivot ... ok
+test ilu::tests::level_schedule_respects_dependencies ... ok
+test ilu::tests::level_wavefront_apply_is_bit_identical_across_thread_counts ... ok
+test ilu::tests::test_ilu_apply_hermitian_and_transpose_vs_explicit ... ok
+test ilu::tests::test_ilu_colamd_reordering_arrowhead ... ok
+test ilu::tests::test_ilu_diagonal_matrix ... ok
+test ilu::tests::test_ilu_hermitian_exact_on_tridiagonal ... ok
+test ilu::tests::test_ilu_indefinite_helmholtz_like ... ok
+test ilu::tests::test_ilu_larger_system ... ok
+test ilu::tests::test_ilu_nearly_zero_pivot_complex ... ok
+test ilu::tests::test_ilu_preconditioner ... ok
+test ilu::tests::test_ilu_reordering_none_matches_default ... ok
+test ilu::tests::test_ilu_with_gmres ... ok
+test ilu::tests::test_ilu_zero_pivot_preserves_complex_phase ... ok
+test ilu_hierarchical::tests::checked_hilu_accepts_a_well_pivoted_matrix ... ok
+test ilu_hierarchical::tests::checked_hilu_rejects_invalid_configuration_and_values ... ok
+test ilu_hierarchical::tests::checked_hilu_rejects_singular_block_pivots ... ok
+test ilu_hierarchical::tests::checkpoint_rejects_inconsistent_uncoupled_reverse_map ... ok
+test ilu_hierarchical::tests::checkpoint_rejects_invalid_level_ids_without_panicking ... ok
+test ilu_hierarchical::tests::hilu_exposes_aggregate_setup_diagnostics ... ok
+test ilu_hierarchical::tests::test_hilu_apply_tridiagonal ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_apply_tridiagonal ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_fewer_iterations_than_uncoupled ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_gmres_convergence ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_iterations_scale_with_block_count ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_single_block_fallback ... ok
+test ilu_hierarchical::tests::test_hilu_default_constructor_is_coupled ... ok
+test ilu_hierarchical::tests::test_hilu_gmres_convergence ... ok
+test ilu_hierarchical::tests::test_hilu_single_block_fallback ... ok
+test ilu_hierarchical::tests::test_hilu_zero_pivot_preserves_complex_phase ... ok
+test ilu_parallel::tests::checked_parallel_ilu_variants_reject_singular_setup ... ok
+test ilu_parallel::tests::checked_parilut_accepts_a_well_pivoted_matrix ... ok
+test ilu_parallel::tests::checked_parilut_norms_do_not_overflow_on_large_finite_diagonal ... ok
+test ilu_parallel::tests::checked_parilut_rejects_singular_and_non_finite_setup ... ok
+test ilu_parallel::tests::colored_ilu_checkpoint_round_trip_preserves_levels_and_action ... ok
+test ilu_parallel::tests::fixed_point_ilu_checkpoint_round_trip_preserves_policy_and_stats ... ok
+test ilu_parallel::tests::fixed_point_monitor_norms_remain_finite_for_large_vectors ... ok
+test ilu_parallel::tests::par_ilut_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test ilu_parallel::tests::par_ilut_checkpoint_round_trip_preserves_complex_action_and_metadata ... ok
+test ilu_parallel::tests::parallel_ilu_variants_expose_setup_diagnostics ... ok
+test ilu_parallel::tests::test_ilu_coloring_basic ... ok
+test ilu_parallel::tests::test_ilu_coloring_with_gmres ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_basic ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_converges_to_exact_solve ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_early_exit_on_easy_system ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_fallback_on_divergence ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_parallel_path_checks ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_with_gmres ... ok
+test ilu_parallel::tests::test_level_stats ... ok
+test ilu_parallel::tests::test_par_ilut_beats_ilu0_gmres ... ok
+test ilu_parallel::tests::test_par_ilut_candidate_augmentation ... ok
+test ilu_parallel::tests::test_par_ilut_complex_smoke ... ok
+test ilu_parallel::tests::test_par_ilut_residual_decreases_with_sweeps ... ok
+test ilut::cuda::tests::native_ilut_preserves_pivots_ordering_and_refresh_all_scalars ... ok
+test ilut::cuda::tests::native_ilut_rejects_invalid_factors_before_upload ... ok
+test ilut::tests::checked_ilut_accepts_a_well_pivoted_matrix ... ok
+test ilut::tests::checked_ilut_norms_do_not_overflow_on_large_finite_diagonal ... ok
+test ilut::tests::checked_ilut_rejects_fill_budget_overflow_before_factorization ... ok
+test ilut::tests::checked_ilut_rejects_generated_non_finite_factors ... ok
+test ilut::tests::checked_ilut_rejects_invalid_setup_input ... ok
+test ilut::tests::checked_ilut_rejects_singular_pivot_regularization ... ok
+test ilut::tests::fixed_pattern_numeric_refactorization_rejects_structure_changes ... ok
+test ilut::tests::fixed_pattern_numeric_refactorization_updates_values_and_preserves_storage ... ok
+test ilut::tests::ilut_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test ilut::tests::ilut_checkpoint_round_trip_preserves_pivoted_factor_semantics ... ok
+test ilut::tests::ilut_exposes_regularized_pivot_diagnostics ... ok
+test ilut::tests::test_ilut_colamd_reordering_reduces_fill_arrowhead ... ok
+test ilut::tests::test_ilut_diagonal_matrix ... ok
+test ilut::tests::test_ilut_drop_tolerance_effect ... ok
+test ilut::tests::test_ilut_exact_fill_complex_irregular_graph ... ok
+test ilut::tests::test_ilut_exact_fill_processes_generated_lower_entry ... ok
+test ilut::tests::test_ilut_exact_lu_small_system ... ok
+test ilut::tests::test_ilut_fill_factor_zero ... ok
+test ilut::tests::test_ilut_preconditioned_residual_reduced ... ok
+test ilut::tests::test_ilut_relative_pivot_threshold_scales_down_with_matrix ... ok
+test ilut::tests::test_ilut_relative_pivot_threshold_scales_up_with_matrix ... ok
+test ilut::tests::test_ilut_tridiagonal_spd ... ok
+test ilut::tests::test_ilut_with_gmres ... ok
+test ilut::tests::test_ilutp_default_config_pivots ... ok
+test ilut::tests::test_ilutp_gmres_indefinite_shifted_laplacian ... ok
+test ilut::tests::test_ilutp_gmres_tiny_diagonal_nonsymmetric ... ok
+test ilut::tests::test_ilutp_permutation_reconstruction ... ok
+test ilut::tests::test_keep_largest_matches_stable_sort_truncate ... ok
+test saddle_point::tests::pcd_setup_rejects_structurally_invalid_fp_up_front ... ok
+test saddle_point::tests::test_block_diagonal_preconditioner ... ok
+test saddle_point::tests::test_block_extraction ... ok
+test saddle_point::tests::test_bt_diag_b_assembly ... ok
+test saddle_point::tests::test_ilu_velocity_block_beats_diagonal_block ... ok
+test saddle_point::tests::test_lsc_apply_structure ... ok
+test saddle_point::tests::test_pcd_apply_structure ... ok
+test saddle_point::tests::test_pcd_lsc_gmres_beat_diagonal_schur ... ok
+test saddle_point::tests::test_saddle_point_detection ... ok
+test saddle_point::tests::test_saddle_point_detection_zero_block ... ok
+test saddle_point::tests::test_stokes_gmres_schur_strategies ... ok
+test saddle_point::tests::test_upper_triangular_preconditioner ... ok
+test schwarz::cuda::tests::native_schwarz_matches_cpu_overlap_weights_and_refresh ... ok
+test schwarz::tests::auto_subdomain_count_balances_across_topology_domains ... ok
+test schwarz::tests::auto_subdomain_count_keeps_small_matrices_single_domain ... ok
+test schwarz::tests::checked_oras_rejects_nonphysical_wavenumbers ... ok
+test schwarz::tests::schwarz_exposes_aggregate_setup_diagnostics ... ok
+test schwarz::tests::test_coordinate_layers_validation ... ok
+test schwarz::tests::test_geneo_and_nicolaides_are_mutually_exclusive ... ok
+test schwarz::tests::test_geneo_coarse_space_correctness_poisson ... ok
+test schwarz::tests::test_geneo_empty_coarse_space_falls_back_to_one_level ... ok
+test schwarz::tests::test_geneo_oras_beats_one_level_strong_helmholtz ... ok
+test schwarz::tests::test_oras_adds_impedance_on_artificial_interface ... ok
+test schwarz::tests::test_oras_apply_is_finite ... ok
+test schwarz::tests::test_schwarz_basic ... ok
+test schwarz::tests::test_schwarz_from_geometry_partitions ... ok
+test schwarz::tests::test_schwarz_local_ilu_matches_canonical_ilu ... ok
+test schwarz::tests::test_schwarz_overlap_effect ... ok
+test schwarz::tests::test_schwarz_parallel_apply_matches_sequential ... ok
+test schwarz::tests::test_schwarz_small_pivot_skip_zeros_l ... ok
+test schwarz::tests::test_schwarz_stats ... ok
+test schwarz::tests::test_schwarz_with_gmres ... ok
+test schwarz::tests::test_schwarz_zero_pivot_preserves_complex_phase ... ok
+test schwarz::tests::test_sweeping_gmres_beats_additive_oras_helmholtz ... ok
+test schwarz::tests::test_sweeping_setup_rejects_bad_input ... ok
+test schwarz::tests::test_two_level_coarse_correction_exact_for_piecewise_constant_modes ... ok
+test schwarz::tests::test_two_level_coarse_operator_nonsingular_on_poisson ... ok
+test schwarz::tests::test_two_level_drops_singular_coarse_operator_and_still_converges ... ok
+test schwarz::tests::test_two_level_gmres_flat_vs_subdomain_count_poisson ... ok
+test schwarz::tests::test_two_level_oras_gmres_flat_vs_subdomain_count_helmholtz ... ok
+test schwarz::tests::two_level_coarse_adjoint_actions_are_exact ... ok
+
+test result: ok. 255 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.05s
+
+     Running tests/adjoint_preconditioner_contract.rs (target/debug/deps/adjoint_preconditioner_contract-17bd7d73f07fa25d)
+
+running 16 tests
+test amg_adjoint_capability_is_explicitly_unsupported_and_fails_closed ... ok
+test amg_symmetric_v_cycle_exposes_exact_adjoint_actions ... ok
+test block_jacobi_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test chebyshev_checked_spd_constructor_exposes_exact_complex_adjoint_actions ... ok
+test checked_preconditioner_block_dispatch_rejects_bad_shapes_and_unavailable_adjoint ... ok
+test diagonal_hermitian_action_satisfies_the_adjoint_inner_product_contract ... ok
+test fixed_point_ilu_rejects_unavailable_adjoint_actions ... ok
+test identity_preconditioner_has_real_checked_block_adjoint_contract ... ok
+test ilu_hermitian_action_satisfies_the_adjoint_inner_product_contract ... ok
+test ilut_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test one_level_schwarz_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test parallel_and_hierarchical_ilu_adjoint_actions_satisfy_inner_product_contract ... ok
+test randomized_complex_adjoint_properties_cover_chebyshev_preconditioner ... ok
+test randomized_complex_adjoint_properties_cover_composed_preconditioner_family ... ok
+test real_preconditioners_satisfy_transpose_and_hermitian_property_contracts ... ok
+test saddle_point_adjoint_contract_is_exact_only_for_block_diagonal_mode ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/amg_checkpoint.rs (target/debug/deps/amg_checkpoint-4257d9dfde6c01d6)
+
+running 4 tests
+test amg_checkpoint_default_configuration_preserves_adjoint_actions ... ok
+test amg_checkpoint_rejects_corrupt_header_and_reserved_flags ... ok
+test amg_checkpoint_rejects_scalar_mismatch_truncation_and_trailing_bytes ... ok
+test amg_checkpoint_round_trip_preserves_actions_and_configuration ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_diagonal_adjoint.rs (target/debug/deps/amg_diagonal_adjoint-92bf7180620790b3)
+
+running 2 tests
+test diagonal_jacobi_v_cycle_exposes_exact_adjoint_actions ... ok
+test diagonal_l1_jacobi_v_cycle_exposes_exact_adjoint_actions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_multicolor_gs_cuda.rs (target/debug/deps/amg_multicolor_gs_cuda-88a1a83bd88f189a)
+
+running 1 test
+test cuda_multicolor_gs_needs_no_smoother_fallback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/amg_shape_contract.rs (target/debug/deps/amg_shape_contract-75b5a00e249aad25)
+
+running 1 test
+test amg_rejects_wrong_shapes_without_identity_fallback_or_output_mutation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_jacobi_checkpoint.rs (target/debug/deps/block_jacobi_checkpoint-af7384c4975defa8)
+
+running 3 tests
+test checkpoint_rejects_overlapping_and_out_of_bounds_scatter_indices ... ok
+test complex_checkpoint_rejects_corruption_scalar_mismatch_and_trailing_bytes ... ok
+test real_checkpoint_preserves_action_and_partition_statistics ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/canonical_preconditioner_boundaries.rs (target/debug/deps/canonical_preconditioner_boundaries-68e60441687ceffa)
+
+running 3 tests
+test canonical_validation_rejects_unsorted_rows_but_spmv_structure_accepts_them ... ok
+test checked_factorization_preconditioners_reject_noncanonical_rows ... ok
+test checked_ilu_setup_propagates_canonical_failure ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chebyshev_checkpoint.rs (target/debug/deps/chebyshev_checkpoint-e4f04f8e324e8881)
+
+running 3 tests
+test checkpoint_rejects_corruption_truncation_and_scalar_mismatch ... ok
+test complex_checkpoint_round_trip_preserves_exact_adjoint_actions ... ok
+test real_checkpoint_round_trip_preserves_action_and_parameters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/complex32_adjoint_contract.rs (target/debug/deps/complex32_adjoint_contract-642c51248478dbcc)
+
+running 1 test
+test complex32_diagonal_and_ilu_preserve_hermitian_adjoint_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hilu_checkpoint.rs (target/debug/deps/hilu_checkpoint-3306c819870facfb)
+
+running 3 tests
+test coupled_complex_round_trip_preserves_actions ... ok
+test malformed_hilu_checkpoint_is_rejected ... ok
+test uncoupled_real_round_trip_preserves_actions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/hilu_coupled_adjoint.rs (target/debug/deps/hilu_coupled_adjoint-a2ef850149116bf6)
+
+running 1 test
+test coupled_hilu_exposes_exact_transpose_and_hermitian_actions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/hybrid_ilu.rs (target/debug/deps/hybrid_ilu-9eafdc806d09cc1a)
+
+running 7 tests
+test every_setup_probe_must_pass_and_rank_is_bounded ... ok
+test hybrid_preconditioner_runs_through_fgmres_with_exact_residual_convergence ... ok
+test hybrid_wrapper_accepts_ilut_as_its_classical_base ... ok
+test invalid_learned_shapes_fall_back_to_plain_ilu ... ok
+test non_finite_and_worsening_terms_fall_back_without_panic ... ok
+test overshot_correction_is_damped_until_it_improves_the_probe ... ok
+test valid_low_rank_term_is_applied ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ilu_checkpoint.rs (target/debug/deps/ilu_checkpoint-77e31aa4e4b99a8c)
+
+running 4 tests
+test checkpoint_rejects_corruption_and_scalar_mismatch ... ok
+test empty_checkpoint_round_trip ... ok
+test real_and_complex_checkpoint_round_trip ... ok
+test reordered_checkpoint_preserves_original_numbering ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parilut_checkpoint.rs (target/debug/deps/parilut_checkpoint-e312cc111c3b08e2)
+
+running 2 tests
+test complex_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test real_checkpoint_preserves_action_history_and_factor_metadata ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pcg_backend_amg_cuda.rs (target/debug/deps/pcg_backend_amg_cuda-a7db796e9d05066f)
+
+running 1 test
+test cuda_pcg_amg_matches_host_solution ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/preconditioner_checked_boundaries.rs (target/debug/deps/preconditioner_checked_boundaries-e3bfc9ae2111224d)
+
+running 30 tests
+test backend_amg_exposes_setup_diagnostics ... ok
+test backend_amg_faults_are_typed_transactional_and_retryable ... ok
+test block_jacobi_complex_transpose_and_hermitian_actions_are_adjoint ... ok
+test checked_amg_rejects_bad_material_soc_and_accepts_valid_setup ... ok
+test checked_amg_rejects_overflowed_generated_hierarchy ... ok
+test checked_amg_rejects_public_csr_mutation ... ok
+test checked_amg_rejects_rectangular_empty_and_invalid_configuration ... ok
+test checked_block_jacobi_auto_rejects_malformed_csr ... ok
+test checked_block_jacobi_rejects_public_csr_mutation ... ok
+test checked_block_jacobi_rejects_rectangular_matrix ... ok
+test checked_chebyshev_rejects_overflowed_spectral_estimate ... ok
+test checked_chebyshev_rejects_public_csr_mutation_without_panicking ... ok
+test checked_geneo_setup_attaches_and_reports_typed_failures ... ok
+test checked_geneo_setup_reports_generated_non_finite_values ... ok
+test checked_ilu_families_reject_public_csr_mutation ... ok
+test checked_oras_rejects_non_finite_generated_local_setup ... ok
+test checked_saddle_point_external_schur_rejects_bad_shape_and_storage ... ok
+test checked_saddle_point_external_schur_rejects_non_finite_values ... ok
+test checked_saddle_point_rejects_malformed_csr_and_invalid_block_split ... ok
+test checked_saddle_point_rejects_non_finite_matrix_values ... ok
+test checked_saddle_point_rejects_skipped_schur_ilu_pivot ... ok
+test checked_schwarz_auto_rejects_malformed_csr ... ok
+test checked_schwarz_rejects_malformed_core_partition_topology ... ok
+test checked_schwarz_rejects_public_csr_mutation ... ok
+test checked_schwarz_rejects_rectangular_matrix ... ok
+test checked_schwarz_rejects_skipped_local_ilu_pivot ... ok
+test checked_transmission_schwarz_rejects_skipped_local_ilu_pivot ... ok
+test composed_compatibility_constructors_expose_aggregate_setup_diagnostics ... ok
+test cuda_amg_checkpoint_rebuilds_native_coarse_state_without_action_staging ... ok
+test geneo_generated_non_finite_local_row_falls_back_without_panic ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/preconditioner_runtime_diagnostics.rs (target/debug/deps/preconditioner_runtime_diagnostics-40a6b65261e49ee3)
+
+running 2 tests
+test block_jacobi_runtime_diagnostics_cover_forward_and_adjoint_paths ... ok
+test schwarz_runtime_diagnostics_report_coarse_and_adjoint_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/reference_iteration_counts.rs (target/debug/deps/reference_iteration_counts-a34d3c9d732e8856)
+
+running 5 tests
+test cg_amg_hypre_mirror_poisson_3d_matches_reference ... ok
+test cg_amg_poisson_3d_matches_boomeramg_reference ... ok
+test gmres_ilu0_convection_diffusion_matches_reference ... ok
+test gmres_shifted_laplacian_helmholtz_matches_reference ... ok
+test helmholtz_unpreconditioned_is_much_worse ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/saddle_point_adjoint_triangular.rs (target/debug/deps/saddle_point_adjoint_triangular-84d4c09e501afea7)
+
+running 1 test
+test triangular_and_composite_saddle_adjoint_actions_are_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/saddle_point_checkpoint.rs (target/debug/deps/saddle_point_checkpoint-97501c94f1b12ff3)
+
+running 3 tests
+test checkpoint_rejects_unsupported_modes_and_corruption ... ok
+test checkpoint_round_trip_preserves_diagonal_actions_and_metadata ... ok
+test checkpoint_round_trip_supports_real_f64_scalars ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/schwarz_checkpoint.rs (target/debug/deps/schwarz_checkpoint-a8c7d27a8b67067e)
+
+running 6 tests
+test checkpoint_rejects_corrupt_nested_coarse_state ... ok
+test checkpoint_rejects_invalid_packet_magic ... ok
+test checkpoint_rejects_truncation_trailing_and_scalar_mismatch ... ok
+test checkpoint_round_trip_preserves_actions_and_metadata ... ok
+test checkpoint_round_trip_preserves_coarse_actions ... ok
+test checkpoint_v1_one_level_packet_remains_readable ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/status_contract.rs (target/debug/deps/status_contract-7e1e543503046431)
+
+running 1 test
+test chebyshev_admission_errors_use_shared_failure_vocabulary ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-fc6d679f78383b08)
+
+running 2 tests
+test block_jacobi_apply_matches_wolfram_inverse ... ok
+test block_jacobi_transpose_matches_wolfram_inverse_transpose ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests sonium_compute
+
+running 38 tests
+test crates/sonium-compute/src/cpu/blas3/mod.rs - cpu::blas3::broadcast_bands (line 1057) ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::assemble_lumped_mass_device (line 1081) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::critical_dt_device (line 987) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::gather_nodal_device (line 794) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::hexa8_hourglass_forces_device (line 1186) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::load (line 311) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::scatter_add_nodal_device (line 883) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::CudaExplicitKernels::try_gather (line 391) - compile ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::cast_indices_i32 (line 214) ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::finish_min_dt (line 272) ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::min_dt_block_count (line 252) ... ok
+test crates/sonium-compute/src/cuda/explicit.rs - cuda::explicit::scatter_csr (line 157) ... ok
+test crates/sonium-compute/src/explicit_dt.rs - explicit_dt::cd_amplification (line 208) ... ok
+test crates/sonium-compute/src/explicit_dt.rs - explicit_dt::critical_dt (line 77) ... ok
+test crates/sonium-compute/src/explicit_dt.rs - explicit_dt::critical_dt_modal (line 148) ... ok
+test crates/sonium-compute/src/explicit_dt.rs - explicit_dt::mass_scale_uniform (line 248) ... ok
+test crates/sonium-compute/src/explicit_dt.rs - explicit_dt::sound_speed_bar (line 26) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass (line 51) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::bulk_viscosity_q (line 457) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::bulk_viscosity_q_batch (line 520) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::hexa8_gamma (line 127) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::hexa8_hourglass_forces (line 241) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::q4_gamma (line 310) ... ok
+test crates/sonium-compute/src/explicit_hourglass.rs - explicit_hourglass::q4_hourglass_forces (line 401) ... ok
+test crates/sonium-compute/src/explicit_restart.rs - explicit_restart::decode_restart (line 275) ... ok
+test crates/sonium-compute/src/explicit_restart.rs - explicit_restart::encode_restart (line 241) ... ok
+test crates/sonium-compute/src/explicit_restart.rs - explicit_restart::read_restart (line 352) ... ok
+test crates/sonium-compute/src/explicit_restart.rs - explicit_restart::write_restart (line 325) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter (line 40) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::ElementTopology<'a>::element_count (line 134) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::ElementTopology<'a>::new (line 89) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::ElementTopology<'a>::nodes_of (line 158) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::assemble_lumped_mass (line 364) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::gather_nodal (line 220) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::scatter_add_nodal (line 254) ... ok
+test crates/sonium-compute/src/explicit_scatter.rs - explicit_scatter::scatter_add_nodal_parallel (line 300) ... ok
+test crates/sonium-compute/src/explicit_state.rs - explicit_state (line 21) ... ok
+test crates/sonium-compute/src/operator.rs - operator::PrebakedSpmv (line 2098) ... ignored
+
+test result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+all doctests ran in 1.40s; merged doctests compilation took 1.28s
+   Doc-tests sonium_solvers
+
+running 2 tests
+test crates/sonium-solvers/src/lib.rs - (line 16) ... ignored
+test crates/sonium-solvers/src/solve/cuda_session.rs - solve::cuda_session::CudaLinearSolveSession (line 64) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test crates/sonium-solvers/src/mixed_precision.rs - mixed_precision (line 9) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 3.46s; merged doctests compilation took 3.43s
+   Doc-tests sonium_solvers_preconditioners
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/amg/mod.rs - amg (line 33) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.25s; merged doctests compilation took 0.24s

@@ -15,6 +15,9 @@
 //!
 //! [amg]: crate::amg
 
+#[path = "cpu/pcg_fused.rs"]
+pub mod cpu_fused;
+
 use crate::operator::{DeviceOperator, DevicePreconditioner};
 use crate::{Backend, DeviceBufferLike, DeviceScalar, MemoryPool, ReductionMode};
 use std::marker::PhantomData;

@@ -1,0 +1,527 @@
+{
+  "adapter": "explicit zero extension for BSR; compare physical rows and require zero artificial output",
+  "arithmetic_mode": "full_precision",
+  "automatic_dispatch_promoted": false,
+  "bandwidth_threads": 1,
+  "bandwidth_threads_for_nnz": 1,
+  "block_size": 4,
+  "bsr_allocation_bytes": 1134216,
+  "bsr_index_bytes": 80024,
+  "bsr_padded_zero_slots": 15,
+  "bsr_payload_bytes": 1040152,
+  "bsr_stored_blocks": 7501,
+  "bsr_stored_scalar_slots": 120016,
+  "compute_threads": 1,
+  "conversion_ms": 3.4167609999999997,
+  "conversion_peak_matrix_payload_bytes": 5040256,
+  "cpu_csr_kernel": "avx2-fma",
+  "csr_allocation_bytes": 2177272,
+  "csr_index_bytes": 1040040,
+  "csr_nnz": 120001,
+  "csr_payload_bytes": 2000048,
+  "cuda_native_bsr": {
+    "source_evidence": "BackendCapabilities exposes CSR SpMV/SpMM; CUDA Backend has no BSR format entry point. Host BsrMatrix is not a native CUDA operation.",
+    "status": "Unsupported"
+  },
+  "dtype": "f64",
+  "environment": {
+    "RAYON_NUM_THREADS": "1",
+    "SONIUM_BW_MAX_THREADS": "1",
+    "SONIUM_BW_THREADS": "1"
+  },
+  "fixture": "neighboring full 4x4 blocks, last physical node may have fewer components",
+  "fixture_hash": "1f8b31fb30087b44715450f44ede5115631c693769ae990f365a378662f843e8",
+  "n": 10003,
+  "nrhs": 1,
+  "padded_n": 10004,
+  "padded_rows": 1,
+  "padding_ms": 1.471006,
+  "padding_workspace_bytes": 16,
+  "partial_tail_checked_rejection": true,
+  "samples": [
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 0,
+      "solve_ms": 0.280009625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 0,
+      "solve_ms": 0.053533874999999995
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 1,
+      "solve_ms": 0.048290187500000005
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 1,
+      "solve_ms": 0.2798499375
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 2,
+      "solve_ms": 0.283461125
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 2,
+      "solve_ms": 0.049969
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 3,
+      "solve_ms": 0.050895125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 3,
+      "solve_ms": 0.28780125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 4,
+      "solve_ms": 0.2834793125
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 4,
+      "solve_ms": 0.0505864375
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 5,
+      "solve_ms": 0.0559340625
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 5,
+      "solve_ms": 0.288551375
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 6,
+      "solve_ms": 0.2826120625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 6,
+      "solve_ms": 0.0513741875
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 7,
+      "solve_ms": 0.051007187499999995
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 7,
+      "solve_ms": 0.2962735625
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 8,
+      "solve_ms": 0.2793765625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 8,
+      "solve_ms": 0.0513265625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 9,
+      "solve_ms": 0.048632062499999996
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 0,
+      "sample": 9,
+      "solve_ms": 0.26788225000000004
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 0,
+      "solve_ms": 0.0483590625
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 0,
+      "solve_ms": 0.27867149999999996
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 1,
+      "solve_ms": 0.28939112499999997
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 1,
+      "solve_ms": 0.0551450625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 2,
+      "solve_ms": 0.0528431875
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 2,
+      "solve_ms": 0.29524093749999997
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 3,
+      "solve_ms": 0.289656
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 3,
+      "solve_ms": 0.05367475
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 4,
+      "solve_ms": 0.050309
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 4,
+      "solve_ms": 0.2803089375
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 5,
+      "solve_ms": 0.28298775
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 5,
+      "solve_ms": 0.051536375
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 6,
+      "solve_ms": 0.0487955
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 6,
+      "solve_ms": 0.27346975
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 7,
+      "solve_ms": 0.2741134375
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 7,
+      "solve_ms": 0.049121125
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 8,
+      "solve_ms": 0.049821187499999996
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 8,
+      "solve_ms": 0.2781329375
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 9,
+      "solve_ms": 0.27237075
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 1,
+      "sample": 9,
+      "solve_ms": 0.04820125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 0,
+      "solve_ms": 0.2719731875
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 0,
+      "solve_ms": 0.049391000000000004
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 1,
+      "solve_ms": 0.0491311875
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 1,
+      "solve_ms": 0.2710808125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 2,
+      "solve_ms": 0.2655760625
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 2,
+      "solve_ms": 0.0525783125
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 3,
+      "solve_ms": 0.048844375
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 3,
+      "solve_ms": 0.2893623125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 4,
+      "solve_ms": 0.2851769375
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 4,
+      "solve_ms": 0.0553028125
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 5,
+      "solve_ms": 0.0513385
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 5,
+      "solve_ms": 0.2863773125
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 6,
+      "solve_ms": 0.290528875
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 6,
+      "solve_ms": 0.054370499999999995
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 7,
+      "solve_ms": 0.0511230625
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 7,
+      "solve_ms": 0.28866474999999997
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 8,
+      "solve_ms": 0.28861525000000005
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 8,
+      "solve_ms": 0.0518995
+    },
+    {
+      "candidate": true,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 9,
+      "solve_ms": 0.0491561875
+    },
+    {
+      "candidate": false,
+      "max_error": 5.329070518200751e-15,
+      "repeats_per_sample": 16,
+      "round": 2,
+      "sample": 9,
+      "solve_ms": 0.27489681250000003
+    }
+  ],
+  "source_base_commit": "098dda7",
+  "task_id": "P5-BSR",
+  "timing_scope": "existing public CPU apply_into; warmed output storage, format validation and existing SIMD/parallel dispatch included",
+  "total_prepare_ms": 4.887767
+}

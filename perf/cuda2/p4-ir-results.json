@@ -1,0 +1,214 @@
+[
+  {
+    "task_id": "P4.2.5",
+    "commit": "ce582db",
+    "family": "ill",
+    "fixture_hash": "fnv1a64:dc3570feae78f65",
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "dtype": "f64 input/output",
+    "arithmetic_mode": "precision variant: fp32 factorization + fp64 iterative refinement, vendor fp64 fallback enabled",
+    "shape": [
+      1024,
+      1024
+    ],
+    "nrhs": 1,
+    "preconditioner": null,
+    "tolerance": 1e-12,
+    "timing_scope": "resident numeric factorization plus solve; one final device synchronize; input reset/certification excluded",
+    "setup_ms": 10.02321,
+    "setup_note": "joint allocation/query/upload setup, one observation, no per-path amortization claim",
+    "baseline_id": "vendor full-precision Dgetrf+Dgetrs, same matrix/RHS, matched scope",
+    "baseline_solve_ms": 15.610615500000002,
+    "solve_ms": 21.499683,
+    "fp64_factor_diagnostic_ms": 14.611559,
+    "fp64_solve_diagnostic_ms": 1.0099179999999999,
+    "fp64_retained_resident_solve_ms": 1.017317,
+    "speedup": 0.7260858450796693,
+    "uncertainty": {
+      "paired_bootstrap_95pct": [
+        0.7259611145114571,
+        0.7263114745556369
+      ],
+      "draws": 4000,
+      "seed": 20261025
+    },
+    "termination": "vendor fp64 fallback certified",
+    "vendor_niters": [
+      -5
+    ],
+    "fallback_samples": 30,
+    "samples_per_path": 30,
+    "true_relative_residual": 1.3572465081505406e-16,
+    "backward_error": 2.2738456091819878e-17,
+    "max_forward_error": 1.295558518088491e-05,
+    "fp64_workspace_bytes": 12544,
+    "ir_workspace_bytes": 5882656,
+    "peak_bytes": null,
+    "launches": null,
+    "host_syncs": null,
+    "h2d_bytes": null,
+    "d2h_bytes": null,
+    "unavailable_metrics": "vendor internal launches, syncs, transfers and peak scratch not instrumented; reported workspaces are queried allocations",
+    "decision": "reject for this cold-solve regime; retain full precision",
+    "raw_artifact": "p4-ir-1024-ill.json"
+  },
+  {
+    "task_id": "P4.2.5",
+    "commit": "ce582db",
+    "family": "well",
+    "fixture_hash": "fnv1a64:f747045001a416d4",
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "dtype": "f64 input/output",
+    "arithmetic_mode": "precision variant: fp32 factorization + fp64 iterative refinement, vendor fp64 fallback enabled",
+    "shape": [
+      1024,
+      1024
+    ],
+    "nrhs": 1,
+    "preconditioner": null,
+    "tolerance": 1e-12,
+    "timing_scope": "resident numeric factorization plus solve; one final device synchronize; input reset/certification excluded",
+    "setup_ms": 10.011909,
+    "setup_note": "joint allocation/query/upload setup, one observation, no per-path amortization claim",
+    "baseline_id": "vendor full-precision Dgetrf+Dgetrs, same matrix/RHS, matched scope",
+    "baseline_solve_ms": 15.6131205,
+    "solve_ms": 5.6549985,
+    "fp64_factor_diagnostic_ms": 14.613116999999999,
+    "fp64_solve_diagnostic_ms": 1.0109695,
+    "fp64_retained_resident_solve_ms": 1.01905,
+    "speedup": 2.7609415811516134,
+    "uncertainty": {
+      "paired_bootstrap_95pct": [
+        2.7577325173251888,
+        2.762527331027567
+      ],
+      "draws": 4000,
+      "seed": 20261025
+    },
+    "termination": "refinement converged, independently certified",
+    "vendor_niters": [
+      2
+    ],
+    "fallback_samples": 0,
+    "samples_per_path": 30,
+    "true_relative_residual": 2.3319692686846797e-16,
+    "backward_error": 4.778346265453065e-16,
+    "max_forward_error": 5.551115123125783e-16,
+    "fp64_workspace_bytes": 12544,
+    "ir_workspace_bytes": 5882656,
+    "peak_bytes": null,
+    "launches": null,
+    "host_syncs": null,
+    "h2d_bytes": null,
+    "d2h_bytes": null,
+    "unavailable_metrics": "vendor internal launches, syncs, transfers and peak scratch not instrumented; reported workspaces are queried allocations",
+    "decision": "no production precision dispatch; isolated cold-solve win only",
+    "raw_artifact": "p4-ir-1024-well.json"
+  },
+  {
+    "task_id": "P4.2.5",
+    "commit": "ce582db",
+    "family": "ill",
+    "fixture_hash": "fnv1a64:608cbdfb131993a",
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "dtype": "f64 input/output",
+    "arithmetic_mode": "precision variant: fp32 factorization + fp64 iterative refinement, vendor fp64 fallback enabled",
+    "shape": [
+      256,
+      256
+    ],
+    "nrhs": 1,
+    "preconditioner": null,
+    "tolerance": 1e-12,
+    "timing_scope": "resident numeric factorization plus solve; one final device synchronize; input reset/certification excluded",
+    "setup_ms": 9.481455,
+    "setup_note": "joint allocation/query/upload setup, one observation, no per-path amortization claim",
+    "baseline_id": "vendor full-precision Dgetrf+Dgetrs, same matrix/RHS, matched scope",
+    "baseline_solve_ms": 1.889989,
+    "solve_ms": 3.6800085,
+    "fp64_factor_diagnostic_ms": 1.622207,
+    "fp64_solve_diagnostic_ms": 0.274515,
+    "fp64_retained_resident_solve_ms": 0.27877300000000005,
+    "speedup": 0.5135827811267284,
+    "uncertainty": {
+      "paired_bootstrap_95pct": [
+        0.5131484377843608,
+        0.5138802468360573
+      ],
+      "draws": 4000,
+      "seed": 20261025
+    },
+    "termination": "vendor fp64 fallback certified",
+    "vendor_niters": [
+      -5
+    ],
+    "fallback_samples": 30,
+    "samples_per_path": 30,
+    "true_relative_residual": 3.482912417893791e-16,
+    "backward_error": 3.375218466199601e-17,
+    "max_forward_error": 8.262605077913321e-07,
+    "fp64_workspace_bytes": 4352,
+    "ir_workspace_bytes": 684832,
+    "peak_bytes": null,
+    "launches": null,
+    "host_syncs": null,
+    "h2d_bytes": null,
+    "d2h_bytes": null,
+    "unavailable_metrics": "vendor internal launches, syncs, transfers and peak scratch not instrumented; reported workspaces are queried allocations",
+    "decision": "reject for this cold-solve regime; retain full precision",
+    "raw_artifact": "p4-ir-256-ill.json"
+  },
+  {
+    "task_id": "P4.2.5",
+    "commit": "ce582db",
+    "family": "well",
+    "fixture_hash": "fnv1a64:76685576c8a556b8",
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "dtype": "f64 input/output",
+    "arithmetic_mode": "precision variant: fp32 factorization + fp64 iterative refinement, vendor fp64 fallback enabled",
+    "shape": [
+      256,
+      256
+    ],
+    "nrhs": 1,
+    "preconditioner": null,
+    "tolerance": 1e-12,
+    "timing_scope": "resident numeric factorization plus solve; one final device synchronize; input reset/certification excluded",
+    "setup_ms": 40.968219,
+    "setup_note": "joint allocation/query/upload setup, one observation, no per-path amortization claim",
+    "baseline_id": "vendor full-precision Dgetrf+Dgetrs, same matrix/RHS, matched scope",
+    "baseline_solve_ms": 1.889017,
+    "solve_ms": 2.0327895,
+    "fp64_factor_diagnostic_ms": 1.6231735,
+    "fp64_solve_diagnostic_ms": 0.27554100000000004,
+    "fp64_retained_resident_solve_ms": 0.278482,
+    "speedup": 0.9292732966202355,
+    "uncertainty": {
+      "paired_bootstrap_95pct": [
+        0.9264543603726293,
+        0.9310416361775548
+      ],
+      "draws": 4000,
+      "seed": 20261025
+    },
+    "termination": "refinement converged, independently certified",
+    "vendor_niters": [
+      3
+    ],
+    "fallback_samples": 0,
+    "samples_per_path": 30,
+    "true_relative_residual": 2.0673637813403243e-16,
+    "backward_error": 2.777977118663367e-16,
+    "max_forward_error": 3.3306690738754696e-16,
+    "fp64_workspace_bytes": 4352,
+    "ir_workspace_bytes": 684832,
+    "peak_bytes": null,
+    "launches": null,
+    "host_syncs": null,
+    "h2d_bytes": null,
+    "d2h_bytes": null,
+    "unavailable_metrics": "vendor internal launches, syncs, transfers and peak scratch not instrumented; reported workspaces are queried allocations",
+    "decision": "reject for this cold-solve regime; retain full precision",
+    "raw_artifact": "p4-ir-256-well.json"
+  }
+]

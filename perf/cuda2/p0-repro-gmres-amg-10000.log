@@ -1,0 +1,17 @@
+Platform: horn.home-linux-x86_64 (linux x86_64)
+CPU: AMD Ryzen Threadripper PRO 3995WX 64-Cores (128 cores)
+Running 2 benchmark cases (2 combos × 1 sizes)...
+
+engine     solver     precond  matrix         scalar          n   rhs   setup_ms   solve_ms   total_ms    iters solve/rhs     residual    ok      B/nnz  SpMV GB/s   k-spmv   k-dots   k-axpy   setup% limit                  rhs@4    rhs@16
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Running gmres/amg/poisson_2d f64 n=10000 rhs=1 (grid=10000)...
+sonium     gmres      amg      poisson_2d     f64         10000     1      27.18     457.21     484.40      509    457.21      2.07e-4 false       20.8        1.2     1511      609     1019       6% convergence           464.01    458.91
+petsc      gmres      amg      poisson_2d     f64         10000     1      16.87       3.97      20.84        7         -      1.57e-2  true          -          -        -        -        -        - -                          -         -
+  Running fgmres/amg/poisson_2d f64 n=10000 rhs=1 (grid=10000)...
+sonium     fgmres     amg      poisson_2d     f64         10000     1      21.40       8.40      29.80       14      8.40      5.00e-7  true       20.8        1.7       17      209       28      72% setup                  13.75      9.74
+petsc      fgmres     amg      poisson_2d     f64         10000     1      17.43       5.40      22.82       10         -      7.93e-5  true          -          -        -        -        -        - -                          -         -
+
+Validation: 1 passed, 1 failed, 0 warnings out of 2 comparisons
+  FAIL: gmres/amg/poisson_2d n=10000: Convergence mismatch: sonium=false, petsc=true
+
+Results written to /home/pierre/src/all_of_sonium/cuda2-optim/perf/cuda2/p0-repro-gmres-amg-10000.json

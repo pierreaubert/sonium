@@ -1,0 +1,844 @@
+{
+  "task_id": "P2-private-capture",
+  "rows": [
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "bd20a4e0e79c340534cd8258696cebb1464065c56c30b9a542be28fac6864dea",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        512,
+        512
+      ],
+      "nnz": 1534,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 2.640345,
+      "first_solve_ms": 6.001521,
+      "download_ms": 0.007369,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.7983006189290846e-09,
+      "backward_error": 4.553848249180433e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-512-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.5999967807237311,
+      "uncertainty_vs_nongraph_fused": [
+        0.5986514634686222,
+        0.6027036541815983
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "baseline",
+      "raw_artifact": "p2-safe-graphs-512.json",
+      "raw_sha256": "2426205b702391033faf49c8da9df9d31bd9b17765b9084dd3a3efa4193066fa"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "bd20a4e0e79c340534cd8258696cebb1464065c56c30b9a542be28fac6864dea",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        512,
+        512
+      ],
+      "nnz": 1534,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 24.436585,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 1.5841984999999998,
+      "first_solve_ms": 1.59535,
+      "download_ms": 0.0070635,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.798300556877465e-09,
+      "backward_error": 4.553848232986203e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-512-baseline",
+      "speedup": 1.6666756091487274,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.6591812928850633,
+          1.6704099937677868
+        ]
+      },
+      "speedup_vs_nongraph_fused": 1.0,
+      "uncertainty_vs_nongraph_fused": [
+        1.0,
+        1.0
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "small_regime_nongraph_candidate_pending_public_application_regate",
+      "raw_artifact": "p2-safe-graphs-512.json",
+      "raw_sha256": "2426205b702391033faf49c8da9df9d31bd9b17765b9084dd3a3efa4193066fa"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "bd20a4e0e79c340534cd8258696cebb1464065c56c30b9a542be28fac6864dea",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        512,
+        512
+      ],
+      "nnz": 1534,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_private_custom_graph",
+      "graph_scope": "custom dot/scalar/vector/direction phases only; private preparation stream; cuSPARSE remains outside graph on backend stream; replay/upload backend stream",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 20.266729,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 1.5892475,
+      "first_solve_ms": 1.6004299999999998,
+      "download_ms": 0.0070735,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.798300556877465e-09,
+      "backward_error": 4.553848232986203e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-512-baseline",
+      "speedup": 1.6613806219610225,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.653370462513784,
+          1.6678200167985664
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.9968230247334037,
+      "uncertainty_vs_nongraph_fused": [
+        0.992676233525606,
+        1.0025318380847894
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "experimental_graph_not_selected_for_public_dispatch",
+      "raw_artifact": "p2-safe-graphs-512.json",
+      "raw_sha256": "2426205b702391033faf49c8da9df9d31bd9b17765b9084dd3a3efa4193066fa"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 2.6652275000000003,
+      "first_solve_ms": 6.038831,
+      "download_ms": 0.0076795000000000006,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870403503992e-09,
+      "backward_error": 5.711580070716434e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-1024-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.6604691344359909,
+      "uncertainty_vs_nongraph_fused": [
+        0.6593785363757427,
+        0.6626177672051922
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "baseline",
+      "raw_artifact": "p2-safe-graphs-1024.json",
+      "raw_sha256": "2642398dbbfaa10b0355eb2775666d27dfa91980485f3f3ba469bf483fd2308c"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 24.571949999999998,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 1.7603005,
+      "first_solve_ms": 1.779427,
+      "download_ms": 0.007404,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870335791746e-09,
+      "backward_error": 5.711580087569585e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-1024-baseline",
+      "speedup": 1.514075295666848,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.5091656902256456,
+          1.5165795439694996
+        ]
+      },
+      "speedup_vs_nongraph_fused": 1.0,
+      "uncertainty_vs_nongraph_fused": [
+        1.0,
+        1.0
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "small_regime_nongraph_candidate_pending_public_application_regate",
+      "raw_artifact": "p2-safe-graphs-1024.json",
+      "raw_sha256": "2642398dbbfaa10b0355eb2775666d27dfa91980485f3f3ba469bf483fd2308c"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "96c49d59927b0a5e1341286ce88780da9bbd0a81cd09c5d8a90c04e056075b09",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        1024,
+        1024
+      ],
+      "nnz": 3070,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_private_custom_graph",
+      "graph_scope": "custom dot/scalar/vector/direction phases only; private preparation stream; cuSPARSE remains outside graph on backend stream; replay/upload backend stream",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 20.164075999999998,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 1.782422,
+      "first_solve_ms": 1.8016889999999999,
+      "download_ms": 0.007299,
+      "refresh_ms": null,
+      "iterations": [
+        19
+      ],
+      "termination": "converged",
+      "true_relative_residual": 4.161870335791746e-09,
+      "backward_error": 5.711580087569585e-09,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-1024-baseline",
+      "speedup": 1.4952842256210932,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.4901654467881074,
+          1.505499519963856
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.9875890782317543,
+      "uncertainty_vs_nongraph_fused": [
+        0.9854283724586211,
+        0.9943135483142258
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "experimental_graph_not_selected_for_public_dispatch",
+      "raw_artifact": "p2-safe-graphs-1024.json",
+      "raw_sha256": "2642398dbbfaa10b0355eb2775666d27dfa91980485f3f3ba469bf483fd2308c"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 2.983328,
+      "first_solve_ms": 6.164138,
+      "download_ms": 0.016556,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044707685874e-09,
+      "backward_error": 1.3068167292048412e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-10000-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.9662068669619968,
+      "uncertainty_vs_nongraph_fused": [
+        0.9643569280445089,
+        0.9688341816465589
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "baseline",
+      "raw_artifact": "p2-safe-graphs-10000.json",
+      "raw_sha256": "119e265e23501887597d082fb9d19a91f2cf57ec621a1a78fd7e8e76d2276ebf"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 24.047351000000003,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 2.882512,
+      "first_solve_ms": 2.91606,
+      "download_ms": 0.016280500000000003,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044677642276e-09,
+      "backward_error": 1.3068167225776639e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-10000-baseline",
+      "speedup": 1.0349750495401233,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.032168371991659,
+          1.0369530052399911
+        ]
+      },
+      "speedup_vs_nongraph_fused": 1.0,
+      "uncertainty_vs_nongraph_fused": [
+        1.0,
+        1.0
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "outside_promoted_domain",
+      "raw_artifact": "p2-safe-graphs-10000.json",
+      "raw_sha256": "119e265e23501887597d082fb9d19a91f2cf57ec621a1a78fd7e8e76d2276ebf"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "85be08f99fbbd0efda37a4e869e23f98fa66c65168dd29ae2d8bf91f6d55952f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        10000,
+        10000
+      ],
+      "nnz": 29998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_private_custom_graph",
+      "graph_scope": "custom dot/scalar/vector/direction phases only; private preparation stream; cuSPARSE remains outside graph on backend stream; replay/upload backend stream",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 20.121745999999998,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 2.835378,
+      "first_solve_ms": 2.8427320000000003,
+      "download_ms": 0.016351,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 7.093044677642276e-09,
+      "backward_error": 1.3068167225776639e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-10000-baseline",
+      "speedup": 1.0521799915214127,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.049492713778238,
+          1.05441147598132
+        ]
+      },
+      "speedup_vs_nongraph_fused": 1.0166235330880047,
+      "uncertainty_vs_nongraph_fused": [
+        1.0154267076074408,
+        1.018379641381979
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "experimental_graph_not_selected_for_public_dispatch",
+      "raw_artifact": "p2-safe-graphs-10000.json",
+      "raw_sha256": "119e265e23501887597d082fb9d19a91f2cf57ec621a1a78fd7e8e76d2276ebf"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "baseline_unfused_host_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": null,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 3.166253,
+      "first_solve_ms": 6.430931,
+      "download_ms": 0.107778,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.6376545530833195e-09,
+      "backward_error": 1.245682898486006e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-100000-baseline",
+      "speedup": 1.0,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          1.0,
+          1.0
+        ]
+      },
+      "speedup_vs_nongraph_fused": 4.454979750512671,
+      "uncertainty_vs_nongraph_fused": [
+        4.448110670162028,
+        4.464634803014556
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "baseline",
+      "raw_artifact": "p2-safe-graphs-100000.json",
+      "raw_sha256": "57e69786f24ca7554b5b6366603fb3a082c4cbbd9560d74e6e18fa802acfe63c"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars",
+      "graph_scope": "none",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 23.684988,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 14.105592999999999,
+      "first_solve_ms": 14.110738,
+      "download_ms": 0.107232,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.637654689067752e-09,
+      "backward_error": 1.2456828856080836e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-100000-baseline",
+      "speedup": 0.22446791141641478,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          0.22398241987402673,
+          0.22481431271175048
+        ]
+      },
+      "speedup_vs_nongraph_fused": 1.0,
+      "uncertainty_vs_nongraph_fused": [
+        1.0,
+        1.0
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "outside_promoted_domain",
+      "raw_artifact": "p2-safe-graphs-100000.json",
+      "raw_sha256": "57e69786f24ca7554b5b6366603fb3a082c4cbbd9560d74e6e18fa802acfe63c"
+    },
+    {
+      "task_id": "P2-private-capture",
+      "commit": "0e1c9fd",
+      "dependency": "6566092",
+      "base": "2e332f4b4fd055736ca3de54459c77247f008734",
+      "fixture_hash": "4be5d6335d10258516ec8e926372bf6268a411b340d7bcfa902dbfe20b52dd3f",
+      "device": "RTX PRO 6000 Blackwell",
+      "dtype": "f64",
+      "arithmetic_mode": "full_precision_standard_pcg",
+      "shape": [
+        100000,
+        100000
+      ],
+      "nnz": 299998,
+      "nrhs": 1,
+      "preconditioner": "Jacobi inverse 1/3",
+      "tolerance": 1e-08,
+      "mode": "fused_device_scalars_private_custom_graph",
+      "graph_scope": "custom dot/scalar/vector/direction phases only; private preparation stream; cuSPARSE remains outside graph on backend stream; replay/upload backend stream",
+      "timing_scope": "warm_resident_solve_including_zero_reset",
+      "setup_ms": 20.5427,
+      "setup_note": "compile/scratch/vendor preprocessing; fixed B-then-C preparation order; baseline cold not isolated",
+      "solve_ms": 14.1357795,
+      "first_solve_ms": 14.153658,
+      "download_ms": 0.108099,
+      "refresh_ms": null,
+      "iterations": [
+        18
+      ],
+      "termination": "converged",
+      "true_relative_residual": 5.637654689067752e-09,
+      "backward_error": 1.2456828856080836e-08,
+      "peak_bytes": null,
+      "launches": null,
+      "host_syncs": null,
+      "h2d_bytes": null,
+      "d2h_bytes": null,
+      "graph_driver_resource_bytes": null,
+      "allocation_operations": [
+        0
+      ],
+      "staging_allocation_operations": [
+        0
+      ],
+      "baseline_id": "p2-safe-graphs-100000-baseline",
+      "speedup": 0.223988567450419,
+      "uncertainty": {
+        "method": "paired bootstrap median ratio; 10000 resamples; seed 20261025",
+        "confidence": 0.95,
+        "interval": [
+          0.22345376196461197,
+          0.22432534007597643
+        ]
+      },
+      "speedup_vs_nongraph_fused": 0.9978645323379584,
+      "uncertainty_vs_nongraph_fused": [
+        0.9974051979425042,
+        0.9981437278910986
+      ],
+      "rounds": 3,
+      "samples_per_round": 10,
+      "break_even_repeats": null,
+      "break_even_note": "matched cold graph penalty not isolated; no >=10% incremental graph win in any tested shape",
+      "decision": "experimental_graph_not_selected_for_public_dispatch",
+      "raw_artifact": "p2-safe-graphs-100000.json",
+      "raw_sha256": "57e69786f24ca7554b5b6366603fb3a082c4cbbd9560d74e6e18fa802acfe63c"
+    }
+  ],
+  "validation": [
+    {
+      "tool": "memcheck",
+      "status": "passed",
+      "summary": "ERROR SUMMARY: 0 errors",
+      "kernel_filter": null,
+      "raw_artifact": "p2-safe-graphs-memcheck.log",
+      "raw_sha256": "7e71f64c0adafd9aded2c5e1f8efcd5faeab9dc81c2ecd6e158e039ef43dcccb"
+    },
+    {
+      "tool": "synccheck",
+      "status": "passed",
+      "summary": "ERROR SUMMARY: 0 errors",
+      "kernel_filter": null,
+      "raw_artifact": "p2-safe-graphs-synccheck.log",
+      "raw_sha256": "07596cc9dcb0a2c742b7a690ad81ac095150b0c60b097eb0e3fbbd2886777440"
+    },
+    {
+      "tool": "racecheck",
+      "status": "passed",
+      "summary": "RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "kernel_filter": "regex=pcg_(dot|vectors|direction|finalize).*",
+      "raw_artifact": "p2-safe-graphs-racecheck.log",
+      "raw_sha256": "6078c3a2f19120fbe1c1775229df1bfcbb1e50dc5327f752a47401e9a85fc7e0"
+    }
+  ],
+  "safety_contract": [
+    "fresh unexposed preparation stream; no capture on shared backend stream",
+    "validated raw u64 pointer arguments only; no CudaSlice tracking in callback",
+    "custom kernels only; vendor SpMV outside graph on original stream",
+    "graph upload/replay on original stream; private owner retains allocations and kernel functions",
+    "mutable methods serialize own replay/update; graph dropped before dependencies",
+    "unrelated safe backend copies and simultaneous preparation exercised by forced CUDA tests"
+  ],
+  "recommendation": "Use nongraph B for small public PCG; private custom graph stays explicit experimental. Old whole-iteration graph timing rows do not describe current execution."
+}

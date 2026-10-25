@@ -1,0 +1,12 @@
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p6/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.19s
+     Running tests/cuda2_cpu_pcg.rs (target/debug/deps/cuda2_cpu_pcg-2c637e7773dae99c)
+
+running 4 tests
+test cpu_fused_pcg_f32_and_invalid_curvature_and_quota ... ok
+test cpu_fused_pcg_deterministic_results_ignore_thread_count ... ok
+test cpu_fused_pcg_reuses_warm_and_zero_rhs_and_rejects_invalid_updates ... ok
+test cpu_fused_pcg_parallel_phases_match_spd_solution ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

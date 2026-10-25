@@ -1,0 +1,319 @@
+   Compiling sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+   Compiling sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Finished `test` profile [optimized + debuginfo] target(s) in 17.08s
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers_sparse-9c9b980c988d098a)
+
+running 152 tests
+test block_operator::tests::block_layout_computes_offsets ... ok
+test block_operator::tests::block_operator_apply_matches_explicit_dense ... ok
+test block_operator::tests::block_operator_hermitian_conjugates_blocks ... ok
+test block_operator::tests::block_operator_rejects_shape_mismatch - should panic ... ok
+test block_operator::tests::block_operator_transpose_matches_explicit_dense ... ok
+test block_operator::tests::dense_block_operator_rectangular_apply_and_transpose ... ok
+test block_operator::tests::zero_block_is_neutral ... ok
+test bsr::tests::bsr_duplicate_entries_match_csr_accumulation ... ok
+test bsr::tests::checked_bsr_constructor_rejects_generated_non_finite_duplicate_sum ... ok
+test bsr::tests::checked_bsr_constructor_rejects_mutated_csr_structure ... ok
+test bsr::tests::checked_bsr_constructor_rejects_non_multiple_dimensions ... ok
+test bsr::tests::checked_bsr_execution_rejects_mutated_public_metadata ... ok
+test bsr::tests::checked_bsr_execution_rejects_nonfinite_block_values ... ok
+test bsr::tests::test_bsr_block_size_3 ... ok
+test bsr::tests::test_bsr_from_csr_dimensions ... ok
+test bsr::tests::test_bsr_linear_operator ... ok
+test bsr::tests::test_bsr_matvec_matches_csr ... ok
+test bsr::tests::test_bsr_transpose_matches_csr ... ok
+test csr::checked_raw_parts_tests::canonical_validation_rejects_duplicate_and_unsorted_columns ... ok
+test csr::checked_raw_parts_tests::checked_adjoint_contract_matches_complex_inner_product ... ok
+test csr::checked_raw_parts_tests::checked_constructor_rejects_non_finite_values ... ok
+test csr::checked_raw_parts_tests::checked_constructor_rejects_non_monotone_row_pointers ... ok
+test csr::checked_raw_parts_tests::checked_constructor_rejects_out_of_range_columns ... ok
+test csr::checked_raw_parts_tests::checked_empty_constructors_reject_row_pointer_overflow ... ok
+test csr::checked_raw_parts_tests::checked_triplet_constructor_rejects_invalid_indices_and_values ... ok
+test csr::tests::hot_validation_accepts_non_finite_values ... ok
+test csr::tests::hot_validation_accepts_valid_short_row_matrix ... ok
+test csr::tests::hot_validation_rejects_non_monotone_row_ptrs - should panic ... ok
+test csr::tests::hot_validation_rejects_out_of_bounds_column - should panic ... ok
+test csr::tests::test_block_node_nested_dissection_keeps_node_dofs_contiguous ... ok
+test csr::tests::test_csr_apply_into ... ok
+test csr::tests::test_csr_builder ... ok
+test csr::tests::test_csr_empty_matrix ... ok
+test csr::tests::test_csr_from_dense ... ok
+test csr::tests::test_csr_from_triplets ... ok
+test csr::tests::test_csr_identity ... ok
+test csr::tests::test_csr_matmul ... ok
+test csr::tests::test_csr_matmul_exact_keeps_tiny_entries ... ok
+test csr::tests::test_csr_matmul_exact_omits_numerical_cancellation ... ok
+test csr::tests::test_csr_matvec ... ok
+test csr::tests::test_csr_matvec_add ... ok
+test csr::tests::test_csr_matvec_complex64_imaginary ... ok
+test csr::tests::test_csr_rectangular ... ok
+test csr::tests::test_csr_to_dense_roundtrip ... ok
+test csr::tests::test_csr_triplets_duplicate ... ok
+test csr::tests::test_linear_operator_impl ... ok
+test csr::tests::test_f64_csr ... ok
+test csr::tests::test_rcm_reduces_path_bandwidth ... ok
+test csr::tests::test_nested_dissection_permuted_preserves_matvec ... ok
+test csr::tests::test_spmm_parity_complex64 ... ok
+test csr::tests::test_spmm_parity_f64 ... ok
+test csr::tests::test_symmetric_permute_preserves_matvec_under_reordered_vectors ... ok
+test numa::tests::checked_numa_constructor_rejects_public_csr_mutation ... ok
+test numa::tests::checked_numa_constructor_rejects_zero_partitions ... ok
+test numa::tests::numa_ranges_balance_nonzero_work_for_skewed_rows ... ok
+test numa::tests::partitioning_report_marks_missing_affinity_placement ... ok
+test numa::tests::test_detect_numa_partitions ... ok
+test operator::tests::checked_composite_contains_callback_panics ... ok
+test operator::tests::checked_composite_rejects_non_finite_callback_output ... ok
+test numa::tests::test_partition_stats_include_placement ... ok
+test operator::tests::checked_fn_operator_rejects_non_finite_forward_output ... ok
+test operator::tests::checked_fn_operator_rejects_undeclared_and_non_finite_adjoint_actions ... ok
+test operator::tests::checked_composite_transpose_rejects_non_finite_callback_output ... ok
+test operator::tests::checked_operator_combinators_reject_shape_and_scratch_mismatches ... ok
+test operator::tests::checked_sum_rejects_non_finite_callback_output ... ok
+test operator::tests::checked_sum_transpose_rejects_missing_adjoint ... ok
+test operator::tests::fn_operator_accepts_explicit_complex_adjoint_actions ... ok
+test operator::tests::fn_operator_explicitly_rejects_adjoint_actions ... ok
+test operator::tests::test_composite_operator ... ok
+test numa::tests::checked_numa_execution_rejects_nonfinite_partition_values ... ok
+test numa::tests::checked_numa_linear_operator_rejects_mutated_partition_metadata ... ok
+test operator::tests::test_composite_operator_reuses_scratch ... ok
+test operator::tests::test_fn_operator_apply_into_callback ... ok
+test operator::tests::test_helmholtz_like_combination ... ok
+test operator::tests::test_scaled_operator ... ok
+test numa::tests::partitioning_report_marks_uma_placement_unavailable ... ok
+test operator::tests::test_sum_operator ... ok
+test operator::tests::validated_csr_matches_checked_applies ... ok
+test operator::tests::validated_csr_matches_checked_block_applies ... ok
+test numa::tests::checked_numa_matvec_rejects_bad_input_and_partition ... ok
+test operator::tests::validated_csr_matches_complex_hermitian ... ok
+test numa::tests::storage_estimate_accounts_for_replicated_inputs ... ok
+test numa::tests::policy_memory_estimate_accounts_for_replicas_before_admission ... ok
+test operator::tests::validated_csr_rejects_corrupt_structure ... ok
+test partition::tests::checked_submatrix_canonicalizes_order_and_duplicate_entries ... ok
+test partition::tests::checked_submatrix_rejects_invalid_selection_and_source_state ... ok
+test partition::tests::test_nested_dissection_bfs_method_still_available ... ok
+test partition::tests::test_nnz_balanced_ranges_cover_all_rows ... ok
+test partition::tests::test_nested_dissection_partitions_all_dofs ... ok
+test spmv_plan::tests::analysis_detects_u32_savings ... ok
+test partition::tests::test_nnz_balanced_ranges_edge_cases ... ok
+test spmv_plan::tests::auto_chooses_bsr_for_dense_system_blocks ... ok
+test numa::tests::partitioning_report_records_admission_and_skewed_work_balance ... ok
+test spmv_plan::tests::auto_chooses_sell_c_sigma_for_reused_regular_rows ... ok
+test spmv_plan::tests::compact_checked_execution_rejects_mutated_storage_before_indexing ... ok
+test spmv_plan::tests::auto_keeps_csr_for_low_reuse_small_matrix ... ok
+test spmv_plan::tests::compact_checked_execution_rejects_nonfinite_values_and_dimensions ... ok
+test spmv_plan::tests::auto_chooses_row_bucket_for_irregular_reused_matrix ... ok
+test spmv_plan::tests::compact_plan_matches_csr_complex ... ok
+test spmv_plan::tests::compact_plan_matches_csr_f64 ... ok
+test spmv_plan::tests::compact_simd_edge_cases_match_csr ... ok
+test spmv_plan::tests::forced_row_bucketed_plan_matches_csr ... ok
+test spmv_plan::tests::prebaked_transpose_matches_csr_transpose ... ok
+test spmv_plan::tests::prebaked_hermitian_matches_csr_hermitian_complex ... ok
+test spmv_plan::tests::sell_checked_execution_rejects_mutated_row_order ... ok
+test spmv_plan::tests::sell_simd_chunk_tail_cases_match_csr ... ok
+test spmv_plan::tests::forced_bsr_plan_matches_csr_and_transpose ... ok
+test spmv_plan::tests::row_bucketed_checked_execution_rejects_mutated_row_order ... ok
+test spmv_plan::tests::sell_c_sigma_prebakes_transpose_and_hermitian ... ok
+test spmv_plan::tests::forced_sell_c_sigma_plan_matches_csr ... ok
+test triplet::tests::checked_triplet_conversion_rejects_duplicate_sum_overflow ... ok
+test triplet::tests::test_triplet_duplicates_summed ... ok
+test triplet::tests::test_triplet_empty ... ok
+test triplet::tests::test_triplet_to_csr_complex64 ... ok
+test triplet::tests::test_triplet_to_csr_f64 ... ok
+test triplet::tests::checked_triplet_conversion_rejects_malformed_storage ... ok
+test spmv_plan::tests::compact_large_plan_matches_csr_through_apply_into ... ok
+test partition::tests::test_multilevel_bisect_beats_bfs_on_2d_grid ... ok
+test partition::tests::test_nested_dissection_deterministic ... ok
+test partition::tests::test_multilevel_bisect_unstructured_mesh ... ok
+test spmv_plan::tests::sell_simd_matches_csr_random_f64 ... ok
+test numa::tests::test_numa_f64 ... ok
+test numa::tests::test_numa_linear_operator ... ok
+test numa::tests::test_numa_single_partition ... ok
+test numa::tests::test_numa_many_partitions ... ok
+test numa::tests::test_numa_matvec_matches_csr ... ok
+test spmv_plan::tests::checked_plan_dispatch_rejects_bad_inputs_across_formats ... ok
+test numa::tests::test_numa_hermitian_matches_csr ... ok
+test numa::tests::test_numa_transpose_matches_csr ... ok
+test csr::tests::test_csr_parallel_transpose_and_hermitian_match_serial ... ok
+test partition::tests::test_multilevel_bisect_beats_bfs_on_3d_grid ... ok
+test numa::tests::checked_numa_matvec_matches_policy_paths ... ok
+test numa::tests::test_numa_policy_matches_default_matvec ... ok
+test numa::tests::checked_numa_adjoint_policy_paths_match_csr ... ok
+test spmv_plan::tests::compact_simd_matches_csr_random_f32 ... ok
+test partition::tests::test_nested_dissection_parallel_deterministic_and_complete ... ok
+test spmv_plan::tests::auto_chooses_compact_when_reuse_and_savings_are_high ... ok
+test spmv_plan::tests::compact_simd_matches_csr_random_complex32 ... ok
+test spmv_plan::tests::sell_simd_matches_csr_random_f32 ... ok
+test spmv_plan::tests::compact_simd_matches_csr_random_f64 ... ok
+test spmv_plan::tests::sell_simd_matches_csr_random_complex32 ... ok
+test spmv_plan::tests::sell_simd_parallel_chunks_match_csr_f64 ... ok
+test spmv_plan::tests::compact_simd_matches_csr_random_complex64 ... ok
+test spmv_plan::tests::sell_simd_matches_csr_random_complex64 ... ok
+test csr::tests::test_csr_apply_block_matches_per_column_apply ... ok
+test csr::tests::test_matvec_transpose_parallel_skewed_matches_sequential ... ok
+test csr::tests::test_matvec_parallel_skewed_matches_sequential ... ok
+test csr::tests::test_spmm_parallel_matches_per_column_spmv ... ok
+test csr::tests::test_matvec_hermitian_parallel_skewed_matches_sequential ... ok
+test csr::tests::test_spmm_parallel_complex64_matches_per_column_spmv ... ok
+test csr::tests::test_csr_matvec_huge_cols_f32 ... ok
+test csr::tests::test_csr_matvec_huge_cols_f64 ... ok
+
+test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.21s
+
+     Running tests/adjoint_operator_contract.rs (target/debug/deps/adjoint_operator_contract-13f238657481b109)
+
+running 7 tests
+test block_operator_preserves_complex_adjoint_contract_and_rejects_unknown_blocks ... ok
+test csr_block_adjoint_dispatch_accepts_multiple_right_hand_sides ... ok
+test checked_block_adjoint_dispatch_rejects_bad_shapes_unknowns_panics_and_non_finite_outputs ... ok
+test reordered_sparse_formats_keep_exact_real_and_complex_adjoint_contracts ... ok
+test operator_combinators_preserve_complex_adjoint_contracts ... ok
+test randomized_complex_adjoint_matrix_covers_reordered_sparse_layouts ... ok
+test randomized_complex_adjoint_matrix_covers_composed_and_matrix_free_operators ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bsr_checked_boundaries.rs (target/debug/deps/bsr_checked_boundaries-cf64897e46b888c3)
+
+running 1 test
+test bsr_checked_conversion_rejects_overflow_generated_by_duplicate_packing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/csr_checked_boundaries.rs (target/debug/deps/csr_checked_boundaries-dda294458fd760e6)
+
+running 14 tests
+test checked_compact_single_vector_actions_stage_generated_nonfinite_values ... ok
+test checked_compact_transpose_constructors_reject_out_of_range_columns ... ok
+test checked_csr_block_actions_reject_nonfinite_input_and_preserve_output ... ok
+test checked_csr_block_actions_stage_generated_nonfinite_values ... ok
+test checked_csr_mutations_preserve_finite_results ... ok
+test checked_csr_mutations_reject_generated_non_finite_without_mutating ... ok
+test checked_csr_single_vector_actions_stage_generated_nonfinite_values ... ok
+test checked_direct_csr_spmv_rejects_public_mutation_before_traversal ... ok
+test checked_matmul_rejects_generated_non_finite_product ... ok
+test checked_sparse_format_constructors_reject_public_csr_mutation ... ok
+test checked_spmv_plan_rejects_out_of_range_column_after_construction ... ok
+test checked_spmv_plan_rejects_public_csr_mutation ... ok
+test checked_spmv_plan_rejects_zero_numa_partition_configuration ... ok
+test checked_triplet_construction_rejects_generated_non_finite_duplicate ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dense_constructor_contract.rs (target/debug/deps/dense_constructor_contract-73e8d0c537a36c40)
+
+running 2 tests
+test checked_dense_constructor_preserves_complex_values_and_thresholding ... ok
+test checked_dense_constructor_rejects_nonfinite_values_and_thresholds ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_x86_sparse_evidence.rs (target/debug/deps/native_x86_sparse_evidence-ecbc9e589b238e54)
+
+running 2 tests
+test native_x86_sparse_dispatch_is_observable_and_safe ... ok
+test native_x86_sparse_action_matrix_evidence ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/numa_memory_admission.rs (target/debug/deps/numa_memory_admission-bc4e0c127bc10373)
+
+running 8 tests
+test memory_budget_rejects_without_constructing_partitions ... ok
+test memory_estimate_rejects_zero_partitions ... ok
+test policy_admission_rejects_malformed_csr_before_placement ... ok
+test policy_admission_includes_replicated_input_before_first_touch ... ok
+test memory_estimate_is_deterministic_and_budget_is_admitted_before_allocation ... ok
+test placement_memory_budget_is_checked_before_first_touch ... ok
+test repeated_admission_success_and_failure_are_cleanly_reusable ... ok
+test repeated_construction_and_all_actions_preserve_csr_parity ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/portable_spmv_oracle.rs (target/debug/deps/portable_spmv_oracle-a6d6aef6481a3ea0)
+
+running 4 tests
+test portable_spmv_oracle_f32 ... ok
+test portable_spmv_oracle_f64 ... ok
+test portable_spmv_oracle_complex64 ... ok
+test portable_spmv_oracle_complex32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/public_storage_safety.rs (target/debug/deps/public_storage_safety-2b5937335d47853d)
+
+running 4 tests
+test zero_block_size_is_rejected_before_parallel_dispatch ... ok
+test all_csr_safe_actions_reject_corrupt_public_storage ... ok
+test all_bsr_safe_actions_reject_corrupt_public_storage ... ok
+test numa_safe_actions_reject_corrupt_partition_storage ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/spmv_plan_contract.rs (target/debug/deps/spmv_plan_contract-8184f3b77e27f197)
+
+running 2 tests
+test forced_bsr_preserves_duplicate_csr_entries ... ok
+test forced_bsr_rectangular_transpose_and_hermitian_have_csr_shapes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/status_contract.rs (target/debug/deps/status_contract-fc42a8ab15f71811)
+
+running 1 test
+test numa_spmv_errors_use_shared_failure_vocabulary ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/triplet_checked_boundaries.rs (target/debug/deps/triplet_checked_boundaries-2c7a198659e115a9)
+
+running 3 tests
+test checked_triplet_conversion_rejects_indices_and_generated_non_finite_values ... ok
+test checked_triplet_conversion_rejects_public_buffer_mismatch ... ok
+test compatibility_triplet_conversion_remains_finite_for_valid_input ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unchecked_hot_path_contract.rs (target/debug/deps/unchecked_hot_path_contract-8cdbb684a027ceb4)
+
+running 12 tests
+test block_hermitian_override_matches_column_reference ... ok
+test block_transpose_override_matches_column_reference ... ok
+test bsr_hot_path_propagates_non_finite_while_checked_rejects ... ok
+test bsr_into_buf_and_unchecked_match_checked_actions ... ok
+test bsr_hot_path_still_rejects_corrupt_structure ... ok
+test unchecked_add_matches_checked ... ok
+test unchecked_entries_still_assert_vector_lengths ... ok
+test unchecked_hermitian_matches_checked_and_differs_from_transpose ... ok
+test unchecked_spmm_matches_checked_f64_and_f32 ... ok
+test unchecked_transpose_matches_checked_real_and_complex ... ok
+test numa_hot_path_still_rejects_corrupt_partitions ... ok
+test numa_hot_path_propagates_non_finite_while_checked_rejects ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-8966b92044e2f204)
+
+running 4 tests
+test duplicate_unsorted_triplets_reproduce_canonical_actions ... ok
+test hermitian_actions_match_wolfram ... ok
+test nonsymmetric_actions_match_wolfram ... ok
+test rectangular_actions_match_wolfram ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sonium_solvers_sparse
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-sparse/src/operator.rs - operator::ValidatedCsr (line 622) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-sparse/src/csr.rs - csr::CsrMatrix<T>::cast (line 2332) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.74s; merged doctests compilation took 0.73s

@@ -33,6 +33,10 @@
 //! residual targets. CUDA/Metal-specific coverage lives in
 //! `gmres_ir_backend` and the compute backend parity tests.
 
+#[cfg(feature = "cuda")]
+#[path = "cuda/gmres_resident.rs"]
+pub mod cuda_resident;
+
 use crate::{Backend, DeviceBufferLike, DeviceScalar, MemoryPool, ReductionMode};
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
@@ -1842,3 +1846,8 @@ fn gmres_backend_reuses_basis_reference_storage() {
 
 #[cfg(test)]
 mod reservation_tests;
+
+// Reproducible negative graph experiment; never included in production builds.
+#[cfg(all(test, feature = "cuda"))]
+#[path = "../../../perf/cuda2/p3-graphs-experiment.rs"]
+mod cuda_resident_graph_experiment;

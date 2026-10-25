@@ -1,0 +1,3 @@
+   Compiling sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers)
+    Finished `test` profile [optimized + debuginfo] target(s) in 9.32s
+  Executable tests/cuda2_session.rs (target/debug/deps/cuda2_session-b7a46972e4f7a551)

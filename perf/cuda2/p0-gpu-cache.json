@@ -1,0 +1,5 @@
+{
+  "device_ordinal": 0,
+  "l2_cache_bytes": 134217728,
+  "source": "cuDeviceGetAttribute, installed CUDA13.3 attribute38"
+}

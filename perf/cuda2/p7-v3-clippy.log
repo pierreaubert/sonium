@@ -1,0 +1,98 @@
+    Checking sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-compute)
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+    Checking sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-xem)
+    Checking sonium-fft v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-fft)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-wave)
+    Checking sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-mesher)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Checking sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-solvers)
+    Checking sonium-fem v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p7/crates/sonium-fem)
+warning: field `0` is never read
+    --> crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs:1256:11
+     |
+1256 |     Setup(String),
+     |     ----- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1256 -     Setup(String),
+1256 +     Setup(()),
+     |
+
+warning: the loop variable `d` is used to index `direction`
+   --> crates/sonium-fem/src/physics/solid/contact/augmented_lagrangian.rs:596:18
+    |
+596 |         for d in 0..3 {
+    |                  ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+596 -         for d in 0..3 {
+596 +         for (d, <item>) in direction.iter().enumerate() {
+    |
+
+warning: the loop variable `e` is used to index `normal`
+   --> crates/sonium-fem/src/physics/solid/contact/augmented_lagrangian.rs:597:22
+    |
+597 |             for e in 0..3 {
+    |                      ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+597 -             for e in 0..3 {
+597 +             for (e, <item>) in normal.iter().enumerate() {
+    |
+
+warning: the loop variable `i` is used to index `free_of`
+   --> crates/sonium-fem/src/physics/solid/shell/explicit.rs:521:18
+    |
+521 |         for i in 0..self.n_dofs {
+    |                  ^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+521 -         for i in 0..self.n_dofs {
+521 +         for (i, <item>) in free_of.iter_mut().enumerate().take(self.n_dofs) {
+    |
+
+warning: `sonium-fem` (lib) generated 4 warnings
+    Finished `dev` profile [optimized + debuginfo] target(s) in 17.85s

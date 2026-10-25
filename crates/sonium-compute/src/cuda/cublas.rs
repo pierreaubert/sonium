@@ -606,6 +606,8 @@ pub struct CudaBackend {
 /// buffers stay fixed while the same stream work is launched many times.
 pub struct CudaGraphReplay {
     graph: CudaGraph,
+    // Isolated preparation streams never become the runtime submission stream.
+    replay_stream: Arc<CudaStream>,
     pending_error: Arc<Mutex<Option<BackendError>>>,
     failure_injection: Arc<Mutex<Option<CudaFailureInjectionPoint>>>,
     runtime_stats: Arc<CudaRuntimeStats>,
@@ -655,7 +657,7 @@ impl Drop for CudaCaptureGuard<'_> {
 }
 
 impl CudaGraphReplay {
-    /// Replay the captured graph on the backend stream it was captured from.
+    /// Replay the captured graph on its owning backend submission stream.
     pub fn launch(&self) -> Result<(), OomError> {
         self.try_launch().map_err(backend_error_to_oom)
     }
@@ -677,7 +679,12 @@ impl CudaGraphReplay {
             return Err(error);
         }
         self.runtime_stats.record_kernel_launch();
-        self.graph.launch().map_err(|error| {
+        // SAFETY: graph owns its executable and both streams share its context.
+        // The replay stream is retained for this handle's lifetime. Prepared
+        // owners retain all captured buffers and serialize mutable use.
+        self.replay_stream.context().bind_to_thread().and_then(|()| unsafe {
+            cudarc::driver::result::graph::launch(self.graph.cu_graph_exec(), self.replay_stream.cu_stream())
+        }).map_err(|error| {
             backend_driver_launch_error(
                 &self.pending_error,
                 "cuda_graph_launch",
@@ -690,7 +697,10 @@ impl CudaGraphReplay {
     pub fn try_upload(&self) -> BackendResult<()> {
         check_pending_error_slot(&self.pending_error)?;
         self.runtime_stats.record_library_operation();
-        self.graph.upload().map_err(|error| {
+        // SAFETY: the live executable and retained replay stream share a context.
+        self.replay_stream.context().bind_to_thread().and_then(|()| unsafe {
+            cudarc::driver::result::graph::upload(self.graph.cu_graph_exec(), self.replay_stream.cu_stream())
+        }).map_err(|error| {
             backend_driver_launch_error(
                 &self.pending_error,
                 "cuda_graph_upload",
@@ -805,11 +815,25 @@ struct CudaFmmKernels {
 #[cfg(test)]
 #[path = "residual_tests.rs"]
 mod residual_tests;
+#[cfg(test)]
+#[path = "private_capture_tests.rs"]
+mod private_capture_tests;
 
 #[path = "dense_diagonal.rs"]
 mod dense_diagonal;
 #[path = "small_jacobi.rs"]
 mod small_jacobi;
+#[path = "csr_residual_norm.rs"]
+mod csr_residual_norm;
+pub use csr_residual_norm::CudaResidualNorm;
+
+#[path = "krylov_control.rs"]
+mod krylov_control;
+#[path = "pcg_fused.rs"]
+mod pcg_fused;
+pub use pcg_fused::{CudaPcgPrepared, CudaPcgOutcome};
+#[doc(inline)]
+pub use krylov_control::CudaKrylovKernels;
 #[path = "csr_jacobi.rs"]
 mod csr_jacobi;
 #[path = "linear_combination.rs"]
@@ -1864,6 +1888,7 @@ impl CudaBackend {
             .ok_or_else(|| OomError::Invalid("CUDA graph capture produced no graph".into()))?;
         Ok(CudaGraphReplay {
             graph,
+            replay_stream: self.stream.clone(),
             pending_error: self.pending_error.clone(),
             failure_injection: self.failure_injection.clone(),
             runtime_stats: self.runtime_stats.clone(),
@@ -1899,6 +1924,7 @@ impl CudaBackend {
             .ok_or_else(|| OomError::Invalid("CUDA graph capture produced no graph".into()))?;
         Ok(CudaGraphReplay {
             graph,
+            replay_stream: self.stream.clone(),
             pending_error: self.pending_error.clone(),
             failure_injection: self.failure_injection.clone(),
             runtime_stats: self.runtime_stats.clone(),
@@ -1954,6 +1980,78 @@ impl CudaBackend {
             })?;
         Ok(CudaGraphReplay {
             graph,
+            replay_stream: self.stream.clone(),
+            pending_error: self.pending_error.clone(),
+            failure_injection: self.failure_injection.clone(),
+            runtime_stats: self.runtime_stats.clone(),
+        })
+    }
+
+    /// Capture raw custom kernels on an unexposed preparation stream.
+    ///
+    /// Unrelated backend submissions cannot enter this capture: the temporary
+    /// nonblocking stream is not the shared backend stream. Replay and upload
+    /// target the original backend stream, preserving ordinary solver ordering.
+    /// Stream/graph driver metadata remains opaque driver-owned storage; no
+    /// duplicate pool reservation is made for it.
+    ///
+    /// # Errors
+    /// Rejects pending errors or capture on the backend stream, and propagates
+    /// stream creation, capture, callback, and graph instantiation failures.
+    /// Capture is closed on callback error and unwind; no partial handle escapes.
+    ///
+    /// # Safety
+    /// The callback must enqueue only custom kernels using prevalidated raw
+    /// device-pointer values. It must not expose/retain the preparation stream,
+    /// launch on another stream, allocate, synchronize, use vendor handles, or
+    /// pass `CudaSlice` arguments whose event tracking can introduce cross-stream
+    /// dependencies. Extract raw pointers before calling this function.
+    /// The prepared owner must keep every kernel/module and allocation alive
+    /// until after the returned graph is destroyed, and must serialize replay
+    /// with all mutable uses of those allocations. Captured pointer extents,
+    /// scalar ABIs, and stream/context admission remain the caller's obligation.
+    pub(crate) unsafe fn try_capture_private_graph_checked<F>(
+        &self,
+        enqueue: F,
+    ) -> BackendResult<CudaGraphReplay>
+    where
+        F: FnOnce(&Arc<CudaStream>) -> BackendResult<()>,
+    {
+        self.check_pending_error()?;
+        let failure = |operation, error: DriverError| {
+            backend_driver_launch_error(&self.pending_error, operation, format!("{error:?}"))
+        };
+        if self.stream.capture_status().map_err(|error| failure("cuda_private_capture_status", error))?
+            != cuda_driver_sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(BackendError::InvalidArgument {
+                operation: "cuda_private_capture",
+                reason: "prepare custom graphs outside backend stream capture".into(),
+            });
+        }
+        let stream = self.context().new_stream()
+            .map_err(|error| failure("cuda_private_capture_stream", error))?;
+        stream.begin_capture(cuda_driver_sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_RELAXED)
+            .map_err(|error| failure("cuda_private_capture_begin", error))?;
+        let mut capture = CudaCaptureGuard {
+            stream: &stream,
+            pending_error: &self.pending_error,
+            failure_injection: &self.failure_injection,
+            active: true,
+        };
+        if let Err(error) = enqueue(&stream) {
+            capture.finish().map_err(|error| failure("cuda_private_capture_abort", error))?;
+            return Err(error);
+        }
+        let graph = capture.finish()
+            .map_err(|error| failure("cuda_private_capture_end", error))?
+            .ok_or_else(|| BackendError::OperationFailed {
+                operation: "cuda_private_capture_end",
+                reason: "private custom-kernel capture produced no graph".into(),
+            })?;
+        Ok(CudaGraphReplay {
+            graph,
+            replay_stream: self.stream.clone(),
             pending_error: self.pending_error.clone(),
             failure_injection: self.failure_injection.clone(),
             runtime_stats: self.runtime_stats.clone(),
