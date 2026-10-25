@@ -194,3 +194,115 @@ fn cuda_pcg_fused_f32_and_scaled_norm_policy() {
         }
     }
 }
+
+#[test]
+fn cuda_pcg_private_capture_allows_concurrent_foreign_copies() {
+    use sonium_compute::Backend;
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+    let Some(pool) = pool(1 << 27) else { return };
+    let stop = AtomicBool::new(false);
+    let progress = AtomicUsize::new(0);
+    let start = Barrier::new(2);
+    struct StopOnDrop<'a>(&'a AtomicBool);
+    impl Drop for StopOnDrop<'_> {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+    let mut foreign = pool.try_alloc::<f64>(64).unwrap();
+    std::thread::scope(|scope| {
+        let _stop_on_drop = StopOnDrop(&stop);
+        let copy = scope.spawn(|| {
+            let backend = pool.backend();
+            let mut values = [0.0; 64];
+            let mut observed = [0.0; 64];
+            let mut epoch = 0;
+            start.wait();
+            while !stop.load(Ordering::Acquire) || epoch < 16 {
+                for (i, v) in values.iter_mut().enumerate() {
+                    *v = epoch as f64 + i as f64 / 128.0;
+                }
+                backend.try_copy_h2d(&values, foreign.raw_mut()).unwrap();
+                backend.try_copy_d2h(foreign.raw(), &mut observed).unwrap();
+                assert_eq!(
+                    values, observed,
+                    "foreign copy must not be captured or replayed"
+                );
+                progress.fetch_add(1, Ordering::Release);
+                epoch += 1;
+            }
+        });
+        start.wait();
+        for round in 0..8 {
+            let n = 259;
+            let op = matrix(&pool, n, 1.0);
+            let mut prepared =
+                CudaPcgPrepared::try_new(&pool, op, &vec![1.0 / 3.0; n], 1e-10, 200, true).unwrap();
+            let rhs: Vec<_> = (0..n)
+                .map(|i| 1.0 + ((i + round) % 17) as f64 / 17.0)
+                .collect();
+            prepared.try_reset(&rhs, None).unwrap();
+            assert_eq!(prepared.try_solve().unwrap().status, 1);
+            let mut x = vec![0.0; n];
+            prepared.try_download_solution(&mut x).unwrap();
+            assert!(residual(&x, &rhs, 1.0) < 1e-10);
+            let mut values = Vec::new();
+            for i in 0..n {
+                if i > 0 {
+                    values.push(-2.0);
+                }
+                values.push(6.0);
+                if i + 1 < n {
+                    values.push(-2.0);
+                }
+            }
+            prepared.try_refresh(&values, &vec![1.0 / 6.0; n]).unwrap();
+            prepared.try_reset(&rhs, None).unwrap();
+            assert_eq!(prepared.try_solve().unwrap().status, 1);
+            prepared.try_download_solution(&mut x).unwrap();
+            assert!(residual(&x, &rhs, 2.0) < 1e-10);
+        }
+        stop.store(true, Ordering::Release);
+        copy.join().unwrap();
+    });
+    assert!(progress.load(Ordering::Acquire) >= 16);
+}
+
+#[test]
+fn cuda_pcg_private_capture_allows_concurrent_preparation() {
+    use std::sync::Barrier;
+    let Some(pool) = pool(1 << 27) else { return };
+    let start = Barrier::new(3);
+    std::thread::scope(|scope| {
+        let mut workers = Vec::new();
+        for worker in 0..2 {
+            let pool = &pool;
+            let start = &start;
+            workers.push(scope.spawn(move || {
+                start.wait();
+                for round in 0..6 {
+                    let n = 257;
+                    let op = matrix(pool, n, 1.0);
+                    let mut prepared =
+                        CudaPcgPrepared::try_new(pool, op, &vec![1.0 / 3.0; n], 1e-10, 200, true)
+                            .unwrap();
+                    let rhs: Vec<_> = (0..n)
+                        .map(|i| 1.0 + ((i + round + worker) % 19) as f64 / 19.0)
+                        .collect();
+                    prepared.try_reset(&rhs, None).unwrap();
+                    assert_eq!(prepared.try_solve().unwrap().status, 1);
+                    let mut x = vec![0.0; n];
+                    prepared.try_download_solution(&mut x).unwrap();
+                    assert!(residual(&x, &rhs, 1.0) < 1e-10);
+                }
+            }));
+        }
+        start.wait();
+        for worker in workers {
+            worker.join().unwrap();
+        }
+    });
+}
