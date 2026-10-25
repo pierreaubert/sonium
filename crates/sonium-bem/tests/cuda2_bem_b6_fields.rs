@@ -340,3 +340,76 @@ fn native_prepared_pressure_gradient_reuse_and_invalidation() {
     let reference = direct(points[3], 20., 72);
     assert!((actual[0] - reference[0] * Complex64::new(-0.2, 0.7)).norm() < 1e-8);
 }
+
+#[cfg(feature = "cuda")]
+#[test]
+fn native_prepared_narrow_gap_preserves_pressure_gradient_cancellation() {
+    use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_bem::core::postprocess::pressure::CudaBemPreparedFieldWorkspace;
+    use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    let pool = MemoryPool::new(
+        CudaBackend::new_default().expect("B6 requires native CUDA"),
+        MemoryPoolConfig::with_cap(128 << 20),
+    )
+    .unwrap();
+    let mut lower = generate_icosphere_mesh(1., 0).elements.remove(0);
+    lower.connectivity = vec![0, 1, 2];
+    lower.dof_addresses = vec![0];
+    lower.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::new(0., 0.)]);
+    let mut upper = lower.clone();
+    upper.connectivity = vec![3, 5, 4];
+    upper.dof_addresses = vec![1];
+    let nodes = [
+        [0., 0., 0.],
+        [1., 0., 0.],
+        [0., 1., 0.],
+        [0., 0., 0.002],
+        [1., 0., 0.002],
+        [0., 1., 0.002],
+    ];
+    let points = [[0.3, 0.3, 0.001], [0.5, 0., 0.001], [0., 0., 0.001]];
+    let physics = PhysicsParams::new(20. * 343. / (2. * std::f64::consts::PI), 343., 1.21, false);
+    let mut field = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[lower, upper],
+        &nodes,
+        &points,
+        &physics,
+        true,
+        Default::default(),
+        6,
+    )
+    .unwrap();
+    assert_eq!(field.correction_pairs(), 6);
+    let mut pressure = pool.try_alloc::<Complex64>(2).unwrap();
+    for traces in [
+        [Complex64::new(0.8, 0.3), Complex64::new(-0.2, 0.7)],
+        [Complex64::new(0.8, 0.3); 2],
+    ] {
+        pool.backend()
+            .try_copy_h2d(&traces, pressure.raw_mut())
+            .unwrap();
+        let output = field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .unwrap();
+        let mut actual = vec![Complex64::new(0., 0.); 12];
+        pool.backend().try_copy_d2h(output, &mut actual).unwrap();
+        for (row, &point) in points.iter().enumerate() {
+            let reference = direct(point, 20., 72);
+            for channel in 0..4 {
+                let sum = if channel == 3 {
+                    traces[0] - traces[1]
+                } else {
+                    traces[0] + traces[1]
+                };
+                let expected = reference[2 * channel] * sum;
+                assert!(
+                    (actual[4 * row + channel] - expected).norm() < 1e-6 * (1. + expected.norm()),
+                    "narrow gap row{row} channel{channel}: {} vs {expected}",
+                    actual[4 * row + channel]
+                );
+            }
+        }
+    }
+}
