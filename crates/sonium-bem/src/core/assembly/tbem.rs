@@ -5441,6 +5441,35 @@ mod cuda_path {
         Ok(system)
     }
 
+    #[cfg(test)]
+    mod b1_chart_tests {
+        use super::*;
+
+        #[test]
+        fn incomplete_near_chart_partitions_are_checked() {
+            let mut coords = DenseMatrix::zeros(3, 3);
+            coords[[1, 0]] = 1.0;
+            coords[[2, 1]] = 1.0;
+            for (x, y) in [(1.0 / 3.0, 1.0 / 3.0), (0.5, 0.0), (0.0, 0.0)] {
+                for d in [10.0, 1.0, 0.1, 0.01, 0.001, 0.0001] {
+                    let point = [x, y, d];
+                    let sub = generate_subelements(&point, &coords, crate::core::types::ElementType::Tri3, 0.5);
+                    let area: f64 = sub.iter().map(|s| s.tri_vertices.map_or(s.factor*s.factor, |v| {
+                        ((v[1].0-v[0].0)*(v[2].1-v[0].1)-(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
+                    })).sum();
+                    let mut samples = Vec::new();
+                    let result = append_regular_tri3_quadrature(point, &coords, 0.5, &mut samples);
+                    assert_eq!(result.is_ok(), (area - 1.0).abs() <= 1.0e-12,
+                        "point={point:?} coverage={area} result={result:?}");
+                    if result.is_err() { assert!(samples.is_empty()); }
+                }
+            }
+            let mut samples = Vec::new();
+            let degenerate = DenseMatrix::zeros(3, 3);
+            assert!(append_regular_tri3_quadrature([0.0, 0.0, 1.0], &degenerate, 0.5, &mut samples).is_err());
+        }
+    }
+
     /// Compatibility wrapper for the historical infallible CUDA entry point.
     /// The checked function is the accelerator contract; this wrapper fails
     /// loudly rather than silently falling back to CPU assembly.

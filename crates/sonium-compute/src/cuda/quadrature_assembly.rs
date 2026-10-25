@@ -442,7 +442,11 @@ impl CudaBemFusedAssemblyC64 {
                 .arg(&ns)
                 .arg(&wave_number)
                 .arg(&harmonic_factor)
-                .launch(LaunchConfig::for_num_elems(count as u32))
+                .launch(LaunchConfig {
+                    grid_dim: ((count as u32).div_ceil(128), 1, 1),
+                    block_dim: (128, 1, 1),
+                    shared_mem_bytes: 0,
+                })
                 .map_err(|e| b.custom_kernel_error(OP, format!("{e:?}")))?;
         }
         b.try_custom_kernel_preflight()?;
