@@ -1,0 +1,79 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b3/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 23.48s
+     Running tests/compressed_adjoint_field_parity.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/compressed_adjoint_field_parity-f97f4e93834b05d9)
+
+running 1 test
+test compressed_adjoint_fields_match_dense_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/compressed_transmission_exact_residual.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/compressed_transmission_exact_residual-9cbc1a9ba00bc5a9)
+
+running 5 tests
+test compressed_transmission_block_action_matches_column_actions ... ok
+test compressed_transmission_block_row_actions_match_column_actions ... ok
+test compressed_transmission_hermitian_block_action_matches_column_actions ... ok
+test dense_backed_compressed_solves_report_exact_source_residuals ... ok
+test kernel_native_value_compression_certifies_against_dense_source ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/higher_order_mlfmm_exact_residual.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/higher_order_mlfmm_exact_residual-2ba2556a8c0b2c01)
+
+running 6 tests
+test high_level_mlfmm_hierarchical_ilu_dispatches_checked_forward_batch ... ok
+test higher_order_mlfmm_exact_certificate_covers_continuous_forward_and_adjoint ... ok
+test higher_order_directional_mlfmm_exact_certificate_covers_continuous_forward_and_adjoint ... ok
+test higher_order_slfmm_exact_certificate_covers_continuous_forward_and_adjoint ... ok
+test higher_order_slfmm_exact_certificate_covers_discontinuous_forward_and_adjoint ... ok
+test higher_order_mlfmm_exact_certificate_covers_discontinuous_forward_and_adjoint ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+
+     Running tests/higher_order_mlfmm_operator.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/higher_order_mlfmm_operator-75c637ed76b90fce)
+
+running 1 test
+test higher_order_mlfmm_matches_tbem_for_continuous_and_discontinuous_layouts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/higher_order_mlfmm_wavenumber_derivative.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/higher_order_mlfmm_wavenumber_derivative-0c432373ed30d755)
+
+running 5 tests
+test higher_order_mlfmm_wavenumber_derivative_matches_centered_difference ... ok
+test higher_order_directional_mlfmm_wavenumber_derivative_matches_centered_difference ... ok
+test higher_order_multilevel_mlfmm_analytic_factors_match_centered_difference ... ok
+test higher_order_multilevel_directional_mlfmm_analytic_factors_match_centered_difference ... ok
+test high_level_quadratic_mlfmm_wavenumber_gradient_uses_checked_dispatch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/mlfmm_checked_admission.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/mlfmm_checked_admission-ef73535963a085d6)
+
+running 8 tests
+test checked_mlfmm_accepts_one_constant_panel ... ok
+test checked_mlfmm_accepts_one_constant_quad4_panel ... ok
+test checked_mlfmm_builders_fail_before_leaf_assembly ... ok
+test checked_mlfmm_rejects_duplicate_leaf_ownership ... ok
+test checked_mlfmm_rejects_higher_order_incidence ... ok
+test checked_mlfmm_rejects_invalid_leaf_ownership ... ok
+test checked_mlfmm_rejects_invalid_parent_reference ... ok
+test checked_mlfmm_actions_accept_one_constant_panel ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

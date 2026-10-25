@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "name": "mlfmm_unit",
+      "log": "logs/b3-mlfmm-cpu-tests.log",
+      "sha256": "a1821bdd5b998c0f2e4aec4fea2e86cba5f6483a62f0d46c97a9c01120316d85",
+      "passed": 42,
+      "failed": 0,
+      "ignored": 2
+    },
+    {
+      "name": "higher_order_shared_adjoint_derivative_compatibility",
+      "log": "logs/b3-compatibility-tests.log",
+      "sha256": "7a3c694c8da19e987d40e56141183895a05b88bc04f1d24843102b809740df75",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "scope": "production partition correction; full performance study separately pending"
+}
