@@ -250,6 +250,21 @@ fn cuda2_large_and_unvalidated_preconditioners_retain_standard() {
             .unwrap()
             .converged
     );
+    let periodic = LinearSolveConfig {
+        solver: LinearSolverType::Gmres,
+        exact_residual_check_interval: 1,
+        ..config.clone()
+    };
+    let mut checked =
+        CudaLinearSolveSession::try_new(&pool, &small, &periodic, LinearSystemAssumption::General)
+            .unwrap();
+    assert!(!checked.try_enable_cuda2().unwrap());
+    assert!(
+        checked
+            .solve_host(&[2.0, 3.0], DeviceInitialGuess::Zero)
+            .unwrap()
+            .converged
+    );
 }
 
 #[test]

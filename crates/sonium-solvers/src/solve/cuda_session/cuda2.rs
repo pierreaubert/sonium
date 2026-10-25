@@ -37,7 +37,8 @@ where
     /// At most 1024 rows are admitted: f64 identity CG, f64/c64 identity GMRES,
     /// and c64 ILU-GMRES. Other actions retain standard execution. Existing SPD,
     /// native-preconditioner and physical-residual certification remain in force.
-    /// CG owns an additional CSR copy for replay; quota/setup costs include it.
+    /// Periodic exact-residual checks retain standard execution; only interval0
+    /// is admitted. CG owns an additional CSR copy for replay; quota/setup costs include it.
     /// Enabling clears published output and warm-start availability.
     ///
     /// # Errors
@@ -55,6 +56,7 @@ where
         if !admitted
             || self.host_matrix.num_rows > MAX_CUDA2_ROWS
             || self.preconditioner.is_prepared()
+            || self.config.exact_residual_check_interval != 0
         {
             self.cuda2 = None;
             return Ok(false);
