@@ -1314,17 +1314,12 @@ fn panel_local_coordinates(
         if determinant.abs() < 1e-30 {
             return None;
         }
-        let rs = tangent_s
-            .iter()
-            .zip(rhs)
-            .map(|(a, b)| a * b)
-            .sum::<f64>();
-        let rt = tangent_t
-            .iter()
-            .zip(rhs)
-            .map(|(a, b)| a * b)
-            .sum::<f64>();
-        Some(((tt * rs - st * rt) / determinant, (ss * rt - st * rs) / determinant))
+        let rs = tangent_s.iter().zip(rhs).map(|(a, b)| a * b).sum::<f64>();
+        let rt = tangent_t.iter().zip(rhs).map(|(a, b)| a * b).sum::<f64>();
+        Some((
+            (tt * rs - st * rt) / determinant,
+            (ss * rt - st * rs) / determinant,
+        ))
     };
     let (mut s, mut t) = fallback;
     for _ in 0..50 {
@@ -1545,21 +1540,150 @@ pub struct Subelement {
     pub tri_vertices: Option<[(f64, f64); 3]>,
 }
 
-/// Generate adaptive subelements based on source point proximity
+/// Checked failure while constructing a complete adaptive panel partition.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum SubdivisionError {
+    /// Geometry, source coordinates, or panel area are invalid.
+    #[error("invalid adaptive quadrature geometry")]
+    InvalidGeometry,
+    /// The complete partition exceeds the explicit leaf or depth bound.
+    #[error("adaptive quadrature exhausted its {leaves}-leaf/{depth}-level bound")]
+    Exhausted {
+        /// Maximum retained leaves, including pending cells.
+        leaves: usize,
+        /// Maximum dyadic refinement depth.
+        depth: usize,
+    },
+}
+
+/// Construct a complete adaptive partition with checked resource bounds.
 ///
-/// This implements NC_GenerateSubelements from the C++ code.
-/// Elements are recursively subdivided until the distance from the
-/// source point to subelement center exceeds a tolerance.
+/// Existing complete legacy partitions retain their ordering and quadrature.
+/// A capped/incomplete partition is rebuilt by depth-first subdivision, with
+/// at most 4096 accepted/pending leaves and 32 dyadic levels. Fallback leaves
+/// use order seven and the existing distance/size separation threshold three.
+/// Their reference areas must cover the full original panel.
 ///
-/// # Arguments
-/// * `source_point` - Source point coordinates
-/// * `element_coords` - Node coordinates of the element
-/// * `element_type` - Triangle or quad element
-/// * `element_area` - Area of the element
+/// # Errors
+/// Rejects invalid geometry or exhaustion before returning any partial chart.
+pub fn try_generate_subelements(
+    source_point: &[f64; 3],
+    element_coords: &DenseMatrix<f64>,
+    element_type: ElementType,
+    element_area: f64,
+) -> Result<Vec<Subelement>, SubdivisionError> {
+    const MAX_LEAVES: usize = 4096;
+    const MAX_DEPTH: usize = 32;
+    const MIN_SEPARATION: f64 = 3.0;
+    const FALLBACK_ORDER: usize = 7;
+    let nv = element_type.num_nodes();
+    if !element_area.is_finite()
+        || element_area <= 0.0
+        || source_point.iter().any(|v| !v.is_finite())
+        || element_coords.nrows() < nv
+        || element_coords.ncols() < 3
+        || (0..nv).any(|i| (0..3).any(|j| !element_coords[[i, j]].is_finite()))
+    {
+        return Err(SubdivisionError::InvalidGeometry);
+    }
+    let original =
+        generate_subelements_legacy(source_point, element_coords, element_type, element_area);
+    let coverage: f64 = original
+        .iter()
+        .map(|sub| {
+            sub.tri_vertices.map_or(sub.factor * sub.factor, |v| {
+                ((v[1].0 - v[0].0) * (v[2].1 - v[0].1) - (v[2].0 - v[0].0) * (v[1].1 - v[0].1))
+                    .abs()
+            })
+        })
+        .sum();
+    if coverage.is_finite() && (coverage - 1.0).abs() <= 1.0e-12 {
+        return Ok(original);
+    }
+    let initial = match element_type {
+        ElementType::Tri3 => vec![(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)],
+        ElementType::Quad4 => vec![(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)],
+    };
+    let mut pending = vec![(initial, 0usize)];
+    let mut result = Vec::new();
+    while let Some((v, depth)) = pending.pop() {
+        let center = (
+            v.iter().map(|p| p.0).sum::<f64>() / nv as f64,
+            v.iter().map(|p| p.1).sum::<f64>() / nv as f64,
+        );
+        let area_scale = match element_type {
+            ElementType::Tri3 => ((v[1].0 - v[0].0) * (v[2].1 - v[0].1)
+                - (v[2].0 - v[0].0) * (v[1].1 - v[0].1))
+                .abs(),
+            ElementType::Quad4 => {
+                ((v[1].0 - v[0].0) * (v[3].1 - v[0].1) - (v[3].0 - v[0].0) * (v[1].1 - v[0].1))
+                    .abs()
+                    * 0.25
+            }
+        };
+        let point = local_to_global(element_coords, element_type, center.0, center.1);
+        let separation = distance(&point, source_point) / (element_area * area_scale).sqrt();
+        if !separation.is_finite() || !area_scale.is_finite() || area_scale <= 0.0 {
+            return Err(SubdivisionError::InvalidGeometry);
+        }
+        if separation >= MIN_SEPARATION {
+            result.push(Subelement {
+                xi_center: center.0,
+                eta_center: center.1,
+                factor: area_scale.sqrt(),
+                gauss_order: FALLBACK_ORDER,
+                tri_vertices: matches!(element_type, ElementType::Tri3).then(|| [v[0], v[1], v[2]]),
+            });
+            continue;
+        }
+        if depth >= MAX_DEPTH || result.len() + pending.len() + 4 > MAX_LEAVES {
+            return Err(SubdivisionError::Exhausted {
+                leaves: MAX_LEAVES,
+                depth: MAX_DEPTH,
+            });
+        }
+        let mid: Vec<_> = (0..nv)
+            .map(|j| {
+                (
+                    (v[j].0 + v[(j + 1) % nv].0) * 0.5,
+                    (v[j].1 + v[(j + 1) % nv].1) * 0.5,
+                )
+            })
+            .collect();
+        match element_type {
+            ElementType::Tri3 => {
+                pending.push((vec![mid[0], mid[1], mid[2]], depth + 1));
+                for j in (0..3).rev() {
+                    pending.push((vec![v[j], mid[j], mid[(j + 2) % 3]], depth + 1));
+                }
+            }
+            ElementType::Quad4 => {
+                for j in (0..4).rev() {
+                    pending.push((vec![v[j], mid[j], center, mid[(j + 3) % 4]], depth + 1));
+                }
+            }
+        }
+    }
+    Ok(result)
+}
+
+/// Generate a complete adaptive partition for the legacy infallible API.
 ///
-/// # Returns
-/// Vector of Subelements with their centers, scale factors, and Gauss orders
+/// # Panics
+/// Panics when invalid input or explicit subdivision bounds prevent a complete
+/// partition. Checked callers must use [`try_generate_subelements`] to report
+/// this numerical failure without unwinding. Partial panels are never returned.
 pub fn generate_subelements(
+    source_point: &[f64; 3],
+    element_coords: &DenseMatrix<f64>,
+    element_type: ElementType,
+    element_area: f64,
+) -> Vec<Subelement> {
+    try_generate_subelements(source_point, element_coords, element_type, element_area)
+        .unwrap_or_else(|error| panic!("adaptive quadrature failed: {error}"))
+}
+
+fn generate_subelements_legacy(
     source_point: &[f64; 3],
     element_coords: &DenseMatrix<f64>,
     element_type: ElementType,
@@ -2203,5 +2327,56 @@ mod tests {
 
         // Normal should be (0, 0, 1)
         assert!(normal[2].abs() > 0.99);
+    }
+}
+
+#[cfg(test)]
+mod complete_partition_tests {
+    use super::*;
+
+    #[test]
+    fn bounded_fallback_covers_near_edges_vertices_and_quad_panels() {
+        for element_type in [ElementType::Tri3, ElementType::Quad4] {
+            let nv = element_type.num_nodes();
+            let mut coords = DenseMatrix::zeros(nv, 3);
+            let vertices: Vec<_> = match element_type {
+                ElementType::Tri3 => vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
+                ElementType::Quad4 => vec![[1.0, 1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]],
+            };
+            for (i, v) in vertices.iter().enumerate() {
+                coords[[i, 0]] = v[0];
+                coords[[i, 1]] = v[1];
+            }
+            let area = if nv == 3 { 0.5 } else { 4.0 };
+            for (x, y) in [(0.3, 0.3), (0.5, 0.0), (0.0, 0.0)] {
+                for d in [1.0, 0.1, 0.01, 0.001] {
+                    let cells =
+                        try_generate_subelements(&[x, y, d], &coords, element_type, area).unwrap();
+                    let coverage: f64 = cells
+                        .iter()
+                        .map(|s| {
+                            s.tri_vertices.map_or(s.factor * s.factor, |v| {
+                                ((v[1].0 - v[0].0) * (v[2].1 - v[0].1)
+                                    - (v[2].0 - v[0].0) * (v[1].1 - v[0].1))
+                                    .abs()
+                            })
+                        })
+                        .sum();
+                    assert!(
+                        (coverage - 1.0).abs() < 1e-12,
+                        "{element_type:?} {x}/{y}/{d}: {coverage}"
+                    );
+                    assert!(cells.len() <= 4096);
+                }
+            }
+            assert!(matches!(
+                try_generate_subelements(&[0.0, 0.0, 0.0], &coords, element_type, area),
+                Err(SubdivisionError::Exhausted { .. })
+            ));
+            assert_eq!(
+                try_generate_subelements(&[0.0, 0.0, 1.0], &coords, element_type, 0.0).unwrap_err(),
+                SubdivisionError::InvalidGeometry
+            );
+        }
     }
 }

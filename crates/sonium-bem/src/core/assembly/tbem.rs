@@ -3680,7 +3680,7 @@ mod cuda_path {
     use super::*;
     use crate::core::integration::gauss::{gauss_legendre, quad_quadrature, triangle_quadrature};
     use crate::core::integration::regular::QUASI_SINGULAR_THRESHOLD;
-    use crate::core::integration::singular::{QuadratureParams, generate_subelements};
+    use crate::core::integration::singular::QuadratureParams;
     use crate::core::mesh::element::{basis_values, cross_product};
     use crate::core::types::IntegrationResult;
     use sonium_compute::{
@@ -5023,12 +5023,12 @@ mod cuda_path {
         samples: &mut Vec<BemQuadratureSampleC64>,
     ) -> Result<(), CudaTbemAssemblyError> {
         let before = samples.len();
-        let subelements = generate_subelements(
+        let subelements = crate::core::integration::singular::try_generate_subelements(
             &source_point,
             coords,
             crate::core::types::ElementType::Tri3,
             area,
-        );
+        ).map_err(|error| CudaTbemAssemblyError::InvalidInput { reason: error.to_string() })?;
         // The legacy generator returns early at its subdivision caps. Never
         // upload a partial partition as if it covered the complete panel.
         // Dyadic triangle subdivision has exact reference area; allow only
@@ -5457,6 +5457,7 @@ mod cuda_path {
     #[cfg(test)]
     mod b1_chart_tests {
         use super::*;
+        use crate::core::integration::singular::generate_subelements;
 
         #[test]
         fn incomplete_near_chart_partitions_are_checked() {

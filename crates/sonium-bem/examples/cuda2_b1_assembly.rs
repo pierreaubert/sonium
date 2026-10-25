@@ -76,6 +76,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 baseline.assemble_device(&elements, &mesh.nodes, &physics, beta, backend)?;
                 candidate.assemble_device(&elements, &mesh.nodes, &physics, beta, backend)?;
             }
+            let mut runtime_arms = Vec::new();
+            for (arm, workspace) in [("baseline", &mut baseline), ("candidate", &mut candidate)] {
+                let before = backend.begin_runtime_stats();
+                workspace.assemble_device(&elements, &mesh.nodes, &physics, beta, backend)?;
+                backend.try_synchronize()?;
+                let stats = backend.runtime_stats_since(before);
+                runtime_arms.push(
+                    serde_json::json!({"arm":arm,"launches":stats.kernel_launches,
+                    "syncs":stats.synchronization_calls,"h2d_bytes":stats.transfer.h2d_bytes,
+                    "d2h_bytes":stats.transfer.d2h_bytes,"allocations":stats.allocation_operations,
+                    "combined_retained_live_device_bytes":stats.live_allocation_bytes,
+                    "combined_retained_peak_device_bytes":stats.allocation_high_water_bytes}),
+                );
+            }
             let before = backend.begin_runtime_stats();
             let mut samples = Vec::new();
             for round in 0..3 {
@@ -113,7 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "quadrature_pairs":candidate.quadrature_pair_count(),"shared_chart_samples":candidate.quadrature_sample_count(),
                 "additional_device_bytes":n*n*16,"warm_allocations":stats.allocation_operations,
                 "timing_scope":"checked numeric assembly plus stream synchronization; excludes setup/reference/download",
-                "samples":samples,"automatic_dispatch":false
+                "runtime_arms":runtime_arms,"samples":samples,"automatic_dispatch":false
             }));
             eprintln!(
                 "B1 n={n} kD={} parity={matrix_error:e}/{rhs_error:e} cpu={cpu_error:e}",

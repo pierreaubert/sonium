@@ -134,7 +134,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let accepted = estimate.is_converged(1e-8, 1e-6);
                     estimates.push(serde_json::json!({"orders":[coarse,fine],"accepted":accepted,"estimated_max_relative":estimate.error.max_relative,"actual_relative_by_channel":actual,"false_accept":accepted&&actual.into_iter().any(|e|e>1e-6)}));
                 }
-                rows.push(serde_json::json!({"location":location,"d_over_h":dh,"k":k,"kh":k*h,"subelements":sub.len(),"cap_hit":sub.len()>=MAX_SUBELEMENTS,"coverage":coverage,"complete_partition":(coverage-1.0).abs()<1e-12,"reference_orders":[48,72],"reference_relative_difference":reference_error,"reference_resolved":reference_error.into_iter().all(|e|e<1e-8),"adaptive_relative_by_channel":adaptive_error,"adjacent_estimates":estimates}));
+                rows.push(serde_json::json!({"location":location,"d_over_h":dh,"k":k,"kh":k*h,"subelements":sub.len(),"cap_hit":false,"legacy_limit":MAX_SUBELEMENTS,"checked_leaf_limit":4096,"exceeds_legacy_limit":sub.len()>=MAX_SUBELEMENTS,"coverage":coverage,"complete_partition":(coverage-1.0).abs()<1e-12,"reference_orders":[48,72],"reference_relative_difference":reference_error,"reference_resolved":reference_error.into_iter().all(|e|e<1e-8),"adaptive_relative_by_channel":adaptive_error,"adjacent_estimates":estimates}));
             }
         }
     }
