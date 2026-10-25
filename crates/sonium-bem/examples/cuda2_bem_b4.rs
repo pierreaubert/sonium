@@ -1,0 +1,569 @@
+//! Bounded BEM preconditioner and sparse near-field setup measurements.
+//!
+//! Run with `extraction`, `preconditioners`, or `cuda` and an output JSONL path.
+//! Each row carries raw samples; failed numerical gates remain explicit.
+
+// Rust guideline compliant 2026-02-21
+use num_complex::Complex64;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use sonium_bem::core::assembly::mlfmm::{build_cluster_tree, build_mlfmm_system_stabilized};
+use sonium_bem::core::assembly::nearfield_sparse::{
+    try_mlfmm_near_field_csr, try_slfmm_near_field_csr,
+};
+use sonium_bem::core::assembly::operators::{assemble_hypersingular, assemble_single_layer};
+use sonium_bem::core::assembly::slfmm::{NearFieldBlock, SlfmmSystem};
+use sonium_bem::core::assembly::surface_mass::DualMassPreconditioner;
+use sonium_bem::core::incident::IncidentField;
+use sonium_bem::core::mesh::{generators::generate_icosphere_mesh, refine_from_elements};
+use sonium_bem::core::solver::DiagonalPreconditioner;
+use sonium_bem::core::types::{BoundaryCondition, Mesh, PhysicsParams};
+use sonium_bem::core::{
+    AssemblyMethod, BemProblem, BemSolver, BoundaryConditionType, SolverMethod,
+};
+use sonium_solvers::CsrMatrix;
+use sonium_solvers::dense::DenseMatrix;
+use sonium_solvers::iterative::{
+    FgmresConfig, GmresConfig, fgmres_preconditioned, gmres_preconditioned,
+};
+use sonium_solvers::preconditioners::{AdditiveSchwarzPreconditioner, HiluPreconditioner};
+use sonium_solvers::traits::{IdentityPreconditioner, LinearOperator, Preconditioner};
+use std::sync::Mutex;
+
+struct Counter<T>(Mutex<T>);
+impl<T: Copy> Counter<T> {
+    fn new(value: T) -> Self {
+        Self(Mutex::new(value))
+    }
+    fn get(&self) -> T {
+        *self.0.lock().unwrap()
+    }
+    fn set(&self, value: T) {
+        *self.0.lock().unwrap() = value;
+    }
+}
+use std::fs::File;
+use std::io::Write;
+use std::time::Instant;
+
+fn norm(x: &[Complex64]) -> f64 {
+    x.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt()
+}
+
+fn relative(x: &[Complex64], y: &[Complex64]) -> f64 {
+    norm(&x.iter().zip(y).map(|(a, b)| a - b).collect::<Vec<_>>()) / norm(y).max(f64::MIN_POSITIVE)
+}
+
+fn emit(file: &mut File, value: Value) -> anyhow::Result<()> {
+    serde_json::to_writer(&mut *file, &value)?;
+    file.write_all(b"\n")?;
+    file.flush()?;
+    eprintln!("{}", value["case"]);
+    Ok(())
+}
+
+fn geometry_hash(mesh: &Mesh) -> String {
+    let mut hash = Sha256::new();
+    for node in &mesh.nodes {
+        for coordinate in node {
+            hash.update(coordinate.to_le_bytes());
+        }
+    }
+    for element in &mesh.elements {
+        for node in &element.connectivity {
+            hash.update(node.to_le_bytes());
+        }
+    }
+    format!("{:x}", hash.finalize())
+}
+
+fn mesh(subdivision: usize) -> Mesh {
+    let mut mesh = generate_icosphere_mesh(1.0, subdivision);
+    for (index, element) in mesh.elements.iter_mut().enumerate() {
+        element.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::default()]);
+        element.dof_addresses = vec![index];
+    }
+    mesh
+}
+
+fn physics(kd: f64) -> PhysicsParams {
+    PhysicsParams::new(
+        kd * 343.0 / (4.0 * std::f64::consts::PI),
+        343.0,
+        1.21,
+        false,
+    )
+}
+
+fn csr_equal(a: &CsrMatrix<Complex64>, b: &CsrMatrix<Complex64>) {
+    assert_eq!(a.row_ptrs, b.row_ptrs);
+    assert_eq!(a.col_indices, b.col_indices);
+    assert_eq!(a.values.len(), b.values.len());
+    for (a, b) in a.values.iter().zip(&b.values) {
+        assert_eq!(a.re.to_bits(), b.re.to_bits());
+        assert_eq!(a.im.to_bits(), b.im.to_bits());
+    }
+}
+
+fn measure_extraction(
+    mut baseline: impl FnMut() -> CsrMatrix<Complex64>,
+    mut candidate: impl FnMut() -> CsrMatrix<Complex64>,
+) -> (Vec<f64>, Vec<f64>, usize) {
+    let reference = baseline();
+    csr_equal(&reference, &candidate());
+    let nnz = reference.values.len();
+    let mut old = Vec::new();
+    let mut new = Vec::new();
+    for round in 0..3 {
+        for sample in 0..10 {
+            for arm in 0..2 {
+                let candidate_arm = (round + sample + arm) % 2 == 1;
+                let start = Instant::now();
+                let value = if candidate_arm {
+                    candidate()
+                } else {
+                    baseline()
+                };
+                let ms = start.elapsed().as_secs_f64() * 1e3;
+                csr_equal(&reference, &value);
+                if candidate_arm {
+                    new.push(ms);
+                } else {
+                    old.push(ms);
+                }
+                std::hint::black_box(value);
+            }
+        }
+    }
+    (old, new, nnz)
+}
+
+fn extraction(output: &mut File) -> anyhow::Result<()> {
+    for n in [320, 1280, 5120, 20_000] {
+        let width = 40;
+        let clusters: Vec<Vec<usize>> = (0..n)
+            .collect::<Vec<_>>()
+            .chunks(width)
+            .map(<[_]>::to_vec)
+            .collect();
+        let blocks = clusters
+            .iter()
+            .enumerate()
+            .map(|(index, dofs)| NearFieldBlock {
+                source_cluster: index,
+                field_cluster: index,
+                coefficients: DenseMatrix::from_fn(dofs.len(), dofs.len(), |row, col| {
+                    if row == col {
+                        Complex64::new(4.0, 0.2)
+                    } else {
+                        Complex64::new(0.03 / (1 + row.abs_diff(col)) as f64, 0.001)
+                    }
+                }),
+            })
+            .collect();
+        let system = SlfmmSystem {
+            near_matrix: blocks,
+            t_matrices: vec![],
+            t_vector: vec![],
+            d_matrices: vec![],
+            s_matrices: vec![],
+            rhs: vec![],
+            num_dofs: n,
+            num_sphere_points: 0,
+            num_expansion_terms: 0,
+            num_clusters: clusters.len(),
+            cluster_dof_indices: clusters,
+        };
+        let (old, new, nnz) = measure_extraction(
+            || CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), 1e-15),
+            || try_slfmm_near_field_csr(&system, 1e-15).unwrap(),
+        );
+        emit(
+            output,
+            json!({"task":"B4", "case":format!("synthetic-blocks-{n}"), "geometry_hash":null,
+            "geometry_hash_reason":"synthetic extraction stress; not an acoustic operator", "backend":"CPU", "N":n,
+            "near_entries":nnz, "dense_intermediate_bytes":16usize*n*n, "csr_payload_bytes":24*nnz+8*(n+1),
+            "baseline_ms":old,"candidate_ms":new,"bitwise_equal":true,"rounds":3,"samples_per_round":10,
+            "decision":"extraction-only; no acoustic performance claim"}),
+        )?;
+    }
+    for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0), (3, 10.0)] {
+        let mesh = mesh(subdivision);
+        let params = physics(kd);
+        let start = Instant::now();
+        let system = build_mlfmm_system_stabilized(
+            &mesh.elements,
+            &mesh.nodes,
+            build_cluster_tree(&mesh.elements, 20, &params),
+            &params,
+            1.0,
+            1.0,
+        );
+        let assembly_ms = start.elapsed().as_secs_f64() * 1e3;
+        let (old, new, nnz) = measure_extraction(
+            || CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), 1e-15),
+            || try_mlfmm_near_field_csr(&system, 1e-15).unwrap(),
+        );
+        emit(
+            output,
+            json!({"task":"B4","case":format!("mlfmm-sphere-{}-kd{kd}",system.num_dofs),
+            "geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":system.num_dofs,"kD":kd,
+            "assembly_ms":assembly_ms,"near_entries":nnz,"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),
+            "dense_intermediate_bytes":16usize*system.num_dofs*system.num_dofs,
+            "csr_payload_bytes":24*nnz+8*(system.num_dofs+1),"baseline_ms":old,"candidate_ms":new,
+            "bitwise_equal":true,"rounds":3,"samples_per_round":10}),
+        )?;
+    }
+    Ok(())
+}
+
+struct CountOperator<'a> {
+    inner: &'a dyn LinearOperator<Complex64>,
+    calls: Counter<usize>,
+    seconds: Counter<f64>,
+}
+impl LinearOperator<Complex64> for CountOperator<'_> {
+    fn num_rows(&self) -> usize {
+        self.inner.num_rows()
+    }
+    fn num_cols(&self) -> usize {
+        self.inner.num_cols()
+    }
+    fn apply_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        let start = Instant::now();
+        self.inner.apply_into(x, y);
+        self.calls.set(self.calls.get() + 1);
+        self.seconds
+            .set(self.seconds.get() + start.elapsed().as_secs_f64());
+    }
+    fn apply_transpose_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        self.inner.apply_transpose_into(x, y);
+    }
+}
+
+struct CountPreconditioner<'a> {
+    inner: Box<dyn Preconditioner<Complex64> + 'a>,
+    calls: Counter<usize>,
+    seconds: Counter<f64>,
+}
+impl Preconditioner<Complex64> for CountPreconditioner<'_> {
+    fn apply(&self, x: &[Complex64]) -> Vec<Complex64> {
+        let start = Instant::now();
+        let result = self.inner.apply(x);
+        self.calls.set(self.calls.get() + 1);
+        self.seconds
+            .set(self.seconds.get() + start.elapsed().as_secs_f64());
+        result
+    }
+}
+
+struct Calderon {
+    inv_mass: Vec<f64>,
+    matrix: DenseMatrix<Complex64>,
+}
+impl Preconditioner<Complex64> for Calderon {
+    fn apply(&self, x: &[Complex64]) -> Vec<Complex64> {
+        let scaled: Vec<_> = x.iter().zip(&self.inv_mass).map(|(x, m)| x * m).collect();
+        self.matrix
+            .matvec(&scaled)
+            .iter()
+            .zip(&self.inv_mass)
+            .map(|(x, m)| x * m)
+            .collect()
+    }
+}
+
+struct Dual<'a>(DualMassPreconditioner<'a>);
+impl Preconditioner<Complex64> for Dual<'_> {
+    fn apply(&self, x: &[Complex64]) -> Vec<Complex64> {
+        let real = self.0.apply(&x.iter().map(|x| x.re).collect::<Vec<_>>());
+        let imag = self.0.apply(&x.iter().map(|x| x.im).collect::<Vec<_>>());
+        real.into_iter()
+            .zip(imag)
+            .map(|(r, i)| Complex64::new(r, i))
+            .collect()
+    }
+}
+
+struct Matrix<'a>(&'a DenseMatrix<Complex64>);
+impl LinearOperator<Complex64> for Matrix<'_> {
+    fn num_rows(&self) -> usize {
+        self.0.nrows()
+    }
+    fn num_cols(&self) -> usize {
+        self.0.ncols()
+    }
+    fn apply_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        y.copy_from_slice(&self.0.matvec(x));
+    }
+    fn apply_transpose_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        for (column, output) in y.iter_mut().enumerate() {
+            *output = x
+                .iter()
+                .enumerate()
+                .map(|(row, x)| self.0[[row, column]] * x)
+                .sum();
+        }
+    }
+}
+
+fn preconditioners(output: &mut File) -> anyhow::Result<()> {
+    let quick = std::env::var_os("SONIUM_B4_QUICK").is_some();
+    for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0)] {
+        let mesh = mesh(subdivision);
+        let params = physics(kd);
+        let problem = BemProblem {
+            mesh: mesh.clone(),
+            physics: params.clone(),
+            incident_field: IncidentField::plane_wave_z(),
+            bc_type: BoundaryConditionType::Rigid,
+            use_burton_miller: true,
+        };
+        let reference = BemSolver::default()
+            .with_solver_method(SolverMethod::Direct)
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .solve(&problem)?;
+        let prepared = &reference.elements;
+        let start = Instant::now();
+        let dense = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
+            prepared,
+            &mesh.nodes,
+            &params,
+            1.0,
+            1.0,
+        )
+        .matrix;
+        let assembly_ms = start.elapsed().as_secs_f64() * 1e3;
+        let rhs = dense.matvec(&reference.surface_pressure);
+        let n = dense.nrows();
+        let start = Instant::now();
+        let system = build_mlfmm_system_stabilized(
+            prepared,
+            &mesh.nodes,
+            build_cluster_tree(prepared, 20, &params),
+            &params,
+            1.0,
+            1.0,
+        );
+        let hierarchy_ms = start.elapsed().as_secs_f64() * 1e3;
+        let start = Instant::now();
+        let near = try_mlfmm_near_field_csr(&system, 1e-15)?;
+        let extraction_ms = start.elapsed().as_secs_f64() * 1e3;
+        let refined = refine_from_elements(prepared, &mesh.nodes);
+        let mass: Vec<_> = prepared.iter().map(|e| e.area).collect();
+        let diagonal: Vec<_> = (0..n).map(|i| dense[[i, i]]).collect();
+        let receiver_points = [[0.0, 0.0, 2.0], [2.0, 0.0, 0.0], [0.5, -2.0, 0.25]];
+        for name in [
+            "identity",
+            "jacobi",
+            "mass-lumped",
+            "calderon-v",
+            "calderon-w",
+            "dual-mass-gmres",
+            "dual-mass-fgmres",
+            "near-hilu",
+            "schwarz-overlap0",
+            "schwarz-overlap1",
+        ] {
+            let start = Instant::now();
+            let inner: Box<dyn Preconditioner<Complex64> + '_> = match name {
+                "identity" => Box::new(IdentityPreconditioner),
+                "jacobi" => Box::new(DiagonalPreconditioner::from_diagonal(diagonal.clone())),
+                "mass-lumped" => Box::new(DiagonalPreconditioner::from_diagonal(
+                    mass.iter()
+                        .map(|x| Complex64::new(*x, 0.0))
+                        .collect::<Vec<_>>(),
+                )),
+                "calderon-v" | "calderon-w" => Box::new(Calderon {
+                    inv_mass: mass.iter().map(|m| 1.0 / m).collect(),
+                    matrix: if name == "calderon-v" {
+                        assemble_single_layer(prepared, &mesh.nodes, &params)
+                    } else {
+                        assemble_hypersingular(prepared, &mesh.nodes, &params)
+                    },
+                }),
+                "dual-mass-gmres" | "dual-mass-fgmres" => {
+                    Box::new(Dual(DualMassPreconditioner::new(&refined)))
+                }
+                "near-hilu" => Box::new(HiluPreconditioner::try_from_csr(&near)?),
+                "schwarz-overlap0" | "schwarz-overlap1" => {
+                    Box::new(AdditiveSchwarzPreconditioner::try_from_csr_partitions(
+                        &near,
+                        &system.leaf_dof_indices,
+                        usize::from(name.ends_with('1')),
+                    )?)
+                }
+                _ => unreachable!(),
+            };
+            let setup_ms = start.elapsed().as_secs_f64() * 1e3;
+            let p = CountPreconditioner {
+                inner,
+                calls: Counter::new(0),
+                seconds: Counter::new(0.0),
+            };
+            let matrix = Matrix(&dense);
+            let op = CountOperator {
+                inner: &matrix,
+                calls: Counter::new(0),
+                seconds: Counter::new(0.0),
+            };
+            let mut samples = Vec::new();
+            for round in 0..if quick { 1 } else { 3 } {
+                for sample in 0..if quick { 1 } else { 10 } {
+                    p.calls.set(0);
+                    p.seconds.set(0.0);
+                    op.calls.set(0);
+                    op.seconds.set(0.0);
+                    let start = Instant::now();
+                    let (x, iterations, converged) = if name == "dual-mass-fgmres" {
+                        let solution = fgmres_preconditioned(
+                            &op,
+                            &p,
+                            &rhs,
+                            None,
+                            &FgmresConfig {
+                                max_iterations: 400,
+                                restart: 60,
+                                tolerance: 1e-8,
+                                ..FgmresConfig::<f64>::default()
+                            },
+                        );
+                        (solution.x, solution.iterations, solution.converged)
+                    } else {
+                        let solution = gmres_preconditioned(
+                            &op,
+                            &p,
+                            &rhs,
+                            &GmresConfig {
+                                max_iterations: 400,
+                                restart: 60,
+                                tolerance: 1e-8,
+                                ..GmresConfig::<f64>::default()
+                            },
+                        );
+                        (solution.x, solution.iterations, solution.converged)
+                    };
+                    let solve_ms = start.elapsed().as_secs_f64() * 1e3;
+                    let start = Instant::now();
+                    let independent_residual = relative(&dense.matvec(&x), &rhs);
+                    let certification_ms = start.elapsed().as_secs_f64() * 1e3;
+                    let mut actual = reference.clone();
+                    actual.surface_pressure = x;
+                    let field_error = receiver_points
+                        .iter()
+                        .map(|point| {
+                            let exact = reference.evaluate_pressure(point);
+                            (actual.evaluate_pressure(point) - exact).norm() / exact.norm().max(1.0)
+                        })
+                        .fold(0.0, f64::max);
+                    samples.push(json!({"round":round,"sample":sample,"solve_ms":solve_ms,"certification_ms":certification_ms,"total_ms":setup_ms+solve_ms+certification_ms,"iterations":iterations,"converged":converged,"independent_residual":independent_residual,"field_error_vs_direct":field_error,"operator_calls":op.calls.get(),"operator_ms":op.seconds.get()*1e3,"preconditioner_calls":p.calls.get(),"preconditioner_ms":p.seconds.get()*1e3,"passed":converged&&independent_residual<=1e-8&&field_error<=1e-2}));
+                }
+            }
+            emit(
+                output,
+                json!({"task":"B4","case":format!("sphere-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","samples":samples}),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "cuda")]
+fn cuda(output: &mut File) -> anyhow::Result<()> {
+    use sonium_bem::core::bem_solver::CudaHMatrixPreconditioner;
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    use sonium_solvers::iterative::DeviceInitialGuess;
+    let backend = CudaBackend::new_default()?;
+    let pool = MemoryPool::new(backend, MemoryPoolConfig::default())?;
+    for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0)] {
+        let mesh = mesh(subdivision);
+        let params = physics(kd);
+        let n = mesh.elements.len();
+        let problem = BemProblem {
+            mesh: mesh.clone(),
+            physics: params,
+            incident_field: IncidentField::plane_wave_z(),
+            bc_type: BoundaryConditionType::Rigid,
+            use_burton_miller: true,
+        };
+        let reference = BemSolver::default().solve(&problem)?;
+        let solver = BemSolver {
+            assembly_method: AssemblyMethod::Hmatrix,
+            solver_method: SolverMethod::Gmres,
+            tolerance: 1e-8,
+            max_iterations: 400,
+            gmres_restart: 60,
+            hmatrix_aca_tolerance: 1e-7,
+            compressed_exact_residual_dof_limit: 2000,
+            compressed_exact_residual_tolerance: 1e-3,
+            ..BemSolver::default()
+        };
+        let start = Instant::now();
+        let mut jacobi =
+            solver.prepare_cuda_hmatrix(&problem, &pool, CudaHMatrixPreconditioner::Jacobi)?;
+        let jacobi_setup = start.elapsed().as_secs_f64() * 1e3;
+        let start = Instant::now();
+        let mut block = solver.prepare_cuda_hmatrix(
+            &problem,
+            &pool,
+            CudaHMatrixPreconditioner::ClusterBlockJacobi,
+        )?;
+        let block_setup = start.elapsed().as_secs_f64() * 1e3;
+        jacobi.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
+        block.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
+        let mut samples = Vec::new();
+        for round in 0..3 {
+            for sample in 0..10 {
+                for arm in 0..2 {
+                    let is_block = (round + sample + arm) % 2 == 1;
+                    let session = if is_block { &mut block } else { &mut jacobi };
+                    let stats = pool.backend().begin_runtime_stats();
+                    let start = Instant::now();
+                    let report = session
+                        .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
+                    let solve_ms = start.elapsed().as_secs_f64() * 1e3;
+                    let stats = pool.backend().runtime_stats_since(stats);
+                    let actual = session.download_solution()?;
+                    let surface_error =
+                        relative(&actual.surface_pressure, &reference.surface_pressure);
+                    let field_error = [[0.0, 0.0, 2.0], [2.0, 0.0, 0.0]]
+                        .iter()
+                        .map(|point| {
+                            let expected = reference.evaluate_pressure(point);
+                            (actual.evaluate_pressure(point) - expected).norm()
+                                / expected.norm().max(1.0)
+                        })
+                        .fold(0.0, f64::max);
+                    assert!(
+                        report.compressed_relative_residual <= 1e-8
+                            && report.exact_relative_residual.is_some_and(|r| r <= 1e-3)
+                            && field_error <= 1e-2
+                    );
+                    samples.push(json!({"round":round,"sample":sample,"arm":if is_block {"cluster-block-jacobi"} else {"jacobi"},"solve_ms":solve_ms,"iterations":report.iterations,"represented_residual":report.compressed_relative_residual,"independent_residual":report.exact_relative_residual,"surface_error_vs_direct":surface_error,"field_error_vs_direct":field_error,"runtime_stats":format!("{stats:?}")}));
+                }
+            }
+        }
+        pool.backend().synchronize()?;
+        emit(
+            output,
+            json!({"task":"B4","case":format!("cuda-hmatrix-sphere-{n}-kd{kd}"),"geometry_hash":geometry_hash(&mesh),"backend":"CUDA native","N":n,"kD":kd,"jacobi_setup_ms":jacobi_setup,"block_setup_ms":block_setup,"low_rank_blocks":block.low_rank_blocks(),"samples":samples}),
+        )?;
+    }
+    Ok(())
+}
+
+fn main() -> anyhow::Result<()> {
+    let args: Vec<_> = std::env::args().collect();
+    anyhow::ensure!(
+        args.len() == 3,
+        "usage: cuda2_bem_b4 extraction|preconditioners|cuda OUTPUT.jsonl"
+    );
+    let mut output = File::create(&args[2])?;
+    match args[1].as_str() {
+        "extraction" => extraction(&mut output),
+        "preconditioners" => preconditioners(&mut output),
+        #[cfg(feature = "cuda")]
+        "cuda" => cuda(&mut output),
+        _ => anyhow::bail!("unknown mode or CUDA feature missing"),
+    }
+}
