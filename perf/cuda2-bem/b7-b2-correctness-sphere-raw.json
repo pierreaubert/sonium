@@ -1,0 +1,1737 @@
+{
+  "schema": "sonium.cuda2-bem.grouped-gemm/v1",
+  "N": 1280,
+  "dense_blocks": 1374,
+  "low_rank_blocks": 1762,
+  "parse_task_prepare_ms": 80.878873,
+  "represented_dense_prepare_ms": 34.158158,
+  "context_ms": 112.710482,
+  "shared_upload_ms": 4.716449,
+  "rows": [
+    {
+      "nrhs": 1,
+      "shape_groups": 65,
+      "per_block_vendor_calls": 4898,
+      "grouped_vendor_calls": 65,
+      "gather_scatter_launches": 2,
+      "group_pointer_bytes": 117552,
+      "group_setup_ms": 1.103734,
+      "grouped_temporary_bytes": 2528512,
+      "custom_projection_bytes": 234752,
+      "dense_vendor_matrix_bytes": 26214400,
+      "coexisting_explicit_device_bytes": 75561560,
+      "relative_errors": [
+        1.2876617206963812e-15,
+        1.2795249209984475e-15,
+        1.2803631759312534e-15,
+        1.3609395614744949e-15
+      ],
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 91.28834,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 2.9503,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 4.2865,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.427031,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 2.922499,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 4.204991,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 2.401644,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 90.371388,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 2.966199,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 0.514383,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 91.288422,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 2.954378,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 2.428714,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 94.160798,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 2.953597,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 4.282233,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 91.405864,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 2.948457,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 4.236329,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 2.408838,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 2.926687,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 4.234977,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 2.425408,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 94.354273,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 4.339729,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 1.669702,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 90.971458,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 2.951012,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 2.424337,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 94.224554,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 2.961061,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 4.256997,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 91.040514,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 2.947996,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 4.276002,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 2.426069,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 2.927008,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 4.231831,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 2.420359,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 94.395818,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 2.9335,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 4.256496,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 1.683818,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 91.229141,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 4.292272,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 2.426581,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 91.56147,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 2.969075,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 2.428273,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 91.581814,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 2.958416,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 4.275813,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 91.31041,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 2.956453,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 4.278568,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 2.426921,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 2.926237,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 4.236,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 2.423675,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 94.422347,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 3.504728,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 1.142245,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 92.560663,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 2.969236,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 2.430498,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 94.319549,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 2.964377,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 4.254293,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 91.335446,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 2.946334,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 4.278277,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 2.429537,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 2.925946,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 4.232232,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 2.423155,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 94.550042,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 4.240107,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 1.70112,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 91.538117,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 2.955241,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 4.284439,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.414949,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 91.581808,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 2.961572,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 2.413768,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 94.270118,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 2.940714,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 4.282805,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 91.725482,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 2.955251,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 4.271736,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 2.423706,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 2.926058,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 4.162956,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 2.39853,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 92.513897,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 2.43086,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 2.42012,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 91.829201,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 2.948448,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 2.424808,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 94.78366,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 2.958507,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 4.251289,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 91.876828,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 2.952997,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 4.286994,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 2.423776,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 2.925407,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 4.236311,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 2.423095,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 95.319012,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 3.546987,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 1.550735,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 92.770377,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 2.96005,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 2.402217,
+          "represented_error": 1.3609395614744949e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 94.886138,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 2.953398,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 4.286623,
+          "represented_error": 1.2803631759312534e-15
+        }
+      ]
+    },
+    {
+      "nrhs": 16,
+      "shape_groups": 65,
+      "per_block_vendor_calls": 4898,
+      "grouped_vendor_calls": 65,
+      "gather_scatter_launches": 2,
+      "group_pointer_bytes": 117552,
+      "group_setup_ms": 433.118151,
+      "grouped_temporary_bytes": 40456192,
+      "custom_projection_bytes": 3756032,
+      "dense_vendor_matrix_bytes": 26214400,
+      "coexisting_explicit_device_bytes": 120546696,
+      "relative_errors": [
+        1.2176946836675713e-15,
+        1.2176946836675713e-15,
+        1.198267891194958e-15,
+        1.2442200279827112e-15
+      ],
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 706.425235,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 9.637617,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 4.052457,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.505809,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 11.18663,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 3.470569,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 2.503504,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 683.595407,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 2.052868,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 0.877951,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 334.495005,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 4.507994,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 0.874415,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 328.930635,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 4.490753,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 1.855486,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 347.329072,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 11.130302,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 3.454892,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 2.500319,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 11.188118,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 3.456805,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 2.509146,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 700.797116,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 3.627579,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 2.482468,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 700.931405,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 7.971116,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 2.472059,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 701.927542,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 11.135435,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 3.467046,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 702.687106,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 11.140046,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 3.462378,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 2.486125,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 11.204454,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 3.438314,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 1.795888,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 704.854104,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 11.525115,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 3.464332,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.502656,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 706.368791,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 3.616322,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 2.501955,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 698.161543,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 11.09096,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 2.477881,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 701.538612,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 11.135935,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 3.411736,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 700.869335,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 8.016377,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 3.611354,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 2.51496,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 11.212117,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 3.469304,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 2.495595,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 702.639701,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 3.624578,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 2.506394,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 705.227393,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 11.140879,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 2.474817,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 706.175546,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 7.828814,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 3.652972,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 376.560417,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 4.509887,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 1.853977,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 0.874437,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 4.486483,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 1.853215,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 0.872934,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 328.924945,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 1.856071,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 0.87629,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 357.711963,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 11.120866,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 3.461792,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.509191,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 701.183077,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 11.128111,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "whole_dense_vendor",
+          "ms": 1.702579,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "per_block_vendor",
+          "ms": 700.005855,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "grouped_vendor",
+          "ms": 11.420108,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "production_custom",
+          "ms": 3.469967,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "per_block_vendor",
+          "ms": 701.52161,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "grouped_vendor",
+          "ms": 11.116232,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "production_custom",
+          "ms": 3.480918,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "whole_dense_vendor",
+          "ms": 2.504583,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "grouped_vendor",
+          "ms": 11.097296,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "production_custom",
+          "ms": 3.456894,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "whole_dense_vendor",
+          "ms": 2.506256,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "per_block_vendor",
+          "ms": 702.6194,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "production_custom",
+          "ms": 3.703769,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "whole_dense_vendor",
+          "ms": 1.773219,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "per_block_vendor",
+          "ms": 705.074831,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "grouped_vendor",
+          "ms": 11.482388,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "whole_dense_vendor",
+          "ms": 2.48619,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "per_block_vendor",
+          "ms": 706.331841,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "grouped_vendor",
+          "ms": 11.100066,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "production_custom",
+          "ms": 3.471121,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "per_block_vendor",
+          "ms": 697.754141,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "grouped_vendor",
+          "ms": 11.091542,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "production_custom",
+          "ms": 3.473085,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "whole_dense_vendor",
+          "ms": 2.511487,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "grouped_vendor",
+          "ms": 11.210511,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "production_custom",
+          "ms": 2.867832,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "whole_dense_vendor",
+          "ms": 1.199225,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "per_block_vendor",
+          "ms": 701.695757,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "production_custom",
+          "ms": 3.635354,
+          "represented_error": 1.198267891194958e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "whole_dense_vendor",
+          "ms": 2.508001,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "per_block_vendor",
+          "ms": 701.644539,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "grouped_vendor",
+          "ms": 11.147227,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "whole_dense_vendor",
+          "ms": 2.473738,
+          "represented_error": 1.2442200279827112e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "per_block_vendor",
+          "ms": 702.63645,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "grouped_vendor",
+          "ms": 11.129616,
+          "represented_error": 1.2176946836675713e-15
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "production_custom",
+          "ms": 3.461636,
+          "represented_error": 1.198267891194958e-15
+        }
+      ]
+    }
+  ],
+  "scope": "complete represented Hmatrix actions; vendor gather/private outputs/row-owned reduction included; no physical field or automatic dispatch claim",
+  "explicit_vendor_workspace_bytes": 16777216,
+  "manual_device_budget_bytes": 2147483648
+}

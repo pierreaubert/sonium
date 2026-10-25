@@ -1,0 +1,358 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b2-run/v1",
+  "phase": "correctness",
+  "case": "sphere",
+  "commit": "8c282f61a3e150a1f67c1db1c9ee240f344edf34",
+  "probe_sha256": "96209d75427d2a1342ea9edef07f1c4833d4895186e7f7808b499f593f741a09",
+  "contract_sha256": "5f9e76b4c89af8501c29d3184af2aa681dc8eee30747a05201b0d2c5daaf127b",
+  "runner_sha256": "1ffc7e5e18493762897de2860463e3caea798b26ccd67d4b30fe34a1bc6ea111",
+  "export_source_sha256": "87b21f58625e94e876b8117038371ee8a0380ff61a13a2bd2deafcaa7cebfd37",
+  "production_custom_kernel_sha256": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "measurement_role": "correctness_or_setup_diagnostic",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Jun_09_02:43:40_PM_PDT_2026\nCuda compilation tools, release 13.3, V13.3.73\nBuild cuda_13.3.r13.3/compiler.38244171_0",
+  "observations": [
+    {
+      "seconds": 0.028168537886813283,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 0.5544881059322506,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.0817950209602714,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.6080494460184127,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 2.134120629867539,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 2.6604786298703402,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 3.186944548971951,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 3.7139554240275174,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 4.240419392939657,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 4.767240952001885,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 5.294356741011143,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 5.820589991984889,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 6.347775871865451,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 6.873822720954195,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 7.400752571877092,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 7.926460698014125,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 8.453537398949265,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 8.980412204982713,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 9.508392442949116,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 10.034728348022327,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 10.561232154024765,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 11.087598892860115,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 11.614525922806934,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 12.140491269994527,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 12.667681630002335,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 13.19478027196601,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 13.721013099886477,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 14.247003681957722,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 14.773871019016951,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 15.300483275903389,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 15.827259558951482,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 16.35482583101839,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 16.880684058880433,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 17.40722771594301,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 17.9329487120267,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 18.460162880830467,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 18.985718444921076,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 19.512559357797727,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 20.039388219825923,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 20.566124399891123,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 21.09340395894833,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 21.62018822482787,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 22.146884480956942,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 22.67340196389705,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 23.201487158890814,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 23.729080627905205,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 24.25575628783554,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 24.783103339839727,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 25.30990415601991,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 25.837046986911446,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 26.36432235990651,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 26.891880839830264,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    }
+  ],
+  "binary_sha256": "12d7bfaa8e82031f92e8f51d070e42df457b494ddfd80220d990c89fb3c53d6e",
+  "operand_sha256": "2114f7867b50a23d2343e81d0082b87ff4e0c4aa145cb24e0e4a8d6f4ae9f920",
+  "operand_path": "/home/pierre/tmp/cuda2-bem/b7-b2-sphere.bin",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-grouped",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-sphere.bin"
+  ],
+  "external_before": [
+    "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+  ],
+  "utilization_before": 0,
+  "state": "terminal",
+  "pid": 375027,
+  "exit_code": 0,
+  "elapsed_seconds": 27.39200035482645,
+  "controlled": false,
+  "artifact": "b7-b2-correctness-sphere-raw.json",
+  "artifact_sha256": "187e168008d0b504a5cd5f55c6bc590be335e7447eaabfc5a147ed2db453eba5",
+  "stdout_sha256": "52fd1cd817b802e3b5539782a1e3016d53f4620142fb26c09529ac4181d3c9e2",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

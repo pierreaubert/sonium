@@ -33,3 +33,15 @@ bootstrap 95% interval excluding one, no unsupported physical extrapolation and
 no contamination. GPU/CPU reservations are held for the run; unrelated GPU
 processes are recorded and invalidate timing. Any numerical failure invalidates
 the run. No broad production promotion is authorized by this local experiment.
+
+Both slots coexist during both timing arms. The baseline active-slot footprint
+is one slot, not an isolated allocation or process peak; coexisting allocated
+device and pinned host arrays each equal two slots. Fusion cases have their own
+reported explicit bytes and are outside the pipeline-only 64MiB bound.
+
+The revised primary recipe uses a distinct translated/scaled panel for every
+pair. Future batches change panel geometry, so there is no identical far-panel
+chart that the baseline unnecessarily regenerates. The initial duplicate-chart
+loaded diagnostic is retained as a historical arithmetic check and supplies no
+preparation-overlap promotion claim. This is independent changed-geometry batch
+preparation, not repeated RHS/frequency reuse of fixed charts.

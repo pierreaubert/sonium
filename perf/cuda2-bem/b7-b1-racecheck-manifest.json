@@ -1,0 +1,74 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b1-run/v1",
+  "phase": "racecheck",
+  "commit": "1e5f765dc0b8bdb2982e09b41ffc268f03148aa5",
+  "production_kernel_sha256": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+  "probe_source_sha256": "284396d445aa0f059a4e1a72034322ece4f968a02581ed15f1f84231f5e35e08",
+  "generator_sha256": "9d9edc7e2bf082062ddeaeff45fa966a5205a2ba8790285d35281b808b96d608",
+  "runner_sha256": "a2e22d7f6a1b1b13673b1e80dafe4838d86111e01860ca653d6beda0eca2eae2",
+  "contract_sha256": "baedb91553d2cdb81942af91c4339c1dd949cf5ffa994bcc67ae16eb67d919b9",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
+  "observations": [
+    {
+      "seconds": 0.02628472214564681,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 0.5526073339860886,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.0793858740944415,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.6059444949496537,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 2.1306127801071852,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    }
+  ],
+  "binary_sha256": "6bea466d707c0e866dcbad06f18cd736b09dcaa85ac42ae99f9106e335a50b09",
+  "command": [
+    "compute-sanitizer",
+    "--tool",
+    "racecheck",
+    "--error-exitcode",
+    "99",
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b1-probe",
+    "smoke"
+  ],
+  "external_before": [
+    "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+  ],
+  "utilization_before": 100,
+  "pid": 331990,
+  "state": "terminal",
+  "exit_code": 0,
+  "elapsed_seconds": 2.630746893119067,
+  "controlled": false,
+  "stdout_sha256": "4f096a9cfa7fd39bae2f877c0d577740e5385e468461be8f6ba0b8d82ff8bd9f",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

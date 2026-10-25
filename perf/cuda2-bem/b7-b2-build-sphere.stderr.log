@@ -1,0 +1,21 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function '_Z12scatter_rowsPKyS0_PK1ZPS1_yyy' for 'sm_120'
+ptxas info    : Function properties for _Z12scatter_rowsPKyS0_PK1ZPS1_yyy
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers
+ptxas info    : Compile time = 22.131 ms
+ptxas info    : Compiling entry function '_Z6gatherPKyPK1ZPS1_yyy' for 'sm_120'
+ptxas info    : Function properties for _Z6gatherPKyPK1ZPS1_yyy
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers
+ptxas info    : Compile time = 6.249 ms
+ptxas info    : Compiling entry function 'hmatrix_combine' for 'sm_120'
+ptxas info    : Function properties for hmatrix_combine
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 56 registers, used 0 barriers
+ptxas info    : Compile time = 29.562 ms
+ptxas info    : Compiling entry function 'hmatrix_project' for 'sm_120'
+ptxas info    : Function properties for hmatrix_project
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers
+ptxas info    : Compile time = 14.641 ms

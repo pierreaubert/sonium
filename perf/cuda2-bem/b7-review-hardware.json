@@ -1,0 +1,33 @@
+{
+  "scope": "current host capability; unavailable cross-NUMA experiment is not reported as measured",
+  "fields": [
+    {
+      "field": "CPU(s):",
+      "data": "128"
+    },
+    {
+      "field": "Model name:",
+      "data": "AMD Ryzen Threadripper PRO 3995WX 64-Cores"
+    },
+    {
+      "field": "Thread(s) per core:",
+      "data": "2"
+    },
+    {
+      "field": "Core(s) per socket:",
+      "data": "64"
+    },
+    {
+      "field": "Socket(s):",
+      "data": "1"
+    },
+    {
+      "field": "NUMA node(s):",
+      "data": "1"
+    },
+    {
+      "field": "NUMA node0 CPU(s):",
+      "data": "0-127"
+    }
+  ]
+}

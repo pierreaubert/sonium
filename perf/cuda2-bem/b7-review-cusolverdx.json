@@ -1,0 +1,20 @@
+{
+  "checked_utc": "2026-10-25T23:00:18.274819+00:00",
+  "roots": [
+    "/usr/local/cuda",
+    "/usr/local/include",
+    "/opt/nvidia",
+    "/opt/mathdx",
+    "/home/pierre/.local/include"
+  ],
+  "hits": [],
+  "environment": {},
+  "conclusion": "not installed in checked standard and local include roots; no runtime candidate executed",
+  "primary_documentation": "https://docs.nvidia.com/cuda/cusolverdx/get_started/installation.html",
+  "required_artifacts": [
+    "cusolverdx.hpp",
+    "commonDx and CUTLASS headers",
+    "cuSolverDx LTO library"
+  ],
+  "scope": "bounded discovery, not an exhaustive filesystem absence proof"
+}

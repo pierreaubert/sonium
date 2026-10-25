@@ -1,0 +1,66 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b1-probe/v1",
+  "rows": [
+    {
+      "kind": "derivative_fusion",
+      "pairs": 64,
+      "samples_per_pair": 28,
+      "k": 0.5,
+      "value_error": 0,
+      "derivative_error": 0,
+      "mixed_regularized_error": 7.713407260086306e-19,
+      "finite_difference_error": 2.48684603291904e-10,
+      "registers": [
+        88,
+        88,
+        104
+      ],
+      "local_bytes": [
+        40,
+        40,
+        40
+      ],
+      "device_bytes": 184320,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "separate",
+          "ms": 3.194788
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "combined",
+          "ms": 2.874108
+        }
+      ]
+    },
+    {
+      "kind": "chart_pipeline",
+      "pairs_per_batch": 2048,
+      "samples_per_pair": 28,
+      "batches": 8,
+      "relative_checksum_error": 0,
+      "all_output_relative_error": 0,
+      "baseline_device_bytes": 5898240,
+      "candidate_device_bytes": 11796480,
+      "candidate_pinned_host_bytes": 11796480,
+      "manual_device_budget_bytes": 67108864,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "serial",
+          "ms": 22.976099
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "overlap",
+          "ms": 11.989067
+        }
+      ]
+    }
+  ]
+}

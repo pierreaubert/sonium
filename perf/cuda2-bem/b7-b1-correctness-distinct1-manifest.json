@@ -1,0 +1,43 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b1-run/v1",
+  "phase": "correctness",
+  "commit": "e3b0a61300ae88989984bfe7e1e84d1bb42895f9",
+  "production_kernel_sha256": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+  "probe_source_sha256": "11a582e45337120eda62f07b31b3af0115599faef097b38c11f7e87b4438e07b",
+  "generator_sha256": "9d9edc7e2bf082062ddeaeff45fa966a5205a2ba8790285d35281b808b96d608",
+  "runner_sha256": "e275babe02c85058af34f7e27a428ab54eae00b3277fe89fdb714bdd9ee4114a",
+  "contract_sha256": "86cb302d6f45f2aaba49507ad42373a5fbf9d81d03af924092212e6fe0569d71",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
+  "measurement_role": "correctness_or_setup_diagnostic",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Jun_09_02:43:40_PM_PDT_2026\nCuda compilation tools, release 13.3, V13.3.73\nBuild cuda_13.3.r13.3/compiler.38244171_0",
+  "dtype": "c64",
+  "fast_math": "nvcc -O3; no --use_fast_math; default FMA contraction",
+  "observations": [],
+  "binary_sha256": "826327b5a6c7d5999800955e849c6216d0e6f266758eaca28aeb43d9a880b4b0",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b1-probe"
+  ],
+  "external_before": [],
+  "utilization_before": 93,
+  "pid": 420995,
+  "state": "terminal",
+  "started_utc": "2026-10-25T22:51:08.614258+00:00",
+  "finished_utc": "2026-10-25T22:51:11.256154+00:00",
+  "exit_code": 0,
+  "elapsed_seconds": 2.642819937085733,
+  "controlled": false,
+  "raw_artifact": "b7-b1-correctness-distinct1-raw.json",
+  "raw_sha256": "879faa17aefc9ba886885abaf5108decebf3f83b3ae9e86aa6a25c65c94115ed",
+  "stdout_sha256": "2f845a35563e81c21d7f926fb7b0f9824e1d9d7f4283929768fe9c5abb9604e9",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

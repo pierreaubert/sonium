@@ -1,0 +1,41 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b2-run/v1",
+  "phase": "build",
+  "case": "sphere",
+  "commit": "8c282f61a3e150a1f67c1db1c9ee240f344edf34",
+  "probe_sha256": "96209d75427d2a1342ea9edef07f1c4833d4895186e7f7808b499f593f741a09",
+  "contract_sha256": "5f9e76b4c89af8501c29d3184af2aa681dc8eee30747a05201b0d2c5daaf127b",
+  "runner_sha256": "786aeff48e7ed381cecfbc5dfbe45d7e15b9cab037ab262c656145e06bcad1d6",
+  "export_source_sha256": "87b21f58625e94e876b8117038371ee8a0380ff61a13a2bd2deafcaa7cebfd37",
+  "production_custom_kernel_sha256": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "observations": [],
+  "command": [
+    "nvcc",
+    "-std=c++17",
+    "-O3",
+    "-arch=sm_120",
+    "-Xptxas=-v",
+    "-I",
+    "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/crates/sonium-compute/src/cuda/kernels",
+    "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/perf/cuda2-bem/b7-b2-grouped.cu",
+    "-lcublas",
+    "-o",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-grouped"
+  ],
+  "state": "terminal",
+  "pid": 336053,
+  "exit_code": 0,
+  "elapsed_seconds": 4.001834891969338,
+  "controlled": true,
+  "binary_sha256": "12d7bfaa8e82031f92e8f51d070e42df457b494ddfd80220d990c89fb3c53d6e",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "209a36714f119d1dd9846305eef52f926f6766f4ec5f0fe09508daab037c9ba3"
+}

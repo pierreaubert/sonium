@@ -1,0 +1,34 @@
+{
+  "pid": 378295,
+  "state": "benchmark_failure",
+  "started_unix": 1792967653.6800764,
+  "attempts": [
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/perf/cuda2-bem/b7-b1-run.py",
+        "--phase",
+        "run",
+        "--tag",
+        "window1"
+      ],
+      "exit_code": -15
+    }
+  ],
+  "observations": [
+    {
+      "seconds": 0.02770813903771341,
+      "live": []
+    }
+  ],
+  "current_live": [],
+  "current_command": 0,
+  "command": [
+    "python3",
+    "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/perf/cuda2-bem/b7-b1-run.py",
+    "--phase",
+    "run",
+    "--tag",
+    "window1"
+  ]
+}

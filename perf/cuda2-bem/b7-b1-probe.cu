@@ -39,15 +39,19 @@ const double w7[7]={.225,.132394152788506,.132394152788506,.132394152788506,.125
 void prepare(Slot& s,int generation,bool mixed) {
  const std::array<std::array<double,6>,4> sub={{{0,0,.5,0,0,.5},{.5,0,1,0,.5,.5},{0,.5,.5,.5,0,1},{.5,0,.5,.5,0,.5}}};
  for(size_t i=0;i<s.n;++i) {
-  Pair p={};p.source_point[0]=.21+.01*std::sin(double(i+generation));p.source_point[1]=.23;p.source_point[2]=.2+.002*generation;
+  // Every panel chart is distinct. Future batches change geometry, so the
+  // pipeline does not rebuild an unchanged/shared far-panel chart gratuitously.
+  const double scale=.75+.01*double((i+generation)%31);
+  const double ox=2.*double(i%64)+.013*generation,oy=2.*double(i/64),oz=.003*generation;
+  Pair p={};p.source_point[0]=ox+.21*scale+.01*std::sin(double(i+generation));p.source_point[1]=oy+.23*scale;p.source_point[2]=oz+.2*scale+.002*generation;
   p.source_normal[0]=.3;p.source_normal[1]=.4;p.source_normal[2]=std::sqrt(.75);p.sample_offset=i*s.q;p.sample_count=s.q;s.hp[i]=p;
   for(size_t j=0;j<s.q;++j){
    const auto tri=s.q==7?std::array<double,6>{0,0,1,0,0,1}:sub[(j/7)%4];
    const size_t t=j%7;Sample z={};
    const double jac=std::abs((tri[2]-tri[0])*(tri[5]-tri[1])-(tri[4]-tri[0])*(tri[3]-tri[1]));
-   z.position[0]=tri[0]+u7[t]*(tri[2]-tri[0])+v7[t]*(tri[4]-tri[0]);
-   z.position[1]=tri[1]+u7[t]*(tri[3]-tri[1])+v7[t]*(tri[5]-tri[1]);
-   z.field_normal[2]=1.;z.edge_direction[0]=1.;z.weight=.5*w7[t]*jac;z.basis_weight=1.;z.kind=mixed?j%3:0;s.hs[i*s.q+j]=z;
+   z.position[0]=ox+scale*(tri[0]+u7[t]*(tri[2]-tri[0])+v7[t]*(tri[4]-tri[0]));
+   z.position[1]=oy+scale*(tri[1]+u7[t]*(tri[3]-tri[1])+v7[t]*(tri[5]-tri[1]));z.position[2]=oz;
+   z.field_normal[2]=1.;z.edge_direction[0]=1.;z.weight=.5*w7[t]*jac*scale*scale;z.basis_weight=1.;z.kind=mixed?j%3:0;s.hs[i*s.q+j]=z;
   }
  }
 }
@@ -68,7 +72,7 @@ std::vector<double> flat(const Out*p,size_t n){auto v=reinterpret_cast<const dou
 double checksum(Slot&s){double sum=0;for(size_t i=0;i<s.n;++i) sum+=s.hv[i].g.re+s.hd[i].e.im;return sum;}
 int main(int argc,char**argv) try {
  bool smoke=argc>1&&std::string(argv[1])=="smoke";CHECK(cudaSetDevice(0));CHECK(cudaFree(0));
- std::cout<<std::setprecision(17)<<"{\"schema\":\"sonium.cuda2-bem.b7-b1-probe/v1\",\"rows\":[";bool comma=false;
+ std::cout<<std::setprecision(17)<<"{\"schema\":\"sonium.cuda2-bem.b7-b1-probe/v1\",\"fixture_recipe\":\"distinct translated/scaled complete panel charts; future batches change geometry\",\"rows\":[";bool comma=false;
  for(size_t n:smoke?std::vector<size_t>{64}:std::vector<size_t>{4096,65536})for(size_t q:smoke?std::vector<size_t>{28}:std::vector<size_t>{7,28})for(double k:smoke?std::vector<double>{.5}:std::vector<double>{.5,25.}) {
   Slot s(n,q);prepare(s,0,false);upload(s);launch(s,k,false);download(s);wait(s);auto bv=flat(s.hv,n),bd=flat(s.hd,n);
   launch(s,k,true);download(s);wait(s);double ve=relative(flat(s.hv,n),bv),de=relative(flat(s.hd,n),bd);if(ve>1e-12||de>1e-12)throw std::runtime_error("fusion parity");
@@ -95,6 +99,6 @@ int main(int argc,char**argv) try {
  for(int i=0;i<batches;++i)full_error=std::max(full_error,relative(candidate_outputs[i],base_outputs[i]));
  if(pe>1e-12||full_error>1e-12)throw std::runtime_error("pipeline output parity");
  for(int w=0;w<3;++w){pipeline(false);pipeline(true);}
- if(comma)std::cout<<',';std::cout<<"{\"kind\":\"chart_pipeline\",\"pairs_per_batch\":"<<pn<<",\"samples_per_pair\":"<<pq<<",\"batches\":"<<batches<<",\"relative_checksum_error\":"<<pe<<",\"all_output_relative_error\":"<<full_error<<",\"baseline_device_bytes\":"<<Slot::bytes(pn,pq)<<",\"candidate_device_bytes\":"<<bytes<<",\"candidate_pinned_host_bytes\":"<<bytes<<",\"manual_device_budget_bytes\":"<<budget<<",\"samples\":[";
+ if(comma)std::cout<<',';std::cout<<"{\"kind\":\"chart_pipeline\",\"pairs_per_batch\":"<<pn<<",\"samples_per_pair\":"<<pq<<",\"batches\":"<<batches<<",\"relative_checksum_error\":"<<pe<<",\"all_output_relative_error\":"<<full_error<<",\"baseline_active_slot_device_bytes\":"<<Slot::bytes(pn,pq)<<",\"candidate_active_slots_device_bytes\":"<<bytes<<",\"coexisting_explicit_device_bytes\":"<<bytes<<",\"coexisting_pinned_host_bytes\":"<<bytes<<",\"candidate_pinned_host_bytes\":"<<bytes<<",\"manual_device_budget_bytes\":"<<budget<<",\"samples\":[";
  bool sc=false;for(int r=0;r<(smoke?1:3);++r)for(int t=0;t<(smoke?1:10);++t)for(int z=0;z<2;++z){bool overlap=(r+t+z)%2;auto start=Clock::now();double sum=pipeline(overlap);double ms=elapsed(start);if(!std::isfinite(sum))throw std::runtime_error("nonfinite pipeline");if(sc)std::cout<<',';sc=true;std::cout<<"{\"round\":"<<r<<",\"sample\":"<<t<<",\"arm\":\""<<(overlap?"overlap":"serial")<<"\",\"ms\":"<<ms<<'}';}std::cout<<"]}]}\n";return 0;
 } catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}

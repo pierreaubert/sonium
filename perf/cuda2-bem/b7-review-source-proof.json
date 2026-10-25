@@ -1,0 +1,30 @@
+{
+  "schema": "sonium.cuda2-bem.source-review-fingerprint/v1",
+  "reviewed_worktree_commit": "e3b0a61300ae88989984bfe7e1e84d1bb42895f9",
+  "files": {
+    "crates/sonium-compute/src/cuda/hmatrix_batched.rs": "1bf1afe2cce672de122fb1fc5a0dfbc60210ea5ef1770fe9f278ba1c520362a6",
+    "crates/sonium-compute/src/cuda/mlfmm_batched.rs": "316987c8ecdb4d1b6dd41de5098e785678594878a6f2412b7b0e97e293fdaba3",
+    "crates/sonium-compute/src/cuda/kernels/hmatrix_batched.cu": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+    "crates/sonium-compute/src/cuda/kernels/mlfmm_batched.cu": "5f5eb97f048687959e11c7bd72848444af99fe0f2ed698e98df39a1d5eda7a22",
+    "crates/sonium-compute/src/cuda/bem_field_prepared.rs": "643e3ed5a753538dfee374123ee4c079a74eae619fe22e3a010d31583ff37fc6",
+    "crates/sonium-compute/src/cuda/kernels/bem_field_prepared.cu": "4eae841fba1929be19a5409f2d4a7a0f6750a6bcf4a1efbf973f74465283e87b",
+    "crates/sonium-compute/src/gmres.rs": "b2badedaf21b9bd5d789ab8fffa05f6bb11c88d996bdb2a1169c6bc67dc16aeb",
+    "crates/sonium-bem/src/core/assembly/hmatrix_recompress.rs": "a46b1b066d03902c3611300cf7668159576f31631f5c7f41d8853824fe4d4830",
+    "crates/sonium-bem/src/core/assembly/nearfield_sparse.rs": "b6cfea423ae47c7f7275527b840dfa8c5840b76e22e5e7bd0134e0b562468f16",
+    "crates/sonium-bem/src/core/assembly/mlfmm.rs": "bb4bd4df0e912aef4964f03bbebd43a2fa22168742fbf72df9445c6202348cfe",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "crates/sonium-bem/src/core/bem_solver.rs": "647370ffb3a0b6c37e59611fd956655e1212d9ec0465884996f9b07d735f7748",
+    "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix.rs": "91d646e1f48908659faf4ce64c1844bff2b4ea27a7f53e06cf7c4ee92ca21e55",
+    "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix_linear.rs": "6fe434ef1f931c9d89eb7bb723e680110f4111879763bff6d449d0e5311e16e2",
+    "crates/sonium-bem/src/core/bem_solver_cuda_mlfmm.rs": "352214ccd46e864201781252a32de08623358484bf0c1cfe89b12c58d0cbf3b5",
+    "crates/sonium-bem/src/core/postprocess/pressure.rs": "a6cdcb93b28376f10f2033385f1ceab3c817c88630b6246236465b09638d11ea",
+    "crates/sonium-bem/src/core/postprocess/pressure_prepared.rs": "9f195d96663cd1cd3bd1bcfb0396e811f2d789d0e713d4391044b6e00bb60ba8",
+    "crates/sonium-bem/src/core/postprocess/pressure_cuda_device.rs": "987360fac6fa7c199d967edddda037175ae512bcd8e3130b4f71d2b9c7b1aa44",
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "1817fd32253139b522f4afc9e1aaacdb102120c144b181ca663bd311dc3ec0f1",
+    "crates/sonium-compute/src/cuda/quadrature_assembly.rs": "b2d2835e29ddf449c89e3f234ae5565e107cec972e9be63e21de19da7c10b06c",
+    "crates/sonium-compute/src/cuda/kernels/bem_kernels.cu": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+    "crates/sonium-bem/src/core/assembly/tbem_device.rs": "b5d0c213f500eb3ace39c2d0b4b7f549a383a37af7a079cb4338fd9e3272a84a",
+    "crates/sonium-bem/src/core/assembly/hmatrix.rs": "0aa6928194d80a423a1b6f8a0fa726af1d7674c84df80eab2156b65e5a7b21ba"
+  },
+  "scope": "Targeted production source review described in b7-review.md; changed file fingerprints require follow-up; whole-source test pass is a separate gate."
+}

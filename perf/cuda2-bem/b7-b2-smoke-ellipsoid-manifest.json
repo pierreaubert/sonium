@@ -1,0 +1,69 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b2-run/v1",
+  "phase": "smoke",
+  "case": "ellipsoid",
+  "commit": "8c282f61a3e150a1f67c1db1c9ee240f344edf34",
+  "probe_sha256": "96209d75427d2a1342ea9edef07f1c4833d4895186e7f7808b499f593f741a09",
+  "contract_sha256": "5f9e76b4c89af8501c29d3184af2aa681dc8eee30747a05201b0d2c5daaf127b",
+  "runner_sha256": "786aeff48e7ed381cecfbc5dfbe45d7e15b9cab037ab262c656145e06bcad1d6",
+  "export_source_sha256": "87b21f58625e94e876b8117038371ee8a0380ff61a13a2bd2deafcaa7cebfd37",
+  "production_custom_kernel_sha256": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "observations": [
+    {
+      "seconds": 0.026621804106980562,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 0.5525595129001886,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.077868667896837,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.6038130701053888,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    }
+  ],
+  "binary_sha256": "12d7bfaa8e82031f92e8f51d070e42df457b494ddfd80220d990c89fb3c53d6e",
+  "operand_sha256": "5f3040ed1712e4ff9f0265eb7f492937107da2e0c52d963e775ea423ba354183",
+  "operand_path": "/home/pierre/tmp/cuda2-bem/b7-b2-ellipsoid.bin",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-grouped",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-ellipsoid.bin",
+    "smoke"
+  ],
+  "external_before": [
+    "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+  ],
+  "utilization_before": 100,
+  "state": "terminal",
+  "pid": 338087,
+  "exit_code": 0,
+  "elapsed_seconds": 2.103956801118329,
+  "controlled": false,
+  "artifact": "b7-b2-smoke-ellipsoid-raw.json",
+  "artifact_sha256": "069dfab3fca7307515bcf432c9669d2febeeaf171a27bdeeb44170c39a3e47ca",
+  "stdout_sha256": "9124e29efbb885af1f99705d92f00790f1b5cb498df41490c56bcca38964c54c",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

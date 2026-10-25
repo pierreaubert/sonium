@@ -7,8 +7,11 @@ This review does not claim that subsequent integration edits or final commands
 have been verified. The expanded line index in `b7-review-requirements.json`
 records the currently observed integration revision separately.
 
-No blocking implementation defect was found in the reviewed source. That is a
-source-review result, not a substitute for the required final native/CPU gates.
+No blocking implementation defect was found in the initial snapshot. A later
+review found a checked-admission capture gap in the new fused assembly and
+prepared-field entry points: finite checks could enqueue before capture was
+rejected. The coordinator accepted this finding and is adding early capture
+preflight and focused tests. Final source review and native gates remain pending.
 The new B1/B2 probes below are authored by this worker and require coordinator
 review; they are not represented as independently reviewed production changes.
 
@@ -27,7 +30,7 @@ review; they are not represented as independently reviewed production changes.
 | Prepared native field | The safe raw adapter validates every public CSR index before use; the checked-once workspace owns immutable metadata and calls the explicitly unsafe validated launch with documented bounds. Each receiver owns pressure/gradient outputs and all lanes reach shared-memory barriers. Retained geometry/BC/frequency/gradient choices have explicit invalidation; on-surface and interior admission remain rejected. |
 | Public solve lifecycle | Explicit packed/fused choices preserve existing approximation/admission policy. Errors unpublish solution/RHS state; fused toggles preserve valid current factors/output where allowed. The new published RHS view cannot outlive a conflicting mutable update. Targeted required-CUDA tests cover factor reuse, block orientations/correlation/zero RHS, failure and retry. |
 | Generic zero start | `compute/gmres.rs` copies the current finite RHS before scaling reused output/combination storage by zero, preventing NaN/Inf retention without changing BLAS semantics or adding scratch. Separate real/complex required-CUDA and CPU tests reproduce the old failure and certify recovery. |
-| Frequency reuse | At the initial reviewed snapshot, geometry/incident coordinates live for one invocation and all k/BC-dependent coefficients remain freshly assembled. Hmatrix uses RHS-only assembly rather than discarding a global dense matrix. A later B5 accuracy-budget correction is under active implementation and still requires review. |
+| Frequency reuse | At the initial reviewed snapshot, geometry/incident coordinates live for one invocation and all k/BC-dependent coefficients remain freshly assembled. Hmatrix uses RHS-only assembly rather than discarding a global dense matrix. The later b152dac correction propagates requested ACA tolerance through every numeric generation while retaining independent TBEM certification. d267259 rejects overflow in all certificate multipliers before assembly. Both deltas were inspected; final runtime gates remain pending. |
 
 The reviewed raw operator contract certifies checked execution/publication, not
 universal finite-input rejection. Public solves and prepared field workspaces
@@ -103,3 +106,29 @@ performance thresholds selection criteria rather than promised universal gains.
 The optional 20k+ corpus is resource bounded. A no-go therefore closes a bounded
 investigation when supported by actual attempts and frozen budgets; it never
 establishes physical accuracy, performance promotion or untested capability.
+
+## Optional cuSOLVERDx tool gate
+
+The B4 fused gather/solve/scatter candidate was not executed. B4 records absent
+headers; `b7-review-cusolverdx.json` repeats a bounded discovery of the standard
+CUDA, NVIDIA/MathDx and user include roots, with no header or LTO-library hit and
+no configured MathDx include path. This is a tool-limited investigation, not an
+implemented fused candidate or a speed result. The plan explicitly permits
+documenting unavailable GPU/tool gates. The actual retained-cuSOLVER local-block
+comparison remains separate evidence.
+
+[NVIDIA installation instructions](https://docs.nvidia.com/cuda/cusolverdx/get_started/installation.html)
+require the separate MathDx header/dependency paths and cuSOLVERDx LTO library.
+No SDK installation or new mandatory dependency was introduced for this review.
+
+## Follow-up chart fixture correction
+
+The first B1 arithmetic probe reused identical charts across pairs and batches.
+Its correctness evidence remains archived, but its timings cannot support chart
+preparation overlap. Before primary timing, the fixture was changed to distinct
+complete affine Tri3 charts and changed geometry for each future batch. Revised
+forward/dk/mixed parity is at most 3.531e-17, finite-difference error at most
+2.252e-9, and every pipelined downloaded output matches. Revised memcheck and
+racecheck terminate with zero errors/hazards. Contended correctness runs are
+excluded from promotion. The overlap experiment models independent changing
+geometry; it does not claim fixed-mesh RHS/frequency chart reuse acceleration.

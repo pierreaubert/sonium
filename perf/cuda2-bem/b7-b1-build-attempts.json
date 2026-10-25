@@ -1,0 +1,42 @@
+[
+  {
+    "schema": "sonium.cuda2-bem.b7-b1-run/v1",
+    "phase": "build",
+    "commit": "1e5f765dc0b8bdb2982e09b41ffc268f03148aa5",
+    "production_kernel_sha256": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+    "probe_source_sha256": "284396d445aa0f059a4e1a72034322ece4f968a02581ed15f1f84231f5e35e08",
+    "generator_sha256": "9d9edc7e2bf082062ddeaeff45fa966a5205a2ba8790285d35281b808b96d608",
+    "contract_sha256": "baedb91553d2cdb81942af91c4339c1dd949cf5ffa994bcc67ae16eb67d919b9",
+    "environment": {
+      "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+      "TMP": "/home/pierre/tmp/cuda2-bem",
+      "TEMP": "/home/pierre/tmp/cuda2-bem",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
+    "observations": [],
+    "command": [
+      "nvcc",
+      "-std=c++17",
+      "-O3",
+      "-arch=sm_120",
+      "-Xptxas=-v",
+      "-I",
+      "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/crates/sonium-compute/src/cuda/kernels",
+      "-I",
+      "/home/pierre/tmp/cuda2-bem",
+      "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/perf/cuda2-bem/b7-b1-probe.cu",
+      "-o",
+      "/home/pierre/tmp/cuda2-bem/b7-b1-probe"
+    ],
+    "pid": 286997,
+    "state": "terminal",
+    "exit_code": 0,
+    "elapsed_seconds": 4.501702259061858,
+    "controlled": true,
+    "binary_sha256": "6bea466d707c0e866dcbad06f18cd736b09dcaa85ac42ae99f9106e335a50b09",
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_sha256": "57211f1b2909e2d653b811739d6ddac245cd6012369322fabd396a801401b584"
+  }
+]

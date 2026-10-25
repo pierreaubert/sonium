@@ -1,0 +1,64 @@
+{
+  "schema": "sonium.cuda2-bem.grouped-gemm/v1",
+  "N": 1280,
+  "dense_blocks": 1374,
+  "low_rank_blocks": 1762,
+  "parse_task_prepare_ms": 79.277132,
+  "represented_dense_prepare_ms": 33.050974,
+  "context_ms": 110.505689,
+  "shared_upload_ms": 4.708567,
+  "rows": [
+    {
+      "nrhs": 1,
+      "shape_groups": 65,
+      "per_block_vendor_calls": 4898,
+      "grouped_vendor_calls": 65,
+      "gather_scatter_launches": 2,
+      "group_pointer_bytes": 117552,
+      "group_setup_ms": 1.095624,
+      "grouped_temporary_bytes": 2528512,
+      "custom_projection_bytes": 234752,
+      "dense_vendor_matrix_bytes": 26214400,
+      "coexisting_explicit_device_bytes": 75561560,
+      "relative_errors": [
+        1.2876617206963812e-15,
+        1.2795249209984475e-15,
+        1.2803631759312534e-15,
+        1.3609395614744949e-15
+      ],
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "per_block_vendor",
+          "ms": 89.429034,
+          "represented_error": 1.2876617206963812e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "grouped_vendor",
+          "ms": 2.953859,
+          "represented_error": 1.2795249209984475e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "production_custom",
+          "ms": 4.286845,
+          "represented_error": 1.2803631759312534e-15
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "whole_dense_vendor",
+          "ms": 2.376901,
+          "represented_error": 1.3609395614744949e-15
+        }
+      ]
+    }
+  ],
+  "scope": "complete represented Hmatrix actions; vendor gather/private outputs/row-owned reduction included; no physical field or automatic dispatch claim",
+  "explicit_vendor_workspace_bytes": 16777216,
+  "manual_device_budget_bytes": 2147483648
+}

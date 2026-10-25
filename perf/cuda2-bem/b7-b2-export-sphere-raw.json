@@ -1,0 +1,47 @@
+{
+  "N": 1280,
+  "basis": "constant discontinuous Tri3",
+  "compression_budget": 0.001,
+  "dense_blocks": 1374,
+  "diameter": 2.0,
+  "factor_and_dense_bytes": 25725008,
+  "file_bytes": 26972272,
+  "formulation": "stabilized Burton-Miller beta_scale1",
+  "geometry": "sphere",
+  "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
+  "geometry_order": 1,
+  "k": 5.0,
+  "kD": 10.0,
+  "low_rank_blocks": 1762,
+  "prepare_ms": 13399.829098,
+  "probes": [
+    {
+      "name": "constant",
+      "relative_error": 1.3223030968298834e-07
+    },
+    {
+      "name": "localized",
+      "relative_error": 6.81618687665752e-08
+    },
+    {
+      "name": "oscillatory",
+      "relative_error": 5.122247988680667e-08
+    },
+    {
+      "name": "random-17",
+      "relative_error": 5.4576537977265e-08
+    },
+    {
+      "name": "random-41",
+      "relative_error": 5.594215384856702e-08
+    },
+    {
+      "name": "random-103",
+      "relative_error": 5.274775728292679e-08
+    }
+  ],
+  "schema": "sonium.cuda2-bem.grouped-export/v1",
+  "scope": "complete represented operator; independent corrected production TBEM probe certificate, no acoustic field promotion",
+  "sha256": "2114f7867b50a23d2343e81d0082b87ff4e0c4aa145cb24e0e4a8d6f4ae9f920",
+  "sign": 1.0
+}

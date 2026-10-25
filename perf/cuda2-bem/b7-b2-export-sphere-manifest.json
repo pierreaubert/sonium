@@ -1,0 +1,41 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b2-run/v1",
+  "phase": "export",
+  "case": "sphere",
+  "commit": "e33a9c858aec358139011d68639d8a9503b035b1",
+  "probe_sha256": "96209d75427d2a1342ea9edef07f1c4833d4895186e7f7808b499f593f741a09",
+  "contract_sha256": "5f9e76b4c89af8501c29d3184af2aa681dc8eee30747a05201b0d2c5daaf127b",
+  "runner_sha256": "786aeff48e7ed381cecfbc5dfbe45d7e15b9cab037ab262c656145e06bcad1d6",
+  "export_source_sha256": "87b21f58625e94e876b8117038371ee8a0380ff61a13a2bd2deafcaa7cebfd37",
+  "production_custom_kernel_sha256": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "observations": [],
+  "exporter_binary_sha256": "16e2ef197252346c52805ae9ad0ccae0652c780da10e558859185be9a714a07d",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-review-target/release/examples/cuda2_b7_b2_export",
+    "3",
+    "sphere",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-sphere.bin"
+  ],
+  "state": "terminal",
+  "pid": 333884,
+  "exit_code": 0,
+  "elapsed_seconds": 22.50438318308443,
+  "controlled": true,
+  "artifact": "b7-b2-export-sphere-raw.json",
+  "artifact_sha256": "81beb3ca133d1cee5adba694baf02e27499414efff58f4eb2ca6a5014ede8ff8",
+  "operand_sha256": "2114f7867b50a23d2343e81d0082b87ff4e0c4aa145cb24e0e4a8d6f4ae9f920",
+  "operand_path": "/home/pierre/tmp/cuda2-bem/b7-b2-sphere.bin",
+  "stdout_sha256": "db8e94b4c2eb1751fcf54d5dd17426ceb42e4f66aaaed518d888d91fa60b7827",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

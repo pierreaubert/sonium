@@ -1,0 +1,43 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b2-run/v1",
+  "phase": "correctness",
+  "case": "ellipsoid",
+  "commit": "e3b0a61300ae88989984bfe7e1e84d1bb42895f9",
+  "probe_sha256": "96209d75427d2a1342ea9edef07f1c4833d4895186e7f7808b499f593f741a09",
+  "contract_sha256": "5f9e76b4c89af8501c29d3184af2aa681dc8eee30747a05201b0d2c5daaf127b",
+  "runner_sha256": "1ffc7e5e18493762897de2860463e3caea798b26ccd67d4b30fe34a1bc6ea111",
+  "export_source_sha256": "87b21f58625e94e876b8117038371ee8a0380ff61a13a2bd2deafcaa7cebfd37",
+  "production_custom_kernel_sha256": "62e42bab79f14dec72bcd2e9a82566b7c418ba6f0a0729d4baf89fc4aac3c991",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "measurement_role": "correctness_or_setup_diagnostic",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Jun_09_02:43:40_PM_PDT_2026\nCuda compilation tools, release 13.3, V13.3.73\nBuild cuda_13.3.r13.3/compiler.38244171_0",
+  "observations": [],
+  "binary_sha256": "12d7bfaa8e82031f92e8f51d070e42df457b494ddfd80220d990c89fb3c53d6e",
+  "operand_sha256": "5f3040ed1712e4ff9f0265eb7f492937107da2e0c52d963e775ea423ba354183",
+  "operand_path": "/home/pierre/tmp/cuda2-bem/b7-b2-ellipsoid.bin",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-grouped",
+    "/home/pierre/tmp/cuda2-bem/b7-b2-ellipsoid.bin"
+  ],
+  "external_before": [],
+  "utilization_before": 0,
+  "state": "terminal",
+  "pid": 388390,
+  "exit_code": 0,
+  "elapsed_seconds": 4.221959064016119,
+  "controlled": true,
+  "artifact": "b7-b2-correctness-ellipsoid-raw.json",
+  "artifact_sha256": "93c60bc3847f526a4caa9a58af322e6a35e41c858dd1809dc9d585dd2e7ccf02",
+  "stdout_sha256": "797299ee288b22a6180b118e82561d3367b1a40d90007d764a29aa627deb43be",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

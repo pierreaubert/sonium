@@ -1,0 +1,84 @@
+{
+  "schema": "sonium.cuda2-bem.b7-b1-run/v1",
+  "phase": "correctness",
+  "commit": "8c282f61a3e150a1f67c1db1c9ee240f344edf34",
+  "production_kernel_sha256": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+  "probe_source_sha256": "49afdfe1b0286956b5cfded2c49a889766bd86ba0768115c5acf3743e85f8f6c",
+  "generator_sha256": "9d9edc7e2bf082062ddeaeff45fa966a5205a2ba8790285d35281b808b96d608",
+  "runner_sha256": "33ee915ebd054844ce8135655ee56a1d9999573536976329420136998b6e3cf4",
+  "contract_sha256": "5bd1715185aef372f12101ec411450182bed81dd2771f61deb21785fcfd8e786",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
+  "measurement_role": "correctness_or_setup_diagnostic",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Jun_09_02:43:40_PM_PDT_2026\nCuda compilation tools, release 13.3, V13.3.73\nBuild cuda_13.3.r13.3/compiler.38244171_0",
+  "observations": [
+    {
+      "seconds": 0.03666846617124975,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 0.5639500189572573,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.0911242761649191,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 1.618560529081151,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 2.146222566952929,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 2.674345960142091,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    },
+    {
+      "seconds": 3.2003964341711253,
+      "external": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+      ]
+    }
+  ],
+  "binary_sha256": "28aaa22d9d9e76e62487abf7dc1098ae02c4fb96fc8da7504aa4f767a4b86893",
+  "command": [
+    "taskset",
+    "-c",
+    "40",
+    "/home/pierre/tmp/cuda2-bem/b7-b1-probe"
+  ],
+  "external_before": [
+    "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+  ],
+  "utilization_before": 100,
+  "pid": 361361,
+  "state": "terminal",
+  "exit_code": 0,
+  "elapsed_seconds": 3.7004606041591614,
+  "controlled": false,
+  "raw_artifact": "b7-b1-correctness-raw.json",
+  "raw_sha256": "1044aa034438d273f528809171467161501b929a79e25d6d17ba465233838fe0",
+  "stdout_sha256": "026c6e8fe138f5adff2dbd32a325dac084acdd49f1262352711fdafb1387be48",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,91 @@
+ptxas info    : 296 bytes gmem
+ptxas info    : Compiling entry function 'probe_combined' for 'sm_120'
+ptxas info    : Function properties for probe_combined
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 104 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 44.804 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_fused_rhs_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_fused_rhs_c64
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers
+ptxas info    : Compile time = 9.402 ms
+ptxas info    : Compiling entry function 'sonium_bem_fused_system_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_fused_system_c64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 90 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 49.370 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_incident_rhs_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_incident_rhs_c64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 27.170 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_dense_system_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_dense_system_c64
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers
+ptxas info    : Compile time = 7.644 ms
+ptxas info    : Compiling entry function 'sonium_bem_quadrature_pair_c64_derivative' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_quadrature_pair_c64_derivative
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 88 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 37.794 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_quadrature_pair_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_quadrature_pair_c64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 88 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 39.258 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_field_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_field_c64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 92 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 258.846 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_c64_source_y_derivative' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_c64_source_y_derivative
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 36.366 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_c64_source_x_derivative' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_c64_source_x_derivative
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 35.800 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_c64_derivative' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_c64_derivative
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 108 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 39.353 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_real_f64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_real_f64
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 78 registers, used 0 barriers
+ptxas info    : Compile time = 28.551 ms
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_c64' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_c64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 105 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 37.040 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'sonium_bem_regular_pair_c32' for 'sm_120'
+ptxas info    : Function properties for sonium_bem_regular_pair_c32
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 55 registers, used 0 barriers, 32 bytes cumulative stack size
+ptxas info    : Compile time = 63.354 ms
