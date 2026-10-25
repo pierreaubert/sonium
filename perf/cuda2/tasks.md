@@ -1,67 +1,67 @@
-# CUDA2 task ledger
+# CUDA2 task ledger — complete
 
-Integration worktree: `/home/pierre/src/all_of_sonium/cuda2-optim`, branch `cuda2-optim`.
-Base: `eb672174f9812e6dba24d040e50a41312c30e277` (committed main).
-Existing `cuda` branch contains divergent application/operator experiments, not a necessary
-shared solver dependency. Start from current committed main; preserve both original
-worktrees and all dirty changes. No dirty files copied into the baseline.
-Tracking: local ledger; no remote issue required by applicable repository instructions.
+Integration: `/home/pierre/src/all_of_sonium/cuda2-optim`, branch `cuda2-optim`.
+Base: committed main `eb672174f9812e6dba24d040e50a41312c30e277`.
+Read-only main/cuda comparison found no necessary newer shared-solver dependency;
+existing divergent CUDA experiments and all unrelated dirty work were preserved.
+Tracking is local to this ledger; no remote issue requirement applied.
 
-Eight workers run in waves because the runtime permits three children plus coordinator.
-Each worker has a separate branch/worktree under `../cuda2-workers/`.
+Eight workers were dispatched in waves because the runtime permits three child
+agents plus the coordinator. Followups reused those same eight workers. Each
+worker used a separate branch/worktree under `../cuda2-workers/`; shared changes
+were handed to the coordinator and integrated, not edited concurrently.
 
-| Worker | Task | Branch | State | Exclusive ownership |
-|---|---|---|---|---|
-| 1 | P0 baseline/corpus | cuda2-p0 | smoke handed off; corpus pending | baseline.*, p0* helpers/artifacts |
-| 2 | P1 contracts/platform | cuda2-p1 | integrated 203e9a0 | backend/shared CUDA plumbing, contracts.md |
-| 3 | P4 dense/local solves | cuda2-p4 | local candidate integrated feef189; remaining scope pending | local dense helper/benchmark files, p4* |
-| 4 | P2 PCG | cuda2-p2 | source integrated 8c8638a/8bb91f7; v2 timing running | pcg.rs, task-specific kernels/tests |
-| 5 | P3 GMRES | cuda2-p3 | running from 203e9a0 | gmres.rs, task-specific kernels/tests |
-| 6 | P5 sparse/reuse | cuda2-p5 | source integrated61e897b; first slice measured | prepared CSR helpers, p5* |
-| 7 | P6 CPU | cuda2-p6 | running from ee79f90 | fused CPU helper files, p6* |
-| 8 | P7 sessions/application | cuda2-p7 | queued | public session dispatch, application comparisons |
+| Worker | Ownership | Primary branch/worktree | Final state/evidence |
+|---|---|---|---|
+|1/P0|Baseline/corpus/benchmark correctness|cuda2-p0/p0|Complete: certified drivers, raw samples, historical mismatch reproduction; baseline.md/json |
+|2/P1|Contracts/shared CUDA plumbing|cuda2-p1/p1; p1-review; p1-capture|Complete: control ABI, extreme arithmetic, private capture and adversarial concurrency/recovery tests; contracts.md/p1-capture.md |
+|3/P4|Dense/local/vendor comparisons|cuda2-p4/p4; p4-dense|Complete: retained matrix RHS, GEMV/GEMM CPU+CUDA, vendor refinement/fallback; p4*.md/results |
+|4/P2|PCG kernels/prepared execution|cuda2-p2/p2; p2-vector; p2-safe-graphs|Complete: A/B/C evaluated, private capture corrected, public B selected; p2-safe-graphs-report.md |
+|5/P3|GMRES/FGMRES/device control|cuda2-p3/p3; p3-graphs|Complete: device workspace/control and graph variants evaluated; rejected graph code test-only; p3-graphs.md |
+|6/P5|Sparse fusion/reuse/formats|cuda2-p5/p5; p5-bsr|Complete: stable residual fusion, SpMM, beyond-cache rejection, genuine BSR/storage/padding; p5*.md |
+|7/P6|CPU fusion/cache/threading|cuda2-p6/p6|Complete: pooled reusable workspace, scalar/deterministic tests,1/4/16threads and beyond-LLC; p6.md |
+|8/P7|Public sessions/applications|cuda2-p7/p7|Complete: checked opt-in/fallback/lifecycle, physical FEM operators,1/10/100reuse and wavenumber refresh; p7.md |
 
-Coordinator owns this ledger, integration registrations/manifests after handoffs,
-final reporting and acceptance audit. Worker commits and exact validation appear
-here as they land. No default promotion before matched numerical/performance gates.
+The P0 worker hit model capacity after producing a certified GPU smoke run.
+The coordinator preserved its files and completed the baseline handoff and
+historical reproductions; no evidence was discarded or invented.
 
-## GPU queue and environment
+## Integration provenance
 
-All GPU runtime commands must hold `/tmp/sonium-cuda2-gpu.lock` with `flock`.
-Coordinator grants timing slots, and checks unrelated utilization before timings.
-Sandbox `nvidia-smi` returned exit 9 because device nodes are hidden.
-Escalated `nvidia-smi` succeeded: RTX PRO 6000 Blackwell, driver 610.57.04, CUDA 13.3,
-no active processes. Run GPU commands with `require_escalated` and the shared lock.
-Compilation alone is not runtime evidence.
-Queue: P0 baseline first, then P2/P3/P4/P5/P7 isolated experiments when driver available.
-CPU bandwidth timing must wait for heavy builds to stop.
+Worker source/evidence commits and exact commands are retained in each task report.
+Key integration source commits:
 
-## Validation policy
+- P1 control203e9a0; arithmeticaaa0205; private capture657b720/tests c23202a.
+- P2 prepared8c8638a/8bb91f7; safe custom-only capture18990eb; public nongraph8def3f7.
+- P3 resident3523a43; scratch barrierfb49bfd; graph experiment e695da7 then
+  production cleanup df99c2d, with negative evidence5d0b534.
+- P4 retained LU8768200; dense driver81eeea6/f35c96f; vendor precision
+  benchmark9b7fb85/bd731d0/f5ea732 (benchmark-only).
+- P5 residual60dfe52/61e897b; BSR benchmark00ef3ad.
+- P6 CPU11c46f6/db8962e.
+- P7 public9781033/5c19580/de00f10/098dda7/b2bb2c7; final source selection8def3f7,
+  final safe application evidence90dab32 and physical refresh5930ef1.
 
-Read `perf/cuda2/plan.md` for the preserved execution specification.
-Unrun gates remain pending. Missing driver or optional SDK is not a measured negative
-optimization result. No speedup is inferred from reduced pass/launch counts.
+Intermediate single-thread full shared-stream capture timings remain historical;
+new safe prepared graph capture is private, custom-only, and replayed on the
+original stream. Final selected public paths use no graph replay. Do not promote
+old graph measurements or precision variants implicitly.
 
-## Integrated handoffs
+## Resource queue and temporary paths
 
-- P1: worker 0b68515 -> integration 203e9a0. GPU contract/capture test passed.
-- P4: worker c4b5112/229d235/3df73da -> 8768200/5fa45c6/feef189.
-  Retained c64 multi-RHS solve, explicit opt-in. Runtime and memcheck passed;
-  local matched gains in p4-results.json. Full local/preconditioner/app scope pending.
-- P0: worker capacity error after raw GPU smoke; coordinator completed preservation
-  and handoff. cf6f6d6/6246193 -> 63c291a/b829240. CPU benchmark smoke passed.
-  Six historical mismatches preserved but fresh reproduction/root cause pending.
+GPU timing queue is empty; all reported tool/process handles completed.
+GPU execution was serialized with one advisory lock and process checks. CPU
+bandwidth measurements used coordinated windows without other heavy builds or
+CPU certification workloads. Sandbox GPU nodes were hidden; escalated execution
+accessed the idle RTX PRO6000 Blackwell (driver610.57.04/CUDA13.3).
 
-Committed-main baseline before candidate integration: compute/solver check + Clippy
-(all-targets), workspace check + Clippy (all-targets), CUDA compute check passed;
-655 CPU compute lib tests passed. Existing warnings retained in logs/.
+Following the user's request, current temporary storage is `$HOME/tmp` and the
+lock is `$HOME/tmp/sonium-cuda2-gpu.lock`. Source `env.sh`; `temp-migration.json`
+records18 moved CUDA2 paths and compatibility links. Historical commands retain
+actual paths. No unrelated `/tmp` data was moved. Build targets remain isolated.
 
-- P5: worker966fa42/d95a630/f0dd6e1 ->60dfe52/61e897b/ee79f90.
-  Coordinator measured24 cases n10k/100k across3families,NRHS1/4/16/32, and
-  memcheck/synccheck zero errors; operation gains only, app gate pending.
-- P2: worker2718379/ece4afa ->8c8638a/8bb91f7; shared export merge resolved
-  preserving both PCG and residualnorm. Correctness passed; v2 timings pending.
-- Post-P1/P4 full forcedCUDA compute suite:990 passed,3 intentionally ignored;
-  initial missing SONIUM_OUTPUT_DIR run preserved alongside corrected passing run.
-- Historical six CPU/PETSc mismatches reproduced from rebuilt binaries;
-  p0-mismatch-analysis.md documents comparison differences and exclusions.
+## Handoff gates
+
+P0–P7 and X1–X4 decisions are audited in audit.md. Validation commands/counts and
+source/log hashes are in validation.json/report.json. The implementation is
+committed locally; it does not merge, push, or replace the user's main checkout.

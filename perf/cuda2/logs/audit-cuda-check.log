@@ -1,0 +1,13 @@
+    Checking sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+    Checking sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+    Checking sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+    Checking sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4.01s

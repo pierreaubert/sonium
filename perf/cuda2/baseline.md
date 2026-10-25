@@ -1,4 +1,4 @@
-# CUDA2 baseline (smoke; incomplete corpus)
+# CUDA2 seed baseline and expanded corpus
 
 Base production source: committed main `eb672174f9812e6dba24d040e50a41312c30e277`.
 The P0 worker produced `p0-cuda-smoke.json` before its model-capacity error.
@@ -62,3 +62,12 @@ GPU process query at entry was empty (`p0-expansion-processes.csv`). All six his
 comparisons have now been reproduced; see `p0-mismatch-analysis.md` for classifications
 and remaining BiCGSTAB root-cause uncertainty. Earlier unresolved statements describe
 the initial smoke handoff, and do not supersede this fresh evidence.
+
+## Final corpus status
+
+The seed driver remains deliberately small. The complete relevant CUDA2 corpus is
+now evaluated in the task reports and report.json, including final public FEM
+operators, repeated physical Helmholtz refresh, CPU cache/DRAM cases, dense packing,
+BSR and precision comparisons. Initial pending statements above describe historical
+seed scope, not outstanding implementation work. Current temporary storage follows
+temp-policy.md and `$HOME/tmp`.
