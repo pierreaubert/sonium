@@ -1,0 +1,38 @@
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 19.69s
+     Running unittests src/lib.rs (target/debug/deps/sonium_bem-12503b0dfb3a9ad7)
+
+running 17 tests
+test core::assembly::mlfmm::cuda::tests::mlfmm_cuda_preconditioner_rejects_invalid_self_blocks ... ok
+test core::assembly::tbem::cuda_path::b1_chart_tests::incomplete_near_chart_partitions_are_checked ... ok
+test core::assembly::tbem::cuda_path::device::iterative::tests::native_tbem_gmres_numeric_refresh_and_recovery ... ok
+test core::assembly::tbem::cuda_path::device::iterative::tests::native_tbem_gmres_quadrature_sweep ... ok
+test core::assembly::tbem::cuda_path::device::tests::native_device_tbem_mixed_boundaries_and_reuse ... ok
+test core::assembly::tbem::tests::cuda_tbem_admission_rejects_unsupported_and_invalid_inputs_without_backend_work ... ok
+test core::assembly::tbem::tests::cuda_tbem_launch_failure_is_typed_and_releases_transient_buffers ... ok
+test core::assembly::tbem::tests::test_build_tbem_system_with_beta_cuda_matches_cpu ... ok
+test core::bem_solver::cuda::scattering::tests::cuda_auto_respects_dense_ceiling_and_explicit_methods ... ok
+test core::bem_solver::cuda::scattering::tests::native_scattering_dispatch_cuda_auto_gap ... ok
+test core::bem_solver::cuda::tests::native_public_cuda_session_matches_cpu_fields_and_reuses_factors ... ok
+test core::postprocess::pressure::cuda_device::tests::native_sweep_resident_fields ... ok
+test core::postprocess::pressure::tests::checked_cuda_field_matches_cpu_reference_for_constant_triangles ... ok
+test core::postprocess::pressure::tests::checked_cuda_field_rejects_quad4_and_on_surface_cells_explicitly ... ok
+test core::solver::frequency_sweep::cuda::tests::native_cuda_frequency_sweep_parity ... ok
+test numcalc::runner::tests::native_numcalc_cuda_project_and_fields ... FAILED
+test room_acoustics::solver::tests::test_room_tbem_cuda_matches_cpu ... ok
+
+failures:
+
+---- numcalc::runner::tests::native_numcalc_cuda_project_and_fields stdout ----
+
+thread 'numcalc::runner::tests::native_numcalc_cuda_project_and_fields' (4143685) panicked at crates/sonium-bem/src/numcalc/runner.rs:389:88:
+called `Result::unwrap()` on an `Err` value: SolverFailed("invalid CUDA TBEM input: adaptive CUDA quadrature subdivision cap exhausted: panel coverage 0.953125")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    numcalc::runner::tests::native_numcalc_cuda_project_and_fields
+
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 570 filtered out; finished in 48.12s
+
+error: test failed, to rerun pass `-p sonium-bem --lib`

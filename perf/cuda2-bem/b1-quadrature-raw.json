@@ -1,0 +1,4632 @@
+{
+  "channels": [
+    "G",
+    "H",
+    "Ht",
+    "E"
+  ],
+  "geometry": "unit right triangle",
+  "rows": [
+    {
+      "adaptive_relative_by_channel": [
+        3.618975224711529e-12,
+        3.242031765220221e-11,
+        3.242031765220221e-11,
+        1.6184865939611965e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            9.72179085608164e-15,
+            2.870627274512993e-14,
+            2.870627274512993e-14,
+            1.8231688104839453e-13
+          ],
+          "estimated_max_relative": 1.6167357300628451e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            6.48119390405444e-15,
+            2.5972342007498504e-15,
+            2.5972342007498504e-15,
+            4.000303905982061e-15
+          ],
+          "estimated_max_relative": 3.0862883023345743e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            6.6355080446271646e-15,
+            2.050448053223566e-15,
+            2.050448053223566e-15,
+            4.72763188888789e-15
+          ],
+          "estimated_max_relative": 1.4547210249759316e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.240596952027244e-15,
+        1.3669653688157108e-16,
+        1.3669653688157108e-16,
+        2.909311931623317e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.647677924752671e-12,
+        3.077853118369115e-11,
+        3.077853118369115e-11,
+        1.6245098206013916e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            6.022701576612006e-15,
+            2.9123037170548827e-14,
+            2.9123037170548827e-14,
+            1.8705375748824608e-13
+          ],
+          "estimated_max_relative": 1.6227117179961403e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.941091680113475e-15,
+            6.447676700046074e-16,
+            6.447676700046074e-16,
+            2.4364006450964257e-16
+          ],
+          "estimated_max_relative": 3.632003927466645e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.794748121910556e-15,
+            3.898522578360769e-16,
+            3.898522578360769e-16,
+            1.2448990046299797e-16
+          ],
+          "estimated_max_relative": 2.0569571524174405e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.3605525869653724e-15,
+        3.8734319767083174e-16,
+        3.8734319767083174e-16,
+        1.57352431614611e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.442780705081917e-8,
+        5.4457108891936504e-8,
+        5.4457108891936504e-8,
+        5.4313327999190604e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.6774914947247702e-10,
+            1.6798400405350916e-10,
+            1.6798400405350916e-10,
+            1.6755332824313618e-10
+          ],
+          "estimated_max_relative": 5.443141150523798e-8,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.41312795925196e-15,
+            4.1828526153800164e-15,
+            4.1828526153800164e-15,
+            9.924813888061843e-15
+          ],
+          "estimated_max_relative": 6.5746407487218676e-15,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.848538063491354e-15,
+            4.526726001845276e-15,
+            4.526726001845276e-15,
+            9.890657715115975e-15
+          ],
+          "estimated_max_relative": 1.2361465858177447e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        4.346137637618558e-15,
+        3.463415907466241e-15,
+        3.463415907466241e-15,
+        1.7324989347931808e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.00003405972440391639,
+        0.00003402398037955914,
+        0.00003402398037955914,
+        0.00003398383533321723
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            5.280991828286986e-7,
+            5.277741913596318e-7,
+            5.277741913596318e-7,
+            5.273628104986022e-7
+          ],
+          "estimated_max_relative": 0.00003408869751071952,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.2389195350775321e-11,
+            1.2372821517270053e-11,
+            1.2372821517270053e-11,
+            1.2355608532292754e-11
+          ],
+          "estimated_max_relative": 5.165854693971049e-10,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.7110565217465503e-15,
+            1.6341895875494382e-15,
+            1.6341895875494382e-15,
+            1.7789612353549328e-15
+          ],
+          "estimated_max_relative": 1.1505639370186838e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.6600773989019023e-15,
+        2.3861828826075647e-15,
+        2.3861828826075647e-15,
+        2.2839853312617127e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        7.79196709739207e-11,
+        4.459890667719065e-10,
+        4.459890667719065e-10,
+        3.3531021901796686e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            6.34016478408513e-6,
+            0.00006270778542149306,
+            0.00006270778542149306,
+            0.0003549659184187463
+          ],
+          "estimated_max_relative": 0.0029971660511134363,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.1289713653854818e-8,
+            1.5784953545092493e-7,
+            1.5784953545092493e-7,
+            1.2246205074174384e-6
+          ],
+          "estimated_max_relative": 9.863865445232374e-6,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.4330382185305755e-15,
+            2.7947232643838947e-14,
+            2.7947232643838947e-14,
+            4.0562216438975397e-13
+          ],
+          "estimated_max_relative": 2.8750501112744516e-12,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        6.75843949591833e-16,
+        5.204747779824257e-15,
+        5.204747779824257e-15,
+        6.08433246584631e-16
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        7.794040662633269e-11,
+        4.4570841366518126e-10,
+        4.4570841366518126e-10,
+        3.35347544971613e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            6.340774249912159e-6,
+            0.00006266612875638172,
+            0.00006266612875638172,
+            0.0003550135146535614
+          ],
+          "estimated_max_relative": 0.002997605534919741,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.1290439845204155e-8,
+            1.5774123214152886e-7,
+            1.5774123214152886e-7,
+            1.2247665141858824e-6
+          ],
+          "estimated_max_relative": 9.865075074985985e-6,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.1650843814894783e-15,
+            3.697162372834932e-14,
+            3.697162372834932e-14,
+            4.133589451434899e-13
+          ],
+          "estimated_max_relative": 2.8734330734939004e-12,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        4.60755313034172e-15,
+        1.1193243880585826e-14,
+        1.1193243880585826e-14,
+        1.0952592269170642e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.1983862898525874e-9,
+        8.856163231082189e-10,
+        8.856163231082189e-10,
+        9.039160287504664e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.000019923088301274118,
+            0.000037973685434857924,
+            0.000037973685434857924,
+            0.00008811226090412616
+          ],
+          "estimated_max_relative": 0.000881067261053392,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.2229544929506062e-8,
+            7.136547647150586e-8,
+            7.136547647150586e-8,
+            2.548983416499718e-7
+          ],
+          "estimated_max_relative": 2.1343217382992215e-6,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            7.105522841324231e-15,
+            1.7737333305785972e-14,
+            1.7737333305785972e-14,
+            6.555508191714777e-14
+          ],
+          "estimated_max_relative": 4.908654936739194e-13,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        8.2128067725098e-16,
+        7.75219271168165e-15,
+        7.75219271168165e-15,
+        9.405020150179097e-16
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.00001828113720972485,
+        0.000013752420834510248,
+        0.000013752420834510248,
+        0.00001003834493598945
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.03469785311725945,
+            0.031379126126871285,
+            0.031379126126871285,
+            0.028017713174269297
+          ],
+          "estimated_max_relative": 0.15368263527724757,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00037661350890655945,
+            0.00033037213097159566,
+            0.00033037213097159566,
+            0.00028283498109361145
+          ],
+          "estimated_max_relative": 0.002184640475884975,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.2509841611723746e-11,
+            2.862267026446227e-11,
+            2.862267026446227e-11,
+            2.4146517317990643e-11
+          ],
+          "estimated_max_relative": 3.31503256556046e-10,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.9155551857231326e-15,
+        8.97718178177486e-15,
+        8.97718178177486e-15,
+        2.997343814258689e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        4.1891055210439726e-14,
+        8.360279117935342e-13,
+        8.360279117935342e-13,
+        6.425242503839639e-12
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.04448377588509828,
+            0.35853474725255674,
+            0.35853474725255674,
+            2.2478524112956766
+          ],
+          "estimated_max_relative": 20.76290871825109,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.010389370318114871,
+            0.14985468613771893,
+            0.14985468613771893,
+            1.6319807433512403
+          ],
+          "estimated_max_relative": 5.448374158758048,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.000020901080582224435,
+            0.0018522319314780414,
+            0.0018522319314780414,
+            0.06541063202829618
+          ],
+          "estimated_max_relative": 0.17453490802615468,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        8.864912098474798e-15,
+        1.0608791893227115e-14,
+        1.0608791893227115e-14,
+        2.1164628253925236e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 193
+    },
+    {
+      "adaptive_relative_by_channel": [
+        4.6411338241142895e-14,
+        8.213948290913169e-13,
+        8.213948290913169e-13,
+        6.405386737414604e-12
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.04448500030671667,
+            0.35852374715538904,
+            0.35852374715538904,
+            2.2481364774661463
+          ],
+          "estimated_max_relative": 20.76080540631374,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.010389607390933107,
+            0.14984980114179725,
+            0.14984980114179725,
+            1.6321873153985134
+          ],
+          "estimated_max_relative": 5.4472835342952814,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.000020901427531510776,
+            0.0018521677859895888,
+            0.0018521677859895888,
+            0.06541885892780387
+          ],
+          "estimated_max_relative": 0.174558497786737,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.9123550947291267e-15,
+        4.822009228149975e-15,
+        4.822009228149975e-15,
+        4.6059990286500697e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 193
+    },
+    {
+      "adaptive_relative_by_channel": [
+        4.6790731966678196e-14,
+        6.940334080150335e-13,
+        6.940334080150335e-13,
+        6.538407254874547e-12
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.058493331541585036,
+            0.30414843338450326,
+            0.30414843338450326,
+            2.2647099178478567
+          ],
+          "estimated_max_relative": 12.436499577924312,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.012994407289527242,
+            0.12461853441709066,
+            0.12461853441709066,
+            1.648262627242856
+          ],
+          "estimated_max_relative": 2.218011221501562,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00002453071417087698,
+            0.0015090579481827741,
+            0.0015090579481827741,
+            0.06553176118261218
+          ],
+          "estimated_max_relative": 0.16826075740428315,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        5.981155065878239e-15,
+        4.916029894479978e-15,
+        4.916029894479978e-15,
+        2.4986166725404904e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 193
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.9514482042521663e-8,
+        2.4033471017144152e-9,
+        2.4033471017144152e-9,
+        1.1845481632916226e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.7726622413524447,
+            1.0429588638719125,
+            1.0429588638719125,
+            0.5618834093829882
+          ],
+          "estimated_max_relative": 6.3775226327623,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.3564926128841365,
+            0.2519213935588047,
+            0.2519213935588047,
+            0.25654662968898306
+          ],
+          "estimated_max_relative": 0.7337475874546628,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00010570063098514335,
+            0.0016045582019478311,
+            0.0016045582019478311,
+            0.008313820326648354
+          ],
+          "estimated_max_relative": 0.02452157076597422,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.1547360154704081e-14,
+        2.5101347950030217e-15,
+        2.5101347950030217e-15,
+        6.6447046650144725e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 193
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.449606595268117e-14,
+        2.366270495337075e-13,
+        2.366270495337075e-13,
+        2.397872945365687e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.13242410395819065,
+            0.9271027029110933,
+            0.9271027029110933,
+            4.569586523879067
+          ],
+          "estimated_max_relative": 6717.0734437642095,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0770047161584981,
+            0.8782447788206621,
+            0.8782447788206621,
+            6.914435019708796
+          ],
+          "estimated_max_relative": 3.1731186486274674,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.019940476493561718,
+            0.6550832355779613,
+            0.6550832355779613,
+            16.395869869633607
+          ],
+          "estimated_max_relative": 0.11397703326332212,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.361412025727458e-15,
+        3.964550853843831e-15,
+        3.964550853843831e-15,
+        1.2333557961345866e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 463
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.5642526334313095e-14,
+        2.2348663726793017e-13,
+        2.2348663726793017e-13,
+        2.396347084444595e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.13242775151167896,
+            0.9271000076002528,
+            0.9271000076002528,
+            4.570318169985934
+          ],
+          "estimated_max_relative": 6716.8006102669115,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.07700665041351759,
+            0.8782420612469809,
+            0.8782420612469809,
+            6.915561142196794
+          ],
+          "estimated_max_relative": 3.173040274736297,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.019940955663199592,
+            0.6550810813524216,
+            0.6550810813524216,
+            16.39856301997314
+          ],
+          "estimated_max_relative": 0.11397599835493037,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        4.5777245781373295e-15,
+        1.97094145385808e-14,
+        1.97094145385808e-14,
+        2.471861422950427e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 463
+    },
+    {
+      "adaptive_relative_by_channel": [
+        8.349610776823622e-14,
+        2.2010258006399452e-13,
+        2.2010258006399452e-13,
+        2.634019072713362e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.17407053179756435,
+            0.910647744352215,
+            0.910647744352215,
+            4.806837907926128
+          ],
+          "estimated_max_relative": 5254.431189309673,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.09865111552746701,
+            0.8609869985499838,
+            0.8609869985499838,
+            7.48886541938606
+          ],
+          "estimated_max_relative": 2.724764199315939,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.02526707377766476,
+            0.6409555874342645,
+            0.6409555874342645,
+            18.01103873524481
+          ],
+          "estimated_max_relative": 0.10753409164937969,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.186659029869896e-14,
+        9.743009853731464e-15,
+        9.743009853731464e-15,
+        1.0696005593796868e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 463
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.446927695597093e-8,
+        2.458593901320272e-10,
+        2.458593901320272e-10,
+        1.3874265982474388e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.022784192214669,
+            1.065649805609907,
+            1.065649805609907,
+            0.5756943636783352
+          ],
+          "estimated_max_relative": 4186.603348726082,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.0656283590973767,
+            0.93859164609532,
+            0.93859164609532,
+            0.42179176342650815
+          ],
+          "estimated_max_relative": 2.771253792151244,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.17863447607111826,
+            0.6588526696009903,
+            0.6588526696009903,
+            1.8369558050443215
+          ],
+          "estimated_max_relative": 0.12103144979261443,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.7478932088570906e-14,
+        1.5198496963116085e-15,
+        1.5198496963116085e-15,
+        1.4039726979556163e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 463
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.1531448951555036e-14,
+        4.488670312700152e-13,
+        4.488670312700152e-13,
+        1.6398950344523587e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.146048808739042,
+            0.9928129823783867,
+            0.9928129823783867,
+            4.608943290645472
+          ],
+          "estimated_max_relative": 6638125.07316143,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.09110028700092088,
+            0.9879485538830224,
+            0.9879485538830224,
+            7.051124809882006
+          ],
+          "estimated_max_relative": 3.3129511179702025,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.03290163833088267,
+            0.9644311570888632,
+            0.9644311570888632,
+            18.844063789264375
+          ],
+          "estimated_max_relative": 0.12030887866370196,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.7564240346868053e-14,
+        1.1235581204032599e-14,
+        1.1235581204032599e-14,
+        9.101403741701834e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 721
+    },
+    {
+      "adaptive_relative_by_channel": [
+        8.332335269961993e-14,
+        4.476432025053633e-13,
+        4.476432025053633e-13,
+        1.6410763421348631e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.1460528471997155,
+            0.9928126956059546,
+            0.9928126956059546,
+            4.609701317782275
+          ],
+          "estimated_max_relative": 6637857.947255955,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.09110260159890313,
+            0.9879482501477646,
+            0.9879482501477646,
+            7.05230684503818
+          ],
+          "estimated_max_relative": 3.312869786355033,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.032902442535043395,
+            0.9644308416072815,
+            0.9644308416072815,
+            18.847258060234427
+          ],
+          "estimated_max_relative": 0.12030783486617823,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.5548767412899813e-14,
+        6.674600434970652e-16,
+        6.674600434970652e-16,
+        6.84617629048752e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 721
+    },
+    {
+      "adaptive_relative_by_channel": [
+        7.365681200688896e-14,
+        4.5282692444350646e-13,
+        4.5282692444350646e-13,
+        1.788551151602317e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.192204953873,
+            0.9910269578904871,
+            0.9910269578904871,
+            4.753272647615221
+          ],
+          "estimated_max_relative": 5202322.115666073,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.11706933685186009,
+            0.9859811665476885,
+            0.9859811665476885,
+            7.521840223080324
+          ],
+          "estimated_max_relative": 2.8469337157342354,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0418713281982112,
+            0.962319658617848,
+            0.962319658617848,
+            20.48932109579436
+          ],
+          "estimated_max_relative": 0.11378713744238718,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.333723770223266e-14,
+        3.3297749122399816e-15,
+        3.3297749122399816e-15,
+        6.987337499248303e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 721
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.4081504622469496e-8,
+        2.4990566391362884e-11,
+        2.4990566391362884e-11,
+        1.230020091639689e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.056255323277513,
+            1.0075598957814083,
+            1.0075598957814083,
+            0.6659190497528583
+          ],
+          "estimated_max_relative": 4150527.9070800305,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.1839019084286566,
+            0.9950403262544547,
+            0.9950403262544547,
+            0.2895139334147903
+          ],
+          "estimated_max_relative": 2.878541941723492,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.28968650568065846,
+            0.9652627311604607,
+            0.9652627311604607,
+            2.002288824878955
+          ],
+          "estimated_max_relative": 0.12710568498876795,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "center",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.5435191092829566e-14,
+        5.70613443998006e-14,
+        5.70613443998006e-14,
+        1.0429210114117986e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 721
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.2628334190271648e-12,
+        2.8656723195849388e-11,
+        2.8656723195849388e-11,
+        1.3989704140741454e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.136894075597984e-14,
+            3.6703489781249406e-13,
+            3.6703489781249406e-13,
+            2.1755273438875535e-12
+          ],
+          "estimated_max_relative": 1.420789752989038e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.0088484227967543e-15,
+            1.784388059671811e-15,
+            1.784388059671811e-15,
+            1.2222063729705359e-15
+          ],
+          "estimated_max_relative": 1.5452707705482427e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.8543216210431615e-15,
+            1.5098668197223018e-15,
+            1.5098668197223018e-15,
+            1.3444270102675893e-15
+          ],
+          "estimated_max_relative": 9.60836504068806e-16,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        6.181072070144701e-16,
+        1.5098668197223018e-15,
+        1.5098668197223018e-15,
+        1.0999857356734822e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.2887951703409504e-12,
+        2.7205224592238892e-11,
+        2.7205224592238892e-11,
+        1.4044394925227383e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.53871769205345e-14,
+            3.469836332520553e-13,
+            3.469836332520553e-13,
+            2.180715735322987e-12
+          ],
+          "estimated_max_relative": 1.4263108471929492e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.318224730316665e-15,
+            1.0350707169468596e-15,
+            1.0350707169468596e-15,
+            1.2647665874081985e-16
+          ],
+          "estimated_max_relative": 6.193145868839953e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.472429676503909e-15,
+            1.0350707169468596e-15,
+            1.0350707169468596e-15,
+            7.327482343124882e-16
+          ],
+          "estimated_max_relative": 1.7521121182273349e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.3243325228997588e-15,
+        3.1050311983517935e-15,
+        3.1050311983517935e-15,
+        8.540908216479658e-16
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.3528854530269004e-8,
+        5.302521135315243e-8,
+        5.302521135315243e-8,
+        5.2349537780727556e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.051198869593083e-9,
+            2.045464660128786e-9,
+            2.045464660128786e-9,
+            2.0316348569422467e-9
+          ],
+          "estimated_max_relative": 5.340406251311944e-8,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.894145175399811e-15,
+            7.133063186686896e-15,
+            7.133063186686896e-15,
+            7.636668194277944e-15
+          ],
+          "estimated_max_relative": 9.448768964847882e-14,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.271953822227471e-15,
+            7.827116565568777e-15,
+            7.827116565568777e-15,
+            7.571930103606537e-15
+          ],
+          "estimated_max_relative": 1.396159408827579e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.109859058706644e-15,
+        1.297757223061134e-15,
+        1.297757223061134e-15,
+        3.689849601034878e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.0000581272554118614,
+        0.00005775722408123277,
+        0.00005775722408123277,
+        0.000057379471205059476
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            6.749869574862089e-6,
+            6.715849999308812e-6,
+            6.715849999308812e-6,
+            6.680851742733256e-6
+          ],
+          "estimated_max_relative": 0.00005420019029660194,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            2.384538233237528e-10,
+            2.368014336002999e-10,
+            2.368014336002999e-10,
+            2.350935757809288e-10
+          ],
+          "estimated_max_relative": 8.380205367092994e-9,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.438215556396305e-15,
+            3.4516667294902504e-15,
+            3.4516667294902504e-15,
+            2.8761036575248338e-15
+          ],
+          "estimated_max_relative": 2.104899414743603e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.5424807779239044e-15,
+        2.707091697549813e-15,
+        2.707091697549813e-15,
+        2.979083398196305e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.044215581785279e-11,
+        1.0177510480132332e-10,
+        1.0177510480132332e-10,
+        8.263146108754149e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            4.862160862793305e-6,
+            0.00004067123134573328,
+            0.00004067123134573328,
+            0.00022032164632595802
+          ],
+          "estimated_max_relative": 0.0007589314064488385,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.700302333648859e-9,
+            3.5600596641643524e-8,
+            3.5600596641643524e-8,
+            1.1303939972107781e-7
+          ],
+          "estimated_max_relative": 5.623540438443606e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.465777944486041e-15,
+            7.813827623901983e-15,
+            7.813827623901983e-15,
+            5.2826472066961465e-14
+          ],
+          "estimated_max_relative": 2.158548572975444e-13,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.2247114778692903e-15,
+        8.79055607688973e-15,
+        8.79055607688973e-15,
+        9.097892411532253e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.0448392669008355e-11,
+        1.0171453701113874e-10,
+        1.0171453701113874e-10,
+        8.260612215377119e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            4.862913826704135e-6,
+            0.0000406411425680269,
+            0.0000406411425680269,
+            0.00022037286536159316
+          ],
+          "estimated_max_relative": 0.0007591354259270499,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.700676024396463e-9,
+            3.557379170285245e-8,
+            3.557379170285245e-8,
+            1.1307178265914025e-7
+          ],
+          "estimated_max_relative": 5.625283693856153e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.690891641920123e-15,
+            8.504338491449155e-15,
+            8.504338491449155e-15,
+            6.296164776366294e-14
+          ],
+          "estimated_max_relative": 2.1677007826969457e-13,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.7850256864173983e-15,
+        4.879538468136883e-15,
+        4.879538468136883e-15,
+        6.45760489950394e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.474640542733725e-10,
+        3.9292122998082613e-10,
+        3.9292122998082613e-10,
+        1.1436248822734224e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00003419141130652165,
+            0.0000403245486860234,
+            0.0000403245486860234,
+            0.00005884917550021611
+          ],
+          "estimated_max_relative": 0.00026704159521423855,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            9.89396346642175e-9,
+            2.2671752887235328e-8,
+            2.2671752887235328e-8,
+            3.927995280352616e-8
+          ],
+          "estimated_max_relative": 2.1853265958363124e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.2107373240368415e-15,
+            3.5010287585255344e-15,
+            3.5010287585255344e-15,
+            7.914499627187495e-15
+          ],
+          "estimated_max_relative": 2.8598250287926587e-14,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        9.685796698127953e-15,
+        1.6828757492565998e-15,
+        1.6828757492565998e-15,
+        1.4170658868765306e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.00007538685022303787,
+        0.00004737166826351865,
+        0.00004737166826351865,
+        0.000029011855433452678
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.10959292056587511,
+            0.08662672425495746,
+            0.08662672425495746,
+            0.0682117296682826
+          ],
+          "estimated_max_relative": 0.4710405521748389,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0036203720117869713,
+            0.002561546937401894,
+            0.002561546937401894,
+            0.001772273831624557
+          ],
+          "estimated_max_relative": 0.01672585173560785,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.641186769919917e-10,
+            3.635469280250213e-10,
+            3.635469280250213e-10,
+            2.1674143442969958e-10
+          ],
+          "estimated_max_relative": 6.327843631556269e-9,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.391552081701809e-15,
+        3.938502676756816e-15,
+        3.938502676756816e-15,
+        2.700885517357458e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.3284577419502731e-14,
+        1.49291931851296e-12,
+        1.49291931851296e-12,
+        4.0325004219277796e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.04735069743908671,
+            0.6547778932906119,
+            0.6547778932906119,
+            8.593541818441865
+          ],
+          "estimated_max_relative": 1.2201814204225057,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.011130987875554178,
+            0.19419086585843884,
+            0.19419086585843884,
+            2.5931979303239925
+          ],
+          "estimated_max_relative": 4.509408279292429,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0006230025309320352,
+            0.02204521185853058,
+            0.02204521185853058,
+            0.6164590120519676
+          ],
+          "estimated_max_relative": 3.699484685162608,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.2025320564872655e-15,
+        5.446244365286573e-15,
+        5.446244365286573e-15,
+        1.4445660114708393e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 115
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.2336288157951437e-14,
+        1.4798805763182964e-12,
+        1.4798805763182964e-12,
+        4.03510453135426e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.04735331616057308,
+            0.6547485498520003,
+            0.6547485498520003,
+            8.595760545780566
+          ],
+          "estimated_max_relative": 1.2202141690403623,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.011131573713245796,
+            0.1941820226325042,
+            0.1941820226325042,
+            2.5938682584700374
+          ],
+          "estimated_max_relative": 4.508676481287602,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0006230338864436672,
+            0.02204417699476583,
+            0.02204417699476583,
+            0.6166180398109757
+          ],
+          "estimated_max_relative": 3.7019740485658184,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        5.456511787888057e-15,
+        2.982323075031085e-15,
+        2.982323075031085e-15,
+        2.5762444856518557e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 115
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.3927698082557845e-14,
+        1.2002988511349526e-12,
+        1.2002988511349526e-12,
+        2.2014875154570417e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.07909083606204484,
+            0.5529141911117404,
+            0.5529141911117404,
+            4.679590217903124
+          ],
+          "estimated_max_relative": 1.290811557537122,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.018062820783619708,
+            0.16273020044738337,
+            0.16273020044738337,
+            1.4166975371961787
+          ],
+          "estimated_max_relative": 2.4469061045934413,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0009876605752066059,
+            0.018213429387827728,
+            0.018213429387827728,
+            0.33501443713612017
+          ],
+          "estimated_max_relative": 0.7680297935868622,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        7.98187046394824e-15,
+        2.1760517896018777e-15,
+        2.1760517896018777e-15,
+        1.3914438117288821e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 115
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.397227698943109e-7,
+        1.785879990332178e-8,
+        1.785879990332178e-8,
+        9.354648066192975e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.5950375905736753,
+            1.7467816369592086,
+            1.7467816369592086,
+            1.1431007271428357
+          ],
+          "estimated_max_relative": 1.2332189243926623,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.4608438133553221,
+            0.38966090064480385,
+            0.38966090064480385,
+            0.31219445400384177
+          ],
+          "estimated_max_relative": 1.1952596047172979,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.011368282118865033,
+            0.026992712902856195,
+            0.026992712902856195,
+            0.0657672201886705
+          ],
+          "estimated_max_relative": 0.16254726746973278,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        5.356934962434934e-15,
+        4.4249923067718855e-15,
+        4.4249923067718855e-15,
+        7.998709291642463e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 115
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.5188704576737395e-13,
+        4.012390730505706e-12,
+        4.012390730505706e-12,
+        8.674773036710208e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.24900370505302094,
+            1.6887568508590314,
+            1.6887568508590314,
+            138.64243117726988
+          ],
+          "estimated_max_relative": 0.9781154231909126,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.06502327874045342,
+            0.8931934656558896,
+            0.8931934656558896,
+            8.14870246639347
+          ],
+          "estimated_max_relative": 47.43073238622167,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.028043081698809726,
+            0.7820984690366197,
+            0.7820984690366197,
+            15.187398776920185
+          ],
+          "estimated_max_relative": 27.053436565541272,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.1083705558260873e-14,
+        1.6674168251666326e-14,
+        1.6674168251666326e-14,
+        1.2572166088866034e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 253
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.379902774822581e-13,
+        3.9946837267190055e-12,
+        3.9946837267190055e-12,
+        8.650933696591953e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.24901787658422764,
+            1.6887500514151341,
+            1.6887500514151341,
+            138.68624128242433
+          ],
+          "estimated_max_relative": 0.9781139228049252,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.06502694361927187,
+            0.8931895544698978,
+            0.8931895544698978,
+            8.151256133116227
+          ],
+          "estimated_max_relative": 47.42878318573831,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.028044628716102464,
+            0.7820949078587591,
+            0.7820949078587591,
+            15.192184300297173
+          ],
+          "estimated_max_relative": 27.05284532277705,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        8.434088021890197e-15,
+        5.633138346261369e-16,
+        5.633138346261369e-16,
+        1.0807276590421999e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 253
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.545210732764277e-13,
+        3.925414119050244e-12,
+        3.925414119050244e-12,
+        4.603613159573324e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.42146519449007575,
+            1.663601962947355,
+            1.663601962947355,
+            73.35193046172878
+          ],
+          "estimated_max_relative": 0.9723940893939503,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.10938663920856537,
+            0.876763621817844,
+            0.876763621817844,
+            4.198166006984164
+          ],
+          "estimated_max_relative": 39.50418633159559,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.04660668989793129,
+            0.7663578953522359,
+            0.7663578953522359,
+            7.963087869684199
+          ],
+          "estimated_max_relative": 24.472716467105737,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        7.336725923240214e-15,
+        2.018963973346152e-15,
+        2.018963973346152e-15,
+        5.949088063165001e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 253
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.132746864179802e-7,
+        1.8607497046401322e-9,
+        1.8607497046401322e-9,
+        1.0615144205920245e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            4.833559477448933,
+            2.0549766185722387,
+            2.0549766185722387,
+            13.579692209644639
+          ],
+          "estimated_max_relative": 1.025965333120204,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.3272172221628775,
+            0.976683374915297,
+            0.976683374915297,
+            0.18656182461153797
+          ],
+          "estimated_max_relative": 30.85247776871078,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.3595273278051232,
+            0.8024003092816743,
+            0.8024003092816743,
+            1.129198412059265
+          ],
+          "estimated_max_relative": 22.72521122001031,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.12420930397769e-15,
+        5.606200047484898e-15,
+        5.606200047484898e-15,
+        1.6562264232512076e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 253
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.8438609134802205e-13,
+        3.54277540840675e-12,
+        3.54277540840675e-12,
+        2.4879889212075852e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.25273711643244,
+            0.6990216555830385,
+            0.6990216555830385,
+            206.7611195846912
+          ],
+          "estimated_max_relative": 0.9806617455960659,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.07540641327825626,
+            0.989402028596539,
+            0.989402028596539,
+            8.263719184166328
+          ],
+          "estimated_max_relative": 70.07409867342439,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.038133702164812606,
+            0.9780839131780481,
+            0.9780839131780481,
+            16.01687346837331
+          ],
+          "estimated_max_relative": 277.7449657023498,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.1250324624820157e-14,
+        7.560529995344557e-15,
+        7.560529995344557e-15,
+        5.69301786105591e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 382
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.850324871915994e-13,
+        3.528653342466421e-12,
+        3.528653342466421e-12,
+        2.487498921900916e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.2527516596053934,
+            0.6990212066648241,
+            0.6990212066648241,
+            206.82798216025012
+          ],
+          "estimated_max_relative": 0.9806604178773936,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.07541069621381007,
+            0.989401597502834,
+            0.989401597502834,
+            8.266364267712
+          ],
+          "estimated_max_relative": 70.07122864874366,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.03813582670438907,
+            0.9780834698410648,
+            0.9780834698410648,
+            16.022034747234045
+          ],
+          "estimated_max_relative": 277.73922037557867,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        8.574967729119375e-16,
+        2.5572368805094423e-15,
+        2.5572368805094423e-15,
+        7.081374147122181e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 382
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.294341784084828e-13,
+        3.502749300537698e-12,
+        3.502749300537698e-12,
+        1.2965470842064583e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.4305302427915163,
+            0.696268837755018,
+            0.696268837755018,
+            108.15604106623806
+          ],
+          "estimated_max_relative": 0.9755873616646019,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.1274212186964035,
+            0.9875661279754273,
+            0.9875661279754273,
+            4.179681340488504
+          ],
+          "estimated_max_relative": 58.37414223674622,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.06373219552884332,
+            0.9760953790714134,
+            0.9760953790714134,
+            8.282710790166545
+          ],
+          "estimated_max_relative": 252.55560365489586,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.0425992211604226e-14,
+        4.6597323569924284e-15,
+        4.6597323569924284e-15,
+        1.0298704911748535e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 382
+    },
+    {
+      "adaptive_relative_by_channel": [
+        2.1246721531113448e-7,
+        1.8599222313639246e-10,
+        1.8599222313639246e-10,
+        1.0540463474221741e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            4.901878360806536,
+            0.6573062377242981,
+            0.6573062377242981,
+            19.37735039257339
+          ],
+          "estimated_max_relative": 1.0181068665041524,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.4554007150891153,
+            0.9989418950712926,
+            0.9989418950712926,
+            0.04675605016675899
+          ],
+          "estimated_max_relative": 44.80258114934548,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.47873999481352514,
+            0.9809903225268566,
+            0.9809903225268566,
+            1.0627560138847127
+          ],
+          "estimated_max_relative": 236.1664542301636,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "edge",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        6.262576601342754e-15,
+        1.2873474800331096e-14,
+        1.2873474800331096e-14,
+        1.1114430606739753e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 382
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.454686363401703e-12,
+        3.082039095744842e-11,
+        3.082039095744842e-11,
+        1.5309381493491205e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.0980514450779883e-14,
+            1.1599959629042333e-13,
+            1.1599959629042333e-13,
+            6.874992636034625e-13
+          ],
+          "estimated_max_relative": 1.5241322266884633e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.5465513311015706e-16,
+            9.63223219493432e-16,
+            9.63223219493432e-16,
+            1.4740023518387619e-15
+          ],
+          "estimated_max_relative": 4.1281519052393494e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            6.18620532438442e-16,
+            1.376033170704903e-16,
+            1.376033170704903e-16,
+            1.351168822518865e-15
+          ],
+          "estimated_max_relative": 1.6512607620957384e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        6.186205324383648e-16,
+        1.1008265365639225e-15,
+        1.1008265365639225e-15,
+        1.7196694104785555e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        3.4853090705720417e-12,
+        2.925364149632291e-11,
+        2.925364149632291e-11,
+        1.5368876187582976e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.0114924387473838e-14,
+            1.1140020441893479e-13,
+            1.1140020441893479e-13,
+            6.922850924457732e-13
+          ],
+          "estimated_max_relative": 1.5300339819879252e-10,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.5776533585322903e-15,
+            1.945526211883312e-15,
+            1.945526211883312e-15,
+            1.1035566514028672e-15
+          ],
+          "estimated_max_relative": 6.132112080989553e-16,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.7940167035303164e-15,
+            1.6859948635659222e-15,
+            1.6859948635659222e-15,
+            1.1035379420037708e-15
+          ],
+          "estimated_max_relative": 2.0723974763811475e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.320587444213272e-15,
+        1.2995176090458158e-15,
+        1.2995176090458158e-15,
+        2.084458296208946e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        5.3346217082943425e-8,
+        5.321277412397057e-8,
+        5.321277412397057e-8,
+        5.291005061116613e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            6.427610929571266e-10,
+            6.421258124196731e-10,
+            6.421258124196731e-10,
+            6.389382672368607e-10
+          ],
+          "estimated_max_relative": 5.328455295095918e-8,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            8.169806649272481e-15,
+            9.335326735468745e-15,
+            9.335326735468745e-15,
+            5.517693025955513e-15
+          ],
+          "estimated_max_relative": 2.185900440799141e-14,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            7.630983941331923e-15,
+            8.538434352398298e-15,
+            8.538434352398298e-15,
+            4.657335009518962e-15
+          ],
+          "estimated_max_relative": 9.042759025908481e-16,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        7.792762025200609e-16,
+        4.670564726055128e-15,
+        4.670564726055128e-15,
+        4.027488398253457e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.00003660974622185608,
+        0.000036461906054119687,
+        0.000036461906054119687,
+        0.00003630923725132733
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.2152503948446236e-6,
+            2.2089345500110312e-6,
+            2.2089345500110312e-6,
+            2.2022365050681654e-6
+          ],
+          "estimated_max_relative": 0.000037053792648197966,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.1195975405158745e-11,
+            4.101769571704537e-11,
+            4.101769571704537e-11,
+            4.0828152673924985e-11
+          ],
+          "estimated_max_relative": 1.803598736349998e-9,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            9.55905305983943e-16,
+            1.4473848211110841e-15,
+            1.4473848211110841e-15,
+            7.200627252285721e-16
+          ],
+          "estimated_max_relative": 3.2137381096209807e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 10.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.747250289855807e-15,
+        2.1483016321286823e-15,
+        2.1483016321286823e-15,
+        1.5086960554476553e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 1
+    },
+    {
+      "adaptive_relative_by_channel": [
+        4.1427029758686936e-10,
+        4.7734013609807404e-9,
+        4.7734013609807404e-9,
+        3.8167291483915664e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            8.604094065855193e-8,
+            7.380011797888719e-6,
+            7.380011797888719e-6,
+            0.00007730695844916443
+          ],
+          "estimated_max_relative": 0.0006274525525161364,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.422312486852216e-10,
+            8.633238716947153e-9,
+            8.633238716947153e-9,
+            8.277491647755083e-8
+          ],
+          "estimated_max_relative": 7.688774642799163e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.8652044311883346e-15,
+            2.6645346196120598e-15,
+            2.6645346196120598e-15,
+            5.980447756607394e-15
+          ],
+          "estimated_max_relative": 2.776636885765832e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.3989033233912506e-15,
+        5.1625358254983665e-15,
+        5.1625358254983665e-15,
+        3.2038112981825324e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        4.1432729254011975e-10,
+        4.769281300827331e-9,
+        4.769281300827331e-9,
+        3.818075402353615e-8
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            8.595180636618068e-8,
+            7.373114394616602e-6,
+            7.373114394616602e-6,
+            0.00007733359670482607
+          ],
+          "estimated_max_relative": 0.0006276794063218125,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            5.422775468837595e-10,
+            8.62558464244782e-9,
+            8.62558464244782e-9,
+            8.280347603724241e-8
+          ],
+          "estimated_max_relative": 7.691337548562014e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            4.1989804046624805e-15,
+            4.658526216021521e-15,
+            4.658526216021521e-15,
+            3.632044237977962e-15
+          ],
+          "estimated_max_relative": 2.7774460207640486e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        7.307593509890024e-15,
+        1.0980811695730694e-14,
+        1.0980811695730694e-14,
+        8.118687109772638e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.8043421111303418e-9,
+        3.3684034785658047e-9,
+        3.3684034785658047e-9,
+        7.398184402467501e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            8.174852047016192e-6,
+            3.1488717508530353e-6,
+            3.1488717508530353e-6,
+            0.000010819759115646396
+          ],
+          "estimated_max_relative": 0.00014571176883183096,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            1.510712233657497e-9,
+            4.296911577070036e-9,
+            4.296911577070036e-9,
+            1.3931599566724832e-8
+          ],
+          "estimated_max_relative": 1.1655728022320892e-7,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            3.5526438397706156e-15,
+            9.3703194021275e-15,
+            9.3703194021275e-15,
+            1.053813047824951e-15
+          ],
+          "estimated_max_relative": 1.3098695457721875e-15,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        4.6954745861169495e-15,
+        9.039793472588001e-15,
+        9.039793472588001e-15,
+        6.461043745080883e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.00005567814052118557,
+        0.00003597150910368481,
+        0.00003597150910368481,
+        0.000021971426277866413
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.4522711906511062,
+            0.35502580024750335,
+            0.35502580024750335,
+            0.27205362396963817
+          ],
+          "estimated_max_relative": 2.2640419209245266,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.003387948571286736,
+            0.0024643602856517905,
+            0.0024643602856517905,
+            0.0017099054871478332
+          ],
+          "estimated_max_relative": 0.02490542651690411,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": true,
+          "actual_relative_by_channel": [
+            7.939989900695458e-12,
+            5.540698348202308e-12,
+            5.540698348202308e-12,
+            3.546353853062133e-12
+          ],
+          "estimated_max_relative": 9.012481369322418e-11,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 1.0,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.2608790244743314e-15,
+        3.081294025227958e-15,
+        3.081294025227958e-15,
+        7.057056089677901e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 16
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.115547007130494e-9,
+        3.0049873203676805e-8,
+        3.0049873203676805e-8,
+        4.6899828762128057e-7
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.004588065692407159,
+            0.10811596410387546,
+            0.10811596410387546,
+            0.835398546848916
+          ],
+          "estimated_max_relative": 1.669954621263026,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00017838314687946657,
+            0.0005698703569895759,
+            0.0005698703569895759,
+            0.43086732694534663
+          ],
+          "estimated_max_relative": 0.5384289186576002,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.3541397288922832e-7,
+            8.47448274126555e-6,
+            8.47448274126555e-6,
+            0.002225241810074527
+          ],
+          "estimated_max_relative": 0.0028162185043579683,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": false,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        3.058546019802515e-16,
+        9.63458767360383e-15,
+        9.63458767360383e-15,
+        9.182011397325302e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 70
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.1156347540558624e-9,
+        3.0047686122486064e-8,
+        3.0047686122486064e-8,
+        4.6930961919533634e-7
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.004588342212685871,
+            0.10810866827246238,
+            0.10810866827246238,
+            0.835951839852937
+          ],
+          "estimated_max_relative": 1.6705531231392443,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00017839421520563506,
+            0.0005698176237261417,
+            0.0005698176237261417,
+            0.43115099848067856
+          ],
+          "estimated_max_relative": 0.5386771944061751,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            1.3542226506442778e-7,
+            8.473875984019986e-6,
+            8.473875984019986e-6,
+            0.002226706636503286
+          ],
+          "estimated_max_relative": 0.002818070021650948,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": false,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        5.811865977708383e-15,
+        6.707151626005955e-15,
+        6.707151626005955e-15,
+        3.533866563807184e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 70
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.2976076681066032e-9,
+        2.479001681089574e-8,
+        2.479001681089574e-8,
+        1.1084820086016303e-7
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00898856148666428,
+            0.09424988978190539,
+            0.09424988978190539,
+            0.19506804729022528
+          ],
+          "estimated_max_relative": 0.6652690151184604,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0003566096332552637,
+            0.000374520104129811,
+            0.000374520104129811,
+            0.09670552158795634
+          ],
+          "estimated_max_relative": 0.1712675465386064,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.68693868504898e-7,
+            7.09087437315971e-6,
+            7.09087437315971e-6,
+            0.000498987974172113
+          ],
+          "estimated_max_relative": 0.0006368764972368898,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": false,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.1751282120617232e-14,
+        6.561672742554699e-15,
+        6.561672742554699e-15,
+        7.979587950235634e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 70
+    },
+    {
+      "adaptive_relative_by_channel": [
+        0.0006675984793531373,
+        0.00007302904866631948,
+        0.00007302904866631948,
+        0.00003852618697773101
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            5.271075762693288,
+            1.3464005309934457,
+            1.3464005309934457,
+            0.4642299500760802
+          ],
+          "estimated_max_relative": 3.921476860829339,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.17192844384837316,
+            0.024858206795329508,
+            0.024858206795329508,
+            0.03247551370537052
+          ],
+          "estimated_max_relative": 0.8334621340790274,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            2.8583740343332605e-6,
+            4.911894271382213e-6,
+            4.911894271382213e-6,
+            0.00011689056036419363
+          ],
+          "estimated_max_relative": 0.00017357363469599132,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.1,
+      "exceeds_legacy_limit": false,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.771765131832162e-15,
+        1.0726197010655257e-14,
+        1.0726197010655257e-14,
+        3.541118034819291e-15
+      ],
+      "reference_resolved": true,
+      "subelements": 70
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.521789938599064e-14,
+        6.945914795749817e-14,
+        6.945914795749817e-14,
+        2.1659003303058675e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.004255934954054168,
+            0.74447027247744,
+            0.74447027247744,
+            28.269923657022446
+          ],
+          "estimated_max_relative": 0.30711007142324154,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.00135687648359442,
+            0.4233034294354562,
+            0.4233034294354562,
+            54.6990909065714
+          ],
+          "estimated_max_relative": 0.19886493449414844,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0006281114738886882,
+            0.11431310028156354,
+            0.11431310028156354,
+            0.4092378452405747
+          ],
+          "estimated_max_relative": 19.695360097722443,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.6821214033199618e-15,
+        7.282007447157067e-15,
+        7.282007447157067e-15,
+        1.894149218608183e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 148
+    },
+    {
+      "adaptive_relative_by_channel": [
+        7.665750102001126e-14,
+        8.435866383513241e-14,
+        8.435866383513241e-14,
+        2.1652287876565279e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.004256207228873132,
+            0.744465080861403,
+            0.744465080861403,
+            28.291575086451115
+          ],
+          "estimated_max_relative": 0.30710181379057,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0013569717635539887,
+            0.4233004510063432,
+            0.4233004510063432,
+            54.74098437165537
+          ],
+          "estimated_max_relative": 0.1988625232206547,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0006281548297121158,
+            0.11431230293304132,
+            0.11431230293304132,
+            0.40955094489112076
+          ],
+          "estimated_max_relative": 19.72089543947888,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        9.035319726511091e-15,
+        1.4115792354882916e-14,
+        1.4115792354882916e-14,
+        3.9832032431464547e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 148
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.8330818757427646e-13,
+        8.761259276926891e-14,
+        8.761259276926891e-14,
+        4.717749292254798e-11
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.008988790997430364,
+            0.7335392149875405,
+            0.7335392149875405,
+            6.1489011603690695
+          ],
+          "estimated_max_relative": 0.28881532731914045,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.003046502019216235,
+            0.4168306550130142,
+            0.4168306550130142,
+            11.897983294725513
+          ],
+          "estimated_max_relative": 0.193597528752151,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0013936314425468611,
+            0.11263399500392311,
+            0.11263399500392311,
+            0.08829614271903027
+          ],
+          "estimated_max_relative": 2.495073379039945,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        4.573944703267943e-15,
+        1.6774041793534356e-14,
+        1.6774041793534356e-14,
+        2.4116148674891935e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 148
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.4840545851685659e-8,
+        1.1538585781095171e-10,
+        1.1538585781095171e-10,
+        6.37136015634254e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            9.601985582743284,
+            0.6576214645895161,
+            0.6576214645895161,
+            2.065824978121063
+          ],
+          "estimated_max_relative": 2.5950703505933173,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.282745550432409,
+            0.4203364905034885,
+            0.4203364905034885,
+            2.7845570321707913
+          ],
+          "estimated_max_relative": 1.953041969594508,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.016442250988553665,
+            0.1147096990838622,
+            0.1147096990838622,
+            0.01672251825088916
+          ],
+          "estimated_max_relative": 0.5886188798794427,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.01,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.2012985140449018e-14,
+        6.764840720051724e-15,
+        6.764840720051724e-15,
+        3.0985135298891995e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 148
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.385675972534753e-14,
+        1.9902010876526316e-13,
+        1.9902010876526316e-13,
+        1.9817209901252965e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.011082776964200862,
+            0.974264881881998,
+            0.974264881881998,
+            29.54988624125035
+          ],
+          "estimated_max_relative": 0.3123494811249097,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0040168648024135785,
+            0.938083147069099,
+            0.938083147069099,
+            69.59628464006485
+          ],
+          "estimated_max_relative": 0.22242996852525077,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0004923150111546314,
+            0.7682187979866364,
+            0.7682187979866364,
+            252.40395500700652
+          ],
+          "estimated_max_relative": 0.11550519147189653,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 1e-8,
+      "kh": 7.071067811865476e-9,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.4003675378365692e-15,
+        2.6669361308577977e-15,
+        2.6669361308577977e-15,
+        4.2220698291329613e-13
+      ],
+      "reference_resolved": true,
+      "subelements": 217
+    },
+    {
+      "adaptive_relative_by_channel": [
+        6.51219633907655e-14,
+        2.0179802571671868e-13,
+        2.0179802571671868e-13,
+        1.9777332676060465e-9
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.011083532288553138,
+            0.9742642064171243,
+            0.9742642064171243,
+            29.572872360920027
+          ],
+          "estimated_max_relative": 0.31234120729641823,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.004017144583253941,
+            0.9380824920220718,
+            0.9380824920220718,
+            69.65043811621076
+          ],
+          "estimated_max_relative": 0.2224274753831154,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.0004923494692349732,
+            0.768218259591012,
+            0.768218259591012,
+            252.60036186191465
+          ],
+          "estimated_max_relative": 0.1155048426494796,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 0.05,
+      "kh": 0.03535533905932738,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        6.165932934942261e-15,
+        8.223047303434576e-15,
+        8.223047303434576e-15,
+        2.643944901208587e-12
+      ],
+      "reference_resolved": true,
+      "subelements": 217
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.9735824509749438e-13,
+        1.8241185557128461e-13,
+        1.8241185557128461e-13,
+        4.278058925572151e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.024498762141443194,
+            0.9728844275261055,
+            0.9728844275261055,
+            6.381629941047531
+          ],
+          "estimated_max_relative": 0.2940340603167553,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.009006672909717186,
+            0.9367079905049769,
+            0.9367079905049769,
+            15.064892318555517
+          ],
+          "estimated_max_relative": 0.21699803951751953,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.001107644240558127,
+            0.7670731048845689,
+            0.7670731048845689,
+            54.65537026976234
+          ],
+          "estimated_max_relative": 0.11475618035429688,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 5.0,
+      "kh": 3.5355339059327378,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        1.7494072200206128e-14,
+        8.877318875957386e-16,
+        8.877318875957386e-16,
+        1.8240063902477308e-12
+      ],
+      "reference_resolved": true,
+      "subelements": 217
+    },
+    {
+      "adaptive_relative_by_channel": [
+        1.5926529286890853e-8,
+        1.1600057375071878e-11,
+        1.1600057375071878e-11,
+        6.144574365249745e-10
+      ],
+      "adjacent_estimates": [
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            10.11716200383284,
+            0.9659546532032188,
+            0.9659546532032188,
+            2.015640374139122
+          ],
+          "estimated_max_relative": 2.5869168857898925,
+          "false_accept": false,
+          "orders": [
+            4,
+            5
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.4009862243983513,
+            0.938447078133389,
+            0.938447078133389,
+            3.461368219129047
+          ],
+          "estimated_max_relative": 2.016981088817703,
+          "false_accept": false,
+          "orders": [
+            7,
+            8
+          ]
+        },
+        {
+          "accepted": false,
+          "actual_relative_by_channel": [
+            0.013676849286412088,
+            0.7678632717551735,
+            0.7678632717551735,
+            12.708486824963737
+          ],
+          "estimated_max_relative": 0.1151189752056683,
+          "false_accept": false,
+          "orders": [
+            15,
+            16
+          ]
+        }
+      ],
+      "cap_hit": false,
+      "checked_leaf_limit": 4096,
+      "complete_partition": true,
+      "coverage": 1.0,
+      "d_over_h": 0.001,
+      "exceeds_legacy_limit": true,
+      "k": 25.0,
+      "kh": 17.67766952966369,
+      "legacy_limit": 110,
+      "location": "vertex",
+      "reference_orders": [
+        48,
+        72
+      ],
+      "reference_relative_difference": [
+        2.846158784351023e-14,
+        2.9208484070060906e-14,
+        2.9208484070060906e-14,
+        6.325531863940681e-14
+      ],
+      "reference_resolved": true,
+      "subelements": 217
+    }
+  ],
+  "schema": "sonium.cuda2-bem.b1-quadrature/v1"
+}

@@ -1,0 +1,32 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-compute)
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-bem)
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-xem)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-fft)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-wave)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-mesher)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-optimization)
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 29.97s

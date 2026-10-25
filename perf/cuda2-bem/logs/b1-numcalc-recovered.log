@@ -1,0 +1,8 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (target/debug/deps/sonium_bem-12503b0dfb3a9ad7)
+
+running 1 test
+test numcalc::runner::tests::native_numcalc_cuda_project_and_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 587 filtered out; finished in 2.03s
+

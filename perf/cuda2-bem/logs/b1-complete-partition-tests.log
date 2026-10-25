@@ -1,0 +1,9 @@
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 23.63s
+     Running unittests src/lib.rs (target/debug/deps/sonium_bem-12503b0dfb3a9ad7)
+
+running 1 test
+test core::integration::singular::complete_partition_tests::bounded_fallback_covers_near_edges_vertices_and_quad_panels ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 587 filtered out; finished in 0.00s
+

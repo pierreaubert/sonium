@@ -1,0 +1,36 @@
+{
+  "source_revision": "65a8c6c51ceba9d4d471953a75b5d79605a89f1e",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "a8de9b98fdc533a851b7250c064cecb7aac0e9af41c25502a9e93111772aff32",
+    "crates/sonium-bem/src/core/assembly/tbem_device.rs": "c710cfef8e1e453a286ab7c12ecdda45568344471c5addef17f47cbfc9574dbd",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "crates/sonium-compute/src/cuda/quadrature_assembly.rs": "b2d2835e29ddf449c89e3f234ae5565e107cec972e9be63e21de19da7c10b06c",
+    "crates/sonium-compute/src/cuda/kernels/bem_kernels.cu": "04f6f83fd6d54167009e47ecfe70c5df641bafef67f871d0f1af06fd119810b1",
+    "crates/sonium-bem/examples/cuda2_b1_assembly.rs": "174d832e2fc83c0a53a1eeef9cea6bce75d7d42657561cbf3af632b0fcbc6b7a",
+    "crates/sonium-bem/examples/cuda2_b1_quadrature.rs": "a2a5d1fc65a52e038dbba2cc596b958278f855f75aa07a8f00c7fcc0569b285e"
+  },
+  "contaminated_run": {
+    "source_revision": "dffc593",
+    "artifact": "b1-assembly-contaminated.json",
+    "decision": "invalid for performance promotion",
+    "competing_pid": 4090559,
+    "competing_executable": "sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v4",
+    "observation": "100% GPU utilization,748MiB compute memory independent of cooperative lock",
+    "note": "All matrix/RHS parity checks passed; samples are diagnostic only."
+  },
+  "correctness_reference": {
+    "source_revision": "65a8c6c",
+    "artifact": "b1-quadrature-raw.json",
+    "command": "RAYON_NUM_THREADS=1 taskset -c 56 target/release/examples/cuda2_b1_quadrature",
+    "overlap": "B0 diagnostic characterization active; no timing claim"
+  },
+  "historical_failures": [
+    "logs/b1-contract-initial-resource-failure.log",
+    "logs/b1-assembly-initial-quota.log",
+    "logs/b1-existing-cuda-tests.log"
+  ],
+  "recovered_failures": [
+    "logs/b1-contract-run-v2.log",
+    "logs/b1-numcalc-recovered.log"
+  ]
+}

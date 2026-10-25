@@ -1,0 +1,26 @@
+    Checking sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-compute)
+    Checking sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-xem)
+    Checking sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-fft)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-mesher)
+    Checking sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-wave)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+    Checking sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-solvers)
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b1/crates/sonium-bem)
+warning: unused import: `generate_subelements`
+    --> crates/sonium-bem/src/core/assembly/tbem.rs:3683:64
+     |
+3683 |     use crate::core::integration::singular::{QuadratureParams, generate_subelements};
+     |                                                                ^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-bem` (lib) generated 1 warning (run `cargo fix --lib -p sonium-bem` to apply 1 suggestion)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 5.87s

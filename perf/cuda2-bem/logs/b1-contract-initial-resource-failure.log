@@ -1,0 +1,18 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running tests/cuda2_b1_fused.rs (target/debug/deps/cuda2_b1_fused-639bbab96319c1ea)
+
+running 1 test
+
+thread 'fused_chart_system_rejects_bad_inputs_and_recovers' (3957064) panicked at crates/sonium-compute/tests/cuda2_b1_fused.rs:78:48:
+called `Result::unwrap()` on an `Err` value: Launch { backend: "cuda", operation: "cuda_quadrature_assembly", reason: "DriverError(CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES, \"too many resources requested for launch\")" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test fused_chart_system_rejects_bad_inputs_and_recovers ... FAILED
+
+failures:
+
+failures:
+    fused_chart_system_rejects_bad_inputs_and_recovers
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+
+error: test failed, to rerun pass `-p sonium-compute --test cuda2_b1_fused`
