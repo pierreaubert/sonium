@@ -49,3 +49,23 @@ Shared backend/module/manifest wiring remains coordinator only. Initial targets:
 matched-accuracy target-owned translations and real native block action, with
 public checked synchronization/publication retained. Diagnose separated-component
 8.79e-2 baseline error and fixed-lowfrequency near-field growth explicitly.
+
+## Shared numerical corrections
+
+Coordinator51d201d rejects DirectSLFMM with nonempty far translations instead of
+certifying only its near matrix; all-near direct solves certify the full operator.
+Tolerance-terminated dual mass uses scalar/block FGMRES and no exact-adjoint claim.
+Focused nonlinear-preconditioner, all-near/far direct and existing physical dual
+mass tests passed. Public CSR setup is still unchanged pending B4 performance
+regime selection (initial sparse sorting implementation regressed dense-near cases).
+
+B1 corrected capped partial partitions via bounded complete CPU/CUDA fallback;
+65a8c6c integrated.60 converged graded-Duffy references pass<=1e-6 channelbudget;
+max observed2.397e-7. Native existing NumCalc compatibility restored at1e-7.
+This correctness change is algorithmic; fusion comparisons must use identical
+corrected quadrature in baseline and candidate. Historical B0 base artifacts keep
+their actual source hashes and production-quadrature reference limitations.
+
+B3 primitive358a9dd integrated for test only; new constructors remain explicit.
+External main GPU process4090559 contaminated early B1/B4 timings, excluded from
+promotion. Correctness tests remain usable; controlled timings require idle GPU.
