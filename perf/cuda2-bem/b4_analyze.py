@@ -6,6 +6,7 @@ import pathlib
 import random
 import re
 import statistics
+import subprocess
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIELDS = """task commit geometry_hash formulation basis geometry_order backend dtype
@@ -58,6 +59,8 @@ for source, commit, historical in [
     ("b4-extraction-raw.jsonl", "56c3e77", True),
     ("b4-extraction-v2-raw.jsonl", "355573e", False),
     ("b4-extraction-final-raw.jsonl", "355573e", False),
+    ("b4-extraction-guarded-raw.jsonl", "7bf4530", False),
+    ("b4-extraction-small-final.jsonl", "00d3a46", False),
 ]:
     for raw in artifact(source):
         old, new = raw["baseline_ms"], raw["candidate_ms"]
@@ -69,15 +72,19 @@ for source, commit, historical in [
                    baseline_id="checked dense near extraction plus CSR threshold1e-15",
                    speedup=speedup, uncertainty={"method": "paired bootstrap median ratio",
                    "confidence": 0.95, "interval": ci},
-                   operator_error=0.0, csr_bitwise_equal=raw["bitwise_equal"],
+                   near_matrix_difference=0.0, csr_bitwise_equal=raw["bitwise_equal"],
                    dense_intermediate_bytes=raw["dense_intermediate_bytes"],
                    csr_payload_bytes=raw["csr_payload_bytes"],
                    samples_per_arm=len(old), historical=historical,
+                   preparation_policy=raw.get("candidate_policy","always sparse"),
                    decision=("superseded row-contribution sorting prototype" if historical
                    else "eligible extraction improvement" if speedup >= 1 / 0.9 and ci[0] > 1
+                   else "retained dense branch with no measured >5% supported regression" if raw.get("candidate_policy")=="guarded" and ci[0]>=1/1.05
                    else "does not pass speed promotion gate"))
         if "synthetic" in raw["case"]:
             row["decision"] += "; synthetic storage stress, not acoustic scaling evidence"
+        if source=="b4-extraction-guarded-raw.jsonl" and raw["N"]==80 and artifact("b4-extraction-small-final.jsonl"):
+            row.update(historical=True, decision="superseded small-system scan prototype; see b4-extraction-small-final.jsonl")
         rows.append(row)
 
 for raw in artifact("b4-cuda-raw.jsonl"):
@@ -116,10 +123,10 @@ for raw in artifact("b4-cuda-raw.jsonl"):
                decision="no promotion; numerical parity valid, controlled timing rerun required")
     rows.append(row)
 
-for source in ["b4-preconditioners-preliminary.jsonl", "b4-preconditioners-final.jsonl"]:
+for source in ["b4-preconditioners-preliminary.jsonl", "b4-preconditioners-final.jsonl", "b4-fill-final.jsonl", "b4-preconditioners-repaired-final.jsonl"]:
     for raw in artifact(source):
         samples = raw["samples"]
-        row = base(raw, source, "98ece90")
+        row = base(raw, source, "979ef7f" if "repaired" in source else "98ece90")
         row.update(method="full TBEM matched preconditioner isolation",
                    formulation=raw["formulation"], basis="constant discontinuous",
                    geometry_order=1, setup_ms=raw["setup_ms"],
@@ -136,13 +143,55 @@ for source in ["b4-preconditioners-preliminary.jsonl", "b4-preconditioners-final
                    operator_calls=median([s["operator_calls"] for s in samples]),
                    preconditioner_calls=median([s["preconditioner_calls"] for s in samples]),
                    preconditioner_ms=median([s["preconditioner_ms"] for s in samples]),
+                   factor_diagnostics=raw.get("factor_diagnostics"),
+                   geometric_near_entries=raw.get("geometric_near_entries"),
+                   geometric_radius=raw.get("geometric_radius"),
                    operator_ms=median([s["operator_ms"] for s in samples]),
                    passed=all(s["passed"] for s in samples), samples=len(samples),
                    timing_scope=raw.get("total_scope"),
                    decision="diagnostic preliminary" if "preliminary" in source else
                    "certified bounded comparison; no default preconditioner policy change" if all(s["passed"] for s in samples)
                    else "rejected: convergence or independent residual/field gate failed")
+        row.update(historical="repaired" not in source,
+                   quadrature_generation="repaired capped adaptive rule" if "repaired" in source else "historical incomplete adaptive rule; not current physical accuracy evidence",
+                   rhs_scope="actual production incident forcing, beta scale0.2" if raw.get("physical_rhs") else "fixed operator isolation with manufactured RHS from direct pressure at another beta scale",
+                   beta_scale=raw.get("beta_scale",1.0),
+                   timing_eligible_for_promotion=False if "repaired" in source else None,
+                   timing_caution="repaired diagnostic observations overlapped compile/correctness work; no performance promotion" if "repaired" in source else "historical frozen-input component study; not current physical evidence")
         rows.append(row)
+
+for source,commit,kind in [
+    ("b4-formulation-study.jsonl","0c16976","exterior"),
+    ("b4-formulation-production.jsonl","979ef7f","exterior"),
+    ("b4-interior-before-sign.jsonl","d107085","interior"),
+    ("b4-interior-study.jsonl","e990916","interior")]:
+    for raw in artifact(source):
+        row=base(raw,source,commit)
+        row.update(raw)
+        row.update(method="physical formulation reference study",
+                   historical="before-sign" in source,
+                   quadrature_generation="repaired capped adaptive rule",
+                   field_error=raw.get("mie_total_field_relative_error",raw.get("interior_field_relative_error")),
+                   represented_residual=raw["true_residual"],
+                   independent_residual_scope="full dense TBEM; independent physical field reference separately reported",
+                   independent_residual=raw["true_residual"],
+                   decision=("historical sign defect isolated by independent analytic traces" if "before-sign" in source else
+                             "continuum forced steady state nonunique at undamped physical pole" if raw.get("continuum_undamped_nonunique") else
+                             "passes fixed physical target" if raw["passed_physical_target"] else "physical target not met; no tolerance relaxation"),
+                   study_kind=kind)
+        rows.append(row)
+
+for raw in artifact("b4-local-factor-reference.jsonl"):
+    row=base(raw,"b4-local-factor-reference.jsonl","a7c7306")
+    row.update(method="retained cuSOLVER Zgetrf/Zgetrs vs host local LU",
+               nrhs=raw["nrhs"],action=raw["action"],global_N=raw["global_N"],
+               basis="constant discontinuous",geometry_order=1,
+               local_solution_error=raw["gpu_solution_error"],
+               cpu_local_solution_error=raw["cpu_solution_error"],
+               independent_residual_scope="manufactured exact local solution, not full BEM solve",
+               timing_reason=raw["timing_reason"],
+               decision=raw["decision"])
+    rows.append(row)
 
 memory = []
 for source in ["b4-memory-baseline.jsonl", "b4-memory-candidate.jsonl"]:
@@ -155,7 +204,16 @@ for source in ["b4-memory-baseline.jsonl", "b4-memory-candidate.jsonl"]:
                        "source_revision":raw.get("source_revision"),
                        "scope":"whole isolated process, including source blocks, CSR and runtime"})
 
+revisions={}
 for row in rows:
+    row.setdefault("quadrature_generation", "frozen original-quadrature stored input; component semantics/cost only")
+    if row["commit"] not in revisions:
+        revisions[row["commit"]]=subprocess.check_output(["git","rev-parse",row["commit"]],cwd=HERE,text=True).strip()
+    row["commit"]=revisions[row["commit"]]
+    fixture={key:row.get(key) for key in ["geometry_hash","N","kD","dtype","nrhs","basis","geometry_order","solver_tolerance"]}
+    row["fixture_hash"]=hashlib.sha256(json.dumps(fixture,sort_keys=True).encode()).hexdigest()
+    parameters={key:row.get(key) for key in ["case","preconditioner","preparation_policy","factor_diagnostics","method","action"]}
+    row["parameter_hash"]=hashlib.sha256(json.dumps(parameters,sort_keys=True).encode()).hexdigest()
     row["null_reasons"] = {key: "not measured by this bounded experiment; inspect its declared scope and raw artifact"
                            for key in FIELDS if row[key] is None}
 
@@ -163,7 +221,8 @@ sources = sorted({row["raw_artifact"] for row in rows} | {m["artifact"] for m in
 report = {"schema":"sonium.cuda2-bem.b4/v1", "rows":rows, "isolated_memory":memory,
           "source_artifacts":{name:hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in sources},
           "automatic_preconditioner_selection_promoted":False,
+          "near_preparation_policy":{"minimum_dofs":1024,"maximum_stored_entry_fraction":0.75,"unknown_estimate":"dense fallback","invalid_dense_extent":"typed error","explicit_memory_option":"always-sparse extraction remains callable"},
           "null_policy":"null with reason; zero used only for observed or bitwise-proven zero",
-          "caution":"physical mesh/quadrature accuracy belongs to B0; B4 preserves the admitted direct physical problem"}
+          "caution":"historical original-quadrature rows are not current physical evidence; new physical studies declare independent reference and explicit failed target/pole cases"}
 (HERE / "b4-results.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 print(f"Wrote {len(rows)} rows from {len(sources)} artifacts")

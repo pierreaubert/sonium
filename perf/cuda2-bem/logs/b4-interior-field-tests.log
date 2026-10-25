@@ -1,0 +1,26 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.21s
+     Running tests/cuda2_bem_b4_interior_field.rs (/home/pierre/tmp/cuda2-bem/b4-target/debug/deps/cuda2_bem_b4_interior_field-e945d14301f3ecd6)
+
+running 4 tests
+test checked_domains_reject_invalid_tau_and_total_fields_keep_incident_addition_unscaled ... ok
+test interior_field_matrices_columns_and_hermitian_map_match_the_checked_action ... ok
+test interior_radial_cauchy_field_and_gradient_match_independent_helmholtz_reference ... ok
+test single_layer_potential_and_its_gradient_are_independent_of_domain_normal_sign ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

@@ -1,0 +1,31 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b4/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 15.97s
+     Running unittests src/lib.rs (/home/pierre/tmp/cuda2-bem/b4-target/debug/deps/sonium_bem-52ea282d8dcf55d6)
+
+running 8 tests
+test core::assembly::nearfield_sparse::tests::duplicates_accumulate_before_threshold_in_original_order ... ok
+test core::assembly::nearfield_sparse::tests::owner_filter_keeps_duplicate_columns_and_validates_unowned_values ... ok
+test core::assembly::nearfield_sparse::tests::malformed_layouts_and_nonfinite_sums_fail_checked ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_hilu_adjoint_solves_and_rejects_nonfinite_rhs ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_solves_against_the_full_matrix_free_operator ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_adjoint_solves_hermitian_system ... ok
+test core::solver::fmm_interface::tests::slfmm_nearfield_ilu_adjoint_solves_against_full_matrix_free_operator ... ok
+test core::bem_solver::tests::slfmm_scalar_gmres_uses_nearfield_ilu_and_certifies_residual ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 539 filtered out; finished in 0.04s
+

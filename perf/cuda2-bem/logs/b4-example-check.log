@@ -1,0 +1,16 @@
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b4/crates/sonium-bem)
+warning: unused `Result` that must be used
+   --> crates/sonium-bem/examples/cuda2_bem_b4.rs:546:9
+    |
+546 |         pool.backend().synchronize();
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+546 |         let _ = pool.backend().synchronize();
+    |         +++++++
+
+warning: `sonium-bem` (example "cuda2_bem_b4") generated 1 warning
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.31s

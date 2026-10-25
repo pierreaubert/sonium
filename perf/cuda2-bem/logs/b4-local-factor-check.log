@@ -1,0 +1,14 @@
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b4/crates/sonium-bem)
+error[E0624]: method `solve_transposed_into` is private
+   --> crates/sonium-bem/examples/cuda2_bem_b4.rs:861:25
+    |
+861 |                     cpu.solve_transposed_into(
+    |                         ^^^^^^^^^^^^^^^^^^^^^ private method
+    |
+   ::: crates/sonium-solvers/crates/sonium-solvers-direct/src/lu.rs:585:5
+    |
+585 |     fn solve_transposed_into(&self, b: &[T], x: &mut [T], conjugate: bool) -> Result<(), LuError> {
+    |     --------------------------------------------------------------------------------------------- private method defined here
+
+For more information about this error, try `rustc --explain E0624`.
+error: could not compile `sonium-bem` (example "cuda2_bem_b4") due to 1 previous error

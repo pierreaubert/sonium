@@ -1,0 +1,98 @@
+{
+  "schema": "sonium.cuda2-bem.b4.validation/v1",
+  "source_commit": "979ef7f0aa63ab2d70b0d00f99330aa80b1be3c7",
+  "commands": [
+    {
+      "command": "cargo check -p sonium-bem --example cuda2_bem_b4 --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-check.log",
+      "sha256": "628b9b367dfa1e8c58998808a1f9cee75f056715013d480c14f0e4329ad3eb91",
+      "passed": null,
+      "failed": null,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo check -p sonium-bem --lib --features cuda --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-check-cuda.log",
+      "sha256": "7cd21d37da6c78aa6bf109c2648c9f1560f62dc0556e2e17f42dfd083f28ea98",
+      "passed": null,
+      "failed": null,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo clippy -p sonium-bem --example cuda2_bem_b4 --test cuda2_bem_b4_sparse --test cuda2_bem_b4_interior_field --features cuda --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-clippy.log",
+      "sha256": "184c2da569b2da322b255e1a9cf9bc2169317b9845df88eecde9e696fc96fd85",
+      "passed": null,
+      "failed": null,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo test -p sonium-bem --lib core::solver::fmm_interface --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-fmm-tests.log",
+      "sha256": "73e318993c28f5cbf43802c54f7f68508a9c1cc3f9490ee4cceaf999609aa931",
+      "passed": 15,
+      "failed": 0,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo test -p sonium-bem --lib core::assembly::nearfield_sparse --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-near-tests.log",
+      "sha256": "3a6190697272bacbd58c7b22be83e6bfd9df29e55a05fe65b2c1a9335fb4e49d",
+      "passed": 4,
+      "failed": 0,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo test -p sonium-bem --test cuda2_bem_b4_sparse --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-assembled-tests.log",
+      "sha256": "8a152f3d06c9de2343ca4ea9c85015688406faf2621c187327cd5bbadc3a0b3f",
+      "passed": 2,
+      "failed": 0,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo test -p sonium-bem --test cuda2_bem_b4_interior_field --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-interior-tests.log",
+      "sha256": "0407727e47d1815e05f0ae5e11ed3cd3646c1f741fb3466fe824a202002c63d1",
+      "passed": 4,
+      "failed": 0,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    },
+    {
+      "command": "cargo test -p sonium-bem --lib core::postprocess::pressure::tests --offline",
+      "exit_code": 0,
+      "log": "perf/cuda2-bem/logs/b4-final-pressure-tests.log",
+      "sha256": "f17d348a61a31d3429306c48037b960bb14604effdd0234d58f4dae54b870ac1",
+      "passed": 16,
+      "failed": 0,
+      "notes": "Existing dependency dead_code warning retained; no B4-specific lint errors."
+    }
+  ],
+  "source_sha256": {
+    "crates/sonium-bem/src/core/assembly/nearfield_sparse.rs": "b6cfea423ae47c7f7275527b840dfa8c5840b76e22e5e7bd0134e0b562468f16",
+    "crates/sonium-bem/src/core/solver/fmm_interface.rs": "6a031af251bda0dc6f4ca9bff45ceae55bc6452fe2652d4c25389ff689ce0563",
+    "crates/sonium-bem/src/core/postprocess/pressure.rs": "52b5930f013931403b5d5d829dd334aea0823f6dd20ff84ae2a55784d1859ef3",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "crates/sonium-bem/examples/cuda2_bem_b4.rs": "4bbb23c0d08cef7154769c6e0a453dd9abde28a9ff1442676c6b3a6a3e37021b",
+    "crates/sonium-bem/tests/cuda2_bem_b4_sparse.rs": "de942be33f82034c40bf3ec5d828d6c2edd8f7f9abf5b3cc3a56b759585de2d4",
+    "crates/sonium-bem/tests/cuda2_bem_b4_interior_field.rs": "36df7d372c50cd50b5d208628313d2e63e4deb3220ca50e658ac4665cf7a2b1e"
+  },
+  "test_total": 41,
+  "test_failed": 0,
+  "environment": "source perf/cuda2-bem/env.sh; CARGO_TARGET_DIR=$HOME/tmp/cuda2-bem/b4-target; CARGO_BUILD_JOBS=6",
+  "runtime": "Focused CPU runtime tests; CUDA compile/lint; native numerical comparator results separately recorded. No new B4 GPU kernel.",
+  "prerequisite": "ac22c76 copies only root6ae569a quadrature source; root already has this and must exclude prerequisite cherry-pick.",
+  "limits": [
+    "Final public whole-application tests belong to coordinator integration with corrected B3 partition.",
+    "Known unrelated GPU process invalidates timings in native study.",
+    "Historical preconditioner/fill rows use original quadrature; repaired actual-forcing rows separately labeled.",
+    "Fresh physical/preconditioner timings are diagnostic; no statistical performance promotion."
+  ]
+}

@@ -1,0 +1,39 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b4/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 24.83s
+     Running unittests src/lib.rs (/home/pierre/tmp/cuda2-bem/b4-target/debug/deps/sonium_bem-52ea282d8dcf55d6)
+
+running 16 tests
+test core::postprocess::pressure::tests::checked_field_rejects_malformed_inputs ... ok
+test core::postprocess::pressure::tests::checked_field_result_count_contract_rejects_short_kernel_outputs ... ok
+test core::postprocess::pressure::tests::checked_total_field_rejects_nonfinite_incident_result ... ok
+test core::postprocess::pressure::tests::checked_field_matches_legacy_evaluation ... ok
+test core::postprocess::pressure::tests::checked_gradient_consumers_preserve_result_cardinality ... ok
+test core::postprocess::pressure::tests::constant_field_operator_matches_direct_evaluation ... ok
+test core::postprocess::pressure::tests::dual_basis_mapping_recovers_constant_quadratic_trace ... ok
+test core::postprocess::pressure::tests::constant_field_operator_columns_match_full_operator ... ok
+test core::postprocess::pressure::tests::higher_order_field_operator_matches_checked_evaluation ... ok
+test core::postprocess::pressure::tests::rcs_includes_free_space_far_field_normalization ... ok
+test core::postprocess::pressure::tests::quadratic_field_interpolates_pressure_and_velocity_dofs ... ok
+test core::postprocess::pressure::tests::test_generate_line_eval_points ... ok
+test core::postprocess::pressure::tests::test_field_point_creation ... ok
+test core::postprocess::pressure::tests::test_generate_plane_eval_points ... ok
+test core::postprocess::pressure::tests::test_generate_sphere_eval_points ... ok
+test core::postprocess::pressure::tests::test_scattered_field_basic ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 533 filtered out; finished in 0.00s
+

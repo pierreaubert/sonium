@@ -1,0 +1,37 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.24s
+     Running unittests src/lib.rs (/home/pierre/tmp/cuda2-bem/b4-target/debug/deps/sonium_bem-52ea282d8dcf55d6)
+
+running 15 tests
+test core::solver::fmm_interface::tests::checked_adjoint_capability_is_preserved_through_bem_left_preconditioning ... ok
+test core::solver::fmm_interface::tests::checked_mlfmm_wrapper_rejects_nonfinite_rhs_and_invalid_configuration ... ok
+test core::solver::fmm_interface::tests::checked_ilu_cgs_certifies_against_original_operator ... ok
+test core::solver::fmm_interface::tests::checked_slfmm_ilu_wrapper_rejects_malformed_cluster_layout ... ok
+test core::solver::fmm_interface::tests::gmres_ir_rejects_dimension_and_configuration_errors_without_panicking ... ok
+test core::solver::fmm_interface::tests::gmres_ir_rejects_nonfinite_rhs_and_invalid_inner_parameters ... ok
+test core::solver::fmm_interface::tests::gmres_ir_reports_inner_solver_failure_without_panicking ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_hilu_adjoint_solves_and_rejects_nonfinite_rhs ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_adjoint_solves_hermitian_system ... ok
+test core::solver::fmm_interface::tests::test_mlfmm_transpose_supports_shape_lagrangian_adjoint ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_solves_against_the_full_matrix_free_operator ... ok
+test core::solver::fmm_interface::tests::checked_slfmm_wrapper_certifies_original_operator ... ok
+test core::solver::fmm_interface::tests::slfmm_hilu_adjoint_solves_and_rejects_nonfinite_rhs ... ok
+test core::solver::fmm_interface::tests::slfmm_nearfield_ilu_adjoint_solves_against_full_matrix_free_operator ... ok
+test core::solver::fmm_interface::tests::gmres_ir_chebyshev_converges_on_complex_helmholtz_dense ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 534 filtered out; finished in 0.02s
+

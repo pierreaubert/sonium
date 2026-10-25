@@ -14,7 +14,7 @@ near-field extraction, not a new block-Jacobi solver.
 | Native CUDA MLFMM solve | explicit Jacobi or LeafBlockJacobi | Host self-block factorization/inversion, oriented inverse CSR; full uploaded hierarchy used by GMRES and its represented residual. Directional/shared-DOF admission remains checked. |
 | Native CUDA mass/Calderón/HILU | No corresponding native public option was found in these session enums | CPU API availability must not be reported as native GPU support. Unsupported options need an explicit fallback/admission policy. |
 
-Public CPU FMM routes are not completely uniform: some SLFMM multi-incident
+Baseline public CPU FMM routes were not completely uniform: some SLFMM multi-incident
 paths select identity unless HILU was requested; some generic load solves use
 near ILU for the default option; MLFMM Jacobi can fall back to identity when no
 diagonal was passed. This is reported as current call-path behavior, not a
@@ -34,8 +34,8 @@ not prove a function-space mapping beyond their actual existing lumped sandwich;
 no discrete symmetry or passivity assertion is imposed on the collocation matrix.
 `apply_row_sum_correction` is unchanged and diagnostics only.
 
-Canonical B0 fixture targets are represented residual1e-8, independent operator
-residual1e-3 and normalized physical field1e-2, with quadrature/discretization
+Canonical B0 fixture targets are represented residual 1e-8, independent operator
+residual 1e-3 and normalized physical field 1e-2, with quadrature/discretization
 budget tracked separately. B4 compares CPU preconditioners on the same full
 accurate dense operator to isolate their cost and convergence. Its RHS is formed
 from the physical direct-solve trace with that operator; final fields are checked
@@ -46,8 +46,10 @@ and compare fields with the independently solved direct physical problem.
 
 Dual mass is inexact/nonlinear because inner CG stops at a tolerance. Ordinary
 GMRES's fixed-linear-preconditioner interpretation is not assumed; the study
-includes FGMRES, and the coordinator owns public flexible dispatch and adjoint
-admission changes. Fixed local ILU/HILU/Schwarz actions keep ordinary GMRES.
+includes FGMRES. Coordinator commit `51d201d` switches public scalar/block
+dual-mass dispatch to FGMRES and marks exact transpose/Hermitian support
+unavailable for this nonlinear action. The B4 ordinary-GMRES measurements are
+retained historical comparators. Fixed ILU/HILU/Schwarz actions keep GMRES.
 
 ## New sparse extraction contract
 
@@ -68,8 +70,10 @@ The first candidate sorted individual row contributions. It was measurably
 slower on actual all-near sphere cases despite large sparse synthetic wins.
 That failed experiment is retained. The next candidate uses one reusable dense
 row, generation markers and touched-column indices, sorting only sparse index
-sets. Promotion depends on the current candidate's measurements, not the initial
-synthetic speedups. No automatic preconditioner selection change is justified by
+sets. Final guarded wrappers select it only from 1024 DOFs with at most 75%
+stored near occupancy; small/all-near cases retain dense extraction. An
+independent 5120-DOF holdout and ellipsoid case pass the preparation gate.
+The explicit always-sparse API remains a documented memory/latency tradeoff. No automatic preconditioner selection change is justified by
 fewer iterations alone.
 
 ## Optional algorithms and SDKs
@@ -90,9 +94,21 @@ operator; any future use must be restricted to a genuine sparse near subsystem.
 
 ## Verification and evidence
 
-Five sparse helper tests pass, including bitwise CSR parity against actually
+Six sparse helper/dispatch tests pass, including bitwise CSR parity against actually
 assembled constant and continuous-linear/shared-DOF MLFMM. Fifteen existing FMM
 solver-interface tests pass after sparse ILU/HILU forward/adjoint conversion;
 full-operator residuals, non-finite RHS rejection and adjoint orientation remain.
 Final build/clippy, raw measurement summaries and explicit promotion decisions
-are recorded in `b4.md` and `b4-results.json` when complete.
+are recorded in `b4.md`, `b4-validation.json` and `b4-results.json`.
+
+## Final physical sign audit
+
+Repaired-quadrature exterior30-row Mie and interior39-row Robin-cavity studies
+are recorded in b4.md and b4-results.json. Historical original-quadrature
+preconditioner/fill rows are not current physical accuracy certificates.
+The real undamped radial cavity pole remains explicitly nonunique; damped
+near-pole rows that miss1% are retained as no-go. CPU Cauchy tau sign repair
+3e939d0 covers values/gradients, matrix/affine builders and selected columns,
+with intrinsic SLP compensation and four analytic/FD/adjoint tests. Root owns the
+paired BemSolution SLP trace conversion; B6 owns the GPU domain-sign audit.
+No preconditioner default or formulation tuning is promoted.
