@@ -146,3 +146,9 @@ DIRECT_PERF_DENSE_SIZES=64 DIRECT_PERF_SPARSE_GRIDS=8 ITERATIVE_PERF_QUICK=1 \
 
 Seed content transcribed from the old root worklog is marked
 `status: seed` until a real `just perf-*` run overwrites it.
+
+<!-- BENCHMARK-RUN-BEGIN -->
+## Latest compute and solver measurements
+
+The 2026-10-24 CPU/CUDA rerun covers 38 benchmark targets. [Results and methodology](compute-solvers-benchmarks-2026-10-24.md) and [raw measurements](compute-solvers-benchmarks-2026-10-24.json) retain exact commands, thread budgets and timing scopes. Native execution, convergence, and performance coverage remain separate claims. Supplemental report failures: `iterative`: exit 1, 6 validation mismatches, complete failure data retained.
+<!-- BENCHMARK-RUN-END -->
