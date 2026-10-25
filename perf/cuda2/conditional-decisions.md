@@ -1,15 +1,16 @@
-# Conditional experiment go/no-go decisions
+# Conditional experiment decisions
 
-These decisions do not represent measured negative speedups. The plan makes X1–X4
-conditional on evidence of a remaining bottleneck after core work, and does not make
-them delivery prerequisites. Revisit only when the stated trigger is established.
+The plan makes X1–X4 conditional on a demonstrated remaining bottleneck, not
+prerequisites for the core delivery. These no-go decisions are not invented
+negative speedup measurements.
 
-| Experiment | Decision for this delivery | Evidence/reason |
+| Experiment | Decision | Evidence/reason |
 |---|---|---|
-| X1 persistent solver | No-go | Core small PCG graph replay is still under application/boundary acceptance. P5 NSys trace concerns a separate sparse operation and does not prove a remaining accepted graph-PCG bottleneck. No justified multi-block persistent scheduler or cooperative residency requirement has been established. |
-| X2 pipelined Krylov | No-go | One GPU, no distributed environment or communication-latency profile. Current larger PCG losses concern reduction implementation cost, not evidence supporting changed recurrences. Keep algorithm changes outside implementation comparisons. |
-| X3 matrix-free fusion | No-go | No accepted application profile yet establishes assembled-operator traffic as the limiting mechanism. Existing matrix-free paths and divergent cuda-branch experiments were inspected as context, not measured equivalent application baselines. |
-| X4 sparse-direct scheduling | No-go | No core sparse-direct application profile establishes tiny-front scheduling as a bottleneck; local cuDSS header/library probe unavailable in p4-vendor-probe.json. No sparse-direct implementation or scaling claim. |
+|X1 persistent solver|No-go|Both Arnoldi graph layouts fail the incremental10%gate; safe private PCG replay also adds no material gain over device control. Core warm FEM paths already improve. No measured application trigger justifies a new persistent/cooperative scheduler or its residency/cancellation costs.|
+|X2 pipelined Krylov|No-go|One GPU, no distributed communication profile. Standard-recurrence vector fusion demonstrates medium-size gains; device finalizer cost is not evidence supporting new recurrences.|
+|X3 matrix-free fusion|No-go|No accepted application profile establishes assembled-operator traffic as the limiting mechanism. Beyond-cache custom sparse fusion loses; that synthetic result does not justify a different physical operator/preconditioner.|
+|X4 sparse-direct scheduling|No-go|No tiny-front application profile; cuDSS headers/libraries unavailable in the recorded probe. Vendor dense refinement was evaluated separately, without a sparse-direct scaling claim.|
 
-The P4 missing Dx SDK is a vendor feasibility limitation. It does not block existing
-cuSOLVER matrix-RHS batching, PCG/GMRES device control or the sparse/CPU workstreams.
+Dx is unavailable, so fused device-callable local factorization is a vendor
+feasibility no-go. Existing cuSOLVER retained matrix-RHS operations and isolated
+precision experiments were still evaluated. No new SDK became mandatory.

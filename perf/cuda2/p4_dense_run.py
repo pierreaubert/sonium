@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the complete dense multi-RHS slice in a coordinator-reserved window.
 
-The caller holds /tmp/sonium-cuda2-gpu.lock for CUDA runs. CPU runs require an
+The caller holds $HOME/tmp/sonium-cuda2-gpu.lock for CUDA runs. CPU runs require an
 otherwise idle bandwidth window; this script does not evict unrelated work.
 """
 import argparse

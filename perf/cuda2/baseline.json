@@ -313,12 +313,14 @@
   ],
   "schema": "sonium.cuda2.baseline/v1",
   "base_commit": "eb672174f9812e6dba24d040e50a41312c30e277",
-  "state": "smoke baseline; corpus expansion and historical mismatch reproduction pending",
+  "state": "validated seed baseline; complete relevant corpus and current results indexed in report.json",
   "raw_samples": "p0-cuda-smoke.json",
   "environment": "p0-environment.json",
   "expansion_artifacts": [
     "p0-cuda-10000.json",
     "p0-cuda-50000.json"
   ],
-  "historical_reproduction": "p0-mismatch-analysis.md"
+  "historical_reproduction": "p0-mismatch-analysis.md",
+  "final_report": "report.json",
+  "temporary_directory": "/home/pierre/tmp"
 }

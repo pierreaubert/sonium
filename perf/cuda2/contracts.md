@@ -96,3 +96,24 @@ NaN/Inf/negative norm, extreme finite magnitudes, immutable failures/convergence
 invalid parameters, and two graph replays after early convergence. Forced CUDA
 requires a usable driver and may not silently skip. Runtime outcome is recorded
 in `p1-validation.md`; compilation is not runtime evidence.
+
+## Final capture and public selection contract
+
+New prepared capture uses an unexposed private stream and validated raw kernel
+pointer arguments. Replay/upload targets the original backend stream, preserving
+operation ordering while excluding concurrent foreign submissions. Prepared owners
+retain all buffers/functions and drop graphs first. The crate-private unsafe helper
+states these obligations explicitly; it does not expose handles from prepared solves.
+Callback failure, unwinding, foreign work and context-sync interference are tested;
+failed local capture never returns a graph or silently poisons the original stream.
+
+PCG captures only its custom phases; vendor SpMV remains outside capture.
+Public CG selects nongraph device control because private replay adds no material
+incremental gain. Ordinary GMRES has no graph state: per-index/masked graph variants
+were measured and rejected, with only a cfg(test) reproduction retained.
+
+Opaque graph/module/stream metadata follows existing driver-resource semantics,
+reported separately from pooled explicit device scratch. No dummy allocation
+pretends to reserve unknown metadata bytes. Requested periodic residual checks
+retain the standard session path. Full public type/action/size limits and the
+selected source revision are recorded in report.md/json.

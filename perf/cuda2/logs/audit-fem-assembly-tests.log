@@ -1,0 +1,169 @@
+    Blocking waiting for file lock on build directory
+   Compiling memchr v2.8.3
+   Compiling log v0.4.34
+   Compiling utf8parse v0.2.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling byteorder v1.5.0
+   Compiling trim-in-place v0.1.7
+   Compiling iana-time-zone v0.1.65
+   Compiling bytemuck v1.25.2
+   Compiling arrayvec v0.5.2
+   Compiling base64 v0.22.1
+   Compiling static_assertions v1.1.0
+   Compiling ryu v1.0.23
+   Compiling bitflags v1.3.2
+   Compiling strsim v0.11.1
+   Compiling robust v1.2.0
+   Compiling jiff-core v0.1.1
+   Compiling sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers)
+   Compiling spec_math v0.1.6
+   Compiling anstyle-parse v1.0.0
+   Compiling crc32fast v1.5.2
+   Compiling anyhow v1.0.104
+   Compiling syn v3.0.6
+   Compiling num-derive v0.4.2
+   Compiling thiserror-impl v1.0.69
+   Compiling num-complex v0.3.1
+   Compiling num-bigint v0.3.3
+   Compiling num-iter v0.1.46
+   Compiling ciborium-ll v0.2.2
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.0
+   Compiling lexical-core v0.7.6
+   Compiling delaunator v1.1.0
+   Compiling clap_builder v4.6.7
+   Compiling serde_json v1.0.151
+   Compiling aho-corasick v1.1.5
+   Compiling nom v8.0.0
+   Compiling flate2 v1.1.10
+   Compiling thiserror v1.0.69
+   Compiling jiff v0.2.38
+   Compiling num-rational v0.3.2
+   Compiling nom v5.1.3
+   Compiling regex-automata v0.4.18
+   Compiling num v0.3.1
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling clap_derive v4.6.7
+   Compiling mshio v0.4.2
+   Compiling thiserror v2.0.21
+   Compiling clap v4.6.7
+   Compiling regex v1.13.1
+   Compiling env_filter v2.0.0
+   Compiling env_logger v0.11.11
+   Compiling serde v1.0.229
+   Compiling num-complex v0.4.6
+   Compiling quick-xml v0.36.2
+   Compiling chrono v0.4.45
+   Compiling ciborium v0.2.2
+   Compiling tinytemplate v1.2.1
+   Compiling sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+   Compiling criterion v0.8.2
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+   Compiling vtkio v0.7.0-rc2
+   Compiling sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-xem)
+   Compiling sonium-fft v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fft)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-wave)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-mesher)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-fem v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fem)
+warning: unused import: `DeviceOperator`
+   --> crates/sonium-fem/src/physics/acoustics/pressure/device_hex.rs:811:40
+    |
+811 |             AdjointDeviceCsr, Backend, DeviceOperator, HostCsrRef, MemoryPool, MemoryPoolConfig,
+    |                                        ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/sonium-fem/src/physics/fluid/compressible_flow/dg_gpu.rs:391:13
+    |
+391 |         let mut cpu_solver = CompressibleDgSolver::new(&mesh, config.clone()).expect("cpu solver");
+    |             ----^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+    --> crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs:1256:11
+     |
+1256 |     Setup(String),
+     |     ----- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1256 -     Setup(String),
+1256 +     Setup(()),
+     |
+
+warning: `sonium-fem` (lib test) generated 3 warnings (run `cargo fix --lib -p sonium-fem --tests` to apply 1 suggestion)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 50s
+     Running unittests src/lib.rs (target/debug/deps/sonium_fem-e150a37ade69e9c7)
+
+running 47 tests
+test assembly::assembler::tests::fused_helmholtz_and_shift_matches_separate_calls ... ok
+test assembly::assembler::tests::physical_boundary_terms_affect_both_operator_and_preconditioner ... ok
+test assembly::assembler::tests::preconditioner_boundary_terms_only_affect_shifted_matrix ... ok
+test assembly::assembler::tests::test_assembler_simple ... ok
+test assembly::assembler::tests::test_assembler_with_boundary ... ok
+test assembly::dg::tests::test_assemble_dg_cell_only ... ok
+test assembly::dg::tests::test_assemble_dg_with_penalty ... ok
+test assembly::dg::tests::test_physical_to_reference_centroid ... ok
+test assembly::generic::tests::checked_linear_assembly_matches_legacy_path ... ok
+test assembly::generic::tests::element_scatter_matches_triplet_assembly_and_reuses_pattern ... ok
+test assembly::generic::tests::per_element_assembly_scales_local_sources_and_preserves_mass ... ok
+test assembly::generic::tests::test_assemble_bilinear_laplacian ... ok
+test assembly::generic::tests::test_assemble_bilinear_mass ... ok
+test assembly::generic::tests::triplet_merge_parallel_matches_serial_order ... ok
+test assembly::helmholtz::tests::checked_assembly_rejects_malformed_mesh_before_element_kernels ... ok
+test assembly::helmholtz::tests::checked_assembly_rejects_non_finite_source_contributions ... ok
+test assembly::helmholtz::tests::checked_helmholtz_constructor_rejects_malformed_components ... ok
+test assembly::helmholtz::tests::test_helmholtz_assembly ... ok
+test assembly::helmholtz::tests::test_helmholtz_complex_wavenumber ... ok
+test assembly::helmholtz::tests::test_helmholtz_k_zero_equals_laplacian ... ok
+test assembly::helmholtz::tests::test_helmholtz_mms_convergence_gate_at_nonzero_wavenumber ... ok
+test assembly::helmholtz::tests::test_helmholtz_rhs ... ok
+test assembly::helmholtz::tests::test_poisson_mms_convergence_gate_on_refined_triangles ... ok
+test assembly::helmholtz::tests::xem_admission_propagates_convention_and_checks_pressure_layout ... ok
+test assembly::mass::tests::test_boundary_mass ... ok
+test assembly::mass::tests::test_explicit_face_mass_integrates_to_area ... ok
+test assembly::mass::tests::test_explicit_face_surface_stiffness_has_zero_row_sum ... ok
+test assembly::mass::tests::test_lumped_mass ... ok
+test assembly::mass::tests::test_mass_assembly_triangle ... ok
+test assembly::mass::tests::test_mass_integrates_to_area ... ok
+test assembly::mass::tests::test_mass_positivity ... ok
+test assembly::mixed::tests::test_block_10_is_transpose_of_01 ... ok
+test assembly::mixed::tests::test_mixed_system_block_operator_dimensions ... ok
+test assembly::mixed::tests::test_mixed_system_block_operator_matches_monolithic_matvec ... ok
+test assembly::mixed::tests::test_mixed_system_monolithic_dimensions ... ok
+test assembly::prebaked::tests::assemble_real_into_reuses_csr_buffers ... ok
+test assembly::prebaked::tests::test_apply_dirichlet_preserves_symmetry ... ok
+test assembly::prebaked::tests::test_apply_dirichlet_zeros_columns ... ok
+test assembly::region::tests::missing_region_reports_marker_and_cell ... ok
+test assembly::region::tests::region_forms_route_distinct_material_coefficients ... ok
+test assembly::region::tests::selected_cell_assembly_integrates_only_selected_half ... ok
+test assembly::stiffness::tests::test_stiffness_assembly_triangle ... ok
+test assembly::stiffness::tests::test_stiffness_symmetry ... ok
+test physics::acoustics::pressure::schwarz_pml::local_assembly::tests::test_assemble_local_no_pml ... ok
+test physics::acoustics::pressure::schwarz_pml::local_assembly::tests::test_assemble_local_with_pml ... ok
+test physics::acoustics::pressure::schwarz_pml::local_assembly::tests::test_homogeneous_dirichlet ... ok
+test physics::acoustics::pressure::schwarz_pml::local_assembly::tests::test_nonzero_dirichlet_elimination_updates_interior_rhs ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 1982 filtered out; finished in 0.04s
+
