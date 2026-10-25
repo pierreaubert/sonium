@@ -277,7 +277,7 @@ where
         }
     }
     Ok(
-        json!({"task_id":"P7","family":family,"fixture_hash":fixture_hash,"n":matrix.num_rows,"nnz":matrix.nnz(),"dtype":std::any::type_name::<T>(),"preconditioner":format!("{:?}",config.solver),"tolerance":config.tolerance,"max_iterations":config.max_iterations,"restart":config.restart,"baseline_setup_ms":baseline_setup_ms,"candidate_setup_ms":candidate_setup_ms,"first_solves":first,"samples":rows,"repeated_workflow":repeats,"repeat_count_comparisons":count_comparisons,"initial_guess":"zero, reset every solve","automatic_dispatch_promoted":false}),
+        json!({"task_id":"P7","family":family,"fixture_hash":fixture_hash,"n":matrix.num_rows,"nnz":matrix.nnz(),"dtype":std::any::type_name::<T>(),"preconditioner":format!("{:?}",config.solver),"tolerance":config.tolerance,"max_iterations":config.max_iterations,"restart":config.restart,"exact_residual_check_interval":config.exact_residual_check_interval,"baseline_setup_ms":baseline_setup_ms,"candidate_setup_ms":candidate_setup_ms,"first_solves":first,"samples":rows,"repeated_workflow":repeats,"repeat_count_comparisons":count_comparisons,"initial_guess":"zero, reset every solve","automatic_dispatch_promoted":false}),
     )
 }
 fn main() -> Result<()> {
