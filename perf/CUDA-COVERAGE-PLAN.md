@@ -5679,3 +5679,9 @@ The tests above qualify the assembled matrices through the public persistent
 FGMRES solver; they do not establish that application routing is implemented.
 Low-frequency robustness, mesh convergence, product-scale performance, other
 preconditioners and full CUDA workflow coverage remain open.
+
+<!-- BENCHMARK-RUN-BEGIN -->
+## Latest compute/solver benchmark rerun (2026-10-24)
+
+[Full results](compute-solvers-benchmarks-2026-10-24.md) and [raw evidence](compute-solvers-benchmarks-2026-10-24.json) record CPU and CUDA timing scopes, exact variants and convergence limitations. These measurements do not close unreviewed solver, BEM, FEM or application workflows. Supplemental report failures: `iterative`: exit 1, 6 validation mismatches, complete failure data retained.
+<!-- BENCHMARK-RUN-END -->

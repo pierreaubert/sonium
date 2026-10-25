@@ -1,95 +1,154 @@
 # x86-64 (Linux) — Dense LAPACK
 
-_Generated 2026-10-01T10:30:42+00:00 from commit `47d8c891a376-dirty`.
-`getrf_f64` and `potrf_f64` rows refreshed same-day from
-`perf/dense-x86-cuda` (LU size-dependent nb + Cholesky all-wide compact
-pool); see the notes under each table._
+_Generated 2026-10-24T18:05:48+00:00 from the initial source snapshot at commit `bf781ac41d8b-dirty`._
 
-- status: measured
-- host: Linux 6.8.0-142-generic x86_64 · 128 logical CPUs · mem 251 GB
-- rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+_Measured 2026-10-24T08:10:48.864390+00:00 through 2026-10-24T17:41:51.326304+00:00._
+
+- status: partial (benchmark or supplemental validation failures recorded)
+- Supplemental report failures: `iterative`: exit 1, 6 validation mismatches, complete failure data retained.
+- Initial Git base: `bf781ac41d8bc590375420660c3044198e6c2125`; measured source/config fingerprints are in the [run artifact](compute-solvers-benchmarks-2026-10-24.json).
+- Git HEAD at publication: `eb672174f9812e6dba24d040e50a41312c30e277`. Source fingerprints and recorded harness revisions identify the measured inputs across these Git revisions.
+- host: Linux x86_64; AMD Ryzen Threadripper PRO 3995WX 64-Cores; 128 logical CPUs.
+- GPU: NVIDIA RTX PRO 6000 Blackwell Workstation Edition; NVIDIA driver 610.57.04.
+- OpenBLAS: `OpenBLAS 0.3.26 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64`.
+- Toolchain: `rustc 1.99.1 (58cf8f9c3 2026-10-13)`.
+- Thread budgets: Rayon 16, OpenBLAS 16, OMP 16.
+- Full harness defaults; targets execute sequentially. Times below are Criterion median estimates.
+- Exact variant names are retained. A CUDA invocation also measures CPU reference arms; BLAS/LAPACK `sonium` and `sonium_*` variants are host CPU arms, including `sonium_bf16`.
+- GEMM `fp32_pedantic`, `tf32` and BF16 variants retain their distinct arithmetic modes. Their timings do not establish equal numerical accuracy.
+- CUDA BLAS timings use prestaged buffers and include stream synchronization. LAPACK cuSOLVER arms include their harness upload/setup costs. Explicit `cuda_e2e` variants include transfer/allocation costs.
+- BEM `cuda_c32` measures the host batch API: input/output validation, allocations, upload, launch, synchronization and readback, excluding backend construction. Its CPU references use f64; the resident device BEM API is not timed by this harness.
+- Thread budgets above are environment settings, not affinity limits. Harness-specific local pools can use other counts recorded in their labels and logs.
+- Exclusive machine isolation was not enforced. Observed background workloads are retained in the artifact and raw archive.
+- Solver variants may use different preconditioners and setup scopes. Timing success alone does not certify convergence; the legacy backend-GMRES harness does not assert every returned convergence flag.
+- Empty cells are unmeasured; no stale estimates or measurements from other suites are substituted.
+- Deferred benchmark harness correction: `crates/sonium-solvers/benches/petsc_compare_bench.rs` at 2026-10-24T15:32:03.965591+00:00. Raise invalid Criterion sample size 5 to its minimum 10 after primary timing finishes. Before/after hashes and rerun commands are retained in the artifact.
+- [Raw logs, snapshots and previous documentation](compute-solvers-benchmarks-2026-10-24-logs.tar.gz).
 
 ## Commands
 
-```text
-bash scripts/direct_solver_perf.sh /tmp/direct-x86.md
+```sh
+cargo bench --locked -p sonium-solvers-direct --bench lapack_compare --features bench-openblas -- --save-baseline cpu
 ```
-```text
-RAYON_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 cargo bench -p sonium-solvers-direct --bench lapack_compare --features bench-openblas
-```
+
 ## Results
 
-### Factorization kernels (`lapack_compare`)
+### `geqrf_c32`
 
-Median of criterion samples; gap = sonium ÷ openblas.
+Target: `lapack_compare`.
 
-#### `geqrf_f64`
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 16.788 ms | 16.223 ms |
+| 1024 | 63.225 ms | 73.154 ms |
+| 2048 | 284.873 ms | 360.433 ms |
 
-| size | sonium | openblas | gap |
-|---|---|---|---|
-| 512 | 12.679 ms | 13.147 ms | 0.96× |
-| 1024 | 64.156 ms | 54.479 ms | 1.18× |
-| 2048 | 308.901 ms | 271.877 ms | 1.14× |
-| 4096 | 1.431 s | 1.575 s | 0.91× |
+### `geqrf_c64`
 
-#### `getrf_f32`
+Target: `lapack_compare`.
 
-| size | sonium | openblas | gap |
-|---|---|---|---|
-| 1024 | 7.420 ms | 4.778 ms | 1.55× |
-| 2048 | 25.145 ms | 16.174 ms | 1.55× |
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 25.560 ms | 39.387 ms |
+| 1024 | 93.351 ms | 160.765 ms |
+| 2048 | 448.073 ms | 797.148 ms |
 
-#### `getrf_f64`
+### `geqrf_f32`
 
-| size | sonium | openblas | gap |
-|---|---|---|---|
-| 512 | 2.791 ms | 1.719 ms | 1.62× |
-| 1024 | 9.966 ms | 6.122 ms | 1.63× |
-| 2048 | 42.828 ms | 29.947 ms | 1.43× |
-| 4096 | 227.362 ms | 153.165 ms | 1.48× |
+Target: `lapack_compare`.
 
-Refresh 2026-10-01 (`perf/dense-x86-cuda`, same harness/flags):
-threaded f64 LU now narrows 48→32 at n ≥ 3072 (`LU_NARROW_PANEL_THRESHOLD`,
-11/12 interleaved pairs at 4096). 2048/4096 are fresh medians from the
-split-era binary (contended box — both arms ~10% above the clean
-baseline, ratio robust); 512/1024 keep the clean-box medians (code path
-identical, still nb48).
-Merged 2026-10-03: `opt/compute-x86` kept HEAD LU (evo-owned); branch
-measured 1.33/1.29/1.08/1.06× on its superseded LU — see `a9dc2a3e`.
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 1024 | 43.967 ms | 25.873 ms |
+| 2048 | 181.340 ms | 106.582 ms |
 
-#### `potrf_f32`
+### `geqrf_f64`
 
-| size | sonium | openblas | gap |
-|---|---|---|---|
-| 1024 | 2.913 ms | 2.456 ms | 1.19× |
-| 2048 | 8.750 ms | 7.183 ms | 1.22× |
+Target: `lapack_compare`.
 
-#### `potrf_f64`
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 13.032 ms | 11.857 ms |
+| 1024 | 53.582 ms | 41.956 ms |
+| 2048 | 247.681 ms | 225.087 ms |
+| 4096 | 1.432 s | 1.081 s |
 
-| size | sonium | openblas | gap |
-|---|---|---|---|
-| 512 | 1.205 ms | 0.854 ms | 1.41× |
-| 1024 | 4.437 ms | 2.614 ms | 1.70× |
-| 2048 | 19.603 ms | 14.830 ms | 1.32× |
-| 4096 | 94.288 ms | 68.345 ms | 1.38× |
+### `getrf_c32`
 
-Refresh 2026-10-01 (`perf/dense-x86-cuda`, same harness/flags):
-f64 Cholesky moved from the narrow (4-worker) to the wide compact pool
-(`cholesky_compact_wide` all-wide; wide beats narrow 6/6 pairs at 512
-and 1024, ties at 256). 512/1024 run on the wide pool now; 2048/4096
-are outside the compact envelope (mirror pool before and after —
-ratios unchanged within noise).
-Merged 2026-10-03: `opt/compute-x86` kept HEAD Cholesky (evo compact
-routing); branch measured 1.18/1.24/1.17/1.14× with TRSM-64 + compact
-bypass — see `a9dc2a3e`. Re-regen on merged main recommended.
+Target: `lapack_compare`.
 
-### Dense LU via `direct-solver-perf`
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 3.544 ms | 2.339 ms |
+| 1024 | 8.741 ms | 12.625 ms |
+| 2048 | 35.835 ms | 58.141 ms |
 
-One factorization + one solve per timing; end-to-end reading lives in `x86-dense-solvers.md`.
+### `getrf_c64`
 
-| N | Sonium blocked (ms) | Sonium factor (ms) | Sonium solve (ms) | Accelerate (ms) | Sonium / Accelerate | Sonium residual | Accelerate residual | Sonium factor nnz | Sonium factor bytes | Modeled peak bytes | Peak RSS bytes |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 64 | 0.029 | 0.026 | 0.003 | — | — | 5.44e-16 | — | 4096 | 32768 | 67072 | 22745088 |
-| 128 | 0.258 | 0.170 | 0.010 | — | — | 7.74e-16 | — | 16384 | 131072 | 265216 | 23482368 |
-| 256 | 0.978 | 0.556 | 0.039 | — | — | 1.11e-15 | — | 65536 | 524288 | 1054720 | 27394048 |
-| 512 | 3.146 | 2.478 | 0.142 | — | — | 2.43e-15 | — | 262144 | 2097152 | 4206592 | 32641024 |
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 3.855 ms | 4.274 ms |
+| 1024 | 12.627 ms | 21.688 ms |
+| 2048 | 60.530 ms | 109.271 ms |
+
+### `getrf_f32`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 1024 | 4.671 ms | 4.385 ms |
+| 2048 | 16.499 ms | 21.885 ms |
+
+### `getrf_f64`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 1.682 ms | 1.731 ms |
+| 1024 | 6.007 ms | 8.226 ms |
+| 2048 | 29.182 ms | 36.851 ms |
+| 4096 | 134.512 ms | 200.692 ms |
+
+### `potrf_c32`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 1.383 ms | 1.664 ms |
+| 1024 | 4.390 ms | 5.725 ms |
+| 2048 | 20.281 ms | 34.442 ms |
+
+### `potrf_c64`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 2.033 ms | 2.626 ms |
+| 1024 | 6.514 ms | 9.001 ms |
+| 2048 | 34.725 ms | 50.127 ms |
+
+### `potrf_f32`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 1024 | 2.467 ms | 2.014 ms |
+| 2048 | 7.090 ms | 7.740 ms |
+
+### `potrf_f64`
+
+Target: `lapack_compare`.
+
+| shape | `openblas` | `sonium` |
+|---|---:|---:|
+| 512 | 840.535 µs | 1.021 ms |
+| 1024 | 2.741 ms | 4.114 ms |
+| 2048 | 14.687 ms | 18.147 ms |
+| 4096 | 68.187 ms | 84.857 ms |
