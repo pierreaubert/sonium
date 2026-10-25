@@ -900,6 +900,106 @@ fn local_factor_reference(output: &mut File) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn formulation_study(output: &mut File) -> anyhow::Result<()> {
+    let angles = [0.3_f64, 1.0, 2.0, 2.8];
+    let receivers: Vec<_> = angles
+        .iter()
+        .map(|theta| [3.0 * theta.sin(), 0.0, 3.0 * theta.cos()])
+        .collect();
+    for subdivision in [2, 3] {
+        for ka in [3.0, std::f64::consts::PI, 3.3] {
+            let mesh = mesh(subdivision);
+            let params = physics(2.0 * ka);
+            let n = mesh.elements.len();
+            let incident = IncidentField::plane_wave_z();
+            let problem = BemProblem {
+                mesh: mesh.clone(),
+                physics: params.clone(),
+                incident_field: incident.clone(),
+                bc_type: BoundaryConditionType::Rigid,
+                use_burton_miller: true,
+            };
+            let mut metadata = BemSolver::default()
+                .with_solver_method(SolverMethod::Direct)
+                .solve(&problem)?;
+            let centers: Vec<_> = metadata.elements.iter().map(|e| e.center).collect();
+            let normals: Vec<_> = metadata.elements.iter().map(|e| e.normal).collect();
+            let exact = sonium_wave::analytical::sphere_scattering_3d(
+                params.wave_number,
+                1.0,
+                60,
+                vec![3.0],
+                angles.to_vec(),
+            )
+            .pressure;
+            let incoming = incident.evaluate_pressure(&receivers, &params);
+            let exact_scattered: Vec<_> = exact.iter().zip(&incoming).map(|(a, b)| a - b).collect();
+            for scale in [0.0, 0.5, 1.0, 2.0] {
+                let start = Instant::now();
+                let system = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
+                    &metadata.elements,
+                    &mesh.nodes,
+                    &params,
+                    1.0,
+                    scale,
+                );
+                let beta = params.burton_miller_beta_scaled(scale);
+                let incident_rhs =
+                    incident.compute_rhs_with_beta(&centers, &normals, &params, beta);
+                let rhs: Vec<_> = system
+                    .rhs
+                    .iter()
+                    .zip(incident_rhs)
+                    .map(|(a, b)| a + b)
+                    .collect();
+                let diagonal = (0..n).map(|i| system.matrix[[i, i]]).collect();
+                let preconditioner = DiagonalPreconditioner::from_diagonal(diagonal);
+                let setup_ms = start.elapsed().as_secs_f64() * 1e3;
+                let start = Instant::now();
+                let result = gmres_preconditioned(
+                    &Matrix(&system.matrix),
+                    &preconditioner,
+                    &rhs,
+                    &GmresConfig {
+                        max_iterations: 400,
+                        restart: 80,
+                        tolerance: 1e-8,
+                        ..GmresConfig::<f64>::default()
+                    },
+                );
+                let solve_ms = start.elapsed().as_secs_f64() * 1e3;
+                let true_residual = relative(&system.matrix.matvec(&result.x), &rhs);
+                metadata.surface_pressure = result.x;
+                let values: Vec<_> = receivers
+                    .iter()
+                    .map(|p| metadata.evaluate_pressure(p))
+                    .collect();
+                let actual_scattered: Vec<_> =
+                    values.iter().zip(&incoming).map(|(a, b)| a - b).collect();
+                let total_relative = relative(&values, &exact);
+                let scattered_relative = relative(&actual_scattered, &exact_scattered);
+                let absolute = values
+                    .iter()
+                    .zip(&exact)
+                    .map(|(a, b)| (a - b).norm())
+                    .fold(0.0, f64::max);
+                let phase_floor = 0.1;
+                let phase = values
+                    .iter()
+                    .zip(&exact)
+                    .filter(|(_, reference)| reference.norm() >= phase_floor)
+                    .map(|(a, b)| (a / b).arg().abs())
+                    .fold(0.0, f64::max);
+                emit(
+                    output,
+                    json!({"task":"B4","case":format!("formulation-sphere-{n}-ka{ka}-scale{scale}"),"geometry_hash":geometry_hash(&mesh),"N":n,"kD":2.0*ka,"ka_radius":ka,"backend":"CPU","dtype":"c64","basis":"constant discontinuous","geometry_order":1,"beta_scale":scale,"beta":[beta.re,beta.im],"kh_summary":kh_summary(&mesh,&params),"target_distance_summary":target_distances(&mesh,&receivers),"setup_ms":setup_ms,"solve_ms":solve_ms,"iterations":result.iterations,"converged":result.converged,"true_residual":true_residual,"mie_total_field_relative_error":total_relative,"mie_scattered_field_relative_error":scattered_relative,"mie_absolute_error_pa":absolute,"phase_error_rad":phase,"phase_amplitude_floor_pa":phase_floor,"solver_tolerance":1e-8,"physical_target":1e-2,"passed_physical_target":result.converged&&true_residual<=1e-8&&total_relative<=1e-2&&scattered_relative<=1e-2&&absolute<=1e-2,"timing_eligible_for_promotion":false,"timing_scope":"single diagnostic assembly/preconditioner/solve observation; no statistical speed claim","reference":"independent rigid-sphere Mie series,60terms, radius1, c343,rho1.21, peak plane-wave amplitude1, exp(-iwt)/outgoing exp(ikr)","resonance_interpretation":"exterior formulation parameter window aroundka=pi; no physical interior-resonance suppression or exact finite-mesh pole claim"}),
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn extraction_memory(output: &mut File, baseline: bool) -> anyhow::Result<()> {
     let n = 20_000;
     let system = synthetic(n);
@@ -929,6 +1029,7 @@ fn main() -> anyhow::Result<()> {
         "memory-baseline" => extraction_memory(&mut output, true),
         "memory-candidate" => extraction_memory(&mut output, false),
         "preconditioners" => preconditioners(&mut output),
+        "formulation-study" => formulation_study(&mut output),
         #[cfg(feature = "cuda")]
         "cuda" => cuda(&mut output),
         #[cfg(feature = "cuda")]
