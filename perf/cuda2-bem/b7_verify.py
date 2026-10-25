@@ -42,7 +42,11 @@ cpu=[
  ('solvers-core','cargo test -p sonium-solvers-core --offline'),
  ('solvers-iterative','cargo test -p sonium-solvers-iterative --offline'),
  ('solvers-preconditioners','cargo test -p sonium-solvers-preconditioners --offline'),
- ('solvers-facade','cargo test -p sonium-solvers --offline')]
+ ('solvers-facade','cargo test -p sonium-solvers --offline'),
+ ('speaker-product-worker','cargo test -p sonium-sim-speaker --test product_worker --offline'),
+ ('speaker-boundary','cargo test -p sonium-sim-speaker --lib product_port_is_consumed_by_exterior_mesh_and_bem_boundary --offline'),
+ ('speaker-reciprocity','cargo test -p sonium-sim-speaker --lib radiation_matrix_is_reciprocal_and_passive --offline'),
+ ('speaker-block-load','cargo test -p sonium-sim-speaker --lib block_unit_load_solve_matches_sequential_z_rad --offline')]
 cuda=[
  ('cuda-check','cargo check -p sonium-bem --features cuda --offline'),
  ('cuda-clippy','cargo clippy -p sonium-bem --features cuda --all-targets --offline'),
@@ -78,12 +82,15 @@ for name,command,native in commands:
          'log':str(log.relative_to(HERE)),'log_sha256':hashlib.sha256(log.read_bytes()).hexdigest(),
          'test_results':re.findall(r'test result:.*',text),
          'native_skip_lines':[line for line in text.splitlines() if re.search(r'(?i)(skip.*cuda|cuda.*skip)',line)]}
+    if name.startswith('speaker-'):
+        row['executed_test_count']=sum(int(v) for v in re.findall(r'(\d+) passed;',text))
+        row['nonempty_test_gate']=row['executed_test_count']>0
     if Path(command[0]).is_file(): row['binary_sha256']=hashlib.sha256(Path(command[0]).read_bytes()).hexdigest()
     manifest['rows'].append(row)
     output.write_text(json.dumps(manifest,indent=2)+'\n')
     print(name,result.returncode,round(row['elapsed_seconds'],2),flush=True)
-    if result.returncode: break
+    if result.returncode or row.get('nonempty_test_gate') is False: break
 manifest.update(state='terminal',source_sha256_after=source_hash())
-manifest['passed']=len(manifest['rows'])==len(commands) and all(row['exit_code']==0 for row in manifest['rows']) and manifest['source_sha256']==manifest['source_sha256_after']
+manifest['passed']=len(manifest['rows'])==len(commands) and all(row['exit_code']==0 and row.get('nonempty_test_gate',True) for row in manifest['rows']) and manifest['source_sha256']==manifest['source_sha256_after']
 output.write_text(json.dumps(manifest,indent=2)+'\n')
 raise SystemExit(0 if manifest['passed'] else 1)
