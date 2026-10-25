@@ -1,0 +1,11 @@
+80 2e-08 1.125 [1.123085924601634, 1.1255837335342478] True
+80 0.1 1.125 [1.1239092791973098, 1.1254518966082787] True
+80 1.0 1.123 [1.1224727641085912, 1.1234541384840204] True
+80 10.0 1.007 [1.0061332416763056, 1.0070851177711004] False
+80 50.0 1.084 [1.0833308766221204, 1.0860180574675309] False
+320 2e-08 1.205 [1.1960225514333405, 1.21090515827182] True
+320 0.1 1.205 [1.1969398199777723, 1.2092124165558513] True
+320 1.0 1.204 [1.1969868402300687, 1.2083293184676716] True
+320 10.0 1.174 [1.1640955495881633, 1.1791243533433027] True
+320 50.0 1.099 [1.0915928525850676, 1.1027091498169572] False
+{'cases': 60, 'independent_reference_resolved': 60, 'incomplete_adaptive_partitions': 0, 'legacy_incomplete_partitions': 32, 'corrected_fallback_max_relative_channel_error': 2.397227698943109e-07, 'fallback_relative_budget': 1e-06, 'fallback_max_leaves_observed': 721, 'correctness_run_affinity': 'core56 RAYON_NUM_THREADS1; overlapping B0 diagnostic characterization, no timing claim', 'capped_partitions': 0, 'adjacent_false_accepts': 0, 'remaining_legacy_limitation': 'Legacy infallible generator now wraps complete checked generation and explicitly panics on exhaustion. Checked CUDA callers propagate typed failures. Adjacent-order diagnostics are not a mathematical global error bound.'}

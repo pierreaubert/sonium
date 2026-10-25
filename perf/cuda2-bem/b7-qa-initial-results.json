@@ -1,0 +1,119 @@
+[
+  {
+    "target": "qa-bem-tbem-quadrature-policy-reference",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.06440736213698983,
+    "binary_sha256": "ff679f8515cc6fb497af2cb6cae7faeb0fdce72d33a8350e2de2e2a9d97fe590",
+    "log": "logs/b7-initial-qa-bem-tbem-quadrature-policy-reference.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-near-singular-quadrature-reference",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.0038354170974344015,
+    "binary_sha256": "9ad90eb45efe13c2d3bef4c5b5c0e4e44eb8fab3afd5f366feb2080cb8ccd938",
+    "log": "logs/b7-initial-qa-bem-near-singular-quadrature-reference.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-hmatrix-operator-accuracy",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.00763782300055027,
+    "binary_sha256": "6e0a282d8f2dd24b0124b66492a4d975eea2f7f076b87d10bf9e1a7c8ebed2ff",
+    "log": "logs/b7-initial-qa-bem-hmatrix-operator-accuracy.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-fmm-operator-accuracy",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.015802634181454778,
+    "binary_sha256": "dfbe70739911427b869c23feb718fdc431f86abbfc8a18054fe9c46675328a64",
+    "log": "logs/b7-initial-qa-bem-fmm-operator-accuracy.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-mlfmm-audit",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 15.788162252865732,
+    "binary_sha256": "90c34850a35775e49f707c689d0ca9e4267e5e885a317b32ee28348661946d7d",
+    "log": "logs/b7-initial-qa-bem-mlfmm-audit.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-slfmm-checked-admission",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.015915527008473873,
+    "binary_sha256": "0f4c81b64b5e1193d5c80611f6dc936484d2f5964553f30cd595688fe18326ec",
+    "log": "logs/b7-initial-qa-bem-slfmm-checked-admission.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-mlfmm-checked-admission",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.0036701150238513947,
+    "binary_sha256": "b91a0534cf6b7f266a60e609a9b5c71f160577d4356399c01bb601cf6b6e1f36",
+    "log": "logs/b7-initial-qa-bem-mlfmm-checked-admission.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-sphere-formulation-matrix",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 6.022220049984753,
+    "binary_sha256": "f946166258373e1e6ca23787437d1385e78c1bdc9cd847d99e3875cd846fbf31",
+    "log": "logs/b7-initial-qa-bem-sphere-formulation-matrix.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-sphere-field-pattern",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.26409840187989175,
+    "binary_sha256": "6fd6bfb512d29d7dd70b2fcc85e944f81ee47e08d0c200423a42d90579721220",
+    "log": "logs/b7-initial-qa-bem-sphere-field-pattern.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-compressed-field-parity",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.16396198002621531,
+    "binary_sha256": "813c95de3db74c05c67e3738156406ab2d36dfebee426ba68d85a71f39bf2d86",
+    "log": "logs/b7-initial-qa-bem-compressed-field-parity.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-freq-sweep-recycling",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 13.033894728170708,
+    "binary_sha256": "4839b9a792356b8792a0ff930d860e96ad65d848106d90d518d28e9626c4cacf",
+    "log": "logs/b7-initial-qa-bem-freq-sweep-recycling.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-adjoint-compressed-backends",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.5145672340877354,
+    "binary_sha256": "8b972b81885254f0dc02c79c6b7073db4954dbd26840acae2dbc001573b6cf29",
+    "log": "logs/b7-initial-qa-bem-adjoint-compressed-backends.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  },
+  {
+    "target": "qa-bem-forward-frequency-batch-compressed",
+    "exit_code": 0,
+    "timeout_seconds": null,
+    "elapsed_seconds": 0.31445315293967724,
+    "binary_sha256": "9aad21ec1d22fdfd9ca8f8f8075bf7e55d4f67bb27bf8d32723256b9a2cc7708",
+    "log": "logs/b7-initial-qa-bem-forward-frequency-batch-compressed.log",
+    "scope": "initial diagnostic binaries; rebuild final integration before completion"
+  }
+]

@@ -1,0 +1,186 @@
+{
+  "N": 1280,
+  "automatic_dispatch": false,
+  "backend": "native CUDA",
+  "baseline_pool_bytes": 77125920,
+  "baseline_setup_ms": 16128.351575,
+  "basis": "constant discontinuous Tri3",
+  "candidate_incremental_pool_bytes": 31548848,
+  "candidate_setup_ms": 17165.047607,
+  "cold_first_pair": [
+    {
+      "allocations": 3,
+      "arm": "baseline",
+      "combined_live_device_bytes": 108738410,
+      "d2h_bytes": 70284,
+      "download_ms": 0.211984,
+      "field_ms": 11.148836000000001,
+      "field_relative_l2_error": 0.006749240673431262,
+      "h2d_bytes": 416,
+      "independent_residual": 1.2985504836606366e-8,
+      "independent_residual_scope": "full uncompressed host TBEM action inside every timed public solve",
+      "initial": "zero",
+      "iterations": 23,
+      "launches": 117972,
+      "max_absolute_field_error_pa": 0.00009828240180096925,
+      "max_phase_error_rad_above_floor": 0.009331892286354417,
+      "phase_amplitude_floor_pa": 1.531070727306394e-8,
+      "physical_gate_passed": true,
+      "represented_residual": 6.861721445766826e-9,
+      "round": 0,
+      "sample": 0,
+      "solve_with_certification_ms": 12269.979549,
+      "syncs": 0,
+      "total_ms": 12281.340659
+    },
+    {
+      "allocations": 4,
+      "arm": "candidate",
+      "combined_live_device_bytes": 108943610,
+      "d2h_bytes": 70284,
+      "download_ms": 0.330078,
+      "field_ms": 11.204792999999999,
+      "field_relative_l2_error": 0.006749240673431262,
+      "h2d_bytes": 416,
+      "independent_residual": 1.2985504836606366e-8,
+      "independent_residual_scope": "full uncompressed host TBEM action inside every timed public solve",
+      "initial": "zero",
+      "iterations": 23,
+      "launches": 147,
+      "max_absolute_field_error_pa": 0.00009828240180096925,
+      "max_phase_error_rad_above_floor": 0.009331892286354417,
+      "phase_amplitude_floor_pa": 1.531070727306394e-8,
+      "physical_gate_passed": true,
+      "represented_residual": 6.861721445766826e-9,
+      "round": 0,
+      "sample": 0,
+      "solve_with_certification_ms": 10656.856136,
+      "syncs": 25,
+      "total_ms": 10668.391276999999
+    }
+  ],
+  "compression_ratio": 1.0399046923287354,
+  "dtype": "c64",
+  "field_target": 0.01,
+  "geometry": "radius0.2icosphere",
+  "geometry_hash": "43251288785d4913f14660d558e8005df9143da79c70a971d3c4c4a9362c9fca",
+  "geometry_order": 1,
+  "independent_residual_target": 0.001,
+  "kD": 1.0,
+  "ka_radius": 0.5,
+  "low_rank_blocks": 1579,
+  "method": "Hmatrix",
+  "missing_metrics": {
+    "HBM_traffic": "not measured",
+    "certification_ms": "included in public solve, not separately observable",
+    "occupancy_spills": "not measured",
+    "peak_host_bytes": "not instrumented"
+  },
+  "preconditioner": "identical point Jacobi",
+  "receivers": [
+    [
+      0.11995000624962798,
+      0.0,
+      2.397000624947919
+    ],
+    [
+      0.5213556642944832,
+      0.0,
+      2.3426882573889465
+    ],
+    [
+      0.9079102586359594,
+      0.0,
+      2.2216433022120325
+    ],
+    [
+      1.2686025980689746,
+      0.0,
+      2.0373137824529257
+    ],
+    [
+      1.5931581900022005,
+      0.0,
+      1.7949504120250546
+    ],
+    [
+      1.8723319142591623,
+      0.0,
+      1.5014570266399967
+    ],
+    [
+      2.0981713747172246,
+      0.0,
+      1.1651939247684187
+    ],
+    [
+      2.264243427087952,
+      0.0,
+      0.7957397205676016
+    ],
+    [
+      2.3658174300874406,
+      0.0,
+      0.40361849250803344
+    ],
+    [
+      2.4,
+      0.0,
+      1.4695761589768238e-16
+    ],
+    [
+      2.3658174300874406,
+      0.0,
+      -0.40361849250803317
+    ],
+    [
+      2.264243427087952,
+      0.0,
+      -0.7957397205676019
+    ],
+    [
+      2.0981713747172255,
+      0.0,
+      -1.165193924768417
+    ],
+    [
+      1.872331914259163,
+      0.0,
+      -1.501457026639996
+    ],
+    [
+      1.5931581900022005,
+      0.0,
+      -1.7949504120250543
+    ],
+    [
+      1.268602598068975,
+      0.0,
+      -2.0373137824529253
+    ],
+    [
+      0.9079102586359604,
+      0.0,
+      -2.221643302212032
+    ],
+    [
+      0.5213556642944838,
+      0.0,
+      -2.342688257388946
+    ],
+    [
+      0.11995000624962893,
+      0.0,
+      -2.3970006249479185
+    ]
+  ],
+  "reference_40_80_change": 0.0,
+  "sample_design": "one cold pair, no performance promotion",
+  "schema": "sonium.cuda2-bem.public-workflow/v1",
+  "smoke": true,
+  "solver_tolerance": 1e-8,
+  "source": "unit plane wave +z",
+  "task": "B7",
+  "timing_scope": "public solve including full independent certification, required solution download and checked physical field evaluation",
+  "warm_rows": []
+}

@@ -29,6 +29,8 @@ The harness compares production operators on identical geometry, formulation and
 |cpu/sphere|1280|1|6.33e-07|0.287|0 / 0.652|
 |cpu/sphere|1280|1|6.33e-07|1.21e-14|0 / 1|
 |cpu/sphere|5120|0.1|1.05e-05|4.94e-13|0 / 1|
+|cpu/sphere|5120|10|1.17e-07|1.01e-10|38840 / 0.496|
+|cpu/sphere|5120|50|3.28e-07|6.47e-10|38840 / 0.496|
 
 Run `python3 perf/cuda2-bem/b0_summarize.py` after corpus completion. Every attempt, timeout and failure remains in its run manifest. Raw samples and exact fixture/harness/binary hashes are preserved. Lowest observed setup+apply cost is diagnostic only; it does not change Auto or imply whole-solve superiority.
 

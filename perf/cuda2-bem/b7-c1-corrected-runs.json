@@ -1,0 +1,253 @@
+{
+  "schema": "sonium.cuda2-bem.discretization-runs/v1",
+  "commit": "7502e1aef20e5f9f86666378d9ea8a8b1ee7c4e3",
+  "harness_sha256": "fde5beebe837075a8ff3c866fb1382703fbd59e4d04a5f3878b320c9625c608e",
+  "binary_sha256": "1534743bbd016d5324b05d6121d3835e9d8e2b637d08933636315d36e714ef80",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "scope": "Converged analytic fields; bounded one-trial costs, no timing promotion or default change",
+  "rows": [
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "rigid",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.06324272998608649,
+      "artifact": "b7-c1-corrected-s1-rigid-constant-ka0.5.json",
+      "artifact_sha256": "9f4f3d0a0d427e97f2e2b89b881e25ab75a789a877be9beb7f9be3720fe390cd"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "rigid",
+        "linear",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.21379441488534212,
+      "artifact": "b7-c1-corrected-s1-rigid-linear-ka0.5.json",
+      "artifact_sha256": "3772cbac04afbf1362e74be18880fd539fa14d5cf5eb9bff2269f9850cc13030"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "rigid",
+        "quadratic",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.14528129086829722,
+      "artifact": "b7-c1-corrected-s1-rigid-quadratic-ka0.5.json",
+      "artifact_sha256": "11d4367cd99316d96cf0b8205534274786ab81d830c7b180b77a811af4bbe30e"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.061305078910663724,
+      "artifact": "b7-c1-corrected-s1-soft-constant-ka0.5.json",
+      "artifact_sha256": "23dd9337052e7a9af1b3b93cc157964b5c94e3be8106071d83e9dc934e651a6a"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "linear",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.8319518088828772,
+      "artifact": "b7-c1-corrected-s1-soft-linear-ka0.5.json",
+      "artifact_sha256": "1f9dd343a8b7c4f62e01796ea3dbc2a78da43d9952cafa364605317051eea464"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "quadratic",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 2.8984538801014423,
+      "artifact": "b7-c1-corrected-s1-soft-quadratic-ka0.5.json",
+      "artifact_sha256": "071c1d51729fd1b879eac98df9c1f913a8e1a2035027479edd4b87282f9aa79b"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "rigid",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.652226350037381,
+      "artifact": "b7-c1-corrected-s2-rigid-constant-ka0.5.json",
+      "artifact_sha256": "617a38bb091431656b05c8b3b4a96c703ba3994eb081c17418c636de97a5fcd1"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "rigid",
+        "linear",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 2.127336255973205,
+      "artifact": "b7-c1-corrected-s2-rigid-linear-ka0.5.json",
+      "artifact_sha256": "02a18a93dff38fba722687a2589028e9a1af735a6ad69f7c56ecc0a38c4d78c2"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "rigid",
+        "quadratic",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 1.2396007790230215,
+      "artifact": "b7-c1-corrected-s2-rigid-quadratic-ka0.5.json",
+      "artifact_sha256": "383cd715e9e954af7c40d0018c6397b1e6161231e5b01e7b66b0f76505f8c0b7"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.6404530531726778,
+      "artifact": "b7-c1-corrected-s2-soft-constant-ka0.5.json",
+      "artifact_sha256": "24ee3be9be5b551d606ba6b1d34ceade93bf0b719e8da8aa35370144a35cb38a"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "linear",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 10.291278403950855,
+      "artifact": "b7-c1-corrected-s2-soft-linear-ka0.5.json",
+      "artifact_sha256": "5950645ad39a5a15e6c3ad719d264b286401c7cd1621bb0bb8f88a124978c5f7"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "quadratic",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 21.69922840106301,
+      "artifact": "b7-c1-corrected-s2-soft-quadratic-ka0.5.json",
+      "artifact_sha256": "9868ddf6aff4923e154d9b33453338e48acb1451ef8b524395fa3afdb7b52b30"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "3",
+        "rigid",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 9.082193496171385,
+      "artifact": "b7-c1-corrected-s3-rigid-constant-ka0.5.json",
+      "artifact_sha256": "cd3678c6b7e902ebb5772b1223ddc38b07273d174b311096bae467e95d865464"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "3",
+        "soft",
+        "constant",
+        "0.5"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 9.328084266046062,
+      "artifact": "b7-c1-corrected-s3-soft-constant-ka0.5.json",
+      "artifact_sha256": "895fcf97641325742041aeb4239204871f16ad790a3ea94bf78ab4ecbfb2129a"
+    }
+  ]
+}

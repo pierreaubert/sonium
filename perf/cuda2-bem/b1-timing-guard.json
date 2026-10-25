@@ -1,0 +1,140 @@
+{
+  "decision": "valid",
+  "exit_code": 0,
+  "contaminated": false,
+  "observations": [
+    {
+      "time": 1792960627.1575165,
+      "processes": [],
+      "utilization_percent": 0
+    },
+    {
+      "time": 1792960627.2253258,
+      "processes": [],
+      "utilization_percent": 0
+    },
+    {
+      "time": 1792960628.282307,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "780 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960629.3397815,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "780 MiB"
+        }
+      ],
+      "utilization_percent": 7
+    },
+    {
+      "time": 1792960630.395834,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "812 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960631.4532893,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "876 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960632.5158663,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "972 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960633.5732522,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "972 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960634.6350636,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "972 MiB"
+        }
+      ],
+      "utilization_percent": 8
+    },
+    {
+      "time": 1792960635.698265,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "972 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    },
+    {
+      "time": 1792960636.757565,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "972 MiB"
+        }
+      ],
+      "utilization_percent": 3
+    },
+    {
+      "time": 1792960637.8198683,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "876 MiB"
+        }
+      ],
+      "utilization_percent": 45
+    },
+    {
+      "time": 1792960638.8818326,
+      "processes": [
+        {
+          "pid": 76163,
+          "name": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b1_assembly",
+          "memory": "1004 MiB"
+        }
+      ],
+      "utilization_percent": 99
+    }
+  ],
+  "source_revision": "5c10f98773a1fc436340d220dd92399b35b893d5",
+  "binary_sha256": "0e12af6ff572d8137185ee71cfdc20da97d0793d7c31ca10a3da99b183c05dfa"
+}

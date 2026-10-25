@@ -1,10 +1,10 @@
 {
   "schema": "sonium.cuda2-bem.b1-summary/v1",
-  "source_revision": "65a8c6c51ceba9d4d471953a75b5d79605a89f1e",
+  "source_revision": "a37f4a23702a3c0fb2c4edc6a5d77cf6fabaccae",
   "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 610.57.04, 97887 MiB",
   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "raw_artifacts": {
-    "b1-assembly-contaminated.json": "0751bd646531137dd3b1705f918242a14141af2497b9c1f6540f3db82b73bfed",
+    "b1-assembly-raw.json": "1e45dc655ead3e2a105c4a1a7f5395341668f270e6f81bf00fd81840d0081316",
     "b1-quadrature-raw.json": "aeb212606d53c69f33b549ac427e7863b767768c2f9cb0e125571eb93115d05b",
     "b1-quadrature-legacy-raw.json": "3e4151ba60876d9f4ba48b16f51e771a06a0a3623a3591670e965a9cb4b02634"
   },
@@ -14,9 +14,9 @@
       "additional_device_bytes": 102400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 48.6357,
+      "baseline_setup_ms": 55.544695999999995,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 69.202808,
+      "candidate_setup_ms": 70.97278999999999,
       "current_policy_cpu_matrix_error": 2.1481684676186961e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -27,184 +27,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 6400,
       "rhs_error": 8.365807420914839e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 21.796,
-          "candidate_ms": 21.013596,
+          "baseline_ms": 7.092244,
+          "candidate_ms": 6.310482,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 21.781612999999997,
-          "candidate_ms": 20.998036000000003,
+          "baseline_ms": 7.100399,
+          "candidate_ms": 6.308989,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 21.787303,
-          "candidate_ms": 20.994791,
+          "baseline_ms": 7.087724,
+          "candidate_ms": 6.310601,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 21.766834999999997,
-          "candidate_ms": 20.993798,
+          "baseline_ms": 7.097494,
+          "candidate_ms": 6.3026159999999996,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 21.773898,
-          "candidate_ms": 21.028554,
+          "baseline_ms": 7.097253,
+          "candidate_ms": 6.2993809999999995,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 21.779880000000002,
-          "candidate_ms": 21.013706,
+          "baseline_ms": 7.094907999999999,
+          "candidate_ms": 6.297287000000001,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 21.792092999999998,
-          "candidate_ms": 20.974301,
+          "baseline_ms": 7.089288,
+          "candidate_ms": 6.299060000000001,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 21.789258,
-          "candidate_ms": 20.992506000000002,
+          "baseline_ms": 7.082395,
+          "candidate_ms": 6.310822,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 21.745234,
-          "candidate_ms": 20.976354999999998,
+          "baseline_ms": 7.101572,
+          "candidate_ms": 6.3005320000000005,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 21.7589,
-          "candidate_ms": 20.996403,
+          "baseline_ms": 7.08518,
+          "candidate_ms": 6.3002020000000005,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 21.739523000000002,
-          "candidate_ms": 21.003687,
+          "baseline_ms": 7.079409,
+          "candidate_ms": 6.3097010000000004,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 21.778638,
-          "candidate_ms": 20.932472,
+          "baseline_ms": 7.0836570000000005,
+          "candidate_ms": 6.301735,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 21.781272,
-          "candidate_ms": 21.004538999999998,
+          "baseline_ms": 7.078557,
+          "candidate_ms": 6.314850000000001,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 21.744954,
-          "candidate_ms": 21.018425,
+          "baseline_ms": 7.077025,
+          "candidate_ms": 6.299461,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 21.784278,
-          "candidate_ms": 21.005711,
+          "baseline_ms": 7.075190999999999,
+          "candidate_ms": 6.2991410000000005,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 21.769360000000002,
-          "candidate_ms": 20.95824,
+          "baseline_ms": 7.08546,
+          "candidate_ms": 6.301585,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 21.782675,
-          "candidate_ms": 20.983398,
+          "baseline_ms": 7.076784,
+          "candidate_ms": 6.297146,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 21.790339999999997,
-          "candidate_ms": 21.00534,
+          "baseline_ms": 7.077656,
+          "candidate_ms": 6.3008630000000005,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 21.758178,
-          "candidate_ms": 21.002534999999998,
+          "baseline_ms": 7.074179,
+          "candidate_ms": 6.309931000000001,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 21.786521999999998,
-          "candidate_ms": 20.978489999999997,
+          "baseline_ms": 7.101832,
+          "candidate_ms": 6.310732000000001,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 21.774679000000003,
-          "candidate_ms": 20.951689,
+          "baseline_ms": 7.084588999999999,
+          "candidate_ms": 6.302046000000001,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 21.776052,
-          "candidate_ms": 21.048623,
+          "baseline_ms": 7.091262,
+          "candidate_ms": 6.299511,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 21.7698,
-          "candidate_ms": 20.934576,
+          "baseline_ms": 7.084008,
+          "candidate_ms": 6.2978879999999995,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 21.74849,
-          "candidate_ms": 20.981324,
+          "baseline_ms": 7.087104,
+          "candidate_ms": 6.318477000000001,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 21.768508,
-          "candidate_ms": 20.980443,
+          "baseline_ms": 7.09077,
+          "candidate_ms": 6.313368,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 21.771843999999998,
-          "candidate_ms": 21.011722,
+          "baseline_ms": 7.109326,
+          "candidate_ms": 6.298729000000001,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 21.744944,
-          "candidate_ms": 20.914998,
+          "baseline_ms": 7.098305,
+          "candidate_ms": 6.297357,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 21.752848,
-          "candidate_ms": 21.006411999999997,
+          "baseline_ms": 7.0847999999999995,
+          "candidate_ms": 6.3124649999999995,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 21.784138000000002,
-          "candidate_ms": 20.999018,
+          "baseline_ms": 7.098595,
+          "candidate_ms": 6.307677,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 21.769169,
-          "candidate_ms": 20.985973,
+          "baseline_ms": 7.096442,
+          "candidate_ms": 6.309229,
           "round": 2,
           "sample": 9
         }
@@ -213,24 +235,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "a4343485e99c689e8c4448bd0c36a39bb0f551706f73478cb3067de000f6a734",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "af15372b73f7479c465dde6028e77b03933ec51f35c945c24f999e8b8479ce04",
-      "baseline_ms": 21.7742885,
-      "candidate_ms": 20.995597,
-      "speedup": 1.0370883238042718,
+      "baseline_ms": 7.087414,
+      "candidate_ms": 6.301890500000001,
+      "speedup": 1.124648865288916,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.0365806794275072,
-          1.037768781261187
+          1.123085924601634,
+          1.1255837335342478
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 26.412395666319696,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 19.640525076589064,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -239,8 +261,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -249,9 +270,9 @@
       "additional_device_bytes": 102400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 30.188392,
+      "baseline_setup_ms": 29.246047,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 58.299853,
+      "candidate_setup_ms": 56.43281,
       "current_policy_cpu_matrix_error": 6.726407381438755e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -262,184 +283,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 6400,
       "rhs_error": 7.889807350802339e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 21.773928,
-          "candidate_ms": 21.015138999999998,
+          "baseline_ms": 7.094878,
+          "candidate_ms": 6.310011,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 21.766975000000002,
-          "candidate_ms": 20.991043,
+          "baseline_ms": 7.085711,
+          "candidate_ms": 6.299830999999999,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 21.754221,
-          "candidate_ms": 21.013455,
+          "baseline_ms": 7.078437,
+          "candidate_ms": 6.297287000000001,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 21.789337999999997,
-          "candidate_ms": 20.999559,
+          "baseline_ms": 7.09582,
+          "candidate_ms": 6.305583,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 21.785571,
-          "candidate_ms": 21.002845,
+          "baseline_ms": 7.098626,
+          "candidate_ms": 6.297547,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 21.803474,
-          "candidate_ms": 20.999439000000002,
+          "baseline_ms": 7.095009,
+          "candidate_ms": 6.295934000000001,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 21.788596000000002,
-          "candidate_ms": 20.994249999999997,
+          "baseline_ms": 7.09548,
+          "candidate_ms": 6.297818,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 21.766985,
-          "candidate_ms": 20.979761,
+          "baseline_ms": 7.099948,
+          "candidate_ms": 6.2984290000000005,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 21.749322000000003,
-          "candidate_ms": 21.002724999999998,
+          "baseline_ms": 7.089238,
+          "candidate_ms": 6.296285,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 21.796871999999997,
-          "candidate_ms": 20.986764,
+          "baseline_ms": 7.072556,
+          "candidate_ms": 6.296755999999999,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 21.759901000000003,
-          "candidate_ms": 20.981686,
+          "baseline_ms": 7.087976,
+          "candidate_ms": 6.302226,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 21.789859000000003,
-          "candidate_ms": 21.016901,
+          "baseline_ms": 7.076563,
+          "candidate_ms": 6.311634,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 21.801981,
-          "candidate_ms": 21.011061,
+          "baseline_ms": 7.082666,
+          "candidate_ms": 6.302055,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 21.7591,
-          "candidate_ms": 21.003086,
+          "baseline_ms": 7.080311,
+          "candidate_ms": 6.29917,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 21.771173,
-          "candidate_ms": 20.982906999999997,
+          "baseline_ms": 7.0863130000000005,
+          "candidate_ms": 6.298579,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 21.752818,
-          "candidate_ms": 21.010399999999997,
+          "baseline_ms": 7.075762,
+          "candidate_ms": 6.31994,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 21.778537,
-          "candidate_ms": 20.97891,
+          "baseline_ms": 7.0727660000000006,
+          "candidate_ms": 6.311113,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 21.778375999999998,
-          "candidate_ms": 21.005851,
+          "baseline_ms": 7.082125,
+          "candidate_ms": 6.2984089999999995,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 21.772045,
-          "candidate_ms": 20.984731,
+          "baseline_ms": 7.08556,
+          "candidate_ms": 6.298298,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 21.759,
-          "candidate_ms": 21.000851,
+          "baseline_ms": 7.07958,
+          "candidate_ms": 6.29908,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 21.749481,
-          "candidate_ms": 21.002956,
+          "baseline_ms": 7.07453,
+          "candidate_ms": 6.3009640000000005,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 21.769129000000003,
-          "candidate_ms": 20.994279000000002,
+          "baseline_ms": 7.082525,
+          "candidate_ms": 6.3109020000000005,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 21.735125,
-          "candidate_ms": 21.014036,
+          "baseline_ms": 7.095249,
+          "candidate_ms": 6.298258000000001,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 21.771153,
-          "candidate_ms": 20.982778,
+          "baseline_ms": 7.096201,
+          "candidate_ms": 6.307216,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 21.766474000000002,
-          "candidate_ms": 21.015189,
+          "baseline_ms": 7.076163,
+          "candidate_ms": 6.298499,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 21.76977,
-          "candidate_ms": 20.992615,
+          "baseline_ms": 7.09037,
+          "candidate_ms": 6.3023560000000005,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 21.765362,
-          "candidate_ms": 21.028514,
+          "baseline_ms": 7.096482,
+          "candidate_ms": 6.315951999999999,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 21.753629,
-          "candidate_ms": 21.037461,
+          "baseline_ms": 7.096862,
+          "candidate_ms": 6.302888,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 21.765812999999998,
-          "candidate_ms": 21.01548,
+          "baseline_ms": 7.0828560000000005,
+          "candidate_ms": 6.296676000000001,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 21.769981,
-          "candidate_ms": 20.995331,
+          "baseline_ms": 7.084719,
+          "candidate_ms": 6.313507,
           "round": 2,
           "sample": 9
         }
@@ -448,24 +491,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "a4343485e99c689e8c4448bd0c36a39bb0f551706f73478cb3067de000f6a734",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "2820651f8af127fbf3a5a34c3e62f95522b153c4b713bc71fcb35c78c0967eef",
-      "baseline_ms": 21.7694495,
-      "candidate_ms": 21.001787999999998,
-      "speedup": 1.0365521973652911,
+      "baseline_ms": 7.0856355,
+      "candidate_ms": 6.2995005,
+      "speedup": 1.124793227653526,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.0361345878321069,
-          1.036978576366868
+          1.1239092791973098,
+          1.1254518966082787
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 36.61960512543602,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 34.58281720060801,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -474,8 +517,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -484,9 +526,9 @@
       "additional_device_bytes": 102400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 26.013992,
+      "baseline_setup_ms": 23.870487,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 58.283632000000004,
+      "candidate_setup_ms": 56.203495,
       "current_policy_cpu_matrix_error": 4.833415942328352e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -497,184 +539,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 6400,
       "rhs_error": 8.393377946574471e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 52245764,
+          "combined_retained_peak_device_bytes": 52245764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 21.786432,
-          "candidate_ms": 21.01071,
+          "baseline_ms": 7.088687,
+          "candidate_ms": 6.3125860000000005,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 21.781142,
-          "candidate_ms": 20.954664,
+          "baseline_ms": 7.081784,
+          "candidate_ms": 6.299461,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 21.776613,
-          "candidate_ms": 21.00039,
+          "baseline_ms": 7.095269,
+          "candidate_ms": 6.308609,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 21.784418,
-          "candidate_ms": 21.007393999999998,
+          "baseline_ms": 7.087514,
+          "candidate_ms": 6.302226999999999,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 21.753028,
-          "candidate_ms": 21.023505,
+          "baseline_ms": 7.092344000000001,
+          "candidate_ms": 6.311443,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 21.765663,
-          "candidate_ms": 21.006672000000002,
+          "baseline_ms": 7.094437999999999,
+          "candidate_ms": 6.297326,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 21.760261999999997,
-          "candidate_ms": 21.001051999999998,
+          "baseline_ms": 7.097253,
+          "candidate_ms": 6.312315,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 21.762756,
-          "candidate_ms": 21.01603,
+          "baseline_ms": 7.085300999999999,
+          "candidate_ms": 6.312295,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 21.787954,
-          "candidate_ms": 20.996834,
+          "baseline_ms": 7.094798,
+          "candidate_ms": 6.310332,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 21.777044,
-          "candidate_ms": 20.985272,
+          "baseline_ms": 7.087104,
+          "candidate_ms": 6.314169,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 21.767897,
-          "candidate_ms": 21.035707000000002,
+          "baseline_ms": 7.075592,
+          "candidate_ms": 6.310241,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 21.755402,
-          "candidate_ms": 21.006091,
+          "baseline_ms": 7.084248,
+          "candidate_ms": 6.299571,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 21.741096000000002,
-          "candidate_ms": 21.019126,
+          "baseline_ms": 7.073798,
+          "candidate_ms": 6.308699,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 21.741857,
-          "candidate_ms": 20.992796000000002,
+          "baseline_ms": 7.07471,
+          "candidate_ms": 6.314318999999999,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 21.767195,
-          "candidate_ms": 21.001453,
+          "baseline_ms": 7.0768439999999995,
+          "candidate_ms": 6.3149,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 21.764129,
-          "candidate_ms": 21.032832000000003,
+          "baseline_ms": 7.0800209999999995,
+          "candidate_ms": 6.311153,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 21.77503,
-          "candidate_ms": 20.981534999999997,
+          "baseline_ms": 7.0783570000000005,
+          "candidate_ms": 6.299341,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 21.755582999999998,
-          "candidate_ms": 21.019987,
+          "baseline_ms": 7.085941999999999,
+          "candidate_ms": 6.309169,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 21.771103,
-          "candidate_ms": 20.922513,
+          "baseline_ms": 7.075190999999999,
+          "candidate_ms": 6.311624,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 21.757355999999998,
-          "candidate_ms": 21.031319,
+          "baseline_ms": 7.082815999999999,
+          "candidate_ms": 6.307366,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 21.791180999999998,
-          "candidate_ms": 20.985552000000002,
+          "baseline_ms": 7.088807,
+          "candidate_ms": 6.310943,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 21.782234000000003,
-          "candidate_ms": 20.922703000000002,
+          "baseline_ms": 7.101621,
+          "candidate_ms": 6.300242,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 21.783646,
-          "candidate_ms": 21.007855,
+          "baseline_ms": 7.092864,
+          "candidate_ms": 6.3092,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 21.799767000000003,
-          "candidate_ms": 21.013916000000002,
+          "baseline_ms": 7.082866,
+          "candidate_ms": 6.2966050000000005,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 21.764018999999998,
-          "candidate_ms": 20.981435,
+          "baseline_ms": 7.087765,
+          "candidate_ms": 6.303038000000001,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 21.771203,
-          "candidate_ms": 20.975832999999998,
+          "baseline_ms": 7.082044,
+          "candidate_ms": 6.308648,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 21.756645000000002,
-          "candidate_ms": 21.000940999999997,
+          "baseline_ms": 7.07963,
+          "candidate_ms": 6.312626,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 21.757597,
-          "candidate_ms": 21.01072,
+          "baseline_ms": 7.084259,
+          "candidate_ms": 6.309339,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 21.773146,
-          "candidate_ms": 21.016221,
+          "baseline_ms": 7.087534000000001,
+          "candidate_ms": 6.3090790000000005,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 21.758779,
-          "candidate_ms": 20.94233,
+          "baseline_ms": 7.083668,
+          "candidate_ms": 6.295854,
           "round": 2,
           "sample": 9
         }
@@ -683,24 +747,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "a4343485e99c689e8c4448bd0c36a39bb0f551706f73478cb3067de000f6a734",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "4e4ca385f67ded50a7e36cf948c650afcca8d97c021954b320209335696a5281",
-      "baseline_ms": 21.767546000000003,
-      "candidate_ms": 21.003772,
-      "speedup": 1.0363636588704164,
+      "baseline_ms": 7.08478,
+      "candidate_ms": 6.3091845,
+      "speedup": 1.1229311807254965,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.035863591280761,
-          1.036977606137515
+          1.1224727641085912,
+          1.1234541384840204
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 42.25024680075513,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 41.68797781833439,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -709,8 +773,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -719,9 +782,9 @@
       "additional_device_bytes": 102400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 45.084111,
+      "baseline_setup_ms": 45.385288,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 74.892871,
+      "candidate_setup_ms": 77.15048100000001,
       "current_policy_cpu_matrix_error": 2.0877243339758254e-15,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -732,184 +795,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 6400,
       "rhs_error": 6.100338439693111e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 58282244,
+          "combined_retained_peak_device_bytes": 58282244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 58282244,
+          "combined_retained_peak_device_bytes": 58282244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 27.00413,
-          "candidate_ms": 26.947102,
+          "baseline_ms": 9.826376,
+          "candidate_ms": 9.763938,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 27.034458,
-          "candidate_ms": 26.970937,
+          "baseline_ms": 9.824423000000001,
+          "candidate_ms": 9.764448999999999,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 27.019139000000003,
-          "candidate_ms": 26.930039,
+          "baseline_ms": 9.834871999999999,
+          "candidate_ms": 9.77052,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 27.006664999999998,
-          "candidate_ms": 26.962191,
+          "baseline_ms": 9.818481,
+          "candidate_ms": 9.766403,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 27.006074,
-          "candidate_ms": 26.941071,
+          "baseline_ms": 9.835614,
+          "candidate_ms": 9.764448,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 26.992238,
-          "candidate_ms": 26.847934,
+          "baseline_ms": 9.838899999999999,
+          "candidate_ms": 9.769509,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 27.00913,
-          "candidate_ms": 26.975946,
+          "baseline_ms": 9.836375,
+          "candidate_ms": 9.767054,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 27.041050000000002,
-          "candidate_ms": 26.968753000000003,
+          "baseline_ms": 9.829291,
+          "candidate_ms": 9.76502,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 27.043815,
-          "candidate_ms": 26.95143,
+          "baseline_ms": 9.829903,
+          "candidate_ms": 9.762545,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 26.997948,
-          "candidate_ms": 26.942182,
+          "baseline_ms": 9.814734,
+          "candidate_ms": 9.761934,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 27.010802,
-          "candidate_ms": 26.96191,
+          "baseline_ms": 9.830083,
+          "candidate_ms": 9.764078000000001,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 27.000834,
-          "candidate_ms": 26.962731,
+          "baseline_ms": 9.824172,
+          "candidate_ms": 9.761593000000001,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 27.033395000000002,
-          "candidate_ms": 26.957622,
+          "baseline_ms": 9.826025,
+          "candidate_ms": 9.762735999999999,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 27.011053,
-          "candidate_ms": 26.954476000000003,
+          "baseline_ms": 9.829422000000001,
+          "candidate_ms": 9.767014,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 27.013437,
-          "candidate_ms": 26.94057,
+          "baseline_ms": 9.836084999999999,
+          "candidate_ms": 9.765681,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 26.999591,
-          "candidate_ms": 26.980896,
+          "baseline_ms": 9.822438,
+          "candidate_ms": 9.76478,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 27.037453,
-          "candidate_ms": 26.929409,
+          "baseline_ms": 9.825805,
+          "candidate_ms": 9.763938,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 27.00923,
-          "candidate_ms": 26.955698,
+          "baseline_ms": 9.824763,
+          "candidate_ms": 9.767024,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 26.992648000000003,
-          "candidate_ms": 26.969514,
+          "baseline_ms": 9.846404,
+          "candidate_ms": 9.761733999999999,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 27.039146,
-          "candidate_ms": 26.960648,
+          "baseline_ms": 9.815555,
+          "candidate_ms": 9.762786,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 26.999591,
-          "candidate_ms": 26.972661,
+          "baseline_ms": 9.837747,
+          "candidate_ms": 9.772705,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 27.04096,
-          "candidate_ms": 26.944847,
+          "baseline_ms": 9.8392,
+          "candidate_ms": 9.767355,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 26.989873,
-          "candidate_ms": 26.96207,
+          "baseline_ms": 9.846284,
+          "candidate_ms": 9.768076,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 27.019629,
-          "candidate_ms": 26.97767,
+          "baseline_ms": 9.82835,
+          "candidate_ms": 9.773335,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 26.988861,
-          "candidate_ms": 26.95669,
+          "baseline_ms": 9.835223000000001,
+          "candidate_ms": 9.762265,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 27.017474999999997,
-          "candidate_ms": 26.970004999999997,
+          "baseline_ms": 9.826507,
+          "candidate_ms": 9.761854,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 27.001074,
-          "candidate_ms": 26.958955,
+          "baseline_ms": 9.822809,
+          "candidate_ms": 9.771833,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 27.001555,
-          "candidate_ms": 26.957732,
+          "baseline_ms": 9.824242,
+          "candidate_ms": 9.765080000000001,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 27.006453999999998,
-          "candidate_ms": 26.937333000000002,
+          "baseline_ms": 9.821947,
+          "candidate_ms": 9.7651,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 27.036502,
-          "candidate_ms": 26.938225,
+          "baseline_ms": 9.835574,
+          "candidate_ms": 9.777263,
           "round": 2,
           "sample": 9
         }
@@ -918,24 +1003,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "a4343485e99c689e8c4448bd0c36a39bb0f551706f73478cb3067de000f6a734",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "db0d05166f01163efffddc42f984b1f052669b2c1264ac0d2c18d44463cd2026",
-      "baseline_ms": 27.00918,
-      "candidate_ms": 26.957677,
-      "speedup": 1.0019105132834702,
+      "baseline_ms": 9.828820499999999,
+      "candidate_ms": 9.76505,
+      "speedup": 1.006530483714881,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.001618741110371,
-          1.0023372370510928
+          1.0061332416763056,
+          1.0070851177711004
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 578.7771586121163,
+      "timing_gate_passed": false,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 498.1173583396821,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -944,8 +1029,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -954,9 +1038,9 @@
       "additional_device_bytes": 102400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 45.501291,
+      "baseline_setup_ms": 45.590748,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 76.492475,
+      "candidate_setup_ms": 78.111162,
       "current_policy_cpu_matrix_error": 4.94707236580097e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -967,184 +1051,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 6400,
       "rhs_error": 6.325559381029706e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 62014724,
+          "combined_retained_peak_device_bytes": 62014724,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 62014724,
+          "combined_retained_peak_device_bytes": 62014724,
+          "d2h_bytes": 12,
+          "h2d_bytes": 12800,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 27.801443,
-          "candidate_ms": 26.964054,
+          "baseline_ms": 10.574755,
+          "candidate_ms": 9.760231,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 27.755726000000003,
-          "candidate_ms": 26.953333999999998,
+          "baseline_ms": 10.612747,
+          "candidate_ms": 9.762605,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 27.740516,
-          "candidate_ms": 26.941481,
+          "baseline_ms": 10.575306,
+          "candidate_ms": 9.762796,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 27.803376,
-          "candidate_ms": 26.94614,
+          "baseline_ms": 10.618327,
+          "candidate_ms": 9.785759,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 27.754984999999998,
-          "candidate_ms": 26.911394,
+          "baseline_ms": 10.652813,
+          "candidate_ms": 9.820615,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 27.798617,
-          "candidate_ms": 26.974113000000003,
+          "baseline_ms": 10.583901999999998,
+          "candidate_ms": 9.777343,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 27.779151,
-          "candidate_ms": 26.951269,
+          "baseline_ms": 10.581998,
+          "candidate_ms": 9.769158000000001,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 27.787976999999998,
-          "candidate_ms": 26.939317,
+          "baseline_ms": 10.599642,
+          "candidate_ms": 9.776582000000001,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 27.728063000000002,
-          "candidate_ms": 26.973831999999998,
+          "baseline_ms": 10.63037,
+          "candidate_ms": 9.772504,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 27.796283000000003,
-          "candidate_ms": 26.932914,
+          "baseline_ms": 10.576669,
+          "candidate_ms": 9.768416,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 27.804559,
-          "candidate_ms": 26.963452,
+          "baseline_ms": 10.57743,
+          "candidate_ms": 9.766332,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 27.784679999999998,
-          "candidate_ms": 26.947393,
+          "baseline_ms": 10.609811,
+          "candidate_ms": 9.767685,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 27.818915,
-          "candidate_ms": 26.944858,
+          "baseline_ms": 10.611314,
+          "candidate_ms": 9.765271,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 27.757139,
-          "candidate_ms": 26.963783000000003,
+          "baseline_ms": 10.611153,
+          "candidate_ms": 9.763688,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 27.775623,
-          "candidate_ms": 26.957772000000002,
+          "baseline_ms": 10.584463000000001,
+          "candidate_ms": 9.765661,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 27.76837,
-          "candidate_ms": 26.935059000000003,
+          "baseline_ms": 10.594723,
+          "candidate_ms": 9.768046,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 27.813475,
-          "candidate_ms": 26.964294,
+          "baseline_ms": 10.578502,
+          "candidate_ms": 9.769658,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 27.803536,
-          "candidate_ms": 26.979042000000003,
+          "baseline_ms": 10.575907,
+          "candidate_ms": 9.765892,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 27.812534,
-          "candidate_ms": 26.964545,
+          "baseline_ms": 10.589112,
+          "candidate_ms": 9.766483,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 27.775954,
-          "candidate_ms": 26.93592,
+          "baseline_ms": 10.619139,
+          "candidate_ms": 9.767144,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 27.762589000000002,
-          "candidate_ms": 26.947372,
+          "baseline_ms": 10.580185,
+          "candidate_ms": 9.765912,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 27.786114,
-          "candidate_ms": 26.965145,
+          "baseline_ms": 10.602146,
+          "candidate_ms": 9.775008999999999,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 27.750574999999998,
-          "candidate_ms": 26.986957,
+          "baseline_ms": 10.602898,
+          "candidate_ms": 9.763136000000001,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 27.859603,
-          "candidate_ms": 26.956108,
+          "baseline_ms": 10.593039000000001,
+          "candidate_ms": 9.765952,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 27.785502,
-          "candidate_ms": 26.964875,
+          "baseline_ms": 10.567992,
+          "candidate_ms": 9.774296999999999,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 27.75807,
-          "candidate_ms": 26.956279,
+          "baseline_ms": 10.611314,
+          "candidate_ms": 9.761092000000001,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 27.764793,
-          "candidate_ms": 26.957101,
+          "baseline_ms": 10.569014,
+          "candidate_ms": 9.762655,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 27.815018000000002,
-          "candidate_ms": 26.938475,
+          "baseline_ms": 10.624189,
+          "candidate_ms": 9.762955999999999,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 27.78492,
-          "candidate_ms": 26.955217,
+          "baseline_ms": 10.588921,
+          "candidate_ms": 9.767685,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 27.791513000000002,
-          "candidate_ms": 26.950128,
+          "baseline_ms": 10.568303,
+          "candidate_ms": 9.769228,
           "round": 2,
           "sample": 9
         }
@@ -1153,24 +1259,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "a4343485e99c689e8c4448bd0c36a39bb0f551706f73478cb3067de000f6a734",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "2d60866fbcec7235984ae771d3f8769be951416521e617dee8c0f7d45a5a6f3e",
-      "baseline_ms": 27.785211,
-      "candidate_ms": 26.955662500000003,
-      "speedup": 1.0307745543260158,
+      "baseline_ms": 10.5910755,
+      "candidate_ms": 9.7668135,
+      "speedup": 1.0843941578284464,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.030280420158154,
-          1.0312472323206254
+          1.0833308766221204,
+          1.0860180574675309
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 37.359098352899295,
+      "timing_gate_passed": false,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 39.453977012163556,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -1179,8 +1285,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -1189,9 +1294,9 @@
       "additional_device_bytes": 1638400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 141.845687,
+      "baseline_setup_ms": 155.818558,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 171.04119300000002,
+      "candidate_setup_ms": 185.163331,
       "current_policy_cpu_matrix_error": 1.9272687025073872e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -1202,184 +1307,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 102400,
       "rhs_error": 7.631084710284677e-16,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 36.395195,
-          "candidate_ms": 31.404376999999997,
+          "baseline_ms": 14.123592,
+          "candidate_ms": 11.720767,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 36.427306,
-          "candidate_ms": 31.388146999999996,
+          "baseline_ms": 14.146195,
+          "candidate_ms": 11.671654,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 36.388591999999996,
-          "candidate_ms": 31.391602999999996,
+          "baseline_ms": 14.026307,
+          "candidate_ms": 11.735305,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 36.370969,
-          "candidate_ms": 31.404757999999998,
+          "baseline_ms": 14.12811,
+          "candidate_ms": 11.663988999999999,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 36.395345000000006,
-          "candidate_ms": 31.397665,
+          "baseline_ms": 14.008322999999999,
+          "candidate_ms": 11.725546,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 36.404022,
-          "candidate_ms": 31.365814,
+          "baseline_ms": 14.134473,
+          "candidate_ms": 11.661825,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 36.401607000000006,
-          "candidate_ms": 31.427491000000003,
+          "baseline_ms": 14.013002,
+          "candidate_ms": 11.734813,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 36.429339999999996,
-          "candidate_ms": 31.413254000000002,
+          "baseline_ms": 14.142488,
+          "candidate_ms": 11.666353,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 36.375798,
-          "candidate_ms": 31.402594,
+          "baseline_ms": 14.031076,
+          "candidate_ms": 11.748470000000001,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 36.374165,
-          "candidate_ms": 31.431649,
+          "baseline_ms": 14.140854,
+          "candidate_ms": 11.664700999999999,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 36.401147,
-          "candidate_ms": 31.386342999999997,
+          "baseline_ms": 14.132347999999999,
+          "candidate_ms": 11.727049,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 36.390797,
-          "candidate_ms": 31.380141000000002,
+          "baseline_ms": 14.010397000000001,
+          "candidate_ms": 11.736115999999999,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 36.396397,
-          "candidate_ms": 31.375483000000003,
+          "baseline_ms": 14.132699,
+          "candidate_ms": 11.678106000000001,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 36.334891,
-          "candidate_ms": 31.447409000000004,
+          "baseline_ms": 14.013693,
+          "candidate_ms": 11.731106,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 36.380608,
-          "candidate_ms": 31.388806999999996,
+          "baseline_ms": 14.130124,
+          "candidate_ms": 11.667396,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 36.40813,
-          "candidate_ms": 31.429354,
+          "baseline_ms": 14.053489,
+          "candidate_ms": 11.735826,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 36.38164,
-          "candidate_ms": 31.430607,
+          "baseline_ms": 14.13856,
+          "candidate_ms": 11.671604,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 36.427106,
-          "candidate_ms": 31.428272,
+          "baseline_ms": 14.028120999999999,
+          "candidate_ms": 11.750363,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 36.4031,
-          "candidate_ms": 31.417221,
+          "baseline_ms": 14.142507,
+          "candidate_ms": 11.666674,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 36.381699000000005,
-          "candidate_ms": 31.399849,
+          "baseline_ms": 14.023772000000001,
+          "candidate_ms": 11.745544,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 36.378574,
-          "candidate_ms": 31.441487,
+          "baseline_ms": 14.138701,
+          "candidate_ms": 11.729523,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 36.407849,
-          "candidate_ms": 31.439943999999997,
+          "baseline_ms": 14.124914,
+          "candidate_ms": 11.662016000000001,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 36.417888000000005,
-          "candidate_ms": 31.411901,
+          "baseline_ms": 14.016629,
+          "candidate_ms": 11.731548,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 36.422176,
-          "candidate_ms": 31.404256999999998,
+          "baseline_ms": 14.134923,
+          "candidate_ms": 11.684708,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 36.398933,
-          "candidate_ms": 31.406951000000003,
+          "baseline_ms": 14.021068,
+          "candidate_ms": 11.730976,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 36.380837,
-          "candidate_ms": 31.376314,
+          "baseline_ms": 14.148228000000001,
+          "candidate_ms": 11.677605,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 36.375318,
-          "candidate_ms": 31.412641999999998,
+          "baseline_ms": 14.008433,
+          "candidate_ms": 11.729454,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 36.382079999999995,
-          "candidate_ms": 31.381273,
+          "baseline_ms": 14.146065,
+          "candidate_ms": 11.665061,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 36.330020999999995,
-          "candidate_ms": 31.423212999999997,
+          "baseline_ms": 14.035874999999999,
+          "candidate_ms": 11.731638,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 36.408721,
-          "candidate_ms": 31.419615999999998,
+          "baseline_ms": 14.151735,
+          "candidate_ms": 11.665101,
           "round": 2,
           "sample": 9
         }
@@ -1388,24 +1515,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "3cfbf192680b5a709ae5448a11df3f4fb82b30c38397c19311161cf0bd1ffe66",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "4017dde844580b363074df125729dae4815b6c54f6ad98ff1312088d64cf3df6",
-      "baseline_ms": 36.395270000000004,
-      "candidate_ms": 31.4058545,
-      "speedup": 1.1588689618363992,
+      "baseline_ms": 14.126512,
+      "candidate_ms": 11.7231565,
+      "speedup": 1.2050092481491652,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.158185596104906,
-          1.1591514680408215
+          1.1960225514333405,
+          1.21090515827182
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 5.8514882154031875,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 12.209917758733573,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -1414,8 +1541,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -1424,9 +1550,9 @@
       "additional_device_bytes": 1638400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 142.712268,
+      "baseline_setup_ms": 158.855403,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 168.25912200000002,
+      "candidate_setup_ms": 186.58971499999998,
       "current_policy_cpu_matrix_error": 7.065163468707649e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -1437,184 +1563,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 102400,
       "rhs_error": 1.4207167765069666e-15,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 36.389794,
-          "candidate_ms": 31.388126000000003,
+          "baseline_ms": 14.196169,
+          "candidate_ms": 11.801089000000001,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 36.409282000000005,
-          "candidate_ms": 31.371554000000003,
+          "baseline_ms": 14.167926000000001,
+          "candidate_ms": 11.710658,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 36.401126,
-          "candidate_ms": 31.426108000000003,
+          "baseline_ms": 14.07529,
+          "candidate_ms": 11.796971,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 36.423168,
-          "candidate_ms": 31.371925,
+          "baseline_ms": 14.179978,
+          "candidate_ms": 11.680029999999999,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 36.408139,
-          "candidate_ms": 31.390901,
+          "baseline_ms": 14.061745,
+          "candidate_ms": 11.781722,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 36.387941,
-          "candidate_ms": 31.359802,
+          "baseline_ms": 14.199896,
+          "candidate_ms": 11.741085,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 36.423458,
-          "candidate_ms": 31.420287,
+          "baseline_ms": 14.084427,
+          "candidate_ms": 11.791711999999999,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 36.389053,
-          "candidate_ms": 31.356747,
+          "baseline_ms": 14.183304000000001,
+          "candidate_ms": 11.728211,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 36.389134,
-          "candidate_ms": 31.421048,
+          "baseline_ms": 14.039752,
+          "candidate_ms": 11.748719,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 36.431273,
-          "candidate_ms": 31.391452,
+          "baseline_ms": 14.156844999999999,
+          "candidate_ms": 11.675741,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 36.390005,
-          "candidate_ms": 31.392093000000003,
+          "baseline_ms": 14.199816,
+          "candidate_ms": 11.791781,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 36.363284,
-          "candidate_ms": 31.405699000000002,
+          "baseline_ms": 14.088515,
+          "candidate_ms": 11.744682,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 36.406266,
-          "candidate_ms": 31.401712,
+          "baseline_ms": 14.17555,
+          "candidate_ms": 11.688436,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 36.402919,
-          "candidate_ms": 31.383046999999998,
+          "baseline_ms": 14.081331,
+          "candidate_ms": 11.776513000000001,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 36.342715,
-          "candidate_ms": 31.381593,
+          "baseline_ms": 14.160352,
+          "candidate_ms": 11.705086999999999,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 36.383823,
-          "candidate_ms": 31.396352000000004,
+          "baseline_ms": 14.068226,
+          "candidate_ms": 11.762165,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 36.379264,
-          "candidate_ms": 31.370441999999997,
+          "baseline_ms": 14.199285000000001,
+          "candidate_ms": 11.736175999999999,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 36.302848999999995,
-          "candidate_ms": 31.37985,
+          "baseline_ms": 14.089397,
+          "candidate_ms": 11.797452999999999,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 36.414139999999996,
-          "candidate_ms": 31.349783,
+          "baseline_ms": 14.199164999999999,
+          "candidate_ms": 11.679338,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 36.421956,
-          "candidate_ms": 31.339844,
+          "baseline_ms": 14.08076,
+          "candidate_ms": 11.750152,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 36.322646999999996,
-          "candidate_ms": 31.382144,
+          "baseline_ms": 14.196359000000001,
+          "candidate_ms": 11.784548000000001,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 36.471349000000004,
-          "candidate_ms": 31.380722,
+          "baseline_ms": 14.192572,
+          "candidate_ms": 11.722811,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 36.396187000000005,
-          "candidate_ms": 31.404626999999998,
+          "baseline_ms": 14.096149,
+          "candidate_ms": 11.777134,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 36.432445,
-          "candidate_ms": 31.326528999999997,
+          "baseline_ms": 14.20191,
+          "candidate_ms": 11.704736,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 36.340852,
-          "candidate_ms": 31.430556,
+          "baseline_ms": 14.068878,
+          "candidate_ms": 11.751034,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 36.389885,
-          "candidate_ms": 31.371273999999996,
+          "baseline_ms": 14.182654,
+          "candidate_ms": 11.722961,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 36.417116,
-          "candidate_ms": 31.399607000000003,
+          "baseline_ms": 14.066323,
+          "candidate_ms": 11.807141,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 36.39792,
-          "candidate_ms": 31.40112,
+          "baseline_ms": 14.19663,
+          "candidate_ms": 11.724023,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 36.340579999999996,
-          "candidate_ms": 31.430527,
+          "baseline_ms": 14.033531,
+          "candidate_ms": 11.790479,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 36.427726,
-          "candidate_ms": 31.331227000000002,
+          "baseline_ms": 14.148198,
+          "candidate_ms": 11.702663000000001,
           "round": 2,
           "sample": 9
         }
@@ -1623,24 +1771,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "3cfbf192680b5a709ae5448a11df3f4fb82b30c38397c19311161cf0bd1ffe66",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "de8efbe260cc358a770890fecb6595d3fcb41a1d42d205328b66fc3055725996",
-      "baseline_ms": 36.3970535,
-      "candidate_ms": 31.385586500000002,
-      "speedup": 1.1596741548863518,
+      "baseline_ms": 14.1585985,
+      "candidate_ms": 11.7467005,
+      "speedup": 1.2053255720617038,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.159117155735907,
-          1.1602729165828376
+          1.1969398199777723,
+          1.2092124165558513
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 5.097679781189828,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 11.498957252752803,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -1649,8 +1797,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -1659,9 +1806,9 @@
       "additional_device_bytes": 1638400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 142.56677000000002,
+      "baseline_setup_ms": 194.095913,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 168.387744,
+      "candidate_setup_ms": 225.20209499999999,
       "current_policy_cpu_matrix_error": 5.479850282591072e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -1672,184 +1819,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 102400,
       "rhs_error": 1.641055484075728e-15,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 234538244,
+          "combined_retained_peak_device_bytes": 234538244,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 36.336473,
-          "candidate_ms": 31.413823999999998,
+          "baseline_ms": 14.145563,
+          "candidate_ms": 11.783135,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 36.400152999999996,
-          "candidate_ms": 31.412651999999998,
+          "baseline_ms": 14.197822,
+          "candidate_ms": 11.682174,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 36.400965,
-          "candidate_ms": 31.411129000000003,
+          "baseline_ms": 14.095338,
+          "candidate_ms": 11.782824000000002,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 36.392699,
-          "candidate_ms": 31.380290999999996,
+          "baseline_ms": 14.194606,
+          "candidate_ms": 11.723753,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 36.400152999999996,
-          "candidate_ms": 31.375752,
+          "baseline_ms": 14.053739,
+          "candidate_ms": 11.779698999999999,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 36.374135,
-          "candidate_ms": 31.361555,
+          "baseline_ms": 14.143289,
+          "candidate_ms": 11.724965000000001,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 36.391758,
-          "candidate_ms": 31.430465999999996,
+          "baseline_ms": 14.08624,
+          "candidate_ms": 11.774218,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 36.384144,
-          "candidate_ms": 31.389557999999997,
+          "baseline_ms": 14.179337,
+          "candidate_ms": 11.719835,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 36.327676000000004,
-          "candidate_ms": 31.382243999999996,
+          "baseline_ms": 14.071813,
+          "candidate_ms": 11.783376,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 36.424329,
-          "candidate_ms": 31.356756,
+          "baseline_ms": 14.163267,
+          "candidate_ms": 11.715056,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 36.43544,
-          "candidate_ms": 31.444993999999998,
+          "baseline_ms": 14.140494,
+          "candidate_ms": 11.772645,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 36.411736,
-          "candidate_ms": 31.373937999999995,
+          "baseline_ms": 14.042267,
+          "candidate_ms": 11.784688,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 36.349858,
-          "candidate_ms": 31.371575,
+          "baseline_ms": 14.197761999999999,
+          "candidate_ms": 11.736136,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 36.336563000000005,
-          "candidate_ms": 31.403494999999996,
+          "baseline_ms": 14.080169,
+          "candidate_ms": 11.754551000000001,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 36.35591,
-          "candidate_ms": 31.375341000000002,
+          "baseline_ms": 14.143088,
+          "candidate_ms": 11.683235999999999,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 36.383111,
-          "candidate_ms": 31.401571000000004,
+          "baseline_ms": 14.090388,
+          "candidate_ms": 11.796671,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 36.421073,
-          "candidate_ms": 31.339724,
+          "baseline_ms": 14.17038,
+          "candidate_ms": 11.715777000000001,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 36.356680000000004,
-          "candidate_ms": 31.367786000000002,
+          "baseline_ms": 14.07564,
+          "candidate_ms": 11.791360000000001,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 36.412056,
-          "candidate_ms": 31.362267,
+          "baseline_ms": 14.199214999999999,
+          "candidate_ms": 11.728921999999999,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 36.292769,
-          "candidate_ms": 31.380100000000002,
+          "baseline_ms": 14.091731,
+          "candidate_ms": 11.796761,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 36.373412,
-          "candidate_ms": 31.358810000000002,
+          "baseline_ms": 14.194747000000001,
+          "candidate_ms": 11.802191,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 36.404251,
-          "candidate_ms": 31.388065,
+          "baseline_ms": 14.148979,
+          "candidate_ms": 11.726689,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 36.350319,
-          "candidate_ms": 31.445714,
+          "baseline_ms": 14.046516,
+          "candidate_ms": 11.760642,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 36.360808,
-          "candidate_ms": 31.358199000000003,
+          "baseline_ms": 14.181661,
+          "candidate_ms": 11.72725,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 36.384705000000004,
-          "candidate_ms": 31.399867999999998,
+          "baseline_ms": 14.093995,
+          "candidate_ms": 11.736687000000002,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 36.411735,
-          "candidate_ms": 31.396722,
+          "baseline_ms": 14.178346,
+          "candidate_ms": 11.693986,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 36.425502,
-          "candidate_ms": 31.386301999999997,
+          "baseline_ms": 14.038851,
+          "candidate_ms": 11.749361,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 36.406114,
-          "candidate_ms": 31.400088,
+          "baseline_ms": 14.190768,
+          "candidate_ms": 11.683275,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 36.414079,
-          "candidate_ms": 31.417211,
+          "baseline_ms": 14.093584,
+          "candidate_ms": 11.79064,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 36.370577000000004,
-          "candidate_ms": 31.347347999999997,
+          "baseline_ms": 14.187992999999999,
+          "candidate_ms": 11.730084,
           "round": 2,
           "sample": 9
         }
@@ -1858,24 +2027,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "3cfbf192680b5a709ae5448a11df3f4fb82b30c38397c19311161cf0bd1ffe66",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "05f7c671e53517634e07c2578d4920d032fd89b3fa4a50ac39d6fdc691c34b62",
-      "baseline_ms": 36.3882315,
-      "candidate_ms": 31.384272999999997,
-      "speedup": 1.159441593565032,
+      "baseline_ms": 14.1431885,
+      "candidate_ms": 11.743024000000002,
+      "speedup": 1.2043906663224053,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.158740445614325,
-          1.1600560534179345
+          1.1969868402300687,
+          1.2083293184676716
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 5.16010954127616,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 12.96002086523653,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -1884,8 +2053,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -1894,9 +2062,9 @@
       "additional_device_bytes": 1638400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 143.54741800000002,
+      "baseline_setup_ms": 190.77617999999998,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 171.561141,
+      "candidate_setup_ms": 233.00866200000002,
       "current_policy_cpu_matrix_error": 1.3350546342341023e-15,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -1907,184 +2075,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 102400,
       "rhs_error": 1.3684804812871877e-15,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 243477764,
+          "combined_retained_peak_device_bytes": 243477764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 243477764,
+          "combined_retained_peak_device_bytes": 243477764,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 36.882388,
-          "candidate_ms": 32.125343,
+          "baseline_ms": 14.610905,
+          "candidate_ms": 12.465939,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 36.852402,
-          "candidate_ms": 32.117559,
+          "baseline_ms": 14.660369,
+          "candidate_ms": 12.402719,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 36.873411000000004,
-          "candidate_ms": 32.144009000000004,
+          "baseline_ms": 14.554268,
+          "candidate_ms": 12.483262,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 36.852542,
-          "candidate_ms": 32.117128,
+          "baseline_ms": 14.644559,
+          "candidate_ms": 12.385226,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 36.873862,
-          "candidate_ms": 32.10263,
+          "baseline_ms": 14.496829,
+          "candidate_ms": 12.502469,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 36.863722,
-          "candidate_ms": 32.115034,
+          "baseline_ms": 14.652164,
+          "candidate_ms": 12.426915000000001,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 36.80411,
-          "candidate_ms": 32.093132000000004,
+          "baseline_ms": 14.521816999999999,
+          "candidate_ms": 12.493101,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 36.881586,
-          "candidate_ms": 32.121266000000006,
+          "baseline_ms": 14.654547,
+          "candidate_ms": 12.388873,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 36.847871999999995,
-          "candidate_ms": 32.132577000000005,
+          "baseline_ms": 14.519302,
+          "candidate_ms": 12.489142999999999,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 36.875946,
-          "candidate_ms": 32.103211,
+          "baseline_ms": 14.663485,
+          "candidate_ms": 12.411456,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 36.840167,
-          "candidate_ms": 32.135433,
+          "baseline_ms": 14.63947,
+          "candidate_ms": 12.485777,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 36.847942,
-          "candidate_ms": 32.096489,
+          "baseline_ms": 14.530634000000001,
+          "candidate_ms": 12.493922,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 36.871798,
-          "candidate_ms": 32.11285,
+          "baseline_ms": 14.654148000000001,
+          "candidate_ms": 12.427306000000002,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 36.880654,
-          "candidate_ms": 32.118300000000005,
+          "baseline_ms": 14.50266,
+          "candidate_ms": 12.50824,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 36.8989,
-          "candidate_ms": 32.10789,
+          "baseline_ms": 14.642034,
+          "candidate_ms": 12.417727999999999,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 36.869161999999996,
-          "candidate_ms": 32.141985,
+          "baseline_ms": 14.512238,
+          "candidate_ms": 12.494083,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 36.875776,
-          "candidate_ms": 32.124231,
+          "baseline_ms": 14.658947,
+          "candidate_ms": 12.405915,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 36.865637,
-          "candidate_ms": 32.103221,
+          "baseline_ms": 14.534771000000001,
+          "candidate_ms": 12.490486,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 36.861768000000005,
-          "candidate_ms": 32.112589,
+          "baseline_ms": 14.612869,
+          "candidate_ms": 12.386158,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 36.845648000000004,
-          "candidate_ms": 32.133729,
+          "baseline_ms": 14.535553,
+          "candidate_ms": 12.489344,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 36.847521,
-          "candidate_ms": 32.137547000000005,
+          "baseline_ms": 14.641062,
+          "candidate_ms": 12.483984,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 36.848102,
-          "candidate_ms": 32.135453,
+          "baseline_ms": 14.627635999999999,
+          "candidate_ms": 12.405836,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 36.871266999999996,
-          "candidate_ms": 32.133739,
+          "baseline_ms": 14.548687,
+          "candidate_ms": 12.457984,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 36.843885,
-          "candidate_ms": 32.109624000000004,
+          "baseline_ms": 14.665128,
+          "candidate_ms": 12.401157,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 36.871427,
-          "candidate_ms": 32.11336,
+          "baseline_ms": 14.514322,
+          "candidate_ms": 12.496658,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 36.874962999999994,
-          "candidate_ms": 32.118981999999995,
+          "baseline_ms": 14.629100000000001,
+          "candidate_ms": 12.392389999999999,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 36.847822,
-          "candidate_ms": 32.109163,
+          "baseline_ms": 14.487552,
+          "candidate_ms": 12.503721,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 36.892317,
-          "candidate_ms": 32.10786,
+          "baseline_ms": 14.659688000000001,
+          "candidate_ms": 12.395766,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 36.887317,
-          "candidate_ms": 32.121927,
+          "baseline_ms": 14.496528,
+          "candidate_ms": 12.454167,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 36.853353,
-          "candidate_ms": 32.125744,
+          "baseline_ms": 14.644579,
+          "candidate_ms": 12.441844,
           "round": 2,
           "sample": 9
         }
@@ -2093,24 +2283,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "3cfbf192680b5a709ae5448a11df3f4fb82b30c38397c19311161cf0bd1ffe66",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "8b3e2be3a7f19d2469eb98dc0f895597ba8cfda63c1818a49fa5253d0273e882",
-      "baseline_ms": 36.8673995,
-      "candidate_ms": 32.1179295,
-      "speedup": 1.147875970647485,
+      "baseline_ms": 14.6202525,
+      "candidate_ms": 12.4560755,
+      "speedup": 1.1737446918975403,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.1472946225897243,
-          1.1481738374411317
+          1.1640955495881633,
+          1.1791243533433027
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 5.898284019058968,
+      "timing_gate_passed": true,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 19.514338244977218,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -2119,8 +2309,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     },
@@ -2129,9 +2318,9 @@
       "additional_device_bytes": 1638400,
       "automatic_dispatch": false,
       "backend": "cuda native",
-      "baseline_setup_ms": 158.439638,
+      "baseline_setup_ms": 212.484458,
       "basis": "constant Tri3",
-      "candidate_setup_ms": 186.09413899999998,
+      "candidate_setup_ms": 252.64980199999997,
       "current_policy_cpu_matrix_error": 3.9813457834598783e-16,
       "dtype": "c64",
       "formulation": "production mixed-BC Burton-Miller",
@@ -2142,184 +2331,206 @@
       "matrix_error": 0.0,
       "quadrature_pairs": 102400,
       "rhs_error": 1.2410714720031448e-15,
+      "runtime_arms": [
+        {
+          "allocations": 0,
+          "arm": "baseline",
+          "combined_retained_live_device_bytes": 273614084,
+          "combined_retained_peak_device_bytes": 273614084,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        },
+        {
+          "allocations": 0,
+          "arm": "candidate",
+          "combined_retained_live_device_bytes": 273614084,
+          "combined_retained_peak_device_bytes": 273614084,
+          "d2h_bytes": 12,
+          "h2d_bytes": 51200,
+          "launches": 5,
+          "syncs": 1
+        }
+      ],
       "samples": [
         {
-          "baseline_ms": 48.876681999999995,
-          "candidate_ms": 44.558028,
+          "baseline_ms": 19.168164,
+          "candidate_ms": 17.487648,
           "round": 0,
           "sample": 0
         },
         {
-          "baseline_ms": 48.879377000000005,
-          "candidate_ms": 44.565092,
+          "baseline_ms": 19.166981,
+          "candidate_ms": 17.373051,
           "round": 0,
           "sample": 1
         },
         {
-          "baseline_ms": 48.892571000000004,
-          "candidate_ms": 44.54342,
+          "baseline_ms": 19.00304,
+          "candidate_ms": 17.486926999999998,
           "round": 0,
           "sample": 2
         },
         {
-          "baseline_ms": 48.899985,
-          "candidate_ms": 44.549923,
+          "baseline_ms": 19.223498,
+          "candidate_ms": 17.403749,
           "round": 0,
           "sample": 3
         },
         {
-          "baseline_ms": 48.820243999999995,
-          "candidate_ms": 44.513604,
+          "baseline_ms": 19.07686,
+          "candidate_ms": 17.516993000000003,
           "round": 0,
           "sample": 4
         },
         {
-          "baseline_ms": 48.860711,
-          "candidate_ms": 44.546967,
+          "baseline_ms": 19.19267,
+          "candidate_ms": 17.380175,
           "round": 0,
           "sample": 5
         },
         {
-          "baseline_ms": 48.861762000000006,
-          "candidate_ms": 44.596001,
+          "baseline_ms": 19.063865999999997,
+          "candidate_ms": 17.480093,
           "round": 0,
           "sample": 6
         },
         {
-          "baseline_ms": 48.899605,
-          "candidate_ms": 44.566795,
+          "baseline_ms": 19.173012,
+          "candidate_ms": 17.405662999999997,
           "round": 0,
           "sample": 7
         },
         {
-          "baseline_ms": 48.869206,
-          "candidate_ms": 44.534614,
+          "baseline_ms": 19.038337,
+          "candidate_ms": 17.494882,
           "round": 0,
           "sample": 8
         },
         {
-          "baseline_ms": 48.872764,
-          "candidate_ms": 44.560061999999995,
+          "baseline_ms": 19.218809999999998,
+          "candidate_ms": 17.333806,
           "round": 0,
           "sample": 9
         },
         {
-          "baseline_ms": 48.868806,
-          "candidate_ms": 44.61172,
+          "baseline_ms": 19.164286,
+          "candidate_ms": 17.461879,
           "round": 1,
           "sample": 0
         },
         {
-          "baseline_ms": 48.830534,
-          "candidate_ms": 44.55379,
+          "baseline_ms": 19.067082,
+          "candidate_ms": 17.539126,
           "round": 1,
           "sample": 1
         },
         {
-          "baseline_ms": 48.888363,
-          "candidate_ms": 44.587013,
+          "baseline_ms": 19.26115,
+          "candidate_ms": 17.421032,
           "round": 1,
           "sample": 2
         },
         {
-          "baseline_ms": 48.901007,
-          "candidate_ms": 44.59068,
+          "baseline_ms": 19.079636,
+          "candidate_ms": 17.478711,
           "round": 1,
           "sample": 3
         },
         {
-          "baseline_ms": 48.875769,
-          "candidate_ms": 44.604507,
+          "baseline_ms": 19.249167,
+          "candidate_ms": 17.412345,
           "round": 1,
           "sample": 4
         },
         {
-          "baseline_ms": 48.873314,
-          "candidate_ms": 44.576463,
+          "baseline_ms": 19.042205,
+          "candidate_ms": 17.574243,
           "round": 1,
           "sample": 5
         },
         {
-          "baseline_ms": 48.894344,
-          "candidate_ms": 44.581773,
+          "baseline_ms": 19.163664999999998,
+          "candidate_ms": 17.410392,
           "round": 1,
           "sample": 6
         },
         {
-          "baseline_ms": 48.881519999999995,
-          "candidate_ms": 44.523281999999995,
+          "baseline_ms": 19.073104,
+          "candidate_ms": 17.472699000000002,
           "round": 1,
           "sample": 7
         },
         {
-          "baseline_ms": 48.873404,
-          "candidate_ms": 44.598014,
+          "baseline_ms": 19.200374999999998,
+          "candidate_ms": 17.360657000000003,
           "round": 1,
           "sample": 8
         },
         {
-          "baseline_ms": 48.929351000000004,
-          "candidate_ms": 44.559831,
+          "baseline_ms": 19.028058,
+          "candidate_ms": 17.466638,
           "round": 1,
           "sample": 9
         },
         {
-          "baseline_ms": 48.888603,
-          "candidate_ms": 44.576503,
+          "baseline_ms": 19.198411,
+          "candidate_ms": 17.487347,
           "round": 2,
           "sample": 0
         },
         {
-          "baseline_ms": 48.899564,
-          "candidate_ms": 44.549262,
+          "baseline_ms": 19.201967,
+          "candidate_ms": 17.387378,
           "round": 2,
           "sample": 1
         },
         {
-          "baseline_ms": 48.880819,
-          "candidate_ms": 44.565923,
+          "baseline_ms": 18.987822,
+          "candidate_ms": 17.432163,
           "round": 2,
           "sample": 2
         },
         {
-          "baseline_ms": 48.873134,
-          "candidate_ms": 44.596231,
+          "baseline_ms": 19.208961,
+          "candidate_ms": 17.385745,
           "round": 2,
           "sample": 3
         },
         {
-          "baseline_ms": 48.8609,
-          "candidate_ms": 44.552778,
+          "baseline_ms": 19.009834,
+          "candidate_ms": 17.466398,
           "round": 2,
           "sample": 4
         },
         {
-          "baseline_ms": 48.908060000000006,
-          "candidate_ms": 44.558579,
+          "baseline_ms": 19.217687,
+          "candidate_ms": 17.368583,
           "round": 2,
           "sample": 5
         },
         {
-          "baseline_ms": 48.863434999999996,
-          "candidate_ms": 44.55873,
+          "baseline_ms": 19.047926,
+          "candidate_ms": 17.445859000000002,
           "round": 2,
           "sample": 6
         },
         {
-          "baseline_ms": 48.855671,
-          "candidate_ms": 44.597392,
+          "baseline_ms": 19.195725,
+          "candidate_ms": 17.396704999999997,
           "round": 2,
           "sample": 7
         },
         {
-          "baseline_ms": 48.820204,
-          "candidate_ms": 44.542388,
+          "baseline_ms": 18.978012999999997,
+          "candidate_ms": 17.496725,
           "round": 2,
           "sample": 8
         },
         {
-          "baseline_ms": 48.856392,
-          "candidate_ms": 44.558669,
+          "baseline_ms": 19.200405,
+          "candidate_ms": 17.404220000000002,
           "round": 2,
           "sample": 9
         }
@@ -2328,24 +2539,24 @@
       "task": "B1",
       "timing_scope": "checked numeric assembly plus stream synchronization; excludes setup/reference/download",
       "warm_allocations": 0,
-      "commit": "dffc593",
+      "commit": "5c10f98773a1fc436340d220dd92399b35b893d5",
       "geometry_hash": "3cfbf192680b5a709ae5448a11df3f4fb82b30c38397c19311161cf0bd1ffe66",
       "geometry_hash_method": "deterministic generator recipe including generator source hash",
       "fixture_hash": "e57dc16e635c5cfd39c2be9811d69ee4ac85fdf35419cdbd741f982cfef59cf6",
-      "baseline_ms": 48.8745865,
-      "candidate_ms": 44.559946499999995,
-      "speedup": 1.0968277643690618,
+      "baseline_ms": 19.1656335,
+      "candidate_ms": 17.439011,
+      "speedup": 1.0990091984000696,
       "uncertainty": {
         "method": "stratified paired bootstrap within three rounds, 10000 resamples, seed873624",
         "speedup_95ci": [
-          1.0965030483839626,
-          1.097068679104906
+          1.0915928525850676,
+          1.1027091498169572
         ]
       },
-      "timing_gate_passed": null,
-      "contaminated": true,
-      "timing_gate_reason": "unrelated live main-repo demo process during samples",
-      "setup_break_even_updates": 6.409457335953858,
+      "timing_gate_passed": false,
+      "contaminated": false,
+      "timing_gate_reason": "guarded native run",
+      "setup_break_even_updates": 23.262377271233305,
       "physical_gate_passed": null,
       "physical_gate_reason": "matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate",
       "decision": "opt-in experiment; no default dispatch promotion",
@@ -2354,8 +2565,7 @@
       "missing_metrics_reason": {
         "peak_host_bytes": "not instrumented",
         "peak_device_bytes": "extra pooled scratch measured; baseline retained raw buffers not peak-instrumented",
-        "launches": "not separately recorded per arm",
-        "syncs": "checked finite validations retained; not separately recorded per arm",
+        "runtime_arms": "per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans",
         "HBM_traffic": "hardware counters unavailable in this run"
       }
     }

@@ -57,7 +57,7 @@ for row in raw['rows']:
         physical_gate_reason='matrix parity does not establish acoustic observable accuracy; B0/B7 independently own that gate',
         decision='opt-in experiment; no default dispatch promotion',
         peak_host_bytes=None,peak_device_bytes=None,
-        missing_metrics_reason={'peak_host_bytes':'not instrumented','peak_device_bytes':'extra pooled scratch measured; baseline retained raw buffers not peak-instrumented','launches':'not separately recorded per arm','syncs':'checked finite validations retained; not separately recorded per arm','HBM_traffic':'hardware counters unavailable in this run'},
+        missing_metrics_reason={'peak_host_bytes':'not instrumented','peak_device_bytes':'extra pooled scratch measured; baseline retained raw buffers not peak-instrumented','runtime_arms':'per-arm launches, syncs, allocation operations and transfer bytes are recorded in runtime_arms; retained peak is combined across both plans','HBM_traffic':'hardware counters unavailable in this run'},
     ))
 quad_path=HERE/'b1-quadrature-raw.json'
 quad=json.loads(quad_path.read_text())

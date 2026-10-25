@@ -1,0 +1,141 @@
+{
+  "schema": "sonium.cuda2-bem.discretization-runs/v1",
+  "commit": "d089939b8183bf524eb61bdba29e51b83ee5b2ba",
+  "harness_sha256": "3e748a0551d2940bd843aaf56efd66049ee3e6905b469095f18e0ea4f422d8d1",
+  "binary_sha256": "341bbaae48272fb7edc30c9b6310733e63ba21213c5ac88b0a10e063e435d2df",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "scope": "Converged analytic fields; bounded one-trial costs, no timing promotion or default change",
+  "rows": [
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "constant",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.06363796000368893,
+      "artifact": "b7-c1-corrected-nonsmooth-s1-soft-constant-ka0.5.json",
+      "artifact_sha256": "212d3bb4b59161148092d64694295a31e9102a69cda3099a9833517c406d7624"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "linear",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.8375913021154702,
+      "artifact": "b7-c1-corrected-nonsmooth-s1-soft-linear-ka0.5.json",
+      "artifact_sha256": "983b7f8ad8ac3d424e0fcd4e78f317e2bdf697d37411f05494fa9a17695a2a60"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "1",
+        "soft",
+        "quadratic",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 2.8851174770388752,
+      "artifact": "b7-c1-corrected-nonsmooth-s1-soft-quadratic-ka0.5.json",
+      "artifact_sha256": "a39bf3106ce0ace3b929fa224350e50ceb594913b49e162c6b89187edf5cd279"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "constant",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 0.6444634099025279,
+      "artifact": "b7-c1-corrected-nonsmooth-s2-soft-constant-ka0.5.json",
+      "artifact_sha256": "88b0843c63e3634b1ce2873efcd6268981e8f9ae1f55119bf149364f95eabd64"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "linear",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 10.4139340959955,
+      "artifact": "b7-c1-corrected-nonsmooth-s2-soft-linear-ka0.5.json",
+      "artifact_sha256": "2536dfc76c06a93175ac8ca3faace47c3ed3d8cd2f0f707ff97ab50b6bcd9ad8"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "2",
+        "soft",
+        "quadratic",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 21.87995501398109,
+      "artifact": "b7-c1-corrected-nonsmooth-s2-soft-quadratic-ka0.5.json",
+      "artifact_sha256": "d30718d962b46df64f27ae282a57d8f4e5e2187ff5bb35b80fd5240ac7cadde8"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "56",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_discretization",
+        "3",
+        "soft",
+        "constant",
+        "0.5",
+        "nonsmooth"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "elapsed_seconds": 9.293299933895469,
+      "artifact": "b7-c1-corrected-nonsmooth-s3-soft-constant-ka0.5.json",
+      "artifact_sha256": "b0fb0a50db0e386cda1bbef82d22df2b46fa3d2d5140892df2a4baf7d8cef98c"
+    }
+  ]
+}

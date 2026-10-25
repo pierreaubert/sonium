@@ -359,6 +359,59 @@
       "elapsed_seconds": 172.89695508009754,
       "exit_code": 0,
       "artifact": "b0-cpu-sphere-s4-kd0.1-leaf32.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "4",
+        "10",
+        "sphere",
+        "32"
+      ],
+      "elapsed_seconds": 148.07709625503048,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s4-kd10-leaf32.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "4",
+        "50",
+        "sphere",
+        "32"
+      ],
+      "elapsed_seconds": 178.16955301491544,
+      "exit_code": 0,
+      "artifact": "b0-cpu-sphere-s4-kd50-leaf32.json"
+    },
+    {
+      "command": [
+        "taskset",
+        "-c",
+        "8-11",
+        "/home/pierre/src/all_of_sonium/cuda2-optim/target/release/examples/cuda2_bem_baseline",
+        "5",
+        "10",
+        "sphere",
+        "32",
+        "compressed"
+      ],
+      "elapsed_seconds": 600.4934388620313,
+      "exit_code": null,
+      "timeout_seconds": 600
+    }
+  ],
+  "resumptions": [
+    {
+      "timestamp": "2026-10-25T19:41:57.236711+00:00",
+      "coordinator_commit": "2c455a13c63e30d86f8ee75d1723344b1d73ba05",
+      "reason": "Original worker process confirmed absent; preserve completed cases"
     }
   ]
 }
