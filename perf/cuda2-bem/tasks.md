@@ -69,3 +69,15 @@ their actual source hashes and production-quadrature reference limitations.
 B3 primitive358a9dd integrated for test only; new constructors remain explicit.
 External main GPU process4090559 contaminated early B1/B4 timings, excluded from
 promotion. Correctness tests remain usable; controlled timings require idle GPU.
+
+## B2 dispatch
+
+B1 source/contracts/reference study delivered through c4bfc38. Fusion remains
+opt-in with controlled final performance pending external GPU availability.
+B2 starts from its worker-creation integration commit. Exact exclusive files:
+BEM assembly/hmatrix.rs; compute cuda/hmatrix.rs; separate new hmatrix kernels;
+new b2 tests/examples and perf/cuda2-bem/b2* artifacts. No shared loader/module/
+manifest/backend edits. Prerequisites: baseline1280kD10 has1762lowrank blocks and
+sixprobe error1.32e-7, production Octree32/depth8/interaction1.2; never reuse
+MLFMM leaf near lists directly as Hmatrix input. Preserve U V-transpose algebra,
+all orientations, rank-cap dense fallback and checked output semantics.
