@@ -1,0 +1,16 @@
+   Compiling sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p1-capture/crates/sonium-fastmath)
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p1-capture/crates/sonium-compute)
+    Checking sonium-topology v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p1-capture/crates/sonium-topology)
+warning: method `try_capture_private_graph_checked` is never used
+    --> crates/sonium-compute/src/cuda/cublas.rs:2010:26
+     |
+1315 | impl CudaBackend {
+     | ---------------- method in this implementation
+...
+2010 |     pub(crate) unsafe fn try_capture_private_graph_checked<F>(
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+    Finished `dev` profile [optimized + debuginfo] target(s) in 6.36s

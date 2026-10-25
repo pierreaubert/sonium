@@ -1,0 +1,8 @@
+========= COMPUTE-SANITIZER
+
+running 1 test
+test cuda::cublas::private_capture_tests::private_capture_foreign_context_sync_fails_without_escaping_and_recovers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 758 filtered out; finished in 0.52s
+
+========= ERROR SUMMARY: 0 errors

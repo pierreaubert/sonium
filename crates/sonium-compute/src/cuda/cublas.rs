@@ -815,6 +815,9 @@ struct CudaFmmKernels {
 #[cfg(test)]
 #[path = "residual_tests.rs"]
 mod residual_tests;
+#[cfg(test)]
+#[path = "private_capture_tests.rs"]
+mod private_capture_tests;
 
 #[path = "dense_diagonal.rs"]
 mod dense_diagonal;
