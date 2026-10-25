@@ -33,6 +33,10 @@
 //! residual targets. CUDA/Metal-specific coverage lives in
 //! `gmres_ir_backend` and the compute backend parity tests.
 
+#[cfg(feature = "cuda")]
+#[path = "cuda/gmres_resident.rs"]
+pub mod cuda_resident;
+
 use crate::{Backend, DeviceBufferLike, DeviceScalar, MemoryPool, ReductionMode};
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
