@@ -40,5 +40,11 @@
     "returncode": 0,
     "stdout": "",
     "stderr": ""
+  },
+  {
+    "command": "rg \"define (CUSOLVER|CUBLAS)_VER\" /usr/local/cuda-13.3/include/cusolver_common.h /usr/local/cuda-13.3/include/cublas_api.h",
+    "returncode": 0,
+    "stdout": "/usr/local/cuda-13.3/include/cublas_api.h:#define CUBLAS_VER_MAJOR 13\n/usr/local/cuda-13.3/include/cublas_api.h:#define CUBLAS_VER_MINOR 6\n/usr/local/cuda-13.3/include/cublas_api.h:#define CUBLAS_VER_PATCH 0\n/usr/local/cuda-13.3/include/cublas_api.h:#define CUBLAS_VER_BUILD 2\n/usr/local/cuda-13.3/include/cublas_api.h:#define CUBLAS_VERSION (CUBLAS_VER_MAJOR * 10000 + CUBLAS_VER_MINOR * 100 + CUBLAS_VER_PATCH)\n/usr/local/cuda-13.3/include/cusolver_common.h:  #define CUSOLVER_VER_MAJOR 12\n/usr/local/cuda-13.3/include/cusolver_common.h:  #define CUSOLVER_VER_MINOR 2\n/usr/local/cuda-13.3/include/cusolver_common.h:  #define CUSOLVER_VER_PATCH 6\n/usr/local/cuda-13.3/include/cusolver_common.h:  #define CUSOLVER_VER_BUILD 9\n/usr/local/cuda-13.3/include/cusolver_common.h:  #define CUSOLVER_VERSION                                                     \\\n",
+    "stderr": ""
   }
 ]
