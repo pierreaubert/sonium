@@ -68,6 +68,10 @@ mod slfmm_direct_tests;
 #[path = "bem_solver_flexible_mass_tests.rs"]
 mod flexible_mass_tests;
 
+#[cfg(test)]
+#[path = "bem_solver_indirect_field_tests.rs"]
+mod indirect_field_tests;
+
 use crate::core::admission::{BemResourceBudget, BemResourceRequest};
 use crate::core::assembly::common::count_dofs;
 use crate::core::assembly::galerkin::assemble_galerkin_single_layer_with_global_dofs;
@@ -6005,6 +6009,32 @@ pub struct BemSolution {
 }
 
 impl BemSolution {
+    // Convert indirect density into the Cauchy-data representation consumed by
+    // the checked pressure/gradient integrators, matching compute_single_layer_field.
+    fn single_layer_cauchy_data(
+        &self,
+    ) -> Result<(Vec<Complex64>, Vec<Complex64>), FieldEvaluationError> {
+        self.physics
+            .validate()
+            .map_err(|error| FieldEvaluationError::InvalidPhysics {
+                reason: error.to_string(),
+            })?;
+        let factor = self.physics.pressure_factor;
+        if factor == 0.0 {
+            return Err(FieldEvaluationError::InvalidPhysics {
+                reason: "single-layer density conversion requires nonzero pressure factor".into(),
+            });
+        }
+        // -sigma/(i omega rho) = i sigma/(omega rho). Divide the components
+        // directly to avoid squaring the pressure factor in complex division.
+        let velocity = self
+            .surface_pressure
+            .iter()
+            .map(|sigma| Complex64::new(-sigma.im / factor, sigma.re / factor))
+            .collect();
+        Ok((vec![Complex64::default(); self.surface_pressure.len()], velocity))
+    }
+
     /// Return the solved surface unknowns in assembled operator DOF order.
     ///
     /// Direct-Cauchy solutions store surface pressure values and indirect
@@ -6150,12 +6180,13 @@ impl BemSolution {
                 self.basis_order,
             ),
             BemSolutionRepresentation::IndirectSingleLayer => {
+                let (pressure, velocity) = self.single_layer_cauchy_data()?;
                 let scattered = compute_scattered_field_checked(
                     points,
                     &self.elements,
                     &self.nodes,
-                    &self.surface_pressure,
-                    None,
+                    &pressure,
+                    Some(&velocity),
                     &self.physics,
                     self.basis_order,
                 )?;
@@ -6208,12 +6239,13 @@ impl BemSolution {
                 self.basis_order,
             ),
             BemSolutionRepresentation::IndirectSingleLayer => {
+                let (pressure, velocity) = self.single_layer_cauchy_data()?;
                 let scattered = compute_scattered_field_gradient_checked(
                     points,
                     &self.elements,
                     &self.nodes,
-                    &self.surface_pressure,
-                    None,
+                    &pressure,
+                    Some(&velocity),
                     &self.physics,
                     self.basis_order,
                 )?;
