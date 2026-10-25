@@ -1,5 +1,12 @@
 # P2 prepared real CUDA PCG candidate
 
+> Safety revision: whole-iteration graph capture described in these historical
+> B/C measurements was removed. Current PCG captures only custom phases on a
+> private preparation stream; vendor SpMV stays outside the graph. See
+> `p2-safe-graphs-report.md` and `p2-safe-graphs-results.json` for current
+> evidence. P2-A host-controlled vector-fusion rows remain benchmark evidence.
+
+
 ## Handoff
 
 Base `203e9a0` (P1 integrated on committed main). Implementation `2718379`;
