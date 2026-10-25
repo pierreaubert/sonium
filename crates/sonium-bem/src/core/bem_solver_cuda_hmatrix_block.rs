@@ -83,6 +83,7 @@ impl CudaHMatrixLinearSession<'_> {
             .filter(|_| rhs_count > 0)
             .ok_or_else(|| failed("invalid block RHS count or extent"))?;
         let backend = s.pool.backend();
+        backend.try_require_no_capture("cuda_hmatrix_block_solve").map_err(failed)?;
         // Scalar-prepared sessions may request blocks later. Admit the extra
         // dependencies before native validation or block workspace allocation.
         admit_cuda_krylov(

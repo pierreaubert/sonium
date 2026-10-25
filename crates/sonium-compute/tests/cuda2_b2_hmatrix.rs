@@ -158,16 +158,25 @@ fn packed_block_orientations_and_publication() {
     );
     assert!(operator.try_reserve_batched_rhs(usize::MAX).is_err());
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
+    let capture_bytes = pool.bytes_in_use();
+    let capture_before = b.begin_runtime_stats();
     b.stream()
         .begin_capture(
             cudarc::driver::sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL,
         )
         .unwrap();
     assert!(DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).is_err());
+    assert!(operator.try_reserve_batched_rhs(32).is_err());
     let (d, l, _) = fixture();
     assert!(CudaHMatrixC64::new_batched(pool.clone(), 5, d, l).is_err());
     let graph = b.stream().end_capture(cudarc::driver::sys::CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH).unwrap();
     drop(graph);
+    assert_eq!(pool.bytes_in_use(), capture_bytes);
+    let capture_stats = b.runtime_stats_since(capture_before);
+    assert_eq!(capture_stats.allocation_operations, 0);
+    assert_eq!(capture_stats.kernel_launches, 0);
+    assert_eq!(capture_stats.transfer.h2d_bytes, 0);
+    assert_eq!(capture_stats.transfer.d2h_bytes, 0);
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
     let foreign = MemoryPool::new(
         CudaBackend::new(0).unwrap(),

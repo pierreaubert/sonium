@@ -188,6 +188,7 @@ impl CudaTbemAssemblyWorkspace {
         beta: Complex64,
         backend: &CudaBackend,
     ) -> Result<&CudaTbemDeviceSystem, CudaTbemAssemblyError> {
+        backend.try_require_no_capture("cuda_tbem_assemble_device")?;
         let invalid = |reason: &str| CudaTbemAssemblyError::InvalidInput {
             reason: reason.into(),
         };

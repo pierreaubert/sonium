@@ -292,12 +292,7 @@ impl CudaBemFusedAssemblyC64 {
         harmonic_factor: f64,
     ) -> BackendResult<()> {
         let b = self.pool.backend();
-        b.check_pending_error()?;
-        if b.stream().capture_status().map_err(failed)?
-            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
-        {
-            return Err(invalid("checked fused assembly cannot run during capture"));
-        }
+        b.try_require_no_capture("cuda_bem_fused_assembly")?;
         if !wave_number.is_finite() || !harmonic_factor.is_finite() {
             return Err(invalid("fused assembly physics must be finite"));
         }

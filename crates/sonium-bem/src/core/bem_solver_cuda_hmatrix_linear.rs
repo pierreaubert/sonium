@@ -173,6 +173,7 @@ impl CudaHMatrixLinearSession<'_> {
             return Err(failed("no certified previous H-matrix linear solution"));
         }
         let backend = s.pool.backend();
+        backend.try_require_no_capture("cuda_hmatrix_linear_solve").map_err(failed)?;
         if rhs.len() != s.rhs.len()
             || rhs.raw().is_none_or(|raw| {
                 !std::sync::Arc::ptr_eq(raw.stream(), backend.stream())

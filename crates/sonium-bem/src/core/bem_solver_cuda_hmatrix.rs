@@ -351,6 +351,7 @@ impl CudaHMatrixBemSession<'_> {
         initial: DeviceInitialGuess,
     ) -> Result<CudaHMatrixSolveReport, BemError> {
         let previous = std::mem::replace(&mut self.published, false);
+        self.pool.backend().try_require_no_capture("cuda_hmatrix_scattering_solve").map_err(failed)?;
         if initial == DeviceInitialGuess::PreviousSolution && !previous {
             return Err(failed("no certified previous H-matrix solution"));
         }

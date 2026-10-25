@@ -326,6 +326,7 @@ impl Batched {
         Ok(())
     }
     pub(super) fn reserve(&self, pool: &MemoryPool<CudaBackend>, rhs: usize) -> BackendResult<()> {
+        pool.backend().try_require_no_capture("cuda_hmatrix_reserve_batched_rhs")?;
         let mut s = self.scratch.lock().map_err(failed)?;
         self.resize(pool, rhs, &mut s)
     }

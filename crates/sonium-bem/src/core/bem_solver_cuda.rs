@@ -216,6 +216,7 @@ impl CudaBemSession<'_> {
     /// and failed residual certification. An error unpublishes the old solution.
     pub fn solve_device(&mut self, problem: &BemProblem) -> Result<CudaTbemSolveReport, BemError> {
         self.metadata = None;
+        self.backend.try_require_no_capture("cuda_bem_solve").map_err(|e| BemError::SolverFailed(e.to_string()))?;
         let elements = self.solver.prepare_cuda_dense_elements(problem, SolverMethod::Direct)?;
         let beta_scale = if problem.use_burton_miller {
             PhysicsParams::optimal_beta_scale(problem.ka())

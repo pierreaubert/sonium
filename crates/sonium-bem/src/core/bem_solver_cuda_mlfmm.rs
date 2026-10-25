@@ -267,6 +267,7 @@ impl CudaMlfmmBemSession<'_> {
         initial: DeviceInitialGuess,
     ) -> Result<CudaMlfmmBemSolveReport, BemError> {
         let previous = std::mem::replace(&mut self.published, false);
+        self.pool.backend().try_require_no_capture("cuda_mlfmm_scattering_solve").map_err(failed)?;
         if initial == DeviceInitialGuess::PreviousSolution && !previous {
             return Err(failed("no certified previous MLFMM scattering solution"));
         }
