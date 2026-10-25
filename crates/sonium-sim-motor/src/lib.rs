@@ -21,8 +21,8 @@
 use serde_json::Value;
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::physics::electromagnetics::rotating_machine::{
-    AzMaterial, AzSolveConfig, BertottiCoefficients, CopperLossInput, DrivePoint, MARKER_AIR,
-    MARKER_COIL_BASE, MARKER_MAGNET_BASE, MARKER_ROTOR, MARKER_SHAFT, MARKER_STATOR,
+    AzLinearBackend, AzMaterial, AzSolveConfig, BertottiCoefficients, CopperLossInput, DrivePoint,
+    MARKER_AIR, MARKER_COIL_BASE, MARKER_MAGNET_BASE, MARKER_ROTOR, MARKER_SHAFT, MARKER_STATOR,
     MeasuredLossSurface, MechMaterial, MotorMaterials, MotorMesh, MotorMeshOptions, MotorPolygons,
     Phase, RegionHeat, RegionPolygon, RobinSurface, RotorStressProblem, RotorStressSolver,
     SlotWinding, SteelLoss, ThermalProblem, TransientConfig, TransientResult, Winding,
@@ -356,6 +356,7 @@ pub struct MotorSimulator {
     options: SimOptions,
     motor: MotorMesh,
     daxis_deg: Option<f64>,
+    linear_backend: AzLinearBackend,
 }
 
 impl MotorSimulator {
@@ -390,6 +391,7 @@ impl MotorSimulator {
             options,
             motor,
             daxis_deg: None,
+            linear_backend: AzLinearBackend::DirectSparse,
         })
     }
 
@@ -402,6 +404,18 @@ impl MotorSimulator {
         &self.motor
     }
 
+    /// Select the linear backend for calibration and operating-point solves.
+    ///
+    /// Changing the backend invalidates the cached d-axis calibration. CUDA
+    /// execution requires the `sonium-fem/cuda` feature and fails on unavailable
+    /// hardware or unsupported solver settings instead of falling back to CPU.
+    pub fn set_linear_backend(&mut self, backend: AzLinearBackend) {
+        if self.linear_backend != backend {
+            self.linear_backend = backend;
+            self.daxis_deg = None;
+        }
+    }
+
     fn transient_config(&self) -> TransientConfig {
         TransientConfig {
             steps_per_period: self.options.steps_per_period,
@@ -410,6 +424,7 @@ impl MotorSimulator {
             stator_inner_m: self.design.stator_inner_m,
             solve: AzSolveConfig {
                 continuation_steps: 1,
+                backend: self.linear_backend,
                 ..AzSolveConfig::default()
             },
             demag: None,

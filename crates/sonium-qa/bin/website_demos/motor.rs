@@ -60,7 +60,19 @@ pub(super) fn run(out_dir: &Path) -> Result<(), String> {
     let point = OperatingPoint::default();
     let mut simulator = MotorSimulator::with_mesh_options(design, options, mesh_options()?)
         .map_err(|e| e.to_string())?;
+    #[cfg(feature = "cuda")]
+    simulator.set_linear_backend(
+        sonium_fem::physics::electromagnetics::rotating_machine::AzLinearBackend::IterativeCuda,
+    );
     let report = simulator.simulate(point).map_err(|e| e.to_string())?;
+    eprintln!(
+        "motor backend={}",
+        if cfg!(feature = "cuda") {
+            "Cuda"
+        } else {
+            "Cpu"
+        }
+    );
     if report.transient.frames.len() != options.steps_per_period {
         return Err("motor solve returned an incomplete electrical period".into());
     }
