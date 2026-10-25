@@ -95,10 +95,19 @@ impl Default for FrequencySweepConfig {
 
 impl FrequencySweepConfig {
     /// Validate the sweep grid and iterative controls before any assembly.
+    ///
+    /// # Errors
+    /// Rejects invalid controls, frequency grids or overflowing certificate budgets.
     pub fn validate(&self) -> Result<(), BemError> {
-        if !self.tolerance.is_finite() || self.tolerance <= 0.0 {
+        // The final residual certificate uses the largest multiplier, twenty.
+        // Keep that budget finite as well as the smaller operator budget.
+        if !self.tolerance.is_finite()
+            || self.tolerance <= 0.0
+            || !(self.tolerance * 20.0).is_finite()
+        {
             return Err(BemError::InvalidParameters(
-                "frequency-sweep tolerance must be finite and positive".into(),
+                "frequency-sweep tolerance must be positive and keep certificate budgets finite"
+                    .into(),
             ));
         }
         if self.max_iterations == 0 || self.gmres_restart == 0 {
@@ -1626,6 +1635,26 @@ mod tests {
             invalid.validate(),
             Err(BemError::InvalidParameters(_))
         ));
+    }
+
+    #[test]
+    fn frequency_sweep_rejects_overflowing_finite_certificate_budgets() {
+        for tolerance in [f64::MAX, f64::MAX / 15.0] {
+            let config = FrequencySweepConfig {
+                frequencies: vec![100.0],
+                tolerance,
+                ..Default::default()
+            };
+            assert!(config.validate().is_err());
+        }
+        let config = FrequencySweepConfig {
+            frequencies: vec![100.0],
+            tolerance: f64::MAX / 40.0,
+            ..Default::default()
+        };
+        config.validate().unwrap();
+        assert!(hmatrix_action_tolerance(config.tolerance).is_finite());
+        assert!((20.0 * config.tolerance).is_finite());
     }
 
     #[test]
