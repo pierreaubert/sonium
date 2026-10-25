@@ -81,3 +81,14 @@ manifest/backend edits. Prerequisites: baseline1280kD10 has1762lowrank blocks an
 sixprobe error1.32e-7, production Octree32/depth8/interaction1.2; never reuse
 MLFMM leaf near lists directly as Hmatrix input. Preserve U V-transpose algebra,
 all orientations, rank-cap dense fallback and checked output semantics.
+
+## Public indirect field correction
+
+The analytic C1 study found checked IndirectSingleLayer field/gradient evaluation
+was interpreting density as pressure trace, unlike the existing infallible
+single-layer API. Coordinator now converts density to zero-pressure/equivalent
+velocity data before checked integration. Constant/continuous-linear parity,
+finite-difference gradients and malformed-density tests pass. Coarse80panelsoft
+sphere analytic error improved1.95 to0.055; it still fails frozen1%physicaltarget,
+so no new accuracy claim or discretization promotion follows from the fix.
+B6 must preserve this representation correction when validating pressure paths.
