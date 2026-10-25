@@ -145,8 +145,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 records.push(json!({"round":round,"sample":sample,"mode":(["baseline_unfused_host_scalars","fused_device_scalars","fused_device_scalars_graph"][mode]),
             "timing_scope":if round==0{"first_solve"}else{"warm_resident_solve_including_reset"},"solve_ms":solve_ms,"download_ms":download_ms,
             "iterations":iterations,"termination":"converged","recurrence_relative_residual":recursive,"true_relative_residual":tr,"backward_error":be,
-            "allocation_operations":stats.allocation_operations,"staging_allocation_operations":stats.staging_allocation_operations,"host_syncs":stats.synchronization_calls,
-            "launches":stats.kernel_launches,"library_operations":stats.library_operations,"h2d_bytes":stats.transfer.h2d_bytes,"d2h_bytes":stats.transfer.d2h_bytes}));
+            "allocation_operations":stats.allocation_operations,"staging_allocation_operations":stats.staging_allocation_operations,"host_syncs":null,"explicit_synchronize_calls":stats.synchronization_calls,
+            "launches":null,"tracked_host_kernel_submissions":stats.kernel_launches,"library_operations":stats.library_operations,"h2d_bytes":null,"d2h_bytes":null,"tracked_buffer_h2d_bytes":stats.transfer.h2d_bytes,"tracked_buffer_d2h_bytes":stats.transfer.d2h_bytes}));
             }
         }
     }
@@ -157,7 +157,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "shape":[n,n],"nnz":vals.len(),"nrhs":1,"preconditioner":"jacobi","tolerance":1e-8,"max_iterations":200,
         "candidate_prepare_ms":setups,"setup_scope":"candidate compile+scratch+vendor preprocess+capture; matrix upload excluded for all modes",
         "reset_scope":"all modes zero initial guess, resident identical RHS; candidate additionally copies RHS device-to-device; reset included",
-        "profiling_note":"graph launch counters count host-submitted graphs, not expanded device nodes; raw counters not profiler launch count",
+        "profiling_note":"launch/sync/transfer totals unavailable without profiler; tracked counters omit vendor scalar downloads and expanded graph nodes",
         "samples":records})
         )?
     );

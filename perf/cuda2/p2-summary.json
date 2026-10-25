@@ -1,0 +1,209 @@
+[
+  {
+    "shape": [
+      10000,
+      10000
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.966207,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.093044707685874e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "shape": [
+      10000,
+      10000
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 2.880951,
+    "speedup": 1.0295930059206144,
+    "paired_bootstrap_95_ci": [
+      1.0281105685599479,
+      1.0316258308582515
+    ],
+    "median_improvement_fraction": 0.02874243099015006,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.093044677642276e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "shape": [
+      10000,
+      10000
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 2.7846580000000003,
+    "speedup": 1.0651961569427915,
+    "paired_bootstrap_95_ci": [
+      1.0637665844949598,
+      1.0673516947136383
+    ],
+    "median_improvement_fraction": 0.061205775591521405,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 7.093044677642276e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "shape": [
+      100000,
+      100000
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 3.239219,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 5.6376545530833195e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "shape": [
+      100000,
+      100000
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 14.094660000000001,
+    "speedup": 0.22981888176089382,
+    "paired_bootstrap_95_ci": [
+      0.2291302594649324,
+      0.2301844777881665
+    ],
+    "median_improvement_fraction": -3.3512525704498524,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 5.637654689067752e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "shape": [
+      100000,
+      100000
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 14.1421305,
+    "speedup": 0.229047455049294,
+    "paired_bootstrap_95_ci": [
+      0.22833237086334693,
+      0.22941492985122364
+    ],
+    "median_improvement_fraction": -3.3659074918985104,
+    "samples": 30,
+    "iterations": [
+      18
+    ],
+    "maximum_true_relative_residual": 5.637654689067752e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "shape": [
+      1024,
+      1024
+    ],
+    "mode": "baseline_unfused_host_scalars",
+    "median_ms": 2.661149,
+    "speedup": 1.0,
+    "paired_bootstrap_95_ci": [
+      1.0,
+      1.0
+    ],
+    "median_improvement_fraction": 0.0,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.161870403503992e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "baseline"
+  },
+  {
+    "shape": [
+      1024,
+      1024
+    ],
+    "mode": "fused_device_scalars",
+    "median_ms": 1.764131,
+    "speedup": 1.5084758444809372,
+    "paired_bootstrap_95_ci": [
+      1.5024083939062034,
+      1.512860873771671
+    ],
+    "median_improvement_fraction": 0.3370792090183602,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.161870335791746e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  },
+  {
+    "shape": [
+      1024,
+      1024
+    ],
+    "mode": "fused_device_scalars_graph",
+    "median_ms": 1.6451555,
+    "speedup": 1.6175668500637175,
+    "paired_bootstrap_95_ci": [
+      1.6134933374485694,
+      1.622639739512094
+    ],
+    "median_improvement_fraction": 0.3817875286201562,
+    "samples": 30,
+    "iterations": [
+      19
+    ],
+    "maximum_true_relative_residual": 4.161870335791746e-09,
+    "allocation_operations": [
+      0
+    ],
+    "decision": "experimental_only_pending_application_and_boundary_gates"
+  }
+]
