@@ -113,3 +113,14 @@ B0 heavycorpus terminal:5120kd10/kd50 completed;20480compressed reached explicit
 600s timeout (not a pass).26attempt summary retains oldbase/harness hashes.
 C1corrected smoothsphere:constant1280rigid0.006749 andsoft0.003723 L2complexfield
 error meet1%target; higherorder/Galerkin examples remain inaccurate and no-go.
+
+## B4 narrow field-sign handoff
+
+Before B6 starts, B4 additionally owns only the direct-Cauchy domain-sign fix
+in postprocess/pressure.rs value/gradient helpers and the compensation inside
+compute_single_layer_field. B4 analytic interior traces prove currentfield is
+negated (relativeerror~2); boundarysolve itself converges andenergyispassive.
+Coordinator owns matching compensation in BemSolution::single_layer_cauchy_data.
+B6 inherits this patch and must verify GPU domain handling; no concurrent edits.
+No new formulation, defaultcoupling or globalbackend/kernelchange authorizedby
+this handoff. Existing exteriorτ=+1 and indirectSLPansatz remain unchanged.
