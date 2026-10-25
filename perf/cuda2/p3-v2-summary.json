@@ -1,0 +1,254 @@
+[
+  {
+    "source": "perf/cuda2/p3-v2-1024.json",
+    "dtype": "f64",
+    "n": 1024,
+    "fixture_hash": "44e7306447b4093fd719b4d3fc8c75e211c9c81ccc6717a826dba96eb3ad1bf5",
+    "baseline_median_ms": 4.6158315,
+    "candidate_median_ms": 2.5436069999999997,
+    "speedup": 1.8146795082730942,
+    "speedup_bootstrap_95pct": [
+      1.811836997485956,
+      1.816446095438011
+    ],
+    "cold_setup_delta_ms": 19.651662999999996,
+    "break_even_warm_repeats": 10,
+    "decision": "small_fixture_candidate",
+    "counters": {
+      "baseline": {
+        "iterations": 17.0,
+        "launches": 70.0,
+        "library_operations": 95.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 34.0,
+        "d2h_bytes": 2448.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 136.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 138.0
+      },
+      "candidate": {
+        "iterations": 17.0,
+        "launches": 130.0,
+        "library_operations": 19.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 20.0,
+        "d2h_bytes": 184.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  },
+  {
+    "source": "perf/cuda2/p3-v2-1024.json",
+    "dtype": "c64",
+    "n": 1024,
+    "fixture_hash": "ba09c0112777ba519c01543396814fb02aae248d9fd89b2b4e22f5ab6ea1616b",
+    "baseline_median_ms": 19.1304965,
+    "candidate_median_ms": 11.0514425,
+    "speedup": 1.731040676364194,
+    "speedup_bootstrap_95pct": [
+      1.7300391291170394,
+      1.7318607572179374
+    ],
+    "cold_setup_delta_ms": 17.507573,
+    "break_even_warm_repeats": 3,
+    "decision": "small_fixture_candidate",
+    "counters": {
+      "baseline": {
+        "iterations": 42.0,
+        "launches": 170.0,
+        "library_operations": 220.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 84.0,
+        "d2h_bytes": 28896.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 672.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 338.0
+      },
+      "candidate": {
+        "iterations": 42.0,
+        "launches": 305.0,
+        "library_operations": 44.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 45.0,
+        "d2h_bytes": 384.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  },
+  {
+    "source": "perf/cuda2/p3-v2-10000.json",
+    "dtype": "f64",
+    "n": 10000,
+    "fixture_hash": "9e8bc1f79c8dca93b820d3f3020902809b87db9f766361ed4bffdfda75db200e",
+    "baseline_median_ms": 5.5476659999999995,
+    "candidate_median_ms": 5.341009000000001,
+    "speedup": 1.038692501735159,
+    "speedup_bootstrap_95pct": [
+      1.0372977463005493,
+      1.0405261721656691
+    ],
+    "cold_setup_delta_ms": 21.835600000000003,
+    "break_even_warm_repeats": 106,
+    "decision": "retain_existing_path",
+    "counters": {
+      "baseline": {
+        "iterations": 16.0,
+        "launches": 66.0,
+        "library_operations": 90.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 32.0,
+        "d2h_bytes": 2176.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 128.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 130.0
+      },
+      "candidate": {
+        "iterations": 16.0,
+        "launches": 123.0,
+        "library_operations": 18.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 19.0,
+        "d2h_bytes": 176.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  },
+  {
+    "source": "perf/cuda2/p3-v2-10000.json",
+    "dtype": "c64",
+    "n": 10000,
+    "fixture_hash": "2231b665be42da1f444da8cfdf3d5f9a2e61764ae05b5b18d6765887c20d7e89",
+    "baseline_median_ms": 23.1814075,
+    "candidate_median_ms": 25.9889835,
+    "speedup": 0.8919705343612226,
+    "speedup_bootstrap_95pct": [
+      0.8912775661635343,
+      0.8923987493244259
+    ],
+    "cold_setup_delta_ms": 31.1294,
+    "break_even_warm_repeats": null,
+    "decision": "retain_existing_path",
+    "counters": {
+      "baseline": {
+        "iterations": 41.0,
+        "launches": 166.0,
+        "library_operations": 215.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 82.0,
+        "d2h_bytes": 27552.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 656.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 330.0
+      },
+      "candidate": {
+        "iterations": 41.0,
+        "launches": 298.0,
+        "library_operations": 43.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 44.0,
+        "d2h_bytes": 376.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  },
+  {
+    "source": "perf/cuda2/p3-v2-50000.json",
+    "dtype": "f64",
+    "n": 50000,
+    "fixture_hash": "de31c8e2aef757522ded98559d2556b4ca293ddae5dbebf3edbf2102c17b454d",
+    "baseline_median_ms": 7.631551999999999,
+    "candidate_median_ms": 17.632851,
+    "speedup": 0.43280306741093655,
+    "speedup_bootstrap_95pct": [
+      0.43263232373880456,
+      0.4330214588635518
+    ],
+    "cold_setup_delta_ms": 31.994868,
+    "break_even_warm_repeats": null,
+    "decision": "retain_existing_path",
+    "counters": {
+      "baseline": {
+        "iterations": 16.0,
+        "launches": 66.0,
+        "library_operations": 90.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 32.0,
+        "d2h_bytes": 2176.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 128.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 130.0
+      },
+      "candidate": {
+        "iterations": 16.0,
+        "launches": 123.0,
+        "library_operations": 18.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 19.0,
+        "d2h_bytes": 176.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  },
+  {
+    "source": "perf/cuda2/p3-v2-50000.json",
+    "dtype": "c64",
+    "n": 50000,
+    "fixture_hash": "f31d9e2ffad79b158679081fb297a319fb69eac72ec0a640202175bb90677b3a",
+    "baseline_median_ms": 37.670860499999996,
+    "candidate_median_ms": 92.2056705,
+    "speedup": 0.4085525358226206,
+    "speedup_bootstrap_95pct": [
+      0.4082284357743502,
+      0.40868963959115395
+    ],
+    "cold_setup_delta_ms": 81.18918500000001,
+    "break_even_warm_repeats": null,
+    "decision": "retain_existing_path",
+    "counters": {
+      "baseline": {
+        "iterations": 40.0,
+        "launches": 162.0,
+        "library_operations": 210.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 80.0,
+        "d2h_bytes": 26240.0,
+        "h2d_operations": 1.0,
+        "h2d_bytes": 640.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 322.0
+      },
+      "candidate": {
+        "iterations": 40.0,
+        "launches": 291.0,
+        "library_operations": 42.0,
+        "explicit_host_syncs": 1.0,
+        "d2h_operations": 43.0,
+        "d2h_bytes": 368.0,
+        "h2d_operations": 0.0,
+        "h2d_bytes": 0.0,
+        "allocation_operations": 0.0,
+        "staging_allocation_operations": 0.0
+      }
+    }
+  }
+]

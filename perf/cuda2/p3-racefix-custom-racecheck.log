@@ -1,0 +1,10 @@
+========= COMPUTE-SANITIZER
+
+running 3 tests
+test gmres::cuda_resident::tests::cuda_resident_gmres_admission_quota_and_singular ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_flexible_and_orthogonality ... ok
+test gmres::cuda_resident::tests::cuda_resident_gmres_real_restart_reuse_and_extreme_scale ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 750 filtered out; finished in 7.66s
+
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
