@@ -45,6 +45,7 @@ def run_guarded(command, output, env):
                 "source_commit": subprocess.run(["git","rev-parse","HEAD"],check=True,capture_output=True,text=True).stdout.strip(),
                 "tracked_source_changes": subprocess.run(["git","status","--porcelain","--untracked-files=no"],check=True,capture_output=True,text=True).stdout.strip(),
                 "executable_sha256": hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),
+                "threads": {key:env.get(key) for key in ["RAYON_NUM_THREADS","OPENBLAS_NUM_THREADS","OMP_NUM_THREADS"]},
                 "exit": status, "unrelated_gpu_processes": contamination,
                 "timing_admissible": status == 0 and not contamination}
     output.with_suffix(output.suffix+".guard.json").write_text(json.dumps(metadata, indent=2)+"\n")
@@ -64,20 +65,26 @@ def main():
     temporary.mkdir(parents=True, exist_ok=True)
     args.output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, TMPDIR=str(temporary), TMP=str(temporary), TEMP=str(temporary), SONIUM_REQUIRE_CUDA="1")
-    with (Path.home()/"tmp/sonium-cuda2-cpu.lock").open("a") as cpu, (Path.home()/"tmp/sonium-cuda2-gpu.lock").open("a") as gpu:
-        fcntl.flock(cpu, fcntl.LOCK_EX)
-        fcntl.flock(gpu, fcntl.LOCK_EX)
-        if args.spheres:
-            for boundary in ["rigid", "soft", "impedance"]:
-                run_guarded([str(args.target/"cuda2_b6_sphere_fields"), boundary, "3"],
-                            args.output/f"b6-sphere-{boundary}.json", env)
-        else:
-            for geometry in ["sphere", "enclosure"]:
-                for mode in ["far", "mixed"]:
-                    command = [str(args.target/"cuda2_b6_receiver_workflow"), geometry, str(args.receivers), mode]
-                    if args.smoke:
-                        command.append("smoke")
-                    run_guarded(command, args.output/f"b6-workflow-{geometry}-{mode}-{args.receivers}.json", env)
+    for variable in ["RAYON_NUM_THREADS","OPENBLAS_NUM_THREADS","OMP_NUM_THREADS"]:
+        env.setdefault(variable,"1")
+    def locked(command, output):
+        # A full 3x10 interleaved case is indivisible, but release both locks
+        # between independent cases so other agents can advance.
+        with (Path.home()/"tmp/sonium-cuda2-cpu.lock").open("a") as cpu, (Path.home()/"tmp/sonium-cuda2-gpu.lock").open("a") as gpu:
+            fcntl.flock(cpu, fcntl.LOCK_EX)
+            fcntl.flock(gpu, fcntl.LOCK_EX)
+            run_guarded(command, output, env)
+    if args.spheres:
+        for boundary in ["rigid", "soft", "impedance"]:
+            locked([str(args.target/"cuda2_b6_sphere_fields"), boundary, "3"],
+                   args.output/f"b6-sphere-{boundary}.json")
+    else:
+        for geometry in ["sphere", "enclosure"]:
+            for mode in ["far", "mixed"]:
+                command = [str(args.target/"cuda2_b6_receiver_workflow"), geometry, str(args.receivers), mode]
+                if args.smoke:
+                    command.append("smoke")
+                locked(command, args.output/f"b6-workflow-{geometry}-{mode}-{args.receivers}.json")
 
 
 if __name__ == "__main__":
