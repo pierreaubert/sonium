@@ -92,3 +92,24 @@ finite-difference gradients and malformed-density tests pass. Coarse80panelsoft
 sphere analytic error improved1.95 to0.055; it still fails frozen1%physicaltarget,
 so no new accuracy claim or discretization promotion follows from the fix.
 B6 must preserve this representation correction when validating pressure paths.
+
+## Initial integration verification
+
+Thirteen independent GateA QA targets built and ran exit0 on initial integration
+binaries; finalsource rebuild/rerun remains required. Their tests alone did not
+cover the newly exposed physical higherorder/indirectfield issues.
+Current CPUlibrary sweep:551passed,3ignored,1failure caused by an overlapping
+thirdpanel in a rowequivalencefixture (opposite geometric normal and a source
+exactly on another panel edge). Fixture now uses a nonoverlapping adjacent strip;
+all original matrix/RHS/restrictedcolumn assertions retained, targetedtest passes.
+Full final library rerun pending. Failure log kept as b7-mid-cpu-tests.log.
+
+Public retained dense solve now exposes fused assembly enable/disable/query.
+Native publictest passes idempotent poolallocation, factorreuse, preserved
+certifiedoutput on modechanges, rejectedgeometry unpublishing and recovery.
+No timing promotion is inferred from a correctness test under external GPUload.
+
+B0 heavycorpus terminal:5120kd10/kd50 completed;20480compressed reached explicit
+600s timeout (not a pass).26attempt summary retains oldbase/harness hashes.
+C1corrected smoothsphere:constant1280rigid0.006749 andsoft0.003723 L2complexfield
+error meet1%target; higherorder/Galerkin examples remain inaccurate and no-go.
