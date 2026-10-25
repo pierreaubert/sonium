@@ -934,7 +934,12 @@ fn formulation_study(output: &mut File) -> anyhow::Result<()> {
             .pressure;
             let incoming = incident.evaluate_pressure(&receivers, &params);
             let exact_scattered: Vec<_> = exact.iter().zip(&incoming).map(|(a, b)| a - b).collect();
-            for scale in [0.0, 0.5, 1.0, 2.0] {
+            let scales = if std::env::var_os("SONIUM_B4_PRODUCTION_SCALE_ONLY").is_some() {
+                vec![PhysicsParams::optimal_beta_scale(ka)]
+            } else {
+                vec![0.0, 0.5, 1.0, 2.0]
+            };
+            for scale in scales {
                 let start = Instant::now();
                 let system = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
                     &metadata.elements,
