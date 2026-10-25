@@ -711,6 +711,10 @@ pub fn frequency_sweep_with_physics_and_admittances(
             assembly_method,
             config.beta_scale,
             geometric_clusters.as_deref(),
+            // ACA's local stopping estimate is not a global action bound. Use
+            // one percent of the independent action budget, capped by the old
+            // 1e-4 setting; the full TBEM gate below remains authoritative.
+            (hmatrix_action_tolerance(config.tolerance) * 0.01).min(1e-4),
         )?;
         let assembly_elapsed = assembly_start.elapsed().as_secs_f64();
         assembly_times.push(assembly_elapsed);
@@ -929,6 +933,7 @@ fn assemble_at_frequency<'a>(
     assembly_method: AssemblyMethod,
     beta_scale: f64,
     geometric_clusters: Option<&[Cluster]>,
+    hmatrix_aca_tolerance: f64,
 ) -> Result<SweepSystem<'a>, BemError> {
     let n_dofs = elements
         .iter()
@@ -951,8 +956,15 @@ fn assemble_at_frequency<'a>(
                 owned_clusters = build_octree_clusters(elements);
                 &owned_clusters
             };
-            let hmatrix =
-                build_hmatrix_at_frequency(elements, nodes, clusters, physics, sign, beta_scale);
+            let hmatrix = build_hmatrix_at_frequency(
+                elements,
+                nodes,
+                clusters,
+                physics,
+                sign,
+                beta_scale,
+                hmatrix_aca_tolerance,
+            );
             // The RHS-only assembler has the identical constant-panel algebra
             // and skips zero boundary data. Never build a dense reference matrix
             // merely to discard it: certification below uses full TBEM actions.
@@ -1136,8 +1148,8 @@ fn build_hmatrix_at_frequency(
     physics: &PhysicsParams,
     sign: f64,
     beta_scale: f64,
+    aca_tolerance: f64,
 ) -> HMatrix {
-    let aca_tolerance = 1e-4;
     let max_rank = elements.len() / 4 + 1;
     build_hmatrix_stabilized(
         elements,
@@ -1237,6 +1249,7 @@ mod tests {
                 AssemblyMethod::Hmatrix,
                 4.0,
                 Some(&clusters),
+                1e-10,
             )
             .unwrap();
             let SweepSystem::Hmatrix(operator, reference, rhs) = reused else {
@@ -1620,8 +1633,15 @@ mod tests {
         let (elements, nodes) = make_sweep_test_elements();
         let physics = PhysicsParams::new(500.0, 343.0, 1.21, false);
 
-        let result =
-            assemble_at_frequency(&elements, &nodes, &physics, AssemblyMethod::Tbem, 4.0, None);
+        let result = assemble_at_frequency(
+            &elements,
+            &nodes,
+            &physics,
+            AssemblyMethod::Tbem,
+            4.0,
+            None,
+            1e-4,
+        );
         assert!(result.is_ok());
         match result.unwrap() {
             SweepSystem::Dense(matrix, rhs) => {
@@ -1876,7 +1896,8 @@ mod tests {
         let physics = PhysicsParams::new(500.0, 343.0, 1.21, false);
 
         for method in [AssemblyMethod::Slfmm, AssemblyMethod::Mlfmm] {
-            let result = assemble_at_frequency(&elements, &nodes, &physics, method, 4.0, None);
+            let result =
+                assemble_at_frequency(&elements, &nodes, &physics, method, 4.0, None, 1e-4);
             assert!(result.is_ok(), "{method:?} assembly failed");
             assert!(matches!(
                 result.unwrap(),

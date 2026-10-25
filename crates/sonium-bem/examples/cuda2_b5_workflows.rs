@@ -77,6 +77,14 @@ fn clusters(elements: &[Element]) -> Vec<Cluster> {
         .collect()
 }
 fn prep(mesh: &Mesh, p: &PhysicsParams, reuse: Option<&[Cluster]>) -> (HMatrix, Vec<C>) {
+    prep_with_budget(mesh, p, reuse, 1e-4)
+}
+fn prep_with_budget(
+    mesh: &Mesh,
+    p: &PhysicsParams,
+    reuse: Option<&[Cluster]>,
+    aca_tolerance: f64,
+) -> (HMatrix, Vec<C>) {
     let owned;
     let cs = if let Some(cs) = reuse {
         cs
@@ -89,7 +97,7 @@ fn prep(mesh: &Mesh, p: &PhysicsParams, reuse: Option<&[Cluster]>) -> (HMatrix, 
         &mesh.nodes,
         cs,
         p,
-        1e-4,
+        aca_tolerance,
         mesh.elements.len() / 4 + 1,
         1.0,
         4.0,
@@ -101,7 +109,7 @@ fn prep(mesh: &Mesh, p: &PhysicsParams, reuse: Option<&[Cluster]>) -> (HMatrix, 
     };
     (h, rhs)
 }
-fn prep_study(subdivision: usize, ka: f64, smoke: bool) -> Value {
+fn prep_study(subdivision: usize, ka: f64, smoke: bool, aca_tolerance: f64) -> Value {
     let mesh = fixture(subdivision);
     let n = mesh.elements.len();
     let start = Instant::now();
@@ -131,10 +139,11 @@ fn prep_study(subdivision: usize, ka: f64, smoke: bool) -> Value {
                 let systems: Vec<_> = points
                     .iter()
                     .map(|ka| {
-                        prep(
+                        prep_with_budget(
                             &mesh,
                             &physics(*ka),
                             if arm == 1 { Some(&cs) } else { None },
+                            aca_tolerance,
                         )
                     })
                     .collect();
@@ -157,7 +166,7 @@ fn prep_study(subdivision: usize, ka: f64, smoke: bool) -> Value {
             }
         }
     }
-    json!({"task":"B5","mode":"preparation","N":n,"ka":ka,"frequency_count":3,"geometry_setup_ms":geometry_setup_ms,
+    json!({"task":"B5","mode":"preparation","N":n,"ka":ka,"frequency_count":3,"aca_tolerance":aca_tolerance,"geometry_setup_ms":geometry_setup_ms,
         "independent_reference_setup_ms":reference_setup_ms,"reference_scope":"same-policy independent full TBEM matrix; quadrature validated separately by B1",
         "baseline":"historical Hmatrix sweep: rebuild flat clusters and full discarded dense matrix for RHS at every frequency",
         "candidate":"immutable per-invocation flat geometry; fresh Hmatrix coefficients and RHS-only TBEM at every frequency",
@@ -201,10 +210,29 @@ fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
             Ok(result)=> {
                 let errors:Vec<_>=reference.as_ref().map(|reference|result.solutions.iter().zip(reference).map(|(a,b)|relative(a,b)).collect()).unwrap_or_default();
                 let passed=result.num_converged()==count && errors.iter().all(|e|*e<=1e-5);
+                let field_started=Instant::now();
+                let theta:Vec<_>=(0..19).map(|i|0.05+i as f64*(std::f64::consts::PI-0.1)/18.0).collect();
+                let points:Vec<_>=theta.iter().map(|t|[2.4*t.sin(),0.0,2.4*t.cos()]).collect();
+                let mut field_errors=Vec::new();let mut mie_changes=Vec::new();
+                for (frequency,solution) in frequencies.iter().zip(&result.solutions) {
+                    let p=PhysicsParams::new(*frequency,343.0,1.21,false);
+                    let actual=sonium_bem::core::postprocess::pressure::compute_scattered_field_checked(
+                        &points,&mesh.elements,&mesh.nodes,solution,None,&p,sonium_bem::core::types::BasisOrder::Constant,
+                    ).unwrap();
+                    let first=sonium_wave::analytical::try_sphere_scattering_3d(p.wave_number,0.2,40,vec![2.4],theta.clone()).unwrap();
+                    let second=sonium_wave::analytical::try_sphere_scattering_3d(p.wave_number,0.2,80,vec![2.4],theta.clone()).unwrap();
+                    mie_changes.push(relative(&first.pressure,&second.pressure));
+                    let expected:Vec<_>=second.pressure.iter().zip(&points).map(|(value,x)|value-C::from_polar(1.0,x[2]*p.wave_number)).collect();
+                    field_errors.push(relative(&actual,&expected));
+                }
+                let field_reference_ms=ms(field_started);
                 rows.push(json!({"arm":name,"elapsed_ms":ms(started),"assembly_ms":result.assembly_times.iter().sum::<f64>()*1e3,
                     "solve_certification_ms":result.solve_times.iter().sum::<f64>()*1e3,"iterations":result.iteration_counts,
                     "independent_residuals":result.exact_relative_residuals,"operator_errors":result.operator_accuracy_errors,
-                    "fresh_solution_errors":errors,"subspace_frequency_eligibility":result.recycled_subspace_eligible,"passed":passed}));
+                    "fresh_solution_errors":errors,"subspace_frequency_eligibility":result.recycled_subspace_eligible,"passed":passed,
+                    "passed_scope":"numerical/operator/parity only; physical field acceptance is separate",
+                    "field_relative_complex_errors":field_errors,"mie_reference_changes":mie_changes,"field_reference_ms":field_reference_ms,
+                    "physical_passed":field_errors.iter().all(|e|e.is_finite()&&*e<=1e-2)&&mie_changes.iter().all(|e|e.is_finite()&&*e<=1e-11)}));
                 if reference.is_none() {reference=Some(result.solutions);}
             }
         }
@@ -693,7 +721,8 @@ pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("bounded study parameter out of range".into());
     }
     let mut result = match mode {
-        "prep" => prep_study(subdivision, ka, smoke),
+        "prep" => prep_study(subdivision, ka, smoke, 1e-4),
+        "prep_current" => prep_study(subdivision, ka, smoke, 1e-9),
         "sweep" => sweep_study(subdivision, ka, count),
         "derivative" => derivative_study(subdivision, ka, false),
         "derivative_impedance" => derivative_study(subdivision, ka, true),

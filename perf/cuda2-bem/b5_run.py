@@ -2,7 +2,7 @@
 """Bounded B5 evidence runner; all temporary data and locks reside under HOME/tmp."""
 import argparse,fcntl,hashlib,json,os,subprocess,time
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--group',choices=['cpu','gpu','extended','physical','smoke'],default='cpu');p.add_argument('--wait-idle',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--binary',type=Path);p.add_argument('--case-filter',default='');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--group',choices=['cpu','accuracy','gpu','extended','physical','smoke'],default='cpu');p.add_argument('--wait-idle',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--binary',type=Path);p.add_argument('--case-filter',default='');a=p.parse_args()
 root=Path(__file__).resolve().parents[2];out=root/'perf/cuda2-bem';tmp=Path.home()/'tmp/cuda2-bem'
 binary=a.binary.resolve() if a.binary else tmp/'b5-target/release/examples/cuda2_b5_workflows'
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
@@ -27,6 +27,7 @@ if a.group=='cpu':
  for sub in [1,2]:cases.append((f'reciprocity-s{sub}',['reciprocity',str(sub),'0.5','1']))
 if a.group=='gpu':
  for sub,width in [(0,1),(0,4),(0,16),(0,64),(1,4),(3,4)]:cases.append((f'sources-s{sub}-r{width}',['sources',str(sub),'0.5',str(width)]))
+if a.group=='accuracy':cases=[('sweep-s3-ka0.5-f2-repaired',['sweep','3','0.5','2']),('prep-current-s2-ka0.5',['prep_current','2','0.5','3'])]
 if a.group=='physical':cases=[('physical-workflow',[])]
 if a.group=='extended':
  for sub,count in [(1,10),(2,10)]:cases.append((f'pipeline-s{sub}-f{count}',['pipeline',str(sub),'0.5',str(count)]))

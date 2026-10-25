@@ -34,7 +34,7 @@ for p in sorted(here.glob('b5-prep-*.json')):
       'N':data['N'],'ka':data['ka'],'frequency_count':data['frequency_count'],'comparison':compare(data['rows'],'fresh_dense_rhs','reused_geometry_rhs_only','preparation_ms'),
       'whole_preparation_plus_verifier':compare(data['rows'],'fresh_dense_rhs','reused_geometry_rhs_only','total_ms'),
       'maximum_operator_error':max(r['operator_error'] for r in data['rows']),'maximum_rhs_error':max(r['rhs_error'] for r in data['rows']),
-      'geometry_setup_ms':data['geometry_setup_ms'],'low_rank_blocks_sum':data['rows'][0]['low_rank_blocks_sum']}
+      'geometry_setup_ms':data['geometry_setup_ms'],'aca_tolerance':data.get('aca_tolerance',1e-4),'low_rank_blocks_sum':data['rows'][0]['low_rank_blocks_sum']}
  result['performance_cases'].append(row)
 for p in sorted(here.glob('b5-sources-*.json')):
  try:data=json.loads(p.read_text())
@@ -50,11 +50,37 @@ for p in sorted(here.glob('b5-sources-*.json')):
  if not row['timing_valid']:
   for field in ['legacy_to_packed_independent','packed_independent_to_native_block','legacy_to_native_block']:row[field]['decision']='rejected_contaminated_timing'
  result['performance_cases'].append(row)
+p=here/'b5-physical-workflow.json'
+if p.exists() and p.stat().st_size:
+ try:data=json.loads(p.read_text())
+ except ValueError:data=None
+ if data is not None:
+  manifest=json.loads((here/'b5-physical-runs.json').read_text())
+  attempt=next((r for r in manifest['attempts'] if r['artifact']==p.name),None)
+  valid=attempt is not None and attempt.get('timing_valid',False)
+  comparison=compare(data['rows'],'legacy_independent','packed_block','total_ms')
+  if not valid:comparison['decision']='rejected_or_incomplete_timing'
+  baseline=comparison.get('baseline_median_ms');candidate=comparison.get('candidate_median_ms')
+  shared=data['common_rhs_setup_ms']+data['full_reference_assembly_ms']+data['mie_reference_setup_ms']
+  repeats={str(count):{'baseline_total_ms':data['baseline_setup_ms']+shared+count*baseline,
+                       'candidate_total_ms':data['candidate_setup_ms']+shared+count*candidate}
+           for count in [1,10,100]} if baseline is not None else None
+  result['performance_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
+   'scope':data['verification_scope'],'timing_valid':valid,'comparison':comparison,'cold_plus_repeated_workflow_costs':repeats,
+   'maximum_independent_residual':max(max(r['independent_residuals']) for r in data['rows']),
+   'maximum_field_error':max(max(r['field_relative_complex_errors']) for r in data['rows']),
+   'low_rank_blocks':data['low_rank_blocks'],'full_reference_bytes':data['full_reference_bytes'],
+   'reference_policy':'bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve'})
 for pattern in ['b5-sweep-*.json','b5-derivative-*.json','b5-reciprocity-*.json','b5-pipeline-*.json','b5-recycle-policy.json']:
  for p in sorted(here.glob(pattern)):
   try:data=json.loads(p.read_text())
   except (ValueError,OSError):continue
-  result['diagnostic_cases'].append({'artifact':p.name,'sha256':sha(p),'mode':data['mode'],'N':data['N'],'decision':'bounded diagnostic; no performance promotion from a single trial'})
+  accepted = None
+  if data['mode']=='frequency_sweep':accepted=all(r.get('passed',False) for r in data['rows'])
+  if data['mode']=='bounded_frequency_pipeline':accepted=all(r.get('passed',False) for r in data['rows'])
+  if data['mode']=='physical_reciprocity':accepted=data['passed_1e_minus_2']
+  result['diagnostic_cases'].append({'artifact':p.name,'sha256':sha(p),'mode':data['mode'],'N':data['N'],
+   'numerically_accepted':accepted,'decision':'historical rejected accuracy case; not a pass' if accepted is False else 'bounded diagnostic; no performance promotion from a single trial'})
 p=here/'b5-physical-sources.json'
 if p.exists():
  data=json.loads(p.read_text());result['physical_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
