@@ -265,6 +265,7 @@ struct LowBlock {
 fn lowfreq(
     system: &sonium_bem::core::assembly::mlfmm::MlfmmSystem,
     k: f64,
+    matrix: &sonium_solvers::dense::DenseMatrix<Complex64>,
 ) -> Result<Value, String> {
     let clusters = &system
         .cluster_levels()
@@ -386,7 +387,8 @@ fn lowfreq(
             .zip(&approximate)
             .map(|((f, n), a)| f - n + a)
             .collect::<Vec<_>>();
-        errors.push(json!({"probe":name,"near_error":relative(&near,&approximate),"full_operator_change":relative(&full,&candidate)}));
+        let exact = direct_action(matrix, &x);
+        errors.push(json!({"probe":name,"near_error":relative(&near,&approximate),"full_operator_change":relative(&full,&candidate),"baseline_independent_error":relative(&exact,&full),"candidate_independent_error":relative(&exact,&candidate)}));
     }
     Ok(
         json!({"eligible_lowkr_geometrically_far_blocks":eligible,"accepted_compressed_blocks":accepted,"dense_fallback_blocks":fallback,"ranks":ranks,
@@ -696,7 +698,7 @@ fn run() -> Result<Value, String> {
                 mode == "block",
             )?
         }
-        "lowfreq" => lowfreq(&system, physics.wave_number)?,
+        "lowfreq" => lowfreq(&system, physics.wave_number, &matrix)?,
         "algorithm" => {
             let separation = parameter.max(3.);
             let order_factor = args
@@ -761,9 +763,12 @@ fn run() -> Result<Value, String> {
                 let pruned = directional.matvec_checked(&x).map_err(|e| e.to_string())?;
                 rows.push(json!({"probe":name,"standard_error":relative(&exact,&full),"directional_error":relative(&exact,&pruned),"pruning_change":relative(&full,&pruned)}));
             }
-            json!({"rotation":parameter,"errors":rows,"translation_stats_debug":format!("{:?}",directional.translation_stats()),"physical_accuracy_certified":false,"physical_reason":"fixed-N highfrequency operator audit only"})
+            let stats = directional.translation_stats();
+            json!({"rotation":parameter,"errors":rows,"translation_stats":{"entries":stats.entries,"directional_entries":stats.directional_entries,"full_points":stats.full_points,"active_points":stats.active_points,"active_fraction":stats.active_fraction(),"cone_count":stats.cone_count,"cone_workspace_points":stats.cone_workspace_points},"physical_accuracy_certified":false,"physical_reason":"fixed-N highfrequency operator audit only"})
         }
-        _ => return Err("mode must be probe, cuda, algorithm or directional".into()),
+        _ => {
+            return Err("mode must be probe, cuda, block, lowfreq, algorithm or directional".into());
+        }
     };
     let process_peak_host_rss_bytes =
         std::fs::read_to_string("/proc/self/status")
@@ -798,13 +803,33 @@ fn run() -> Result<Value, String> {
             hasher.update((dof as u64).to_le_bytes());
         }
     }
-    let parameters=serde_json::to_vec(&json!({"kD":kd,"leaf":leaf,"mode":mode,"parameter":parameter,"subdivision":subdivision,"beta":beta,"sound_speed":343.,"density":1.21})).map_err(|e|e.to_string())?;
+    let parameters=serde_json::to_vec(&json!({"cli_args":args,"kD":kd,"leaf":leaf,"mode":mode,"parameter":parameter,"subdivision":subdivision,"beta":beta,"sound_speed":343.,"density":1.21})).map_err(|e|e.to_string())?;
     let parameter_hash = format!("{:x}", Sha256::digest(&parameters));
+    let lowkr_near_entries = system.cluster_levels().last().map_or(0, |level| {
+        system
+            .near_matrix
+            .iter()
+            .filter_map(|block| {
+                let a = &level.clusters[block.source_cluster];
+                let b = &level.clusters[block.field_cluster];
+                let distance = a
+                    .center
+                    .iter()
+                    .zip(b.center)
+                    .map(|(x, y)| (x - y).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                (distance > 3. * (a.radius + b.radius) && physics.wave_number * distance <= 2.)
+                    .then_some(block.coefficients.nrows() * block.coefficients.ncols())
+            })
+            .sum::<usize>()
+    });
     Ok(
         json!({"schema":"sonium.cuda2-bem.b3/v1","N":n,"geometry":geometry,"geometry_hash":format!("{:x}",hasher.finalize()),"parameter_hash":parameter_hash,"kD":kd,"diameter":diameter,
         "basis":"constant discontinuous","geometry_order":1,"formulation":"production Burton-Miller velocity","beta_scale":beta,
         "kh_max":elements.iter().map(|e|physics.wave_number*e.area.sqrt()).fold(0.,f64::max),"leaf":leaf,"setup_ms":setup_ms,
-        "near_entries":near_entries,"near_fraction":near_entries as f64/(n*n)as f64,"far_translations_by_level":far,"result":result,
+        "near_entries":near_entries,"near_fraction":near_entries as f64/(n*n)as f64,"lowkr_geometrically_far_near_entries":lowkr_near_entries,"far_translations_by_level":far,"result":result,
+        "cluster_count_by_level":system.cluster_levels().iter().map(|l|l.clusters.len()).collect::<Vec<_>>(),"expansion_terms_by_level":system.cluster_levels().iter().map(|l|l.expansion_terms).collect::<Vec<_>>(),"sphere_points_by_level":system.sphere_points_per_level,
         "peak_host_rss_bytes":process_peak_host_rss_bytes,"peak_host_scope":"Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
         "operator_error_budget":1e-3,"candidate_parity_budget":1e-10,"baseline_id":if mode=="block"{"independent scalar batched stages on same corrected tree"}else{"checked legacy scalar hierarchy on same corrected tree"},"mode":mode}),
     )
