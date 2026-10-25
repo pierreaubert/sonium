@@ -141,6 +141,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let field_ms = started.elapsed().as_secs_f64() * 1000.;
     let mut values = vec![Complex64::new(0., 0.); points.len()];
     pool.backend().try_copy_d2h(output, &mut values)?;
+    fn triangle_distance(point: [f64; 3], v: [[f64; 3]; 3]) -> f64 {
+        let subtract = |a: [f64; 3], b: [f64; 3]| std::array::from_fn::<_, 3, _>(|i| a[i] - b[i]);
+        let dot = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| a[i] * b[i]).sum::<f64>();
+        let a = subtract(v[1], v[0]);
+        let b = subtract(v[2], v[0]);
+        let q = subtract(point, v[0]);
+        let aa = dot(a, a);
+        let ab = dot(a, b);
+        let bb = dot(b, b);
+        let determinant = aa * bb - ab * ab;
+        let u = (dot(q, a) * bb - dot(q, b) * ab) / determinant;
+        let t = (dot(q, b) * aa - dot(q, a) * ab) / determinant;
+        if u >= 0. && t >= 0. && u + t <= 1. {
+            let projection = std::array::from_fn(|i| v[0][i] + u * a[i] + t * b[i]);
+            return dot(subtract(point, projection), subtract(point, projection)).sqrt();
+        }
+        (0..3)
+            .map(|edge| {
+                let direction = subtract(v[(edge + 1) % 3], v[edge]);
+                let offset = subtract(point, v[edge]);
+                let t = (dot(offset, direction) / dot(direction, direction)).clamp(0., 1.);
+                let delta = std::array::from_fn(|i| offset[i] - t * direction[i]);
+                dot(delta, delta).sqrt()
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
     let mut rows = Vec::new();
     for (shell, &r) in radii.iter().enumerate() {
         let offset = shell * theta.len();
@@ -162,7 +188,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .filter(|&i| expected[i].norm() > floor && values[offset + i].norm() > floor)
             .map(|i| (values[offset + i] * expected[i].conj()).arg().abs())
             .fold(0., f64::max);
-        rows.push(json!({"d_over_h":ratios.get(shell),"radius":r,"relative_scattered_pressure_error":relative,"physical_pass":relative<=1e-2,"max_absolute_error_pa":errors.iter().map(|z|z.norm()).fold(0.,f64::max),"max_phase_rad":phase}));
+        let distances: Vec<_> = (0..theta.len())
+            .map(|i| {
+                solution
+                    .elements
+                    .iter()
+                    .map(|e| {
+                        triangle_distance(
+                            points[offset + i],
+                            [
+                                solution.nodes[e.connectivity[0]],
+                                solution.nodes[e.connectivity[1]],
+                                solution.nodes[e.connectivity[2]],
+                            ],
+                        )
+                    })
+                    .fold(f64::INFINITY, f64::min)
+            })
+            .collect();
+        let minimum_facet_distance = distances.iter().copied().fold(f64::INFINITY, f64::min);
+        let maximum_facet_distance = distances.iter().copied().fold(0., f64::max);
+        rows.push(json!({"analytic_radial_offset_over_h":ratios.get(shell),"analytic_radial_offset":r-radius,"minimum_actual_facet_distance":minimum_facet_distance,"maximum_actual_facet_distance":maximum_facet_distance,"minimum_actual_facet_distance_over_h":minimum_facet_distance/h,"minimum_extra_clearance_from_faceting":minimum_facet_distance-(r-radius),"radius":r,"relative_scattered_pressure_error":relative,"physical_pass":relative<=1e-2,"max_absolute_error_pa":errors.iter().map(|z|z.norm()).fold(0.,f64::max),"max_phase_rad":phase}));
     }
     println!(
         "{}",
