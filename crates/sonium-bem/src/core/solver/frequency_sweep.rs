@@ -17,7 +17,7 @@ use std::time::Instant;
 use crate::core::assembly::hmatrix::{
     HMatrix, apply_tbem_stabilized_exact, build_hmatrix_stabilized,
 };
-use crate::core::assembly::tbem::build_tbem_system_stabilized;
+use crate::core::assembly::tbem::{build_tbem_rhs_stabilized, build_tbem_system_stabilized};
 use crate::core::assembly::{
     build_cluster_tree, build_directional_mlfmm_system_stabilized_checked,
     build_mlfmm_system_stabilized_checked, build_slfmm_system_stabilized,
@@ -40,7 +40,10 @@ use sonium_solvers::traits::LinearOperator;
 mod cuda;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
-pub use cuda::{CudaFrequencySweepPoint, CudaFrequencySweepResult, frequency_sweep_cuda_tbem_jacobi, frequency_sweep_cuda_tbem_jacobi_device};
+pub use cuda::{
+    CudaFrequencySweepPoint, CudaFrequencySweepResult, frequency_sweep_cuda_tbem_jacobi,
+    frequency_sweep_cuda_tbem_jacobi_device,
+};
 
 // ============================================================================
 // Configuration
@@ -643,6 +646,24 @@ pub fn frequency_sweep_with_physics_and_admittances(
     let mut gcro_dr_subspace = (config.recycle_subspace_size > 0)
         .then(|| GcroDrSubspace::<Complex64>::new(config.recycle_subspace_size));
 
+    // These arrays and flat geometric interaction lists depend only on the
+    // borrowed geometry. Their lifetime is one invocation, so subsequent calls
+    // with changed nodes, DOFs or boundary metadata cannot reuse stale state.
+    // MLFMM levels are intentionally rebuilt: their orders and wavelength
+    // admission depend on each frequency.
+    let n_dofs = elements
+        .iter()
+        .filter(|e| !e.property.is_evaluation())
+        .map(|e| e.dof_addresses.len())
+        .sum();
+    let geometric_clusters = matches!(
+        assembly_method.resolve(n_dofs),
+        AssemblyMethod::Hmatrix | AssemblyMethod::Slfmm
+    )
+    .then(|| build_octree_clusters(elements));
+    let centers: Vec<_> = elements.iter().map(|e| e.center).collect();
+    let normals: Vec<_> = elements.iter().map(|e| e.normal).collect();
+
     for (freq_idx, &frequency) in config.frequencies.iter().enumerate() {
         let can_recycle_subspace = previous_frequency.is_some_and(|previous| {
             relative_frequency_delta(previous, frequency)
@@ -685,24 +706,18 @@ pub fn frequency_sweep_with_physics_and_admittances(
             &physics,
             assembly_method,
             config.beta_scale,
+            geometric_clusters.as_deref(),
         )?;
         let assembly_elapsed = assembly_start.elapsed().as_secs_f64();
         assembly_times.push(assembly_elapsed);
 
         // Add incident field RHS contribution
         let beta = physics.burton_miller_beta_scaled(config.beta_scale);
-        let gamma = Complex64::new(physics.gamma(), 0.0);
-        let tau = Complex64::new(physics.tau, 0.0);
-        let rhs = add_incident_field_rhs(
-            system.rhs().to_vec(),
-            elements,
-            nodes,
-            incident_field,
-            &physics,
-            gamma,
-            tau,
-            beta,
-        );
+        let mut rhs = system.rhs().to_vec();
+        let incident_rhs = incident_field.compute_rhs_with_beta(&centers, &normals, &physics, beta);
+        for (value, incident) in rhs.iter_mut().zip(incident_rhs) {
+            *value += incident;
+        }
 
         // Solve using GMRES with initial guess
         let solve_start = Instant::now();
@@ -908,6 +923,7 @@ fn assemble_at_frequency<'a>(
     physics: &PhysicsParams,
     assembly_method: AssemblyMethod,
     beta_scale: f64,
+    geometric_clusters: Option<&[Cluster]>,
 ) -> Result<SweepSystem<'a>, BemError> {
     let n_dofs = elements
         .iter()
@@ -923,24 +939,37 @@ fn assemble_at_frequency<'a>(
         }
         AssemblyMethod::Hmatrix => {
             let sign = default_sweep_sign(elements, physics);
-            let hmatrix = build_hmatrix_at_frequency(elements, nodes, physics, sign, beta_scale);
-            let system = build_tbem_system_stabilized(elements, nodes, physics, sign, beta_scale);
+            let owned_clusters;
+            let clusters = if let Some(clusters) = geometric_clusters {
+                clusters
+            } else {
+                owned_clusters = build_octree_clusters(elements);
+                &owned_clusters
+            };
+            let hmatrix =
+                build_hmatrix_at_frequency(elements, nodes, clusters, physics, sign, beta_scale);
+            // The RHS-only assembler has the identical constant-panel algebra
+            // and skips zero boundary data. Never build a dense reference matrix
+            // merely to discard it: certification below uses full TBEM actions.
+            let rhs = build_tbem_rhs_stabilized(elements, nodes, physics, sign, beta_scale);
             let reference = ExactTbemSweepOperator {
                 elements,
                 nodes,
                 physics: physics.clone(),
                 sign,
                 beta_scale,
-                num_dofs: system.matrix.nrows(),
+                num_dofs: rhs.len(),
             };
-            Ok(SweepSystem::Hmatrix(
-                Box::new(hmatrix),
-                reference,
-                system.rhs,
-            ))
+            Ok(SweepSystem::Hmatrix(Box::new(hmatrix), reference, rhs))
         }
         AssemblyMethod::Slfmm => {
-            let clusters = build_octree_clusters(elements);
+            let owned_clusters;
+            let clusters = if let Some(clusters) = geometric_clusters {
+                clusters
+            } else {
+                owned_clusters = build_octree_clusters(elements);
+                &owned_clusters
+            };
             let levels = build_cluster_tree(elements, 32, physics);
             let root = levels.first().ok_or_else(|| {
                 BemError::InvalidParameters("SLFMM frequency sweep has no cluster level".into())
@@ -948,7 +977,7 @@ fn assemble_at_frequency<'a>(
             let system = build_slfmm_system_stabilized(
                 elements,
                 nodes,
-                &clusters,
+                clusters,
                 physics,
                 root.theta_points,
                 root.phi_points,
@@ -1098,18 +1127,17 @@ fn build_octree_clusters(elements: &[Element]) -> Vec<Cluster> {
 fn build_hmatrix_at_frequency(
     elements: &[Element],
     nodes: &[[f64; 3]],
+    clusters: &[Cluster],
     physics: &PhysicsParams,
     sign: f64,
     beta_scale: f64,
 ) -> HMatrix {
-    let clusters = build_octree_clusters(elements);
-
     let aca_tolerance = 1e-4;
     let max_rank = elements.len() / 4 + 1;
     build_hmatrix_stabilized(
         elements,
         nodes,
-        &clusters,
+        clusters,
         physics,
         aca_tolerance,
         max_rank,
@@ -1138,27 +1166,6 @@ fn default_sweep_sign(elements: &[Element], physics: &PhysicsParams) -> f64 {
     PhysicsParams::optimal_formulation_sign(ka)
 }
 
-/// Add incident field contribution to the RHS for constant elements.
-fn add_incident_field_rhs(
-    mut rhs: Vec<Complex64>,
-    elements: &[Element],
-    _nodes: &[[f64; 3]],
-    incident_field: &IncidentField,
-    physics: &PhysicsParams,
-    _gamma: Complex64,
-    _tau: Complex64,
-    beta: Complex64,
-) -> Vec<Complex64> {
-    let centers: Vec<[f64; 3]> = elements.iter().map(|e| e.center).collect();
-    let normals: Vec<[f64; 3]> = elements.iter().map(|e| e.normal).collect();
-
-    let incident_rhs = incident_field.compute_rhs_with_beta(&centers, &normals, physics, beta);
-    for (r, inc) in rhs.iter_mut().zip(incident_rhs.iter()) {
-        *r += *inc;
-    }
-    rhs
-}
-
 // ============================================================================
 // Tests
 // ============================================================================
@@ -1167,6 +1174,141 @@ fn add_incident_field_rhs(
 mod tests {
     use super::*;
     use crate::core::types::{BoundaryCondition, ElementProperty, ElementType};
+
+    #[test]
+    fn reused_flat_geometry_keeps_fresh_rhs_and_operator_coefficients() {
+        let mesh = crate::core::mesh::generators::generate_icosphere_mesh(0.3, 0);
+        let mut elements = mesh.elements.clone();
+        for (i, element) in elements.iter_mut().enumerate() {
+            element.dof_addresses = vec![i];
+            element.boundary_condition = match i % 3 {
+                0 => BoundaryCondition::Pressure(vec![Complex64::new(0.3, -0.2)]),
+                1 => BoundaryCondition::Velocity(vec![Complex64::new(0.001, 0.002)]),
+                _ => BoundaryCondition::VelocityWithAdmittance {
+                    velocity: vec![Complex64::new(-0.002, 0.001)],
+                    admittance: Complex64::new(0.001, 0.002),
+                },
+            };
+        }
+        let clusters = build_octree_clusters(&elements);
+        for (frequency, density, speed, interior) in [
+            (40.0, 1.21, 343.0, false),
+            (140.0, 1.4, 310.0, true),
+            (600.0, 1.1, 360.0, false),
+        ] {
+            let physics = PhysicsParams::new(frequency, speed, density, interior);
+            let sign = default_sweep_sign(&elements, &physics);
+            let dense = build_tbem_system_stabilized(&elements, &mesh.nodes, &physics, sign, 4.0);
+            let reused = assemble_at_frequency(
+                &elements,
+                &mesh.nodes,
+                &physics,
+                AssemblyMethod::Hmatrix,
+                4.0,
+                Some(&clusters),
+            )
+            .unwrap();
+            let SweepSystem::Hmatrix(operator, reference, rhs) = reused else {
+                unreachable!()
+            };
+            let relative = |a: &[Complex64], b: &[Complex64]| {
+                a.iter()
+                    .zip(b)
+                    .map(|(a, b)| (*a - *b).norm_sqr())
+                    .sum::<f64>()
+                    .sqrt()
+                    / b.iter()
+                        .map(|v| v.norm_sqr())
+                        .sum::<f64>()
+                        .sqrt()
+                        .max(1e-30)
+            };
+            assert!(relative(&rhs, &dense.rhs) < 1e-12);
+            let x: Vec<_> = (0..rhs.len())
+                .map(|i| Complex64::new((i as f64).sin(), 0.2))
+                .collect();
+            let expected = dense.matrix.matvec(&x);
+            assert!(relative(&operator.apply(&x), &expected) < 1e-10);
+            assert!(relative(&reference.apply(&x), &expected) < 1e-10);
+        }
+    }
+
+    #[test]
+    fn geometry_and_boundary_changes_start_a_fresh_sweep() {
+        for radius in [0.2, 0.3] {
+            let mesh = crate::core::mesh::generators::generate_icosphere_mesh(radius, 0);
+            let mut elements = mesh.elements.clone();
+            for (i, element) in elements.iter_mut().enumerate() {
+                element.dof_addresses = vec![i];
+                element.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+                    velocity: vec![Complex64::new(0.0, 0.0)],
+                    admittance: Complex64::new(radius * 0.001, -0.0002),
+                };
+            }
+            let config = FrequencySweepConfig {
+                frequencies: vec![70.0, 73.0],
+                tolerance: 1e-9,
+                gmres_restart: 20,
+                max_iterations: 200,
+                recycle_subspace_size: 3,
+                ..Default::default()
+            };
+            let incident = IncidentField::plane_wave_z();
+            let physics = PhysicsParams::new(70.0, 343.0, 1.21, false);
+            let reused = frequency_sweep_with_physics_and_admittances(
+                &elements,
+                &mesh.nodes,
+                &incident,
+                &config,
+                AssemblyMethod::Hmatrix,
+                &physics,
+                Some(&[
+                    Complex64::new(0.0001, 0.0002),
+                    Complex64::new(0.0003, -0.0001),
+                ]),
+            )
+            .unwrap();
+            for (index, frequency) in config.frequencies.iter().enumerate() {
+                let fresh_config = FrequencySweepConfig {
+                    frequencies: vec![*frequency],
+                    recycle_solution: false,
+                    recycle_subspace_size: 0,
+                    ..FrequencySweepConfig {
+                        tolerance: config.tolerance,
+                        gmres_restart: 20,
+                        max_iterations: 200,
+                        ..Default::default()
+                    }
+                };
+                let admittance = [
+                    Complex64::new(0.0001, 0.0002),
+                    Complex64::new(0.0003, -0.0001),
+                ][index];
+                let fresh = frequency_sweep_with_physics_and_admittances(
+                    &elements,
+                    &mesh.nodes,
+                    &incident,
+                    &fresh_config,
+                    AssemblyMethod::Tbem,
+                    &physics,
+                    Some(&[admittance]),
+                )
+                .unwrap();
+                let difference = reused.solutions[index]
+                    .iter()
+                    .zip(&fresh.solutions[0])
+                    .map(|(a, b)| (*a - *b).norm_sqr())
+                    .sum::<f64>()
+                    .sqrt();
+                let norm = fresh.solutions[0]
+                    .iter()
+                    .map(|v| v.norm_sqr())
+                    .sum::<f64>()
+                    .sqrt();
+                assert!(difference / norm < 1e-7);
+            }
+        }
+    }
 
     #[test]
     fn grid_validation_accepts_strictly_increasing_positive_grids() {
@@ -1447,7 +1589,8 @@ mod tests {
         let (elements, nodes) = make_sweep_test_elements();
         let physics = PhysicsParams::new(500.0, 343.0, 1.21, false);
 
-        let result = assemble_at_frequency(&elements, &nodes, &physics, AssemblyMethod::Tbem, 4.0);
+        let result =
+            assemble_at_frequency(&elements, &nodes, &physics, AssemblyMethod::Tbem, 4.0, None);
         assert!(result.is_ok());
         match result.unwrap() {
             SweepSystem::Dense(matrix, rhs) => {
@@ -1702,7 +1845,7 @@ mod tests {
         let physics = PhysicsParams::new(500.0, 343.0, 1.21, false);
 
         for method in [AssemblyMethod::Slfmm, AssemblyMethod::Mlfmm] {
-            let result = assemble_at_frequency(&elements, &nodes, &physics, method, 4.0);
+            let result = assemble_at_frequency(&elements, &nodes, &physics, method, 4.0, None);
             assert!(result.is_ok(), "{method:?} assembly failed");
             assert!(matches!(
                 result.unwrap(),
