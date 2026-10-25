@@ -147,3 +147,13 @@ scratch now use true zero writes for nonfinite recovery. Generic GMRES zero
 initialization was independently reproduced failing on NaN/Inf old output and
 fixed with device copies, no new allocation or BLAS semantic change; CPU and
 required-CUDA real/complex tests pass.
+
+## B5 dispatch
+
+B5 starts from f119d13 after the completed B4 comparisons and B3 controlled
+execution evidence. It owns `solver/frequency_sweep*.rs`, separate cache helpers,
+new b5 tests/examples, and b5 artifacts. Public `bem_solver*`, shared modules,
+backend wiring, and manifests remain coordinator owned. B2 native block public
+constructors and B3 native block adapters are integrated. Test every dependency
+invalidation, numeric refresh, correlated RHS handling, recycling refresh, and
+independent residual at the actual new frequency. Preserve all explicit defaults.
