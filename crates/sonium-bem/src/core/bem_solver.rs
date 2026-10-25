@@ -61,6 +61,10 @@ mod selection;
 pub use selection::{BemExecutionBackend, BemExecutionDiagnostics, BemExecutionWorkload};
 
 #[cfg(test)]
+#[path = "bem_solver_c1_study.rs"]
+mod c1_study;
+
+#[cfg(test)]
 #[path = "bem_solver_slfmm_direct_tests.rs"]
 mod slfmm_direct_tests;
 
