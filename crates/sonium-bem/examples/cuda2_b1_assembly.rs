@@ -12,7 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
     use std::time::Instant;
 
-    let pool = MemoryPool::new(CudaBackend::new(0)?, MemoryPoolConfig::with_cap(256 << 20))?;
+    let pool = MemoryPool::new(CudaBackend::new(0)?, MemoryPoolConfig::with_cap(1 << 30))?;
     let backend = pool.backend();
     let mut rows = Vec::new();
     for subdivision in [1, 2] {

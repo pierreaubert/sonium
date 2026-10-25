@@ -198,95 +198,6 @@ impl CudaQuadratureAssembly {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn native_quadrature_updates_are_resident_and_checked() {
-        let b = match CudaBackend::new(0) {
-            Ok(b) => b,
-            Err(e) => {
-                assert!(
-                    std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
-                    "CUDA required: {e}"
-                );
-                eprintln!("SKIP CUDA quadrature assembly: {e}");
-                return;
-            }
-        };
-        let pool = MemoryPool::new(b, crate::MemoryPoolConfig::with_cap(1 << 22)).unwrap();
-        let b = pool.backend();
-        assert!(b.quadrature_kernel.lock().unwrap().is_none());
-        let before = b.begin_runtime_stats();
-        let first = b.quadrature_function().unwrap();
-        b.try_prepare_quadrature_kernels().unwrap();
-        let second = b.quadrature_function().unwrap();
-        assert!(Arc::ptr_eq(&first, &second));
-        let stats = b.runtime_stats_since(before);
-        assert_eq!(stats.allocation_operations, 0);
-        assert_eq!(stats.kernel_launches + stats.library_operations, 0);
-        assert_eq!(stats.transfer.h2d_bytes + stats.transfer.d2h_bytes, 0);
-        let terms: Vec<_> = (0..259)
-            .filter(|row| row % 7 != 0)
-            .flat_map(|row| (0..13).map(move |q| (row, (q + row) % 17, (q as f64 - 5.0) * 0.125)))
-            .collect();
-        for outputs in [0, 259] {
-            let map = QuadratureAssemblyMap::try_new(
-                17,
-                outputs,
-                if outputs == 0 { &[] } else { &terms },
-            )
-            .unwrap();
-            let device = CudaQuadratureAssembly::try_new(pool.clone(), &map).unwrap();
-            let mut coefficients = pool.try_alloc::<Complex64>(17).unwrap();
-            let mut out = pool.try_alloc::<Complex64>(outputs).unwrap();
-            for update in 0..3 {
-                let values: Vec<_> = (0..17)
-                    .map(|q| Complex64::new((q + update) as f64 * 0.1, -(q as f64) * 0.3))
-                    .collect();
-                b.try_copy_h2d(&values, coefficients.raw_mut()).unwrap();
-                let before = b.runtime_stats();
-                device
-                    .try_assemble(coefficients.raw(), out.raw_mut())
-                    .unwrap();
-                let after = b.runtime_stats();
-                assert_eq!(after.allocation_operations, before.allocation_operations);
-                assert_eq!(after.transfer.h2d_bytes, before.transfer.h2d_bytes);
-                assert_eq!(after.transfer.d2h_bytes, before.transfer.d2h_bytes);
-                assert_eq!(
-                    after.kernel_launches - before.kernel_launches,
-                    if outputs == 0 { 0 } else { 1 }
-                );
-                let mut actual = vec![Complex64::default(); outputs];
-                b.try_copy_d2h(out.raw(), &mut actual).unwrap();
-                for (got, want) in actual.iter().zip(map.try_assemble(&values).unwrap()) {
-                    assert!((*got - want).norm() < 2e-12);
-                }
-            }
-            let short = pool.try_alloc::<Complex64>(16).unwrap();
-            let sentinel = vec![Complex64::new(17.0, -2.0); outputs];
-            b.try_copy_h2d(&sentinel, out.raw_mut()).unwrap();
-            assert!(device.try_assemble(short.raw(), out.raw_mut()).is_err());
-            let mut actual = vec![Complex64::default(); outputs];
-            b.try_copy_d2h(out.raw(), &mut actual).unwrap();
-            assert_eq!(actual, sentinel);
-        }
-        let empty = QuadratureAssemblyMap::try_new(17, 3, &[]).unwrap();
-        let device = CudaQuadratureAssembly::try_new(pool.clone(), &empty).unwrap();
-        let mut coefficients = pool.try_alloc::<Complex64>(17).unwrap();
-        b.try_copy_h2d(&[Complex64::new(f64::NAN, 0.0); 17], coefficients.raw_mut())
-            .unwrap();
-        let mut out = pool.try_alloc::<Complex64>(3).unwrap();
-        device
-            .try_assemble(coefficients.raw(), out.raw_mut())
-            .unwrap();
-        let mut actual = [Complex64::new(1.0, 0.0); 3];
-        b.try_copy_d2h(out.raw(), &mut actual).unwrap();
-        assert_eq!(actual, [Complex64::default(); 3]);
-    }
-}
-
 /// Prepared opt-in chart-to-system assembly without materialized pair channels.
 ///
 /// This retains one pool-accounted complex RHS term per matrix entry. Each
@@ -369,10 +280,6 @@ impl CudaBemFusedAssemblyC64 {
     /// # Errors
     /// Rejects mismatched storage, streams, non-finite physics/coefficients,
     /// malformed routes/charts, or non-finite assembled results.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "explicit resident quadrature/system buffers"
-    )]
     pub fn try_assemble(
         &mut self,
         pairs: &CudaBuffer<crate::BemQuadraturePairC64>,
@@ -497,4 +404,93 @@ fn check_fused_buffer<T: BufferElement>(
         return Err(invalid("fused buffer storage or stream mismatch"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_quadrature_updates_are_resident_and_checked() {
+        let b = match CudaBackend::new(0) {
+            Ok(b) => b,
+            Err(e) => {
+                assert!(
+                    std::env::var("SONIUM_REQUIRE_CUDA").as_deref() != Ok("1"),
+                    "CUDA required: {e}"
+                );
+                eprintln!("SKIP CUDA quadrature assembly: {e}");
+                return;
+            }
+        };
+        let pool = MemoryPool::new(b, crate::MemoryPoolConfig::with_cap(1 << 22)).unwrap();
+        let b = pool.backend();
+        assert!(b.quadrature_kernel.lock().unwrap().is_none());
+        let before = b.begin_runtime_stats();
+        let first = b.quadrature_function().unwrap();
+        b.try_prepare_quadrature_kernels().unwrap();
+        let second = b.quadrature_function().unwrap();
+        assert!(Arc::ptr_eq(&first, &second));
+        let stats = b.runtime_stats_since(before);
+        assert_eq!(stats.allocation_operations, 0);
+        assert_eq!(stats.kernel_launches + stats.library_operations, 0);
+        assert_eq!(stats.transfer.h2d_bytes + stats.transfer.d2h_bytes, 0);
+        let terms: Vec<_> = (0..259)
+            .filter(|row| row % 7 != 0)
+            .flat_map(|row| (0..13).map(move |q| (row, (q + row) % 17, (q as f64 - 5.0) * 0.125)))
+            .collect();
+        for outputs in [0, 259] {
+            let map = QuadratureAssemblyMap::try_new(
+                17,
+                outputs,
+                if outputs == 0 { &[] } else { &terms },
+            )
+            .unwrap();
+            let device = CudaQuadratureAssembly::try_new(pool.clone(), &map).unwrap();
+            let mut coefficients = pool.try_alloc::<Complex64>(17).unwrap();
+            let mut out = pool.try_alloc::<Complex64>(outputs).unwrap();
+            for update in 0..3 {
+                let values: Vec<_> = (0..17)
+                    .map(|q| Complex64::new((q + update) as f64 * 0.1, -(q as f64) * 0.3))
+                    .collect();
+                b.try_copy_h2d(&values, coefficients.raw_mut()).unwrap();
+                let before = b.runtime_stats();
+                device
+                    .try_assemble(coefficients.raw(), out.raw_mut())
+                    .unwrap();
+                let after = b.runtime_stats();
+                assert_eq!(after.allocation_operations, before.allocation_operations);
+                assert_eq!(after.transfer.h2d_bytes, before.transfer.h2d_bytes);
+                assert_eq!(after.transfer.d2h_bytes, before.transfer.d2h_bytes);
+                assert_eq!(
+                    after.kernel_launches - before.kernel_launches,
+                    if outputs == 0 { 0 } else { 1 }
+                );
+                let mut actual = vec![Complex64::default(); outputs];
+                b.try_copy_d2h(out.raw(), &mut actual).unwrap();
+                for (got, want) in actual.iter().zip(map.try_assemble(&values).unwrap()) {
+                    assert!((*got - want).norm() < 2e-12);
+                }
+            }
+            let short = pool.try_alloc::<Complex64>(16).unwrap();
+            let sentinel = vec![Complex64::new(17.0, -2.0); outputs];
+            b.try_copy_h2d(&sentinel, out.raw_mut()).unwrap();
+            assert!(device.try_assemble(short.raw(), out.raw_mut()).is_err());
+            let mut actual = vec![Complex64::default(); outputs];
+            b.try_copy_d2h(out.raw(), &mut actual).unwrap();
+            assert_eq!(actual, sentinel);
+        }
+        let empty = QuadratureAssemblyMap::try_new(17, 3, &[]).unwrap();
+        let device = CudaQuadratureAssembly::try_new(pool.clone(), &empty).unwrap();
+        let mut coefficients = pool.try_alloc::<Complex64>(17).unwrap();
+        b.try_copy_h2d(&[Complex64::new(f64::NAN, 0.0); 17], coefficients.raw_mut())
+            .unwrap();
+        let mut out = pool.try_alloc::<Complex64>(3).unwrap();
+        device
+            .try_assemble(coefficients.raw(), out.raw_mut())
+            .unwrap();
+        let mut actual = [Complex64::new(1.0, 0.0); 3];
+        b.try_copy_d2h(out.raw(), &mut actual).unwrap();
+        assert_eq!(actual, [Complex64::default(); 3]);
+    }
 }

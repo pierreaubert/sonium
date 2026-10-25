@@ -152,7 +152,10 @@ impl CudaTbemAssemblyWorkspace {
             return Err(invalid("fused assembly pool uses a foreign stream"));
         }
         if self.fused_assembly.is_none() {
-            let candidate = sonium_compute::cuda::quadrature_assembly::CudaBemFusedAssemblyC64::try_new(pool, n)?;
+            let candidate =
+                sonium_compute::cuda::quadrature_assembly::CudaBemFusedAssemblyC64::try_new(
+                    pool, n,
+                )?;
             self.fused_assembly = Some(candidate);
         }
         Ok(())
@@ -407,6 +410,25 @@ pub enum CudaTbemSolveError {
 }
 
 impl CudaTbemSolveSession {
+    /// Enable explicit fused numeric assembly for subsequent retained solves.
+    ///
+    /// Existing LU factors remain valid because matrix values are unchanged.
+    ///
+    /// # Errors
+    /// Propagates unsupported route, stream, quota, and kernel preparation errors.
+    pub fn try_enable_fused_assembly(
+        &mut self,
+        pool: sonium_compute::MemoryPool<CudaBackend>,
+    ) -> Result<(), CudaTbemSolveError> {
+        self.assembly.try_enable_fused_assembly(pool)?;
+        Ok(())
+    }
+
+    /// Restore standard numeric assembly for subsequent retained solves.
+    pub fn disable_fused_assembly(&mut self) {
+        self.assembly.disable_fused_assembly();
+    }
+
     /// Prepare retained assembly and solution storage for a dense CUDA solve.
     ///
     /// # Errors

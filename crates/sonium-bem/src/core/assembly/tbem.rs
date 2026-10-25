@@ -5441,6 +5441,19 @@ mod cuda_path {
         Ok(system)
     }
 
+    /// Compatibility wrapper for the historical infallible CUDA entry point.
+    /// The checked function is the accelerator contract; this wrapper fails
+    /// loudly rather than silently falling back to CPU assembly.
+    pub fn build_tbem_system_with_beta_cuda(
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        physics: &PhysicsParams,
+        beta: Complex64,
+        backend: &CudaBackend,
+    ) -> TbemSystem {
+        build_tbem_system_with_beta_cuda_checked(elements, nodes, physics, beta, backend)
+            .unwrap_or_else(|error| panic!("checked CUDA TBEM assembly failed: {error}"))
+    }
     #[cfg(test)]
     mod b1_chart_tests {
         use super::*;
@@ -5470,19 +5483,7 @@ mod cuda_path {
         }
     }
 
-    /// Compatibility wrapper for the historical infallible CUDA entry point.
-    /// The checked function is the accelerator contract; this wrapper fails
-    /// loudly rather than silently falling back to CPU assembly.
-    pub fn build_tbem_system_with_beta_cuda(
-        elements: &[Element],
-        nodes: &[[f64; 3]],
-        physics: &PhysicsParams,
-        beta: Complex64,
-        backend: &CudaBackend,
-    ) -> TbemSystem {
-        build_tbem_system_with_beta_cuda_checked(elements, nodes, physics, beta, backend)
-            .unwrap_or_else(|error| panic!("checked CUDA TBEM assembly failed: {error}"))
-    }
+
 }
 
 #[cfg(feature = "cuda")]
