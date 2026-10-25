@@ -1,0 +1,932 @@
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+    Checking either v1.19.0
+   Compiling sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+    Checking clap_lex v1.1.1
+    Checking regex-syntax v0.8.11
+    Checking plotters-backend v0.3.7
+    Checking ciborium-io v0.2.2
+    Checking anstyle v1.0.14
+    Checking same-file v1.0.6
+    Checking cast v0.3.0
+    Checking anes v0.1.6
+    Checking oorandom v11.1.5
+    Checking once_cell v1.21.4
+   Compiling sonium-solvers v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers)
+    Checking pin-project-lite v0.2.17
+    Checking libloading v0.9.0
+   Compiling rustix v1.1.5
+   Compiling getrandom v0.4.3
+    Checking linux-raw-sys v0.12.1
+    Checking bitflags v2.13.2
+    Checking oxicuda-backend v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking fastrand v2.5.0
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+   Compiling alloca v0.4.0
+   Compiling syn v2.0.119
+    Checking sonium-topology v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-topology)
+    Checking page_size v0.6.0
+   Compiling bytemuck_derive v1.12.1
+    Checking approx v0.5.1
+    Checking walkdir v2.5.0
+    Checking rayon v1.12.0
+    Checking itertools v0.13.0
+    Checking clap_builder v4.6.7
+    Checking tracing-core v0.1.36
+    Checking plotters-svg v0.3.7
+    Checking plotters v0.3.7
+    Checking bytemuck v1.25.2
+    Checking regex-automata v0.4.18
+    Checking criterion-plot v0.8.2
+    Checking clap v4.6.7
+    Checking sonium-solvers-sys v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sys)
+    Checking tempfile v3.27.0
+    Checking serde_json v1.0.151
+    Checking regex v1.13.1
+    Checking num-complex v0.4.6
+    Checking oxiblas-core v0.2.2
+    Checking tinytemplate v1.2.1
+    Checking oxiblas-matrix v0.2.2
+   Compiling zerocopy-derive v0.8.60
+   Compiling tracing-attributes v0.1.31
+    Checking oxiblas-blas v0.2.2
+    Checking tracing v0.1.44
+    Checking oxicuda-driver v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking zerocopy v0.8.60
+    Checking oxicuda-ptx v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-memory v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking half v2.7.1
+    Checking ppv-lite86 v0.2.21
+    Checking rand_chacha v0.9.0
+    Checking ciborium-ll v0.2.2
+    Checking rand v0.9.5
+    Checking ciborium v0.2.2
+    Checking criterion v0.8.2
+    Checking oxicuda-launch v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-blas v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda-sparse v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+    Checking oxicuda v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+    Checking sonium-solvers-core v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-core)
+warning: the loop variable `k` is used to index `col`
+ --> crates/sonium-compute/examples/kernprobe.rs:6:22
+  |
+6 |             for k in (j + 1)..nb {
+  |                      ^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+  = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+  |
+6 -             for k in (j + 1)..nb {
+6 +             for (k, <item>) in col.iter_mut().enumerate().take(nb).skip((j + 1)) {
+  |
+
+warning: the loop variable `k` is used to index `col`
+  --> crates/sonium-compute/examples/kernprobe.rs:15:26
+   |
+15 |                 for k in (j + 1)..nb {
+   |                          ^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+   |
+15 -                 for k in (j + 1)..nb {
+15 +                 for (k, <item>) in col.iter().enumerate().take(nb).skip((j + 1)) {
+   |
+
+warning: the loop variable `k` is used to index `col`
+  --> crates/sonium-compute/examples/kernprobe.rs:31:26
+   |
+31 |                 for k in (j + 1)..nb {
+   |                          ^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+   |
+31 -                 for k in (j + 1)..nb {
+31 +                 for (k, <item>) in col.iter().enumerate().take(nb).skip((j + 1)) {
+   |
+
+warning: `sonium-compute` (example "kernprobe") generated 3 warnings
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: called `.iter().copied().collect()` on a slice to create a `Vec`
+   --> crates/sonium-compute/src/fem_hex.rs:499:43
+    |
+499 |                 op.data.as_chunks::<7>().0.iter().copied().collect();
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#iter_cloned_collect
+    = note: `#[warn(clippy::iter_cloned_collect)]` on by default
+help: calling `.to_vec()` is both faster and more readable
+    |
+499 -                 op.data.as_chunks::<7>().0.iter().copied().collect();
+499 +                 op.data.as_chunks::<7>().0.to_vec();
+    |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 2 warnings
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2818:13
+     |
+2818 |             assert_eq!(oks, true);
+     |             ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+     = note: `#[warn(clippy::bool_assert_comparison)]` on by default
+help: replace it with `assert!(..)`
+     |
+2818 -             assert_eq!(oks, true);
+2818 +             assert!(oks);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2823:9
+     |
+2823 |         assert_eq!(max_norm_checked_c64(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2823 -         assert_eq!(max_norm_checked_c64(&v).1, false);
+2823 +         assert!(!max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2825:9
+     |
+2825 |         assert_eq!(max_norm_checked_c64(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2825 -         assert_eq!(max_norm_checked_c64(&v).1, false);
+2825 +         assert!(!max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2827:9
+     |
+2827 |         assert_eq!(max_norm_checked_c64(&v).1, true);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2827 -         assert_eq!(max_norm_checked_c64(&v).1, true);
+2827 +         assert!(max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2912:13
+     |
+2912 |             assert_eq!(oks, true);
+     |             ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2912 -             assert_eq!(oks, true);
+2912 +             assert!(oks);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2917:9
+     |
+2917 |         assert_eq!(max_norm_checked_c32(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2917 -         assert_eq!(max_norm_checked_c32(&v).1, false);
+2917 +         assert!(!max_norm_checked_c32(&v).1);
+     |
+
+warning: manual implementation of an assign operation
+    --> crates/sonium-compute/src/cpu/blas3/syrk.rs:1427:21
+     |
+1427 |                     c[i * ldc + j] = beta * c[i * ldc + j];
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `c[i * ldc + j] *= beta`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#assign_op_pattern
+     = note: `#[warn(clippy::assign_op_pattern)]` on by default
+
+warning: returning the result of a `let` binding from a block
+    --> crates/sonium-compute/src/cpu/blas3/trsm.rs:6557:17
+     |
+6552 | /                 let v = if conj {
+6553 | |                     a_dd[c * lda + r].conj()
+6554 | |                 } else {
+6555 | |                     a_dd[r * lda + c]
+6556 | |                 };
+     | |__________________- unnecessary `let` binding
+6557 |                   v
+     |                   ^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#let_and_return
+     = note: `#[warn(clippy::let_and_return)]` on by default
+help: return the expression directly
+     |
+6552 ~                 
+6553 ~                 if conj {
+6554 +                     a_dd[c * lda + r].conj()
+6555 +                 } else {
+6556 +                     a_dd[r * lda + c]
+6557 +                 }
+     |
+
+warning: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+    --> crates/sonium-compute/src/cpu/blas3/mod.rs:3176:9
+     |
+3176 | /         match sonium_topology::affinity::pinned_cpu(0) {
+3177 | |             Some(cpu) => assert_eq!(mask, vec![cpu]),
+3178 | |             None => {}
+3179 | |         }
+     | |_________^ help: try: `if let Some(cpu) = sonium_topology::affinity::pinned_cpu(0) { assert_eq!(mask, vec![cpu]) }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_match
+     = note: `#[warn(clippy::single_match)]` on by default
+
+warning: the loop variable `i` is only used to index `hits`
+   --> crates/sonium-compute/src/cpu/spin_pool.rs:379:22
+    |
+379 |             for i in t0..t1 {
+    |                      ^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator
+    |
+379 -             for i in t0..t1 {
+379 +             for <item> in hits.iter().take(t1).skip(t0) {
+    |
+
+warning: the loop variable `i` is only used to index `hits`
+   --> crates/sonium-compute/src/cpu/spin_pool.rs:419:22
+    |
+419 |             for i in t0..t1 {
+    |                      ^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator
+    |
+419 -             for i in t0..t1 {
+419 +             for <item> in hits.iter().take(t1).skip(t0) {
+    |
+
+warning: `sonium-compute` (lib test) generated 13 warnings (1 duplicate) (run `cargo clippy --fix --lib -p sonium-compute --tests -- ` to apply 10 suggestions)
+warning: bound is defined in more than one place
+  --> crates/sonium-solvers/tests/factor_solve_properties.rs:49:19
+   |
+49 | fn csr_from_dense<T: Copy + sonium_solvers::ComplexField>(matrix: &[Vec<T>]) -> CsrMatrix<T>
+   |                   ^
+50 | where
+51 |     T: num_traits::Zero + PartialEq,
+   |     ^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#multiple_bound_locations
+   = note: `#[warn(clippy::multiple_bound_locations)]` on by default
+
+warning: digits of hex, binary or octal literal not in groups of equal size
+   --> crates/sonium-solvers/tests/factor_solve_properties.rs:495:44
+    |
+495 |         let matrix = seeded_general_matrix(0xFAC7_0A ^ seed);
+    |                                            ^^^^^^^^^ help: consider: `0x00FA_C70A`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unusual_byte_groupings
+    = note: `#[warn(clippy::unusual_byte_groupings)]` on by default
+
+warning: bound is defined in more than one place
+   --> crates/sonium-solvers/tests/compatibility_cg_execution.rs:186:15
+    |
+186 | fn run_scalar<T: ComplexField>(complex_content: bool, tolerance: f64) -> Result<f64, String>
+    |               ^
+...
+189 |     T: Send + Sync,
+    |     ^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#multiple_bound_locations
+    = note: `#[warn(clippy::multiple_bound_locations)]` on by default
+
+warning: unneeded unit expression
+   --> crates/sonium-solvers/benches/roofline_preflight_bench.rs:219:17
+    |
+219 |                 ()
+    |                 ^^ help: remove the final `()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unused_unit
+    = note: `#[warn(clippy::unused_unit)]` on by default
+
+warning: unused import: `std::process::Command`
+  --> crates/sonium-solvers/benches/numa_first_touch_bench.rs:14:5
+   |
+14 | use std::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: the loop variable `row` is only used to index `augmented`
+   --> crates/sonium-solvers/tests/compatibility_cg_execution.rs:120:20
+    |
+120 |         for row in (column + 1)..N {
+    |                    ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator
+    |
+120 -         for row in (column + 1)..N {
+120 +         for <item> in augmented.iter_mut().take(N).skip((column + 1)) {
+    |
+
+warning: unused import: `FromPrimitive`
+  --> crates/sonium-solvers/benches/spmv_bench.rs:11:18
+   |
+11 | use num_traits::{FromPrimitive, ToPrimitive};
+   |                  ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `sonium_solvers::dense::DenseMatrix`
+  --> crates/sonium-solvers/benches/spmv_bench.rs:12:5
+   |
+12 | use sonium_solvers::dense::DenseMatrix;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `MachineTopology`, `NumaStorageEstimate`, and `selected_spmv_kernel`
+  --> crates/sonium-solvers/benches/spmv_bench.rs:14:46
+   |
+14 |     ComplexField, CsrMatrix, LinearOperator, MachineTopology, NumaSpmvPolicy, NumaStorageEstimate,
+   |                                              ^^^^^^^^^^^^^^^                  ^^^^^^^^^^^^^^^^^^^
+15 |     SpmvPlan, SpmvPlanConfig, SpmvPlanPreference, detect_numa_partitions, selected_spmv_kernel,
+   |                                                                           ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused variable: `csr_byte_model`
+   --> crates/sonium-solvers/benches/roofline_preflight_bench.rs:206:13
+    |
+206 |         let csr_byte_model = {
+    |             ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_byte_model`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `SAMPLE_TIME` is never used
+  --> crates/sonium-solvers/benches/roofline_preflight_bench.rs:18:7
+   |
+18 | const SAMPLE_TIME: Duration = Duration::from_millis(100);
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: useless use of `vec!`
+  --> crates/sonium-solvers/tests/properties_metamorphic.rs:46:21
+   |
+46 |     let mut dense = vec![0.0; 9];
+   |                     ^^^^^^^^^^^^ help: you can use an array directly: `[0.0; 9]`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#useless_vec
+   = note: `#[warn(clippy::useless_vec)]` on by default
+
+warning: unused variable: `setup_ms`
+   --> crates/sonium-solvers/benches/numa_first_touch_bench.rs:139:16
+    |
+139 |     let (numa, setup_ms) = {
+    |                ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_setup_ms`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `partitioning_report`
+   --> crates/sonium-solvers/benches/numa_first_touch_bench.rs:150:9
+    |
+150 |     let partitioning_report = numa.partitioning_report();
+    |         ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partitioning_report`
+
+warning: unused variable: `partition_stats`
+   --> crates/sonium-solvers/benches/numa_first_touch_bench.rs:151:9
+    |
+151 |     let partition_stats = numa.partition_stats();
+    |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partition_stats`
+
+warning: unused variable: `evidence_scope`
+   --> crates/sonium-solvers/benches/numa_first_touch_bench.rs:152:9
+    |
+152 |     let evidence_scope = if topology.sockets.len() >= 2 && topology.numa_nodes.len() >= 2 {
+    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_evidence_scope`
+
+warning: `sonium-solvers` (test "compatibility_cg_execution") generated 2 warnings
+warning: unused import: `AmgDiagnostics`
+  --> crates/sonium-solvers/benches/petsc_compare_bench.rs:18:16
+   |
+18 |     AmgConfig, AmgDiagnostics, AmgPreconditioner, CsrMatrix, DiagonalPreconditioner, GmresConfig,
+   |                ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: this let-binding has unit value
+   --> crates/sonium-solvers/benches/roofline_preflight_bench.rs:206:9
+    |
+206 | /         let csr_byte_model = {
+207 | |             #[cfg(feature = "cli")]
+208 | |             {
+209 | |                 perf::csr_spmv_byte_model(
+...   |
+221 | |         };
+    | |__________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#let_unit_value
+    = note: `#[warn(clippy::let_unit_value)]` on by default
+help: omit the `let` binding
+    |
+206 -         let csr_byte_model = {
+206 +         {
+    |
+
+warning: bound is defined in more than one place
+  --> crates/sonium-solvers/tests/compatibility_failure_matrix.rs:42:15
+   |
+42 | fn run_scalar<T: ComplexField>() -> usize
+   |               ^
+...
+45 |     T: Sync + Send,
+   |     ^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#multiple_bound_locations
+   = note: `#[warn(clippy::multiple_bound_locations)]` on by default
+
+warning: `sonium-solvers` (bench "roofline_preflight_bench") generated 4 warnings (run `cargo clippy --fix --bench "roofline_preflight_bench" -p sonium-solvers -- ` to apply 3 suggestions)
+warning: `sonium-solvers` (bench "numa_first_touch_bench") generated 5 warnings (run `cargo clippy --fix --bench "numa_first_touch_bench" -p sonium-solvers -- ` to apply 5 suggestions)
+warning: `sonium-solvers` (test "properties_metamorphic") generated 1 warning (run `cargo clippy --fix --test "properties_metamorphic" -p sonium-solvers -- ` to apply 1 suggestion)
+warning: unused import: `LinearOperator`
+  --> crates/sonium-solvers/benches/spmv_bench.rs:14:30
+   |
+14 |     ComplexField, CsrMatrix, LinearOperator, MachineTopology, NumaSpmvPolicy, NumaStorageEstimate,
+   |                              ^^^^^^^^^^^^^^
+
+warning: the loop variable `row` is used to index `matrix`
+   --> crates/sonium-solvers/tests/factor_solve_properties.rs:474:16
+    |
+474 |     for row in 0..n {
+    |                ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+474 -     for row in 0..n {
+474 +     for (row, <item>) in matrix.iter_mut().enumerate().take(n) {
+    |
+
+warning: the loop variable `column` is used to index `matrix`
+   --> crates/sonium-solvers/tests/factor_solve_properties.rs:476:23
+    |
+476 |         for column in 0..n {
+    |                       ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+476 -         for column in 0..n {
+476 +         for (column, <item>) in matrix.iter_mut().enumerate().take(n) {
+    |
+
+warning: called `.err().expect()` on a `Result` value
+   --> crates/sonium-solvers/tests/factor_solve_properties.rs:670:10
+    |
+670 |           .err()
+    |  __________^
+671 | |         .expect("duplicate CSR columns must be rejected");
+    | |_______________^ help: try: `expect_err`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#err_expect
+    = note: `#[warn(clippy::err_expect)]` on by default
+
+warning: called `.err().expect()` on a `Result` value
+   --> crates/sonium-solvers/tests/factor_solve_properties.rs:679:10
+    |
+679 |           .err()
+    |  __________^
+680 | |         .expect("unsorted CSR columns must be rejected");
+    | |_______________^ help: try: `expect_err`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#err_expect
+
+warning: unused imports: `NumaPartitioningReport`, `NumaStorageEstimate`, `PartitionStats`, and `selected_spmv_kernel`
+  --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:12:33
+   |
+12 |     CsrMatrix, MachineTopology, NumaPartitioningReport, NumaSpmvPolicy, NumaStorageEstimate,
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^                  ^^^^^^^^^^^^^^^^^^^
+13 |     PartitionStats, selected_spmv_kernel,
+   |     ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: the loop variable `column` is only used to index `a`
+  --> crates/sonium-solvers/tests/differential_reference.rs:62:27
+   |
+62 |             for column in (pivot + 1)..n {
+   |                           ^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+   = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator
+   |
+62 -             for column in (pivot + 1)..n {
+62 +             for <item> in a.iter_mut().take(n).skip((pivot + 1)) {
+   |
+
+warning: the loop variable `column` is used to index `rhs_columns`
+    --> crates/sonium-solvers/tests/factor_solve_properties.rs:1158:27
+     |
+1158 |             for column in 0..2 {
+     |                           ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+     |
+1158 -             for column in 0..2 {
+1158 +             for (column, <item>) in rhs_columns.iter().enumerate().take(2) {
+     |
+
+warning: `sonium-solvers` (test "compatibility_failure_matrix") generated 1 warning
+warning: unused variable: `correctness_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:681:13
+    |
+681 |         let correctness_error = assert_direct_gate(&matrix, &x, 1.0e-10);
+    |             ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_correctness_error`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `correctness_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:732:13
+    |
+732 |         let correctness_error = assert_direct_gate(&matrix, &x, 1.0e-10);
+    |             ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_correctness_error`
+
+warning: unused variable: `correctness_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:781:13
+    |
+781 |         let correctness_error = assert_direct_gate(&matrix, &x, 1.0e-10);
+    |             ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_correctness_error`
+
+warning: `sonium-solvers` (test "differential_reference") generated 1 warning
+warning: unused variable: `numa_plan_setup_ms`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:855:13
+    |
+855 |         let numa_plan_setup_ms = numa_plan_setup_start.elapsed().as_secs_f64() * 1.0e3;
+    |             ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_numa_plan_setup_ms`
+
+warning: unused variable: `csr_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:858:13
+    |
+858 |         let csr_error = assert_forward_gate(&csr, &x, &csr_actual, 1.0e-10);
+    |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_error`
+
+warning: unused variable: `shared_unpinned_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:860:13
+    |
+860 |         let shared_unpinned_error =
+    |             ^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_shared_unpinned_error`
+
+warning: unused variable: `shared_pinned_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:862:13
+    |
+862 |         let shared_pinned_error =
+    |             ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_shared_pinned_error`
+
+warning: unused variable: `replicated_pinned_error`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:864:13
+    |
+864 |         let replicated_pinned_error =
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_replicated_pinned_error`
+
+warning: unused variable: `shared_storage`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:866:13
+    |
+866 |         let shared_storage = numa
+    |             ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_shared_storage`
+
+warning: unused variable: `pinned_storage`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:869:13
+    |
+869 |         let pinned_storage = numa
+    |             ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_pinned_storage`
+
+warning: unused variable: `replicated_storage`
+   --> crates/sonium-solvers/benches/spmv_bench.rs:872:13
+    |
+872 |         let replicated_storage = numa
+    |             ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_replicated_storage`
+
+warning: `sonium-solvers` (test "factor_solve_properties") generated 7 warnings (run `cargo clippy --fix --test "factor_solve_properties" -p sonium-solvers -- ` to apply 2 suggestions)
+warning: unused variable: `auto_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1087:13
+     |
+1087 |         let auto_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_auto_setup_ms`
+
+warning: unused variable: `compact_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1093:13
+     |
+1093 |         let compact_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compact_setup_ms`
+
+warning: unused variable: `sell_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1101:13
+     |
+1101 |         let sell_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sell_setup_ms`
+
+warning: unused variable: `csr_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1104:13
+     |
+1104 |         let csr_error = assert_direct_gate(&csr, &x, 1.0e-10);
+     |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_error`
+
+warning: unused variable: `auto_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1190:13
+     |
+1190 |         let auto_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_auto_setup_ms`
+
+warning: unused variable: `row_bucket_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1196:13
+     |
+1196 |         let row_bucket_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_row_bucket_setup_ms`
+
+warning: unused variable: `csr_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1198:13
+     |
+1198 |         let csr_error = assert_direct_gate(&csr, &x, 1.0e-10);
+     |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_error`
+
+warning: unused variable: `auto_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1281:13
+     |
+1281 |         let auto_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_auto_setup_ms`
+
+warning: unused variable: `sell_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1287:13
+     |
+1287 |         let sell_setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sell_setup_ms`
+
+warning: unused variable: `csr_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1289:13
+     |
+1289 |         let csr_error = assert_direct_gate(&csr, &x, 1.0e-10);
+     |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_error`
+
+warning: unused variable: `compact_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1417:9
+     |
+1417 |     let compact_setup_ms = compact_setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compact_setup_ms`
+
+warning: unused variable: `sell_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1425:9
+     |
+1425 |     let sell_setup_ms = sell_setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sell_setup_ms`
+
+warning: unused variable: `setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1523:13
+     |
+1523 |         let setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_setup_ms`
+
+warning: unused variable: `max_abs`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1528:13
+     |
+1528 |         let max_abs = assert_forward_gate(&csr, &x, &actual, 1.0e-10);
+     |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_max_abs`
+
+warning: unused variable: `csr_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1630:9
+     |
+1630 |     let csr_error = assert_forward_gate(&matrix, &x, &csr_actual, tolerance);
+     |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_csr_error`
+
+warning: unused variable: `compact_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1637:9
+     |
+1637 |     let compact_setup_ms = compact_setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compact_setup_ms`
+
+warning: unused variable: `compact_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1639:9
+     |
+1639 |     let compact_error = assert_forward_gate(&matrix, &x, &compact_actual, tolerance);
+     |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compact_error`
+
+warning: unused variable: `sell_setup_ms`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1646:9
+     |
+1646 |     let sell_setup_ms = sell_setup_start.elapsed().as_secs_f64() * 1.0e3;
+     |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sell_setup_ms`
+
+warning: unused variable: `sell_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1648:9
+     |
+1648 |     let sell_error = assert_forward_gate(&matrix, &x, &sell_actual, tolerance);
+     |         ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sell_error`
+
+warning: unused variable: `correctness_error`
+    --> crates/sonium-solvers/benches/spmv_bench.rs:1852:13
+     |
+1852 |         let correctness_error = assert_direct_gate(&matrix, &x, 1.0e-10);
+     |             ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_correctness_error`
+
+warning: `sonium-solvers` (bench "petsc_compare_bench") generated 1 warning (run `cargo clippy --fix --bench "petsc_compare_bench" -p sonium-solvers -- ` to apply 1 suggestion)
+warning: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+  --> crates/sonium-solvers/tests/adaptive_failure_matrix.rs:39:5
+   |
+39 | /     match result {
+40 | |         Ok(solution) => {
+41 | |             assert_ne!(solution.status, SolverStatus::Converged);
+42 | |             assert_ne!(
+...  |
+50 | |         Err(_) => {}
+51 | |     }
+   | |_____^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_match
+   = note: `#[warn(clippy::single_match)]` on by default
+help: try
+   |
+39 ~     if let Ok(solution) = result {
+40 +         assert_ne!(solution.status, SolverStatus::Converged);
+41 +         assert_ne!(
+42 +             solution.attainable_accuracy,
+43 +             sonium_solvers::AccuracyStatus::Attained
+44 +         );
+45 +         solution
+46 +             .validate_contract()
+47 +             .expect("non-success result remains contract-valid");
+48 +     }
+   |
+
+warning: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+   --> crates/sonium-solvers/tests/adaptive_failure_matrix.rs:121:5
+    |
+121 | /     match block {
+122 | |         Ok(solution) => {
+123 | |             assert!(!solution.converged);
+124 | |             solution
+...   |
+128 | |         Err(_) => {}
+129 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_match
+help: try
+    |
+121 ~     if let Ok(solution) = block {
+122 +         assert!(!solution.converged);
+123 +         solution
+124 +             .validate_contract()
+125 +             .expect("block failure result contract");
+126 +     }
+    |
+
+warning: unused variable: `setup_ms`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:415:17
+    |
+415 |             let setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
+    |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_setup_ms`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `partitioning_report`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:417:17
+    |
+417 |             let partitioning_report = numa.partitioning_report();
+    |                 ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partitioning_report`
+
+warning: unused variable: `partition_stats`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:418:17
+    |
+418 |             let partition_stats = numa.partition_stats();
+    |                 ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partition_stats`
+
+warning: unused variable: `evidence_scope`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:419:17
+    |
+419 |             let evidence_scope = if topology.sockets.len() >= 2 && topology.numa_nodes.len() >= 2 {
+    |                 ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_evidence_scope`
+
+warning: unused variable: `error`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:428:21
+    |
+428 |                 let error = assert_numa_actions(&csr, &numa, &x, policy, action_tolerance);
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_error`
+
+warning: unused variable: `notes`
+   --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:440:21
+    |
+440 |                 let notes = format!(
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_notes`
+
+warning: the loop variable `row` is used to index `output`
+  --> crates/sonium-solvers/tests/iterative_block_workload_reference.rs:40:20
+   |
+40 |         for row in 0..N {
+   |                    ^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+   = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+   |
+40 -         for row in 0..N {
+40 +         for (row, <item>) in output.iter_mut().enumerate().take(N) {
+   |
+
+warning: struct `NumaCounterSnapshot` is never constructed
+  --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:33:8
+   |
+33 | struct NumaCounterSnapshot {
+   |        ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `delta` and `remote_fraction` are never used
+  --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:39:8
+   |
+38 | impl NumaCounterSnapshot {
+   | ------------------------ methods in this implementation
+39 |     fn delta(self, before: Self) -> Self {
+   |        ^^^^^
+...
+46 |     fn remote_fraction(self) -> Option<f64> {
+   |        ^^^^^^^^^^^^^^^
+
+warning: function `numa_counter_snapshot` is never used
+  --> crates/sonium-solvers/benches/two_socket_spmv_bench.rs:52:4
+   |
+52 | fn numa_counter_snapshot() -> Option<NumaCounterSnapshot> {
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: the loop variable `column` is only used to index `augmented`
+   --> crates/sonium-solvers/tests/iterative_block_workload_reference.rs:152:27
+    |
+152 |             for column in (pivot + 1)..(N + RHS_COUNT) {
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator
+    |
+152 -             for column in (pivot + 1)..(N + RHS_COUNT) {
+152 +             for <item> in augmented.iter_mut().take((N + RHS_COUNT)).skip((pivot + 1)) {
+    |
+
+warning: `sonium-solvers` (bench "spmv_bench") generated 35 warnings (run `cargo clippy --fix --bench "spmv_bench" -p sonium-solvers -- ` to apply 34 suggestions)
+warning: `sonium-solvers` (test "adaptive_failure_matrix") generated 2 warnings (run `cargo clippy --fix --test "adaptive_failure_matrix" -p sonium-solvers -- ` to apply 2 suggestions)
+warning: `sonium-solvers` (test "iterative_block_workload_reference") generated 2 warnings
+warning: `sonium-solvers` (bench "two_socket_spmv_bench") generated 10 warnings (run `cargo clippy --fix --bench "two_socket_spmv_bench" -p sonium-solvers -- ` to apply 7 suggestions)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 14.85s

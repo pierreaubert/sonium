@@ -1,0 +1,6 @@
+    Blocking waiting for file lock on build directory
+   Compiling cudarc v0.19.10
+   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-compute)
+    Checking num-complex v0.4.6
+    Checking sonium-fastmath v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-optim/crates/sonium-fastmath)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 13.10s
