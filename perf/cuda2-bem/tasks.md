@@ -157,3 +157,13 @@ backend wiring, and manifests remain coordinator owned. B2 native block public
 constructors and B3 native block adapters are integrated. Test every dependency
 invalidation, numeric refresh, correlated RHS handling, recycling refresh, and
 independent residual at the actual new frequency. Preserve all explicit defaults.
+
+## Final audit and B1 experiment follow-up dispatch
+
+B7 audit worker starts from the integration commit at worktree creation after
+5dfb605. It may edit only new `b7-review*`, `b7-b1*` evidence/scripts and new
+`cuda2_b7_b1*` example/probe files. Existing production and shared files are
+read-only. It audits the complete plan (including nonnumbered tables/bullets),
+reviews integrated source, and closes the bounded derivative-fusion/chart-overlap
+comparisons still missing from B1. The coordinator reviews those new experiments.
+Final audit requires a later source-frozen recheck after B5/B6 finish.
