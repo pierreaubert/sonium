@@ -668,3 +668,82 @@ fn native_deep_near_gradients_match_independent_subtracted_reference() {
         actual[3]
     );
 }
+
+#[cfg(feature = "cuda")]
+#[test]
+fn native_uncorrected_far_base_preserves_large_propagation_phase() {
+    use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_bem::core::postprocess::pressure::CudaBemPreparedFieldWorkspace;
+    use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
+    use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
+    let pool = MemoryPool::new(
+        CudaBackend::new_default().expect("native CUDA required"),
+        MemoryPoolConfig::with_cap(128 << 20),
+    )
+    .unwrap();
+    let mut element = generate_icosphere_mesh(1., 0).elements.remove(0);
+    element.connectivity = vec![0, 1, 2];
+    element.dof_addresses = vec![0];
+    let physics = PhysicsParams::new(20. * 343. / (2. * std::f64::consts::PI), 343., 1.21, false);
+    element.boundary_condition =
+        BoundaryCondition::Velocity(vec![Complex64::new(0., 1. / physics.pressure_factor)]);
+    let scale = 0.01;
+    let triangle = [[0., 0., 0.], [scale, 0., 0.], [0., scale, 0.]];
+    let points = [
+        [scale / 3., scale / 3., 100.],
+        [scale / 3., scale / 3., 200.],
+    ];
+    let mut field = CudaBemPreparedFieldWorkspace::try_new(
+        &pool,
+        &[element],
+        &triangle,
+        &points,
+        &physics,
+        true,
+        Default::default(),
+        0,
+    )
+    .unwrap();
+    assert_eq!(
+        field.correction_pairs(),
+        0,
+        "exercise native seven-sample arithmetic, not CPU replacements"
+    );
+    let mut pressure = pool.try_alloc::<Complex64>(1).unwrap();
+    let mut results = Vec::new();
+    for value in [0., 1.] {
+        pool.backend()
+            .try_copy_h2d(&[Complex64::new(value, 0.)], pressure.raw_mut())
+            .unwrap();
+        let output = field
+            .try_evaluate_scattered(pool.backend(), pressure.raw(), &physics)
+            .unwrap();
+        let mut host = vec![Complex64::new(0., 0.); 8];
+        pool.backend().try_copy_d2h(output, &mut host).unwrap();
+        results.push(host);
+    }
+    for (row, point) in points.into_iter().enumerate() {
+        let scaled = point.map(|x| x / scale);
+        let a = direct(scaled, 20. * scale, 48);
+        let b = direct(scaled, 20. * scale, 72);
+        assert!(relative(&a, &b) < 1e-8);
+        for layer in 0..2 {
+            let actual: Vec<_> = (0..4)
+                .map(|c| {
+                    if layer == 0 {
+                        results[1][4 * row + c] - results[0][4 * row + c]
+                    } else {
+                        results[0][4 * row + c]
+                    }
+                })
+                .collect();
+            let pressure_reference = b[layer] * if layer == 0 { 1. } else { scale };
+            let gradient_reference: Vec<_> = (0..3)
+                .map(|axis| b[2 + 2 * axis + layer] * if layer == 0 { 1. / scale } else { 1. })
+                .collect();
+            assert!((actual[0] - pressure_reference).norm() / pressure_reference.norm() < 1e-6);
+            assert!((actual[0] * pressure_reference.conj()).arg().abs() < 1e-6);
+            assert!(relative(&actual[1..], &gradient_reference) < 1e-6);
+        }
+    }
+}
