@@ -2619,6 +2619,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
  "sonium-compute",
  "sonium-mesher",
  "sonium-solvers",

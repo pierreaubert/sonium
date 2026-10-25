@@ -55,6 +55,7 @@ clap = { workspace = true, optional = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
+sha2 = { workspace = true }
 
 [[example]]
 name = "stokes_flow"
@@ -211,4 +212,8 @@ required-features = ["cuda"]
 
 [[example]]
 name = "cuda_tet_session_compare"
+required-features = ["cuda"]
+
+[[example]]
+name = "cuda2_public_sessions"
 required-features = ["cuda"]

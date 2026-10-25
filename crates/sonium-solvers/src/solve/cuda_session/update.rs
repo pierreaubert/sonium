@@ -70,6 +70,9 @@ where
             self.config.solver,
             chebyshev_bound,
         )?;
+        if let Some(execution) = &mut self.cuda2 {
+            execution.refresh(&canonical.values, canonical.num_rows)?;
+        }
         self.pool
             .backend()
             .try_synchronize()
