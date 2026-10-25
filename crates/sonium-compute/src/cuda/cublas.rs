@@ -1325,6 +1325,29 @@ const LOCAL_KERNELS_CU: &str = include_str!("kernels/local_kernels.cu");
 const REAL_TRANSFORM_KERNELS_CU: &str = include_str!("kernels/real_transforms.cu");
 
 impl CudaBackend {
+    /// Reject capture before checked validation or transfers enqueue device work.
+    ///
+    /// This performs no device allocation, launch, transfer or synchronization.
+    /// It observes capture status; callers still use the shared capture runtime
+    /// for stream ownership and retained graph lifetimes.
+    ///
+    /// # Errors
+    /// Propagates pending errors, failed driver queries and active capture.
+    pub fn try_require_no_capture(&self, operation: &'static str) -> BackendResult<()> {
+        self.check_pending_error()?;
+        let status = self.stream.capture_status().map_err(|error| BackendError::OperationFailed {
+            operation,
+            reason: format!("capture status query failed: {error:?}"),
+        })?;
+        if status != cuda_driver_sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE {
+            return Err(BackendError::InvalidArgument {
+                operation,
+                reason: "checked operation is unavailable during graph capture".into(),
+            });
+        }
+        Ok(())
+    }
+
     /// Require native colored row sweeps without allocating or launching device work.
     ///
     /// # Errors
