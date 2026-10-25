@@ -95,6 +95,7 @@ fn export_c1_production_matrix_for_conditioning() {
         .collect();
     let payload = serde_json::json!({"geometry":geometry,"basis":basis,"boundary":boundary,
         "N":n,"panels":elements.len(),"ka":0.5,"matrix_row_major":entries,
+        "geometry_nodes":problem.mesh.nodes,"geometry_connectivity":elements.iter().map(|e| &e.connectivity).collect::<Vec<_>>(),
         "assembly_including_quadrature_ms":assembly_ms,"matrix_bytes":n*n*16,
         "compression_rank":null,"compression_rank_reason":"production Direct TBEM/Galerkin matrix has no compression",
         "soft_galerkin_quadrature_order":if boundary=="soft" && basis!="constant" {Some(solver.soft_dirichlet_quadrature_order())} else {None},
