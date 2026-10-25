@@ -32,3 +32,20 @@ no stale output or factors may be reused. Scratch is pool accounted and guarded
 against concurrent replay. Graphs must use the generic private capture helper,
 retain buffers/functions through graph lifetime, and exclude foreign work.
 Do not remove existing public synchronization without an equivalent guarantee.
+
+## Wave 1 handoff
+
+B0 foundation integrated from a6dcd40; heavy corpus process remains live under
+coordinator observation (runner3933697; tool session19900). Native baseline
+measurements remain pending. B1 primitives and contracts integrated through
+c51fc49. B4 checked near CSR integrated through f08aa7a; public wiring awaits
+matched benchmark evidence. No performance promotion has occurred.
+
+B3 starts from the integration commit recorded by `git rev-parse HEAD` at worker
+creation. Exact exclusive files: BEM assembly/mlfmm.rs, mlfmm_cuda.rs; compute
+cuda/mlfmm.rs and new kernels/mlfmm_batched.cu; new b3 examples/tests and b3*
+artifacts. Preserve leaf_row_is_owner pub(crate), used by B4 CSR extraction.
+Shared backend/module/manifest wiring remains coordinator only. Initial targets:
+matched-accuracy target-owned translations and real native block action, with
+public checked synchronization/publication retained. Diagnose separated-component
+8.79e-2 baseline error and fixed-lowfrequency near-field growth explicitly.
