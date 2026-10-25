@@ -1115,8 +1115,13 @@ fn interior_study(output: &mut File) -> anyhow::Result<()> {
                         .zip(&result.x)
                         .map(|(e, p)| e.area * (*p * drive.conj()).re)
                         .sum::<f64>();
-                let energy_error =
-                    (absorbed - injected).abs() / (absorbed.abs() + injected.abs()).max(1e-12);
+                let energy_scale = 0.5
+                    * params.density
+                    * params.speed_of_sound
+                    * drive.norm_sqr()
+                    * mesh.elements.iter().map(|e| e.area).sum::<f64>();
+                let energy_error = (absorbed - injected).abs()
+                    / (absorbed.abs() + injected.abs()).max(energy_scale);
                 let analytic_trace_error = if let Some(c) = reference {
                     let trace: Vec<_> = mesh
                         .elements
