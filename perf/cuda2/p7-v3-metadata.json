@@ -1,0 +1,34 @@
+{
+  "measured_commit": "deefc56912b759cbde9e952fe3127186506865aa",
+  "source_dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_sha256": {
+    "crates/sonium-fem/examples/cuda2_public_sessions.rs": "2ea76439bf478a20f9b079c7603a8c80e543a2d947e509e84f86cd740fef3d0c",
+    "crates/sonium-solvers/src/solve/cuda_session/cuda2.rs": "6fe93267650327ae1b815270d5d0335871abb6398cf5588fa476db768ab414db",
+    "crates/sonium-compute/src/cuda/kernels/gmres_resident.cu": "5cad6164c30ad91bbe6ee204cdabc33047190020a3f55b64001a7c4b936dfb16",
+    "crates/sonium-compute/src/cuda/pcg_fused.rs": "544ecdf6c3f15c57308c0d9f5c38bcb4a79b0553ad6e0b9b1c6d8b9412f66aef",
+    "crates/sonium-compute/src/cuda/gmres_resident.rs": "9b62048afa305769d3b86328464d93b9e4b9d57f611e937940ce3e41e8d3dcfc",
+    "crates/sonium-compute/src/cuda/mod.rs": "11cd4729d1da6ffb87054cfc9c9ef0e6889ffc25b4e5c9b6f315bf8ef2d59dd9",
+    "crates/sonium-compute/src/cuda/kernels/pcg_fused.cu": "f97e628f03b1c3baffc12612328f7a084b76e813d07d53d11a19cefe14d5e7ad"
+  },
+  "selected_execution": "PCG device control replay=false; production ordinary nongraph GMRES; P5 certificate fusion",
+  "prerequisites": [
+    "P1 private capture 6566092",
+    "P2 private custom-only replay migration 0e1c9fd",
+    "P3 production nongraph cleanup 7d35c81"
+  ],
+  "commands": [
+    "target/release/examples/cuda2_public_sessions 7 10",
+    "target/release/examples/cuda2_public_sessions 9 10",
+    "target/release/examples/cuda2_public_sessions 7 10 reuse-only",
+    "target/release/examples/cuda2_public_sessions 9 10 reuse-only"
+  ],
+  "gpu_lock": "/tmp/sonium-cuda2-gpu.lock",
+  "runtime_requires_escalation": true,
+  "periodic_exact_residual_interval": 0,
+  "supersedes": [
+    "p7-512.json",
+    "p7-1000.json",
+    "p7-reuse-512.json",
+    "p7-reuse-1000.json"
+  ]
+}
