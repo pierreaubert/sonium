@@ -1,0 +1,118 @@
+{
+  "schema": "sonium.cuda2.p7.physical-refresh/v1",
+  "measured_source": "deefc56",
+  "rows": [
+    {
+      "n": 512,
+      "raw_source": "perf/cuda2/p7-v3-512.json",
+      "initial_wavenumber": [
+        8.0,
+        -0.5
+      ],
+      "updated_wavenumber": [
+        8.2,
+        -0.5
+      ],
+      "operator": "production independently assembled HelmholtzForm K-k^2*M",
+      "element": "H1 P1 tetrahedral unit cube",
+      "quadrature_degree": 3,
+      "solver": "GmresIlu",
+      "tolerance": 1e-08,
+      "max_iterations": 400,
+      "restart": 30,
+      "exact_residual_check_interval": 0,
+      "rhs": "updated physical CSR times same manufactured exact complex field",
+      "workflow": [
+        {
+          "backward_error": 2.1899392767859203e-09,
+          "candidate": false,
+          "recovered_zero_start": true,
+          "refresh_ms": 1.203425,
+          "refreshed_application_ms": 16.262723,
+          "rhs_only_application_ms": 163.46930500000002,
+          "rhs_only_repeats": 10,
+          "structural_update_rejected": true,
+          "structure_rebuild_application_ms": 0.950551,
+          "structure_rebuild_residual": 0.0,
+          "structure_rebuild_setup_ms": 0.612442,
+          "structure_rebuilt_and_certified": true,
+          "true_relative_residual": 3.788357885288549e-09
+        },
+        {
+          "backward_error": 2.1899392376097494e-09,
+          "candidate": true,
+          "recovered_zero_start": true,
+          "refresh_ms": 1.1864620000000001,
+          "refreshed_application_ms": 13.907862999999999,
+          "rhs_only_application_ms": 139.440981,
+          "rhs_only_repeats": 10,
+          "structural_update_rejected": true,
+          "structure_rebuild_application_ms": 0.7828689999999999,
+          "structure_rebuild_residual": 2.220446049250313e-16,
+          "structure_rebuild_setup_ms": 72.814876,
+          "structure_rebuilt_and_certified": true,
+          "true_relative_residual": 3.788357882857796e-09
+        }
+      ],
+      "common_aggregate_assembly_ms": 44.027257999999996,
+      "assembly_scope": "aggregate includes both frequency points and Poisson; per-frequency assembly not separately timed",
+      "scope": "one physical wavenumber step per retained session; diagnostic only"
+    },
+    {
+      "n": 1000,
+      "raw_source": "perf/cuda2/p7-v3-1000.json",
+      "initial_wavenumber": [
+        8.0,
+        -0.5
+      ],
+      "updated_wavenumber": [
+        8.2,
+        -0.5
+      ],
+      "operator": "production independently assembled HelmholtzForm K-k^2*M",
+      "element": "H1 P1 tetrahedral unit cube",
+      "quadrature_degree": 3,
+      "solver": "GmresIlu",
+      "tolerance": 1e-08,
+      "max_iterations": 400,
+      "restart": 30,
+      "exact_residual_check_interval": 0,
+      "rhs": "updated physical CSR times same manufactured exact complex field",
+      "workflow": [
+        {
+          "backward_error": 1.5305723731557193e-09,
+          "candidate": false,
+          "recovered_zero_start": true,
+          "refresh_ms": 1.6247,
+          "refreshed_application_ms": 25.219259,
+          "rhs_only_application_ms": 239.504738,
+          "rhs_only_repeats": 10,
+          "structural_update_rejected": true,
+          "structure_rebuild_application_ms": 1.06549,
+          "structure_rebuild_residual": 0.0,
+          "structure_rebuild_setup_ms": 0.53821,
+          "structure_rebuilt_and_certified": true,
+          "true_relative_residual": 2.5207335190486896e-09
+        },
+        {
+          "backward_error": 1.5305723051180739e-09,
+          "candidate": true,
+          "recovered_zero_start": true,
+          "refresh_ms": 1.570206,
+          "refreshed_application_ms": 21.776358,
+          "rhs_only_application_ms": 206.683907,
+          "rhs_only_repeats": 10,
+          "structural_update_rejected": true,
+          "structure_rebuild_application_ms": 0.845268,
+          "structure_rebuild_residual": 1.1102230246251565e-16,
+          "structure_rebuild_setup_ms": 41.858502,
+          "structure_rebuilt_and_certified": true,
+          "true_relative_residual": 2.5207335253467613e-09
+        }
+      ],
+      "common_aggregate_assembly_ms": 41.829367,
+      "assembly_scope": "aggregate includes both frequency points and Poisson; per-frequency assembly not separately timed",
+      "scope": "one physical wavenumber step per retained session; diagnostic only"
+    }
+  ]
+}
