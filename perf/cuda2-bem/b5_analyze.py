@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Analyze matched B5 samples; never turn diagnostics or missing metrics into a win."""
+import hashlib,json,random,statistics
+from pathlib import Path
+here=Path(__file__).resolve().parent
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def compare(rows,baseline,candidate,metric):
+ arms={arm:{(r['round'],r['sample']):r[metric] for r in rows if r['arm']==arm and not r.get('warmup',False)} for arm in [baseline,candidate]}
+ keys=sorted(arms[baseline].keys()&arms[candidate].keys())
+ if len(keys)<30:return {'decision':'incomplete','reason':'requires three interleaved rounds with ten matched samples each','pairs':len(keys)}
+ groups={round:[key for key in keys if key[0]==round] for round in sorted({key[0] for key in keys})}
+ if len(groups)!=3 or any(len(v)!=10 for v in groups.values()):return {'decision':'incomplete','reason':'unexpected round/sample coverage'}
+ a=[arms[baseline][key] for key in keys];b=[arms[candidate][key] for key in keys]
+ rng=random.Random(873625);ratios=[]
+ for _ in range(10000):
+  selected=[rng.choice(group) for group in groups.values() for _ in range(len(group))]
+  ratios.append(statistics.median(arms[baseline][key] for key in selected)/statistics.median(arms[candidate][key] for key in selected))
+ ratios.sort();speed=statistics.median(a)/statistics.median(b)
+ return {'baseline':baseline,'candidate':candidate,'metric':metric,'pairs':len(keys),'baseline_median_ms':statistics.median(a),'candidate_median_ms':statistics.median(b),
+  'speedup':speed,'median_time_reduction_fraction':1-1/speed,'bootstrap95_speedup':[ratios[249],ratios[9749]],
+  'bootstrap':'10000 paired resamples stratified within three rounds, seed873625; ratio of medians',
+  'decision':'passes_10_percent_time_reduction' if speed>=1/0.9 and ratios[249]>1 else 'no_promotion'}
+result={'task':'B5','performance_cases':[],'diagnostic_cases':[],'physical_cases':[],
+ 'gate':'at least10%median time reduction with CI excluding no improvement; explicit dispatch only; diagnostic trials never promoted',
+ 'missing_metrics':{'isolated_peak_host_bytes':'null: whole process VmHWM includes both arms and independent reference matrices',
+ 'isolated_peak_device_bytes':'null: combined retained sessions/scratch high water reported where available, not isolated per arm',
+ 'field_ms_in_primary_source_samples':'null: primary source samples isolate certified solve/download; independent four-source Mie field workflow recorded separately',
+ 'hardware_counters':'null: B5 changes preparation/reuse, not kernels; no new counter profiling or bandwidth/occupancy claim',
+ 'source_rank_revealing_approximation':'not introduced; actual block solver handles correlated/zero RHS and all reconstructed residuals are certified'}}
+for p in sorted(here.glob('b5-prep-*.json')):
+ try:data=json.loads(p.read_text())
+ except (ValueError,OSError):continue
+ row={'artifact':p.name,'sha256':sha(p),'scope':'numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate',
+      'N':data['N'],'ka':data['ka'],'frequency_count':data['frequency_count'],'comparison':compare(data['rows'],'fresh_dense_rhs','reused_geometry_rhs_only','preparation_ms'),
+      'whole_preparation_plus_verifier':compare(data['rows'],'fresh_dense_rhs','reused_geometry_rhs_only','total_ms'),
+      'maximum_operator_error':max(r['operator_error'] for r in data['rows']),'maximum_rhs_error':max(r['rhs_error'] for r in data['rows']),
+      'geometry_setup_ms':data['geometry_setup_ms'],'low_rank_blocks_sum':data['rows'][0]['low_rank_blocks_sum']}
+ result['performance_cases'].append(row)
+for p in sorted(here.glob('b5-sources-*.json')):
+ try:data=json.loads(p.read_text())
+ except (ValueError,OSError):continue
+ manifest=json.loads((here/'b5-gpu-runs.json').read_text());attempt=next(r for r in manifest['attempts'] if r['artifact']==p.name)
+ row={'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],'low_rank_blocks':data['low_rank_blocks'],'source_rank_upper_bound':data['source_rank_upper_bound'],
+      'timing_valid':attempt.get('timing_valid',False),'scope':'same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS',
+      'legacy_to_packed_independent':compare(data['rows'],'legacy_independent','packed_independent','total_ms'),
+      'packed_independent_to_native_block':compare(data['rows'],'packed_independent','packed_block','total_ms'),
+      'legacy_to_native_block':compare(data['rows'],'legacy_independent','packed_block','total_ms'),
+      'maximum_independent_residual':max(max(r['independent_residuals']) for r in data['rows']),
+      'legacy_setup_ms':data['legacy_setup_ms'],'packed_setup_ms':data['packed_setup_ms'],'resident_rhs_setup_ms':data.get('resident_rhs_setup_ms')}
+ if not row['timing_valid']:
+  for field in ['legacy_to_packed_independent','packed_independent_to_native_block','legacy_to_native_block']:row[field]['decision']='rejected_contaminated_timing'
+ result['performance_cases'].append(row)
+for pattern in ['b5-sweep-*.json','b5-derivative-*.json','b5-reciprocity-*.json','b5-pipeline-*.json','b5-recycle-policy.json']:
+ for p in sorted(here.glob(pattern)):
+  try:data=json.loads(p.read_text())
+  except (ValueError,OSError):continue
+  result['diagnostic_cases'].append({'artifact':p.name,'sha256':sha(p),'mode':data['mode'],'N':data['N'],'decision':'bounded diagnostic; no performance promotion from a single trial'})
+p=here/'b5-physical-sources.json'
+if p.exists():
+ data=json.loads(p.read_text());result['physical_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
+    'low_rank_blocks':data['low_rank_blocks'],'passed':data['passed'],'maximum_field_error':max(r['relative_complex_scattered_field_error'] for r in data['rows']),
+    'maximum_independent_residual':max(r['independent_full_tbem_residual'] for r in data['rows'])})
+(here/'b5-results.json').write_text(json.dumps(result,indent=2)+'\n')
+print(json.dumps({'performance_cases':len(result['performance_cases']),'diagnostic_cases':len(result['diagnostic_cases']),'physical_cases':result['physical_cases']},indent=2))
