@@ -301,12 +301,26 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
             "decision":"extraction-only; no acoustic performance claim"}),
         )?;
     }
-    for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0), (3, 10.0)] {
-        let mesh = mesh(subdivision);
+    for (geometry, subdivision, kd) in [
+        ("sphere", 1, 1.0),
+        ("sphere", 2, 1.0),
+        ("sphere", 2, 10.0),
+        ("sphere", 3, 10.0),
+        ("ellipsoid", 3, 10.0),
+        ("sphere", 3, 1.0),
+    ] {
+        let mut mesh = mesh(subdivision);
+        if geometry == "ellipsoid" {
+            ellipsoid(&mut mesh);
+        }
         if mesh.elements.len() > limit {
             continue;
         }
-        let params = physics(kd);
+        let params = physics(if geometry == "ellipsoid" {
+            kd / 1.4
+        } else {
+            kd
+        });
         let start = Instant::now();
         let system = build_mlfmm_system_stabilized(
             &mesh.elements,
@@ -323,7 +337,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         );
         emit(
             output,
-            json!({"task":"B4","case":format!("mlfmm-sphere-{}-kd{kd}",system.num_dofs),
+            json!({"task":"B4","case":format!("mlfmm-{geometry}-{}-kd{kd}",system.num_dofs),
             "geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"backend":"CPU","N":system.num_dofs,"kD":kd,
             "assembly_ms":assembly_ms,"near_entries":nnz,"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),
             "dense_intermediate_bytes":16usize*system.num_dofs*system.num_dofs,
