@@ -1,0 +1,11 @@
+{
+  "scope": "one cold pair under external GPU load, correctness only; no timing promotion",
+  "terminal_exit_code": 0,
+  "binary_sha256": "5012e735f8da26595895c75fecd012ac8d38b14db7160fece9422543e920db9b",
+  "harness_sha256": "dcaea94de3e568a790ea591f66c518458fda2452534f0341649901fa8cb157da",
+  "artifact_sha256": "e799049bfe03930e6476b7a0072612b762ae2ca5f02aa4033a638146b3d5a4c0",
+  "observed_commit": "ca16f58f8551313e8182dd638123e4b6155b4ec6",
+  "source_scope": "same compiled harness as deferred guarded run; production library advanced unrelated study/module code while queued; no current-source full-suite claim",
+  "under_load": true,
+  "warm_rows": 0
+}
