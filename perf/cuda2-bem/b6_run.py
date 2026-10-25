@@ -23,12 +23,12 @@ def gpu_processes():
     return rows
 
 
-def run_guarded(command, output, env):
+def run_guarded(command, output, env, allow_occupied=False):
     occupied = gpu_processes()
-    if occupied:
+    if occupied and not allow_occupied:
         raise RuntimeError(f"unrelated GPU workload before run: {occupied}")
     started = time.monotonic()
-    contamination = []
+    contamination = list(occupied)
     with output.open("w") as log:
         process = subprocess.Popen(command, stdout=log, stderr=log, env=env)
         try:
@@ -47,9 +47,9 @@ def run_guarded(command, output, env):
                 "executable_sha256": hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),
                 "threads": {key:env.get(key) for key in ["RAYON_NUM_THREADS","OPENBLAS_NUM_THREADS","OMP_NUM_THREADS"]},
                 "exit": status, "unrelated_gpu_processes": contamination,
-                "timing_admissible": status == 0 and not contamination}
+                "timing_admissible": status == 0 and not contamination and not allow_occupied}
     output.with_suffix(output.suffix+".guard.json").write_text(json.dumps(metadata, indent=2)+"\n")
-    if status or contamination:
+    if status or (contamination and not allow_occupied):
         raise RuntimeError(metadata)
 
 
@@ -60,7 +60,11 @@ def main():
     parser.add_argument("--receivers", type=int, default=4096)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--spheres", action="store_true")
+    parser.add_argument("--correctness-under-load", action="store_true")
     args = parser.parse_args()
+    diagnostic = "-diagnostic" if args.correctness_under_load else ""
+    if args.correctness_under_load:
+        args.smoke = True
     temporary = Path.home()/"tmp/cuda2-bem"
     temporary.mkdir(parents=True, exist_ok=True)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -73,18 +77,18 @@ def main():
         with (Path.home()/"tmp/sonium-cuda2-cpu.lock").open("a") as cpu, (Path.home()/"tmp/sonium-cuda2-gpu.lock").open("a") as gpu:
             fcntl.flock(cpu, fcntl.LOCK_EX)
             fcntl.flock(gpu, fcntl.LOCK_EX)
-            run_guarded(command, output, env)
+            run_guarded(command, output, env, args.correctness_under_load)
     if args.spheres:
         for boundary in ["rigid", "soft", "impedance"]:
             locked([str(args.target/"cuda2_b6_sphere_fields"), boundary, "3"],
-                   args.output/f"b6-sphere-{boundary}.json")
+                   args.output/f"b6-sphere-{boundary}{diagnostic}.json")
     else:
         for geometry in ["sphere", "enclosure"]:
             for mode in ["far", "mixed"]:
                 command = [str(args.target/"cuda2_b6_receiver_workflow"), geometry, str(args.receivers), mode]
                 if args.smoke:
                     command.append("smoke")
-                locked(command, args.output/f"b6-workflow-{geometry}-{mode}-{args.receivers}.json")
+                locked(command, args.output/f"b6-workflow-{geometry}-{mode}-{args.receivers}{diagnostic}.json")
 
 
 if __name__ == "__main__":
