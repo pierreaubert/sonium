@@ -21,7 +21,7 @@ families={
  'quadrature':['b1.md','b1-results.json','b1-assembly-raw.json','b1-timing-guard.json','b1-quadrature-raw.json'],
  'hmatrix':['b2.md','b2-results.json','b2-final-gpu-runs.json'],
  'mlfmm':['b3.md','b3-completion.json','b3-summary.json','b3-studies-summary.json','b3-profile.json','b3-directional-interpolation-summary.json'],
- 'preconditioner':['b4.md','b4-results.json','b4-validation.json'],
+ 'preconditioner':['b4.md','b4-results.json','b4-validation.json','b7-review-cusolverdx.json'],
  'sweep':['b5.md','b5-results.json'],
  'field':['b6.md','b6-results.json'],
  'integration':['b7-public-sphere-full.json','b7-public-run.json','b7-selection.json','b7-c1-summary.json'],
@@ -42,7 +42,12 @@ for number,line in enumerate(lines,1):
  elif stripped.startswith('### '):subsection=stripped[4:]
  if stripped.startswith('```'):fenced=not fenced;continue
  if not stripped or stripped.startswith('#') or re.fullmatch(r'[| :\-]+',stripped):continue
- kind='context'
+ # Conservatively retain substantive prose as requirements, including paragraphs
+ # whose first sentence is descriptive but whose later sentence says must/keep.
+ # Only historical metadata, source-reference labels and hypothesis labels are
+ # context. This avoids an imperative-prefix regex silently hiding obligations.
+ context_lines={3,4,5,11,24,38,56,67,73,83,92,220,306,355}
+ kind='context' if number in context_lines else 'prose_requirement'
  if fenced:kind='command_or_schema'
  elif re.match(r'(?:\d+\.|[-*]) ',stripped):kind='listed_requirement'
  elif stripped.startswith('|'):kind='table_requirement'
@@ -66,6 +71,8 @@ for number,line in enumerate(lines,1):
   state='proven';reason='Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.'
  if required and group=='10':
   state='proven';reason='Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.'
+ if required and group=='10' and number==316:
+  state='proven';reason='Actual retained-cuSOLVER local-block correctness comparator reviewed. Fused cuSOLVERDx candidate is tool-limited: installed headers/LTO absent in bounded search, with no candidate execution or speed claim; Gate A permits documented unavailable tools.'
  if required and group=='11':reason='Source reuse/invalidation reviewed, but final repeated-source/frequency/recycling/derivative/pipeline artifact audit remains pending.'
  if required and group=='12':reason='Prepared field bounds/ownership/invalidation reviewed; final receiver-heavy physical results and conditional prototypes remain pending.'
  if required and group=='13' and ('Selection' in subsection or 'Do not conflate' in stripped):
@@ -80,7 +87,7 @@ for number,line in enumerate(lines,1):
 result={'schema':'sonium.cuda2-bem.expanded-review/v1','root':str(ROOT),
  'review_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
  'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),
- 'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and imperative prose requirements are explicit. States describe reviewed scope, not file-presence success.',
+ 'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and substantive prose requirements are explicit, including mixed descriptive/imperative paragraphs. States describe reviewed scope, not file-presence success.',
  'final_completion_proven':False,'items':items,'artifacts':paths,
  'known_remaining':['B1 optional derivative and chart overlap measurements','C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
 (HERE/'b7-review-requirements.json').write_text(json.dumps(result,indent=2)+'\n')
