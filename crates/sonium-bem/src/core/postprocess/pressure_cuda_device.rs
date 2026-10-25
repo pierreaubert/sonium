@@ -407,10 +407,6 @@ impl CudaBemPreparedFieldWorkspace {
     /// Rejects unsupported/interior geometry, on-surface targets, malformed BCs,
     /// invalid physics/quadrature, exhausted complete charts/storage bounds,
     /// unavailable native kernels and allocation/transfer failures.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "Explicit immutable field plan and bounded quadrature"
-    )]
     pub fn try_new(
         pool: &MemoryPool<CudaBackend>,
         boundary: &[Element],

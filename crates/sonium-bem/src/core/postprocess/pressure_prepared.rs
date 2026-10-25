@@ -227,11 +227,16 @@ pub fn try_adaptive_field_coefficients(
         } else {
             let leaf = integrate(vertices, x, k, gradient, &rule);
             // Compensated summation limits cancellation in near derivative channels.
-            for i in 0..8 {
-                let term = leaf.values[i] - compensation[i];
-                let sum = result.values[i] + term;
-                compensation[i] = (sum - result.values[i]) - term;
-                result.values[i] = sum;
+            for ((value, compensation), leaf_value) in result
+                .values
+                .iter_mut()
+                .zip(&mut compensation)
+                .zip(leaf.values)
+            {
+                let term = leaf_value - *compensation;
+                let sum = *value + term;
+                *compensation = (sum - *value) - term;
+                *value = sum;
             }
             result.leaves += 1;
         }

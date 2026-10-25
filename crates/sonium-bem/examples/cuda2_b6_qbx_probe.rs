@@ -95,6 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let b = coefficients(anchor, height, k, 32, 72);
             let coefficient_ms = start.elapsed().as_secs_f64() * 1000.;
             for distance in [0.01, 0.001] {
+                let adaptive_started = Instant::now();
                 let exact = try_adaptive_field_coefficients(
                     triangle,
                     [anchor[0], anchor[1], distance],
@@ -102,6 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     false,
                     Default::default(),
                 )?;
+                let adaptive_ms = adaptive_started.elapsed().as_secs_f64() * 1000.;
                 let reference = [exact.values[0], exact.values[1]];
                 for order in [4, 8, 16, 32] {
                     let start = Instant::now();
@@ -110,7 +112,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let coefficient_error =
                         relative(evaluate(&a, height, distance, k, order), actual);
                     let truncation_error = relative(actual, reference);
-                    rows.push(json!({"anchor":anchor,"center_height":height,"distance":distance,"order":order,"coefficient_quadrature48_72_change":coefficient_error,"expansion_vs_adaptive_error":truncation_error,"integral_budget_pass":coefficient_error<1e-8 && truncation_error<=1e-6,"coefficient_setup_ms_single_trial":coefficient_ms,"target_action_us_single_trial":action_us}));
+                    rows.push(json!({"anchor":anchor,"center_height":height,"distance":distance,"order":order,"coefficient_quadrature48_72_change":coefficient_error,"expansion_vs_adaptive_error":truncation_error,"integral_budget_pass":coefficient_error<1e-8 && truncation_error<=1e-6,"adaptive_reference_ms_single_trial":adaptive_ms,"adaptive_leaves":exact.leaves,"coefficient_setup_ms_single_trial":coefficient_ms,"target_action_us_single_trial":action_us}));
                 }
             }
         }
