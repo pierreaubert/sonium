@@ -1846,3 +1846,8 @@ fn gmres_backend_reuses_basis_reference_storage() {
 
 #[cfg(test)]
 mod reservation_tests;
+
+// Reproducible negative graph experiment; never included in production builds.
+#[cfg(all(test, feature = "cuda"))]
+#[path = "../../../perf/cuda2/p3-graphs-experiment.rs"]
+mod cuda_resident_graph_experiment;

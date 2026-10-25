@@ -3,16 +3,14 @@
 // Rust guideline compliant 2026-02-21
 #[cfg(feature = "cuda")]
 mod run {
-    use num_complex::Complex64;
-    use serde_json::{Value, json};
-    use sha2::{Digest, Sha256};
-    use sonium_compute::gmres::cuda_resident::{
-        CudaGmresGraphMode, CudaGmresTermination, CudaGmresWorkspace,
-    };
-    use sonium_compute::{
+    use super::super::{CudaGmresGraphMode, CudaGmresTermination, CudaGmresWorkspace};
+    use crate::{
         Backend, CudaBackend, DeviceCsr, DeviceScalar, IdentityDevicePreconditioner, MemoryPool,
         MemoryPoolConfig, PersistentDeviceCsr,
     };
+    use num_complex::Complex64;
+    use serde_json::{Value, json};
+    use sha2::{Digest, Sha256};
     use std::error::Error;
     use std::time::Instant;
     type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -129,12 +127,11 @@ mod run {
         backend.try_synchronize()?;
         let masked_preparation_ms = begin.elapsed().as_secs_f64() * 1000.0;
         let masked_rss_after = rss_bytes();
-        let graph_details =
-            |info: &sonium_compute::gmres::cuda_resident::CudaGmresGraphPreparation| {
-                json!({"graph_count": info.graph_count, "arithmetic_kernel_nodes": info.arithmetic_kernel_nodes,
+        let graph_details = |info: &super::super::CudaGmresGraphPreparation| {
+            json!({"graph_count": info.graph_count, "arithmetic_kernel_nodes": info.arithmetic_kernel_nodes,
                 "graph_preparation_ms": info.preparation_ms, "driver_free_bytes_before": info.free_device_bytes_before,
                 "driver_free_bytes_after": info.free_device_bytes_after, "note": "opaque driver metadata not counted as pooled buffer memory; arithmetic node count excludes event dependencies"})
-            };
+        };
         let mut actual = vec![T::zero(); n];
         let mut samples = vec![];
         let bnorm = rhs.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
@@ -206,15 +203,15 @@ mod run {
         )
     }
     pub fn main() -> Result<()> {
-        let n: usize = std::env::args()
-            .nth(1)
+        let n: usize = std::env::var("CUDA2_GRAPH_N")
+            .ok()
             .map(|s| s.parse())
             .transpose()?
             .unwrap_or(1024);
         if n == 0 || n > 50_000 {
             return Err("require 1 <= n <= 50000".into());
         }
-        let dtype = std::env::args().nth(2).unwrap_or("both".into());
+        let dtype = std::env::var("CUDA2_GRAPH_DTYPE").unwrap_or("both".into());
         let mut results = vec![];
         if dtype == "f64" || dtype == "both" {
             results.push(measure::<f64>(n, "f64")?);
@@ -222,19 +219,16 @@ mod run {
         if dtype == "c64" || dtype == "both" {
             results.push(measure::<Complex64>(n, "c64")?);
         }
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json!({"rows":results}))?
-        );
+        let output = serde_json::to_string_pretty(&json!({"rows": results}))?;
+        if let Ok(path) = std::env::var("CUDA2_GRAPH_OUTPUT") {
+            std::fs::write(path, &output)?;
+        }
+        println!("{output}");
         Ok(())
     }
 }
-#[cfg(feature = "cuda")]
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    run::main()
-}
-#[cfg(not(feature = "cuda"))]
-fn main() {
-    eprintln!("cuda2_gmres_graphs requires --features cuda");
-    std::process::exit(1);
+#[test]
+#[ignore = "serialized GPU timing requires explicit invocation"]
+fn cuda_resident_arnoldi_graph_benchmark() {
+    run::main().unwrap();
 }

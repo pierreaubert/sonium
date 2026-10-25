@@ -11,18 +11,17 @@
 //! their capability claims. Host callbacks must use the existing generic path.
 
 // Rust guideline compliant 2026-02-21
-use crate::cuda::{CudaBackend, CudaBuffer, CudaGraphReplay};
+use crate::cuda::{CudaBackend, CudaBuffer};
 use crate::pool::Buffer;
 use crate::{
     Backend, BackendError, BackendResult, BufferElement, DeviceBufferLike, DeviceOperator,
     DevicePreconditioner, DeviceScalar, MemoryPool,
 };
-use cudarc::driver::{CudaFunction, CudaSlice, CudaStream, DevicePtr, LaunchConfig, PushKernelArg};
+use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::compile_ptx;
 use num_complex::Complex64;
 use std::any::TypeId;
 use std::sync::Arc;
-use std::time::Instant;
 
 const OP: &str = "cuda_resident_gmres";
 const BLOCK: u32 = 256;
@@ -66,67 +65,6 @@ struct Kernels {
     normalize: CudaFunction,
     backsolve: CudaFunction,
     combine: CudaFunction,
-    advance_index: CudaFunction,
-}
-
-/// Prepared internal Arnoldi graph layout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CudaGmresGraphMode {
-    /// One graph per active basis index, with exact-size projection grids.
-    PerIndex,
-    /// One fixed-capacity graph, with a guarded device index and masked blocks.
-    Masked,
-}
-
-/// Preparation evidence for private internal Arnoldi graphs.
-#[derive(Debug, Clone)]
-pub struct CudaGmresGraphPreparation {
-    /// Graph layout requested by the caller.
-    pub mode: CudaGmresGraphMode,
-    /// Number of retained executable graphs.
-    pub graph_count: usize,
-    /// Number of captured arithmetic kernels across retained graphs.
-    ///
-    /// Driver event/dependency nodes are not included in this count.
-    pub arithmetic_kernel_nodes: usize,
-    /// Capture, instantiate, upload, and synchronization wall time.
-    pub preparation_ms: f64,
-    /// Free device memory before preparation, when the driver reports it.
-    pub free_device_bytes_before: Option<usize>,
-    /// Free device memory after preparation, when the driver reports it.
-    ///
-    /// Driver graph metadata is opaque and separate from pooled buffers.
-    /// This snapshot is not a claim that all metadata lives in device memory.
-    pub free_device_bytes_after: Option<usize>,
-    /// Whether an identical prepared cache was reused without recapture.
-    pub reused: bool,
-}
-
-// Stable raw addresses are extracted outside capture. Every allocation remains
-// private, on the original execution stream, and is retained after graph drop.
-struct ArnoldiPointers {
-    v: u64,
-    z: u64,
-    w: u64,
-    basis: u64,
-    saved_z: u64,
-    coefficients: u64,
-    h: u64,
-    cs: u64,
-    sn: u64,
-    g: u64,
-    norms: u64,
-    control: u64,
-    cycle: u64,
-    index: u64,
-}
-
-struct ArnoldiGraphs {
-    entries: Vec<CudaGraphReplay>,
-    mode: CudaGmresGraphMode,
-    tolerance_bits: u64,
-    max_iterations: usize,
-    preparation: CudaGmresGraphPreparation,
 }
 
 /// Quota-accounted restart storage for explicit CUDA GMRES experiments.
@@ -134,8 +72,7 @@ struct ArnoldiGraphs {
 /// Preparation fixes dimension, scalar type, restart capacity, and stream.
 /// Warm solves allocate no workspace device buffers. Numeric/operator changes
 /// are accepted through fresh actions on each call; there are no hidden cached
-/// matrix descriptors. Optional private Arnoldi graphs retain only this storage
-/// and exact stopping controls, with checked uncaptured fallback on mismatch. All solver state
+/// matrix descriptors or captured dependencies to invalidate. All solver state
 /// is reset for every solve, including after an error or a previous zero RHS.
 /// f32/c32 and other types return `Unsupported` before allocation.
 ///
@@ -143,8 +80,6 @@ struct ArnoldiGraphs {
 /// double arithmetic and report nonfinite recurrence rather than hiding it.
 /// The caller must certify the returned solution independently before promotion.
 pub struct CudaGmresWorkspace<T: DeviceScalar> {
-    // Drop graph handles before every referenced kernel, stream, and buffer.
-    graphs: Option<ArnoldiGraphs>,
     pool: MemoryPool<CudaBackend>,
     n: u32,
     restart: u32,
@@ -163,7 +98,6 @@ pub struct CudaGmresWorkspace<T: DeviceScalar> {
     norms: Buffer<f64, CudaBackend>,
     control: Buffer<i32, CudaBackend>,
     cycle: Buffer<i32, CudaBackend>,
-    active_index: Buffer<u32, CudaBackend>,
 }
 
 impl<T: DeviceScalar> std::fmt::Debug for CudaGmresWorkspace<T> {
@@ -226,19 +160,6 @@ macro_rules! launch {
         // admitted at the solve boundary. Every kernel uses in-bounds indices,
         // and reductions synchronize only within their single owning CTA.
         unsafe { $backend.stream().launch_builder($kernel)$(.arg($arg))*
-            .launch($config).map_err(|error| $backend.custom_kernel_error(OP, format!("{error:?}")))?; }
-    }};
-}
-
-macro_rules! launch_segment {
-    ($backend:expr, $stream:expr, $kernel:expr, $config:expr $(, $arg:expr)* $(,)?) => {{
-        $backend.try_custom_kernel_preflight()?;
-        $backend.record_custom_kernel_launch();
-        // SAFETY: All pointer arguments are private workspace addresses checked
-        // and extracted before capture. Shapes and scalar ABI are fixed. The
-        // isolated capture stream sees only these custom kernels; replay uses
-        // the original stream, ordering external actions and later observations.
-        unsafe { $stream.launch_builder($kernel)$(.arg($arg))*
             .launch($config).map_err(|error| $backend.custom_kernel_error(OP, format!("{error:?}")))?; }
     }};
 }
@@ -307,18 +228,14 @@ impl<T: DeviceScalar> CudaGmresWorkspace<T> {
             norm: load("norm")?,
             observe: load("observe")?,
             initialize: load("initialize")?,
-            project: load("project_indexed")?,
-            update: load("update_indexed")?,
-            rotate: load("rotate_indexed")?,
-            normalize: load("normalize_indexed")?,
+            project: load("project")?,
+            update: load("update")?,
+            rotate: load("rotate")?,
+            normalize: load("normalize")?,
             backsolve: load("backsolve")?,
             combine: load("combine")?,
-            advance_index: module
-                .load_function("gmres_advance_index")
-                .map_err(failed)?,
         };
         Ok(Self {
-            graphs: None,
             pool: pool.clone(),
             n: n as u32,
             restart: restart as u32,
@@ -337,270 +254,12 @@ impl<T: DeviceScalar> CudaGmresWorkspace<T> {
             norms: pool.try_alloc(2)?,
             control: pool.try_alloc(4)?,
             cycle: pool.try_alloc(2)?,
-            active_index: pool.try_alloc(1)?,
         })
     }
 
     /// Return the fixed dimension and restart capacity.
     pub fn shape(&self) -> (usize, usize) {
         (self.n as usize, self.restart as usize)
-    }
-
-    /// Capture and upload private Arnoldi segments for repeated solves.
-    ///
-    /// Only internal workspace buffers are captured. Operator, preconditioner,
-    /// RHS, output, and status observation remain outside every graph. Call this
-    /// on an isolated private capture stream, so concurrent users of the
-    /// backend stream cannot inject foreign work into these graphs. Replay
-    /// executes on the original backend stream. No graph handle escapes.
-    ///
-    /// Captured tolerance and total budget must match a solve exactly. Changed
-    /// controls use the checked uncaptured path, preserving any exact-key cache.
-    /// RHS, initial guesses, and operator/preconditioner numeric changes can
-    /// reuse graphs because those external actions are not captured. Different
-    /// dimensions or restart capacity require a new workspace.
-    ///
-    /// `graph_limit` bounds opaque driver graph handles before any capture.
-    /// All explicit scratch is pooled (including one four-byte active index).
-    /// Driver graph metadata is measured separately and is not falsely reported
-    /// as pooled buffer memory. Graphs drop before every referenced resource.
-    ///
-    /// # Errors
-    /// Rejects invalid controls, insufficient graph-count budget, nested capture,
-    /// and pending failures. Propagates capture/upload/driver errors. Cache
-    /// publication is transactional; a failed rebuild publishes no partial set.
-    pub fn try_prepare_arnoldi_graphs(
-        &mut self,
-        mode: CudaGmresGraphMode,
-        max_iterations: usize,
-        tolerance: f64,
-        graph_limit: usize,
-    ) -> BackendResult<CudaGmresGraphPreparation> {
-        if max_iterations > i32::MAX as usize || !tolerance.is_finite() || tolerance < 0.0 {
-            return Err(invalid("invalid graph stopping controls"));
-        }
-        let count = if mode == CudaGmresGraphMode::PerIndex {
-            self.restart as usize
-        } else {
-            1
-        };
-        if count > graph_limit {
-            return Err(invalid(
-                "Arnoldi graph count exceeds explicit preparation budget",
-            ));
-        }
-        let pool = self.pool.clone();
-        let backend = pool.backend();
-        backend.check_pending_error()?;
-        if backend.stream().capture_status().map_err(failed)?
-            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
-        {
-            return Err(invalid("prepare Arnoldi graphs outside capture"));
-        }
-        if let Some(graphs) = &self.graphs
-            && graphs.mode == mode
-            && graphs.max_iterations == max_iterations
-            && graphs.tolerance_bits == tolerance.to_bits()
-        {
-            let mut reused = graphs.preparation.clone();
-            reused.reused = true;
-            reused.preparation_ms = 0.0;
-            return Ok(reused);
-        }
-        backend.try_synchronize()?;
-        let before = backend.context().mem_get_info().ok().map(|pair| pair.0);
-        let begin = Instant::now();
-        let mut entries = Vec::new();
-        entries
-            .try_reserve_exact(count)
-            .map_err(|error| BackendError::Allocation {
-                reason: format!("Arnoldi graph handle reservation: {error}"),
-            })?;
-        let masked = mode == CudaGmresGraphMode::Masked;
-        let pointers = self.arnoldi_pointers(backend);
-        for slot in 0..count {
-            let j = if masked { u32::MAX } else { slot as u32 };
-            // SAFETY: Only validated private raw addresses enter capture; the
-            // graph handles stay private and drop before buffers/kernel handles.
-            // No buffer can resize, and &mut self serializes preparation/replay.
-            let graph = unsafe {
-                backend.try_capture_private_graph_checked(|stream| {
-                    self.enqueue_arnoldi_segment(
-                        backend,
-                        stream,
-                        &pointers,
-                        j,
-                        tolerance,
-                        max_iterations as i32,
-                        masked,
-                    )
-                })?
-            };
-            graph.try_upload()?;
-            entries.push(graph);
-        }
-        backend.try_synchronize()?;
-        let after = backend.context().mem_get_info().ok().map(|pair| pair.0);
-        let preparation = CudaGmresGraphPreparation {
-            mode,
-            graph_count: count,
-            arithmetic_kernel_nodes: count * if masked { 8 } else { 7 },
-            preparation_ms: begin.elapsed().as_secs_f64() * 1000.0,
-            free_device_bytes_before: before,
-            free_device_bytes_after: after,
-            reused: false,
-        };
-        self.graphs = Some(ArnoldiGraphs {
-            entries,
-            mode,
-            tolerance_bits: tolerance.to_bits(),
-            max_iterations,
-            preparation: preparation.clone(),
-        });
-        Ok(preparation)
-    }
-
-    /// Release captured graphs while retaining ordinary prepared solver storage.
-    pub fn clear_arnoldi_graphs(&mut self) {
-        self.graphs = None;
-    }
-
-    fn arnoldi_pointers(&self, backend: &CudaBackend) -> ArnoldiPointers {
-        fn address<T: BufferElement>(buffer: &CudaBuffer<T>, backend: &CudaBackend) -> u64 {
-            let (pointer, guard) = raw(buffer).device_ptr(backend.stream());
-            // Record the ordinary access event outside capture. All later raw
-            // graph uses and frees remain ordered on this same execution stream.
-            drop(guard);
-            pointer
-        }
-        ArnoldiPointers {
-            v: address(self.v.raw(), backend),
-            z: address(self.z.raw(), backend),
-            w: address(self.w.raw(), backend),
-            basis: address(self.basis.raw(), backend),
-            saved_z: address(self.saved_z.raw(), backend),
-            coefficients: address(self.coefficients.raw(), backend),
-            h: address(self.h.raw(), backend),
-            cs: address(self.cs.raw(), backend),
-            sn: address(self.sn.raw(), backend),
-            g: address(self.g.raw(), backend),
-            norms: address(self.norms.raw(), backend),
-            control: address(self.control.raw(), backend),
-            cycle: address(self.cycle.raw(), backend),
-            index: address(self.active_index.raw(), backend),
-        }
-    }
-
-    fn enqueue_arnoldi_segment(
-        &self,
-        backend: &CudaBackend,
-        stream: &Arc<CudaStream>,
-        pointers: &ArnoldiPointers,
-        j: u32,
-        tolerance: f64,
-        budget: i32,
-        masked: bool,
-    ) -> BackendResult<()> {
-        let n = self.n;
-        let ld = self.restart + 1;
-        let residual_slot = 1u32;
-        for pass in 0..2i32 {
-            launch_segment!(
-                backend,
-                stream,
-                &self.kernels.project,
-                blocks(if masked { self.restart } else { j + 1 }),
-                &n,
-                &j,
-                &ld,
-                &pointers.basis,
-                &pointers.w,
-                &pointers.coefficients,
-                &pointers.h,
-                &pointers.control,
-                &pointers.cycle,
-                &pass,
-                &pointers.index,
-                &self.restart
-            );
-            launch_segment!(
-                backend,
-                stream,
-                &self.kernels.update,
-                vectors(n),
-                &n,
-                &j,
-                &pointers.basis,
-                &pointers.coefficients,
-                &pointers.w,
-                &pointers.z,
-                &pointers.saved_z,
-                &pointers.control,
-                &pointers.cycle,
-                &pass,
-                &pointers.index,
-                &self.restart
-            );
-        }
-        launch_segment!(
-            backend,
-            stream,
-            &self.kernels.norm,
-            blocks(1),
-            &n,
-            &pointers.w,
-            &pointers.norms,
-            &residual_slot
-        );
-        launch_segment!(
-            backend,
-            stream,
-            &self.kernels.rotate,
-            single(),
-            &j,
-            &ld,
-            &pointers.h,
-            &pointers.cs,
-            &pointers.sn,
-            &pointers.g,
-            &pointers.norms,
-            &pointers.control,
-            &pointers.cycle,
-            &tolerance,
-            &budget,
-            &pointers.index,
-            &self.restart
-        );
-        launch_segment!(
-            backend,
-            stream,
-            &self.kernels.normalize,
-            vectors(n),
-            &n,
-            &j,
-            &pointers.w,
-            &pointers.v,
-            &pointers.basis,
-            &pointers.norms,
-            &pointers.control,
-            &pointers.cycle,
-            &pointers.index,
-            &self.restart
-        );
-
-        if masked {
-            launch_segment!(
-                backend,
-                stream,
-                &self.kernels.advance_index,
-                single(),
-                &pointers.index,
-                &pointers.control,
-                &pointers.cycle,
-                &self.restart
-            );
-        }
-        Ok(())
     }
 
     /// Solve with device CGS2 and true-residual certification at restart boundaries.
@@ -661,7 +320,6 @@ impl<T: DeviceScalar> CudaGmresWorkspace<T> {
         }
         let n = self.n;
         let ld = self.restart + 1;
-        let pointers = self.arnoldi_pointers(backend);
         let budget = max_iterations as i32;
         let zero = i32::from(x0.is_none());
         launch!(
@@ -731,36 +389,82 @@ impl<T: DeviceScalar> CudaGmresWorkspace<T> {
                 raw_mut(self.v.raw_mut()),
                 raw_mut(self.basis.raw_mut()),
                 raw(self.norms.raw()),
-                raw(self.control.raw()),
-                raw_mut(self.active_index.raw_mut())
+                raw(self.control.raw())
             );
             let mut active = 0u32;
             for j in 0..self.restart {
                 preconditioner.try_apply(backend, self.v.raw(), self.z.raw_mut())?;
                 a.try_apply(backend, self.z.raw(), self.w.raw_mut())?;
-                let compatible = self.graphs.as_ref().is_some_and(|graphs| {
-                    graphs.tolerance_bits == tolerance.to_bits()
-                        && graphs.max_iterations == max_iterations
-                });
-                if compatible {
-                    let graphs = self.graphs.as_ref().expect("checked graph cache");
-                    let slot = if graphs.mode == CudaGmresGraphMode::Masked {
-                        0
-                    } else {
-                        j as usize
-                    };
-                    graphs.entries[slot].try_launch()?;
-                } else {
-                    self.enqueue_arnoldi_segment(
+                for pass in 0..2i32 {
+                    launch!(
                         backend,
-                        backend.stream(),
-                        &pointers,
-                        j,
-                        tolerance,
-                        budget,
-                        false,
-                    )?;
+                        &self.kernels.project,
+                        blocks(j + 1),
+                        &n,
+                        &j,
+                        &ld,
+                        raw(self.basis.raw()),
+                        raw(self.w.raw()),
+                        raw_mut(self.coefficients.raw_mut()),
+                        raw_mut(self.h.raw_mut()),
+                        raw(self.control.raw()),
+                        raw(self.cycle.raw()),
+                        &pass
+                    );
+                    launch!(
+                        backend,
+                        &self.kernels.update,
+                        vectors(n),
+                        &n,
+                        &j,
+                        raw(self.basis.raw()),
+                        raw(self.coefficients.raw()),
+                        raw_mut(self.w.raw_mut()),
+                        raw(self.z.raw()),
+                        raw_mut(self.saved_z.raw_mut()),
+                        raw(self.control.raw()),
+                        raw(self.cycle.raw()),
+                        &pass
+                    );
                 }
+                launch!(
+                    backend,
+                    &self.kernels.norm,
+                    blocks(1),
+                    &n,
+                    raw(self.w.raw()),
+                    raw_mut(self.norms.raw_mut()),
+                    &residual_slot
+                );
+                launch!(
+                    backend,
+                    &self.kernels.rotate,
+                    single(),
+                    &j,
+                    &ld,
+                    raw_mut(self.h.raw_mut()),
+                    raw_mut(self.cs.raw_mut()),
+                    raw_mut(self.sn.raw_mut()),
+                    raw_mut(self.g.raw_mut()),
+                    raw(self.norms.raw()),
+                    raw_mut(self.control.raw_mut()),
+                    raw_mut(self.cycle.raw_mut()),
+                    &tolerance,
+                    &budget
+                );
+                launch!(
+                    backend,
+                    &self.kernels.normalize,
+                    vectors(n),
+                    &n,
+                    &j,
+                    raw(self.w.raw()),
+                    raw_mut(self.v.raw_mut()),
+                    raw_mut(self.basis.raw_mut()),
+                    raw(self.norms.raw()),
+                    raw(self.control.raw()),
+                    raw(self.cycle.raw())
+                );
                 let mut observation = [0i32; 2];
                 backend.try_copy_d2h(self.cycle.raw(), &mut observation)?;
                 active = j + 1;
