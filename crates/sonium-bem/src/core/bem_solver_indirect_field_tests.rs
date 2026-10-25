@@ -46,6 +46,22 @@ fn checked_indirect_pressure_matches_single_layer_api_and_gradient_differences()
                 );
             }
         }
+        // A fixed single-layer density defines the same potential regardless
+        // of the domain tag; this checks representation, not a second solve.
+        let mut interior_density = solution.clone();
+        interior_density.physics = PhysicsParams::new(100.0, 343.0, 1.21, true);
+        let interior_fields = interior_density
+            .evaluate_pressure_field_checked(&points)
+            .unwrap();
+        let interior_gradients = interior_density
+            .evaluate_pressure_gradient_field_checked(&points)
+            .unwrap();
+        for (i, field) in interior_fields.iter().enumerate() {
+            assert!((field.p_total - checked[i].p_total).norm() < 1e-11);
+            for axis in 0..3 {
+                assert!((interior_gradients[i][axis] - gradients[i][axis]).norm() < 1e-10);
+            }
+        }
         let mut malformed = solution;
         malformed.surface_pressure[0] = Complex64::new(f64::NAN, 0.0);
         assert!(malformed.evaluate_pressure_field_checked(&points).is_err());

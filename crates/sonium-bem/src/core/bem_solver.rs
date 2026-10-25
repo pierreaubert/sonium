@@ -6023,14 +6023,16 @@ impl BemSolution {
             .map_err(|error| FieldEvaluationError::InvalidPhysics {
                 reason: error.to_string(),
             })?;
-        let factor = self.physics.pressure_factor;
+        // The Cauchy representation carries tau, while a single-layer density
+        // does not depend on the domain's normal orientation.
+        let factor = self.physics.pressure_factor * self.physics.tau;
         if factor == 0.0 {
             return Err(FieldEvaluationError::InvalidPhysics {
                 reason: "single-layer density conversion requires nonzero pressure factor".into(),
             });
         }
-        // -sigma/(i omega rho) = i sigma/(omega rho). Divide the components
-        // directly to avoid squaring the pressure factor in complex division.
+        // -sigma/(i omega rho tau) = i sigma/(omega rho tau). Divide the
+        // components directly to avoid squaring the factor in complex division.
         let velocity = self
             .surface_pressure
             .iter()
