@@ -120,8 +120,8 @@ fn prep_study(subdivision: usize, ka: f64, smoke: bool) -> Value {
         .map(|i| C::new((i as f64 * 0.73).sin(), (i as f64 * 0.91).cos()))
         .collect();
     let mut rows = vec![];
-    for round in 0..if smoke { 1 } else { 3 } {
-        for sample in 0..if smoke { 1 } else { 10 } {
+    for round in 0..=if smoke { 0 } else { 3 } {
+        for sample in 0..if round == 0 { 1 } else { 10 } {
             for arm in if (round + sample) % 2 == 0 {
                 [0, 1]
             } else {
@@ -151,7 +151,7 @@ fn prep_study(subdivision: usize, ka: f64, smoke: bool) -> Value {
                 }
                 let certification_ms = ms(started);
                 assert!(max_action_error <= 1e-3 && max_rhs_error <= 1e-12);
-                rows.push(json!({"round":round,"sample":sample,"arm":if arm==0 {"fresh_dense_rhs"}else{"reused_geometry_rhs_only"},
+                rows.push(json!({"round":round,"sample":sample,"warmup":round==0,"arm":if arm==0 {"fresh_dense_rhs"}else{"reused_geometry_rhs_only"},
                 "preparation_ms":preparation_ms,"certification_ms":certification_ms,"total_ms":preparation_ms+certification_ms,
                 "operator_error":max_action_error,"rhs_error":max_rhs_error,"low_rank_blocks_sum":low_rank}));
             }
@@ -212,8 +212,18 @@ fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
     json!({"task":"B5","mode":"frequency_sweep","N":mesh.elements.len(),"ka_start":ka,"frequency_count":count,
         "timing_scope":"single diagnostic workflow, not controlled performance promotion","rows":rows})
 }
-fn derivative_study(subdivision: usize, ka: f64) -> Value {
-    let mesh = fixture(subdivision);
+fn derivative_study(subdivision: usize, ka: f64, impedance_law: bool) -> Value {
+    let mut mesh = fixture(subdivision);
+    let admittance = C::new(0.001, 0.002);
+    let law_slope = 1.5;
+    if impedance_law {
+        for e in &mut mesh.elements {
+            e.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+                velocity: vec![C::default()],
+                admittance,
+            };
+        }
+    }
     let n = mesh.elements.len();
     let p = physics(ka);
     let xs: Vec<Vec<C>> = (0..4)
@@ -247,6 +257,46 @@ fn derivative_study(subdivision: usize, ka: f64) -> Value {
             .unwrap()
         })
         .collect();
+    // For the declared Y(k)=Y0[1+a(k-k0)/k0], the matrix is affine in Y.
+    // Its exact partial-Y action is obtained from the difference with Y=0;
+    // this supplies the material-law chain term omitted by fixed-Y derivatives.
+    let zero_mesh = fixture(subdivision);
+    let law_terms: Vec<Vec<C>> = xs
+        .iter()
+        .zip(&values)
+        .map(|(x, value)| {
+            let zero =
+                apply_tbem_stabilized_exact(&zero_mesh.elements, &zero_mesh.nodes, &p, 1.0, 4.0, x)
+                    .unwrap();
+            value
+                .iter()
+                .zip(zero)
+                .map(|(a, b)| {
+                    if impedance_law {
+                        (a - b) * (law_slope / p.wave_number)
+                    } else {
+                        C::default()
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let schedule = |p: &PhysicsParams| -> Vec<_> {
+        mesh.elements
+            .iter()
+            .map(|e| {
+                let q = sonium_bem::core::integration::singular::QuadratureParams::for_ka(
+                    p.wave_number * e.area.sqrt(),
+                );
+                [
+                    q.edge_gauss_order,
+                    q.subelement_gauss_order,
+                    q.edge_sections,
+                    q.subtriangles_per_section,
+                ]
+            })
+            .collect()
+    };
     let setup_ms = ms(start);
     let mut rows = vec![];
     for delta in [1e-5, 1e-4, 1e-3, 0.01, 0.05, 0.2] {
@@ -256,12 +306,31 @@ fn derivative_study(subdivision: usize, ka: f64) -> Value {
         let start = Instant::now();
         let mut errors = vec![];
         let mut fd_errors = vec![];
-        for ((x, base), derivative) in xs.iter().zip(&values).zip(&derivatives) {
+        let mut omitted_law_errors = vec![];
+        let mut upper_mesh = mesh.clone();
+        let mut lower_mesh = mesh.clone();
+        if impedance_law {
+            for e in &mut upper_mesh.elements {
+                e.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+                    velocity: vec![C::default()],
+                    admittance: admittance * (1.0 + law_slope * delta),
+                };
+            }
+            for e in &mut lower_mesh.elements {
+                e.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+                    velocity: vec![C::default()],
+                    admittance: admittance * (1.0 - law_slope * delta),
+                };
+            }
+        }
+        for (((x, base), derivative), law) in
+            xs.iter().zip(&values).zip(&derivatives).zip(&law_terms)
+        {
             let actual =
-                apply_tbem_stabilized_exact(&mesh.elements, &mesh.nodes, &next, 1.0, 4.0, x)
+                apply_tbem_stabilized_exact(&upper_mesh.elements, &mesh.nodes, &next, 1.0, 4.0, x)
                     .unwrap();
             let lower =
-                apply_tbem_stabilized_exact(&mesh.elements, &mesh.nodes, &minus, 1.0, 4.0, x)
+                apply_tbem_stabilized_exact(&lower_mesh.elements, &mesh.nodes, &minus, 1.0, 4.0, x)
                     .unwrap();
             let approximation: Vec<_> = base
                 .iter()
@@ -273,16 +342,25 @@ fn derivative_study(subdivision: usize, ka: f64) -> Value {
                 .zip(&lower)
                 .map(|(a, b)| (a - b) / (2.0 * dk))
                 .collect();
-            errors.push(relative(&approximation, &actual));
-            fd_errors.push(relative(derivative, &fd));
+            omitted_law_errors.push(relative(&approximation, &actual));
+            let full_derivative: Vec<_> = derivative.iter().zip(law).map(|(d, l)| d + l).collect();
+            let full_approximation: Vec<_> = base
+                .iter()
+                .zip(&full_derivative)
+                .map(|(a, d)| a + dk * d)
+                .collect();
+            errors.push(relative(&full_approximation, &actual));
+            fd_errors.push(relative(&full_derivative, &fd));
         }
-        rows.push(json!({"relative_k_step":delta,"taylor_action_errors":errors,"central_difference_errors":fd_errors,
+        rows.push(json!({"relative_k_step":delta,"taylor_action_errors":errors,"central_difference_errors":fd_errors,"omitted_material_law_taylor_errors":omitted_law_errors,
+            "upper_schedule_changed":schedule(&next)!=schedule(&p),"lower_schedule_changed":schedule(&minus)!=schedule(&p),
             "certification_ms":ms(start),"accepted_at_1e_minus_4":errors.iter().all(|e|*e<=1e-4)}));
     }
     json!({"task":"B5","mode":"derivative_trust_region","N":n,"ka":ka,"setup_ms":setup_ms,
         "reference":"actual newly assembled full TBEM action, not Taylor action",
         "included_dependence":"kernel, hypersingular terms, beta(k), pressure factor; fixed geometry and fixed boundary coefficients",
-        "excluded_updates":"no material/admittance derivative inferred; no Taylor coefficients promoted to production; adaptive route/rank changes certified against actual new operator",
+        "impedance_law":if impedance_law {"Y(k)=Y0*(1+1.5*(k-k0)/k0),Y0=0.001+0.002i; full affine-Y chain term included"}else{"rigid, no admittance"},
+        "excluded_updates":"no arbitrary material law inferred; no Taylor coefficients promoted to production; adaptive route/rank changes certified against actual new operator",
         "rows":rows})
 }
 #[cfg(feature = "cuda")]
@@ -358,8 +436,8 @@ fn source_study(
     pool.backend().try_copy_h2d(&host, block.raw_mut())?;
     let mut column = pool.try_alloc::<C>(n)?;
     let mut rows = vec![];
-    for round in 0..if smoke { 1 } else { 3 } {
-        for sample in 0..if smoke { 1 } else { 10 } {
+    for round in 0..=if smoke { 0 } else { 3 } {
+        for sample in 0..if round == 0 { 1 } else { 10 } {
             for arm in if (round + sample) % 2 == 0 {
                 [0, 1, 2]
             } else {
@@ -404,7 +482,7 @@ fn source_study(
                 let certification_ms = ms(started);
                 let after = pool.backend().runtime_stats_since(stats);
                 assert!(residuals.iter().all(|r| r.is_finite() && *r <= 1e-3));
-                rows.push(json!({"round":round,"sample":sample,"arm":(["legacy_independent","packed_independent","packed_block"][arm]),
+                rows.push(json!({"round":round,"sample":sample,"warmup":round==0,"arm":(["legacy_independent","packed_independent","packed_block"][arm]),
                 "solve_download_ms":solve_download_ms,"certification_ms":certification_ms,"total_ms":solve_download_ms+certification_ms,
                 "iterations":iterations,"independent_residuals":residuals,"launches":after.kernel_launches,"syncs":after.synchronization_calls,
                 "h2d_bytes":after.transfer.h2d_bytes,"d2h_bytes":after.transfer.d2h_bytes,"allocations":after.allocation_operations}));
@@ -415,8 +493,178 @@ fn source_study(
         json!({"task":"B5","mode":"native_sources","N":n,"ka":ka,"nrhs":width,"source_rank_upper_bound":4,
         "source_scope":"physical plane waves in four directions with correlated amplitudes; every seventeenth RHS zero",
         "legacy_setup_ms":legacy_setup_ms,"packed_setup_ms":packed_setup_ms,"independent_reference_setup_ms":reference_setup_ms,
-        "low_rank_blocks":packed.low_rank_blocks(),"independent_residual_scope":"full independently assembled CPU TBEM matrix for every RHS; cold reference preparation reported",
+        "low_rank_blocks":packed.low_rank_blocks(),"peak_device_bytes":pool.high_water_bytes(),
+        "peak_device_bytes_scope":"combined retained legacy+packed sessions and all requested block scratch; not isolated per arm","independent_residual_scope":"full independently assembled CPU TBEM matrix for every RHS; cold reference preparation reported",
         "physical_field_error":null,"physical_field_error_reason":"B5 isolates repeated source solve; B7 and B6 report independently analytic whole-workflow fields",
+        "rows":rows}),
+    )
+}
+fn reciprocity_study(subdivision: usize, ka: f64) -> Result<Value, Box<dyn std::error::Error>> {
+    use sonium_bem::core::bem_solver::{BemProblem, BemSolver, SolverMethod};
+    let mesh = fixture(subdivision);
+    let p = physics(ka);
+    let sources = [[0.7, 0.21, 0.19], [-0.31, 0.83, 0.37]];
+    let mut measured = Vec::new();
+    let started = Instant::now();
+    for index in 0..2 {
+        let mut problem = BemProblem::try_rigid_sphere_scattering(0.2, p.frequency, 343.0, 1.21)?;
+        problem.mesh = mesh.clone();
+        problem.incident_field = IncidentField::PointSource {
+            position: sources[index],
+            strength: C::new(1.0, 0.0),
+        };
+        let solution = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .with_solver_method(SolverMethod::Direct)
+            .with_tolerance(1e-9)
+            .solve(&problem)?;
+        let value = solution.evaluate_pressure_field_checked(&[sources[1 - index]])?[0].p_total;
+        measured.push(value);
+    }
+    let error =
+        (measured[0] - measured[1]).norm() / measured[0].norm().max(measured[1].norm()).max(1e-30);
+    Ok(
+        json!({"task":"B5","mode":"physical_reciprocity","N":mesh.elements.len(),"ka":ka,
+        "source_positions":sources,"pressures":measured,"relative_source_receiver_swap_error":error,
+        "scope":"equal-strength monopole Green functions in exterior reciprocal homogeneous fluid with rigid stationary sphere; actual total-pressure observations after source/receiver exchange",
+        "passed_1e_minus_2":error<=1e-2,"total_ms":ms(started),
+        "promotion":"diagnostic reciprocity evidence only; collocation matrix symmetry is not assumed and no physical source-role rewrite enabled"}),
+    )
+}
+
+#[cfg(feature = "cuda")]
+fn pipeline_study(
+    subdivision: usize,
+    ka: f64,
+    count: usize,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    use sonium_compute::{
+        Backend, CudaBackend, CudaBuffer, DevicePreconditioner, MemoryPool, MemoryPoolConfig,
+    };
+    use sonium_solvers::iterative::{BackendKrylovConfig, DeviceGmresSession, DeviceInitialGuess};
+    struct Identity;
+    impl DevicePreconditioner<CudaBackend, C> for Identity {
+        fn apply(&self, b: &CudaBackend, r: &CudaBuffer<C>, z: &mut CudaBuffer<C>) {
+            b.copy_d2d(r, z);
+        }
+        fn try_apply(
+            &self,
+            b: &CudaBackend,
+            r: &CudaBuffer<C>,
+            z: &mut CudaBuffer<C>,
+        ) -> sonium_compute::BackendResult<()> {
+            b.try_copy_d2d(r, z)
+        }
+    }
+    let mesh = fixture(subdivision);
+    let n = mesh.elements.len();
+    let pool = MemoryPool::new(CudaBackend::new(0)?, MemoryPoolConfig::with_cap(2 << 30))?;
+    let mut krylov = DeviceGmresSession::try_new(&pool, n)?;
+    krylov.try_reserve_cycle(30)?;
+    let mut rhs_device = pool.try_alloc::<C>(n)?;
+    let controls = BackendKrylovConfig {
+        restart: 30,
+        max_iterations: 400,
+        tolerance: 1e-8,
+        require_native: true,
+        ..Default::default()
+    };
+    let centers: Vec<_> = mesh.elements.iter().map(|e| e.center).collect();
+    let normals: Vec<_> = mesh.elements.iter().map(|e| e.normal).collect();
+    let prepare = |index: usize, cs: &[Cluster]| {
+        let p = physics(ka * (1.0 + 0.06 * index as f64 / count as f64));
+        let (h, mut rhs) = prep(&mesh, &p, Some(cs));
+        for (value, incident) in
+            rhs.iter_mut()
+                .zip(IncidentField::plane_wave_z().compute_rhs_with_beta(
+                    &centers,
+                    &normals,
+                    &p,
+                    p.burton_miller_beta_scaled(4.0),
+                ))
+        {
+            *value += incident;
+        }
+        (h, rhs, p)
+    };
+    let mut rows = Vec::new();
+    for pipelined in [false, true] {
+        let start = Instant::now();
+        let cs = clusters(&mesh.elements);
+        let mut residuals = Vec::new();
+        let mut device_ms = 0.0;
+        let mut certification_ms = 0.0;
+        let mut iterations = Vec::new();
+        let mut consume = |(h, rhs, p): (HMatrix, Vec<C>, PhysicsParams)| -> Result<(), String> {
+            let start = Instant::now();
+            let operator = h
+                .try_to_cuda_batched(pool.clone())
+                .map_err(|e| e.to_string())?;
+            pool.backend()
+                .try_copy_h2d(&rhs, rhs_device.raw_mut())
+                .map_err(|e| e.to_string())?;
+            let status = krylov
+                .solve(
+                    &operator,
+                    &Identity,
+                    rhs_device.raw(),
+                    DeviceInitialGuess::Zero,
+                    &controls,
+                    None,
+                )
+                .map_err(|e| e.to_string())?;
+            if !status.converged {
+                return Err(format!("pipeline GMRES failed: {status:?}"));
+            }
+            let mut x = vec![C::default(); n];
+            pool.backend()
+                .try_copy_d2h(krylov.solution().ok_or("missing solution")?, &mut x)
+                .map_err(|e| e.to_string())?;
+            pool.backend()
+                .try_synchronize()
+                .map_err(|e| e.to_string())?;
+            device_ms += ms(start);
+            iterations.push(status.iterations);
+            let start = Instant::now();
+            let action =
+                apply_tbem_stabilized_exact(&mesh.elements, &mesh.nodes, &p, 1.0, 4.0, &x)?;
+            residuals.push(relative(&action, &rhs));
+            certification_ms += ms(start);
+            Ok(())
+        };
+        if pipelined {
+            std::thread::scope(|scope| -> Result<(), String> {
+                let (send, receive) = std::sync::mpsc::sync_channel(1);
+                let producer = scope.spawn(move || {
+                    for index in 0..count {
+                        if send.send(prepare(index, &cs)).is_err() {
+                            break;
+                        }
+                    }
+                });
+                for _ in 0..count {
+                    consume(receive.recv().map_err(|e| e.to_string())?)?;
+                }
+                drop(receive);
+                producer
+                    .join()
+                    .map_err(|_| "preparation worker panicked".to_string())?;
+                Ok(())
+            })?;
+        } else {
+            for index in 0..count {
+                consume(prepare(index, &cs))?;
+            }
+        }
+        rows.push(json!({"arm":if pipelined {"bounded_cpu_prepare_gpu_solve_pipeline"}else{"sequential_prepare_gpu_solve"},
+            "total_ms":ms(start),"device_prepare_solve_download_ms":device_ms,"certification_ms":certification_ms,
+            "independent_residuals":residuals,"iterations":iterations,"passed":residuals.iter().all(|r|*r<=1e-3)}));
+    }
+    Ok(
+        json!({"task":"B5","mode":"bounded_frequency_pipeline","N":n,"frequency_count":count,"ka_start":ka,
+        "queue_capacity":1,"maximum_live_host_operators":3,"mutable_device_solve_workspaces":1,
+        "dependency":"independent future numeric preparation only; no warm-start or recycled-subspace dependency reordered",
+        "timing_scope":"single bounded prototype, not controlled promotion; extra thread shares recorded two-core affinity",
         "rows":rows}),
     )
 }
@@ -424,20 +672,101 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
     let mode = args.get(1).map_or("prep", String::as_str);
     let subdivision: usize = args.get(2).map_or("1", String::as_str).parse()?;
-    let ka: f64 = args.get(3).map_or("0.5", String::as_str).parse()?;
+    let ka: f64 = if args.get(3).is_some_and(|a| a == "schedule") {
+        0.3 * 0.2 / fixture(subdivision).elements[0].area.sqrt()
+    } else {
+        args.get(3).map_or("0.5", String::as_str).parse()?
+    };
     let count: usize = args.get(4).map_or("10", String::as_str).parse()?;
     let smoke = args.iter().any(|a| a == "smoke");
     if subdivision > 3 || !ka.is_finite() || ka <= 0.0 || count == 0 || count > 100 {
         return Err("bounded study parameter out of range".into());
     }
-    let result = match mode {
+    let mut result = match mode {
         "prep" => prep_study(subdivision, ka, smoke),
         "sweep" => sweep_study(subdivision, ka, count),
-        "derivative" => derivative_study(subdivision, ka),
+        "derivative" => derivative_study(subdivision, ka, false),
+        "derivative_impedance" => derivative_study(subdivision, ka, true),
+        "reciprocity" => reciprocity_study(subdivision, ka)?,
+        #[cfg(feature = "cuda")]
+        "pipeline" => pipeline_study(subdivision, ka, count)?,
         #[cfg(feature = "cuda")]
         "sources" => source_study(subdivision, ka, count, smoke)?,
         _ => return Err("unknown study mode or required CUDA feature missing".into()),
     };
+    use sha2::{Digest, Sha256};
+    let mesh = fixture(subdivision);
+    let mut geometry = Sha256::new();
+    for node in &mesh.nodes {
+        for x in node {
+            geometry.update(x.to_le_bytes());
+        }
+    }
+    for element in &mesh.elements {
+        for i in &element.connectivity {
+            geometry.update((*i as u64).to_le_bytes());
+        }
+        for x in element
+            .center
+            .into_iter()
+            .chain(element.normal)
+            .chain([element.area])
+        {
+            geometry.update(x.to_le_bytes());
+        }
+    }
+    let p = physics(ka);
+    let mut kh: Vec<_> = mesh
+        .elements
+        .iter()
+        .map(|e| p.wave_number * e.area.sqrt())
+        .collect();
+    kh.sort_by(f64::total_cmp);
+    let mut extent = [0.0_f64; 3];
+    for axis in 0..3 {
+        extent[axis] = mesh
+            .nodes
+            .iter()
+            .map(|x| x[axis])
+            .fold(f64::NEG_INFINITY, f64::max)
+            - mesh
+                .nodes
+                .iter()
+                .map(|x| x[axis])
+                .fold(f64::INFINITY, f64::min);
+    }
+    result["kD_bounding_box_upper_bound"] =
+        json!(p.wave_number * extent.iter().map(|x| x * x).sum::<f64>().sqrt());
+    result["kh_summary"] = json!({"min":kh[0],"median":kh[kh.len()/2],"max":kh[kh.len()-1]});
+    result["formulation"] =
+        json!("direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)");
+    result["basis"] = json!("constant discontinuous Tri3");
+    result["geometry_order"] = json!(1);
+    result["dtype"] = json!("complex64 (two f64 components)");
+    result["backend"] = json!(if mode == "sources" || mode == "pipeline" {
+        "native CUDA"
+    } else {
+        "CPU"
+    });
+    result["peak_host_bytes"] = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|status| {
+            status
+                .lines()
+                .find(|line| line.starts_with("VmHWM:"))
+                .and_then(|line| line.split_whitespace().nth(1))
+                .and_then(|kb| kb.parse::<u64>().ok())
+                .map(|kb| json!(kb * 1024))
+        })
+        .unwrap_or(Value::Null);
+    result["peak_host_bytes_scope"] = json!(
+        "whole process including all arms and independent reference storage; not isolated per arm"
+    );
+    result["geometry_hash"] = json!(format!("{:x}", geometry.finalize()));
+    result["parameter_hash"] = json!(format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&args[1..])?)
+    ));
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
 }

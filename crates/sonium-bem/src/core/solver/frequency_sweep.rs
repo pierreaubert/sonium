@@ -1,15 +1,15 @@
-//! Frequency sweep solver with solution recycling
+//! Certified frequency sweeps with immutable geometry reuse and fresh numeric operators.
 //!
-//! For HRTF computation, the BEM system must be solved at 200-500 frequencies.
-//! This module provides an optimized frequency sweep that:
+//! Flat clusters and incident-field coordinates are prepared once per invocation.
+//! Frequency-dependent quadrature, expansion orders, coefficients, compression,
+//! boundary admittances and preconditioners retain their existing refresh rules.
+//! H-matrix RHS assembly avoids a discarded dense matrix; independent full TBEM
+//! actions still certify every accepted compressed solution.
 //!
-//! 1. Assembles the BEM system at each frequency (the mesh stays fixed)
-//! 2. Uses the converged solution at frequency f_{i-1} as the initial guess
-//!    for the iterative solver at f_i (Krylov recycling)
-//!
-//! For closely spaced frequencies, the solution changes slowly, so the solver
-//! converges in 5-15 iterations instead of 50-100, dramatically reducing total
-//! computation time.
+//! Previous-solution guesses and GCRO-DR subspaces are separate optional reuse
+//! mechanisms. GCRO-DR refreshes its operator image at each solve, and configured
+//! frequency jumps reset the subspace. Reuse benefit depends on the actual
+//! frequency sequence and includes refresh/certification costs.
 
 use num_complex::Complex64;
 use std::time::Instant;
@@ -629,10 +629,13 @@ pub fn frequency_sweep_with_physics_and_admittances(
             ));
         }
     }
+    incident_field.validate().map_err(|error| {
+        BemError::InvalidParameters(format!("frequency-sweep incident field: {error}"))
+    })?;
     let total_start = Instant::now();
     let num_freqs = config.frequencies.len();
 
-    let mut solutions = Vec::with_capacity(num_freqs);
+    let mut solutions: Vec<Vec<Complex64>> = Vec::with_capacity(num_freqs);
     let mut iteration_counts = Vec::with_capacity(num_freqs);
     let mut converged_flags = Vec::with_capacity(num_freqs);
     let mut exact_relative_residuals = Vec::with_capacity(num_freqs);
@@ -641,7 +644,6 @@ pub fn frequency_sweep_with_physics_and_admittances(
     let mut assembly_times = Vec::with_capacity(num_freqs);
     let mut solve_times = Vec::with_capacity(num_freqs);
 
-    let mut previous_solution: Option<Vec<Complex64>> = None;
     let mut previous_frequency: Option<f64> = None;
     let mut gcro_dr_subspace = (config.recycle_subspace_size > 0)
         .then(|| GcroDrSubspace::<Complex64>::new(config.recycle_subspace_size));
@@ -656,13 +658,15 @@ pub fn frequency_sweep_with_physics_and_admittances(
         .filter(|e| !e.property.is_evaluation())
         .map(|e| e.dof_addresses.len())
         .sum();
-    let geometric_clusters = matches!(
-        assembly_method.resolve(n_dofs),
-        AssemblyMethod::Hmatrix | AssemblyMethod::Slfmm
-    )
+    let geometric_clusters = (num_freqs > 0
+        && matches!(
+            assembly_method.resolve(n_dofs),
+            AssemblyMethod::Hmatrix | AssemblyMethod::Slfmm
+        ))
     .then(|| build_octree_clusters(elements));
-    let centers: Vec<_> = elements.iter().map(|e| e.center).collect();
-    let normals: Vec<_> = elements.iter().map(|e| e.normal).collect();
+    let geometry_elements = if num_freqs == 0 { &[][..] } else { elements };
+    let centers: Vec<_> = geometry_elements.iter().map(|e| e.center).collect();
+    let normals: Vec<_> = geometry_elements.iter().map(|e| e.normal).collect();
 
     for (freq_idx, &frequency) in config.frequencies.iter().enumerate() {
         let can_recycle_subspace = previous_frequency.is_some_and(|previous| {
@@ -738,7 +742,9 @@ pub fn frequency_sweep_with_physics_and_admittances(
         };
 
         let initial_guess = if config.recycle_solution {
-            previous_solution.as_deref()
+            // The results already own the preceding certified solution. Borrow
+            // it until this solve completes instead of retaining another copy.
+            solutions.last().map(Vec::as_slice)
         } else {
             None
         };
@@ -843,7 +849,6 @@ pub fn frequency_sweep_with_physics_and_admittances(
 
         // Store solution and recycle for next frequency
         let solution = result.x;
-        previous_solution = Some(solution.clone());
         previous_frequency = Some(frequency);
         solutions.push(solution);
     }
@@ -1174,6 +1179,32 @@ fn default_sweep_sign(elements: &[Element], physics: &PhysicsParams) -> f64 {
 mod tests {
     use super::*;
     use crate::core::types::{BoundaryCondition, ElementProperty, ElementType};
+
+    #[test]
+    fn invalid_incident_is_rejected_before_geometry_preparation() {
+        let physics = PhysicsParams::new(100.0, 343.0, 1.21, false);
+        let config = FrequencySweepConfig {
+            frequencies: vec![100.0],
+            ..Default::default()
+        };
+        let error = frequency_sweep_with_physics_and_admittances(
+            &[],
+            &[],
+            &IncidentField::PointSource {
+                position: [f64::NAN, 0.0, 0.0],
+                strength: Complex64::new(1.0, 0.0),
+            },
+            &config,
+            AssemblyMethod::Hmatrix,
+            &physics,
+            None,
+        )
+        .err()
+        .expect("nonfinite incident must fail preflight");
+        assert!(
+            matches!(error, BemError::InvalidParameters(message) if message.contains("incident field"))
+        );
+    }
 
     #[test]
     fn reused_flat_geometry_keeps_fresh_rhs_and_operator_coefficients() {
