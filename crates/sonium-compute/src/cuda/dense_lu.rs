@@ -88,7 +88,10 @@ impl CudaBackend {
     ) -> Result<(), OomError> {
         self.validate_lu_c64_shape(lu.n, values.len())?;
         self.validate_lu_buffer(&lu.factors)?;
-        if values.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+        if values
+            .iter()
+            .any(|v| !v.re.is_finite() || !v.im.is_finite())
+        {
             return Err(OomError::Invalid("dense LU: non-finite matrix".into()));
         }
         lu.valid = false;
@@ -223,8 +226,10 @@ impl CudaBackend {
         Ok(())
     }
 
-    /// Solve `op(A) * out = rhs` for one `Complex64` right-hand side while
-    /// retaining the LU factors and the right-hand side on the device.
+    /// Solve one complex-double system using retained device factors.
+    ///
+    /// # Errors
+    /// Rejects invalid factors, incompatible buffers, and backend failures.
     pub fn dense_lu_c64_solve(
         &self,
         lu: &CudaDenseLuC64,
@@ -232,15 +237,44 @@ impl CudaBackend {
         out: &mut CudaBuffer<Complex64>,
         operation: Transpose,
     ) -> Result<(), OomError> {
+        self.dense_lu_c64_solve_block(lu, rhs, out, operation, 1)
+    }
+
+    /// Solve a column-major RHS block using retained complex-double LU factors.
+    ///
+    /// Both buffers contain exactly `lu.n * nrhs` elements, with leading
+    /// dimension `lu.n`. The input is preserved; the output receives all columns
+    /// in one cuSOLVER call. Factors, pivots, and status storage are reused with
+    /// no additional allocation or host readback. This is a matrix-RHS solve,
+    /// not a batch of independent factorizations. Zero RHS columns are rejected.
+    ///
+    /// # Errors
+    /// Rejects invalidated factors, zero or overflowing column counts, shape
+    /// mismatches, foreign streams, poisoned status storage, and CUDA failures.
+    pub fn dense_lu_c64_solve_block(
+        &self,
+        lu: &CudaDenseLuC64,
+        rhs: &CudaBuffer<Complex64>,
+        out: &mut CudaBuffer<Complex64>,
+        operation: Transpose,
+        nrhs: usize,
+    ) -> Result<(), OomError> {
         self.validate_lu_c64(lu)?;
         self.validate_lu_buffer(rhs)?;
         self.validate_lu_buffer(out)?;
         self.try_custom_kernel_preflight()
             .map_err(backend_error_to_oom)?;
-        if rhs.len != lu.n || out.len != lu.n {
+        let nrhs_i32 = i32::try_from(nrhs)
+            .ok()
+            .filter(|&count| count > 0)
+            .ok_or_else(|| OomError::Invalid("dense LU solve: invalid RHS count".into()))?;
+        let elements = lu.n.checked_mul(nrhs).ok_or_else(|| {
+            OomError::Invalid("dense LU solve: RHS element count overflow".into())
+        })?;
+        if rhs.len != elements || out.len != elements {
             return Err(OomError::Invalid(format!(
-                "dense LU solve: rhs/out length mismatch, n={}, rhs={}, out={}",
-                lu.n, rhs.len, out.len
+                "dense LU solve: rhs/out length mismatch, expected={elements}, rhs={}, out={}",
+                rhs.len, out.len
             )));
         }
         self.try_copy_d2d(rhs, out).map_err(backend_error_to_oom)?;
@@ -274,7 +308,7 @@ impl CudaBackend {
                 self.solver,
                 trans,
                 n_i32,
-                1,
+                nrhs_i32,
                 a_ptr as *const cusolver_sys::cuDoubleComplex,
                 n_i32,
                 ipiv_ptr as *const i32,
