@@ -50,31 +50,38 @@ for p in sorted(here.glob('b5-sources-*.json')):
  if not row['timing_valid']:
   for field in ['legacy_to_packed_independent','packed_independent_to_native_block','legacy_to_native_block']:row[field]['decision']='rejected_contaminated_timing'
  result['performance_cases'].append(row)
-p=here/'b5-physical-workflow.json'
-if p.exists() and p.stat().st_size:
+for filename,manifest_name,baseline_arm in [
+ ('b5-physical-workflow.json','b5-physical-runs.json','legacy_independent'),
+ ('b5-packed-workflow.json','b5-packed_physical-runs.json','packed_independent'),
+]:
+ p=here/filename
+ if not p.exists() or not p.stat().st_size:continue
  try:data=json.loads(p.read_text())
- except ValueError:data=None
- if data is not None:
-  manifest=json.loads((here/'b5-physical-runs.json').read_text())
-  attempt=next((r for r in manifest['attempts'] if r['artifact']==p.name),None)
-  valid=attempt is not None and attempt.get('timing_valid',False)
-  comparison=compare(data['rows'],'legacy_independent','packed_block','total_ms')
-  if not valid:comparison['decision']='rejected_or_incomplete_timing'
-  baseline=comparison.get('baseline_median_ms');candidate=comparison.get('candidate_median_ms')
-  shared=data['common_rhs_setup_ms']+data['full_reference_assembly_ms']+data['mie_reference_setup_ms']
-  warmup={arm:next(r['total_ms'] for r in data['rows'] if r['arm']==arm and r['warmup']) for arm in ['legacy_independent','packed_block']}
-  repeats={str(count):{'baseline_total_ms':data['baseline_setup_ms']+shared+warmup['legacy_independent']+(count-1)*baseline,
-                       'candidate_total_ms':data['candidate_setup_ms']+shared+warmup['packed_block']+(count-1)*candidate}
-           for count in [1,10,100]} if baseline is not None else None
-  result['performance_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
-   'scope':data['verification_scope'],'timing_valid':valid,'comparison':comparison,'cold_plus_repeated_workflow_costs':repeats,
-   'cold_model_scope':'sum of measured per-arm constructor, common RHS/reference setup, actual cold warmup, and remaining median warm repetitions; estimates, not independently timed startup trials',
-   'backend_initialization_ms':None,'backend_initialization_ms_reason':'shared pool/backend initialization before phase timers; not isolated per arm, no full-startup latency claim',
-   'maximum_independent_residual':max(max(r['independent_residuals']) for r in data['rows']),
-   'maximum_field_error':max(max(r['field_relative_complex_errors']) for r in data['rows']),
-   'low_rank_blocks':data['low_rank_blocks'],'full_reference_bytes':data['full_reference_bytes'],
-   'reference_policy':'bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve'})
-for pattern in ['b5-sweep-*.json','b5-derivative-*.json','b5-reciprocity-*.json','b5-pipeline-*.json','b5-recycle-policy.json']:
+ except ValueError:continue
+ manifest=json.loads((here/manifest_name).read_text())
+ attempt=next((r for r in manifest['attempts'] if r['artifact']==p.name),None)
+ valid=attempt is not None and attempt.get('timing_valid',False)
+ comparison=compare(data['rows'],baseline_arm,'packed_block','total_ms')
+ if not valid:comparison['decision']='rejected_or_incomplete_timing'
+ baseline=comparison.get('baseline_median_ms');candidate=comparison.get('candidate_median_ms')
+ common_fields=['common_rhs_setup_ms','full_reference_assembly_ms','mie_reference_setup_ms','backend_initialization_ms','fixture_preparation_ms']
+ shared=sum(data[field] for field in common_fields if field in data)
+ warmup={arm:next(r['total_ms'] for r in data['rows'] if r['arm']==arm and r['warmup']) for arm in [baseline_arm,'packed_block']}
+ repeats={str(count):{'baseline_total_ms':data['baseline_setup_ms']+shared+warmup[baseline_arm]+(count-1)*baseline,
+                     'candidate_total_ms':data['candidate_setup_ms']+shared+warmup['packed_block']+(count-1)*candidate}
+          for count in [1,10,100]} if baseline is not None else None
+ row={'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
+  'scope':data['verification_scope'],'timing_valid':valid,'comparison':comparison,'cold_plus_repeated_workflow_costs':repeats,
+  'cold_model_scope':'sum of measured per-arm constructor, measured common setup, actual cold warmup, and remaining median warm repetitions; estimates, not independently timed startup trials',
+  'cold_model_missing_components':[field for field in common_fields if field not in data],
+  'backend_initialization_ms':data.get('backend_initialization_ms'),
+  'maximum_independent_residual':max(max(r['independent_residuals']) for r in data['rows']),
+  'maximum_field_error':max(max(r['field_relative_complex_errors']) for r in data['rows']),
+  'low_rank_blocks':data['low_rank_blocks'],'full_reference_bytes':data['full_reference_bytes'],
+  'reference_policy':'bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve'}
+ if row['backend_initialization_ms'] is None:row['backend_initialization_ms_reason']='shared pool/backend initialization before phase timers; not isolated per arm, no full-startup latency claim'
+ result['performance_cases'].append(row)
+for pattern in ['b5-sweep-*.json','b5-derivative-*.json','b5-reciprocity-*.json','b5-pipeline-*.json','b5-recycle-policy.json','b5-independent-batch-s*-r*.json']:
  for p in sorted(here.glob(pattern)):
   try:data=json.loads(p.read_text())
   except (ValueError,OSError):continue
@@ -82,8 +89,16 @@ for pattern in ['b5-sweep-*.json','b5-derivative-*.json','b5-reciprocity-*.json'
   if data['mode']=='frequency_sweep':accepted=all(r.get('passed',False) for r in data['rows'])
   if data['mode']=='bounded_frequency_pipeline':accepted=all(r.get('passed',False) for r in data['rows'])
   if data['mode']=='physical_reciprocity':accepted=data['passed_1e_minus_2']
+  if data['mode']=='genuinely_independent_arnoldi_batch_prototype':accepted=all(all(v<=data['independent_residual_target'] for v in r['independent_full_tbem_residuals']) for r in data['rows'])
   result['diagnostic_cases'].append({'artifact':p.name,'sha256':sha(p),'mode':data['mode'],'N':data['N'],
    'numerically_accepted':accepted,'decision':'historical rejected accuracy case; not a pass' if accepted is False else 'bounded diagnostic; no performance promotion from a single trial'})
+manifest_path=here/'b5-gpu-runs.json'
+if manifest_path.exists():
+ manifest=json.loads(manifest_path.read_text())
+ result['rejected_native_attempts']=[{'case':r['case'],'exit_code':r['exit_code'],'timing_valid':r.get('timing_valid'),
+    'reason':'incomplete/contaminated timing, never a performance or numerical pass; clean full physical workload and separate width cases provide the declared coverage'}
+    for r in manifest['attempts'] if r['exit_code']!=0 or r.get('timing_valid') is False]
+ result['clean_native_width_cases']=[r['case'] for r in manifest['attempts'] if r['exit_code']==0 and r.get('timing_valid') is True]
 p=here/'b5-physical-sources.json'
 if p.exists():
  data=json.loads(p.read_text());result['physical_cases'].append({'artifact':p.name,'sha256':sha(p),'N':data['N'],'nrhs':data['nrhs'],
