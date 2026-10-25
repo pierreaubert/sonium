@@ -3,16 +3,17 @@
 
 // Rust guideline compliant 2026-02-21
 use num_complex::Complex64 as C;
-use sonium_bem::core::assembly::mlfmm::build_mlfmm_system_stabilized_checked;
+use sonium_bem::core::assembly::mlfmm::{
+    build_cluster_tree, build_mlfmm_system_stabilized_checked,
+};
 use sonium_bem::core::assembly::tbem::CudaTbemAssemblyWorkspace;
 use sonium_bem::core::bem_solver::{
     CudaHMatrixAction, CudaHMatrixPreconditioner, CudaMlfmmPreconditioner,
 };
 use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
-use sonium_bem::core::mesh::octree::build_cluster_tree;
 use sonium_bem::core::{AssemblyMethod, BemProblem, BemSolver, SolverMethod};
+use sonium_compute::Transpose;
 use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
-use sonium_solvers::dense::Transpose;
 use sonium_solvers::iterative::{BackendKrylovConfig, DeviceInitialGuess};
 
 fn rejected_without_work<E: std::fmt::Debug>(
