@@ -810,6 +810,10 @@ mod residual_tests;
 mod dense_diagonal;
 #[path = "small_jacobi.rs"]
 mod small_jacobi;
+#[path = "csr_residual_norm.rs"]
+mod csr_residual_norm;
+pub use csr_residual_norm::CudaResidualNorm;
+
 #[path = "krylov_control.rs"]
 mod krylov_control;
 #[doc(inline)]
