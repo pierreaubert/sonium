@@ -5687,18 +5687,22 @@ mod tests {
     fn test_eval_tbem_rows_stabilized_matches_full_assembly() {
         // Three elements so restricted-column subsets exercise off-diagonal
         // entries, singular self terms, and velocity/admittance BCs.
-        let (mut elements, nodes) = make_simple_mesh();
+        let (mut elements, mut nodes) = make_simple_mesh();
         elements[1].boundary_condition = BoundaryCondition::VelocityWithAdmittance {
             velocity: vec![Complex64::new(0.2, -0.1)],
             admittance: Complex64::new(0.01, -0.02),
         };
+        // Extend the strip with a nonoverlapping panel. The former [0,2,3]
+        // panel overlapped the first two and placed a distinct source exactly
+        // on its edge, which is not a regular off-panel quadrature interaction.
+        nodes.push([2.5, 1.0, 0.0]);
         elements.push(Element {
-            connectivity: vec![0, 2, 3],
+            connectivity: vec![1, 4, 3],
             element_type: ElementType::Tri3,
             property: ElementProperty::Surface,
             normal: [0.0, 0.0, 1.0],
             node_normals: vec![[0.0; 3]; 3],
-            center: [2.0 / 3.0, 2.0 / 3.0, 0.0],
+            center: [5.0 / 3.0, 2.0 / 3.0, 0.0],
             area: 0.5,
             boundary_condition: BoundaryCondition::Velocity(vec![Complex64::new(0.0, 0.0)]),
             group: 0,
