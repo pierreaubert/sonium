@@ -1,0 +1,1662 @@
+{
+  "schema": "sonium.cuda2-bem.b3-directional-interpolation-summary/v1",
+  "rows": [
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.8660254037844386,
+      "maximum_error": 0.0001949369686022898,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 35.607949,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 8.479189521118164e-05,
+        "dny": 9.604877352078765e-05,
+        "dnx": 9.604877376609236e-05,
+        "dnxdny": 0.00011672564455449798,
+        "H+betaE": 0.00018102683206568977,
+        "G+betaHt": 0.0001949369686022898
+      },
+      "raw_trial_baseline_median_ms": 1.2583335,
+      "raw_trial_interpolation_median_ms": 0.22228799999999999,
+      "raw_trial_speedup": 5.660825145756856,
+      "raw_trial_speedup_ci95": [
+        5.542386021015168,
+        5.7280180313499605
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 0.00020765387533234095,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 35.259266,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.00010808453166812178,
+        "dny": 0.00011904886469272643,
+        "dnx": 0.00011904886454360335,
+        "dnxdny": 0.00013267745691351193,
+        "H+betaE": 0.00020765387533234095,
+        "G+betaHt": 0.00019633404545458814
+      },
+      "raw_trial_baseline_median_ms": 1.252468,
+      "raw_trial_interpolation_median_ms": 0.2214615,
+      "raw_trial_speedup": 5.655466074238637,
+      "raw_trial_speedup_ci95": [
+        5.568729609755227,
+        5.812274033558914
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.8660254037844386,
+      "maximum_error": 3.262801717312612e-07,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 105.299407,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 1.0589165342404777e-07,
+        "dny": 1.2826939470751648e-07,
+        "dnx": 1.2826957963446437e-07,
+        "dnxdny": 1.5007486073133443e-07,
+        "H+betaE": 3.262801717312612e-07,
+        "G+betaHt": 2.7941054637541777e-07
+      },
+      "raw_trial_baseline_median_ms": 1.2596015,
+      "raw_trial_interpolation_median_ms": 0.8117700000000001,
+      "raw_trial_speedup": 1.5516728876405876,
+      "raw_trial_speedup_ci95": [
+        1.5311913040246667,
+        1.5869235389142315
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 3.001436067710712e-07,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 102.440158,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 9.45095699035113e-08,
+        "dny": 1.2095149821388907e-07,
+        "dnx": 1.2095269035156483e-07,
+        "dnxdny": 1.8476110946238596e-07,
+        "H+betaE": 3.001436067710712e-07,
+        "G+betaHt": 2.3677348323702417e-07
+      },
+      "raw_trial_baseline_median_ms": 1.2570160000000001,
+      "raw_trial_interpolation_median_ms": 0.796871,
+      "raw_trial_speedup": 1.5774397612662527,
+      "raw_trial_speedup_ci95": [
+        1.541781790439311,
+        1.5924200388035366
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.8660254037844386,
+      "maximum_error": 3.3118507003132123e-10,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 241.049372,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 8.040503967448033e-11,
+        "dny": 1.1200647231427903e-10,
+        "dnx": 1.1206657210157398e-10,
+        "dnxdny": 1.454597745033111e-10,
+        "H+betaE": 3.3118507003132123e-10,
+        "G+betaHt": 2.919216659724181e-10
+      },
+      "raw_trial_baseline_median_ms": 1.2622515,
+      "raw_trial_interpolation_median_ms": 2.2758995,
+      "raw_trial_speedup": 0.5546165373295262,
+      "raw_trial_speedup_ci95": [
+        0.549607685875069,
+        0.5674896253502331
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "low",
+      "k": 1.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.21428571428571425,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 3.78625497755022e-10,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 241.183477,
+      "direct_setup_ms": 727.4182000000001,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.3887469179979335e-16,
+          1.7171868293748702e-16,
+          1.7171868293748702e-16,
+          1.2997059740800135e-16
+        ],
+        "quadrature7_to10_change": [
+          4.929562539245685e-16,
+          4.206231524996113e-16,
+          4.206231524996113e-16,
+          8.8648845903212e-16
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 9.438261223620689e-11,
+        "dny": 1.5085798179091306e-10,
+        "dnx": 1.5111468981509956e-10,
+        "dnxdny": 2.5688402826521987e-10,
+        "H+betaE": 3.78625497755022e-10,
+        "G+betaHt": 3.0926636637389416e-10
+      },
+      "raw_trial_baseline_median_ms": 1.256871,
+      "raw_trial_interpolation_median_ms": 2.2353625,
+      "raw_trial_speedup": 0.5622671937996634,
+      "raw_trial_speedup_ci95": [
+        0.5566158426678607,
+        0.5664914690725475
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 942.553958808004,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.601003,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.5676491299121362,
+        "dny": 1.1563298258227517,
+        "dnx": 1.1563298258227517,
+        "dnxdny": 0.9435472490233745,
+        "H+betaE": 340.52618413510555,
+        "G+betaHt": 942.553958808004
+      },
+      "raw_trial_baseline_median_ms": 1.26154,
+      "raw_trial_interpolation_median_ms": 0.222308,
+      "raw_trial_speedup": 5.674739550533494,
+      "raw_trial_speedup_ci95": [
+        5.533221703034181,
+        5.840600806488822
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 0.000796507668646425,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.428806,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.0004809725031374531,
+        "dny": 0.00048096772960828764,
+        "dnx": 0.0004809677296190755,
+        "dnxdny": 0.0004809627156646477,
+        "H+betaE": 0.0007965032552076009,
+        "G+betaHt": 0.000796507668646425
+      },
+      "raw_trial_baseline_median_ms": 1.263659,
+      "raw_trial_interpolation_median_ms": 0.222573,
+      "raw_trial_speedup": 5.677503560629547,
+      "raw_trial_speedup_ci95": [
+        5.557267253071557,
+        5.85087820848248
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 2789.7714281050144,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 102.22578,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.8095519682352869,
+        "dny": 0.9344859130934282,
+        "dnx": 0.9344859130934277,
+        "dnxdny": 0.9976328589805634,
+        "H+betaE": 101.09017183555159,
+        "G+betaHt": 2789.7714281050144
+      },
+      "raw_trial_baseline_median_ms": 1.26674,
+      "raw_trial_interpolation_median_ms": 0.804385,
+      "raw_trial_speedup": 1.5747931649645381,
+      "raw_trial_speedup_ci95": [
+        1.5440995945595666,
+        1.6270883069902469
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 5.623449170798471e-06,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 99.813912,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 1.4200863958482741e-06,
+        "dny": 1.420024815519579e-06,
+        "dnx": 1.420024816372942e-06,
+        "dnxdny": 1.4199615531362736e-06,
+        "H+betaE": 5.623253802053326e-06,
+        "G+betaHt": 5.623449170798471e-06
+      },
+      "raw_trial_baseline_median_ms": 1.2664939999999998,
+      "raw_trial_interpolation_median_ms": 0.815531,
+      "raw_trial_speedup": 1.552968556682701,
+      "raw_trial_speedup_ci95": [
+        1.5390118204746421,
+        1.6005968808811435
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 4269.309719118668,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 232.884831,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.9867992575404455,
+        "dny": 1.6813644049682832,
+        "dnx": 1.6813644049682837,
+        "dnxdny": 0.7663694876896787,
+        "H+betaE": 1464.2244992800954,
+        "G+betaHt": 4269.309719118668
+      },
+      "raw_trial_baseline_median_ms": 1.2719295000000002,
+      "raw_trial_interpolation_median_ms": 2.2248275,
+      "raw_trial_speedup": 0.5716980305214675,
+      "raw_trial_speedup_ci95": [
+        0.5666840134565979,
+        0.579273337486348
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high",
+      "k": 40.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7594936708860759,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 1.739375641620938e-08,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 239.15608,
+      "direct_setup_ms": 728.0725540000001,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2488085660560076e-16,
+          1.2333411060930186e-16,
+          1.2333411060930186e-16,
+          1.0466021660943122e-16
+        ],
+        "quadrature7_to10_change": [
+          3.817859409263892e-14,
+          3.80302034999231e-14,
+          3.80302034999231e-14,
+          3.811709507034317e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 3.5021678495534203e-09,
+        "dny": 3.5019576241540683e-09,
+        "dnx": 3.5019588556756433e-09,
+        "dnxdny": 3.5017489677198994e-09,
+        "H+betaE": 1.739375641620938e-08,
+        "G+betaHt": 1.7354199161896592e-08
+      },
+      "raw_trial_baseline_median_ms": 1.2748305000000002,
+      "raw_trial_interpolation_median_ms": 2.2302475,
+      "raw_trial_speedup": 0.5716094289983512,
+      "raw_trial_speedup_ci95": [
+        0.5648237021238844,
+        0.6219863804545004
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 8120.0627996385465,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.63074,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 9.159042236103472,
+        "dny": 1.8515783023656986,
+        "dnx": 3.363477496975724,
+        "dnxdny": 1.0897032288045398,
+        "H+betaE": 1335.8092238115776,
+        "G+betaHt": 8120.0627996385465
+      },
+      "raw_trial_baseline_median_ms": 1.2573875,
+      "raw_trial_interpolation_median_ms": 0.2205245,
+      "raw_trial_speedup": 5.701804107933586,
+      "raw_trial_speedup_ci95": [
+        5.651429431980886,
+        5.862630159910748
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 0.015872351871929383,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.356208,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.0003148814658996173,
+        "dny": 0.0005291001461151482,
+        "dnx": 0.00032075000007220664,
+        "dnxdny": 0.0005330992087367239,
+        "H+betaE": 0.015732382103758297,
+        "G+betaHt": 0.015872351871929383
+      },
+      "raw_trial_baseline_median_ms": 1.2572115,
+      "raw_trial_interpolation_median_ms": 0.2209205,
+      "raw_trial_speedup": 5.690786957299119,
+      "raw_trial_speedup_ci95": [
+        5.592026269971666,
+        5.823794918873055
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 22837.55629458581,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 104.00955400000001,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 29.030654267631988,
+        "dny": 13.091180450183584,
+        "dnx": 6.08717844706391,
+        "dnxdny": 2.978000332436635,
+        "H+betaE": 10276.244911778835,
+        "G+betaHt": 22837.55629458581
+      },
+      "raw_trial_baseline_median_ms": 1.2618654999999999,
+      "raw_trial_interpolation_median_ms": 0.7989045,
+      "raw_trial_speedup": 1.579494795685842,
+      "raw_trial_speedup_ci95": [
+        1.5450655869750973,
+        1.592487257938654
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 6.70110367788066e-05,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 99.520674,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 1.603972430647315e-06,
+        "dny": 1.6332280386995537e-06,
+        "dnx": 1.6037204222204784e-06,
+        "dnxdny": 1.632978538578392e-06,
+        "H+betaE": 6.70110367788066e-05,
+        "G+betaHt": 6.688412131825139e-05
+      },
+      "raw_trial_baseline_median_ms": 1.260132,
+      "raw_trial_interpolation_median_ms": 0.811183,
+      "raw_trial_speedup": 1.55344971479925,
+      "raw_trial_speedup_ci95": [
+        1.541625020644601,
+        1.5978681705261402
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 11080.46768977266,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 234.047813,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 10.380216659730353,
+        "dny": 4.411637377106223,
+        "dnx": 4.065807279044029,
+        "dnxdny": 1.8380136489164582,
+        "H+betaE": 4687.375265315046,
+        "G+betaHt": 11080.46768977266
+      },
+      "raw_trial_baseline_median_ms": 1.2660885,
+      "raw_trial_interpolation_median_ms": 2.2446555000000004,
+      "raw_trial_speedup": 0.5640457967826242,
+      "raw_trial_speedup_ci95": [
+        0.5554027631740686,
+        0.5714279606111492
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high_rotated",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 1.987430812113955e-07,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 239.695656,
+      "direct_setup_ms": 727.110754,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 3.5481573564999483e-09,
+        "dny": 5.962904361462495e-09,
+        "dnx": 3.5491033823773653e-09,
+        "dnxdny": 5.979970108243269e-09,
+        "H+betaE": 1.987430812113955e-07,
+        "G+betaHt": 1.9783157508096768e-07
+      },
+      "raw_trial_baseline_median_ms": 1.260723,
+      "raw_trial_interpolation_median_ms": 2.22603,
+      "raw_trial_speedup": 0.5663549008773466,
+      "raw_trial_speedup_ci95": [
+        0.5622575547630151,
+        0.5704186399076273
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": false,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 8120.0627996385465,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.847483,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 9.159042236103472,
+        "dny": 1.8515783023656986,
+        "dnx": 3.363477496975724,
+        "dnxdny": 1.0897032288045398,
+        "H+betaE": 1335.8092238115776,
+        "G+betaHt": 8120.0627996385465
+      },
+      "raw_trial_baseline_median_ms": 1.2606785,
+      "raw_trial_interpolation_median_ms": 0.220665,
+      "raw_trial_speedup": 5.713087712142841,
+      "raw_trial_speedup_ci95": [
+        5.685681234048875,
+        5.864336843866094
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": true,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.3464087181399074,
+      "maximum_error": 0.06497301556922572,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.436039,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.0006964008539121393,
+        "dny": 0.0008941165913774727,
+        "dnx": 0.0007035261927469805,
+        "dnxdny": 0.0008965652377550091,
+        "H+betaE": 0.06497006876460946,
+        "G+betaHt": 0.06497301556922572
+      },
+      "raw_trial_baseline_median_ms": 1.2618455000000002,
+      "raw_trial_interpolation_median_ms": 0.22105550000000002,
+      "raw_trial_speedup": 5.7082746188174465,
+      "raw_trial_speedup_ci95": [
+        5.6513572467280655,
+        5.849779326364692
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": false,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 22837.55629458581,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 101.86524499999999,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 29.030654267631988,
+        "dny": 13.091180450183584,
+        "dnx": 6.08717844706391,
+        "dnxdny": 2.978000332436635,
+        "H+betaE": 10276.244911778835,
+        "G+betaHt": 22837.55629458581
+      },
+      "raw_trial_baseline_median_ms": 1.270702,
+      "raw_trial_interpolation_median_ms": 0.8102965,
+      "raw_trial_speedup": 1.5681938648383649,
+      "raw_trial_speedup_ci95": [
+        1.5336069255213878,
+        1.5948997397788276
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": true,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.3464087181399074,
+      "maximum_error": 0.000377411923203044,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": true,
+      "checked_dense_fallback": false,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 102.812807,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 2.0408825598267217e-06,
+        "dny": 2.130246493840381e-06,
+        "dnx": 2.121065046353642e-06,
+        "dnxdny": 2.2134082336291913e-06,
+        "H+betaE": 0.000377411923203044,
+        "G+betaHt": 0.0003773237861830556
+      },
+      "raw_trial_baseline_median_ms": 1.267216,
+      "raw_trial_interpolation_median_ms": 0.8055019999999999,
+      "raw_trial_speedup": 1.5732003148347242,
+      "raw_trial_speedup_ci95": [
+        1.5478277690985398,
+        1.6007911538963195
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": false,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 34.64101615137754,
+      "maximum_error": 11080.46768977266,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 236.73752000000002,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 10.380216659730353,
+        "dny": 4.411637377106223,
+        "dnx": 4.065807279044029,
+        "dnxdny": 1.8380136489164582,
+        "H+betaE": 4687.375265315046,
+        "G+betaHt": 11080.46768977266
+      },
+      "raw_trial_baseline_median_ms": 1.268318,
+      "raw_trial_interpolation_median_ms": 2.2471495,
+      "raw_trial_speedup": 0.5644119360994897,
+      "raw_trial_speedup_ci95": [
+        0.5617329942440314,
+        0.5687708864559792
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "high_direction_offset",
+      "k": 40.0,
+      "rotation": 0.4,
+      "direction_offset": 0.01,
+      "directional": true,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": true,
+      "parabolic_k_diameter2_over_gap": 0.7624729462200642,
+      "direction_k_diameter_error": 0.3464087181399074,
+      "maximum_error": 1.1998009401344313e-06,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 243.765659,
+      "direct_setup_ms": 727.20831,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          4.3025310793680346e-14,
+          4.3122471482193816e-14,
+          4.308228374298254e-14,
+          4.2926200677835273e-14
+        ],
+        "quadrature7_to10_change": [
+          6.90132507573077e-14,
+          6.918521449092893e-14,
+          6.912853520041335e-14,
+          6.879702940766154e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 5.5598674566109455e-09,
+        "dny": 9.20591577459288e-09,
+        "dnx": 5.827455561993943e-09,
+        "dnxdny": 9.392670967453043e-09,
+        "H+betaE": 1.1998009401344313e-06,
+        "G+betaHt": 1.1993908488984474e-06
+      },
+      "raw_trial_baseline_median_ms": 1.2587195,
+      "raw_trial_interpolation_median_ms": 2.2400715,
+      "raw_trial_speedup": 0.5619104122346095,
+      "raw_trial_speedup_ci95": [
+        0.5475299307730414,
+        0.5686885298242916
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 173.20508075688772,
+      "maximum_error": 799.9950310400008,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.894702,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.8273897508853221,
+        "dny": 1.005565512740899,
+        "dnx": 1.005565512740899,
+        "dnxdny": 0.9999665203607875,
+        "H+betaE": 6.130638279915787,
+        "G+betaHt": 799.9950310400008
+      },
+      "raw_trial_baseline_median_ms": 1.2575775,
+      "raw_trial_interpolation_median_ms": 0.22000350000000002,
+      "raw_trial_speedup": 5.716170424561427,
+      "raw_trial_speedup_ci95": [
+        5.647690456771821,
+        5.863114383998436
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 4,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 64,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 1.6120926308759063,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 2162688,
+      "prototype_setup_ms": 34.490544,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 19742720,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.8267875599317578,
+        "dny": 0.8261761114163528,
+        "dnx": 0.8261761114163533,
+        "dnxdny": 0.8255630966931612,
+        "H+betaE": 1.608359033124009,
+        "G+betaHt": 1.6120926308759063
+      },
+      "raw_trial_baseline_median_ms": 1.2628270000000001,
+      "raw_trial_interpolation_median_ms": 0.222453,
+      "raw_trial_speedup": 5.676826116078453,
+      "raw_trial_speedup_ci95": [
+        5.63833498610776,
+        5.89336632880421
+      ],
+      "raw_trial_retained_reduction": 7.757575757575758
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 173.20508075688772,
+      "maximum_error": 323.2519944495791,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 102.074562,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.6373448061859953,
+        "dny": 1.0119698569904476,
+        "dnx": 1.0119698569904476,
+        "dnxdny": 0.9997459645169803,
+        "H+betaE": 9.066565632882455,
+        "G+betaHt": 323.2519944495791
+      },
+      "raw_trial_baseline_median_ms": 1.262001,
+      "raw_trial_interpolation_median_ms": 0.811559,
+      "raw_trial_speedup": 1.5550329674121042,
+      "raw_trial_speedup_ci95": [
+        1.5391550586890086,
+        1.6071741633429388
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 6,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 216,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 0.39851381927655644,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 7824384,
+      "prototype_setup_ms": 100.418281,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 25404416,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.22453702912288473,
+        "dny": 0.22422355949985062,
+        "dnx": 0.22422355949985043,
+        "dnxdny": 0.22390895940364372,
+        "H+betaE": 0.3984037749002486,
+        "G+betaHt": 0.39851381927655644
+      },
+      "raw_trial_baseline_median_ms": 1.2657785000000001,
+      "raw_trial_interpolation_median_ms": 0.8075159999999999,
+      "raw_trial_speedup": 1.567496495425478,
+      "raw_trial_speedup_ci95": [
+        1.5403804776208432,
+        1.5981445509841166
+      ],
+      "raw_trial_retained_reduction": 2.1442219604763775
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": false,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 173.20508075688772,
+      "maximum_error": 34.860917649312924,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 234.756661,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.9430868887248978,
+        "dny": 0.9753365649995441,
+        "dnx": 0.9753365649995442,
+        "dnxdny": 0.9893396872834267,
+        "H+betaE": 13.734971694124246,
+        "G+betaHt": 34.860917649312924
+      },
+      "raw_trial_baseline_median_ms": 1.2671505,
+      "raw_trial_interpolation_median_ms": 2.217193,
+      "raw_trial_speedup": 0.5715111404374811,
+      "raw_trial_speedup_ci95": [
+        0.566451796122413,
+        0.5744885812449019
+      ],
+      "raw_trial_retained_reduction": 0.8
+    },
+    {
+      "case": "nonparabolic",
+      "k": 200.0,
+      "rotation": 0.0,
+      "direction_offset": 0.0,
+      "directional": true,
+      "q": 8,
+      "N_target": 512,
+      "N_source": 512,
+      "tensor_nodes": 512,
+      "admitted": false,
+      "parabolic_k_diameter2_over_gap": 42.857142857142854,
+      "direction_k_diameter_error": 0.0,
+      "maximum_error": 0.06563608649143311,
+      "error_budget": 0.001,
+      "checked_selected_interpolation": false,
+      "checked_dense_fallback": true,
+      "dense_four_channel_bytes": 16777216,
+      "prototype_retained_bytes": 20971520,
+      "prototype_setup_ms": 241.426008,
+      "direct_setup_ms": 730.830851,
+      "construction_live_lower_bound_bytes": 38551552,
+      "direct_quadrature_audit": {
+        "production_kernel_parity": [
+          1.2694656234344096e-16,
+          1.3566581245184836e-16,
+          1.3566581245184836e-16,
+          8.541193921357898e-17
+        ],
+        "quadrature7_to10_change": [
+          1.1382110651880685e-14,
+          1.1156811967366465e-14,
+          1.1156811967366465e-14,
+          1.122642235657123e-14
+        ],
+        "sampled_panel_pairs": 4,
+        "scope": "independent production regular integration at sampled pairs; full reference uses explicit four-channel analytic kernel at order7"
+      },
+      "channel_max_errors": {
+        "G": 0.030897963321773556,
+        "dny": 0.030848769490557294,
+        "dnx": 0.03084876949055746,
+        "dnxdny": 0.030799362548180685,
+        "H+betaE": 0.06561908678009917,
+        "G+betaHt": 0.06563608649143311
+      },
+      "raw_trial_baseline_median_ms": 1.2676465,
+      "raw_trial_interpolation_median_ms": 2.2146935,
+      "raw_trial_speedup": 0.5723801058701802,
+      "raw_trial_speedup_ci95": [
+        0.5681444674614226,
+        0.5779314956977234
+      ],
+      "raw_trial_retained_reduction": 0.8
+    }
+  ],
+  "primitive_selected_count": 8,
+  "precision": "num_complex::Complex64, f64 real and imaginary parts (16 bytes)",
+  "peak_host_rss_bytes": 43708416,
+  "accuracy_scope": "restricted separated constant-panel blocks, integrated Helmholtz G and all normal derivative channels plus production beta combinations; no nested transfers/complete boundary solve or physical field promotion",
+  "timing_scope": "CPU diagnostic complete four kernel actions and two coefficient combinations; raw interpolant trials include rejected cases and do not time a public checked production fallback",
+  "ci_method": "hierarchical paired bootstrap,3roundsx10pairs,seed311,2000draws; diagnostic only",
+  "decision": "conditional go restricted interpolation primitive only when admitted, accurate and storage-beneficial; no-go production directional accelerator until complete pair partition, hierarchical transfers, fullsolve/field, and construction scalability are validated"
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "sonium.cuda2-bem.b3-completion/v1",
+  "production_source_commit": "7c32678",
+  "tree_correctness_commit": "ac5c5f4",
+  "complete_quadrature_prerequisite": "49c583b (coordinator6ae569a already equivalent; do not cherry-pick duplicate)",
+  "directional_prototype_source_commit": "b46881c",
+  "public_policy": "explicit opt-in packed operator/retained solve; default constructors remain legacy; complete interaction partition and overwrite-zero retry corrections apply to both",
+  "completed": {
+    "target_owned_stages": "native dense and M2L stages, four-RHS register tile, reversed orientation tables, conjugation, no atomics/host fallback",
+    "native_block": "full native path, exact-width retained scratch; RHS1/4/16/64/3/1 all F/T/H plus near/far decomposition",
+    "publication": "private unpublished prepared enqueue, mutex ownership through checked completion/publication; capture rejection; launch/copy failure rollback and terminal sync poison",
+    "topology": "exactly-once complete near/far partition; missing lowkr pairs and ancestor double-counting corrected without guard/order/compensation relaxation",
+    "low_frequency": "46case tree/formulation studies include real1.9/2.1 guard transitions; direct leafblock compression accepted0 under fixed residual/rank/storage gate, densefallback explicit",
+    "directional": "old cone pruning fails independent tests; supported full-kernel differentiated directional panel interpolation measured on30trials,8 admitted/accurate/storage-beneficial local configurations",
+    "scheduler": "monitored Nsight190kernels/10actions, maximum exposed gap0.245%; no material graph/persistent trigger or capture integration claim"
+  },
+  "validation": {
+    "native_contract": "1pass,0skip; final memcheck0errors, racecheck0hazards",
+    "cpu": "42MLFMMpass,2existingignored;26focusedcompatibilitypass after completequad",
+    "clippy": "compute/BEM/newdirectionalexample pass with preexisting dependencywarnings",
+    "source_changes_after_native_validation": "diagnostic examples/reports only, no further production kernel changes"
+  },
+  "evidence": {
+    "native_timing": "b3-summary.json and b3-timing-runs.json (exact7c source/binary SHA,3roundsx10pairs; final lowk contaminated and rejected)",
+    "formulation": "b3-studies-summary.json and exact all/far run manifests",
+    "scheduler": "b3-profile.json and b3-profile-stats.csv; rawtraceHOME/tmp",
+    "supported_directional": "b3-directional-interpolation.json, run.json and summary.json; exact source/binary SHA and CPUlock command"
+  },
+  "go_no_go": {
+    "packed_native": "go only explicit opt-in measured passing constant-panel resident operator cases; sphere1280far scalar86.4x, block4/16/643.93x/8.83x/12.82x; ellipsoid33.9x",
+    "separated640": "no-go independenterror0.028756>0.001 despite nativeparity and multi-level coverage",
+    "lowkr_wideband": "no-go production; current bounded compression savesnothing and keeps quadratic construction; true stable conversions/nested hierarchy absent",
+    "cone_pruning": "no-go promotion; independent error2.8%\u20135.5% ellipsoid and4.4%\u20134.6%sphere1280",
+    "supported_directional": "conditional go local admitted interpolation primitive at1e-3 target; no-go production accelerator until hierarchical/global/solve/field/construction gates",
+    "scheduler": "no-go additional persistent scheduler for measured packed workload; no captured solve exported",
+    "whole_solve_field": "coordinatorB7 gate, no claim from operator/block prototypes"
+  },
+  "temporary_policy": "TMPDIR/TMP/TEMP and build/profile caches underHOME/tmp/cuda2-bem; no active B3/tmp paths; all child tool sessions terminal"
+}

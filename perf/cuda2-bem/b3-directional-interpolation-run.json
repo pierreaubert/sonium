@@ -1,0 +1,36 @@
+{
+  "command": [
+    "taskset",
+    "-c",
+    "24-27",
+    "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_directional",
+    "16"
+  ],
+  "commit": "b46881ccb261842d3187f837ee2909fcc9679a23",
+  "metadata_capture": "recorded after terminal shell run; exact locked command is preserved here; source files unchanged since build/run",
+  "binary_sha256": "788dddc389f93fe820212ccfa3a6c76858178eb643e8aa0402c9da6231632469",
+  "source_sha256": {
+    "crates/sonium-bem/examples/cuda2_b3_directional.rs": "280c2f56440e95414c805db045c518d1aa831904eb2483ecb99f707c04c7db21",
+    "crates/sonium-bem/src/core/integration/regular.rs": "09bfa4db94bf4a25ec0f46a29e35a8a003a20cad35adb4ce6233b6838eb4f0f2",
+    "crates/sonium-bem/src/core/integration/gauss.rs": "5103c3cd0c56a0feb5165a0644d50c74b2f6d6f15426753eedd66ca96d0073f1",
+    "crates/sonium-bem/src/core/types.rs": "9033e5bdeff0d742cef35ac29e7ed4a8723d850f6d999e16d4445e23ed321631",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "source_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "cpu_lock": "/home/pierre/tmp/sonium-cuda2-cpu.lock",
+  "exit_code": 0,
+  "elapsed_seconds": null,
+  "elapsed_seconds_reason": "initial shell invocation did not record active runtime separately from lock wait; raw artifact includes per-constructor and3x10paired action samples",
+  "artifact": "b3-directional-interpolation.json",
+  "artifact_sha256": "1228d618b757cad3f7d3eedf38f64a5ae221616ed58667cd3f6e21b74b03ea94",
+  "timing_scope": "bounded CPU diagnostic only; no production performance promotion",
+  "precision": "num_complex::Complex64: f64 real and imaginary components,16bytes"
+}
