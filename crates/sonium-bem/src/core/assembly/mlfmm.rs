@@ -4818,6 +4818,11 @@ impl MlfmmSystem {
         self.cluster_levels.get(level)?.clusters.get(index)
     }
 
+    /// Borrow immutable hierarchy geometry and angular-order metadata for diagnostics.
+    pub fn cluster_levels(&self) -> &[ClusterLevel] {
+        &self.cluster_levels
+    }
+
     /// Upload the full, non-directional MLFMM hierarchy to CUDA.
     ///
     /// Tree construction, quadrature, and coefficient generation remain a

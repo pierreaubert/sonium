@@ -1,0 +1,123 @@
+{
+  "N": 640,
+  "baseline_id": "checked scalar CudaMlfmmC64 existingplan",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "diameter": 8.0,
+  "far_translations_by_level": [
+    0,
+    0,
+    0,
+    512,
+    3504
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "separated",
+  "geometry_hash": "b580dfb8e1ecdb32af389124e5d2677aaddc8663d0eb3b0bbdde986655cdee0a",
+  "geometry_order": 1,
+  "kD": 10.0,
+  "kh_max": 0.26726148031784136,
+  "leaf": 16,
+  "mode": "algorithm",
+  "near_entries": 191904,
+  "near_fraction": 0.468515625,
+  "operator_error_budget": 0.001,
+  "result": {
+    "angular_factor": 1.5,
+    "baseline_coverage": {
+      "maximum": 2,
+      "missing": 0,
+      "multiple": 204800,
+      "once": 204800,
+      "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+    },
+    "candidate_angular_points": [
+      1104,
+      1104,
+      1104,
+      1104,
+      1104
+    ],
+    "candidate_coverage": {
+      "maximum": 1,
+      "missing": 0,
+      "multiple": 0,
+      "once": 409600,
+      "scope": "exact constant-panel DOF-pair combinatorial coverage, not numerical approximation error"
+    },
+    "candidate_far_by_level": [
+      0,
+      0,
+      0,
+      512,
+      304
+    ],
+    "candidate_near_entries": 191904,
+    "candidate_orders": [
+      23,
+      23,
+      23,
+      23,
+      23
+    ],
+    "candidate_setup_ms": 1673.5057060000001,
+    "decision": "bounded exact-pair-partition study; no numerical guards relaxed; no automatic promotion",
+    "errors": [
+      {
+        "baseline_error": 0.08788731170743308,
+        "candidate_error": 0.02875543400098122,
+        "probe": "constant"
+      },
+      {
+        "baseline_error": 0.0009264514950724277,
+        "candidate_error": 0.00007308972388980653,
+        "probe": "localized"
+      },
+      {
+        "baseline_error": 0.004116211918366126,
+        "candidate_error": 0.0022485558801304097,
+        "probe": "oscillatory"
+      },
+      {
+        "baseline_error": 0.0050472426646686495,
+        "candidate_error": 0.0025699153553598074,
+        "probe": "random-17"
+      },
+      {
+        "baseline_error": 0.005323360740238482,
+        "candidate_error": 0.0025500900748114765,
+        "probe": "random-41"
+      },
+      {
+        "baseline_error": 0.006075242848219499,
+        "candidate_error": 0.003357746604653432,
+        "probe": "random-103"
+      },
+      {
+        "baseline_error": 0.020201944420846756,
+        "candidate_error": 0.010804108699909642,
+        "probe": "plane-wave-[1.0, 0.0, 0.0]"
+      },
+      {
+        "baseline_error": 0.011049622472331102,
+        "candidate_error": 0.006559073155602349,
+        "probe": "plane-wave-[0.0, 1.0, 0.0]"
+      },
+      {
+        "baseline_error": 0.011103915716722014,
+        "candidate_error": 0.00666735391892625,
+        "probe": "plane-wave-[0.0, 0.0, 1.0]"
+      },
+      {
+        "baseline_error": 0.013757643136889172,
+        "candidate_error": 0.007347087359052921,
+        "probe": "plane-wave-[0.7071067811865476, 0.7071067811865476, 0.0]"
+      }
+    ],
+    "order_factor": 1.5,
+    "separation": 3.0
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 716.933079
+}

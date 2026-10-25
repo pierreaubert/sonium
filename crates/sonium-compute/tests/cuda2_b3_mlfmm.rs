@@ -155,6 +155,26 @@ fn batched_hierarchy_orientations_and_true_rhs_execution() {
             }
             let mut got = vec![C::default(); values.len()];
             b.try_copy_d2h(y.raw(), &mut got).unwrap();
+            if rhs == 4 {
+                let mut near = pool.try_alloc(values.len()).unwrap();
+                let mut far = pool.try_alloc(values.len()).unwrap();
+                batch
+                    .try_apply_near_block_raw(rhs, x.raw(), near.raw_mut(), action)
+                    .unwrap();
+                batch
+                    .try_apply_far_block_raw(rhs, x.raw(), far.raw_mut(), action)
+                    .unwrap();
+                let mut near_values = vec![C::default(); values.len()];
+                let mut far_values = near_values.clone();
+                b.try_copy_d2h(near.raw(), &mut near_values).unwrap();
+                b.try_copy_d2h(far.raw(), &mut far_values).unwrap();
+                for ((whole, near), far) in got.iter().zip(near_values).zip(far_values) {
+                    assert!(
+                        (*whole - near - far).norm() < 1e-11,
+                        "near+far must reconstruct full action in every orientation"
+                    );
+                }
+            }
             for column in 0..rhs {
                 for row in 0..4 {
                     let expected = (0..4)
@@ -204,16 +224,26 @@ fn batched_hierarchy_orientations_and_true_rhs_execution() {
     // rebuilds all numerical scratch after backend recovery.
     let sentinel = vec![C::new(123., -456.); 4];
     b.try_copy_h2d(&sentinel, scalar_y.raw_mut()).unwrap();
-    b.inject_failure(CudaFailureInjectionPoint::Launch);
-    assert!(
+    for point in [
+        CudaFailureInjectionPoint::Launch,
+        CudaFailureInjectionPoint::TransferD2D,
+    ] {
+        b.try_copy_h2d(&sentinel, scalar_y.raw_mut()).unwrap();
+        b.inject_failure(point);
+        assert!(
+            batch
+                .try_apply_raw(scalar_x.raw(), scalar_y.raw_mut(), Transpose::NoTrans)
+                .is_err()
+        );
+        b.recover_after_error().unwrap();
+        let mut after = vec![C::default(); 4];
+        b.try_copy_d2h(scalar_y.raw(), &mut after).unwrap();
+        assert_eq!(sentinel, after);
         batch
             .try_apply_raw(scalar_x.raw(), scalar_y.raw_mut(), Transpose::NoTrans)
-            .is_err()
-    );
-    b.recover_after_error().unwrap();
-    let mut after = vec![C::default(); 4];
-    b.try_copy_d2h(scalar_y.raw(), &mut after).unwrap();
-    assert_eq!(sentinel, after);
+            .unwrap();
+    }
+    assert!(batch.try_reserve_block(usize::MAX).is_err());
     batch
         .try_apply_raw(scalar_x.raw(), scalar_y.raw_mut(), Transpose::NoTrans)
         .unwrap();
@@ -233,6 +263,22 @@ fn batched_hierarchy_orientations_and_true_rhs_execution() {
         MemoryPool::new(CudaBackend::new(0).unwrap(), MemoryPoolConfig::with_cap(1)).unwrap();
     let (levels, near) = fixture();
     assert!(CudaMlfmmC64::new_batched(small, 4, levels, near).is_err());
+    let before = b.begin_runtime_stats();
+    b.inject_failure(CudaFailureInjectionPoint::Synchronization);
+    assert!(
+        batch
+            .try_apply_raw(scalar_x.raw(), scalar_y.raw_mut(), Transpose::NoTrans)
+            .is_err()
+    );
+    assert_eq!(
+        b.runtime_stats_since(before).transfer.d2d_bytes,
+        0,
+        "failed synchronization must precede publication"
+    );
+    assert!(
+        b.recover_after_error().is_err(),
+        "terminal synchronization failure requires a new context"
+    );
     // Keep mutable empty input alive across the action (no fabricated host path).
     let _ = &mut empty_x;
 }

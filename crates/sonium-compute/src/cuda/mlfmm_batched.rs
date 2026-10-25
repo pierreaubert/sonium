@@ -37,6 +37,27 @@ fn configuration(rows: usize, rhs: usize) -> BackendResult<LaunchConfig> {
     })
 }
 
+fn host_rows<T>(count: usize) -> BackendResult<Vec<Vec<T>>> {
+    let mut result = Vec::new();
+    result.try_reserve_exact(count).map_err(failed)?;
+    result.resize_with(count, Vec::new);
+    Ok(result)
+}
+fn append<T: Copy>(target: &mut Vec<T>, values: &[T]) -> BackendResult<()> {
+    target
+        .len()
+        .checked_add(values.len())
+        .ok_or_else(|| invalid(OP, "host arena length overflow"))?;
+    target.try_reserve(values.len()).map_err(failed)?;
+    target.extend_from_slice(values);
+    Ok(())
+}
+fn task(target: &mut Vec<Task>, value: Task) -> BackendResult<()> {
+    target.try_reserve(1).map_err(failed)?;
+    target.push(value);
+    Ok(())
+}
+
 struct RowPlan {
     offsets: Buffer<usize, CudaBackend>,
     tasks: Buffer<usize, CudaBackend>,
@@ -53,14 +74,19 @@ struct DenseBatch {
 type Task = [usize; 4];
 
 fn rows(pool: &MemoryPool<CudaBackend>, table: Vec<Vec<Task>>) -> BackendResult<RowPlan> {
-    let mut offsets = Vec::with_capacity(table.len() + 1);
+    let count = table
+        .len()
+        .checked_add(1)
+        .ok_or_else(|| invalid(OP, "row offsets overflow"))?;
+    let mut offsets = Vec::new();
+    offsets.try_reserve_exact(count).map_err(failed)?;
     let mut tasks = Vec::new();
     offsets.push(0usize);
     for row in table {
         for task in row {
-            tasks.extend(task);
+            append(&mut tasks, &task)?;
         }
-        offsets.push((tasks.len() / 4));
+        offsets.push(tasks.len() / 4);
     }
     if tasks.is_empty() {
         tasks.push(0);
@@ -77,8 +103,8 @@ impl DenseBatch {
         output_rows: usize,
         transfers: &[CudaMlfmmTransferC64Input],
     ) -> BackendResult<Self> {
-        let mut forward = vec![Vec::<Task>::new(); output_rows];
-        let mut reverse = vec![Vec::<Task>::new(); input_rows];
+        let mut forward = host_rows::<Task>(output_rows)?;
+        let mut reverse = host_rows::<Task>(input_rows)?;
         let mut coefficients = Vec::new();
         let mut indices = Vec::<u32>::new();
         for transfer in transfers {
@@ -97,16 +123,28 @@ impl DenseBatch {
                 return Err(invalid(OP, "nonfinite dense coefficient"));
             }
             let coefficient_offset = coefficients.len();
-            coefficients.extend_from_slice(&transfer.matrix);
+            append(&mut coefficients, &transfer.matrix)?;
             let src_offset = indices.len();
+            indices
+                .try_reserve(transfer.src_indices.len())
+                .map_err(failed)?;
             indices.extend(transfer.src_indices.iter().map(|&x| x as u32));
             let dst_offset = indices.len();
+            indices
+                .try_reserve(transfer.dst_indices.len())
+                .map_err(failed)?;
             indices.extend(transfer.dst_indices.iter().map(|&x| x as u32));
             for (r, &dst) in transfer.dst_indices.iter().enumerate() {
-                forward[dst as usize].push([(coefficient_offset + r * nc), src_offset, nc, 1]);
+                task(
+                    &mut forward[dst as usize],
+                    [coefficient_offset + r * nc, src_offset, nc, 1],
+                )?;
             }
             for (c, &src) in transfer.src_indices.iter().enumerate() {
-                reverse[src as usize].push([(coefficient_offset + c), dst_offset, nr, nc]);
+                task(
+                    &mut reverse[src as usize],
+                    [coefficient_offset + c, dst_offset, nr, nc],
+                )?;
             }
         }
         let terms = coefficients.len();
@@ -135,7 +173,7 @@ impl DenseBatch {
         input: &CudaBuffer<Complex64>,
         output: &mut Buffer<Complex64, CudaBackend>,
     ) -> BackendResult<()> {
-        if self.terms == 0 {
+        if self.terms == 0 || rhs == 0 || self.input_rows == 0 || self.output_rows == 0 {
             return Ok(());
         }
         let (plan, input_rows, output_rows) = if action_is_forward(action) {
@@ -192,8 +230,8 @@ impl TranslationBatch {
         points: usize,
         input: &[CudaMlfmmTranslationC64Input],
     ) -> BackendResult<Self> {
-        let mut forward = vec![Vec::<Task>::new(); clusters];
-        let mut reverse = vec![Vec::<Task>::new(); clusters];
+        let mut forward = host_rows::<Task>(clusters)?;
+        let mut reverse = host_rows::<Task>(clusters)?;
         let mut coefficients = Vec::new();
         for (i, t) in input.iter().enumerate() {
             if t.source_cluster >= clusters
@@ -205,9 +243,9 @@ impl TranslationBatch {
             {
                 return Err(invalid(OP, "invalid translation task"));
             }
-            forward[t.field_cluster].push([t.source_cluster, i, 0, 0]);
-            reverse[t.source_cluster].push([t.field_cluster, i, 0, 0]);
-            coefficients.extend_from_slice(&t.diagonal);
+            task(&mut forward[t.field_cluster], [t.source_cluster, i, 0, 0])?;
+            task(&mut reverse[t.source_cluster], [t.field_cluster, i, 0, 0])?;
+            append(&mut coefficients, &t.diagonal)?;
         }
         // The translation kernel uses two words per edge; RowPlan carries four
         // words for dense tasks, so compact the already grouped host edge lists.
@@ -215,13 +253,22 @@ impl TranslationBatch {
             pool: &MemoryPool<CudaBackend>,
             table: Vec<Vec<Task>>,
         ) -> BackendResult<RowPlan> {
-            let mut offsets = vec![0usize];
+            let mut offsets = Vec::new();
+            offsets
+                .try_reserve_exact(
+                    table
+                        .len()
+                        .checked_add(1)
+                        .ok_or_else(|| invalid(OP, "edge offsets overflow"))?,
+                )
+                .map_err(failed)?;
+            offsets.push(0usize);
             let mut edges = Vec::new();
             for row in table {
                 for task in row {
-                    edges.extend([task[0], task[1]]);
+                    append(&mut edges, &[task[0], task[1]])?;
                 }
-                offsets.push((edges.len() / 2));
+                offsets.push(edges.len() / 2);
             }
             if edges.is_empty() {
                 edges.push(0);
@@ -252,7 +299,7 @@ impl TranslationBatch {
         input: &Buffer<Complex64, CudaBackend>,
         output: &mut Buffer<Complex64, CudaBackend>,
     ) -> BackendResult<()> {
-        if self.edges == 0 {
+        if self.edges == 0 || rhs == 0 || self.points == 0 || self.clusters == 0 {
             return Ok(());
         }
         let plan = if action_is_forward(action) {
@@ -486,6 +533,8 @@ impl BatchedHierarchy {
         input: &CudaBuffer<Complex64>,
         output: &mut CudaBuffer<Complex64>,
         transpose: Transpose,
+        include_near: bool,
+        include_far: bool,
     ) -> BackendResult<()> {
         let count = n
             .checked_mul(rhs)
@@ -528,24 +577,54 @@ impl BatchedHierarchy {
         if w.rhs != rhs {
             *w = Self::workspace(pool, n, &self.level_rows, rhs)?;
         }
-        // Every reusable array is reset even after a failed prior action. The
-        // mutex remains held through the public observation/publication boundary.
-        for b in &mut w.multipoles {
-            backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
-        }
-        for b in &mut w.locals {
-            backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
-        }
-        backend.try_scale(Complex64::new(0., 0.), w.result.raw_mut())?;
-        self.near.launch(
+        self.enqueue(
             backend,
-            &self.dense_kernel,
             action,
             rhs,
             input,
-            &mut w.result,
+            &mut w,
+            include_near,
+            include_far,
         )?;
-        if self.level_rows.len() > 1 {
+        // No caller-visible copy occurs until all hierarchy launches complete.
+        backend.try_synchronize()?;
+        backend.try_copy_d2d(w.result.raw(), output)
+    }
+    // Only retained, unpublished scratch may be passed here. The checked caller
+    // holds its workspace guard through observation/publication; no stage exposes
+    // a caller output or arbitrary closure, and no capture is inferred.
+    fn enqueue(
+        &self,
+        backend: &CudaBackend,
+        action: Action,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        w: &mut Workspace,
+        include_near: bool,
+        include_far: bool,
+    ) -> BackendResult<()> {
+        // Every reusable array is reset even after a failed prior action. The
+        // mutex remains held through the public observation/publication boundary.
+        if include_far {
+            for b in &mut w.multipoles {
+                backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+            }
+            for b in &mut w.locals {
+                backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+            }
+        }
+        backend.try_scale(Complex64::new(0., 0.), w.result.raw_mut())?;
+        if include_near {
+            self.near.launch(
+                backend,
+                &self.dense_kernel,
+                action,
+                rhs,
+                input,
+                &mut w.result,
+            )?;
+        }
+        if include_far && self.level_rows.len() > 1 {
             let last = self.level_rows.len() - 1;
             if action_is_forward(action) {
                 self.t[last].launch(
@@ -657,8 +736,6 @@ impl BatchedHierarchy {
                 )?;
             }
         }
-        // No caller-visible copy occurs until all hierarchy launches complete.
-        backend.try_synchronize()?;
-        backend.try_copy_d2d(w.result.raw(), output)
+        Ok(())
     }
 }

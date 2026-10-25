@@ -1,0 +1,15 @@
+    Checking sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b3/crates/sonium-compute)
+error[E0425]: cannot find value `b` in this scope
+   --> crates/sonium-compute/src/cuda/mlfmm_batched.rs:610:55
+    |
+610 |             backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+    |                                                       ^
+    |
+help: a local variable with a similar name exists
+    |
+610 -             backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+610 +             backend.try_scale(Complex64::new(0., 0.), w.raw_mut())?;
+    |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `sonium-compute` (lib) due to 1 previous error

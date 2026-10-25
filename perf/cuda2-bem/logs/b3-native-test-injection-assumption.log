@@ -1,0 +1,15 @@
+
+running 1 test
+
+thread 'batched_hierarchy_orientations_and_true_rhs_execution' (4156739) panicked at crates/sonium-compute/tests/cuda2_b3_mlfmm.rs:219:33:
+called `Result::unwrap()` on an `Err` value: Synchronization { backend: "cuda", operation: "cuda_synchronize", reason: "injected CUDA synchronization failure" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test batched_hierarchy_orientations_and_true_rhs_execution ... FAILED
+
+failures:
+
+failures:
+    batched_hierarchy_orientations_and_true_rhs_execution
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+

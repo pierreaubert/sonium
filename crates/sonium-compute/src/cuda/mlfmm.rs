@@ -383,8 +383,83 @@ impl CudaMlfmmC64 {
                 operation: "cuda_mlfmm_block",
                 scalar: "legacy scalar hierarchy",
             })?
-            .apply(&self.pool, self.num_dofs, rhs, input, output, transpose)
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                true,
+                true,
+            )
     }
+    /// Apply only exact stored near blocks for stage diagnostics.
+    ///
+    /// This is not the complete operator and cannot certify a full-system solve.
+    /// The same checked native block publication contract applies.
+    ///
+    /// # Errors
+    /// Rejects legacy-only plans, invalid extents/streams and backend failures.
+    pub fn try_apply_near_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                true,
+                false,
+            )
+    }
+
+    /// Apply only hierarchical far stages for stage diagnostics.
+    ///
+    /// Adding this result to [`Self::try_apply_near_block_raw`] reconstructs the
+    /// complete represented operator; neither part alone certifies a solve.
+    ///
+    /// # Errors
+    /// Rejects legacy-only plans, invalid extents/streams and backend failures.
+    pub fn try_apply_far_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                false,
+                true,
+            )
+    }
+
     /// Upload a validated MLFMM hierarchy and allocate all reusable action
     /// workspaces.
     pub fn new(

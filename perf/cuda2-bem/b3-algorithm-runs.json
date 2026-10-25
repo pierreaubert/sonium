@@ -1,0 +1,110 @@
+[
+  {
+    "name": "separated-sep3-order1-angular1p5",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "2",
+      "10",
+      "separated",
+      "16",
+      "algorithm",
+      "3",
+      "1",
+      "1.5"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.068660381948575,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "separated-sep3-order1p5-angular1p5",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "2",
+      "10",
+      "separated",
+      "16",
+      "algorithm",
+      "3",
+      "1.5",
+      "1.5"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.9195422041229904,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "separated-sep4-order1p5-angular1p5",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "2",
+      "10",
+      "separated",
+      "16",
+      "algorithm",
+      "4",
+      "1.5",
+      "1.5"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.120299346977845,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "sphere-lowk-leaf4",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "3",
+      "1",
+      "sphere",
+      "4",
+      "algorithm",
+      "3"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 8.573956245789304,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "sphere-lowkr-compression",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "3",
+      "1",
+      "sphere",
+      "16",
+      "lowfreq"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 6.220848503056914,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "sphere-transition1p9",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "2",
+      "1.9",
+      "sphere",
+      "8",
+      "lowfreq"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.4643240899313241,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  },
+  {
+    "name": "sphere-transition2p1",
+    "command": [
+      "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+      "2",
+      "2.1",
+      "sphere",
+      "8",
+      "lowfreq"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.46434299601241946,
+    "timing_scope": "diagnostic only; external compilation/CPU work possible"
+  }
+]

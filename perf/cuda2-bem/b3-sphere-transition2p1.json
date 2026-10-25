@@ -1,0 +1,71 @@
+{
+  "N": 320,
+  "baseline_id": "checked scalar CudaMlfmmC64 existingplan",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "diameter": 2.0,
+  "far_translations_by_level": [
+    0,
+    0,
+    0
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "sphere",
+  "geometry_hash": "6e83d0b3325b2c08078b8cfaa170e5fd16a61c9cf5f01ae8e537cf981ca6bd2c",
+  "geometry_order": 1,
+  "kD": 2.1,
+  "kh_max": 0.22449964346698664,
+  "leaf": 8,
+  "mode": "lowfreq",
+  "near_entries": 102400,
+  "near_fraction": 1.0,
+  "operator_error_budget": 0.001,
+  "result": {
+    "accepted_compressed_blocks": 0,
+    "arithmetic": "c64 complete-pivot UV^T factors; full dense block residual certified at1e-7; rankcap16 then densefallback",
+    "baseline_near_bytes": 1638400,
+    "construction_scope": "complete original near storage plus temporary residual clone; retained factor bytes are not construction peak",
+    "decision": "no-go production wideband promotion: this bounded lowfrequency prototype still assembles dense near blocks and has no nested bases or low/high expansion conversions",
+    "dense_fallback_blocks": 0,
+    "eligible_lowkr_geometrically_far_blocks": 0,
+    "errors": [
+      {
+        "full_operator_change": 1.7871883713302392e-15,
+        "near_error": 1.7871883713302392e-15,
+        "probe": "constant"
+      },
+      {
+        "full_operator_change": 0.0,
+        "near_error": 0.0,
+        "probe": "localized"
+      },
+      {
+        "full_operator_change": 9.103095306642068e-16,
+        "near_error": 9.103095306642068e-16,
+        "probe": "oscillatory"
+      },
+      {
+        "full_operator_change": 9.289193003283206e-16,
+        "near_error": 9.289193003283204e-16,
+        "probe": "random-17"
+      },
+      {
+        "full_operator_change": 9.77218541697927e-16,
+        "near_error": 9.77218541697927e-16,
+        "probe": "random-41"
+      },
+      {
+        "full_operator_change": 1.0193778190225645e-15,
+        "near_error": 1.0193778190225645e-15,
+        "probe": "random-103"
+      }
+    ],
+    "maximum_block_frobenius_residual": 0.0,
+    "prototype_near_bytes": 1638400,
+    "ranks": [],
+    "setup_ms": 1.323257
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 209.678852
+}
