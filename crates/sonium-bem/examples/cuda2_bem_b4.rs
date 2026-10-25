@@ -140,6 +140,55 @@ fn kh_summary(mesh: &Mesh, physics: &PhysicsParams) -> Value {
     json!({"definition":"k times longest straight triangle edge","min":kh[0],"median":kh[kh.len()/2],"max":kh[kh.len()-1]})
 }
 
+fn target_distances(mesh: &Mesh, points: &[[f64; 3]]) -> Value {
+    let dot = |x: [f64; 3], y: [f64; 3]| (0..3).map(|i| x[i] * y[i]).sum::<f64>();
+    let sub = |x: [f64; 3], y: [f64; 3]| [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+    let mut ratios = Vec::new();
+    for &p in points {
+        let mut closest = (f64::INFINITY, 1.0);
+        for element in &mesh.elements {
+            let a = mesh.nodes[element.connectivity[0]];
+            let b = mesh.nodes[element.connectivity[1]];
+            let c = mesh.nodes[element.connectivity[2]];
+            let u = sub(b, a);
+            let v = sub(c, a);
+            let w = sub(p, a);
+            let uu = dot(u, u);
+            let uv = dot(u, v);
+            let vv = dot(v, v);
+            let wu = dot(w, u);
+            let wv = dot(w, v);
+            let determinant = uu * vv - uv * uv;
+            let alpha = (vv * wu - uv * wv) / determinant;
+            let beta = (uu * wv - uv * wu) / determinant;
+            let distance = if alpha >= 0.0 && beta >= 0.0 && alpha + beta <= 1.0 {
+                dot(w, element.normal).abs()
+            } else {
+                [(a, b), (b, c), (c, a)]
+                    .into_iter()
+                    .map(|(a, b)| {
+                        let edge = sub(b, a);
+                        let delta = sub(p, a);
+                        let t = (dot(delta, edge) / dot(edge, edge)).clamp(0.0, 1.0);
+                        dot(
+                            sub(delta, [t * edge[0], t * edge[1], t * edge[2]]),
+                            sub(delta, [t * edge[0], t * edge[1], t * edge[2]]),
+                        )
+                        .sqrt()
+                    })
+                    .fold(f64::INFINITY, f64::min)
+            };
+            let edge = sub(c, b);
+            let h = uu.max(vv).max(dot(edge, edge)).sqrt();
+            if distance < closest.0 {
+                closest = (distance, h);
+            }
+        }
+        ratios.push(closest.0 / closest.1);
+    }
+    json!({"definition":"Euclidean distance to nearest flat triangle divided by its longest edge","d_over_h":ratios,"points":points})
+}
+
 fn physics(kd: f64) -> PhysicsParams {
     PhysicsParams::new(
         kd * 343.0 / (4.0 * std::f64::consts::PI),
@@ -566,7 +615,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
         for (name, setup_ms, _, samples) in states {
             emit(
                 output,
-                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
+                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"target_distance_summary":target_distances(&mesh,&receiver_points),"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
             )?;
         }
     }
@@ -651,7 +700,7 @@ fn cuda(output: &mut File) -> anyhow::Result<()> {
         pool.backend().synchronize()?;
         emit(
             output,
-            json!({"task":"B4","case":format!("cuda-hmatrix-sphere-{n}-kd{kd}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&problem.physics),"receiver_points":[[0.0,0.0,2.0],[2.0,0.0,0.0]],"backend":"CUDA native","N":n,"kD":kd,"jacobi_setup_ms":jacobi_setup,"block_setup_ms":block_setup,"low_rank_blocks":block.low_rank_blocks(),"samples":samples}),
+            json!({"task":"B4","case":format!("cuda-hmatrix-sphere-{n}-kd{kd}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&problem.physics),"receiver_points":[[0.0,0.0,2.0],[2.0,0.0,0.0]],"target_distance_summary":target_distances(&mesh,&[[0.0,0.0,2.0],[2.0,0.0,0.0]]),"backend":"CUDA native","N":n,"kD":kd,"jacobi_setup_ms":jacobi_setup,"block_setup_ms":block_setup,"low_rank_blocks":block.low_rank_blocks(),"samples":samples}),
         )?;
     }
     Ok(())
