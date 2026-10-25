@@ -1,0 +1,117 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+  "binary_sha256": "87cd8943e401d257782f0e3ada8643f979a918fb58db946823b298a2ea110909",
+  "commit": "ac5c5f420e7990a3adee3ccfc2287aedd7d6a375",
+  "source_sha256": {
+    "crates/sonium-bem/examples/cuda2_b3_mlfmm.rs": "1d571e46e69ae34d65e4896297b6643e16c114b9fdc29ab32162afc4771fdbc6",
+    "crates/sonium-compute/src/cuda/mlfmm_batched.rs": "286cbea619798990ef412156a18970c724f9bd3ee3e5ee52b6a729e7addf3c6b",
+    "crates/sonium-compute/src/cuda/kernels/mlfmm_batched.cu": "5f5eb97f048687959e11c7bd72848444af99fe0f2ed698e98df39a1d5eda7a22",
+    "crates/sonium-bem/src/core/assembly/mlfmm.rs": "1ccd993ed3399ea354a1fdcb634b8d699d3acc9add8a8e0881a474bcf8ebdc8c"
+  },
+  "worktree_diff_sha256": "72b3fcea7bc683b29c841f9fec64e7196966e11c67cd55a8c826ca5eadb132c4",
+  "timing_requested": false,
+  "gpu_lock": "/home/pierre/tmp/sonium-cuda2-gpu.lock",
+  "rows": [
+    {
+      "case": "sphere1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "10",
+        "sphere",
+        "16",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-retained-probe-sphere1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "100",
+      "external_processes_before": [
+        "4090559, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v4, 748"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 62.698687467956915,
+      "external_processes_during": [
+        "4090559, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v4, 748"
+      ],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "1a59e05045add68a26c0d37d028d7ddcd9d34cc6082318071ff41ef9fc3fc933",
+      "original_artifact": "b3-probe-sphere1280-scalar.json"
+    },
+    {
+      "case": "ellipsoid320-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "ellipsoid",
+        "8",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-retained-probe-ellipsoid320-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 12.342680589994416,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "d3bce3fc1d403ee1b0afa4612ba1e7666e2ef68ba39811ab246d3c61e4f3aa99",
+      "original_artifact": "b3-probe-ellipsoid320-scalar.json"
+    },
+    {
+      "case": "separated640-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "2",
+        "10",
+        "separated",
+        "16",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-retained-probe-separated640-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "0",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 7.19906366080977,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "0ee263ed1bf08f0aa6d32cfc1144a08c3d27c9845642616593c973a902bc8fce",
+      "original_artifact": "b3-probe-separated640-scalar.json"
+    },
+    {
+      "case": "lowk1280-scalar",
+      "command": [
+        "/home/pierre/tmp/cuda2-bem/b3-target/debug/examples/cuda2_b3_mlfmm",
+        "3",
+        "1",
+        "sphere",
+        "4",
+        "probe",
+        "1"
+      ],
+      "artifact": "b3-retained-probe-lowk1280-scalar.json",
+      "native_required": true,
+      "timing_scope": "three interleaved rounds x10 pairs and stage diagnostics",
+      "gpu_utilization_before": "1",
+      "external_processes_before": [],
+      "exit_code": 0,
+      "elapsed_seconds": 51.48296714806929,
+      "external_processes_during": [],
+      "state": "complete",
+      "controlled": false,
+      "sha256": "1dc6a982b195da6be9275d69883fea667a7e023759371878542b7c72c818f6ad",
+      "original_artifact": "b3-probe-lowk1280-scalar.json"
+    }
+  ],
+  "interpretation": "historical retained-legacy prototype before packed-only ownership and B1 complete-quadrature prerequisite; not final physical/performance evidence"
+}

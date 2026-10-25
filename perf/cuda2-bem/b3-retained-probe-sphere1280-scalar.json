@@ -1,0 +1,101 @@
+{
+  "N": 1280,
+  "baseline_id": "checked legacy scalar hierarchy on same corrected tree",
+  "basis": "constant discontinuous",
+  "beta_scale": 1.0,
+  "candidate_parity_budget": 1e-10,
+  "diameter": 2.0,
+  "far_translations_by_level": [
+    0,
+    0,
+    0,
+    29328
+  ],
+  "formulation": "production Burton-Miller velocity",
+  "geometry": "sphere",
+  "geometry_hash": "83604a57a881d8c132e07ceee51f64e4d3af26b66b32e1ded316ecabd2b9b896",
+  "geometry_order": 1,
+  "kD": 10.0,
+  "kh_max": 0.5417196216663878,
+  "leaf": 16,
+  "mode": "probe",
+  "near_entries": 931576,
+  "near_fraction": 0.5685888671875,
+  "operator_error_budget": 0.001,
+  "result": {
+    "baseline_kind": "legacy scalar hierarchy actions (includes batching/fusion)",
+    "batch_pool_bytes": 27438638048,
+    "batch_setup_ms": 28389.958427,
+    "block_parity": [
+      3.191495964276403e-14
+    ],
+    "experiment_pool_high_water_bytes": 54291752704,
+    "field_error": null,
+    "field_error_reason": "operator-only experiment; physical end-to-end B7 gates separate",
+    "independent_production_tbem_error": [
+      {
+        "probe": "constant",
+        "relative_error": 1.8168160676324717e-10
+      },
+      {
+        "probe": "localized",
+        "relative_error": 3.7455476518463714e-11
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 1.2944292683605573e-10
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 9.576028723097325e-11
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 1.0068742372273666e-10
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 1.0622594853691362e-10
+      }
+    ],
+    "kernel_launches": 10,
+    "legacy_pool_bytes": 26852991776,
+    "legacy_setup_ms": 23377.457396,
+    "nrhs": 1,
+    "parity": [
+      {
+        "probe": "constant",
+        "relative_error": 3.1910595440559813e-14
+      },
+      {
+        "probe": "localized",
+        "relative_error": 7.29404999596088e-15
+      },
+      {
+        "probe": "oscillatory",
+        "relative_error": 7.486934256907433e-15
+      },
+      {
+        "probe": "random-17",
+        "relative_error": 1.0169714300531591e-14
+      },
+      {
+        "probe": "random-41",
+        "relative_error": 1.01838174250465e-14
+      },
+      {
+        "probe": "random-103",
+        "relative_error": 9.97113432816626e-15
+      }
+    ],
+    "peak_device_bytes_reason": "pool highwater covers all comparator plans+scratch, excludes CUDAmodule/driver storage; per-operator retained bytes separately reported",
+    "probe_only": true,
+    "runtime_stats_debug": "CudaRuntimeStatsSnapshot { kernel_launches: 10, library_operations: 9, synchronization_calls: 1, failed_synchronizations: 0, completion_events: 0, completion_waits: 0, allocation_operations: 0, staging_allocation_operations: 0, transfer: TransferStatsSnapshot { h2d_operations: 0, h2d_bytes: 0, d2h_operations: 0, d2h_bytes: 0, d2d_operations: 1, d2d_bytes: 20480 }, live_allocation_bytes: 54291711744, allocation_high_water_bytes: 54291752704, live_staging_bytes: 0, staging_high_water_bytes: 0, driver_resources: CudaDriverResourceStatsSnapshot { live_contexts: 1, live_streams: 1, live_modules: 7, live_dynamic_libraries: 5, live_library_handles: 3, live_fft_plans: 0, live_completion_events: 0, initialization_baseline_free_bytes: 100567810048, initialization_free_bytes: 100393746432, measured_driver_bytes: 1620443136 } }",
+    "samples": [],
+    "stage_samples": [],
+    "timing_scope": "checked resident actions+completion; legacy independent scalar RHS actions vs true block candidate; input/output packing excluded and prepared identically",
+    "warm_allocations": 0
+  },
+  "schema": "sonium.cuda2-bem.b3/v1",
+  "setup_ms": 4578.159515
+}

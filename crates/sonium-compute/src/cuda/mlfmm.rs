@@ -8,7 +8,7 @@
 
 use num_complex::Complex64;
 
-use crate::backend::{Backend, Transpose};
+use crate::backend::{Backend, BufferView, Transpose};
 use crate::error::{BackendError, BackendResult};
 use crate::pool::{Buffer, MemoryPool};
 use crate::scalar::BufferElement;
@@ -317,9 +317,9 @@ fn cluster_index_range(
 impl CudaMlfmmC64 {
     /// Prepare explicit target-owned stages and native multi-RHS execution.
     ///
-    /// This opt-in prototype retains the original scalar plans for direct
-    /// comparisons, so setup and memory include both representations. Warm
-    /// actions execute only batched stages. No automatic policy is changed.
+    /// Retains only packed active stages and their block scratch. Unused dense
+    /// interlevel fallback matrices and explicit orientation copies are checked
+    /// on the host but are not uploaded. No automatic policy is changed.
     ///
     /// # Errors
     /// Returns the checked hierarchy errors of [`Self::new`], then propagates
@@ -330,14 +330,43 @@ impl CudaMlfmmC64 {
         levels: Vec<CudaMlfmmLevelC64Input>,
         near_blocks: Vec<CudaMlfmmNearBlockC64Input>,
     ) -> BackendResult<Self> {
-        let mut operator = Self::new(pool.clone(), num_dofs, levels.clone(), near_blocks.clone())?;
-        operator.batched = Some(batched::BatchedHierarchy::new(
-            &pool,
+        if size_of::<usize>() != 8 {
+            return Err(invalid(
+                "cuda_mlfmm_batched",
+                "batched metadata requires 64-bit usize",
+            ));
+        }
+        pool.backend().check_pending_error()?;
+        if pool
+            .backend()
+            .stream()
+            .capture_status()
+            .map_err(|e| BackendError::OperationFailed {
+                operation: "cuda_mlfmm_batched",
+                reason: format!("{e:?}"),
+            })?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid(
+                "cuda_mlfmm_batched",
+                "prepare batched plans before capture",
+            ));
+        }
+        let batched = batched::BatchedHierarchy::new(&pool, num_dofs, &levels, &near_blocks)?;
+        let empty_result = pool.try_alloc(0).map_err(BackendError::from)?;
+        Ok(Self {
+            pool,
             num_dofs,
-            &levels,
-            &near_blocks,
-        )?);
-        Ok(operator)
+            levels: Vec::new(),
+            near_blocks: Vec::new(),
+            workspace: std::sync::Mutex::new(DeviceWorkspaceC64 {
+                multipoles: Vec::new(),
+                locals: Vec::new(),
+                phase: Vec::new(),
+                result: empty_result,
+            }),
+            batched: Some(batched),
+        })
     }
 
     /// Reserve exact-width block scratch before repeated native actions.
@@ -891,14 +920,10 @@ impl CudaMlfmmC64 {
                 reason: "MLFMM workspace mutex poisoned".into(),
             })?;
         for buffer in &mut workspace.multipoles {
-            self.pool
-                .backend()
-                .try_scale(Complex64::new(0.0, 0.0), buffer.raw_mut())?;
+            self.zero_scratch(buffer)?;
         }
         for buffer in &mut workspace.locals {
-            self.pool
-                .backend()
-                .try_scale(Complex64::new(0.0, 0.0), buffer.raw_mut())?;
+            self.zero_scratch(buffer)?;
         }
         if action_is_forward(action) {
             self.apply_near(action, input, &mut workspace)?;
@@ -915,15 +940,22 @@ impl CudaMlfmmC64 {
             .try_copy_d2d(workspace.result.raw(), output)
     }
 
+    fn zero_scratch(&self, buffer: &mut Buffer<Complex64, CudaBackend>) -> BackendResult<()> {
+        let len = buffer.len();
+        // Overwrite bits instead of BLAS zero-scaling: 0*NaN remains NaN and
+        // must not poison a subsequent finite RHS at the same workspace width.
+        self.pool
+            .backend()
+            .try_fmm_zero_c64_view(buffer.raw_mut(), BufferView::contiguous(0, len))
+    }
+
     fn apply_near(
         &self,
         action: Action,
         input: &CudaBuffer<Complex64>,
         workspace: &mut DeviceWorkspaceC64,
     ) -> BackendResult<()> {
-        self.pool
-            .backend()
-            .try_scale(Complex64::new(0.0, 0.0), workspace.result.raw_mut())?;
+        self.zero_scratch(&mut workspace.result)?;
         for block in &self.near_blocks {
             self.apply_dense(block, action, input, &mut workspace.result)?;
         }
@@ -1012,9 +1044,7 @@ impl CudaMlfmmC64 {
             src.raw(),
             phase_input.raw_mut(),
         )?;
-        self.pool
-            .backend()
-            .try_scale(Complex64::new(0.0, 0.0), phase_output.raw_mut())?;
+        self.zero_scratch(phase_output)?;
         self.pool.backend().try_fmm_phase_mul_accumulate_c64(
             phase_output.raw_mut(),
             phase.raw(),
@@ -1215,9 +1245,7 @@ impl CudaMlfmmC64 {
                     src.raw(),
                     slot.input.raw_mut(),
                 )?;
-                self.pool
-                    .backend()
-                    .try_scale(Complex64::new(0.0, 0.0), slot.output.raw_mut())?;
+                self.zero_scratch(&mut slot.output)?;
                 self.pool.backend().try_fmm_phase_mul_accumulate_c64(
                     slot.output.raw_mut(),
                     phase.raw(),

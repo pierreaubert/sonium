@@ -1,0 +1,67 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b3/crates/sonium-bem)
+    Finished `test` profile [optimized + debuginfo] target(s) in 23.18s
+     Running unittests src/lib.rs (/home/pierre/tmp/cuda2-bem/b3-target/debug/deps/sonium_bem-52ea282d8dcf55d6)
+
+running 44 tests
+test core::assembly::mlfmm::b3_partition_tests::one_element_and_empty_tree_inputs_remain_well_formed ... ok
+test core::assembly::mlfmm::directional_plan_admission_tests::checked_directional_plan_rejects_invalid_direction_and_diagonal_shape ... ok
+test core::assembly::mlfmm::directional_plan_admission_tests::checked_directional_plan_accepts_consistent_compact_tables ... ok
+test core::assembly::mlfmm::directional_plan_admission_tests::checked_directional_plan_rejects_reverse_table_entry_reference ... ok
+test core::assembly::mlfmm::directional_plan_admission_tests::checked_phase_plan_rejects_last_level_child_reference ... ok
+test core::assembly::mlfmm::row_action_contract_tests::basis_checked_builder_rejects_wrong_local_dof_count ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_block_row_actions_match_column_actions ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_full_action_rejects_malformed_leaf_dof_before_indexing ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_full_action_rejects_malformed_transfer_shape ... ok
+test core::assembly::mlfmm::b3_partition_tests::nonuniform_partial_octants_and_repeated_centers_preserve_all_pairs ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_full_action_rejects_non_finite_output ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_hermitian_block_actions_match_scalar_and_rows ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_row_actions_validate_inputs_and_project_rows ... ok
+test core::assembly::mlfmm::row_action_contract_tests::checked_full_actions_accept_valid_one_level_layout ... ok
+test core::assembly::mlfmm::tests::checked_near_field_matrix_rejects_malformed_layouts ... ok
+test core::assembly::mlfmm::tests::diagnose_mlfmm_per_pair_precision_across_kr ... ignored, slow MLFMM frequency sweep; run `cargo bench -p sonium-bem --bench fmm_slow_validation`
+test core::assembly::mlfmm::row_action_contract_tests::independent_reference_accuracy_covers_forward_transpose_and_hermitian ... ok
+test core::assembly::mlfmm::tests::directional_indices_keep_low_kr_full ... ok
+test core::assembly::mlfmm::tests::cone_indexed_translation_matches_expected_sparse_updates ... ok
+test core::assembly::mlfmm::tests::directional_indices_prune_high_kr_cone ... ok
+test core::assembly::mlfmm::row_action_contract_tests::basis_checked_builder_expands_linear_tri3_leaf ... ok
+test core::assembly::mlfmm::tests::extract_near_field_matrix_preserves_asymmetric_block_orientation ... ok
+test core::assembly::mlfmm::tests::mlfmm_block_downward_phase_uses_point_rows_for_multiple_rhs ... ok
+test core::assembly::mlfmm::tests::test_mlfmm_matches_dense_across_ka_sweep ... ignored, slow dense-vs-MLFMM sweep; run `cargo bench -p sonium-bem --bench fmm_slow_validation`
+test core::assembly::mlfmm::b3_partition_tests::ancestor_far_pairs_are_not_recounted_at_descendant_levels ... ok
+test core::solver::fmm_interface::tests::checked_mlfmm_wrapper_rejects_nonfinite_rhs_and_invalid_configuration ... ok
+test core::assembly::mlfmm::tests::mlfmm_block_matches_scalar_forward_pipeline ... ok
+test core::assembly::mlfmm::tests::test_mlfmm_matvec_stabilized ... ok
+test core::assembly::mlfmm::tests::test_mlfmm_transpose_matches_forward_bilinear_form ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_hilu_adjoint_solves_and_rejects_nonfinite_rhs ... ok
+test core::assembly::mlfmm::tests::mlfmm_transpose_block_matches_scalar_pipeline ... ok
+test core::solver::fmm_interface::tests::test_mlfmm_transpose_supports_shape_lagrangian_adjoint ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_adjoint_solves_hermitian_system ... ok
+test core::solver::fmm_interface::tests::mlfmm_nearfield_ilu_solves_against_the_full_matrix_free_operator ... ok
+test core::assembly::mlfmm::row_action_contract_tests::basis_checked_builder_uses_curved_quad4_collocation_normals ... ok
+test core::assembly::mlfmm::row_action_contract_tests::basis_checked_builder_expands_linear_quad4_leaf ... ok
+test core::assembly::mlfmm::tests::compressed_wavenumber_derivative_matches_mlfmm_action ... ok
+test core::assembly::mlfmm::tests::directional_wavenumber_derivative_matches_centered_action ... ok
+test core::assembly::mlfmm::row_action_contract_tests::basis_checked_builder_expands_quadratic_tri3_and_quad4_leaves ... ok
+test core::assembly::mlfmm::b3_partition_tests::low_frequency_pairs_outside_hash_window_are_not_dropped ... ok
+test core::assembly::mlfmm::tests::test_mlfmm_all_near_matches_dense_tbem ... ok
+test core::assembly::mlfmm::tests::test_mlfmm_far_field_matches_dense_for_well_separated_clusters ... ok
+test core::assembly::mlfmm::tests::diagnose_mlfmm_per_pair_smoke_at_audit_kd10 ... ok
+test core::assembly::mlfmm::b3_partition_tests::corrected_low_frequency_forward_transpose_and_hermitian_match_direct_quadrature ... ok
+
+test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 511 filtered out; finished in 1.54s
+

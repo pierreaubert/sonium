@@ -4842,10 +4842,10 @@ impl MlfmmSystem {
 
     /// Upload explicitly batched native stages with true multi-RHS execution.
     ///
-    /// Retains legacy scalar plans for matched comparisons; preparation and
-    /// memory include both representations. The existing CUDA admission and
-    /// numerical approximation are unchanged. This does not enable directional
-    /// plans or continuous shared-DOF layouts.
+    /// Packed plans omit unused dense interlevel device fallbacks and orientation
+    /// copies. CPU hierarchy construction remains unchanged. Existing CUDA
+    /// admission and the numerical approximation are preserved; directional plans
+    /// and continuous shared-DOF layouts remain unsupported.
     ///
     /// # Errors
     /// Propagates [`Self::try_to_cuda`] admission errors, kernel preparation and
@@ -4857,8 +4857,11 @@ impl MlfmmSystem {
     }
 
     #[cfg(feature = "cuda")]
-    fn try_to_cuda_execution(&self,pool:MemoryPool<CudaBackend>,batched:bool)
-        ->sonium_compute::BackendResult<CudaMlfmmC64>{
+    fn try_to_cuda_execution(
+        &self,
+        pool: MemoryPool<CudaBackend>,
+        batched: bool,
+    ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
         let operation = "mlfmm_to_cuda";
         if self.directional_plans.iter().any(|plan| !plan.is_empty()) {
             return Err(BackendError::Unsupported {
@@ -4999,6 +5002,20 @@ impl MlfmmSystem {
 
             let mut t_transfers = Vec::with_capacity(clusters.len());
             let mut s_transfers = Vec::with_capacity(clusters.len());
+            let packed_t_phase = batched
+                && level_index < last
+                && self.m2m_phase_plans.get(level_index).is_some_and(|p| {
+                    p.parent_children
+                        .iter()
+                        .any(|children| !children.is_empty())
+                });
+            let packed_s_phase = batched
+                && level_index < last
+                && self.l2l_phase_plans.get(level_index).is_some_and(|p| {
+                    p.parent_children
+                        .iter()
+                        .any(|children| !children.is_empty())
+                });
             for cluster_index in 0..clusters.len() {
                 let cluster = &clusters[cluster_index];
                 let (t_src, t_dst, s_src, s_dst) = if level_index == last {
@@ -5031,16 +5048,53 @@ impl MlfmmSystem {
                     let parent = range(cluster_index, points, "parent expansion")?;
                     (children.clone(), parent.clone(), parent, children)
                 };
-                t_transfers.push(CudaMlfmmTransferC64Input {
-                    matrix: t_level.matrices[cluster_index].as_slice().to_vec(),
-                    src_indices: t_src,
-                    dst_indices: t_dst,
-                });
-                s_transfers.push(CudaMlfmmTransferC64Input {
-                    matrix: s_level.matrices[cluster_index].as_slice().to_vec(),
-                    src_indices: s_src,
-                    dst_indices: s_dst,
-                });
+                let prepare_transfer = |matrix: &DenseMatrix<Complex64>,
+                                        src_indices: Vec<i32>,
+                                        dst_indices: Vec<i32>,
+                                        omit: bool|
+                 -> sonium_compute::BackendResult<
+                    CudaMlfmmTransferC64Input,
+                > {
+                    if omit {
+                        if src_indices.len().checked_mul(dst_indices.len())
+                            != Some(matrix.as_slice().len())
+                            || matrix
+                                .as_slice()
+                                .iter()
+                                .any(|z| !z.re.is_finite() || !z.im.is_finite())
+                        {
+                            return Err(BackendError::InvalidArgument {
+                                operation,
+                                reason: "invalid inactive dense phase fallback".into(),
+                            });
+                        }
+                        // Keep the cluster-count descriptor, but do not clone
+                        // dense coefficients whose action is a compact phase.
+                        Ok(CudaMlfmmTransferC64Input {
+                            matrix: Vec::new(),
+                            src_indices: Vec::new(),
+                            dst_indices: Vec::new(),
+                        })
+                    } else {
+                        Ok(CudaMlfmmTransferC64Input {
+                            matrix: matrix.as_slice().to_vec(),
+                            src_indices,
+                            dst_indices,
+                        })
+                    }
+                };
+                t_transfers.push(prepare_transfer(
+                    &t_level.matrices[cluster_index],
+                    t_src,
+                    t_dst,
+                    packed_t_phase,
+                )?);
+                s_transfers.push(prepare_transfer(
+                    &s_level.matrices[cluster_index],
+                    s_src,
+                    s_dst,
+                    packed_s_phase,
+                )?);
             }
 
             let translations = self.d_matrices[level_index]
@@ -5133,7 +5187,7 @@ impl MlfmmSystem {
 
         if batched {
             CudaMlfmmC64::new_batched(pool, self.num_dofs, levels, near_blocks)
-        }else{
+        } else {
             CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
         }
     }

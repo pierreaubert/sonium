@@ -229,7 +229,11 @@ fn phase_probes(elements: &[Element]) -> Vec<(String, Vec<Complex64>)> {
         [1., 0., 0.],
         [0., 1., 0.],
         [0., 0., 1.],
-        [0.7071067811865476, 0.7071067811865476, 0.],
+        [
+            std::f64::consts::FRAC_1_SQRT_2,
+            std::f64::consts::FRAC_1_SQRT_2,
+            0.,
+        ],
     ] {
         p.push((
             format!("plane-wave-{direction:?}"),
@@ -399,24 +403,55 @@ fn gpu(
     matrix: &sonium_solvers::dense::DenseMatrix<Complex64>,
     rhs: usize,
     probe_only: bool,
+    block_baseline: bool,
 ) -> Result<Value, String> {
     use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig, Transpose};
+    let backend_start = Instant::now();
     let pool = MemoryPool::new(
         CudaBackend::new(0).map_err(|e| e.to_string())?,
         MemoryPoolConfig::default(),
     )
     .map_err(|e| e.to_string())?;
+    let backend_setup_ms = elapsed_ms(backend_start);
     let b = pool.backend();
+    let before_legacy = pool.bytes_in_use();
     let start = Instant::now();
-    let legacy = system
-        .try_to_cuda(pool.clone())
-        .map_err(|e| e.to_string())?;
-    let legacy_setup_ms = elapsed_ms(start);
+    let legacy = if !probe_only && !block_baseline {
+        Some(
+            system
+                .try_to_cuda(pool.clone())
+                .map_err(|e| e.to_string())?,
+        )
+    } else {
+        None
+    };
+    let legacy_setup_ms = legacy.as_ref().map(|_| elapsed_ms(start));
+    let legacy_bytes = legacy.as_ref().map(|_| pool.bytes_in_use() - before_legacy);
+    let before_batch = pool.bytes_in_use();
     let start = Instant::now();
     let batch = system
         .try_to_cuda_batched(pool.clone())
         .map_err(|e| e.to_string())?;
     let batch_setup_ms = elapsed_ms(start);
+    let batch_bytes = pool.bytes_in_use() - before_batch;
+    let before_scalar = pool.bytes_in_use();
+    let start = Instant::now();
+    let scalar_batch = if block_baseline {
+        Some(
+            system
+                .try_to_cuda_batched(pool.clone())
+                .map_err(|e| e.to_string())?,
+        )
+    } else {
+        None
+    };
+    let scalar_batch_setup_ms = scalar_batch.as_ref().map(|_| elapsed_ms(start));
+    let scalar_batch_bytes = scalar_batch
+        .as_ref()
+        .map(|_| pool.bytes_in_use() - before_scalar);
+    // Probe-only runs need no baseline CUDA instance; CPU/reference actions
+    // independently certify them. Timed modes always prepare their comparator.
+    let scalar_operator = scalar_batch.as_ref().or(legacy.as_ref()).unwrap_or(&batch);
     let n = system.num_dofs;
     let probes = probes(n);
     let columns = (0..rhs)
@@ -427,7 +462,9 @@ fn gpu(
     let mut y = pool.try_alloc(values.len()).map_err(|e| e.to_string())?;
     b.try_copy_h2d(&values, x.raw_mut())
         .map_err(|e| e.to_string())?;
+    let before_width = pool.bytes_in_use();
     batch.try_reserve_block(rhs).map_err(|e| e.to_string())?;
+    let width_bytes = pool.bytes_in_use() - before_width;
     let mut scalar_inputs = Vec::new();
     let mut scalar_outputs = Vec::new();
     for column in &columns {
@@ -464,14 +501,16 @@ fn gpu(
         batch
             .try_apply_block_raw(rhs, x.raw(), y.raw_mut(), Transpose::NoTrans)
             .map_err(|e| e.to_string())?;
-        for j in 0..rhs {
-            legacy
-                .try_apply_raw(
-                    scalar_inputs[j].raw(),
-                    scalar_outputs[j].raw_mut(),
-                    Transpose::NoTrans,
-                )
-                .map_err(|e| e.to_string())?;
+        if !probe_only {
+            for j in 0..rhs {
+                scalar_operator
+                    .try_apply_raw(
+                        scalar_inputs[j].raw(),
+                        scalar_outputs[j].raw_mut(),
+                        Transpose::NoTrans,
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
         }
     }
     let mut samples = Vec::new();
@@ -492,7 +531,7 @@ fn gpu(
                             .map_err(|e| e.to_string())?;
                     } else {
                         for j in 0..rhs {
-                            legacy
+                            scalar_operator
                                 .try_apply_raw(
                                     scalar_inputs[j].raw(),
                                     scalar_outputs[j].raw_mut(),
@@ -509,6 +548,37 @@ fn gpu(
                     }
                 }
                 samples.push(json!({"round":round,"pair":pair,"baseline_ms":baseline_ms,"candidate_ms":candidate_ms}));
+            }
+        }
+    }
+    let mut stage_samples = Vec::new();
+    if !probe_only {
+        for round in 0..3 {
+            for sample in 0..10 {
+                for offset in 0..3 {
+                    let stage = (round + sample + offset) % 3;
+                    let start = Instant::now();
+                    match stage {
+                        0 => batch.try_apply_near_block_raw(
+                            rhs,
+                            x.raw(),
+                            y.raw_mut(),
+                            Transpose::NoTrans,
+                        ),
+                        1 => batch.try_apply_far_block_raw(
+                            rhs,
+                            x.raw(),
+                            y.raw_mut(),
+                            Transpose::NoTrans,
+                        ),
+                        _ => {
+                            batch.try_apply_block_raw(rhs, x.raw(), y.raw_mut(), Transpose::NoTrans)
+                        }
+                    }
+                    .map_err(|e| e.to_string())?;
+                    b.try_synchronize().map_err(|e| e.to_string())?;
+                    stage_samples.push(json!({"round":round,"sample":sample,"stage":(["near","far","full"][stage]),"milliseconds":elapsed_ms(start)}));
+                }
             }
         }
     }
@@ -530,10 +600,13 @@ fn gpu(
         block_errors.push(error);
     }
     Ok(
-        json!({"legacy_setup_ms":legacy_setup_ms,"batch_setup_ms":batch_setup_ms,"nrhs":rhs,"samples":samples,"probe_only":probe_only,
+        json!({"backend_setup_ms":backend_setup_ms,"legacy_setup_ms":legacy_setup_ms,"batch_setup_ms":batch_setup_ms,"nrhs":rhs,"samples":samples,"stage_samples":stage_samples,"probe_only":probe_only,
+       "baseline_kind":if block_baseline{"batched independent scalar RHS actions (isolates block reuse)"}else{"legacy scalar hierarchy actions (includes batching/fusion)"},
+       "legacy_pool_bytes":legacy_bytes,"legacy_missing_reason":if legacy.is_none(){Some("not needed for probe/block baseline; legacy scalar fusion comparator measured in cuda mode")}else{None},"scalar_batch_setup_ms":scalar_batch_setup_ms,"scalar_batch_pool_bytes":scalar_batch_bytes,"batch_pool_bytes":batch_bytes,"batch_bytes_at_rhs":batch_bytes+width_bytes,"experiment_pool_high_water_bytes":pool.high_water_bytes(),
+       "peak_device_bytes_reason":"pool highwater covers all comparator plans+scratch, excludes CUDAmodule/driver storage; per-operator retained bytes separately reported",
        "parity":parity,"independent_production_tbem_error":direct,"block_parity":block_errors,
        "runtime_stats_debug":format!("{stats:?}"),"warm_allocations":stats.allocation_operations,"kernel_launches":stats.kernel_launches,
-       "timing_scope":"checked resident actions+completion; legacy independent scalar RHS actions vs true block candidate; input/output packing excluded and prepared identically",
+       "timing_scope":"checked resident actions+completion; declared scalar comparator vs true block candidate; input/output packing excluded and prepared identically",
        "field_error":null,"field_error_reason":"operator-only experiment; physical end-to-end B7 gates separate"}),
     )
 }
@@ -558,7 +631,7 @@ fn run() -> Result<Value, String> {
         .get(5)
         .map_or(Ok(1.), |s| s.parse::<f64>())
         .map_err(|e| e.to_string())?;
-    if subdivision > 4 || !kd.is_finite() || kd <= 0. || leaf == 0 {
+    if subdivision > 4 || !kd.is_finite() || kd <= 0. || leaf == 0 || !parameter.is_finite() {
         return Err("invalid fixture parameters".into());
     }
     let (mut elements, mut nodes) = fixture(subdivision, geometry)?;
@@ -607,7 +680,22 @@ fn run() -> Result<Value, String> {
         .sum::<usize>();
     let result = match mode {
         #[cfg(feature = "cuda")]
-        "cuda" | "probe" => gpu(&system, &matrix, parameter as usize, mode == "probe")?,
+        "cuda" | "probe" | "block" => {
+            if !parameter.is_finite()
+                || parameter < 1.
+                || parameter > 64.
+                || parameter.fract() != 0.
+            {
+                return Err("GPU harness requires integer RHS1..64".into());
+            }
+            gpu(
+                &system,
+                &matrix,
+                parameter as usize,
+                mode == "probe",
+                mode == "block",
+            )?
+        }
         "lowfreq" => lowfreq(&system, physics.wave_number)?,
         "algorithm" => {
             let separation = parameter.max(3.);
@@ -677,18 +765,48 @@ fn run() -> Result<Value, String> {
         }
         _ => return Err("mode must be probe, cuda, algorithm or directional".into()),
     };
+    let process_peak_host_rss_bytes =
+        std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|status| {
+                status.lines().find_map(|line| {
+                    line.strip_prefix("VmHWM:")
+                        .and_then(|s| s.split_whitespace().next())
+                        .and_then(|s| s.parse::<usize>().ok())
+                        .and_then(|n| n.checked_mul(1024))
+                })
+            });
     let mut hasher = Sha256::new();
     for p in &nodes {
         for x in p {
             hasher.update(x.to_le_bytes());
         }
     }
+    for element in &elements {
+        for &index in &element.connectivity {
+            hasher.update((index as u64).to_le_bytes());
+        }
+        for value in element
+            .normal
+            .into_iter()
+            .chain(element.center)
+            .chain(std::iter::once(element.area))
+        {
+            hasher.update(value.to_le_bytes());
+        }
+        for &dof in &element.dof_addresses {
+            hasher.update((dof as u64).to_le_bytes());
+        }
+    }
+    let parameters=serde_json::to_vec(&json!({"kD":kd,"leaf":leaf,"mode":mode,"parameter":parameter,"subdivision":subdivision,"beta":beta,"sound_speed":343.,"density":1.21})).map_err(|e|e.to_string())?;
+    let parameter_hash = format!("{:x}", Sha256::digest(&parameters));
     Ok(
-        json!({"schema":"sonium.cuda2-bem.b3/v1","N":n,"geometry":geometry,"geometry_hash":format!("{:x}",hasher.finalize()),"kD":kd,"diameter":diameter,
+        json!({"schema":"sonium.cuda2-bem.b3/v1","N":n,"geometry":geometry,"geometry_hash":format!("{:x}",hasher.finalize()),"parameter_hash":parameter_hash,"kD":kd,"diameter":diameter,
         "basis":"constant discontinuous","geometry_order":1,"formulation":"production Burton-Miller velocity","beta_scale":beta,
         "kh_max":elements.iter().map(|e|physics.wave_number*e.area.sqrt()).fold(0.,f64::max),"leaf":leaf,"setup_ms":setup_ms,
         "near_entries":near_entries,"near_fraction":near_entries as f64/(n*n)as f64,"far_translations_by_level":far,"result":result,
-        "operator_error_budget":1e-3,"candidate_parity_budget":1e-10,"baseline_id":"checked scalar CudaMlfmmC64 existingplan","mode":mode}),
+        "peak_host_rss_bytes":process_peak_host_rss_bytes,"peak_host_scope":"Linux process VmHWM before final JSON serialization; includes CPU preparation/references/comparators, excludes GPU bytes",
+        "operator_error_budget":1e-3,"candidate_parity_budget":1e-10,"baseline_id":if mode=="block"{"independent scalar batched stages on same corrected tree"}else{"checked legacy scalar hierarchy on same corrected tree"},"mode":mode}),
     )
 }
 fn main() {

@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 
 const OP: &str = "cuda_mlfmm_batched";
 const THREADS: u32 = 128;
+// Match the small register RHS tile in kernels/mlfmm_batched.cu.
+const RHS_TILE: usize = 4;
 
 fn failed(error: impl std::fmt::Debug) -> BackendError {
     BackendError::OperationFailed {
@@ -22,7 +24,7 @@ fn raw<T: BufferElement>(buffer: &Buffer<T, CudaBackend>) -> BackendResult<&Cuda
 }
 fn configuration(rows: usize, rhs: usize) -> BackendResult<LaunchConfig> {
     let count = rows
-        .checked_mul(rhs)
+        .checked_mul(rhs.div_ceil(RHS_TILE))
         .ok_or_else(|| invalid(OP, "launch extent overflow"))?;
     let blocks = count.div_ceil(THREADS as usize);
     let blocks = u32::try_from(blocks).map_err(|_| invalid(OP, "launch grid exceeds u32"))?;
@@ -388,12 +390,117 @@ fn phase_transfers(
     Ok(transfers)
 }
 impl BatchedHierarchy {
+    fn validate_inputs(
+        n: usize,
+        levels: &[CudaMlfmmLevelC64Input],
+        near: &[CudaMlfmmNearBlockC64Input],
+    ) -> BackendResult<()> {
+        n.checked_mul(size_of::<Complex64>())
+            .ok_or_else(|| invalid(OP, "operator byte extent overflow"))?;
+        if levels.is_empty() && n != 0 {
+            return Err(invalid(OP, "nonempty hierarchy requires levels"));
+        }
+        fn dense(t: &CudaMlfmmTransferC64Input, src: usize, dst: usize) -> BackendResult<()> {
+            if t.dst_indices.len().checked_mul(t.src_indices.len()) != Some(t.matrix.len()) {
+                return Err(invalid(OP, "dense descriptor shape mismatch"));
+            }
+            validate_indices(&t.src_indices, src, OP)?;
+            validate_indices(&t.dst_indices, dst, OP)?;
+            if t.matrix
+                .iter()
+                .any(|z| !z.re.is_finite() || !z.im.is_finite())
+            {
+                return Err(invalid(OP, "nonfinite dense descriptor"));
+            }
+            Ok(())
+        }
+        for (i, level) in levels.iter().enumerate() {
+            let clusters = level.t_transfers.len();
+            if level.sphere_points == 0
+                || clusters != level.s_transfers.len()
+                || (n != 0 && clusters == 0)
+            {
+                return Err(invalid(OP, "invalid level points or T/S cluster counts"));
+            }
+            let current = clusters
+                .checked_mul(level.sphere_points)
+                .ok_or_else(|| invalid(OP, "level extent overflow"))?;
+            current
+                .checked_mul(size_of::<Complex64>())
+                .ok_or_else(|| invalid(OP, "level byte extent overflow"))?;
+            let next_level = levels.get(i + 1);
+            let next_points = next_level.map_or(level.sphere_points, |l| l.sphere_points);
+            let next_clusters = next_level.map_or(clusters, |l| l.t_transfers.len());
+            let next = if next_level.is_some() {
+                next_clusters
+                    .checked_mul(next_points)
+                    .ok_or_else(|| invalid(OP, "adjacent extent overflow"))?
+            } else {
+                n
+            };
+            // Check even inactive fallback descriptors before allocating or JIT.
+            for t in &level.t_transfers {
+                dense(t, next, current)?;
+            }
+            for t in &level.s_transfers {
+                dense(t, current, next)?;
+            }
+            for (up, transfers) in [
+                (true, &level.t_phase_transfers),
+                (false, &level.s_phase_transfers),
+            ] {
+                for t in transfers {
+                    let (src, dst) = if up {
+                        (next_clusters, clusters)
+                    } else {
+                        (clusters, next_clusters)
+                    };
+                    if next_level.is_none()
+                        || t.source_cluster >= src
+                        || t.destination_cluster >= dst
+                        || t.phase.len() != level.sphere_points.min(next_points)
+                        || t.phase
+                            .iter()
+                            .any(|z| !z.re.is_finite() || !z.im.is_finite())
+                    {
+                        return Err(invalid(OP, "invalid phase descriptor"));
+                    }
+                }
+            }
+            for t in &level.translations {
+                if t.source_cluster >= clusters
+                    || t.field_cluster >= clusters
+                    || t.diagonal.len() != level.sphere_points
+                    || t.diagonal
+                        .iter()
+                        .any(|z| !z.re.is_finite() || !z.im.is_finite())
+                {
+                    return Err(invalid(OP, "invalid translation descriptor"));
+                }
+            }
+        }
+        for t in near {
+            if t.row_indices.len().checked_mul(t.col_indices.len()) != Some(t.matrix.len()) {
+                return Err(invalid(OP, "near block shape mismatch"));
+            }
+            validate_indices(&t.row_indices, n, OP)?;
+            validate_indices(&t.col_indices, n, OP)?;
+            if t.matrix
+                .iter()
+                .any(|z| !z.re.is_finite() || !z.im.is_finite())
+            {
+                return Err(invalid(OP, "nonfinite near coefficient"));
+            }
+        }
+        Ok(())
+    }
     pub(super) fn new(
         pool: &MemoryPool<CudaBackend>,
         n: usize,
         levels: &[CudaMlfmmLevelC64Input],
         near: &[CudaMlfmmNearBlockC64Input],
     ) -> BackendResult<Self> {
+        Self::validate_inputs(n, levels, near)?;
         if size_of::<usize>() != 8 {
             return Err(invalid(OP, "batched CUDA metadata requires 64-bit usize"));
         }
@@ -519,6 +626,12 @@ impl BatchedHierarchy {
         n: usize,
         rhs: usize,
     ) -> BackendResult<()> {
+        pool.backend().check_pending_error()?;
+        if pool.backend().stream().capture_status().map_err(failed)?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid(OP, "reserve block scratch before capture"));
+        }
         let mut w = self.workspace.lock().map_err(failed)?;
         if w.rhs != rhs {
             *w = Self::workspace(pool, n, &self.level_rows, rhs)?;
@@ -607,13 +720,13 @@ impl BatchedHierarchy {
         // mutex remains held through the public observation/publication boundary.
         if include_far {
             for b in &mut w.multipoles {
-                backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+                self.zero(backend, b)?;
             }
             for b in &mut w.locals {
-                backend.try_scale(Complex64::new(0., 0.), b.raw_mut())?;
+                self.zero(backend, b)?;
             }
         }
-        backend.try_scale(Complex64::new(0., 0.), w.result.raw_mut())?;
+        self.zero(backend, &mut w.result)?;
         if include_near {
             self.near.launch(
                 backend,
@@ -737,5 +850,13 @@ impl BatchedHierarchy {
             }
         }
         Ok(())
+    }
+    fn zero(
+        &self,
+        backend: &CudaBackend,
+        buffer: &mut Buffer<Complex64, CudaBackend>,
+    ) -> BackendResult<()> {
+        let count = buffer.len();
+        backend.try_fmm_zero_c64_view(buffer.raw_mut(), BufferView::contiguous(0, count))
     }
 }

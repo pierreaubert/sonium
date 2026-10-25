@@ -1,0 +1,19 @@
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: this lint expectation is unfulfilled
+   --> crates/sonium-compute/src/cuda/quadrature_assembly.rs:373:9
+    |
+373 |         clippy::too_many_arguments,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: explicit resident quadrature/system buffers
+
+warning: `sonium-compute` (lib) generated 2 warnings
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.22s
