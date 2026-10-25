@@ -6,6 +6,8 @@
 #include <chrono>
 #include <cmath>
 #include <iomanip>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -61,6 +63,12 @@ int main(int argc,char** argv) {
     for(int col=0;col<n;++col) for(int row=0;row<n;++row)
         a[row+col*n]=family=="ill" ? 1.0+(row==col?1e-9:0.0) : (row==col ? n+2.0 : ((row*13+col*7)%19)/19.0-0.5);
     for(int row=0;row<n;++row) { long double sum=0; for(int col=0;col<n;++col) sum+=(long double)a[row+col*n]*expected[col]; b[row]=(double)sum; }
+    // FNV-1a fixture identity over explicit IEEE f64 little-endian bytes.
+    uint64_t fixture_hash=14695981039346656037ull;
+    for(const auto* values : {&a,&b}) for(double value : *values) {
+        uint64_t bits=0;std::memcpy(&bits,&value,sizeof(bits));
+        for(int byte=0;byte<8;++byte) { fixture_hash^=(bits>>(byte*8))&255;fixture_hash*=1099511628211ull; }
+    }
     auto setup_start=Clock::now();
     Device da(n*n*sizeof(double)),db(n*sizeof(double)),dx(n*sizeof(double)),piv(n*sizeof(int)),info(sizeof(int)),factor_info(sizeof(int));
     cuda_check(cudaMemcpy(da.p,a.data(),n*n*sizeof(double),cudaMemcpyHostToDevice));
@@ -76,12 +84,13 @@ int main(int argc,char** argv) {
     double prepare_ms=elapsed(setup_start);
     cudaDeviceProp prop{}; cuda_check(cudaGetDeviceProperties(&prop,0));
     int runtime=0;cuda_check(cudaRuntimeGetVersion(&runtime));
-    std::cout<<std::setprecision(17)<<"{\"n\":"<<n<<",\"nrhs\":1,\"family\":\""<<family<<"\",\"device\":\""<<prop.name<<"\",\"cuda_runtime\":"<<runtime
+    std::cout<<std::setprecision(17)<<"{\"fixture_hash\":\"fnv1a64:"<<std::hex<<fixture_hash<<std::dec<<"\",\"n\":"<<n<<",\"nrhs\":1,\"family\":\""<<family<<"\",\"device\":\""<<prop.name<<"\",\"cuda_runtime\":"<<runtime
       <<",\"cusolver_header\":\""<<CUSOLVER_VER_MAJOR<<'.'<<CUSOLVER_VER_MINOR<<'.'<<CUSOLVER_VER_PATCH<<'.'<<CUSOLVER_VER_BUILD
       <<"\",\"prepare_ms\":"<<prepare_ms<<",\"fp64_workspace_bytes\":"<<(size_t)lwork*sizeof(double)<<",\"ir_workspace_bytes\":"<<ir_bytes
       <<",\"condition_description\":\""<<(family=="ill"?"J+1e-9I; exact 2-norm condition approximately (n+1e-9)/1e-9; float32 conversion loses diagonal perturbation":"strictly diagonally dominant general real matrix")<<"\",\"samples\":[";
     bool first=true;
-    for(int round=0;round<4;++round) for(int sample=0;sample<(round==0?3:10);++sample) for(int order=0;order<2;++order) {
+    const bool diagnostic_only=argc>3 && std::string(argv[3])=="diagnostic-only";
+    for(int round=0;round<(diagnostic_only?0:4);++round) for(int sample=0;sample<(round==0?3:10);++sample) for(int order=0;order<2;++order) {
         bool ir=(order==(sample%2));
         cuda_check(cudaMemcpy(da.p,a.data(),n*n*sizeof(double),cudaMemcpyHostToDevice));
         cuda_check(cudaMemcpy(db.p,b.data(),n*sizeof(double),cudaMemcpyHostToDevice));
@@ -142,7 +151,37 @@ int main(int argc,char** argv) {
              <<",\"true_relative_residual\":"<<certificate.relative_residual<<",\"backward_error\":"<<certificate.backward_error<<",\"max_forward_error\":"<<certificate.forward_error<<'}';
         }
     }
-    std::cout<<"]}\n";
+    std::cout<<"]";
+    if(family=="well" && n==256) {
+        // Explicitly exhaust a strict one-iteration diagnostic to exercise
+        // stagnation handling independently of the default-policy timings.
+        cusolverDnIRSParams_t params=nullptr;
+        cusolverDnIRSInfos_t infos=nullptr;
+        solver_check(cusolverDnIRSParamsCreate(&params));
+        solver_check(cusolverDnIRSInfosCreate(&infos));
+        solver_check(cusolverDnIRSParamsSetSolverPrecisions(params,CUSOLVER_R_64F,CUSOLVER_R_32F));
+        solver_check(cusolverDnIRSParamsSetRefinementSolver(params,CUSOLVER_IRS_REFINE_CLASSICAL));
+        solver_check(cusolverDnIRSParamsSetMaxIters(params,1));
+        solver_check(cusolverDnIRSParamsSetTol(params,1e-30));
+        solver_check(cusolverDnIRSParamsEnableFallback(params));
+        size_t diagnostic_bytes=0;
+        solver_check(cusolverDnIRSXgesv_bufferSize(handle.h,params,n,1,&diagnostic_bytes));
+        Device diagnostic_work(std::max(diagnostic_bytes,(size_t)1));
+        cuda_check(cudaMemcpy(da.p,a.data(),n*n*sizeof(double),cudaMemcpyHostToDevice));
+        cuda_check(cudaMemcpy(db.p,b.data(),n*sizeof(double),cudaMemcpyHostToDevice));
+        int niters=0,status_info=0;
+        solver_check(cusolverDnIRSXgesv(handle.h,params,infos,n,1,da.p,n,db.p,n,dx.p,n,diagnostic_work.p,diagnostic_bytes,&niters,info.i()));
+        cuda_check(cudaDeviceSynchronize());
+        cuda_check(cudaMemcpy(&status_info,info.p,sizeof(int),cudaMemcpyDeviceToHost));
+        cuda_check(cudaMemcpy(actual.data(),dx.p,n*sizeof(double),cudaMemcpyDeviceToHost));
+        auto certificate=certify(a,b,actual,expected,n);
+        if(status_info!=0 || niters>=0 || !certificate.valid) throw std::runtime_error("strict iteration-exhaustion fallback not certified");
+        std::cout<<",\"strict_iteration_exhaustion_diagnostic\":{\"max_iterations\":1,\"vendor_tolerance_parameter\":1e-30,\"niters\":"<<niters
+          <<",\"fp64_fallback\":true,\"true_relative_residual\":"<<certificate.relative_residual<<",\"backward_error\":"<<certificate.backward_error<<'}';
+        solver_check(cusolverDnIRSInfosDestroy(infos));
+        solver_check(cusolverDnIRSParamsDestroy(params));
+    }
+    std::cout<<"}\n";
     return 0;
  } catch(const std::exception& e) { std::cerr<<e.what()<<'\n';return 1; }
 }
