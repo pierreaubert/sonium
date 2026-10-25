@@ -87,6 +87,59 @@ fn mesh(subdivision: usize) -> Mesh {
     mesh
 }
 
+fn ellipsoid(mesh: &mut Mesh) {
+    let scale = [1.0, 0.65, 1.4];
+    for node in &mut mesh.nodes {
+        for axis in 0..3 {
+            node[axis] *= scale[axis];
+        }
+    }
+    for element in &mut mesh.elements {
+        let a = mesh.nodes[element.connectivity[0]];
+        let b = mesh.nodes[element.connectivity[1]];
+        let c = mesh.nodes[element.connectivity[2]];
+        let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let cross = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        let length = cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+        element.area = 0.5 * length;
+        for axis in 0..3 {
+            element.center[axis] = (a[axis] + b[axis] + c[axis]) / 3.0;
+            element.normal[axis] = cross[axis] / length;
+        }
+        element.node_normals.clear();
+    }
+}
+
+fn kh_summary(mesh: &Mesh, physics: &PhysicsParams) -> Value {
+    let mut kh: Vec<f64> = mesh
+        .elements
+        .iter()
+        .map(|element| {
+            let mut h = 0.0_f64;
+            for a in 0..3 {
+                for b in a + 1..3 {
+                    let x = mesh.nodes[element.connectivity[a]];
+                    let y = mesh.nodes[element.connectivity[b]];
+                    h = h.max(
+                        (0..3)
+                            .map(|axis| (x[axis] - y[axis]).powi(2))
+                            .sum::<f64>()
+                            .sqrt(),
+                    );
+                }
+            }
+            h * physics.wave_number
+        })
+        .collect();
+    kh.sort_by(f64::total_cmp);
+    json!({"definition":"k times longest straight triangle edge","min":kh[0],"median":kh[kh.len()/2],"max":kh[kh.len()-1]})
+}
+
 fn physics(kd: f64) -> PhysicsParams {
     PhysicsParams::new(
         kd * 343.0 / (4.0 * std::f64::consts::PI),
@@ -161,7 +214,7 @@ fn synthetic(n: usize) -> SlfmmSystem {
             }),
         })
         .collect();
-    let system = SlfmmSystem {
+    SlfmmSystem {
         near_matrix: blocks,
         t_matrices: vec![],
         t_vector: vec![],
@@ -173,8 +226,7 @@ fn synthetic(n: usize) -> SlfmmSystem {
         num_expansion_terms: 0,
         num_clusters: clusters.len(),
         cluster_dof_indices: clusters,
-    };
-    system
+    }
 }
 
 fn extraction(output: &mut File) -> anyhow::Result<()> {
@@ -223,7 +275,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         emit(
             output,
             json!({"task":"B4","case":format!("mlfmm-sphere-{}-kd{kd}",system.num_dofs),
-            "geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":system.num_dofs,"kD":kd,
+            "geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"backend":"CPU","N":system.num_dofs,"kD":kd,
             "assembly_ms":assembly_ms,"near_entries":nnz,"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),
             "dense_intermediate_bytes":16usize*system.num_dofs*system.num_dofs,
             "csr_payload_bytes":24*nnz+8*(system.num_dofs+1),"baseline_ms":old,"candidate_ms":new,
@@ -325,9 +377,30 @@ impl LinearOperator<Complex64> for Matrix<'_> {
 
 fn preconditioners(output: &mut File) -> anyhow::Result<()> {
     let quick = std::env::var_os("SONIUM_B4_QUICK").is_some();
-    for (subdivision, kd) in [(1, 1.0), (2, 1.0), (2, 10.0)] {
-        let mesh = mesh(subdivision);
-        let params = physics(kd);
+    let selected = std::env::var("SONIUM_B4_CASE").ok();
+    for (geometry, subdivision, kd) in [
+        ("sphere", 1, 1.0),
+        ("sphere", 2, 1.0),
+        ("sphere", 2, 10.0),
+        ("ellipsoid", 2, 1.0),
+        ("ellipsoid", 2, 10.0),
+    ] {
+        let case = format!(
+            "{geometry}-{}-kd{kd}",
+            20usize * 4usize.pow(subdivision as u32)
+        );
+        if selected.as_ref().is_some_and(|selected| selected != &case) {
+            continue;
+        }
+        let mut mesh = mesh(subdivision);
+        if geometry == "ellipsoid" {
+            ellipsoid(&mut mesh);
+        }
+        let params = physics(if geometry == "ellipsoid" {
+            kd / 1.4
+        } else {
+            kd
+        });
         let problem = BemProblem {
             mesh: mesh.clone(),
             physics: params.clone(),
@@ -493,7 +566,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
         for (name, setup_ms, _, samples) in states {
             emit(
                 output,
-                json!({"task":"B4","case":format!("sphere-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
+                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
             )?;
         }
     }
@@ -578,7 +651,7 @@ fn cuda(output: &mut File) -> anyhow::Result<()> {
         pool.backend().synchronize()?;
         emit(
             output,
-            json!({"task":"B4","case":format!("cuda-hmatrix-sphere-{n}-kd{kd}"),"geometry_hash":geometry_hash(&mesh),"backend":"CUDA native","N":n,"kD":kd,"jacobi_setup_ms":jacobi_setup,"block_setup_ms":block_setup,"low_rank_blocks":block.low_rank_blocks(),"samples":samples}),
+            json!({"task":"B4","case":format!("cuda-hmatrix-sphere-{n}-kd{kd}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&problem.physics),"receiver_points":[[0.0,0.0,2.0],[2.0,0.0,0.0]],"backend":"CUDA native","N":n,"kD":kd,"jacobi_setup_ms":jacobi_setup,"block_setup_ms":block_setup,"low_rank_blocks":block.low_rank_blocks(),"samples":samples}),
         )?;
     }
     Ok(())
