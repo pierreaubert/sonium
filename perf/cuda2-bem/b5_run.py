@@ -2,12 +2,13 @@
 """Bounded B5 evidence runner; all temporary data and locks reside under HOME/tmp."""
 import argparse,fcntl,hashlib,json,os,subprocess,time
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--group',choices=['cpu','accuracy','gpu','extended','physical','smoke'],default='cpu');p.add_argument('--wait-idle',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--binary',type=Path);p.add_argument('--case-filter',default='');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--group',choices=['cpu','accuracy','current_prep','physical_sweep','gpu','extended','physical','packed_physical','smoke'],default='cpu');p.add_argument('--wait-idle',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--binary',type=Path);p.add_argument('--case-filter',default='');a=p.parse_args()
 root=Path(__file__).resolve().parents[2];out=root/'perf/cuda2-bem';tmp=Path.home()/'tmp/cuda2-bem'
 binary=a.binary.resolve() if a.binary else tmp/'b5-target/release/examples/cuda2_b5_workflows'
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
 paths=['crates/sonium-bem/src/core/solver/frequency_sweep.rs','crates/sonium-bem/examples/cuda2_b5_workflows.rs','crates/sonium-bem/src/core/assembly/tbem.rs','crates/sonium-bem/src/core/integration/singular.rs','Cargo.lock']
 if a.group=='physical':paths.append('crates/sonium-bem/examples/cuda2_b5_physical_workflow.rs')
+if a.group=='packed_physical':paths.append('crates/sonium-bem/examples/cuda2_b5_packed_workflow.rs')
 manifest={'binary':str(binary),'binary_sha256':sha(binary),'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
 'source_sha256':{s:sha(root/s) for s in paths},'environment':{'TMPDIR':str(tmp),'TMP':str(tmp),'TEMP':str(tmp),'RAYON_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','affinity':'48-49'},'attempts':[]}
 manifest_path=out/f'b5-{a.group}-runs.json'
@@ -28,6 +29,9 @@ if a.group=='cpu':
 if a.group=='gpu':
  for sub,width in [(0,1),(0,4),(0,16),(0,64),(1,4),(3,4)]:cases.append((f'sources-s{sub}-r{width}',['sources',str(sub),'0.5',str(width)]))
 if a.group=='accuracy':cases=[('sweep-s3-ka0.5-f2-repaired',['sweep','3','0.5','2']),('prep-current-s2-ka0.5',['prep_current','2','0.5','3'])]
+if a.group=='current_prep':cases=[('prep-current-s2-ka0.5',['prep_current','2','0.5','3'])]
+if a.group=='physical_sweep':cases=[('sweep-s3-ka0.5-f2-beta0.2',['sweep_physical','3','0.5','2'])]
+if a.group=='packed_physical':cases=[('packed-workflow',[])]
 if a.group=='physical':cases=[('physical-workflow',[])]
 if a.group=='extended':
  for sub,count in [(1,10),(2,10)]:cases.append((f'pipeline-s{sub}-f{count}',['pipeline',str(sub),'0.5',str(count)]))
@@ -40,7 +44,7 @@ for name,args in cases:
   print('resume skip',name,flush=True);continue
  artifact=out/f'b5-{name}.json';log=out/'logs'/f'b5-{name}.log';log.parent.mkdir(exist_ok=True)
  command=['taskset','-c','48-49',str(binary),*args];env=dict(os.environ,**manifest['environment']);env.pop('affinity',None)
- gpu=a.group=='physical' or args[0] in ['sources','pipeline'];monitor=[]
+ gpu=a.group in ['physical','packed_physical'] or args[0] in ['sources','pipeline'];monitor=[]
  if gpu and a.wait_idle:
   while True:
    active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,process_name','--format=csv,noheader'],text=True).strip()
