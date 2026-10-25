@@ -35,6 +35,10 @@ pub enum NearFieldSparseError {
     Construction(String),
 }
 
+// The measured transition lies between320 and1280 DOFs. Keep one shared
+// binary boundary for policy and its allocation-free small-system fast path.
+const MIN_SPARSE_DOFS: usize = 1024;
+
 /// Recommend sparse preparation only in the measured large, compressed regime.
 ///
 /// The CPU study found dense staging faster for small or all-near operators.
@@ -46,7 +50,7 @@ pub enum NearFieldSparseError {
 pub fn prefer_sparse_near_field_csr(num_dofs: usize, stored_entries: Option<usize>) -> bool {
     // The measured dimension transition lies between 320 and 1280 DOFs.
     // 1024 is a conservative binary boundary, separate from CUDA admission.
-    if num_dofs < 1024 {
+    if num_dofs < MIN_SPARSE_DOFS {
         return false;
     }
     let Some(square) = num_dofs.checked_mul(num_dofs) else {
@@ -90,7 +94,11 @@ pub fn try_slfmm_near_field_csr_for_preconditioner(
     if !threshold.is_finite() || threshold < 0.0 {
         return Err(NearFieldSparseError::InvalidThreshold);
     }
-    let count = stored_entries(system.near_matrix.iter().map(|b| &b.coefficients));
+    let count = if system.num_dofs >= MIN_SPARSE_DOFS {
+        stored_entries(system.near_matrix.iter().map(|b| &b.coefficients))
+    } else {
+        None
+    };
     if prefer_sparse_near_field_csr(system.num_dofs, count) {
         return try_slfmm_near_field_csr(system, threshold);
     }
@@ -119,7 +127,11 @@ pub fn try_mlfmm_near_field_csr_for_preconditioner(
     if !threshold.is_finite() || threshold < 0.0 {
         return Err(NearFieldSparseError::InvalidThreshold);
     }
-    let count = stored_entries(system.near_matrix.iter().map(|b| &b.coefficients));
+    let count = if system.num_dofs >= MIN_SPARSE_DOFS {
+        stored_entries(system.near_matrix.iter().map(|b| &b.coefficients))
+    } else {
+        None
+    };
     if prefer_sparse_near_field_csr(system.num_dofs, count) {
         return try_mlfmm_near_field_csr(system, threshold);
     }

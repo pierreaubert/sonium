@@ -218,8 +218,12 @@ fn measure_extraction(
     let nnz = reference.values.len();
     let mut old = Vec::new();
     let mut new = Vec::new();
+    let samples_per_round = std::env::var("SONIUM_B4_SAMPLES_PER_ROUND")
+        .ok()
+        .and_then(|x| x.parse::<usize>().ok())
+        .unwrap_or(10);
     for round in 0..3 {
-        for sample in 0..10 {
+        for sample in 0..samples_per_round {
             for arm in 0..2 {
                 let candidate_arm = (round + sample + arm) % 2 == 1;
                 let start = Instant::now();
@@ -305,7 +309,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
             json!({"task":"B4", "candidate_policy":if guarded {"guarded"} else {"always sparse"}, "case":format!("synthetic-blocks-{n}"), "geometry_hash":null,
             "geometry_hash_reason":"synthetic extraction stress; not an acoustic operator", "backend":"CPU", "N":n,
             "near_entries":nnz, "dense_intermediate_bytes":16usize*n*n, "csr_payload_bytes":24*nnz+8*(n+1),
-            "baseline_ms":old,"candidate_ms":new,"bitwise_equal":true,"rounds":3,"samples_per_round":10,
+            "baseline_ms":old,"candidate_ms":new,"bitwise_equal":true,"rounds":3,"samples_per_round":old.len()/3,
             "decision":"extraction-only; no acoustic performance claim"}),
         )?;
     }
@@ -357,7 +361,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
             "assembly_ms":assembly_ms,"near_entries":nnz,"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),
             "dense_intermediate_bytes":16usize*system.num_dofs*system.num_dofs,
             "csr_payload_bytes":24*nnz+8*(system.num_dofs+1),"baseline_ms":old,"candidate_ms":new,
-            "bitwise_equal":true,"rounds":3,"samples_per_round":10}),
+            "bitwise_equal":true,"rounds":3,"samples_per_round":old.len()/3}),
         )?;
     }
     Ok(())
