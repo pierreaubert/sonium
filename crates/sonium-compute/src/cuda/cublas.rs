@@ -816,6 +816,9 @@ pub use csr_residual_norm::CudaResidualNorm;
 
 #[path = "krylov_control.rs"]
 mod krylov_control;
+#[path = "pcg_fused.rs"]
+mod pcg_fused;
+pub use pcg_fused::{CudaPcgPrepared, CudaPcgOutcome};
 #[doc(inline)]
 pub use krylov_control::CudaKrylovKernels;
 #[path = "csr_jacobi.rs"]
