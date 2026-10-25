@@ -195,6 +195,31 @@ fn published_scalar_rhs_view_tracks_the_solution_generation() {
         .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
         .unwrap();
     assert!(session.rhs_device().is_some());
+    let points = [[0.7, 0.3, 2.4], [-0.3, 0.2, -2.4]];
+    let mut field = session
+        .prepare_accurate_field_workspace(&points, false, Default::default(), 100)
+        .unwrap();
+    let before = pool.backend().begin_runtime_stats();
+    let output = field
+        .try_evaluate_scattered(
+            pool.backend(),
+            session.solution_device().unwrap(),
+            &problem.physics,
+        )
+        .unwrap();
+    let stats = pool.backend().runtime_stats_since(before);
+    assert_eq!(stats.transfer.h2d_bytes, 0);
+    assert_eq!(stats.allocation_operations, 0);
+    let mut observed = vec![Complex64::default(); points.len()];
+    pool.backend().try_copy_d2h(output, &mut observed).unwrap();
+    let expected = session
+        .download_solution()
+        .unwrap()
+        .evaluate_pressure_field_checked(&points)
+        .unwrap();
+    for (actual, reference) in observed.iter().zip(&expected) {
+        assert!((*actual - reference.p_scattered).norm() < 1e-9);
+    }
     let mut rhs = vec![Complex64::default(); problem.mesh.elements.len()];
     pool.backend()
         .try_copy_d2h(session.rhs_device().unwrap(), &mut rhs)
