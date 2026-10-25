@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
 """Make B5 evidence self-contained and preserve null reasons in a canonical index."""
-import hashlib,json,shutil,statistics,subprocess
+import argparse,hashlib,json,shutil,statistics,subprocess
 from pathlib import Path
 here=Path(__file__).resolve().parent;root=here.parents[1];tmp=Path.home()/'tmp/cuda2-bem'
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-logs=here/'logs';logs.mkdir(exist_ok=True)
-for p in tmp.glob('b5-*.log'):shutil.copy2(p,logs/p.name)
-checks=[
- ('cpu_check','cargo check -p sonium-bem --offline','b5-final-check-cpu.log',0),
- ('cpu_clippy','cargo clippy -p sonium-bem --lib and all five B5 examples --offline','b5-final-clippy-cpu.log',0),
- ('cuda_check','cargo check -p sonium-bem --features cuda --offline','b5-final-check-cuda.log',0),
- ('cuda_clippy','cargo clippy -p sonium-bem --features cuda --lib and all B5 examples/invalidation test --offline','b5-final-clippy-cuda.log',0),
- ('focused_sweep_tests','cargo test -p sonium-bem --lib frequency_sweep --offline','b5-final-budget-tests.log',0),
- ('additional_cpu_examples','cargo check -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --offline','b5-additional-cpu-check.log',0),
- ('additional_cuda_examples_clippy','cargo clippy -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --features cuda --offline','b5-additional-cuda-clippy-final.log',0),
- ('required_native_invalidation','SONIUM_REQUIRE_CUDA=1 taskset -c48-49 cuda2_b5_invalidation --nocapture under CPU then GPU locks','b5-native-invalidation.log',0),
-]
-validation={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
- 'checks':[{'name':name,'command_scope':command,'exit_code':rc,'log':'logs/'+log,'sha256':sha(logs/log)} for name,command,log,rc in checks],
- 'counts':{'focused_cpu_tests_passed':27,'focused_cpu_failed':0,'required_native_tests_passed':1,'required_native_failed':0,'required_native_skipped':0,'independent_arnoldi_batch_native_cases_passed':7},
- 'warning_scope':'final checks/clippy exit0; existing unrelated sonium-solvers-preconditioners warnings retained in logs',
- 'native_binary_sha256':sha(tmp/'b5-target/debug/deps/cuda2_b5_invalidation-f9c11fd936c6a8ed'),
- 'source_sha256':{str(p.relative_to(root)):sha(p) for p in [root/'crates/sonium-bem/src/core/solver/frequency_sweep.rs',*sorted((root/'crates/sonium-bem/examples').glob('cuda2_b5*.rs')),root/'crates/sonium-bem/tests/cuda2_b5_invalidation.rs']},
- 'run_worktree':str(root),'native_test_binary_scope':'direct native TBEM regression built/run before unrelated later CPU frequency-budget changes; final integrated native gates belong to coordinator',
- 'scope':'focused B5 verification only; repository-wide/final integrated gates remain coordinator responsibility',
- 'historical_failures':'earlier harness compile errors, rejected original1280operator budget and external-GPU preflight failures are retained; no failure is silently counted as a pass'}
-(here/'b5-validation.json').write_text(json.dumps(validation,indent=2)+'\n')
+parser=argparse.ArgumentParser();parser.add_argument('--evidence-only',action='store_true');options=parser.parse_args()
+if not options.evidence_only:
+ logs=here/'logs';logs.mkdir(exist_ok=True)
+ for p in tmp.glob('b5-*.log'):shutil.copy2(p,logs/p.name)
+ checks=[
+  ('cpu_check','cargo check -p sonium-bem --offline','b5-final-check-cpu.log',0),
+  ('cpu_clippy','cargo clippy -p sonium-bem --lib and all five B5 examples --offline','b5-final-clippy-cpu.log',0),
+  ('cuda_check','cargo check -p sonium-bem --features cuda --offline','b5-final-check-cuda.log',0),
+  ('cuda_clippy','cargo clippy -p sonium-bem --features cuda --lib and all B5 examples/invalidation test --offline','b5-final-clippy-cuda.log',0),
+  ('focused_sweep_tests','cargo test -p sonium-bem --lib frequency_sweep --offline','b5-final-budget-tests.log',0),
+  ('additional_cpu_examples','cargo check -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --offline','b5-additional-cpu-check.log',0),
+  ('additional_cuda_examples_clippy','cargo clippy -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --features cuda --offline','b5-additional-cuda-clippy-final.log',0),
+  ('required_native_invalidation','SONIUM_REQUIRE_CUDA=1 taskset -c48-49 cuda2_b5_invalidation --nocapture under CPU then GPU locks','b5-native-invalidation.log',0),
+ ]
+ validation={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+  'checks':[{'name':name,'command_scope':command,'exit_code':rc,'log':'logs/'+log,'sha256':sha(logs/log)} for name,command,log,rc in checks],
+  'counts':{'focused_cpu_tests_passed':27,'focused_cpu_failed':0,'required_native_tests_passed':1,'required_native_failed':0,'required_native_skipped':0,'independent_arnoldi_batch_native_cases_passed':7},
+  'warning_scope':'final checks/clippy exit0; existing unrelated sonium-solvers-preconditioners warnings retained in logs',
+  'native_binary_sha256':sha(tmp/'b5-target/debug/deps/cuda2_b5_invalidation-f9c11fd936c6a8ed'),
+  'source_sha256':{str(p.relative_to(root)):sha(p) for p in [root/'crates/sonium-bem/src/core/solver/frequency_sweep.rs',*sorted((root/'crates/sonium-bem/examples').glob('cuda2_b5*.rs')),root/'crates/sonium-bem/tests/cuda2_b5_invalidation.rs']},
+  'run_worktree':str(root),'native_test_binary_scope':'direct native TBEM regression built/run before unrelated later CPU frequency-budget changes; final integrated native gates belong to coordinator',
+  'scope':'focused B5 verification only; repository-wide/final integrated gates remain coordinator responsibility',
+  'historical_failures':'earlier harness compile errors, rejected original1280operator budget and external-GPU preflight failures are retained; no failure is silently counted as a pass'}
+ (here/'b5-validation.json').write_text(json.dumps(validation,indent=2)+'\n')
 summary=json.loads((here/'b5-results.json').read_text());rows=[]
 fields='task commit geometry_hash formulation basis geometry_order backend dtype N kD kh_summary target_distance_summary method near_entries far_translations rank_summary dense_fallback quadrature_policy compression_budget solver_tolerance nrhs frequency_count setup_ms refresh_ms apply_ms solve_ms certification_ms field_ms total_ms iterations operator_error represented_residual independent_residual_scope field_error peak_host_bytes peak_device_bytes launches syncs transfer_bytes baseline_id speedup uncertainty decision'.split()
 for case in summary['performance_cases']:
