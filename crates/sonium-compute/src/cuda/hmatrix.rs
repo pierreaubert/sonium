@@ -902,6 +902,11 @@ impl CudaHMatrixC64 {
         validate_view(operation, input.len(), input_view, "input")?;
         validate_view(operation, output.len(), output_view, "output")?;
         let backend = self.pool.backend();
+        if self.batched.is_some() {
+            // View gathering precedes execute_action, whose packed preflight
+            // would otherwise reject capture only after that gather launches.
+            backend.try_require_no_capture(operation)?;
+        }
         backend.try_fmm_action_preflight()?;
         let mut workspace = self
             .workspace

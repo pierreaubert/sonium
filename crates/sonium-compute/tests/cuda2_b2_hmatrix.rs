@@ -4,7 +4,7 @@
 // Rust guideline compliant 2026-02-21
 use num_complex::Complex64 as C;
 use sonium_compute::{
-    Backend, CudaBackend, CudaDenseBlockC64Input as Dense, CudaFailureInjectionPoint,
+    Backend, BufferView, CudaBackend, CudaDenseBlockC64Input as Dense, CudaFailureInjectionPoint,
     CudaHMatrixC64, CudaLowRankBlockC64Input as Low, DeviceOperator, MemoryPool, MemoryPoolConfig,
 };
 
@@ -158,6 +158,50 @@ fn packed_block_orientations_and_publication() {
     );
     assert!(operator.try_reserve_batched_rhs(usize::MAX).is_err());
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
+    let mut padded_x = pool.try_alloc::<C>(12).unwrap();
+    let mut padded_y = pool.try_alloc::<C>(12).unwrap();
+    let input_view = BufferView::new(12, 1, 5, 2).unwrap();
+    let output_view = BufferView::new(12, 2, 5, 2).unwrap();
+    let padding = C::new(321., -654.);
+    let mut padded_input = vec![padding; 12];
+    for j in 0..5 {
+        padded_input[1 + 2 * j] = C::new(0.1 * j as f64, -0.3);
+    }
+    b.try_copy_h2d(&padded_input, padded_x.raw_mut()).unwrap();
+    for kind in 0..3 {
+        b.try_copy_h2d(&[padding; 12], padded_y.raw_mut()).unwrap();
+        match kind {
+            0 => operator.try_apply_view(&padded_x, input_view, &mut padded_y, output_view),
+            1 => {
+                operator.try_apply_transpose_view(&padded_x, input_view, &mut padded_y, output_view)
+            }
+            _ => {
+                operator.try_apply_hermitian_view(&padded_x, input_view, &mut padded_y, output_view)
+            }
+        }
+        .unwrap();
+        let mut actual = vec![C::default(); 12];
+        b.try_copy_d2h(padded_y.raw(), &mut actual).unwrap();
+        for (index, value) in actual.iter().enumerate() {
+            if (2..=10).contains(&index) && index % 2 == 0 {
+                let row = (index - 2) / 2;
+                let expected: C = (0..5)
+                    .map(|j| {
+                        let a = match kind {
+                            0 => matrix[row * 5 + j],
+                            1 => matrix[j * 5 + row],
+                            _ => matrix[j * 5 + row].conj(),
+                        };
+                        a * padded_input[1 + 2 * j]
+                    })
+                    .sum();
+                assert!((*value - expected).norm() < 1e-11);
+            } else {
+                assert_eq!(*value, padding);
+            }
+        }
+    }
+    b.try_copy_h2d(&[padding; 12], padded_y.raw_mut()).unwrap();
     let capture_bytes = pool.bytes_in_use();
     let capture_before = b.begin_runtime_stats();
     b.stream()
@@ -167,6 +211,21 @@ fn packed_block_orientations_and_publication() {
         .unwrap();
     assert!(DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).is_err());
     assert!(operator.try_reserve_batched_rhs(32).is_err());
+    assert!(
+        operator
+            .try_apply_view(&padded_x, input_view, &mut padded_y, output_view)
+            .is_err()
+    );
+    assert!(
+        operator
+            .try_apply_transpose_view(&padded_x, input_view, &mut padded_y, output_view)
+            .is_err()
+    );
+    assert!(
+        operator
+            .try_apply_hermitian_view(&padded_x, input_view, &mut padded_y, output_view)
+            .is_err()
+    );
     let (d, l, _) = fixture();
     assert!(CudaHMatrixC64::new_batched(pool.clone(), 5, d, l).is_err());
     let graph = b.stream().end_capture(cudarc::driver::sys::CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH).unwrap();
@@ -177,6 +236,9 @@ fn packed_block_orientations_and_publication() {
     assert_eq!(capture_stats.kernel_launches, 0);
     assert_eq!(capture_stats.transfer.h2d_bytes, 0);
     assert_eq!(capture_stats.transfer.d2h_bytes, 0);
+    let mut actual = vec![C::default(); 12];
+    b.try_copy_d2h(padded_y.raw(), &mut actual).unwrap();
+    assert_eq!(actual, vec![padding; 12]);
     DeviceOperator::try_apply(&operator, b, x.raw(), y.raw_mut()).unwrap();
     let foreign = MemoryPool::new(
         CudaBackend::new(0).unwrap(),
