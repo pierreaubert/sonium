@@ -10,7 +10,9 @@ use sha2::{Digest, Sha256};
 use sonium_bem::core::mesh::element::{
     compute_element_area, compute_element_center, compute_element_normal,
 };
-use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+use sonium_bem::core::mesh::generators::{
+    generate_cubed_sphere_quad_mesh, generate_icosphere_mesh,
+};
 use sonium_bem::core::{
     AssemblyMethod, BasisOrder, BemProblem, BemSolver, BoundaryConditionType, IncidentField,
     SolverMethod,
@@ -28,10 +30,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let boundary = args.get(2).map_or("rigid", String::as_str);
     let basis = args.get(3).map_or("constant", String::as_str);
     let ka: f64 = args.get(4).map_or("0.5", String::as_str).parse()?;
-    let nonsmooth = match args.get(5).map_or("sphere", String::as_str) {
+    let geometry = args.get(5).map_or("sphere", String::as_str);
+    let quad = geometry == "quad";
+    let nonsmooth = match geometry {
+        "quad" => false,
         "sphere" => false,
         "nonsmooth" if boundary == "soft" => true,
-        _ => return Err("geometry must be sphere or soft-boundary nonsmooth".into()),
+        _ => return Err("geometry must be sphere, quad, or soft-boundary nonsmooth".into()),
     };
     if subdivision > 3 || !ka.is_finite() || ka <= 0.0 {
         return Err("bounded study requires subdivision<=3 and finite positive ka".into());
@@ -45,7 +50,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut problem = BemProblem::try_rigid_sphere_scattering(radius, frequency, 343.0, 1.21)?
         .with_boundary_condition(bc);
-    problem.mesh = generate_icosphere_mesh(radius, subdivision);
+    problem.mesh = if quad {
+        generate_cubed_sphere_quad_mesh(radius, subdivision.max(1))
+    } else {
+        generate_icosphere_mesh(radius, subdivision)
+    };
     if nonsmooth {
         // Project radially to an infinity-norm cube. The resulting closed
         // polyhedron has edges/corners and contains the source at the origin.
@@ -83,7 +92,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err("basis must be constant, linear or quadratic".into()),
     };
     let mut geometry_digest = Sha256::new();
-    geometry_digest.update(b"affine-tri3-icosphere/coordinates-and-connectivity/v1");
+    geometry_digest.update(geometry.as_bytes());
+    geometry_digest.update(b"/coordinates-and-connectivity/v2");
     for point in &problem.mesh.nodes {
         for coordinate in point {
             geometry_digest.update(coordinate.to_le_bytes());
@@ -172,13 +182,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|p| p[0].hypot(p[1]).hypot(p[2]))
             .fold(0.0_f64, f64::max);
+    // Sample the actual mapped surface, keeping geometry error separate from
+    // field error. Bilinear Quad4 panels can be nonplanar; radial nodal normals
+    // do not project their mapped coordinates onto the analytic sphere.
+    let mut geometry_radial_error = 0.0_f64;
+    let mut warped_panels = 0;
+    if !nonsmooth {
+        for element in &problem.mesh.elements {
+            for (u, v) in [(0.0_f64, 0.0_f64), (0.3, 0.2), (-0.3, -0.2)] {
+                let (u, v) = if quad { (u, v) } else { (u.abs(), v.abs()) };
+                let point = element.local_to_global(u, v, &problem.mesh.nodes);
+                geometry_radial_error = geometry_radial_error
+                    .max((point[0].hypot(point[1]).hypot(point[2]) / radius - 1.0).abs());
+            }
+            if quad {
+                let a = problem.mesh.nodes[element.connectivity[0]];
+                let d = problem.mesh.nodes[element.connectivity[3]];
+                let distance = (0..3)
+                    .map(|axis| (d[axis] - a[axis]) * element.normal[axis])
+                    .sum::<f64>()
+                    .abs();
+                warped_panels += usize::from(distance > radius * 1e-10);
+            }
+        }
+    }
     let started = Instant::now();
     let result = solver.solve(&problem);
     let solve_ms = started.elapsed().as_secs_f64() * 1e3;
     let mut output = json!({
-        "schema":"sonium.cuda2-bem.discretization/v1", "geometry":if nonsmooth {"closed nonsmooth cube projection"} else {"faceted icosphere"},
+        "schema":"sonium.cuda2-bem.discretization/v1", "geometry":if nonsmooth {"closed nonsmooth cube projection"} else if quad {"bilinear mapped cubed sphere Quad4"} else {"faceted icosphere"},
         "geometry_hash":geometry_hash,"panels":problem.mesh.elements.len(),
-        "geometry_order":1,"subdivision":subdivision,"boundary":boundary,"basis":basis,
+        "geometry_order":1,"geometry_mapping":if quad {"bilinear tensor product, including nonplanar panels"} else {"affine triangles"},
+        "sampled_relative_geometry_radial_error":if nonsmooth {None} else {Some(geometry_radial_error)},"warped_quad_panels":warped_panels,
+        "subdivision":subdivision,"boundary":boundary,"basis":basis,
         "continuity":if basis=="constant" {"discontinuous"} else {"continuous"},
         "formulation":if bc==BoundaryConditionType::Soft && basis!="constant" {
             "production indirect single-layer Galerkin"

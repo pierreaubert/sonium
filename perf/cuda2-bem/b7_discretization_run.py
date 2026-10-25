@@ -15,12 +15,14 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--tag', default='corrected')
 parser.add_argument('--timeout', type=int, default=180)
 parser.add_argument('--nonsmooth-only', action='store_true')
+parser.add_argument('--quad-only', action='store_true')
 args = parser.parse_args()
 if not args.tag.replace('-', '').replace('_', '').isalnum():
     raise SystemExit('tag must contain letters, numbers, hyphens or underscores')
 binary = ROOT / 'target/release/examples/cuda2_b7_discretization'
 env = dict(os.environ, TMPDIR=str(Path.home() / 'tmp/cuda2-bem'),
            RAYON_NUM_THREADS='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
+env['TMP'] = env['TEMP'] = env['TMPDIR']
 Path(env['TMPDIR']).mkdir(parents=True, exist_ok=True)
 metadata = {
     'schema': 'sonium.cuda2-bem.discretization-runs/v1',
@@ -39,8 +41,11 @@ if args.nonsmooth_only:
     geometry = 'nonsmooth'
     cases = [(s, 'soft', basis) for s in [1, 2] for basis in ['constant', 'linear', 'quadratic']]
     cases += [(3, 'soft', 'constant')]
+if args.quad_only:
+    geometry = 'quad'
+    cases = [(s, boundary, basis) for s in [2, 3] for boundary in ['rigid', 'soft'] for basis in ['constant', 'linear', 'quadratic']]
 for subdivision, boundary, basis in cases:
-    infix = 'nonsmooth-' if args.nonsmooth_only else ''
+    infix = 'quad-' if args.quad_only else 'nonsmooth-' if args.nonsmooth_only else ''
     name = f'b7-c1-{args.tag}-{infix}s{subdivision}-{boundary}-{basis}-ka0.5'
     command = ['taskset', '-c', '56', str(binary), str(subdivision), boundary, basis, '0.5', geometry]
     with (Path.home() / 'tmp/sonium-cuda2-cpu.lock').open('a+') as lock:
