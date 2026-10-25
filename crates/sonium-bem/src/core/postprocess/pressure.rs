@@ -32,7 +32,10 @@ use crate::core::parallel::{BEM_QUADRATURE_PAIRS_PER_THREAD, gated_map, gated_ma
 mod cuda_device;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
-pub use cuda_device::CudaBemFieldWorkspace;
+pub use cuda_device::{CudaBemFieldWorkspace, CudaBemPreparedFieldWorkspace};
+
+#[path = "pressure_prepared.rs"]
+pub mod prepared;
 
 /// Field evaluation result at a single point
 #[derive(Debug, Clone)]
@@ -393,7 +396,6 @@ pub fn compute_scattered_field_cuda_checked(
     Ok(values)
 }
 
-#[cfg(feature = "cuda")]
 pub(crate) fn point_on_flat_triangle(point: [f64; 3], vertices: [[f64; 3]; 3]) -> bool {
     let edge0 = [
         vertices[1][0] - vertices[0][0],
