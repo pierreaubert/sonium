@@ -429,6 +429,11 @@ impl CudaTbemSolveSession {
         self.assembly.disable_fused_assembly();
     }
 
+    /// Return whether subsequent numeric assembly uses the explicit fused plan.
+    pub fn fused_assembly_enabled(&self) -> bool {
+        self.assembly.fused_assembly_enabled()
+    }
+
     /// Prepare retained assembly and solution storage for a dense CUDA solve.
     ///
     /// # Errors

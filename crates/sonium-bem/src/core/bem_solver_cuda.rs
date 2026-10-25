@@ -175,6 +175,37 @@ impl BemSolver {
 }
 
 impl CudaBemSession<'_> {
+    /// Enable explicit fused quadrature-to-system assembly for subsequent solves.
+    ///
+    /// The checked geometry, quadrature and exclusive 1000-DOF ceiling stay
+    /// unchanged. Existing LU factors and a certified published solution remain
+    /// valid. Preparation retains the baseline channel buffers and additional
+    /// pool-accounted scratch; this opt-in does not imply a measured speedup.
+    ///
+    /// # Errors
+    /// Rejects a foreign pool stream, unsupported routes, quota exhaustion or
+    /// kernel preparation failure without changing the current assembly plan.
+    pub fn try_enable_fused_assembly(
+        &mut self,
+        pool: sonium_compute::MemoryPool<CudaBackend>,
+    ) -> Result<(), BemError> {
+        self.session
+            .try_enable_fused_assembly(pool)
+            .map_err(|error| BemError::SolverFailed(error.to_string()))
+    }
+
+    /// Restore standard pair-channel assembly while retaining certified output.
+    pub fn disable_fused_assembly(&mut self) {
+        self.session.disable_fused_assembly();
+    }
+
+    /// Return whether subsequent numeric assembly uses the explicit fused plan.
+    pub fn fused_assembly_enabled(&self) -> bool {
+        self.session.fused_assembly_enabled()
+    }
+}
+
+impl CudaBemSession<'_> {
     /// Solve a compatible problem and retain its certified surface solution.
     ///
     /// Source descriptors are uploaded once per call. Numeric matrix changes
