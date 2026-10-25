@@ -455,6 +455,14 @@ impl CudaHMatrixBemSession<'_> {
         }
     }
 
+    /// Borrow the right-hand side paired with the last published solution.
+    ///
+    /// This supports an external independent residual check without rebuilding
+    /// incident forcing. Failed updates unpublish this view with the solution.
+    pub fn rhs_device(&self) -> Option<&CudaBuffer<Complex64>> {
+        self.published.then(|| self.rhs.raw())
+    }
+
     /// Download the published surface solution for CPU field/output APIs.
     ///
     /// # Errors

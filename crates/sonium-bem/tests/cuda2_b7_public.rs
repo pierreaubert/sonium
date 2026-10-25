@@ -176,3 +176,37 @@ fn public_batched_mlfmm_all_near_case_preserves_checked_scattering() {
         )
         .unwrap();
 }
+
+#[test]
+fn published_scalar_rhs_view_tracks_the_solution_generation() {
+    let Some(pool) = native_pool() else {
+        return;
+    };
+    let mut problem = BemProblem::try_rigid_sphere_scattering(0.2, 100.0, 343.0, 1.21).unwrap();
+    problem.mesh = generate_icosphere_mesh(0.2, 0);
+    let solver = BemSolver::new()
+        .with_assembly_method(AssemblyMethod::Hmatrix)
+        .with_solver_method(SolverMethod::Gmres);
+    let mut session = solver
+        .prepare_cuda_hmatrix_batched(&problem, &pool, CudaHMatrixPreconditioner::Jacobi)
+        .unwrap();
+    assert!(session.rhs_device().is_none());
+    session
+        .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
+        .unwrap();
+    assert!(session.rhs_device().is_some());
+    let mut rhs = vec![Complex64::default(); problem.mesh.elements.len()];
+    pool.backend()
+        .try_copy_d2h(session.rhs_device().unwrap(), &mut rhs)
+        .unwrap();
+    assert!(rhs.iter().all(|z| z.re.is_finite() && z.im.is_finite()));
+    pool.backend()
+        .inject_failure(sonium_compute::CudaFailureInjectionPoint::Launch);
+    assert!(
+        session
+            .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
+            .is_err()
+    );
+    assert!(session.rhs_device().is_none());
+    assert!(session.solution_device().is_none());
+}
