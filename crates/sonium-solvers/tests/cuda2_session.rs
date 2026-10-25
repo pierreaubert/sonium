@@ -96,6 +96,11 @@ fn cuda2_real_session_reuse_refresh_and_fallback() {
         .solve_host(&[6.0, 4.0, 4.0], DeviceInitialGuess::PreviousSolution)
         .unwrap();
     assert!(result.x.iter().all(|x| (x - 1.0).abs() < 1e-9));
+    let zero_warm = session
+        .solve_host(&[0.0; 3], DeviceInitialGuess::PreviousSolution)
+        .unwrap();
+    assert!(zero_warm.converged && zero_warm.residual <= config.tolerance);
+    assert!(zero_warm.x.iter().all(|x| x.abs() <= config.tolerance));
     let changed = CsrMatrix::from_triplets(3, 3, vec![(0, 0, 2.0), (1, 1, 2.0), (2, 2, 2.0)]);
     assert!(session.try_update_matrix(&changed).is_err());
     assert!(session.solution_device().is_none());
