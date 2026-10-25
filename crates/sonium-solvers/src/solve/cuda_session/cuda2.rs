@@ -3,7 +3,7 @@
 // Rust guideline compliant 2026-02-21
 use super::*;
 use sonium_compute::ReductionMode;
-use sonium_compute::cuda::CudaPcgPrepared;
+use sonium_compute::cuda::{CudaPcgPrepared, CudaResidualNorm};
 use sonium_compute::gmres::cuda_resident::{CudaGmresTermination, CudaGmresWorkspace};
 use std::any::TypeId;
 
@@ -20,6 +20,7 @@ pub(super) struct Cuda2Execution<'a, T: DeviceScalar> {
     pub(super) output: Buffer<T, CudaBackend>,
     guess: Buffer<T, CudaBackend>,
     residual: Buffer<T, CudaBackend>,
+    certifier: CudaResidualNorm<T>,
 }
 
 impl<'a, T> CudaLinearSolveSession<'a, T>
@@ -96,6 +97,7 @@ where
             output: self.pool.try_alloc(n).map_err(backend_error)?,
             guess: self.pool.try_alloc(n).map_err(backend_error)?,
             residual: self.pool.try_alloc(n).map_err(backend_error)?,
+            certifier: CudaResidualNorm::try_new(self.pool, n).map_err(backend_error)?,
         };
         self.cuda2 = Some(prepared);
         Ok(true)
@@ -181,25 +183,19 @@ where
         if !converged {
             return Ok((iterations, f64::INFINITY, false));
         }
-        // Independent of candidate recurrence/reduction kernels: vendor sparse
-        // action, ordinary vector AXPY and robust vendor norm certify output.
+        // Fresh vendor action and a distinct scaled residual/norm kernel do not
+        // reuse the solver recurrence. Host solves additionally certify by CPU CSR.
         matrix
             .try_apply(backend, self.output.raw(), self.residual.raw_mut())
             .map_err(backend_error)?;
-        backend
-            .try_scale(
-                <T as DeviceScalar>::zero() - <T as DeviceScalar>::one(),
-                self.residual.raw_mut(),
-            )
+        self.certifier
+            .try_update(backend, rhs, self.residual.raw_mut())
             .map_err(backend_error)?;
+        let mut norm = [0.0_f64];
         backend
-            .try_axpy(<T as DeviceScalar>::one(), rhs, self.residual.raw_mut())
+            .try_copy_d2h(self.certifier.norm(), &mut norm)
             .map_err(backend_error)?;
-        let residual = backend
-            .try_nrm2_with_mode(ReductionMode::Fast, self.residual.raw())
-            .map_err(backend_error)?
-            .to_f64()
-            .unwrap_or(f64::INFINITY);
+        let residual = norm[0];
         let rhs_norm = backend
             .try_nrm2_with_mode(ReductionMode::Fast, rhs)
             .map_err(backend_error)?
