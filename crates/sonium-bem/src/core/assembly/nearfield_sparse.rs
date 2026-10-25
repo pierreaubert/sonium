@@ -35,7 +35,7 @@ pub enum NearFieldSparseError {
     Construction(String),
 }
 
-// The measured transition lies between320 and1280 DOFs. Keep one shared
+// The measured transition lies between 320 and 1280 DOFs. Keep one shared
 // binary boundary for policy and its allocation-free small-system fast path.
 const MIN_SPARSE_DOFS: usize = 1024;
 

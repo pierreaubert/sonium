@@ -27,7 +27,10 @@ use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::iterative::{
     FgmresConfig, GmresConfig, fgmres_preconditioned, gmres_preconditioned,
 };
-use sonium_solvers::preconditioners::{AdditiveSchwarzPreconditioner, HiluPreconditioner};
+use sonium_solvers::preconditioners::{
+    AdditiveSchwarzPreconditioner, HiluPreconditioner, IluPreconditioner, IlutConfig,
+    IlutPreconditioner,
+};
 use sonium_solvers::traits::{IdentityPreconditioner, LinearOperator, Preconditioner};
 use std::sync::Mutex;
 
@@ -393,6 +396,7 @@ impl LinearOperator<Complex64> for CountOperator<'_> {
 
 struct CountPreconditioner<'a> {
     inner: Box<dyn Preconditioner<Complex64> + 'a>,
+    diagnostics: Value,
     calls: Counter<usize>,
     seconds: Counter<f64>,
 }
@@ -459,6 +463,7 @@ impl LinearOperator<Complex64> for Matrix<'_> {
 
 fn preconditioners(output: &mut File) -> anyhow::Result<()> {
     let quick = std::env::var_os("SONIUM_B4_QUICK").is_some();
+    let fill_study = std::env::var_os("SONIUM_B4_FILL_ONLY").is_some();
     let selected = std::env::var("SONIUM_B4_CASE").ok();
     for (geometry, subdivision, kd) in [
         ("sphere", 1, 1.0),
@@ -520,24 +525,67 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
         let start = Instant::now();
         let near = try_mlfmm_near_field_csr(&system, 1e-15)?;
         let extraction_ms = start.elapsed().as_secs_f64() * 1e3;
+        let start = Instant::now();
+        let radius = if geometry == "ellipsoid" {
+            1.05_f64
+        } else {
+            0.75_f64
+        };
+        let geometric_near = if fill_study {
+            let mut rows = vec![0];
+            let mut cols = Vec::new();
+            let mut values = Vec::new();
+            for row in 0..n {
+                for offset in near.row_ptrs[row]..near.row_ptrs[row + 1] {
+                    let col = near.col_indices[offset];
+                    let distance2 = (0..3)
+                        .map(|axis| {
+                            (prepared[row].center[axis] - prepared[col].center[axis]).powi(2)
+                        })
+                        .sum::<f64>();
+                    if row == col || distance2 <= radius * radius {
+                        cols.push(col);
+                        values.push(near.values[offset]);
+                    }
+                }
+                rows.push(values.len());
+            }
+            Some(CsrMatrix::try_from_raw_parts(n, n, rows, cols, values)?)
+        } else {
+            None
+        };
+        let graph_ms = start.elapsed().as_secs_f64() * 1e3;
         let refined = refine_from_elements(prepared, &mesh.nodes);
         let mass: Vec<_> = prepared.iter().map(|e| e.area).collect();
         let diagonal: Vec<_> = (0..n).map(|i| dense[[i, i]]).collect();
         let receiver_points = [[0.0, 0.0, 2.0], [2.0, 0.0, 0.0], [0.5, -2.0, 0.25]];
         let mut states = Vec::new();
-        for name in [
-            "identity",
-            "jacobi",
-            "mass-lumped",
-            "calderon-v",
-            "calderon-w",
-            "dual-mass-gmres",
-            "dual-mass-fgmres",
-            "near-hilu",
-            "schwarz-overlap0",
-            "schwarz-overlap1",
-        ] {
+        let names = if fill_study {
+            vec![
+                "identity",
+                "geometric-ilu0",
+                "geometric-ilut-drop1e-2-fill1",
+                "geometric-ilut-drop1e-2-fill4",
+                "geometric-ilut-drop1e-4-fill1",
+                "geometric-ilut-drop1e-4-fill4",
+            ]
+        } else {
+            vec![
+                "identity",
+                "jacobi",
+                "mass-lumped",
+                "calderon-v",
+                "calderon-w",
+                "dual-mass-gmres",
+                "dual-mass-fgmres",
+                "near-hilu",
+                "schwarz-overlap0",
+                "schwarz-overlap1",
+            ]
+        };
+        for name in names {
             let start = Instant::now();
+            let mut diagnostics = Value::Null;
             let inner: Box<dyn Preconditioner<Complex64> + '_> = match name {
                 "identity" => Box::new(IdentityPreconditioner),
                 "jacobi" => Box::new(DiagonalPreconditioner::from_diagonal(diagonal.clone())),
@@ -565,11 +613,30 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                         usize::from(name.ends_with('1')),
                     )?)
                 }
+                "geometric-ilu0" => Box::new(IluPreconditioner::try_from_csr(
+                    geometric_near.as_ref().unwrap(),
+                )?),
+                _ if name.starts_with("geometric-ilut") => {
+                    let drop = if name.contains("drop1e-2") {
+                        1e-2
+                    } else {
+                        1e-4
+                    };
+                    let fill = if name.ends_with("fill1") { 1 } else { 4 };
+                    let factor = IlutPreconditioner::try_from_csr_with_config(
+                        geometric_near.as_ref().unwrap(),
+                        &IlutConfig::new(drop, fill, 1e-12),
+                    )?;
+                    let d = factor.diagnostics();
+                    diagnostics = json!({"drop_tolerance":drop,"fill_factor":fill,"factor_nonzeros":d.total_nonzeros,"estimated_storage_bytes":d.estimated_storage_bytes,"regularized_pivots":d.regularized_pivots,"non_finite_entries":d.non_finite_entries});
+                    Box::new(factor)
+                }
                 _ => unreachable!(),
             };
             let setup_ms = start.elapsed().as_secs_f64() * 1e3;
             let p = CountPreconditioner {
                 inner,
+                diagnostics,
                 calls: Counter::new(0),
                 seconds: Counter::new(0.0),
             };
@@ -641,14 +708,14 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                             (actual.evaluate_pressure(point) - exact).norm() / exact.norm().max(1.0)
                         })
                         .fold(0.0, f64::max);
-                    samples.push(json!({"round":round,"sample":sample,"solve_ms":solve_ms,"certification_ms":certification_ms,"total_ms":setup_ms+solve_ms+certification_ms+assembly_ms+if name=="near-hilu"||name.starts_with("schwarz") {hierarchy_ms+extraction_ms} else {0.0},"iterations":iterations,"converged":converged,"independent_residual":independent_residual,"field_error_vs_direct":field_error,"operator_calls":op.calls.get(),"operator_ms":op.seconds.get()*1e3,"preconditioner_calls":p.calls.get(),"preconditioner_ms":p.seconds.get()*1e3,"passed":converged&&independent_residual<=1e-8&&field_error<=1e-2}));
+                    samples.push(json!({"round":round,"sample":sample,"solve_ms":solve_ms,"certification_ms":certification_ms,"total_ms":setup_ms+solve_ms+certification_ms+assembly_ms+if name=="near-hilu"||name.starts_with("schwarz")||name.starts_with("geometric-") {hierarchy_ms+extraction_ms+graph_ms} else {0.0},"iterations":iterations,"converged":converged,"independent_residual":independent_residual,"field_error_vs_direct":field_error,"operator_calls":op.calls.get(),"operator_ms":op.seconds.get()*1e3,"preconditioner_calls":p.calls.get(),"preconditioner_ms":p.seconds.get()*1e3,"passed":converged&&independent_residual<=1e-8&&field_error<=1e-2}));
                 }
             }
         }
-        for (name, setup_ms, _, samples) in states {
+        for (name, setup_ms, p, samples) in states {
             emit(
                 output,
-                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"target_distance_summary":target_distances(&mesh,&receiver_points),"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
+                json!({"task":"B4","case":format!("{geometry}-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"kh_summary":kh_summary(&mesh,&params),"receiver_points":receiver_points,"target_distance_summary":target_distances(&mesh,&receiver_points),"geometry":geometry,"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"geometric_near_entries":geometric_near.as_ref().map(|m|m.values.len()),"geometric_radius":if fill_study {Some(radius)} else {None},"factor_diagnostics":p.diagnostics,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
             )?;
         }
     }
