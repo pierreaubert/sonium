@@ -606,5 +606,13 @@
       "formulation": "production indirect single-layer Galerkin",
       "artifact": "b7-c1-curved-quad-s3-soft-quadratic-ka0.5.json"
     }
-  ]
+  ],
+  "conditioning": {
+    "artifact": "b7-c1-conditioning.json",
+    "cases": 15,
+    "scope": "matching coarse production matrices; independent full complex SVD",
+    "minimum_condition_number_2": 1.6250349815954905,
+    "maximum_condition_number_2": 166.97979999212993,
+    "compression_rank": "not applicable: Direct TBEM/Galerkin arm"
+  }
 }
