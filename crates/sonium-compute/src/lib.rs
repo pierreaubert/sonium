@@ -60,6 +60,10 @@ pub mod cpu;
 #[cfg(feature = "cuda")]
 pub mod cuda;
 
+#[cfg(feature = "cuda")]
+#[doc(inline)]
+pub use cuda::CudaBemFusedAssemblyC64;
+
 #[cfg(feature = "metal")]
 pub mod metal;
 
