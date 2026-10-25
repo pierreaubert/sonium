@@ -1000,6 +1000,173 @@ fn formulation_study(output: &mut File) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn interior_study(output: &mut File) -> anyhow::Result<()> {
+    use sonium_bem::core::postprocess::pressure::compute_scattered_field_checked;
+    use sonium_bem::core::types::BasisOrder;
+    let pole = 4.493409457909064_f64;
+    let j0 = |x: f64| {
+        if x.abs() < 1e-8 {
+            1.0 - x * x / 6.0
+        } else {
+            x.sin() / x
+        }
+    };
+    let j0p = |x: f64| {
+        if x.abs() < 1e-8 {
+            -x / 3.0
+        } else {
+            (x * x.cos() - x.sin()) / (x * x)
+        }
+    };
+    let points = [[0.0, 0.0, 0.0], [0.3, 0.0, 0.0], [0.0, 0.0, 0.7]];
+    let drive = Complex64::new(-1e-3, 0.0);
+    for subdivision in [1, 2, 3] {
+        for ka in [0.5, 4.4, pole, 4.6] {
+            for loss in [0.0, 0.02, 0.1, 1.0] {
+                if loss == 1.0 && ka != 0.5 {
+                    continue;
+                }
+                let mut mesh = mesh(subdivision);
+                let n = mesh.elements.len();
+                let params = PhysicsParams::new(
+                    ka * 343.0 / (2.0 * std::f64::consts::PI),
+                    343.0,
+                    1.21,
+                    true,
+                );
+                params.validate()?;
+                let admittance =
+                    Complex64::new(loss / (params.density * params.speed_of_sound), 0.0);
+                for element in &mut mesh.elements {
+                    element.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+                        velocity: vec![drive],
+                        admittance,
+                    };
+                }
+                let pressure_scale = Complex64::new(0.0, params.pressure_factor);
+                let denominator =
+                    Complex64::new(ka * j0p(ka), 0.0) - pressure_scale * admittance * j0(ka);
+                let nonunique = loss == 0.0 && (ka - pole).abs() < 1e-10;
+                let reference = (!nonunique).then(|| pressure_scale * drive / denominator);
+                let start = Instant::now();
+                let system = sonium_bem::core::assembly::tbem::build_tbem_system_stabilized(
+                    &mesh.elements,
+                    &mesh.nodes,
+                    &params,
+                    1.0,
+                    1.0,
+                );
+                let diagonal = (0..n).map(|i| system.matrix[[i, i]]).collect();
+                let preconditioner = DiagonalPreconditioner::from_diagonal(diagonal);
+                let setup_ms = start.elapsed().as_secs_f64() * 1e3;
+                let start = Instant::now();
+                let result = gmres_preconditioned(
+                    &Matrix(&system.matrix),
+                    &preconditioner,
+                    &system.rhs,
+                    &GmresConfig {
+                        max_iterations: 400,
+                        restart: 80,
+                        tolerance: 1e-8,
+                        ..GmresConfig::<f64>::default()
+                    },
+                );
+                let solve_ms = start.elapsed().as_secs_f64() * 1e3;
+                let true_residual = relative(&system.matrix.matvec(&result.x), &system.rhs);
+                let actual = compute_scattered_field_checked(
+                    &points,
+                    &mesh.elements,
+                    &mesh.nodes,
+                    &result.x,
+                    None,
+                    &params,
+                    BasisOrder::Constant,
+                )?;
+                let reference_values = reference.map(|c| {
+                    points
+                        .iter()
+                        .map(|point| c * j0(ka * point.iter().map(|x| x * x).sum::<f64>().sqrt()))
+                        .collect::<Vec<_>>()
+                });
+                let field_error = reference_values.as_ref().map(|r| relative(&actual, r));
+                let absolute_error = reference_values.as_ref().map(|r| {
+                    actual
+                        .iter()
+                        .zip(r)
+                        .map(|(a, b)| (a - b).norm())
+                        .fold(0.0, f64::max)
+                });
+                let mean_wall = result.x.iter().copied().sum::<Complex64>() / n as f64;
+                let wall_reference = reference.map(|c| c * j0(ka));
+                let wall_error = wall_reference
+                    .map(|p| (mean_wall - p).norm() / p.norm().max(f64::MIN_POSITIVE));
+                let absorbed = 0.5
+                    * admittance.re
+                    * mesh
+                        .elements
+                        .iter()
+                        .zip(&result.x)
+                        .map(|(e, p)| e.area * p.norm_sqr())
+                        .sum::<f64>();
+                let injected = -0.5
+                    * mesh
+                        .elements
+                        .iter()
+                        .zip(&result.x)
+                        .map(|(e, p)| e.area * (*p * drive.conj()).re)
+                        .sum::<f64>();
+                let energy_error =
+                    (absorbed - injected).abs() / (absorbed.abs() + injected.abs()).max(1e-12);
+                let analytic_trace_error = if let Some(c) = reference {
+                    let trace: Vec<_> = mesh
+                        .elements
+                        .iter()
+                        .map(|e| c * j0(ka * e.center.iter().map(|x| x * x).sum::<f64>().sqrt()))
+                        .collect();
+                    let velocity: Vec<_> = mesh
+                        .elements
+                        .iter()
+                        .map(|e| {
+                            let r = e.center.iter().map(|x| x * x).sum::<f64>().sqrt();
+                            let normal_projection = e
+                                .center
+                                .iter()
+                                .zip(e.normal)
+                                .map(|(x, n)| x * n)
+                                .sum::<f64>()
+                                / r;
+                            c * ka * j0p(ka * r) * normal_projection / pressure_scale
+                        })
+                        .collect();
+                    let field = compute_scattered_field_checked(
+                        &points,
+                        &mesh.elements,
+                        &mesh.nodes,
+                        &trace,
+                        Some(&velocity),
+                        &params,
+                        BasisOrder::Constant,
+                    )?;
+                    Some(relative(&field, reference_values.as_ref().unwrap()))
+                } else {
+                    None
+                };
+                let passed = !nonunique
+                    && result.converged
+                    && true_residual <= 1e-8
+                    && wall_error.is_some_and(|e| e <= 1e-2)
+                    && field_error.is_some_and(|e| e <= 1e-2)
+                    && energy_error <= 1e-2;
+                emit(
+                    output,
+                    json!({"task":"B4","case":format!("interior-robin-sphere-{n}-ka{ka}-loss{loss}"),"geometry_hash":geometry_hash(&mesh),"N":n,"kD":2.0*ka,"backend":"CPU","dtype":"c64","basis":"constant discontinuous","geometry_order":1,"domain":"interior tau=-1","entrypoint":"low-level constant Tri3 TBEM plus checked CPU Cauchy field","normal":"outward from enclosed acoustic domain","bc":"v_n=drive+Yp","drive_m_per_s":[drive.re,drive.im],"normalized_admittance":loss,"admittance":admittance.re,"burton_miller_beta":[params.burton_miller_beta_scaled(1.0).re,params.burton_miller_beta_scaled(1.0).im],"kh_summary":kh_summary(&mesh,&params),"target_distance_summary":target_distances(&mesh,&points),"setup_ms":setup_ms,"solve_ms":solve_ms,"iterations":result.iterations,"converged":result.converged,"true_residual":true_residual,"mean_wall_pressure_pa":[mean_wall.re,mean_wall.im],"analytic_wall_pressure_pa":wall_reference.map(|p|[p.re,p.im]),"wall_pressure_relative_error":wall_error,"interior_field_relative_error":field_error,"interior_field_absolute_error_pa":absolute_error,"analytic_trace_field_relative_error":analytic_trace_error,"absorbed_power_w":absorbed,"injected_power_w":injected,"energy_balance_relative_error":energy_error,"energy_scale_w":energy_scale,"continuum_undamped_nonunique":nonunique,"passed_physical_target":passed,"physical_target":1e-2,"solver_tolerance":1e-8,"reference":"radial Robin cavity: C=i*omega*rho*drive/[k*j0prime(kR)-i*omega*rho*Y*j0(kR)], p(r)=C*j0(kr)","pole_interpretation":if nonunique {"No unique forced steady-state continuum solution at undamped Neumann radial pole; finite mesh response is not a certificate that the physical pole disappeared"} else {"Fixed passive wall admittance sets physical damping; compare to the same Robin problem, no pole suppression by changing formulation"},"timing_eligible_for_promotion":false}),
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn extraction_memory(output: &mut File, baseline: bool) -> anyhow::Result<()> {
     let n = 20_000;
     let system = synthetic(n);
@@ -1030,6 +1197,7 @@ fn main() -> anyhow::Result<()> {
         "memory-candidate" => extraction_memory(&mut output, false),
         "preconditioners" => preconditioners(&mut output),
         "formulation-study" => formulation_study(&mut output),
+        "interior-study" => interior_study(&mut output),
         #[cfg(feature = "cuda")]
         "cuda" => cuda(&mut output),
         #[cfg(feature = "cuda")]
