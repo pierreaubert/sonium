@@ -76,6 +76,7 @@ fn clusters(elements: &[Element]) -> Vec<Cluster> {
         })
         .collect()
 }
+#[cfg(feature = "cuda")]
 fn prep(mesh: &Mesh, p: &PhysicsParams, reuse: Option<&[Cluster]>) -> (HMatrix, Vec<C>) {
     prep_with_budget(mesh, p, reuse, 1e-4)
 }
@@ -172,7 +173,13 @@ fn prep_study(subdivision: usize, ka: f64, smoke: bool, aca_tolerance: f64) -> V
         "candidate":"immutable per-invocation flat geometry; fresh Hmatrix coefficients and RHS-only TBEM at every frequency",
         "target_operator_error":1e-3,"target_rhs_error":1e-12,"rows":rows})
 }
-fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
+fn sweep_study(
+    subdivision: usize,
+    ka: f64,
+    count: usize,
+    beta_scale: f64,
+    physical_pair: bool,
+) -> Value {
     let mesh = fixture(subdivision);
     let first = physics(ka).frequency;
     let frequencies: Vec<_> = (0..count)
@@ -180,12 +187,17 @@ fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
         .collect();
     let mut rows = vec![];
     let mut reference: Option<Vec<Vec<C>>> = None;
-    for (name, warm, k) in [
-        ("fresh_zero", false, 0),
-        ("warm_start", true, 0),
-        ("gcro_dr", false, 6),
-        ("warm_gcro_dr", true, 6),
-    ] {
+    let arms = if physical_pair {
+        vec![("fresh_zero", false, 0), ("warm_gcro_dr", true, 6)]
+    } else {
+        vec![
+            ("fresh_zero", false, 0),
+            ("warm_start", true, 0),
+            ("gcro_dr", false, 6),
+            ("warm_gcro_dr", true, 6),
+        ]
+    };
+    for (name, warm, k) in arms {
         let config = FrequencySweepConfig {
             frequencies: frequencies.clone(),
             tolerance: 1e-8,
@@ -193,6 +205,7 @@ fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
             gmres_restart: 30,
             recycle_solution: warm,
             recycle_subspace_size: k,
+            beta_scale,
             ..Default::default()
         };
         let started = Instant::now();
@@ -237,7 +250,7 @@ fn sweep_study(subdivision: usize, ka: f64, count: usize) -> Value {
             }
         }
     }
-    json!({"task":"B5","mode":"frequency_sweep","N":mesh.elements.len(),"ka_start":ka,"frequency_count":count,
+    json!({"task":"B5","mode":"frequency_sweep","N":mesh.elements.len(),"ka_start":ka,"frequency_count":count,"beta_scale":beta_scale,
         "timing_scope":"single diagnostic workflow, not controlled performance promotion","rows":rows})
 }
 fn derivative_study(subdivision: usize, ka: f64, impedance_law: bool) -> Value {
@@ -710,6 +723,9 @@ pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
     let mode = args.get(1).map_or("prep", String::as_str);
     let subdivision: usize = args.get(2).map_or("1", String::as_str).parse()?;
+    if subdivision > 3 {
+        return Err("bounded study requires subdivision<=3".into());
+    }
     let ka: f64 = if args.get(3).is_some_and(|a| a == "schedule") {
         0.3 * 0.2 / fixture(subdivision).elements[0].area.sqrt()
     } else {
@@ -717,13 +733,19 @@ pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let count: usize = args.get(4).map_or("10", String::as_str).parse()?;
     let smoke = args.iter().any(|a| a == "smoke");
-    if subdivision > 3 || !ka.is_finite() || ka <= 0.0 || count == 0 || count > 100 {
+    if subdivision > 3
+        || !ka.is_finite()
+        || !(1e-8..=50.0).contains(&ka)
+        || count == 0
+        || count > 100
+    {
         return Err("bounded study parameter out of range".into());
     }
     let mut result = match mode {
         "prep" => prep_study(subdivision, ka, smoke, 1e-4),
         "prep_current" => prep_study(subdivision, ka, smoke, 1e-9),
-        "sweep" => sweep_study(subdivision, ka, count),
+        "sweep" => sweep_study(subdivision, ka, count, 4.0, false),
+        "sweep_physical" => sweep_study(subdivision, ka, count, 0.2, true),
         "derivative" => derivative_study(subdivision, ka, false),
         "derivative_impedance" => derivative_study(subdivision, ka, true),
         "reciprocity" => reciprocity_study(subdivision, ka)?,

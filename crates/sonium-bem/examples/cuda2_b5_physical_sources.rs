@@ -185,6 +185,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 #[cfg(not(feature = "cuda"))]
-fn main() {
-    panic!("this physical source study requires --features cuda");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    Err("this physical source study requires --features cuda".into())
 }

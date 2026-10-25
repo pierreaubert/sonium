@@ -285,6 +285,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 #[cfg(not(feature = "cuda"))]
-fn main() {
-    panic!("this physical workflow requires --features cuda");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    Err("this physical workflow requires --features cuda".into())
 }
