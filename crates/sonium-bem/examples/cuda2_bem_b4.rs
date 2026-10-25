@@ -54,7 +54,8 @@ fn relative(x: &[Complex64], y: &[Complex64]) -> f64 {
     norm(&x.iter().zip(y).map(|(a, b)| a - b).collect::<Vec<_>>()) / norm(y).max(f64::MIN_POSITIVE)
 }
 
-fn emit(file: &mut File, value: Value) -> anyhow::Result<()> {
+fn emit(file: &mut File, mut value: Value) -> anyhow::Result<()> {
+    value["source_revision"] = json!(option_env!("SONIUM_B4_SOURCE_REV"));
     serde_json::to_writer(&mut *file, &value)?;
     file.write_all(b"\n")?;
     file.flush()?;
@@ -138,6 +139,44 @@ fn measure_extraction(
     (old, new, nnz)
 }
 
+fn synthetic(n: usize) -> SlfmmSystem {
+    let width = 40;
+    let clusters: Vec<Vec<usize>> = (0..n)
+        .collect::<Vec<_>>()
+        .chunks(width)
+        .map(<[_]>::to_vec)
+        .collect();
+    let blocks = clusters
+        .iter()
+        .enumerate()
+        .map(|(index, dofs)| NearFieldBlock {
+            source_cluster: index,
+            field_cluster: index,
+            coefficients: DenseMatrix::from_fn(dofs.len(), dofs.len(), |row, col| {
+                if row == col {
+                    Complex64::new(4.0, 0.2)
+                } else {
+                    Complex64::new(0.03 / (1 + row.abs_diff(col)) as f64, 0.001)
+                }
+            }),
+        })
+        .collect();
+    let system = SlfmmSystem {
+        near_matrix: blocks,
+        t_matrices: vec![],
+        t_vector: vec![],
+        d_matrices: vec![],
+        s_matrices: vec![],
+        rhs: vec![],
+        num_dofs: n,
+        num_sphere_points: 0,
+        num_expansion_terms: 0,
+        num_clusters: clusters.len(),
+        cluster_dof_indices: clusters,
+    };
+    system
+}
+
 fn extraction(output: &mut File) -> anyhow::Result<()> {
     let limit = std::env::var("SONIUM_B4_MAX_N")
         .ok()
@@ -147,40 +186,7 @@ fn extraction(output: &mut File) -> anyhow::Result<()> {
         .into_iter()
         .filter(|&n| n <= limit)
     {
-        let width = 40;
-        let clusters: Vec<Vec<usize>> = (0..n)
-            .collect::<Vec<_>>()
-            .chunks(width)
-            .map(<[_]>::to_vec)
-            .collect();
-        let blocks = clusters
-            .iter()
-            .enumerate()
-            .map(|(index, dofs)| NearFieldBlock {
-                source_cluster: index,
-                field_cluster: index,
-                coefficients: DenseMatrix::from_fn(dofs.len(), dofs.len(), |row, col| {
-                    if row == col {
-                        Complex64::new(4.0, 0.2)
-                    } else {
-                        Complex64::new(0.03 / (1 + row.abs_diff(col)) as f64, 0.001)
-                    }
-                }),
-            })
-            .collect();
-        let system = SlfmmSystem {
-            near_matrix: blocks,
-            t_matrices: vec![],
-            t_vector: vec![],
-            d_matrices: vec![],
-            s_matrices: vec![],
-            rhs: vec![],
-            num_dofs: n,
-            num_sphere_points: 0,
-            num_expansion_terms: 0,
-            num_clusters: clusters.len(),
-            cluster_dof_indices: clusters,
-        };
+        let system = synthetic(n);
         let (old, new, nnz) = measure_extraction(
             || CsrMatrix::from_dense(&system.try_extract_near_field_matrix().unwrap(), 1e-15),
             || try_slfmm_near_field_csr(&system, 1e-15).unwrap(),
@@ -363,6 +369,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
         let mass: Vec<_> = prepared.iter().map(|e| e.area).collect();
         let diagonal: Vec<_> = (0..n).map(|i| dense[[i, i]]).collect();
         let receiver_points = [[0.0, 0.0, 2.0], [2.0, 0.0, 0.0], [0.5, -2.0, 0.25]];
+        let mut states = Vec::new();
         for name in [
             "identity",
             "jacobi",
@@ -411,15 +418,28 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                 calls: Counter::new(0),
                 seconds: Counter::new(0.0),
             };
-            let matrix = Matrix(&dense);
-            let op = CountOperator {
-                inner: &matrix,
-                calls: Counter::new(0),
-                seconds: Counter::new(0.0),
-            };
-            let mut samples = Vec::new();
-            for round in 0..if quick { 1 } else { 3 } {
-                for sample in 0..if quick { 1 } else { 10 } {
+            states.push((name, setup_ms, p, Vec::new()));
+        }
+        let matrix = Matrix(&dense);
+        let op = CountOperator {
+            inner: &matrix,
+            calls: Counter::new(0),
+            seconds: Counter::new(0.0),
+        };
+        for round in 0..if quick { 1 } else { 3 } {
+            for sample in 0..if quick { 1 } else { 10 } {
+                // Rotate and reverse arms so every preconditioner shares each
+                // measurement round with identity, resetting to zero each time.
+                for arm in 0..states.len() {
+                    let index = if (round + sample) % 2 == 0 {
+                        (arm + sample) % states.len()
+                    } else {
+                        (states.len() - 1 - arm + sample) % states.len()
+                    };
+                    let (name, setup_ms, p, samples) = &mut states[index];
+                    let name = *name;
+                    let setup_ms = *setup_ms;
+                    let p = &*p;
                     p.calls.set(0);
                     p.seconds.set(0.0);
                     op.calls.set(0);
@@ -428,7 +448,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                     let (x, iterations, converged) = if name == "dual-mass-fgmres" {
                         let solution = fgmres_preconditioned(
                             &op,
-                            &p,
+                            p,
                             &rhs,
                             None,
                             &FgmresConfig {
@@ -442,7 +462,7 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                     } else {
                         let solution = gmres_preconditioned(
                             &op,
-                            &p,
+                            p,
                             &rhs,
                             &GmresConfig {
                                 max_iterations: 400,
@@ -466,12 +486,14 @@ fn preconditioners(output: &mut File) -> anyhow::Result<()> {
                             (actual.evaluate_pressure(point) - exact).norm() / exact.norm().max(1.0)
                         })
                         .fold(0.0, f64::max);
-                    samples.push(json!({"round":round,"sample":sample,"solve_ms":solve_ms,"certification_ms":certification_ms,"total_ms":setup_ms+solve_ms+certification_ms,"iterations":iterations,"converged":converged,"independent_residual":independent_residual,"field_error_vs_direct":field_error,"operator_calls":op.calls.get(),"operator_ms":op.seconds.get()*1e3,"preconditioner_calls":p.calls.get(),"preconditioner_ms":p.seconds.get()*1e3,"passed":converged&&independent_residual<=1e-8&&field_error<=1e-2}));
+                    samples.push(json!({"round":round,"sample":sample,"solve_ms":solve_ms,"certification_ms":certification_ms,"total_ms":setup_ms+solve_ms+certification_ms+assembly_ms+if name=="near-hilu"||name.starts_with("schwarz") {hierarchy_ms+extraction_ms} else {0.0},"iterations":iterations,"converged":converged,"independent_residual":independent_residual,"field_error_vs_direct":field_error,"operator_calls":op.calls.get(),"operator_ms":op.seconds.get()*1e3,"preconditioner_calls":p.calls.get(),"preconditioner_ms":p.seconds.get()*1e3,"passed":converged&&independent_residual<=1e-8&&field_error<=1e-2}));
                 }
             }
+        }
+        for (name, setup_ms, _, samples) in states {
             emit(
                 output,
-                json!({"task":"B4","case":format!("sphere-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","samples":samples}),
+                json!({"task":"B4","case":format!("sphere-{n}-kd{kd}-{name}"),"geometry_hash":geometry_hash(&mesh),"backend":"CPU","N":n,"kD":kd,"preconditioner":name,"formulation":"rigid Burton-Miller constant Tri3 e^-iwt outgoing e^ikr; global sign canceled", "arithmetic_mode":"c64 no fast math", "solver_tolerance":1e-8,"setup_ms":setup_ms,"assembly_ms":assembly_ms,"hierarchy_ms":hierarchy_ms,"extraction_ms":extraction_ms,"near_entries":near.values.len(),"far_translations":system.d_matrices.iter().map(Vec::len).sum::<usize>(),"dense_auxiliary_bytes":if name.starts_with("calderon") {16*n*n} else {0},"outer_operator":"full exact dense TBEM for matched preconditioner isolation","interleaved":true,"total_scope":"dense assembly + preconditioner setup (including hierarchy and extraction for near preconditioners) + solve + independent residual certification; field excluded","samples":samples}),
             )?;
         }
     }
@@ -562,6 +584,23 @@ fn cuda(output: &mut File) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn extraction_memory(output: &mut File, baseline: bool) -> anyhow::Result<()> {
+    let n = 20_000;
+    let system = synthetic(n);
+    let matrix = if baseline {
+        CsrMatrix::from_dense(&system.try_extract_near_field_matrix()?, 1e-15)
+    } else {
+        try_slfmm_near_field_csr(&system, 1e-15)?
+    };
+    let checksum = matrix.values.iter().map(|x| x.re + x.im).sum::<f64>();
+    emit(
+        output,
+        json!({"case":if baseline {"memory-baseline"} else {"memory-candidate"},"N":n,"nnz":matrix.values.len(),"checksum":checksum,"dense_intermediate_bytes":if baseline {16usize*n*n} else {0},"vm_status":std::fs::read_to_string("/proc/self/status")?}),
+    )?;
+    std::hint::black_box(matrix);
+    Ok(())
+}
+
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().collect();
     anyhow::ensure!(
@@ -571,6 +610,8 @@ fn main() -> anyhow::Result<()> {
     let mut output = File::create(&args[2])?;
     match args[1].as_str() {
         "extraction" => extraction(&mut output),
+        "memory-baseline" => extraction_memory(&mut output, true),
+        "memory-candidate" => extraction_memory(&mut output, false),
         "preconditioners" => preconditioners(&mut output),
         #[cfg(feature = "cuda")]
         "cuda" => cuda(&mut output),
