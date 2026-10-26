@@ -1,0 +1,8 @@
+
+running 3 tests
+test public_batched_mlfmm_all_near_case_preserves_checked_scattering ... ok
+test public_fused_assembly_preserves_factors_output_and_failure_recovery ... ok
+test public_packed_hmatrix_certifies_correlated_block_rhs_in_every_orientation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
+

@@ -1,0 +1,622 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers-70666185e8173929)
+
+running 117 tests
+test checkpoint_manifest::tests::backend_failure_mapping_preserves_device_loss_identity ... ok
+test checkpoint_manifest::tests::bundle_rejects_empty_state_unknown_flags_and_section_corruption ... ok
+test checkpoint_manifest::tests::backend_bundle_restore_is_checked_and_exposes_native_buffer_to_decoder ... ok
+test checkpoint_manifest::tests::bundle_round_trips_all_native_sections ... ok
+test checkpoint_manifest::tests::bundle_supports_krylov_only_state ... ok
+test checkpoint_manifest::tests::bundle_rejects_truncated_trailing_and_reserved_wire_state ... ok
+test checkpoint_manifest::tests::caller_shard_order_is_canonicalized ... ok
+test checkpoint_manifest::tests::empty_payload_keeps_all_rank_boundaries ... ok
+test checkpoint_manifest::tests::rejects_gaps_duplicate_ranks_and_bad_checksums ... ok
+test checkpoint_manifest::tests::rejects_unknown_residence_and_checksum_header_mismatch ... ok
+test checkpoint_manifest::tests::rejects_wire_corruption_truncation_and_trailing_bytes ... ok
+test checkpoint_manifest::tests::rejects_world_and_rank_shape_errors ... ok
+test checkpoint_manifest::tests::split_and_assemble_is_deterministic ... ok
+test conformance::tests::every_public_record_has_a_complete_contract ... ok
+test conformance::tests::experimental_algorithms_are_explicitly_opt_in ... ok
+test conformance::tests::optimization_inventory_is_algorithm_granular ... ok
+test conformance::tests::production_rows_have_executable_reference_evidence ... ok
+test differentiable::tests::complex_hermitian_solve_matches_known_solution ... ok
+test differentiable::tests::differentiable_checked_result_gates_on_original_operator_residual ... ok
+test differentiable::tests::composed_complex_adjoint_solves_preserve_transpose_and_hermitian_semantics ... ok
+test differentiable::tests::differentiable_forward_rejects_non_finite_generated_state ... ok
+test differentiable::tests::differentiable_rejects_non_finite_rhs_before_krylov ... ok
+test differentiable::tests::real_forward_and_transpose_share_solver_state ... ok
+test differentiable::tests::differentiable_krylov_cancellation_interrupts_operator_and_adjoint_actions ... ok
+test differentiable::tests::unsupported_adjoint_is_rejected_before_krylov_iteration ... ok
+test differentiable_contract::tests::block_contract_rejects_bad_metadata_and_nonfinite_adjoint ... ok
+test differentiable_contract::tests::closure_contract_contains_callback_panics ... ok
+test differentiable_contract::tests::closure_contract_reuses_family_specific_forward_state ... ok
+test differentiable_contract::tests::default_closure_constructor_rejects_nonfinite_input_and_seed ... ok
+test differentiable_contract::tests::dimension_checked_validation_rejects_nonfinite_input_before_callback ... ok
+test differentiable_contract::tests::eigen_vector_contract_rejects_nonfinite_generated_state ... ok
+test differentiable_contract::tests::exact_dimensions_reject_callback_state_with_wrong_declared_shape ... ok
+test differentiable_contract::tests::native_contracts_reject_nonfinite_complex_states_before_adjoint ... ok
+test differentiable_contract::tests::native_family_contract_constructors_preserve_result_types ... ok
+test differentiable_contract::tests::native_transient_contract_rejects_inconsistent_adjoint_dimensions ... ok
+test differentiable_contract::tests::native_transient_contract_rejects_inconsistent_forward_dimensions ... ok
+test differentiable_contract::tests::steady_linear_solve_implements_common_contract ... ok
+test matrix_market::tests::expands_symmetric_and_pattern_entries ... ok
+test matrix_market::tests::parses_complex_general_and_hermitian_entries ... ok
+test matrix_market::tests::parses_general_real_and_size_only_forms ... ok
+test matrix_market::tests::rejects_complex_malformed_and_ambiguous_inputs ... ok
+test matrix_market::tests::rejects_malformed_count_bounds_and_non_finite_values ... ok
+test mixed_precision::tests::low_precision_failure_count_records_each_checked_boundary_failure ... ok
+test mixed_precision::tests::mixed_precision_gmres_result_validator_demotes_false_convergence ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_adjoint_applies_matrix_scaling_in_reverse_order ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_block_adjoint_matches_column_actions ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_complex_hermitian_matches_low_precision ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_plain_adjoint_matches_low_precision ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_recovers_poisoned_buffer_pool ... ok
+test mixed_precision::tests::mixed_precision_preconditioner_rejects_unsupported_adjoint ... ok
+test mixed_precision::tests::test_cast_f16_scaling_metadata ... ok
+test mixed_precision::tests::test_cast_for_factorization_f16_equilibrates_into_range ... ok
+test mixed_precision::tests::test_cast_for_factorization_f32_is_raw_bit_identical_cast ... ok
+test mixed_precision::tests::test_cast_roundtrip_complex64_complex32 ... ok
+test mixed_precision::tests::test_cast_roundtrip_f64_f32 ... ok
+test mixed_precision::tests::test_csr_matrix_cast_complex64_to_complex32 ... ok
+test mixed_precision::tests::test_csr_matrix_cast_f64_to_f32 ... ok
+test mixed_precision::tests::test_gmres_ir_complex32_factor ... ok
+test mixed_precision::tests::test_mixed_precision_f16_large_dynamic_range_residual ... ok
+test mixed_precision::tests::test_gmres_ir_f16_wide_dynamic_range_matrix ... ok
+test mixed_precision::tests::test_gmres_ir_f32_nonsymmetric_reaches_f64_accuracy ... ok
+test mixed_precision::tests::test_gmres_ir_ilu_f32 ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_complex64_complex32 ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_f64_f16_converges ... ok
+test mixed_precision::tests::test_mixed_precision_fgmres_f64_f32 ... ok
+test mixed_precision::tests::test_mixed_precision_solution_quality_vs_pure_f64 ... ok
+test solve::checked_dispatch_tests::checked_amg_setup_failure_is_typed_and_transactional ... ok
+test solve::finite_input_tests::explicit_backend_selector_preserves_cpu_fallback_provenance ... ok
+test solve::finite_input_tests::low_precision_tolerance_underflow_is_reported_without_panicking ... ok
+test solve::finite_input_tests::rejects_non_finite_matrix_values ... ok
+test solve::finite_input_tests::rejects_malformed_csr_structure_before_dispatch ... ok
+test solve::finite_input_tests::rejects_non_finite_rhs_values ... ok
+test solve::finite_input_tests::explicit_backend_preserves_large_spd_assumptions ... ok
+test solve::finite_input_tests::scalable_spd_certificate_accepts_jacobi_scaled_dominance ... ok
+test solve::finite_input_tests::scalable_spd_certificate_rejects_strictly_dominant_nonsymmetric_matrix ... ok
+test solve::generated_output_tests::true_metrics_reject_non_finite_solution ... ok
+test solve::tests::cg_rejects_non_symmetric_system_before_iteration ... ok
+test solve::tests::linear_config_controls_exact_residual_frequency ... ok
+test solve::tests::linear_solve_errors_expose_canonical_status_and_accuracy ... ok
+test solve::tests::public_solve_rejects_invalid_configuration_before_dispatch ... ok
+test solve::tests::solve_spmv_plan_uses_iteration_reuse_hint ... ok
+test solve::tests::public_solve_reports_original_matrix_relative_residual ... ok
+test solve::tests::test_amg_dispatch_checks_full_diagonal_for_complex_content ... ok
+test solve::tests::test_amg_dispatch_accepts_real_spd_system ... ok
+test solve::tests::test_cg_amg_rejects_complex_system ... ok
+test solve::tests::test_cg_amg_rejects_non_positive_real_diagonal ... ok
+test solve::tests::test_cg_amg_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_gmres_amg_real_dispatch_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_gmres_amg_real_guess_dispatch_rejects_symmetric_indefinite_positive_diagonal ... ok
+test solve::tests::test_gmres_amg_rejects_complex_system ... ok
+test mixed_precision::tests::test_gmres_ir_f32_iteration_count_vs_pure_f64_ilu ... ok
+test solve::tests::test_solve_complex_gmres ... ok
+test solve::tests::test_solve_real_cg ... ok
+test solve::tests::test_solve_real_gmres ... ok
+test solve::tests::test_solve_real_gmres_ilu ... ok
+test solve::tests::test_solve_saddle_point_external_requires_approximation ... ok
+test solve::tests::test_solve_saddle_point_rejects_bad_external_schur_shape ... ok
+test solve::tests::test_solve_saddle_point_rejects_invalid_block_split ... ok
+test solve::tests::test_solve_saddle_point_rejects_malformed_external_schur_structure ... ok
+test solve::tests::test_solve_saddle_point_rejects_malformed_matrix_structure ... ok
+test solve::tests::test_solve_saddle_point_rejects_non_gmres ... ok
+test solve::tests::test_solve_saddle_point_rejects_pcd_lsc_without_specialized_blocks ... ok
+test solve::tests::test_solve_saddle_point_with_guess_rejects_bad_guess_length ... ok
+test solve::tests::test_solve_saddle_point_with_external_schur ... ok
+test solve::tests::test_solve_with_guess_gmres_jacobi_uses_warm_start ... ok
+test solve::tests::test_solve_with_guess_cg_uses_warm_start ... ok
+test validation_corpus::tests::corpus_is_unique_and_covers_required_classes ... ok
+test solve::tests::test_saddle_point_large_amg_requires_and_reports_declared_assumption ... ok
+test solve::tests::test_fgmres_schwarz_explicit_real ... ok
+test solve::tests::test_fgmres_schwarz_explicit_complex_indefinite ... ok
+test solve::checked_dispatch_tests::checked_complex_dispatch_uses_fallible_preconditioners ... ok
+test solve::checked_dispatch_tests::checked_preconditioner_dispatch_never_panics ... ok
+test solve::tests::test_fgmres_schwarz_explicit_with_guess ... ok
+test solve::tests::test_auto_solver_prefers_parallel_large_problem_paths ... ok
+test solve::tests::test_auto_large_complex_shifted_laplacian_picks_flexible_path ... ok
+test mixed_precision::tests::test_gmres_ir_f16_cond_boundary ... ok
+test mixed_precision::tests::gmres_ir_promoted_residual_gate_rejects_projected_convergence ... ok
+
+test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+     Running tests/adaptive_failure_matrix.rs (target/debug/deps/adaptive_failure_matrix-f3d66a0b3485f849)
+
+running 2 tests
+test recycled_failure_does_not_mutate_caller_state ... ok
+test adaptive_krylov_failure_matrix_is_panic_free_and_non_success ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/array_evaluation.rs (target/debug/deps/array_evaluation-78031499973cf6db)
+
+running 2 tests
+test facade_matrix_elements_are_evaluated_once_in_row_order ... ok
+test facade_single_row_and_vector_elements_are_evaluated_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/assumption_provenance.rs (target/debug/deps/assumption_provenance-0b957f8d0b86cb5a)
+
+running 2 tests
+test small_spd_result_records_independent_validation ... ok
+test complex_general_result_does_not_claim_spd_evidence ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/backend_krylov.rs (target/debug/deps/backend_krylov-648f26742858e5e5)
+
+running 2 tests
+test backend_capabilities_and_scalar_solve_are_public ... ok
+test backend_block_solve_uses_reusable_workspace ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_cg_execution.rs (target/debug/deps/compatibility_cg_execution-bb9a429d3bf91f96)
+
+running 1 test
+test high_level_cg_executes_all_supported_scalar_families ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_checked.rs (target/debug/deps/compatibility_checked-ed422f8072776a47)
+
+running 5 tests
+test facade_wrapper_maps_invalid_inputs_to_canonical_failure_metadata ... ok
+test facade_wrapper_maps_nonfinite_inputs_to_canonical_failure_metadata ... ok
+test facade_result_implements_shared_result_contract ... ok
+test facade_wrapper_preserves_checked_result_metadata ... ok
+test generic_facade_executes_all_supported_scalar_families ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_failure_matrix.rs (target/debug/deps/compatibility_failure_matrix-7cab1a46e1b656d8)
+
+running 1 test
+test compatibility_failure_matrix_across_scalar_families ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility_method_matrix.rs (target/debug/deps/compatibility_method_matrix-e34a12658a17c237)
+
+running 1 test
+test compatibility_method_matrix_contracts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/csr_index_width.rs (target/debug/deps/csr_index_width-2960deb89b46e5a6)
+
+running 2 tests
+test checked_indexed_csr_rejects_invalid_shape_and_indices ... ok
+test checked_u32_and_u64_csr_indices_match_usize_sparse_lu ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cuda2_session.rs (target/debug/deps/cuda2_session-94caab399ed26173)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/deflated_checkpoint.rs (target/debug/deps/deflated_checkpoint-d7908e6f5dc5b4d6)
+
+running 4 tests
+test deflated_checkpoint_preserves_complex_vectors_and_rejects_malformed_data ... ok
+test deflated_checkpoint_preconditioned_resume_matches_fresh_and_accepts_guess ... ok
+test deflated_checkpoint_round_trip_resumes_against_current_operator ... ok
+test deflated_checkpoint_round_trips_supported_scalar_families ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_block.rs (target/debug/deps/differentiable_block-070083664e9e6b48)
+
+running 7 tests
+test differentiable_block_contract_rejects_forward_adjoint_dimension_mismatch ... ok
+test differentiable_block_rejects_nonfinite_and_dimension_mismatch ... ok
+test steady_differentiable_contract_rejects_stale_forward_state_before_adjoint ... ok
+test differentiable_block_promotes_projected_only_configuration ... ok
+test differentiable_block_result_contract_rejects_bad_metadata ... ok
+test differentiable_block_continuation_reuses_forward_and_adjoint_iterates ... ok
+test differentiable_block_forward_and_hermitian_adjoint_share_contract ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_continuation.rs (target/debug/deps/differentiable_continuation-d158982dc9a74916)
+
+running 4 tests
+test differentiable_forward_restarts_after_promoted_residual_rejection ... ok
+test scalar_continuation_rejects_malformed_and_nonfinite_guesses ... ok
+test scalar_unsupported_adjoint_is_rejected_before_iteration ... ok
+test scalar_forward_and_adjoint_continuation_accept_converged_iterates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_lifecycle_contract.rs (target/debug/deps/differentiable_lifecycle_contract-3c5cf880cbdcc489)
+
+running 15 tests
+test block_contract_rejects_seed_and_adjoint_dimensions_independently ... ok
+test cancellation_is_checked_after_callback_returns ... ok
+test checkpoint_replay_covers_transient_eigen_and_block_contracts ... ok
+test checkpoint_replay_rejects_empty_mismatched_and_cancelled_state ... ok
+test differentiable_forward_replay_accepts_deterministic_complex_state ... ok
+test differentiable_forward_replay_rejects_nondeterministic_state ... ok
+test differentiable_lifecycle_rejects_inconsistent_iterative_result_metadata ... ok
+test differentiable_lifecycle_rejects_nonfinite_generated_outputs ... ok
+test differentiable_taylor_and_replay_boundaries_return_typed_errors ... ok
+test native_lifecycle_cancellation_rejects_before_forward_and_adjoint_callbacks ... ok
+test native_transient_and_block_contracts_verify_replay_equivalence ... ok
+test scalar_eigen_contract_preserves_family_and_valid_lifecycle ... ok
+test taylor_contract_accepts_exactly_cancelling_remainders ... ok
+test taylor_contract_reports_second_order_real_and_complex_remainders ... ok
+test transient_contract_rejects_adjoint_state_dimension_mismatch ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differentiable_result_contract.rs (target/debug/deps/differentiable_result_contract-baa244c458434ada)
+
+running 6 tests
+test differentiable_result_contract_covers_forward_and_adjoint_solves ... ok
+test differentiable_result_contract_rejects_bad_inner_result ... ok
+test differentiable_result_contract_rejects_forward_adjoint_dimension_mismatch ... ok
+test native_eigen_contract_rejects_malformed_result_before_adjoint_callback ... ok
+test native_eigen_contract_supports_deterministic_replay ... ok
+test native_eigen_results_are_differentiable_contract_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differential_reference.rs (target/debug/deps/differential_reference-33a0efdf68c86ff9)
+
+running 1 test
+test dense_sparse_and_gmres_match_independent_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/direct_breakdown_matrix.rs (target/debug/deps/direct_breakdown_matrix-d151b8355278cf47)
+
+running 1 test
+test singular_and_non_spd_dense_and_sparse_factors_reject ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/distributed_checkpoint.rs (target/debug/deps/distributed_checkpoint-9dd38e749342b75d)
+
+running 18 tests
+test backend_payload_round_trip_uses_checked_transfer_and_checksum ... ok
+test bundle_preserves_krylov_preconditioner_and_factor_sections ... ok
+test bundle_wire_rejects_unknown_flags_and_trailing_bytes ... ok
+test bundle_round_trips_sparse_cholesky_factor_section ... ok
+test caller_shards_are_sorted_and_reassembled_by_rank ... ok
+test checkpoint_manifest_failures_use_shared_solver_failure_contract ... ok
+test empty_payload_has_one_valid_boundary_per_rank ... ok
+test malformed_shards_fail_closed ... ok
+test manifest_bytes_are_deterministic ... ok
+test payload_mutation_is_detected_at_manifest_construction ... ok
+test repartition_preserves_payload_when_restart_world_size_changes ... ok
+test residence_tags_round_trip_for_host_and_metal ... ok
+test sharded_mixed_precision_packet_restores_typed_state ... ok
+test typed_bundle_assembly_rejects_opaque_payloads ... ok
+test typed_bundle_sharding_replays_factor_and_repartition ... ok
+test typed_bundle_sharding_replays_ilu_and_sparse_lu_sections ... ok
+test wire_corruption_truncation_and_trailing_bytes_are_rejected ... ok
+test typed_bundle_sharding_replays_sparse_lu_factor_variants ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eigen_breakdown_matrix.rs (target/debug/deps/eigen_breakdown_matrix-cf5ba6db17b9bc77)
+
+running 1 test
+test lobpcg_zero_operator_returns_typed_non_success_without_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/factor_solve_properties.rs (target/debug/deps/factor_solve_properties-73167be7ec9622f8)
+
+running 20 tests
+test complex_lu_preserves_conjugate_free_solution_and_residual ... ok
+test complex32_dense_sparse_lu_match_known_solution ... ok
+test complex_hermitian_positive_definite_dense_sparse_cholesky_match ... ok
+test complex_sparse_lu_matches_dense_and_symmetric_permutation ... ok
+test dense_and_sparse_cholesky_match_known_spd_solution ... ok
+test dense_and_sparse_lu_match_known_solution_and_residual ... ok
+test dense_and_sparse_lu_reject_exactly_singular_matrix ... ok
+test dense_block_rhs_matches_single_rhs_solves ... ok
+test complex_hermitian_indefinite_dense_sparse_ldlt_match ... ok
+test f32_dense_and_sparse_lu_reconstruct_known_solution ... ok
+test f32_sparse_refinement_reports_monotone_value_update_residual ... ok
+test near_singular_dense_and_sparse_lu_report_finite_residual ... ok
+test near_singular_lu_matrix_bank_preserves_finite_block_residuals ... ok
+test sparse_lu_block_rhs_matches_single_rhs_solves ... ok
+test seeded_complex_hpd_factor_solve_matches_dense_sparse ... ok
+test seeded_general_factor_solve_reconstructs_dense_sparse_and_block_rhs ... ok
+test sparse_lu_orderings_and_symbolic_value_reuse_preserve_pivoted_solution ... ok
+test sparse_lu_row_and_column_permutation_preserves_general_solution ... ok
+test sparse_lu_preprocessing_modes_and_csr_policy_are_checked ... ok
+test symmetric_row_column_permutation_preserves_solution ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/failure_exit_matrix.rs (target/debug/deps/failure_exit_matrix-26a196be59256405)
+
+running 2 tests
+test direct_and_preconditioner_boundaries_reject_bad_inputs ... ok
+test nonlinear_optimization_eigen_and_transient_boundaries_reject_bad_inputs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/failure_taxonomy_contract.rs (target/debug/deps/failure_taxonomy_contract-bfbcf296706e5271)
+
+running 2 tests
+test every_public_solver_family_exposes_the_shared_failure_taxonomy ... ok
+test nested_direct_errors_preserve_the_leaf_category ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gcro_dr_checkpoint.rs (target/debug/deps/gcro_dr_checkpoint-6ea683aabfafbf68)
+
+running 4 tests
+test gcro_dr_checkpoint_preserves_complex_vectors ... ok
+test gcro_dr_checkpoint_rejects_invalid_state_and_wire_data ... ok
+test gcro_dr_checkpoint_round_trip_resumes_and_updates_subspace ... ok
+test gcro_dr_checkpoint_replays_scalar_families ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_basis_checkpoint.rs (target/debug/deps/gmres_basis_checkpoint-401158ca608c88f2)
+
+running 10 tests
+test basis_capture_preconditioner_failure_is_typed ... ok
+test basis_capture_runs_implement_the_shared_result_contract ... ok
+test basis_checkpoint_bytes_reject_corruption_and_scalar_mismatch ... ok
+test basis_checkpoint_rejects_cross_family_scalar_restore ... ok
+test basis_checkpoint_rejects_unsafe_requests_before_operator_work ... ok
+test basis_checkpoint_replays_active_arnoldi_state ... ok
+test basis_checkpoint_supports_adaptive_restart_replay ... ok
+test basis_checkpoint_supports_all_scalar_family_round_trips ... ok
+test basis_replay_final_operator_failure_is_typed ... ok
+test complex_basis_checkpoint_replays_without_scalar_conversion ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_checkpoint_bytes.rs (target/debug/deps/gmres_checkpoint_bytes-344fd8ee02c3a808)
+
+running 3 tests
+test portable_checkpoint_rejects_corruption_and_malformed_metadata ... ok
+test portable_checkpoint_round_trip_preserves_solution_metadata_and_resume ... ok
+test portable_complex_checkpoint_round_trip_preserves_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/iterative_block_workload_reference.rs (target/debug/deps/iterative_block_workload_reference-86d97e568b734747)
+
+running 1 test
+test sustained_block_gmres_matches_dense_reference_and_scalar_columns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/large_spd_assumption.rs (target/debug/deps/large_spd_assumption-e00a84414ce385ac)
+
+running 7 tests
+test small_certified_cg_uses_exact_validation_provenance ... ok
+test large_explicit_cg_requires_a_positive_definite_assumption ... ok
+test large_certified_cg_rejects_nonsymmetric_diagonal_dominance ... ok
+test large_certified_cg_rejects_missing_scalable_certificate ... ok
+test large_explicit_cg_accepts_checked_positive_definite_assumption ... ok
+test large_certified_cg_accepts_jacobi_scaled_spd_certificate ... ok
+test large_certified_cg_accepts_complex_hpd_certificate ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_adjoint_capability.rs (target/debug/deps/mixed_precision_adjoint_capability-9097c1f69e7b6db0)
+
+running 1 test
+test mixed_precision_unsupported_adjoint_rejects_before_iteration ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_adjoint_continuation.rs (target/debug/deps/mixed_precision_adjoint_continuation-bf16f69eb4e53da4)
+
+running 3 tests
+test mixed_precision_adjoint_continuation_rejects_non_finite_guess ... ok
+test mixed_precision_transpose_and_hermitian_continuations_accept_exact_iterates ... ok
+test mixed_precision_coupled_hilu_preserves_adjoint_identities ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_block_checkpoint.rs (target/debug/deps/mixed_precision_block_checkpoint-8a5739cf06abf431)
+
+running 8 tests
+test block_checkpoint_rejects_nonfinite_and_malformed_metadata ... ok
+test block_iterate_checkpoint_supports_explicit_initial_block ... ok
+test portable_block_checkpoint_rejects_header_shape_and_payload_corruption ... ok
+test portable_block_checkpoint_round_trip_preserves_complex_iterate ... ok
+test portable_block_checkpoint_rejects_invalid_scalar_and_metadata_tags ... ok
+test portable_block_checkpoint_round_trip_preserves_real_metadata ... ok
+test complex_block_checkpoint_preserves_high_precision_solution ... ok
+test block_checkpoint_resumes_and_accumulates_metadata ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_block_continuation.rs (target/debug/deps/mixed_precision_block_continuation-2f7580a07aab2321)
+
+running 2 tests
+test mixed_precision_block_still_accepts_a_valid_exact_candidate ... ok
+test mixed_precision_block_forces_true_residual_gate_after_low_cast_rounding ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/mixed_precision_block_failure.rs (target/debug/deps/mixed_precision_block_failure-8fb62e0c490ad7e1)
+
+running 2 tests
+test mixed_precision_block_solver_reports_low_precision_failure_provenance ... ok
+test mixed_precision_block_failure_stops_before_failed_correction_operator ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_checked.rs (target/debug/deps/mixed_precision_checked-461cd75acc654346)
+
+running 16 tests
+test checked_gmres_ir_ilu_rejects_malformed_high_precision_csr ... ok
+test checked_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test checked_gmres_ir_lu_rejects_nonfinite_rhs_before_factorization ... ok
+test checked_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test checked_gmres_ir_lu_reports_original_operator_residual ... ok
+test gmres_ir_continuation_entry_points_normalize_residual_metadata ... ok
+test gmres_ir_ilu_preserves_projected_estimate_on_max_iterations ... ok
+test gmres_ir_lu_preserves_projected_estimate_on_max_iterations ... ok
+test legacy_complex_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_complex_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_gmres_ir_ilu_maps_setup_failure_to_numerical_status ... ok
+test legacy_gmres_ir_ilu_rejects_invalid_pivot_tolerance ... ok
+test legacy_gmres_ir_ilu_rejects_nonfinite_low_precision_cast ... ok
+test legacy_gmres_ir_lu_rejects_nonfinite_low_precision_cast ... ok
+test mixed_precision_continuation_rejects_initial_guess_before_setup ... ok
+test mixed_precision_continuation_rejects_nonfinite_initial_guess ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_checkpoint.rs (target/debug/deps/mixed_precision_checkpoint-73bd656fad3dd4ec)
+
+running 9 tests
+test checkpoint_rejects_nonfinite_iterates_and_invalid_result_metadata ... ok
+test checkpoint_resume_preserves_metadata_and_cumulative_counts ... ok
+test complex_mixed_precision_checkpoint_round_trip ... ok
+test iterate_checkpoint_and_explicit_initial_guess_are_checked ... ok
+test portable_checkpoint_rejects_header_size_and_structure_corruption ... ok
+test portable_checkpoint_rejects_invalid_scalar_and_diagnostic_tags ... ok
+test portable_checkpoint_round_trip_preserves_complex_metadata ... ok
+test portable_checkpoint_round_trip_preserves_real_metadata ... ok
+test portable_iterate_only_checkpoint_round_trip_has_no_metadata ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_recycled_deflated.rs (target/debug/deps/mixed_precision_recycled_deflated-02672605c41ca7e9)
+
+running 3 tests
+test mixed_precision_gcro_dr_continuation_accepts_exact_iterate ... ok
+test mixed_precision_deflated_forces_high_precision_candidate_gate ... ok
+test mixed_precision_recycled_continuation_accepts_exact_iterate ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mixed_precision_wrapper_checked.rs (target/debug/deps/mixed_precision_wrapper_checked-5f379ee364017fd7)
+
+running 6 tests
+test checked_mixed_precision_aborts_before_operator_after_low_precision_failure ... ok
+test checked_mixed_precision_wrapper_rejects_non_finite_preconditioner_output ... ok
+test checked_mixed_precision_wrapper_rejects_nonfinite_low_precision_cast ... ok
+test checked_mixed_precision_wrapper_reports_original_operator_residual ... ok
+test checked_mixed_precision_wrapper_restarts_after_promoted_gate_rejection ... ok
+test legacy_mixed_precision_wrapper_maps_callback_panic_to_numerical_status ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/properties_metamorphic.rs (target/debug/deps/properties_metamorphic-8274e3a648882a19)
+
+running 3 tests
+test gmres_is_equivariant_under_positive_scaling ... ok
+test gmres_is_equivariant_under_symmetric_permutation ... ok
+test seeded_diagonally_dominant_fixtures_preserve_scaling_relation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/recycled_checkpoint.rs (target/debug/deps/recycled_checkpoint-203b966416765fea)
+
+running 5 tests
+test recycled_checkpoint_rejects_corruption_and_cross_family_payloads ... ok
+test recycled_checkpoint_preserves_complex_scalar_family_and_empty_k ... ok
+test recycled_checkpoint_resume_accepts_exact_initial_guess ... ok
+test recycled_checkpoint_round_trip_resumes_with_same_subspace ... ok
+test recycled_checkpoint_round_trips_supported_scalar_families ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/saddle_point_contract.rs (target/debug/deps/saddle_point_contract-f8aeb9bc0d996157)
+
+running 3 tests
+test public_saddle_point_rejects_malformed_rhs_and_guess ... ok
+test public_saddle_point_rejects_unsupported_and_incomplete_configuration ... ok
+test public_saddle_point_solve_reports_residual_and_assumptions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sparse_operator_gmres.rs (target/debug/deps/sparse_operator_gmres-4144ce166e49c04f)
+
+running 3 tests
+test test_checked_fgmres_rejects_non_finite_matrix_free_callback ... ok
+test test_bsr_with_krylov_solver ... ok
+test test_fn_operator_with_krylov ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/spd_duplicate_contract.rs (target/debug/deps/spd_duplicate_contract-52a1127c82332518)
+
+running 3 tests
+test cg_amg_rejects_nonpositive_coalesced_duplicate_diagonal ... ok
+test cg_amg_accepts_spd_matrix_with_duplicate_off_diagonal_entries ... ok
+test certified_large_spd_accepts_duplicate_off_diagonal_rows ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sweeping_schwarz_solve.rs (target/debug/deps/sweeping_schwarz_solve-ca4af5c0a4454853)
+
+running 1 test
+test facade_sweeping_schwarz_beats_additive_oras ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/validation_corpus.rs (target/debug/deps/validation_corpus-cf8ca8670092e6c9)
+
+running 10 tests
+test corpus_metadata_covers_all_required_solver_classes ... ok
+test complex_corpus_covers_hpd_and_helmholtz_residuals ... ok
+test generated_pde_fixtures_reject_zero_dimension ... ok
+test generated_16_dof_pde_fixtures_match_metadata_and_solve ... ok
+test larger_generated_pde_fixtures_cover_direct_and_iterative_workloads ... ok
+test preconditioned_corpus_covers_complex_helmholtz_gmres ... ok
+test rank_deficient_corpus_is_rejected_with_typed_failure ... ok
+test direct_corpus_covers_spd_indefinite_and_saddle_point ... ok
+test preconditioned_corpus_covers_ilu_and_independent_residuals ... ok
+test sparse_corpus_covers_nonsymmetric_scaling_and_convection_diffusion ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-04ac2032335e1ff5)
+
+running 3 tests
+test facade_hilbert_matches_wolfram_solution ... ok
+test facade_illscaled_matches_wolfram_solution ... ok
+test facade_nonsymmetric_matches_wolfram_solution ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sonium_solvers
+
+running 1 test
+test crates/sonium-solvers/src/lib.rs - (line 16) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test crates/sonium-solvers/src/mixed_precision.rs - mixed_precision (line 9) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.24s; merged doctests compilation took 0.24s

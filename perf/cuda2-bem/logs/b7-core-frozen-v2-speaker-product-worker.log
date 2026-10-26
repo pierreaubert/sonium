@@ -1,0 +1,92 @@
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.6
+   Compiling anstream v1.0.0
+   Compiling num-bigint v0.3.3
+   Compiling static_assertions v1.1.0
+   Compiling bitflags v1.3.2
+   Compiling ryu v1.0.23
+   Compiling arrayvec v0.5.2
+   Compiling lexical-core v0.7.6
+   Compiling serde_json v1.0.151
+   Compiling aho-corasick v1.1.5
+   Compiling nom v8.0.0
+   Compiling num-iter v0.1.46
+   Compiling regex-automata v0.4.18
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.1
+   Compiling num-rational v0.3.2
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v1.0.69
+   Compiling serde v1.0.229
+   Compiling num-complex v0.3.1
+   Compiling num-complex v0.4.6
+   Compiling quick-xml v0.36.2
+   Compiling chrono v0.4.45
+   Compiling num v0.3.1
+   Compiling thiserror v1.0.69
+   Compiling nom v5.1.3
+   Compiling sonium-fastmath v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fastmath)
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling vtkio v0.7.0-rc2
+   Compiling strsim v0.11.1
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.7
+   Compiling mshio v0.4.2
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling env_filter v2.0.0
+   Compiling toml_edit v0.22.27
+   Compiling clap v4.6.7
+   Compiling env_logger v0.11.11
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-xem)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fft)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-optimization)
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-wave)
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-mesher)
+   Compiling toml v0.8.23
+   Compiling sonium-roomeq v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-roomeq)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+   Compiling sonium-fem v0.7.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fem)
+   Compiling meshlang-ast v0.3.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-meshlang/crates/meshlang-ast)
+   Compiling meshlang-parser v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-meshlang/crates/meshlang-parser)
+   Compiling ciborium v0.2.2
+   Compiling tinytemplate v1.2.1
+   Compiling once_cell v1.21.4
+   Compiling tempfile v3.27.0
+   Compiling criterion v0.8.2
+   Compiling sonium-coupling v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-coupling)
+   Compiling sonium-sim-speaker-modeling v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker-modeling)
+   Compiling sonium-sim-speaker v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 16s
+     Running tests/product_worker.rs (target/debug/deps/product_worker-ddceb299acfbb660)
+
+running 1 test
+test product_worker_completes_a_small_radiation_job ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+

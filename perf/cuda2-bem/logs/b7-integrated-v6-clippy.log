@@ -1,0 +1,1045 @@
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 2 warnings
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+warning: the loop variable `k` is used to index `col`
+ --> crates/sonium-compute/examples/kernprobe.rs:6:22
+  |
+6 |             for k in (j + 1)..nb {
+  |                      ^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+  = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+  |
+6 -             for k in (j + 1)..nb {
+6 +             for (k, <item>) in col.iter_mut().enumerate().take(nb).skip((j + 1)) {
+  |
+
+warning: the loop variable `k` is used to index `col`
+  --> crates/sonium-compute/examples/kernprobe.rs:15:26
+   |
+15 |                 for k in (j + 1)..nb {
+   |                          ^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+   |
+15 -                 for k in (j + 1)..nb {
+15 +                 for (k, <item>) in col.iter().enumerate().take(nb).skip((j + 1)) {
+   |
+
+warning: the loop variable `k` is used to index `col`
+  --> crates/sonium-compute/examples/kernprobe.rs:31:26
+   |
+31 |                 for k in (j + 1)..nb {
+   |                          ^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+   |
+31 -                 for k in (j + 1)..nb {
+31 +                 for (k, <item>) in col.iter().enumerate().take(nb).skip((j + 1)) {
+   |
+
+warning: `sonium-compute` (example "kernprobe") generated 3 warnings
+    Checking sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+warning: called `.iter().copied().collect()` on a slice to create a `Vec`
+   --> crates/sonium-compute/src/fem_hex.rs:499:43
+    |
+499 |                 op.data.as_chunks::<7>().0.iter().copied().collect();
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#iter_cloned_collect
+    = note: `#[warn(clippy::iter_cloned_collect)]` on by default
+help: calling `.to_vec()` is both faster and more readable
+    |
+499 -                 op.data.as_chunks::<7>().0.iter().copied().collect();
+499 +                 op.data.as_chunks::<7>().0.to_vec();
+    |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2818:13
+     |
+2818 |             assert_eq!(oks, true);
+     |             ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+     = note: `#[warn(clippy::bool_assert_comparison)]` on by default
+help: replace it with `assert!(..)`
+     |
+2818 -             assert_eq!(oks, true);
+2818 +             assert!(oks);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2823:9
+     |
+2823 |         assert_eq!(max_norm_checked_c64(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2823 -         assert_eq!(max_norm_checked_c64(&v).1, false);
+2823 +         assert!(!max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2825:9
+     |
+2825 |         assert_eq!(max_norm_checked_c64(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2825 -         assert_eq!(max_norm_checked_c64(&v).1, false);
+2825 +         assert!(!max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2827:9
+     |
+2827 |         assert_eq!(max_norm_checked_c64(&v).1, true);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2827 -         assert_eq!(max_norm_checked_c64(&v).1, true);
+2827 +         assert!(max_norm_checked_c64(&v).1);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2912:13
+     |
+2912 |             assert_eq!(oks, true);
+     |             ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2912 -             assert_eq!(oks, true);
+2912 +             assert!(oks);
+     |
+
+warning: used `assert_eq!` with a literal bool
+    --> crates/sonium-compute/src/cpu/blas1/mod.rs:2917:9
+     |
+2917 |         assert_eq!(max_norm_checked_c32(&v).1, false);
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#bool_assert_comparison
+help: replace it with `assert!(..)`
+     |
+2917 -         assert_eq!(max_norm_checked_c32(&v).1, false);
+2917 +         assert!(!max_norm_checked_c32(&v).1);
+     |
+
+warning: manual implementation of an assign operation
+    --> crates/sonium-compute/src/cpu/blas3/syrk.rs:1427:21
+     |
+1427 |                     c[i * ldc + j] = beta * c[i * ldc + j];
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `c[i * ldc + j] *= beta`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#assign_op_pattern
+     = note: `#[warn(clippy::assign_op_pattern)]` on by default
+
+warning: returning the result of a `let` binding from a block
+    --> crates/sonium-compute/src/cpu/blas3/trsm.rs:6557:17
+     |
+6552 | /                 let v = if conj {
+6553 | |                     a_dd[c * lda + r].conj()
+6554 | |                 } else {
+6555 | |                     a_dd[r * lda + c]
+6556 | |                 };
+     | |__________________- unnecessary `let` binding
+6557 |                   v
+     |                   ^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#let_and_return
+     = note: `#[warn(clippy::let_and_return)]` on by default
+help: return the expression directly
+     |
+6552 ~                 
+6553 ~                 if conj {
+6554 +                     a_dd[c * lda + r].conj()
+6555 +                 } else {
+6556 +                     a_dd[r * lda + c]
+6557 +                 }
+     |
+
+warning: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+    --> crates/sonium-compute/src/cpu/blas3/mod.rs:3176:9
+     |
+3176 | /         match sonium_topology::affinity::pinned_cpu(0) {
+3177 | |             Some(cpu) => assert_eq!(mask, vec![cpu]),
+3178 | |             None => {}
+3179 | |         }
+     | |_________^ help: try: `if let Some(cpu) = sonium_topology::affinity::pinned_cpu(0) { assert_eq!(mask, vec![cpu]) }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_match
+     = note: `#[warn(clippy::single_match)]` on by default
+
+warning: the loop variable `i` is only used to index `hits`
+   --> crates/sonium-compute/src/cpu/spin_pool.rs:379:22
+    |
+379 |             for i in t0..t1 {
+    |                      ^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator
+    |
+379 -             for i in t0..t1 {
+379 +             for <item> in hits.iter().take(t1).skip(t0) {
+    |
+
+warning: the loop variable `i` is only used to index `hits`
+   --> crates/sonium-compute/src/cpu/spin_pool.rs:419:22
+    |
+419 |             for i in t0..t1 {
+    |                      ^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator
+    |
+419 -             for i in t0..t1 {
+419 +             for <item> in hits.iter().take(t1).skip(t0) {
+    |
+
+warning: `sonium-compute` (lib test) generated 13 warnings (1 duplicate) (run `cargo clippy --fix --lib -p sonium-compute --tests -- ` to apply 10 suggestions)
+warning: items after a test module
+   --> crates/sonium-bem/src/core/assembly/common.rs:407:1
+    |
+407 |   mod fmm_accuracy_tests {
+    |   ^^^^^^^^^^^^^^^^^^^^^^
+...
+529 | / pub fn compute_near_block_stabilized_with_basis(
+530 | |     elements: &[Element],
+531 | |     all_coords: &[DenseMatrix<f64>],
+532 | |     source_indices: &[usize],
+...   |
+539 | |     sign: f64,
+540 | | ) -> DenseMatrix<Complex64> {
+    | |___________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#items_after_test_module
+note: the lint level is defined here
+   --> crates/sonium-bem/src/lib.rs:13:9
+    |
+ 13 | #![warn(clippy::all)]
+    |         ^^^^^^^^^^^
+    = note: `#[warn(clippy::items_after_test_module)]` implied by `#[warn(clippy::all)]`
+    = help: move the items to before the test module was defined
+
+warning: the loop variable `basis` is used to index `expected`
+    --> crates/sonium-bem/src/core/assembly/galerkin.rs:5899:22
+     |
+5899 |         for basis in 0..6 {
+     |                      ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` implied by `#[warn(clippy::all)]`
+help: consider using an iterator and enumerate()
+     |
+5899 -         for basis in 0..6 {
+5899 +         for (basis, <item>) in expected.iter().enumerate() {
+     |
+
+warning: this `if` statement can be collapsed
+  --> crates/sonium-bem/src/core/assembly/hmatrix_b2_probe.rs:56:17
+   |
+56 | /                 if p.cache.len() == p.capacity {
+57 | |                     if let Some(old) = p.order.pop_front() {
+58 | |                         p.cache.remove(&old);
+59 | |                     }
+60 | |                 }
+   | |_________________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#collapsible_if
+   = note: `#[warn(clippy::collapsible_if)]` implied by `#[warn(clippy::all)]`
+help: collapse nested if block
+   |
+56 ~                 if p.cache.len() == p.capacity
+57 ~                     && let Some(old) = p.order.pop_front() {
+58 |                         p.cache.remove(&old);
+59 ~                     }
+   |
+
+warning: using `clone` on type `[f64; 3]` which implements the `Copy` trait
+    --> crates/sonium-bem/src/core/assembly/slfmm.rs:3726:44
+     |
+3726 |             let mut cluster = Cluster::new(node.center.clone());
+     |                                            ^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `node.center`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#clone_on_copy
+     = note: `#[warn(clippy::clone_on_copy)]` implied by `#[warn(clippy::all)]`
+
+warning: using `clone` on type `[f64; 3]` which implements the `Copy` trait
+    --> crates/sonium-bem/src/core/assembly/slfmm.rs:3902:44
+     |
+3902 |             let mut cluster = Cluster::new(node.center.clone());
+     |                                            ^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `node.center`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#clone_on_copy
+
+warning: using `clone` on type `[f64; 3]` which implements the `Copy` trait
+    --> crates/sonium-bem/src/core/assembly/slfmm.rs:4148:44
+     |
+4148 |             let mut cluster = Cluster::new(node.center.clone());
+     |                                            ^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `node.center`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#clone_on_copy
+
+warning: the loop variable `j` is only used to index `lifted`
+   --> crates/sonium-bem/src/core/assembly/surface_mass.rs:356:18
+    |
+356 |         for j in 0..centroid_offset {
+    |                  ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator
+    |
+356 -         for j in 0..centroid_offset {
+356 +         for <item> in lifted.iter().take(centroid_offset) {
+    |
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/bem_solver.rs:7500:45
+     |
+7500 |                 .solve_rhs_many(&candidate, &[rhs.clone()])
+     |                                             ^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&rhs)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+     = note: `#[warn(clippy::cloned_ref_to_slice_refs)]` implied by `#[warn(clippy::all)]`
+
+warning: length comparison to zero
+    --> crates/sonium-bem/src/core/bem_solver.rs:7546:17
+     |
+7546 |         assert!(problem.mesh.nodes.len() > 0);
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!problem.mesh.nodes.is_empty()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+     = note: `#[warn(clippy::len_zero)]` implied by `#[warn(clippy::all)]`
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/bem_solver.rs:7821:9
+     |
+7821 |         registry.harmonic_time = sonium_xem::HarmonicConvention::ExpPlusIwt;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { harmonic_time: sonium_xem::HarmonicConvention::ExpPlusIwt, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/bem_solver.rs:7820:9
+     |
+7820 |         let mut registry = sonium_xem::ConventionRegistry::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+     = note: `#[warn(clippy::field_reassign_with_default)]` implied by `#[warn(clippy::all)]`
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/bem_solver.rs:8244:44
+     |
+8244 |                 .solve_rhs_many(candidate, &[forward_rhs.clone()])
+     |                                            ^^^^^^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&forward_rhs)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: the loop variable `axis` is used to index `translation`
+    --> crates/sonium-bem/src/core/bem_solver.rs:8812:29
+     |
+8812 |                 for axis in 0..3 {
+     |                             ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+     |
+8812 -                 for axis in 0..3 {
+8812 +                 for (axis, <item>) in translation.iter().enumerate() {
+     |
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/bem_solver.rs:9277:44
+     |
+9277 |                 .solve_rhs_many(candidate, &[forward_rhs.clone()])
+     |                                            ^^^^^^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&forward_rhs)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/bem_solver.rs:9575:44
+     |
+9575 |                 .solve_rhs_many(candidate, &[forward_rhs.clone()])
+     |                                            ^^^^^^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&forward_rhs)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/bem_solver.rs:9660:44
+     |
+9660 |                 .solve_rhs_many(candidate, &[rhs.clone()])
+     |                                            ^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&rhs)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/core/contracts.rs:1297:56
+     |
+1297 |             check_passivity_contract(&MalformedAction, &[x.clone()], 1e-12),
+     |                                                        ^^^^^^^^^^^^ help: try: `std::slice::from_ref(&x)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/src/core/conventions.rs:329:9
+    |
+329 |         registry.harmonic_time = sonium_xem::HarmonicConvention::ExpPlusIwt;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { harmonic_time: sonium_xem::HarmonicConvention::ExpPlusIwt, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/src/core/conventions.rs:328:9
+    |
+328 |         let mut registry = sonium_xem::ConventionRegistry::default();
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: float has excessive precision
+  --> crates/sonium-bem/tests/transmission_operator.rs:51:13
+   |
+51 |             0.5917173212478249,
+   |             ^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#excessive_precision
+   = note: `#[warn(clippy::excessive_precision)]` on by default
+help: consider changing the type or truncating it to
+   |
+51 -             0.5917173212478249,
+51 +             0.591_717_321_247_825,
+   |
+
+warning: the loop variable `row` is used to index `dense_action`
+    --> crates/sonium-bem/tests/transmission_operator.rs:1300:16
+     |
+1300 |     for row in 0..4 {
+     |                ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1300 -     for row in 0..4 {
+1300 +     for (row, <item>) in dense_action.iter_mut().enumerate().take(4) {
+     |
+
+warning: the loop variable `column` is used to index `input`
+    --> crates/sonium-bem/tests/transmission_operator.rs:1301:23
+     |
+1301 |         for column in 0..4 {
+     |                       ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+     |
+1301 -         for column in 0..4 {
+1301 +         for (column, <item>) in input.iter().enumerate() {
+     |
+
+warning: `sonium-bem` (test "transmission_operator") generated 3 warnings (run `cargo clippy --fix --test "transmission_operator" -p sonium-bem -- ` to apply 1 suggestion)
+warning: the loop variable `rank` is used to index `local_slices`
+    --> crates/sonium-bem/src/core/distributed.rs:1934:21
+     |
+1934 |         for rank in 0..3 {
+     |                     ^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+     |
+1934 -         for rank in 0..3 {
+1934 +         for (rank, <item>) in local_slices.iter().enumerate().take(3) {
+     |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/sonium-bem/src/core/integration/lebedev.rs:425:25
+    |
+425 |         let test_cases: &[(&str, fn(&[f64; 3]) -> f64, f64)] = &[
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` implied by `#[warn(clippy::all)]`
+
+warning: items after a test module
+   --> crates/sonium-bem/src/core/io/vtu.rs:247:1
+    |
+247 | mod tests {
+    | ^^^^^^^^^
+...
+346 | pub fn write_mesh_vtu(mesh: &Mesh, path: impl AsRef<Path>) -> std::io::Result<()> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#items_after_test_module
+    = help: move the items to before the test module was defined
+
+warning: length comparison to zero
+   --> crates/sonium-bem/src/core/mesh/generators.rs:910:17
+    |
+910 |         assert!(mesh.nodes.len() > 0);
+    |                 ^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!mesh.nodes.is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+
+warning: length comparison to zero
+   --> crates/sonium-bem/src/core/mesh/generators.rs:976:17
+    |
+976 |         assert!(mesh.nodes.len() > 0);
+    |                 ^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!mesh.nodes.is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/sonium-bem/src/core/parallel.rs:495:37
+    |
+495 |         fn run_all(data: &[i32]) -> (Vec<i32>, Vec<i32>, Vec<usize>, Vec<i32>, Vec<i32>, Vec<i32>) {
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/sonium-bem/src/core/parallel.rs:504:37
+    |
+504 |                 gated_enumerate_map(&data, usize::MAX, 1, |i, x| i as i32 + x),
+    |                                     ^^^^^ help: change this to: `data`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` implied by `#[warn(clippy::all)]`
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2274:9
+     |
+2274 |         config.max_inner_iterations = 0;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `core::solver::fmm_interface::BemIrConfig { max_inner_iterations: 0, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2273:9
+     |
+2273 |         let mut config = BemIrConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2277:9
+     |
+2277 |         config.chebyshev_degree = 0;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `core::solver::fmm_interface::BemIrConfig { chebyshev_degree: 0, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2276:9
+     |
+2276 |         let mut config = BemIrConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2280:9
+     |
+2280 |         config.outer_tolerance = f64::NAN;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `core::solver::fmm_interface::BemIrConfig { outer_tolerance: f64::NAN, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2279:9
+     |
+2279 |         let mut config = BemIrConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2283:9
+     |
+2283 |         config.inner_tolerance = f32::NAN;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `core::solver::fmm_interface::BemIrConfig { inner_tolerance: f32::NAN, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2282:9
+     |
+2282 |         let mut config = BemIrConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2286:9
+     |
+2286 |         config.chebyshev_eigenvalue_ratio = 1.0;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `core::solver::fmm_interface::BemIrConfig { chebyshev_eigenvalue_ratio: 1.0, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2285:9
+     |
+2285 |         let mut config = BemIrConfig::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/types.rs:1506:9
+     |
+1506 |         conventions.harmonic_time = sonium_xem::HarmonicConvention::ExpPlusIwt;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { harmonic_time: sonium_xem::HarmonicConvention::ExpPlusIwt, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/types.rs:1505:9
+     |
+1505 |         let mut conventions = sonium_xem::ConventionRegistry::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/core/types.rs:1543:9
+     |
+1543 |         registry.harmonic_time = sonium_xem::HarmonicConvention::ExpPlusIwt;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { harmonic_time: sonium_xem::HarmonicConvention::ExpPlusIwt, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/core/types.rs:1542:9
+     |
+1542 |         let mut registry = sonium_xem::ConventionRegistry::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/src/materials.rs:1571:9
+     |
+1571 |         plus_convention.harmonic_time = sonium_xem::HarmonicConvention::ExpPlusIwt;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { harmonic_time: sonium_xem::HarmonicConvention::ExpPlusIwt, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/src/materials.rs:1570:9
+     |
+1570 |         let mut plus_convention = sonium_xem::ConventionRegistry::default();
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+  --> crates/sonium-bem/tests/cpu_2d_transmission_adjoint.rs:34:5
+   |
+34 |     conventions.rms_amplitudes = false;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+  --> crates/sonium-bem/tests/cpu_2d_transmission_adjoint.rs:33:5
+   |
+33 |     let mut conventions = ConventionRegistry::default();
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+   = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: using `clone` on type `ConventionRegistry` which implements the `Copy` trait
+  --> crates/sonium-bem/tests/cpu_2d_transmission_adjoint.rs:39:9
+   |
+39 |         conventions.clone(),
+   |         ^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `conventions`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#clone_on_copy
+   = note: `#[warn(clippy::clone_on_copy)]` on by default
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/sonium-bem/tests/cpu_2d_transmission_adjoint.rs:161:30
+    |
+161 |         inner(&trial_action, &adjoint.coefficients()),
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `adjoint.coefficients()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: `sonium-bem` (test "cpu_2d_transmission_adjoint") generated 3 warnings (run `cargo clippy --fix --test "cpu_2d_transmission_adjoint" -p sonium-bem -- ` to apply 2 suggestions)
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/src/room_acoustics/solver.rs:2145:13
+     |
+2145 |             &[directional.clone()],
+     |             ^^^^^^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&directional)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: useless use of `vec!`
+    --> crates/sonium-bem/src/core/solver/fmm_interface.rs:2319:22
+     |
+2319 |         let target = vec![c(0.2), c(-0.1)];
+     |                      ^^^^^^^^^^^^^^^^^^^^^ help: you can use an array directly: `[c(0.2), c(-0.1)]`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#useless_vec
+     = note: `#[warn(clippy::useless_vec)]` implied by `#[warn(clippy::all)]`
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+  --> crates/sonium-bem/tests/cpu_2d_rigid_cylinder.rs:82:5
+   |
+82 |     conventions.rms_amplitudes = rms_amplitudes;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: rms_amplitudes, ..Default::default() }` and removing relevant reassignments
+  --> crates/sonium-bem/tests/cpu_2d_rigid_cylinder.rs:81:5
+   |
+81 |     let mut conventions = ConventionRegistry::default();
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+   = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: `sonium-bem` (test "cpu_2d_rigid_cylinder") generated 1 warning
+warning: the loop variable `i` is used to index `incident_rhs`
+  --> crates/sonium-bem/examples/matrix_debug.rs:92:14
+   |
+92 |     for i in 0..3.min(n) {
+   |              ^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+   = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+   |
+92 -     for i in 0..3.min(n) {
+92 +     for (i, <item>) in incident_rhs.iter().enumerate().take(3.min(n)) {
+   |
+
+warning: the loop variable `i` is used to index `total_rhs`
+   --> crates/sonium-bem/examples/matrix_debug.rs:105:14
+    |
+105 |     for i in 0..3.min(n) {
+    |              ^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+105 -     for i in 0..3.min(n) {
+105 +     for (i, <item>) in total_rhs.iter().enumerate().take(3.min(n)) {
+    |
+
+warning: the loop variable `i` is used to index `solution_x`
+   --> crates/sonium-bem/examples/matrix_debug.rs:113:14
+    |
+113 |     for i in 0..3.min(n) {
+    |              ^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+113 -     for i in 0..3.min(n) {
+113 +     for (i, <item>) in solution_x.iter().enumerate().take(3.min(n)) {
+    |
+
+warning: the loop variable `j` is used to index `solution_x`
+   --> crates/sonium-bem/examples/matrix_debug.rs:127:18
+    |
+127 |         for j in 0..n {
+    |                  ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+127 -         for j in 0..n {
+127 +         for (j, <item>) in solution_x.iter().enumerate().take(n) {
+    |
+
+warning: `sonium-bem` (example "matrix_debug") generated 4 warnings
+warning: field assignment outside of initializer for an instance created with Default::default()
+  --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder_convergence.rs:39:5
+   |
+39 |     conventions.rms_amplitudes = false;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+  --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder_convergence.rs:36:5
+   |
+36 |     let mut conventions = ConventionRegistry::default();
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+   = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: `sonium-bem` (test "cpu_2d_fluid_cylinder_convergence") generated 1 warning
+warning: unnecessary use of `clone` to create a slice from a reference
+   --> crates/sonium-bem/tests/higher_order_mlfmm_exact_residual.rs:172:43
+    |
+172 |             .solve_adjoint_many(&problem, &[solutions.surface_pressure.clone()])
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&solutions.surface_pressure)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+    = note: `#[warn(clippy::cloned_ref_to_slice_refs)]` on by default
+
+warning: `sonium-bem` (test "higher_order_mlfmm_exact_residual") generated 1 warning (run `cargo clippy --fix --test "higher_order_mlfmm_exact_residual" -p sonium-bem -- ` to apply 1 suggestion)
+warning: `sonium-bem` (lib test) generated 34 warnings (run `cargo clippy --fix --lib -p sonium-bem --tests -- ` to apply 18 suggestions)
+warning: field assignment outside of initializer for an instance created with Default::default()
+  --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:24:5
+   |
+24 |     conventions.rms_amplitudes = false;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+  --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:23:5
+   |
+23 |     let mut conventions = ConventionRegistry::default();
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+   = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:217:13
+    |
+217 |             conventions.rms_amplitudes = false;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:216:13
+    |
+216 |             let mut conventions = ConventionRegistry::default();
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:228:13
+    |
+228 |             conventions.rms_amplitudes = false;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/tests/cpu_2d_fluid_cylinder.rs:227:13
+    |
+227 |             let mut conventions = ConventionRegistry::default();
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: `sonium-bem` (test "cpu_2d_fluid_cylinder") generated 3 warnings
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/tests/galerkin_single_layer.rs:1577:21
+     |
+1577 |         .solve_many(&[probe.clone()], 1.0e-8)
+     |                     ^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&probe)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+     = note: `#[warn(clippy::cloned_ref_to_slice_refs)]` on by default
+
+warning: unnecessary use of `clone` to create a slice from a reference
+    --> crates/sonium-bem/tests/galerkin_single_layer.rs:1580:29
+     |
+1580 |         .solve_adjoint_many(&[probe.clone()], 1.0e-8)
+     |                             ^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&probe)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#cloned_ref_to_slice_refs
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+    --> crates/sonium-bem/tests/galerkin_single_layer.rs:1678:5
+     |
+1678 |     config.max_iterations = 80;
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: consider initializing the variable with `GmresConfig::<f64> { max_iterations: 80, restart: 24, tolerance: 1.0e-10, exact_residual_check_interval: 1, ..Default::default() }` and removing relevant reassignments
+    --> crates/sonium-bem/tests/galerkin_single_layer.rs:1677:5
+     |
+1677 |     let mut config = GmresConfig::default();
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+     = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: `sonium-bem` (test "galerkin_single_layer") generated 3 warnings (run `cargo clippy --fix --test "galerkin_single_layer" -p sonium-bem -- ` to apply 2 suggestions)
+warning: field assignment outside of initializer for an instance created with Default::default()
+  --> crates/sonium-bem/tests/axisymmetric_penetrable_sphere_mie_convergence.rs:69:5
+   |
+69 |     conventions.rms_amplitudes = false;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: consider initializing the variable with `sonium_xem::ConventionRegistry { rms_amplitudes: false, ..Default::default() }` and removing relevant reassignments
+  --> crates/sonium-bem/tests/axisymmetric_penetrable_sphere_mie_convergence.rs:68:5
+   |
+68 |     let mut conventions = ConventionRegistry::default();
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+   = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: using `clone` on type `ConventionRegistry` which implements the `Copy` trait
+  --> crates/sonium-bem/tests/axisymmetric_penetrable_sphere_mie_convergence.rs:74:9
+   |
+74 |         conventions.clone(),
+   |         ^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `conventions`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#clone_on_copy
+   = note: `#[warn(clippy::clone_on_copy)]` on by default
+
+warning: variable does not need to be mutable
+   --> crates/sonium-bem/examples/cuda2_bem_baseline.rs:347:9
+    |
+347 |     let mut cuda = Value::Null;
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-bem` (test "axisymmetric_penetrable_sphere_mie_convergence") generated 2 warnings (run `cargo clippy --fix --test "axisymmetric_penetrable_sphere_mie_convergence" -p sonium-bem -- ` to apply 1 suggestion)
+warning: `sonium-bem` (example "cuda2_bem_baseline") generated 1 warning (run `cargo clippy --fix --example "cuda2_bem_baseline" -p sonium-bem -- ` to apply 1 suggestion)
+warning: the loop variable `i` is used to index `points`
+   --> crates/sonium-bem/benches/bem_solver_benchmark.rs:186:18
+    |
+186 |         for i in 0..n_pts {
+    |                  ^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+186 -         for i in 0..n_pts {
+186 +         for (i, <item>) in points.iter_mut().enumerate().take(n_pts) {
+    |
+
+warning: `sonium-bem` (bench "bem_solver_benchmark") generated 1 warning
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:243:5
+    |
+243 |     config.max_iterations = 80;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `GmresConfig::<f64> { max_iterations: 80, restart: 16, tolerance: 1.0e-10, exact_residual_check_interval: 1, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:242:5
+    |
+242 |     let mut config = GmresConfig::default();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+    = note: `#[warn(clippy::field_reassign_with_default)]` on by default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:329:5
+    |
+329 |     config.max_iterations = 120;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `GmresConfig::<f64> { max_iterations: 120, restart: 32, tolerance: 1.0e-10, exact_residual_check_interval: 1, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:328:5
+    |
+328 |     let mut config = GmresConfig::default();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:424:5
+    |
+424 |     config.max_iterations = 40;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `GmresConfig::<f64> { max_iterations: 40, restart: 8, tolerance: 1.0e-10, exact_residual_check_interval: 1, ..Default::default() }` and removing relevant reassignments
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:423:5
+    |
+423 |     let mut config = GmresConfig::default();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+warning: the loop variable `row` is used to index `rhs`
+   --> crates/sonium-bem/tests/galerkin_quad4_transmission.rs:437:16
+    |
+437 |     for row in 0..dense.total_dofs() {
+    |                ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+437 -     for row in 0..dense.total_dofs() {
+437 +     for (row, <item>) in rhs.iter().enumerate().take(dense.total_dofs()) {
+    |
+
+warning: `sonium-bem` (test "galerkin_quad4_transmission") generated 4 warnings
+warning: the loop variable `row` is used to index `rhs`
+  --> crates/sonium-bem/tests/transmission_solve.rs:52:16
+   |
+52 |     for row in 0..n {
+   |                ^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+   = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+   |
+52 -     for row in 0..n {
+52 +     for (row, <item>) in rhs.iter_mut().enumerate().take(n) {
+   |
+
+warning: the loop variable `col` is used to index `expected`
+  --> crates/sonium-bem/tests/transmission_solve.rs:53:20
+   |
+53 |         for col in 0..n {
+   |                    ^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+   |
+53 -         for col in 0..n {
+53 +         for (col, <item>) in expected.iter().enumerate().take(n) {
+   |
+
+warning: `sonium-bem` (test "transmission_solve") generated 2 warnings
+warning: variable does not need to be mutable
+   --> crates/sonium-bem/examples/cuda2_b2_study.rs:442:9
+    |
+442 |     let mut native = json!(null);
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `represented_dense` is never used
+  --> crates/sonium-bem/examples/cuda2_b2_study.rs:45:4
+   |
+45 | fn represented_dense(h: &HMatrix) -> DenseMatrix<Complex64> {
+   |    ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: useless use of `vec!`
+   --> crates/sonium-bem/tests/galerkin_quad4.rs:299:20
+    |
+299 |       let elements = vec![
+    |  ____________________^
+300 | |         quad(vec![0, 1, 2, 3], (0..4).collect(), [0.5, 0.5, 0.0]),
+301 | |         quad(vec![2, 4, 5, 6], (4..8).collect(), [1.5, 1.5, 0.0]),
+302 | |     ];
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#useless_vec
+    = note: `#[warn(clippy::useless_vec)]` on by default
+help: you can use an array directly
+    |
+299 ~     let elements = [quad(vec![0, 1, 2, 3], (0..4).collect(), [0.5, 0.5, 0.0]),
+300 ~         quad(vec![2, 4, 5, 6], (4..8).collect(), [1.5, 1.5, 0.0])];
+    |
+
+warning: `sonium-bem` (example "cuda2_b2_study") generated 2 warnings (run `cargo clippy --fix --example "cuda2_b2_study" -p sonium-bem -- ` to apply 1 suggestion)
+warning: `sonium-bem` (test "galerkin_quad4") generated 1 warning (run `cargo clippy --fix --test "galerkin_quad4" -p sonium-bem -- ` to apply 1 suggestion)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 3.68s

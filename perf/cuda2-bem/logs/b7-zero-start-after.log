@@ -1,0 +1,79 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+error[E0277]: the trait bound `&B: sonium_compute::Backend` is not satisfied
+   --> crates/sonium-compute/tests/cuda2_b7_zero_start.rs:36:9
+    |
+ 35 |     let status = gmres_backend_preconditioned(
+    |                  ---------------------------- required by a bound introduced by this call
+ 36 |         &backend,
+    |         ^^^^^^^^ the trait `sonium_compute::Backend` is not implemented for `&B`
+    |
+note: required by a bound in `gmres_backend_preconditioned`
+   --> crates/sonium-compute/src/gmres.rs:654:8
+    |
+644 | pub fn gmres_backend_preconditioned<B, A, P, T>(
+    |        ---------------------------- required by a bound in this function
+...
+654 |     B: Backend,
+    |        ^^^^^^^ required by this bound in `gmres_backend_preconditioned`
+help: consider removing the leading `&`-reference
+    |
+ 36 -         &backend,
+ 36 +         backend,
+    |
+
+error[E0277]: the trait bound `&B: sonium_compute::Backend` is not satisfied
+   --> crates/sonium-compute/tests/cuda2_b7_zero_start.rs:37:9
+    |
+ 35 |     let status = gmres_backend_preconditioned(
+    |                  ---------------------------- required by a bound introduced by this call
+ 36 |         &backend,
+ 37 |         &Identity,
+    |         ^^^^^^^^^ the trait `sonium_compute::Backend` is not implemented for `&B`
+    |
+note: required for `Identity` to implement `BackendOperator<&B, _>`
+   --> crates/sonium-compute/tests/cuda2_b7_zero_start.rs:10:35
+    |
+ 10 | impl<B: Backend, T: DeviceScalar> DeviceOperator<B, T> for Identity {
+    |         -------                   ^^^^^^^^^^^^^^^^^^^^     ^^^^^^^^
+    |         |
+    |         unsatisfied trait bound introduced here
+note: required by a bound in `gmres_backend_preconditioned`
+   --> crates/sonium-compute/src/gmres.rs:656:8
+    |
+644 | pub fn gmres_backend_preconditioned<B, A, P, T>(
+    |        ---------------------------- required by a bound in this function
+...
+656 |     A: BackendOperator<B, T> + ?Sized,
+    |        ^^^^^^^^^^^^^^^^^^^^^ required by this bound in `gmres_backend_preconditioned`
+help: consider removing the leading `&`-reference
+    |
+ 37 -         &Identity,
+ 37 +         Identity,
+    |
+
+error[E0277]: the trait bound `&B: sonium_compute::Backend` is not satisfied
+   --> crates/sonium-compute/tests/cuda2_b7_zero_start.rs:38:9
+    |
+ 35 |     let status = gmres_backend_preconditioned(
+    |                  ---------------------------- required by a bound introduced by this call
+...
+ 38 |         &IdentityBackendPreconditioner,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `sonium_compute::Backend` is not implemented for `&B`
+    |
+    = note: required for `IdentityBackendPreconditioner` to implement `BackendPreconditioner<&B, _>`
+note: required by a bound in `gmres_backend_preconditioned`
+   --> crates/sonium-compute/src/gmres.rs:657:8
+    |
+644 | pub fn gmres_backend_preconditioned<B, A, P, T>(
+    |        ---------------------------- required by a bound in this function
+...
+657 |     P: BackendPreconditioner<B, T> + ?Sized,
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `gmres_backend_preconditioned`
+help: consider removing the leading `&`-reference
+    |
+ 38 -         &IdentityBackendPreconditioner,
+ 38 +         IdentityBackendPreconditioner,
+    |
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `sonium-compute` (test "cuda2_b7_zero_start") due to 3 previous errors

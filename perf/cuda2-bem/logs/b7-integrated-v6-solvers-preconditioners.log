@@ -1,0 +1,509 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+warning: `sonium-solvers-preconditioners` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers_preconditioners-3bf9c68ad1547c98)
+
+running 241 tests
+test amg::amg_checkpoint::tests::v2_preserves_drop_policy_and_reads_legacy_v1 ... ok
+test amg::coloring::tests::nonsymmetric_edges_never_share_a_color ... ok
+test amg::coloring::tests::test_greedy_coloring_diagonal_matrix ... ok
+test amg::coloring::tests::test_greedy_coloring_valid ... ok
+test amg::interpolation::aggregation_tests::truncation_preserves_small_aggregate_all_scalars ... ok
+test amg::strength::tests::test_material_soc_3d_tensor ... ok
+test amg::strength::tests::test_material_soc_discontinuity ... ok
+test amg::strength::tests::test_material_soc_falls_back_on_size_mismatch ... ok
+test amg::strength::tests::test_symmetrize_strong ... ok
+test amg::strength::tests::test_material_soc_uniform_matches_standard ... ok
+test amg::strength::tests::test_tensor_determinant_1d ... ok
+test amg::strength::tests::test_tensor_determinant_2d ... ok
+test amg::strength::tests::test_tensor_determinant_3d ... ok
+test amg::tests::from_csr_rejects_structurally_invalid_storage_up_front ... ok
+test amg::tests::test_amg_chebyshev_converges ... ok
+test amg::tests::test_amg_complexity_targets_are_reported ... ok
+test amg::tests::test_amg_cljp_coarsening ... ok
+test amg::tests::test_amg_different_smoothers ... ok
+test amg::tests::test_amg_creation ... ok
+test amg::tests::test_amg_f_cycle_converges ... ok
+test amg::tests::test_amg_pmis_coarsening ... ok
+test amg::tests::test_amg_reduces_residual ... ok
+test amg::tests::test_amg_w_cycle_converges ... ok
+test amg::tests::test_backend_checked_setup_rejects_generated_non_finite_hierarchy ... ok
+test amg::tests::test_chebyshev_smoother_reduces_residual ... ok
+test amg::tests::test_amg_apply_completes_without_workspace_deadlock ... ok
+test amg::tests::test_amg_w_cycle_converges_faster_than_v_cycle ... ok
+test amg::tests::test_aggregation_coarsening_ratio ... ok
+test amg::tests::test_default_and_fem_configs_use_parallel_components ... ok
+test amg::tests::test_default_restriction_is_transpose ... ok
+test amg::tests::test_amg_aggregation_few_iterations ... ok
+test amg::tests::test_conjugated_restriction_preserves_hermitian_structure ... ok
+test amg::tests::test_extended_i_immediate_neighbor_fallback ... ok
+test amg::tests::test_diagnostics ... ok
+test amg::tests::test_galerkin_drop_tol_default_and_validation ... ok
+test amg::tests::test_greedy_coloring_valid ... ok
+test amg::tests::test_amg_aggregation_converges ... ok
+test amg::tests::test_conjugated_restriction_converges_on_hpd ... ok
+test amg::tests::test_hmis_produces_valid_cf_splitting ... ok
+test amg::tests::test_energy_min_preserves_constants ... ok
+test amg::tests::test_energy_min_operator_complexity ... ok
+test amg::tests::test_lair_restriction_local_solve ... ok
+test amg::tests::test_classical_auto_symmetrize_advection_converges ... ok
+test amg::tests::test_lair_complex_smoke ... ok
+test amg::tests::test_mis_k_distance_separation ... ok
+test amg::tests::test_mis_k_coarsening_ratios ... ok
+test amg::tests::test_material_soc_config ... ok
+test amg::tests::test_physics_profiles_choose_expected_parallel_paths ... ok
+test amg::tests::test_energy_min_convergence ... ok
+test amg::tests::test_nodal_amg_block_size_2 ... ok
+test amg::util::admission_tests::owned_structure_mirrors_hot_path_accept_set ... ok
+test block_jacobi::tests::block_jacobi_aggregates_generated_non_finite_local_factors ... ok
+test amg::tests::test_standard_interpolation_classical_weights ... ok
+test block_jacobi::tests::block_jacobi_empty_matrix_is_an_empty_preconditioner ... ok
+test amg::tests::test_aggressive_coarsening_fewer_levels ... ok
+test block_jacobi::tests::block_jacobi_exposes_aggregate_setup_diagnostics ... ok
+test block_jacobi::tests::block_jacobi_checkpoint_preserves_partition_metadata ... ok
+test block_jacobi::tests::block_jacobi_preserves_pivoted_ilut_forward_and_adjoint_actions ... ok
+test amg::tests::test_backend_amg_reduces_residual_on_cpu_backend ... ok
+test block_jacobi::tests::test_block_jacobi_basic_apply ... ok
+test amg::tests::test_one_sided_soc_detection ... ok
+test block_jacobi::tests::test_block_jacobi_contiguous_is_default ... ok
+test block_jacobi::tests::test_block_jacobi_many_blocks ... ok
+test block_jacobi::tests::test_block_jacobi_single_block ... ok
+test amg::tests::test_lair_w_cycle_converges ... ok
+test chebyshev::tests::checked_constructor_rejects_overflowed_spectral_estimate ... ok
+test chebyshev::tests::checked_constructor_rejects_unrepresentable_explicit_bound ... ok
+test chebyshev::tests::from_csr_rejects_structurally_invalid_storage_up_front ... ok
+test amg::tests::test_lair_advection_diffusion_preset_converges ... ok
+test chebyshev::tests::test_chebyshev_accepts_real_valued_complex_type ... ok
+test chebyshev::tests::test_chebyshev_degree_zero_is_jacobi ... ok
+test amg::util::admission_tests::transpose_rejects_corrupt_public_storage_before_scatter ... ok
+test block_jacobi::tests::test_block_jacobi_with_gmres ... ok
+test chebyshev::tests::test_chebyshev_missing_diagonal_does_not_zero_row ... ok
+test block_jacobi::tests::test_block_jacobi_stats ... ok
+test amg::tests::test_hmis_amg_converges ... ok
+test chebyshev::tests::test_chebyshev_reduces_residual ... ok
+test block_jacobi::tests::test_block_jacobi_parallel_apply_matches_diagonal_inverse ... ok
+test chebyshev::tests::test_chebyshev_rejects_asymmetric_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_complex_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_indefinite_input ... ok
+test chebyshev::tests::test_chebyshev_rejects_invalid_configuration ... ok
+test chebyshev::tests::test_chebyshev_rejects_non_finite_matrix_entries ... ok
+test chebyshev::tests::test_chebyshev_rejects_non_square_input ... ok
+test diagonal::tests::checked_diagonal_constructors_reject_non_finite_state ... ok
+test diagonal::tests::test_diagonal_complex ... ok
+test amg::tests::test_ruge_stuben_dynamic_measure_converges ... ok
+test diagonal::tests::test_diagonal_from_csr ... ok
+test diagonal::tests::test_diagonal_preconditioner ... ok
+test diagonal::tests::test_diagonal_zero_entries ... ok
+test hybrid_ilu::tests::adjoint_identities_hold_for_active_augmentation ... ok
+test hybrid_ilu::tests::inactive_augmentation_keeps_exact_base_adjoint ... ok
+test hybrid_ilu::tests::checked_adjoint_apply_rejects_bad_inputs ... ok
+test hybrid_ilu::tests::transpose_and_hermitian_match_dense_reference ... ok
+test ilu::strict_setup_tests::pivot_tolerance_is_reported_in_diagnostics_policy ... ok
+test chebyshev::tests::test_chebyshev_with_gmres ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_invalid_pivot_tolerance ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_missing_diagonal ... ok
+test amg::tests::test_lair_filter_and_distance1_converge ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_pivot_zeroed_by_elimination ... ok
+test ilu::strict_setup_tests::strict_setup_rejects_present_zero_final_pivot ... ok
+test ilu::tests::test_ilu_apply_hermitian_and_transpose_vs_explicit ... ok
+test ilu::tests::level_schedule_respects_dependencies ... ok
+test ilu::tests::test_ilu_diagonal_matrix ... ok
+test ilu::tests::test_ilu_colamd_reordering_arrowhead ... ok
+test ilu::tests::test_ilu_hermitian_exact_on_tridiagonal ... ok
+test ilu::tests::test_ilu_indefinite_helmholtz_like ... ok
+test ilu::tests::test_ilu_nearly_zero_pivot_complex ... ok
+test ilu::tests::test_ilu_larger_system ... ok
+test ilu::tests::test_ilu_preconditioner ... ok
+test ilu::tests::test_ilu_reordering_none_matches_default ... ok
+test ilu::tests::test_ilu_with_gmres ... ok
+test ilu::tests::test_ilu_zero_pivot_preserves_complex_phase ... ok
+test ilu_hierarchical::tests::checked_hilu_accepts_a_well_pivoted_matrix ... ok
+test ilu_hierarchical::tests::checked_hilu_rejects_singular_block_pivots ... ok
+test ilu_hierarchical::tests::checked_hilu_rejects_invalid_configuration_and_values ... ok
+test ilu_hierarchical::tests::hilu_exposes_aggregate_setup_diagnostics ... ok
+test ilu_hierarchical::tests::checkpoint_rejects_inconsistent_uncoupled_reverse_map ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_apply_tridiagonal ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_single_block_fallback ... ok
+test ilu_hierarchical::tests::test_hilu_apply_tridiagonal ... ok
+test ilu_hierarchical::tests::checkpoint_rejects_invalid_level_ids_without_panicking ... ok
+test ilu_hierarchical::tests::test_hilu_single_block_fallback ... ok
+test ilu_hierarchical::tests::test_hilu_zero_pivot_preserves_complex_phase ... ok
+test ilu_parallel::tests::checked_parallel_ilu_variants_reject_singular_setup ... ok
+test ilu_parallel::tests::checked_parilut_norms_do_not_overflow_on_large_finite_diagonal ... ok
+test ilu_parallel::tests::colored_ilu_checkpoint_round_trip_preserves_levels_and_action ... ok
+test ilu_parallel::tests::fixed_point_ilu_checkpoint_round_trip_preserves_policy_and_stats ... ok
+test ilu_parallel::tests::fixed_point_monitor_norms_remain_finite_for_large_vectors ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_gmres_convergence ... ok
+test ilu_parallel::tests::checked_parilut_rejects_singular_and_non_finite_setup ... ok
+test ilu_hierarchical::tests::test_hilu_gmres_convergence ... ok
+test ilu_parallel::tests::test_ilu_coloring_basic ... ok
+test amg::backend_refresh_tests::cpu_complex_amg_numeric_refresh ... ok
+test ilu_parallel::tests::checked_parilut_accepts_a_well_pivoted_matrix ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_basic ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_converges_to_exact_solve ... ok
+test ilu_parallel::tests::test_ilu_coloring_with_gmres ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_early_exit_on_easy_system ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_fallback_on_divergence ... ok
+test ilu_parallel::tests::test_level_stats ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_with_gmres ... ok
+test ilu_parallel::tests::parallel_ilu_variants_expose_setup_diagnostics ... ok
+test ilut::tests::checked_ilut_accepts_a_well_pivoted_matrix ... ok
+test ilut::tests::checked_ilut_norms_do_not_overflow_on_large_finite_diagonal ... ok
+test ilut::tests::checked_ilut_rejects_fill_budget_overflow_before_factorization ... ok
+test ilut::tests::checked_ilut_rejects_generated_non_finite_factors ... ok
+test ilut::tests::checked_ilut_rejects_invalid_setup_input ... ok
+test amg::tests::test_auto_symmetrize_no_poisson_regression ... ok
+test ilu_parallel::tests::par_ilut_checkpoint_round_trip_preserves_complex_action_and_metadata ... ok
+test ilu_parallel::tests::par_ilut_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test ilut::tests::checked_ilut_rejects_singular_pivot_regularization ... ok
+test ilut::tests::fixed_pattern_numeric_refactorization_rejects_structure_changes ... ok
+test ilut::tests::fixed_pattern_numeric_refactorization_updates_values_and_preserves_storage ... ok
+test ilut::tests::ilut_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test ilut::tests::ilut_checkpoint_round_trip_preserves_pivoted_factor_semantics ... ok
+test ilu_parallel::tests::test_par_ilut_complex_smoke ... ok
+test ilut::tests::ilut_exposes_regularized_pivot_diagnostics ... ok
+test ilut::tests::test_ilut_diagonal_matrix ... ok
+test ilut::tests::test_ilut_drop_tolerance_effect ... ok
+test ilut::tests::test_ilut_exact_fill_complex_irregular_graph ... ok
+test ilut::tests::test_ilut_exact_fill_processes_generated_lower_entry ... ok
+test ilut::tests::test_ilut_exact_lu_small_system ... ok
+test ilut::tests::test_ilut_fill_factor_zero ... ok
+test ilut::tests::test_ilut_relative_pivot_threshold_scales_down_with_matrix ... ok
+test ilut::tests::test_ilut_preconditioned_residual_reduced ... ok
+test ilut::tests::test_ilut_relative_pivot_threshold_scales_up_with_matrix ... ok
+test ilut::tests::test_ilut_colamd_reordering_reduces_fill_arrowhead ... ok
+test ilut::tests::test_ilut_tridiagonal_spd ... ok
+test ilut::tests::test_ilutp_default_config_pivots ... ok
+test ilut::tests::test_ilut_with_gmres ... ok
+test ilut::tests::test_ilutp_gmres_tiny_diagonal_nonsymmetric ... ok
+test ilut::tests::test_ilutp_permutation_reconstruction ... ok
+test saddle_point::tests::pcd_setup_rejects_structurally_invalid_fp_up_front ... ok
+test ilut::tests::test_keep_largest_matches_stable_sort_truncate ... ok
+test saddle_point::tests::test_block_extraction ... ok
+test saddle_point::tests::test_bt_diag_b_assembly ... ok
+test saddle_point::tests::test_block_diagonal_preconditioner ... ok
+test saddle_point::tests::test_lsc_apply_structure ... ok
+test saddle_point::tests::test_pcd_apply_structure ... ok
+test saddle_point::tests::test_ilu_velocity_block_beats_diagonal_block ... ok
+test saddle_point::tests::test_saddle_point_detection ... ok
+test saddle_point::tests::test_saddle_point_detection_zero_block ... ok
+test saddle_point::tests::test_pcd_lsc_gmres_beat_diagonal_schur ... ok
+test saddle_point::tests::test_upper_triangular_preconditioner ... ok
+test amg::tests::test_f_point_smoothing_spd_poisson_converges ... ok
+test schwarz::tests::auto_subdomain_count_balances_across_topology_domains ... ok
+test schwarz::tests::auto_subdomain_count_keeps_small_matrices_single_domain ... ok
+test saddle_point::tests::test_stokes_gmres_schur_strategies ... ok
+test schwarz::tests::checked_oras_rejects_nonphysical_wavenumbers ... ok
+test schwarz::tests::test_coordinate_layers_validation ... ok
+test ilu::tests::level_wavefront_apply_is_bit_identical_across_thread_counts ... ok
+test amg::backend_l1_tests::backend_l1_scaling_matches_row_norms_at_every_level_and_after_restore ... ok
+test schwarz::tests::test_schwarz_local_ilu_matches_canonical_ilu ... ok
+test schwarz::tests::test_schwarz_small_pivot_skip_zeros_l ... ok
+test schwarz::tests::test_schwarz_basic ... ok
+test schwarz::tests::test_oras_adds_impedance_on_artificial_interface ... ok
+test schwarz::tests::test_schwarz_zero_pivot_preserves_complex_phase ... ok
+test schwarz::tests::test_schwarz_from_geometry_partitions ... ok
+test block_jacobi::tests::test_block_jacobi_nested_dissection_partitioning ... ok
+test schwarz::tests::test_sweeping_setup_rejects_bad_input ... ok
+test chebyshev::tests::test_higher_degree_converges_faster ... ok
+test amg::tests::test_sa_strength_matrix_comparison ... ok
+test schwarz::tests::test_schwarz_stats ... ok
+test ilu_parallel::tests::test_ilu_fixedpoint_parallel_path_checks ... ok
+test schwarz::tests::test_schwarz_with_gmres ... ok
+test amg::tests::test_k_cycle_converges_at_least_as_fast_as_v_cycle ... ok
+test schwarz::tests::test_two_level_coarse_operator_nonsingular_on_poisson ... ok
+test schwarz::tests::test_schwarz_parallel_apply_matches_sequential ... ok
+test schwarz::tests::test_schwarz_overlap_effect ... ok
+test schwarz::tests::test_two_level_coarse_correction_exact_for_piecewise_constant_modes ... ok
+test ilut::tests::test_ilutp_gmres_indefinite_shifted_laplacian ... ok
+test schwarz::tests::two_level_coarse_adjoint_actions_are_exact ... ok
+test schwarz::tests::test_geneo_empty_coarse_space_falls_back_to_one_level ... ok
+test chebyshev::tests::test_chebyshev_large_parallel_vector_ops_reduce_diagonal_residual ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_fewer_iterations_than_uncoupled ... ok
+test schwarz::tests::test_oras_apply_is_finite ... ok
+test amg::tests::test_falgout_valid_splitting_and_converges ... ok
+test amg::tests::test_extended_i_interpolation_converges ... ok
+test schwarz::tests::schwarz_exposes_aggregate_setup_diagnostics ... ok
+test schwarz::tests::test_geneo_coarse_space_correctness_poisson ... ok
+test ilu_hierarchical::tests::test_hilu_default_constructor_is_coupled ... ok
+test schwarz::tests::test_geneo_and_nicolaides_are_mutually_exclusive ... ok
+test amg::tests::test_lair_advection_diffusion_converges ... ok
+test amg::tests::test_lair_spd_poisson_still_converges ... ok
+test ilu_parallel::tests::test_par_ilut_residual_decreases_with_sweeps ... ok
+test amg::tests::test_lair_advection_diffusion_2d_converges ... ok
+test ilu_parallel::tests::test_par_ilut_candidate_augmentation ... ok
+test amg::tests::test_lair_f_point_smoothing_vortex ... ok
+test ilu_parallel::tests::test_par_ilut_beats_ilu0_gmres ... ok
+test amg::tests::test_multicolor_vs_sgs ... ok
+test amg::tests::test_multicolor_gs_converges ... ok
+test schwarz::tests::test_sweeping_gmres_beats_additive_oras_helmholtz ... ok
+test schwarz::tests::test_two_level_drops_singular_coarse_operator_and_still_converges ... ok
+test ilu_hierarchical::tests::test_hilu_coupled_iterations_scale_with_block_count ... ok
+test schwarz::tests::test_two_level_oras_gmres_flat_vs_subdomain_count_helmholtz ... ok
+test schwarz::tests::test_two_level_gmres_flat_vs_subdomain_count_poisson ... ok
+test amg::backend_refresh_tests::cpu_amg_numeric_refresh ... ok
+test schwarz::tests::test_geneo_oras_beats_one_level_strong_helmholtz ... ok
+test amg::backend_pcg_tests::backend_pcg_cycle_is_hpd_and_checkpoint_stable ... ok
+test amg::backend_zero_tests::backend_zero_start_matches_independent_cycles ... ok
+
+test result: ok. 241 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+     Running tests/adjoint_preconditioner_contract.rs (target/debug/deps/adjoint_preconditioner_contract-005ff7a72987f9f8)
+
+running 16 tests
+test amg_adjoint_capability_is_explicitly_unsupported_and_fails_closed ... ok
+test chebyshev_checked_spd_constructor_exposes_exact_complex_adjoint_actions ... ok
+test amg_symmetric_v_cycle_exposes_exact_adjoint_actions ... ok
+test checked_preconditioner_block_dispatch_rejects_bad_shapes_and_unavailable_adjoint ... ok
+test identity_preconditioner_has_real_checked_block_adjoint_contract ... ok
+test block_jacobi_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test fixed_point_ilu_rejects_unavailable_adjoint_actions ... ok
+test diagonal_hermitian_action_satisfies_the_adjoint_inner_product_contract ... ok
+test ilu_hermitian_action_satisfies_the_adjoint_inner_product_contract ... ok
+test ilut_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test one_level_schwarz_transpose_and_hermitian_actions_satisfy_inner_product_contract ... ok
+test randomized_complex_adjoint_properties_cover_chebyshev_preconditioner ... ok
+test saddle_point_adjoint_contract_is_exact_only_for_block_diagonal_mode ... ok
+test real_preconditioners_satisfy_transpose_and_hermitian_property_contracts ... ok
+test parallel_and_hierarchical_ilu_adjoint_actions_satisfy_inner_product_contract ... ok
+test randomized_complex_adjoint_properties_cover_composed_preconditioner_family ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_checkpoint.rs (target/debug/deps/amg_checkpoint-3d5cbe5b64e75612)
+
+running 4 tests
+test amg_checkpoint_rejects_corrupt_header_and_reserved_flags ... ok
+test amg_checkpoint_default_configuration_preserves_adjoint_actions ... ok
+test amg_checkpoint_rejects_scalar_mismatch_truncation_and_trailing_bytes ... ok
+test amg_checkpoint_round_trip_preserves_actions_and_configuration ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_diagonal_adjoint.rs (target/debug/deps/amg_diagonal_adjoint-8b44a760c89c435a)
+
+running 2 tests
+test diagonal_jacobi_v_cycle_exposes_exact_adjoint_actions ... ok
+test diagonal_l1_jacobi_v_cycle_exposes_exact_adjoint_actions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_multicolor_gs_cuda.rs (target/debug/deps/amg_multicolor_gs_cuda-792bb59da5df1dce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/amg_shape_contract.rs (target/debug/deps/amg_shape_contract-ff0758e7486de7c2)
+
+running 1 test
+test amg_rejects_wrong_shapes_without_identity_fallback_or_output_mutation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_jacobi_checkpoint.rs (target/debug/deps/block_jacobi_checkpoint-daf9fdece3a8cb84)
+
+running 3 tests
+test real_checkpoint_preserves_action_and_partition_statistics ... ok
+test complex_checkpoint_rejects_corruption_scalar_mismatch_and_trailing_bytes ... ok
+test checkpoint_rejects_overlapping_and_out_of_bounds_scatter_indices ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/canonical_preconditioner_boundaries.rs (target/debug/deps/canonical_preconditioner_boundaries-b228d1198dcd56c0)
+
+running 3 tests
+test canonical_validation_rejects_unsorted_rows_but_spmv_structure_accepts_them ... ok
+test checked_factorization_preconditioners_reject_noncanonical_rows ... ok
+test checked_ilu_setup_propagates_canonical_failure ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chebyshev_checkpoint.rs (target/debug/deps/chebyshev_checkpoint-bd7a7c3175ed8a04)
+
+running 3 tests
+test checkpoint_rejects_corruption_truncation_and_scalar_mismatch ... ok
+test complex_checkpoint_round_trip_preserves_exact_adjoint_actions ... ok
+test real_checkpoint_round_trip_preserves_action_and_parameters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/complex32_adjoint_contract.rs (target/debug/deps/complex32_adjoint_contract-0bdad6df42f6b4ef)
+
+running 1 test
+test complex32_diagonal_and_ilu_preserve_hermitian_adjoint_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hilu_checkpoint.rs (target/debug/deps/hilu_checkpoint-e0ae4b27260f8ceb)
+
+running 3 tests
+test malformed_hilu_checkpoint_is_rejected ... ok
+test uncoupled_real_round_trip_preserves_actions ... ok
+test coupled_complex_round_trip_preserves_actions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hilu_coupled_adjoint.rs (target/debug/deps/hilu_coupled_adjoint-6ea72b32683ef92b)
+
+running 1 test
+test coupled_hilu_exposes_exact_transpose_and_hermitian_actions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hybrid_ilu.rs (target/debug/deps/hybrid_ilu-b7d3e618d9f47eb5)
+
+running 7 tests
+test hybrid_preconditioner_runs_through_fgmres_with_exact_residual_convergence ... ok
+test hybrid_wrapper_accepts_ilut_as_its_classical_base ... ok
+test every_setup_probe_must_pass_and_rank_is_bounded ... ok
+test invalid_learned_shapes_fall_back_to_plain_ilu ... ok
+test non_finite_and_worsening_terms_fall_back_without_panic ... ok
+test overshot_correction_is_damped_until_it_improves_the_probe ... ok
+test valid_low_rank_term_is_applied ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ilu_checkpoint.rs (target/debug/deps/ilu_checkpoint-a5d024ffc31dd843)
+
+running 4 tests
+test checkpoint_rejects_corruption_and_scalar_mismatch ... ok
+test empty_checkpoint_round_trip ... ok
+test reordered_checkpoint_preserves_original_numbering ... ok
+test real_and_complex_checkpoint_round_trip ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parilut_checkpoint.rs (target/debug/deps/parilut_checkpoint-6f388f7924b680ca)
+
+running 2 tests
+test complex_checkpoint_rejects_corruption_and_trailing_bytes ... ok
+test real_checkpoint_preserves_action_history_and_factor_metadata ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pcg_backend_amg_cuda.rs (target/debug/deps/pcg_backend_amg_cuda-fd8e1a5977096915)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/preconditioner_checked_boundaries.rs (target/debug/deps/preconditioner_checked_boundaries-0ae480502ddb522c)
+
+running 29 tests
+test checked_amg_rejects_bad_material_soc_and_accepts_valid_setup ... ok
+test checked_amg_rejects_overflowed_generated_hierarchy ... ok
+test checked_amg_rejects_rectangular_empty_and_invalid_configuration ... ok
+test checked_amg_rejects_public_csr_mutation ... ok
+test checked_block_jacobi_rejects_public_csr_mutation ... ok
+test checked_block_jacobi_rejects_rectangular_matrix ... ok
+test checked_block_jacobi_auto_rejects_malformed_csr ... ok
+test block_jacobi_complex_transpose_and_hermitian_actions_are_adjoint ... ok
+test checked_chebyshev_rejects_public_csr_mutation_without_panicking ... ok
+test checked_chebyshev_rejects_overflowed_spectral_estimate ... ok
+test checked_ilu_families_reject_public_csr_mutation ... ok
+test checked_oras_rejects_non_finite_generated_local_setup ... ok
+test checked_geneo_setup_reports_generated_non_finite_values ... ok
+test checked_saddle_point_external_schur_rejects_bad_shape_and_storage ... ok
+test checked_saddle_point_external_schur_rejects_non_finite_values ... ok
+test checked_geneo_setup_attaches_and_reports_typed_failures ... ok
+test checked_saddle_point_rejects_malformed_csr_and_invalid_block_split ... ok
+test checked_saddle_point_rejects_non_finite_matrix_values ... ok
+test checked_saddle_point_rejects_skipped_schur_ilu_pivot ... ok
+test checked_schwarz_rejects_public_csr_mutation ... ok
+test checked_schwarz_rejects_rectangular_matrix ... ok
+test checked_schwarz_rejects_malformed_core_partition_topology ... ok
+test checked_schwarz_rejects_skipped_local_ilu_pivot ... ok
+test checked_transmission_schwarz_rejects_skipped_local_ilu_pivot ... ok
+test geneo_generated_non_finite_local_row_falls_back_without_panic ... ok
+test composed_compatibility_constructors_expose_aggregate_setup_diagnostics ... ok
+test backend_amg_faults_are_typed_transactional_and_retryable ... ok
+test backend_amg_exposes_setup_diagnostics ... ok
+test checked_schwarz_auto_rejects_malformed_csr ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/preconditioner_runtime_diagnostics.rs (target/debug/deps/preconditioner_runtime_diagnostics-609496568be73586)
+
+running 2 tests
+test block_jacobi_runtime_diagnostics_cover_forward_and_adjoint_paths ... ok
+test schwarz_runtime_diagnostics_report_coarse_and_adjoint_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reference_iteration_counts.rs (target/debug/deps/reference_iteration_counts-58bb1714d699436b)
+
+running 5 tests
+test gmres_ilu0_convection_diffusion_matches_reference ... ok
+test cg_amg_hypre_mirror_poisson_3d_matches_reference ... ok
+test gmres_shifted_laplacian_helmholtz_matches_reference ... ok
+test cg_amg_poisson_3d_matches_boomeramg_reference ... ok
+test helmholtz_unpreconditioned_is_much_worse ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/saddle_point_adjoint_triangular.rs (target/debug/deps/saddle_point_adjoint_triangular-b8cc5685d3808e7c)
+
+running 1 test
+test triangular_and_composite_saddle_adjoint_actions_are_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/saddle_point_checkpoint.rs (target/debug/deps/saddle_point_checkpoint-b659b08e0ed80d65)
+
+running 3 tests
+test checkpoint_round_trip_supports_real_f64_scalars ... ok
+test checkpoint_round_trip_preserves_diagonal_actions_and_metadata ... ok
+test checkpoint_rejects_unsupported_modes_and_corruption ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/schwarz_checkpoint.rs (target/debug/deps/schwarz_checkpoint-6f529dec6c25926b)
+
+running 6 tests
+test checkpoint_rejects_invalid_packet_magic ... ok
+test checkpoint_v1_one_level_packet_remains_readable ... ok
+test checkpoint_rejects_truncation_trailing_and_scalar_mismatch ... ok
+test checkpoint_round_trip_preserves_actions_and_metadata ... ok
+test checkpoint_rejects_corrupt_nested_coarse_state ... ok
+test checkpoint_round_trip_preserves_coarse_actions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/status_contract.rs (target/debug/deps/status_contract-f8108d0b566db1ec)
+
+running 1 test
+test chebyshev_admission_errors_use_shared_failure_vocabulary ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-6aadbcbee8fa09c1)
+
+running 2 tests
+test block_jacobi_apply_matches_wolfram_inverse ... ok
+test block_jacobi_transpose_matches_wolfram_inverse_transpose ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sonium_solvers_preconditioners
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/amg/mod.rs - amg (line 33) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.24s; merged doctests compilation took 0.24s

@@ -1,0 +1,14 @@
+b7-c1-corrected-s1-rigid-constant-ka0.5 0 0.06
+b7-c1-corrected-s1-rigid-linear-ka0.5 0 0.21
+b7-c1-corrected-s1-rigid-quadratic-ka0.5 0 0.15
+b7-c1-corrected-s1-soft-constant-ka0.5 0 0.06
+b7-c1-corrected-s1-soft-linear-ka0.5 0 0.83
+b7-c1-corrected-s1-soft-quadratic-ka0.5 0 2.9
+b7-c1-corrected-s2-rigid-constant-ka0.5 0 0.65
+b7-c1-corrected-s2-rigid-linear-ka0.5 0 2.13
+b7-c1-corrected-s2-rigid-quadratic-ka0.5 0 1.24
+b7-c1-corrected-s2-soft-constant-ka0.5 0 0.64
+b7-c1-corrected-s2-soft-linear-ka0.5 0 10.29
+b7-c1-corrected-s2-soft-quadratic-ka0.5 0 21.7
+b7-c1-corrected-s3-rigid-constant-ka0.5 0 9.08
+b7-c1-corrected-s3-soft-constant-ka0.5 0 9.33

@@ -1,0 +1,13 @@
+=== MLFMM matvec vs dense parity audit ===
+Per bem-step1.md §1.4. Both assemblers use sign=-1.0, beta_scale=1.0.
+
+      case     ka    DOFs  levels  elem/λ  dense_A(s)  mlfmm_A(s)  dense_M(s)  mlfmm_M(s)      rel err    far share    near-only
+  ------------------------------------------------------------------------------------------------------------------------------------
+      kD=1    1.0     320       3    31.7       0.21       0.20     0.0001     0.0008    4.906e-16    2.576e-16    5.114e-16
+     kD=10   10.0    1280       4     6.3       2.88       9.92     0.0008     0.0280    3.138e-13     2.597e-2     2.597e-2
+  (kD=50 skipped — set MLFMM_AUDIT_HEAVY=1 to run; ~5120² dense reference)
+
+Worst observed relative L² error: 3.138e-13
+Decision: PASS: MLFMM matches dense to ≤ 1e-3 — finish wideband M2L only (Path A)
+
+SUCCESS

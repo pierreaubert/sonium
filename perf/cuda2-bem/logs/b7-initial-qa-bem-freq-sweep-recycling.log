@@ -1,0 +1,55 @@
+=== Frequency-sweep benchmark: pre-PR config vs post-PR defaults ===
+Reference PR: 971c1990 (parallel sweep + GCRO-DR + ILU reuse).
+Mode: LIGHT (default CI tier: ~500 DOFs, dense path)
+8 log-spaced frequencies, 200-800 Hz, mesh capped at 800 Hz.
+Both passes share mesh, operator, FGMRES tolerance/restart, ILU shift.
+
+== OLD (serial, FGMRES, no reuse, verify on) (SolverConfig { execution_profile: Golden, gpu_validation: Qualification, gpu_wavenumber_derivative: false, gpu_reference_correction: false, beta_scale: 4.0, direct_threshold: 0, tolerance: 1e-6, max_iterations: 300, restart: 40, ilu_shift: 0.1, max_recycled_guess_octaves: 0.0, recycle_subspace_size: 0, hmatrix_threshold: 5000, hmatrix_aca_tolerance: 1e-8, verify_exact_hmatrix_residual: true, exact_residual_sentinel: Sentinel { every_k: 10, on_marginal_convergence_factor: 10.0 }, parallel_frequency_sweep: false, max_frequency_lanes: None, frequency_sweep_memory_fraction: 0.5 }) ==
+510 DOFs, solver: FGMRES+ILU
+  FGMRES+ILU: 5 iters, converged=true, true residual=3.481e-9
+[1/8] f=200 Hz, 1.06s
+  FGMRES+ILU: 5 iters, converged=true, true residual=8.124e-9
+[2/8] f=244 Hz, 1.07s
+  FGMRES+ILU: 5 iters, converged=true, true residual=2.225e-8
+[3/8] f=297 Hz, 1.03s
+  FGMRES+ILU: 5 iters, converged=true, true residual=9.187e-8
+[4/8] f=362 Hz, 1.04s
+  FGMRES+ILU: 6 iters, converged=true, true residual=3.592e-8
+[5/8] f=442 Hz, 1.06s
+  FGMRES+ILU: 6 iters, converged=true, true residual=4.168e-8
+[6/8] f=538 Hz, 1.04s
+  FGMRES+ILU: 7 iters, converged=true, true residual=9.363e-9
+[7/8] f=656 Hz, 1.03s
+  FGMRES+ILU: 8 iters, converged=true, true residual=2.139e-8
+[8/8] f=800 Hz, 1.03s
+Simulation complete: 8 frequencies in 8.4s
+== OLD (serial, FGMRES, no reuse, verify on): 8 freqs in 8.37s (1.05s/freq) ==
+
+== NEW (post-PR defaults: parallel, GCRO-DR k=20, reuse, verify off) (SolverConfig { execution_profile: Golden, gpu_validation: Qualification, gpu_wavenumber_derivative: false, gpu_reference_correction: false, beta_scale: 4.0, direct_threshold: 0, tolerance: 1e-6, max_iterations: 300, restart: 40, ilu_shift: 0.1, max_recycled_guess_octaves: 0.25, recycle_subspace_size: 20, hmatrix_threshold: 5000, hmatrix_aca_tolerance: 1e-8, verify_exact_hmatrix_residual: false, exact_residual_sentinel: Sentinel { every_k: 10, on_marginal_convergence_factor: 10.0 }, parallel_frequency_sweep: true, max_frequency_lanes: None, frequency_sweep_memory_fraction: 0.5 }) ==
+510 DOFs, solver: FGMRES+ILU
+Frequency sweep: 4 lane(s) over 8 frequencies
+  GCRO-DR+ILU: 5 iters, converged=true, true residual=7.794e-8
+[3/8] f=297 Hz, 2.30s
+  GCRO-DR+ILU: 7 iters, converged=true, true residual=2.776e-9
+[5/8] f=442 Hz, 2.30s
+  GCRO-DR+ILU: 5 iters, converged=true, true residual=1.256e-8
+[1/8] f=200 Hz, 2.31s
+  GCRO-DR+ILU: 7 iters, converged=true, true residual=2.116e-8
+[7/8] f=656 Hz, 2.32s
+  GCRO-DR+ILU: 6 iters, converged=true, true residual=6.169e-9
+[4/8] f=362 Hz, 2.28s
+  GCRO-DR+ILU: 5 iters, converged=true, true residual=2.905e-8
+[2/8] f=244 Hz, 2.27s
+  GCRO-DR+ILU: 6 iters, converged=true, true residual=8.834e-8
+[6/8] f=538 Hz, 2.30s
+  GCRO-DR+ILU: 8 iters, converged=true, true residual=5.848e-8
+[8/8] f=800 Hz, 2.31s
+Simulation complete: 8 frequencies in 4.6s
+== NEW (post-PR defaults: parallel, GCRO-DR k=20, reuse, verify off): 8 freqs in 4.63s (0.58s/freq) ==
+
+OLD (serial, FGMRES, no reuse):     8.37s (1.05s / freq)
+NEW (post-PR defaults):             4.63s (0.58s / freq)
+Speedup (old / new):                1.81×
+Numerical parity: max SPL error=4.196e-7 dB, max phase error=7.993e-9 rad
+
+SUCCESS

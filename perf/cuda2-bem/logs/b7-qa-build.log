@@ -1,0 +1,231 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.190
+   Compiling serde v1.0.229
+   Compiling libm v0.2.16
+   Compiling memchr v2.8.3
+   Compiling num-traits v0.2.19
+   Compiling version_check v0.9.5
+   Compiling shlex v2.0.1
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling find-msvc-tools v0.1.14
+   Compiling cc v1.6.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling generic-array v0.14.7
+   Compiling crossbeam-epoch v0.9.21
+   Compiling zmij v1.0.23
+   Compiling crossbeam-deque v0.8.8
+   Compiling typenum v1.20.1
+   Compiling num-integer v0.1.47
+   Compiling serde_json v1.0.151
+   Compiling rayon-core v1.13.0
+   Compiling itoa v1.0.18
+   Compiling log v0.4.34
+   Compiling zerocopy v0.8.60
+   Compiling either v1.19.0
+   Compiling cpufeatures v0.2.17
+   Compiling thiserror v2.0.21
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling rayon v1.12.0
+   Compiling sha2 v0.10.9
+   Compiling synstructure v0.14.0
+   Compiling cudarc v0.19.10
+   Compiling sonium-fastmath v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fastmath)
+   Compiling num-bigint v0.4.8
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling libloading v0.9.0
+   Compiling zerocopy-derive v0.8.60
+   Compiling sonium-topology v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-topology)
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerovec-derive v0.11.6
+   Compiling zerofrom v0.1.8
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.3
+   Compiling zeroize_derive v1.5.0
+   Compiling zerovec v0.11.8
+   Compiling sonium-solvers-sys v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sys)
+   Compiling num-complex v0.4.6
+   Compiling zeroize v1.9.1
+   Compiling tinystr v0.8.4
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.3.0
+   Compiling zerotrie v0.2.5
+   Compiling icu_normalizer_data v2.3.0
+   Compiling utf8_iter v1.0.4
+   Compiling icu_properties_data v2.3.0
+   Compiling getrandom v0.3.4
+   Compiling icu_collections v2.3.0
+   Compiling icu_provider v2.3.1
+   Compiling ring v0.17.14
+   Compiling crc32fast v1.5.2
+   Compiling half v2.7.1
+   Compiling rustls-pki-types v1.15.1
+   Compiling adler2 v2.0.1
+   Compiling equivalent v1.0.2
+   Compiling utf8parse v0.2.2
+   Compiling semver v1.0.28
+   Compiling simd-adler32 v0.3.10
+   Compiling smallvec v1.16.2
+   Compiling option-ext v0.2.0
+   Compiling icu_normalizer v2.3.0
+   Compiling dirs-sys v0.5.0
+   Compiling miniz_oxide v0.9.1
+   Compiling rustc_version v0.4.1
+   Compiling anstyle-parse v1.0.0
+   Compiling icu_properties v2.3.0
+   Compiling rand_core v0.9.5
+   Compiling ppv-lite86 v0.2.21
+   Compiling getrandom v0.2.17
+   Compiling num-bigint v0.3.3
+   Compiling base64 v0.22.1
+   Compiling colorchoice v1.0.5
+   Compiling subtle v2.6.1
+   Compiling anstyle v1.0.14
+   Compiling untrusted v0.9.0
+   Compiling anstyle-query v1.1.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling idna_adapter v1.2.2
+   Compiling anstream v1.0.0
+   Compiling rand_chacha v0.9.0
+   Compiling flate2 v1.1.10
+   Compiling curve25519-dalek v4.1.3
+   Compiling directories v6.0.0
+   Compiling num-rational v0.3.2
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fft)
+   Compiling syn v1.0.109
+   Compiling percent-encoding v2.3.2
+   Compiling rustls v0.23.45
+   Compiling once_cell v1.21.4
+   Compiling lexical-core v0.7.6
+   Compiling iana-time-zone v0.1.65
+   Compiling form_urlencoded v1.2.2
+   Compiling chrono v0.4.45
+   Compiling rand v0.9.5
+   Compiling idna v1.1.0
+   Compiling webpki-roots v1.0.9
+   Compiling quick-xml v0.36.2
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling num-derive v0.4.2
+   Compiling nom v5.1.3
+   Compiling nom v8.0.0
+   Compiling aho-corasick v1.1.5
+   Compiling getrandom v0.4.3
+   Compiling arrayvec v0.5.2
+   Compiling allocator-api2 v0.2.21
+   Compiling rustix v1.1.5
+   Compiling static_assertions v1.1.0
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v1.3.2
+   Compiling thiserror v1.0.69
+   Compiling foldhash v0.2.0
+   Compiling signature v2.2.0
+   Compiling byteorder v1.5.0
+   Compiling trim-in-place v0.1.7
+   Compiling rustls-webpki v0.103.15
+   Compiling bytemuck v1.25.2
+   Compiling ryu v1.0.23
+   Compiling vtkio v0.7.0-rc2
+   Compiling regex-automata v0.4.18
+   Compiling ed25519 v2.2.3
+   Compiling hashbrown v0.16.1
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling webpki-roots v0.26.11
+   Compiling url v2.5.8
+   Compiling meshlang-ast v0.3.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-meshlang/crates/meshlang-ast)
+   Compiling thiserror-impl v1.0.69
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.3.1
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling rand_core v0.6.4
+   Compiling strsim v0.11.1
+   Compiling bitflags v2.13.2
+   Compiling heck v0.5.0
+   Compiling anyhow v1.0.104
+   Compiling clap_lex v1.1.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.7
+   Compiling ed25519-zebra v4.2.0
+   Compiling num v0.3.1
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling num-derive v0.3.3
+   Compiling ureq v2.12.1
+   Compiling meshlang-parser v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-meshlang/crates/meshlang-parser)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-xem)
+   Compiling regex v1.13.1
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers)
+   Compiling robust v1.2.0
+   Compiling fastrand v2.5.0
+   Compiling jiff-core v0.1.1
+   Compiling delaunator v1.1.0
+   Compiling tempfile v3.27.0
+   Compiling mshio v0.4.2
+   Compiling env_filter v2.0.0
+   Compiling jiff v0.2.38
+   Compiling meshlang-compiler v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-meshlang/crates/meshlang-compiler)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling clap v4.6.7
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling spec_math v0.1.6
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-wave)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-mesher)
+   Compiling env_logger v0.11.11
+   Compiling hashbrown v0.17.1
+   Compiling sonium-fem v0.7.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fem)
+   Compiling indexmap v2.14.2
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling winnow v0.7.15
+   Compiling toml_write v0.1.2
+   Compiling toml_edit v0.22.27
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+   Compiling sonium-roomeq v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-roomeq)
+   Compiling toml v0.8.23
+   Compiling sonium-sim-speaker-modeling v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker-modeling)
+   Compiling hound v3.5.1
+   Compiling sonium-bench v0.3.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bench)
+   Compiling sonium-audio v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-audio)
+   Compiling sysinfo v0.32.1
+warning: field `0` is never read
+    --> crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs:1256:11
+     |
+1256 |     Setup(String),
+     |     ----- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1256 -     Setup(String),
+1256 +     Setup(()),
+     |
+
+   Compiling sonium-sim-jlr v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-jlr)
+   Compiling approx v0.5.1
+   Compiling sonium-coupling v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-coupling)
+   Compiling sonium-sim-structural-mechanics v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-structural-mechanics)
+   Compiling sonium-sim-room v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-room)
+   Compiling sonium-sim-pcfan v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-pcfan)
+warning: `sonium-fem` (lib) generated 1 warning
+   Compiling sonium-sim-speaker v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker)
+   Compiling sonium-sim-motor v0.1.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-motor)
+   Compiling sonium-qa v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-qa)
+    Finished `release` profile [optimized] target(s) in 2m 51s

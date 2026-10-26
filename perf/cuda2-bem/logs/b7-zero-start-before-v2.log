@@ -1,0 +1,22 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.28s
+     Running tests/cuda2_b7_zero_start.rs (target/debug/deps/cuda2_b7_zero_start-0031733eae7944d9)
+
+running 1 test
+test cpu_zero_initial_guess_ignores_nonfinite_old_output ... FAILED
+
+failures:
+
+---- cpu_zero_initial_guess_ignores_nonfinite_old_output stdout ----
+
+thread 'cpu_zero_initial_guess_ignores_nonfinite_old_output' (120122) panicked at crates/sonium-compute/tests/cuda2_b7_zero_start.rs:47:6:
+zero start ignores old output: Backend { source: OperationFailed { operation: "nrm2", reason: "reduction result is non-finite" } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cpu_zero_initial_guess_ignores_nonfinite_old_output
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p sonium-compute --test cuda2_b7_zero_start`

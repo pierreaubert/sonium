@@ -7,21 +7,6 @@
       "sha256": "621d24aa3efff674723f030814016e04f43a11a4a71b081f03148be67cc64cb1"
     },
     {
-      "path": "__pycache__/b7_c1_conditioning.cpython-312.pyc",
-      "bytes": 9169,
-      "sha256": "256db5d4715195e5b60d8d1917d9cdc669c3ccd53d2a0633b75e0c67ba31700e"
-    },
-    {
-      "path": "__pycache__/b7_high_frequency_run.cpython-312.pyc",
-      "bytes": 9191,
-      "sha256": "2e646595961cf327d0bdf6b8153e2b94bcd5e82c558bc22ec2e25ef2ac5d5abc"
-    },
-    {
-      "path": "__pycache__/b7_verify.cpython-312.pyc",
-      "bytes": 9772,
-      "sha256": "9d24354ce47dccec464eb32535601ddc96d7b517fe483ea0df76053f4cb6ef42"
-    },
-    {
       "path": "algorithm-audit.md",
       "bytes": 8283,
       "sha256": "9aaa252c5eb86164f33e8ea95298117c41e2110f0c300fab0f4118c2d982a3b9"
@@ -3378,8 +3363,8 @@
     },
     {
       "path": "b7_results.py",
-      "bytes": 20411,
-      "sha256": "0cf2686035b79ea014bada9092ae95efb745fc8eb5aba229921ba9722a17a694"
+      "bytes": 20506,
+      "sha256": "b6f59e25131ea210ee76b39bc51f92c109faf04073c24d27382d22b83ded31be"
     },
     {
       "path": "b7_selection.py",

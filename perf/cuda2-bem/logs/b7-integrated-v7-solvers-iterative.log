@@ -1,0 +1,472 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers_iterative-4a1c2b246ea8bf9b)
+
+running 328 tests
+test backend::admission_tests::public_preflight_is_read_only ... ok
+test backend::admission_tests::runtime_dependency_admission_all_scalars ... ok
+test backend::pcg_session::tests::constructor_refunds_partial_allocations ... ok
+test backend::pcg_session::tests::pcg_admission_all_scalars ... ok
+test backend::pcg_session::tests::recurrence_convergence_cannot_bypass_true_residual ... ok
+test backend::session::tests::constructor_refunds_partial_allocation ... ok
+test backend::tests::cancellation_is_reported_before_iteration_zero_and_preserves_output ... ok
+test backend::tests::capability_matrix_has_all_iterative_cells ... ok
+test backend::tests::checked_failure_diagnostic_is_complete_for_invalid_input ... ok
+test backend::tests::fallback_cell_passes_when_native_not_required ... ok
+test backend::flexible_tests::flexible_quota_failure_releases_saved_vectors ... ok
+test backend::tests::native_cell_passes_with_and_without_require_native ... ok
+test backend::tests::require_native_refuses_non_native_cell ... ok
+test bicgstab::tests::bicgstab_reports_independent_residual_and_backward_error_on_max_iterations ... ok
+test bicgstab::tests::checked_bicgstab_contains_callback_panics_and_non_finite_outputs ... ok
+test bicgstab::tests::checked_preconditioned_bicgstab_contains_preconditioner_failures ... ok
+test bicgstab::tests::direct_bicgstab_rejects_non_finite_input_before_operator_use ... ok
+test bicgstab::tests::test_bicgstab_complex ... ok
+test bicgstab::tests::test_bicgstab_larger_tridiagonal ... ok
+test bicgstab::tests::test_bicgstab_nonsymmetric ... ok
+test bicgstab::tests::test_bicgstab_preconditioned_ilu_nonsymmetric ... ok
+test bicgstab::tests::test_bicgstab_preconditioned_jacobi_nonsymmetric ... ok
+test bicgstab::tests::test_bicgstab_preconditioned_with_guess ... ok
+test backend::tests::scalar_backend_contract_reports_exact_residual_and_workspace ... ok
+test bicgstab::tests::test_bicgstab_reports_krylov_op_counts ... ok
+test bicgstab::tests::test_bicgstab_scaled_threshold_not_breakdown ... ok
+test bicgstab::tests::test_bicgstab_simple ... ok
+test bicgstab::tests::test_bicgstab_residual_replacement ... ok
+test bicgstab::tests::test_bicgstab_zero_rhs ... ok
+test bicgstab_pipelined::tests::checked_pipelined_bicgstab_contains_callback_failures ... ok
+test bicgstab_pipelined::tests::checked_pipelined_bicgstab_rejects_non_finite_generated_values ... ok
+test bicgstab_pipelined::tests::pipelined_bicgstab_does_not_report_preconditioned_false_convergence ... ok
+test bicgstab_pipelined::tests::pipelined_bicgstab_rejects_non_finite_rhs_before_operator_use ... ok
+test bicgstab_pipelined::tests::pipelined_bicgstab_reports_independent_accuracy_on_max_iterations ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_accepts_exact_initial_guess ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_complex ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_real_f64_nonsymmetric ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_simple ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_zero_rhs_rejects_non_solution_guess ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_preconditioned ... ok
+test bicgstab_pipelined::tests::test_pipelined_matches_standard ... ok
+test block_fgmres::tests::test_block_fgmres_honors_exact_residual_interval_before_projected_convergence ... ok
+test block_fgmres::tests::test_try_block_fgmres_rejects_non_finite_operator_output ... ok
+test block_fgmres::tests::test_block_fgmres_true_residual_gate ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_nonsymmetric_larger ... ok
+test block_fgmres::tests::test_try_block_fgmres_rejects_non_finite_preconditioner_output ... ok
+test block_gmres::tests::test_apply_block_matches_per_column_matvec ... ok
+test backend::session::tests::repeated_preconditioned_solve_and_failed_publication ... ok
+test block_fgmres::tests::test_try_block_fgmres_validates_and_solves ... ok
+test block_fgmres::tests::test_block_fgmres_deflates_rank_deficient_rhs ... ok
+test block_fgmres::tests::test_block_fgmres_restart_one_reuses_hessenberg_across_cycles ... ok
+test block_fgmres::tests::test_block_fgmres_nonstationary_preconditioner ... ok
+test block_gmres::tests::test_block_gmres_honors_exact_residual_interval_before_projected_convergence ... ok
+test block_gmres::tests::test_block_gmres_matches_individual ... ok
+test block_gmres::tests::test_block_gmres_restart_one_performs_an_arnoldi_step ... ok
+test backend::block_restart_tests::guards::pooled_restart_quota_is_checked_only_when_another_cycle_is_needed ... ok
+test block_fgmres::tests::test_block_fgmres_matches_single_rhs_fgmres ... ok
+test backend::pcg_session::tests::all_scalar_families_certify_and_reuse_solutions ... ok
+test block_fgmres::tests::test_block_fgmres_multiple_rhs ... ok
+test block_gmres::tests::test_block_gmres_complex64 ... ok
+test bicgstab_pipelined::tests::test_pipelined_bicgstab_residual_replacement_accuracy ... ok
+test block_gmres::tests::test_default_apply_block_matches_per_column_matvec ... ok
+test block_gmres::tests::test_try_block_gmres_abort_is_typed_and_sampled_between_steps ... ok
+test block_gmres::tests::test_try_block_gmres_rejects_non_finite_operator_output ... ok
+test ca_cg::tests::ca_cg_rejects_non_finite_input_before_operator_use ... ok
+test ca_cg::tests::ca_cg_rejects_non_finite_operator_output ... ok
+test block_fgmres::tests::test_block_fgmres_with_guess_reduces_iterations ... ok
+test block_gmres::tests::test_block_gmres_converged_gates_on_configured_residual ... ok
+test block_gmres::tests::test_block_gmres_restart_one_reuses_hessenberg_across_cycles ... ok
+test block_gmres::tests::test_block_gmres_with_guess_reduces_iterations ... ok
+test block_gmres::tests::test_block_gmres_scaled_dependent_rhs_columns ... ok
+test block_gmres::tests::test_block_gmres_rank_deficient_block ... ok
+test block_gmres::tests::test_block_gmres_multiple_rhs ... ok
+test block_gmres::tests::test_block_gmres_true_residuals_match_direct_computation ... ok
+test ca_cg::tests::test_ca_cg_chebyshev_invalid_interval_falls_back ... ok
+test ca_cg::tests::test_ca_cg_complex_hermitian ... ok
+test block_gmres::tests::test_block_gmres_reports_krylov_op_counts ... ok
+test ca_cg::tests::test_ca_cg_converges ... ok
+test ca_cg::tests::test_ca_cg_matches_standard_cg ... ok
+test ca_cg::tests::test_ca_cg_reports_krylov_op_counts ... ok
+test ca_cg::tests::test_ca_pcg_reports_preconditioner_counts ... ok
+test ca_cg::tests::test_ca_pcg_complex_hermitian_preconditioned ... ok
+test ca_cg::tests::test_ca_cg_reduces_synchronisation_points ... ok
+test ca_cg::tests::try_ca_cg_contains_operator_panics ... ok
+test ca_cg::tests::try_ca_cg_rejects_non_finite_operator_output ... ok
+test ca_cg::tests::try_ca_pcg_rejects_non_finite_preconditioner_output ... ok
+test block_gmres::tests::test_block_gmres_matches_scalar_accuracy ... ok
+test cg::tests::cg_reports_independent_residual_and_backward_error_on_max_iterations ... ok
+test cg::tests::checked_cg_contains_callback_panics_and_non_finite_outputs ... ok
+test cg::tests::checked_pcg_contains_preconditioner_panics_and_non_finite_outputs ... ok
+test cg::tests::direct_cg_rejects_non_finite_input_before_operator_use ... ok
+test cg::tests::test_cg_identity ... ok
+test cg::tests::test_cg_initial_residual_threshold_scales_with_b_norm ... ok
+test ca_cg::tests::test_ca_pcg_matches_pcg ... ok
+test ca_cg::tests::test_ca_pcg_with_preconditioner ... ok
+test cg::tests::test_cg_larger_tridiagonal ... ok
+test cg::tests::test_cg_reports_krylov_op_counts ... ok
+test cg::tests::test_cg_spd ... ok
+test ca_cg::tests::test_ca_cg_different_step_sizes ... ok
+test cg::tests::test_cg_zero_rhs ... ok
+test cg::tests::test_cg_zero_rhs_with_guess_max_iters_residual_is_finite ... ok
+test cg::tests::test_pcg_reports_preconditioner_counts ... ok
+test cg::tests::test_pcg_with_jacobi ... ok
+test cgs::tests::cgs_max_iteration_reports_true_residual_and_backward_error ... ok
+test cgs::tests::cgs_rejects_non_finite_input_before_operator_use ... ok
+test cgs::tests::cgs_rejects_non_finite_operator_output ... ok
+test cgs::tests::test_cgs_f64 ... ok
+test cgs::tests::test_cgs_nonsymmetric ... ok
+test cgs::tests::test_cgs_reports_krylov_op_counts ... ok
+test cgs::tests::test_cgs_complex_hermitian_inner_product ... ok
+test block_gmres::tests::test_block_gmres_zero_rhs_column ... ok
+test cgs::tests::test_cgs_simple ... ok
+test cgs::tests::test_cgs_zero_rhs ... ok
+test cgs::tests::try_cgs_contains_operator_panics ... ok
+test cgs::tests::try_cgs_rejects_non_finite_operator_output ... ok
+test cgs::tests::try_cgs_rejects_non_finite_result_metrics ... ok
+test block_gmres::tests::test_block_gmres_preconditioned ... ok
+test cgs_orth::tests::small_vectors_use_serial_path ... ok
+test checked_callbacks::tests::checked_operator_rejects_non_finite_hermitian_input ... ok
+test checked_callbacks::tests::checked_operator_rejects_non_finite_in_place_input ... ok
+test checked_callbacks::tests::checked_preconditioner_rejects_non_finite_adjoint_input ... ok
+test checked_callbacks::tests::checked_preconditioner_rejects_non_finite_forward_input ... ok
+test fgmres::tests::checked_fgmres_rejects_invalid_configuration_before_iteration ... ok
+test fgmres::tests::checked_fgmres_rejects_non_finite_data_before_iteration ... ok
+test fgmres::tests::checked_fgmres_rejects_non_finite_generated_solution ... ok
+test fgmres::tests::checked_fgmres_rejects_non_finite_operator_output_during_iteration ... ok
+test fgmres::tests::checked_fgmres_rejects_non_finite_published_metrics ... ok
+test fgmres::tests::fgmres_reports_promoted_metrics_and_preserves_estimate ... ok
+test fgmres::tests::test_fgmres_accepts_boundary_residual_at_tolerance ... ok
+test fgmres::tests::test_fgmres_breakdown_not_converged ... ok
+test fgmres::tests::test_fgmres_complex ... ok
+test fgmres::tests::test_fgmres_exact_residual_frequency_preserves_mandatory_gate ... ok
+test fgmres::tests::test_fgmres_f64 ... ok
+test fgmres::tests::test_fgmres_honors_exact_residual_check_interval_before_estimated_convergence ... ok
+test fgmres::tests::test_fgmres_identity ... ok
+test fgmres::tests::test_fgmres_nonsymmetric ... ok
+test fgmres::tests::test_fgmres_simple_spd ... ok
+test fgmres::tests::test_fgmres_small_restart_reuses_hessenberg_across_cycles ... ok
+test ca_cg::tests::test_ca_cg_chebyshev_matches_cg_at_s8 ... ok
+test fgmres::tests::test_fgmres_with_preconditioner ... ok
+test fgmres::tests::test_fgmres_zero_preconditioner_no_false_convergence ... ok
+test ca_cg::tests::test_ca_pcg_chebyshev_preconditioned ... ok
+test fgmres::tests::test_fgmres_zero_rhs ... ok
+test fgmres::tests::test_fgmres_zero_rhs_corrects_non_solution_initial_guess ... ok
+test gcro_dr::tests::build_c_r_is_orthonormal_and_counts_ops ... ok
+test gcro_dr::tests::checked_callback_failure_does_not_mutate_recycled_subspace ... ok
+test gcro_dr::tests::checked_gcro_dr_rejects_non_finite_rhs ... ok
+test gcro_dr::tests::checked_success_commits_recycled_subspace_update ... ok
+test gcro_dr::tests::gcro_dr_rejects_non_finite_rhs_before_iteration ... ok
+test gcro_dr::tests::rejected_exact_candidate_restarts_gcro_dr ... ok
+test gcro_dr::tests::first_solve_with_empty_subspace_converges ... ok
+test gcro_dr::tests::small_diagonal_smoke ... ok
+test gmres::tests::checked_gmres_contains_operator_panics ... ok
+test gcro_dr::tests::test_gcro_dr_dense_hessenberg_reduction ... ok
+test gmres::tests::checked_gmres_rejects_bad_dimensions_and_non_finite_rhs ... ok
+test gmres::tests::checked_gmres_preserves_nonconverged_status ... ok
+test gmres::tests::direct_gmres_rejects_non_finite_input_before_operator_use ... ok
+test gcro_dr::tests::reports_krylov_op_counts ... ok
+test gcro_dr::tests::matches_plain_gmres_solution ... ok
+test gmres::tests::gmres_does_not_confuse_preconditioned_scaling_with_convergence ... ok
+test gmres::tests::finalize_gmres_rejects_invalid_projected_residual_metric ... ok
+test gmres::tests::test_gmres_breakdown_not_false_convergence ... ok
+test gmres::tests::finalize_gmres_rejects_negative_projected_residual_metric ... ok
+test gmres::tests::test_gmres_convergence_check_interval_zero ... ok
+test gmres::tests::test_gmres_complex ... ok
+test gmres::tests::test_gmres_f64 ... ok
+test gmres::tests::test_gmres_identity ... ok
+test gmres::tests::test_gmres_inner_convergence_reports_true_residual_with_anisotropic_preconditioner ... ok
+test gcro_dr::tests::sequential_solves_use_recycled_subspace ... ok
+test gmres::tests::test_gmres_preconditioned_ilu ... ok
+test gmres::tests::test_gmres_restart_accepts_requested_true_residual ... ok
+test gmres::tests::test_gmres_exact_residual_frequency_preserves_mandatory_gate ... ok
+test gmres::tests::test_gmres_restart_behavior ... ok
+test gmres::tests::test_gmres_simple ... ok
+test gmres::tests::try_gmres_preconditioned_contains_preconditioner_panics ... ok
+test gmres::tests::try_gmres_preconditioned_reports_typed_validation_and_success ... ok
+test gmres_checkpoint::tests::checked_guess_rejects_non_finite_guess_and_bad_configuration ... ok
+test gmres_checkpoint::tests::checkpoint_rejects_incompatible_operator_dimension_before_apply ... ok
+test gmres::tests::test_gmres_zero_rhs_corrects_non_solution_initial_guess ... ok
+test gmres_checkpoint::tests::checkpoint_rejects_non_finite_iterates ... ok
+test gmres_checkpoint::tests::checkpoint_resume_matches_fresh_solve_for_second_rhs ... ok
+test gmres_common::tests::exact_residual_zero_reference_is_finite ... ok
+test gmres_deflated::tests::checked_deflation_paths_reject_invalid_coarse_factor_without_panicking ... ok
+test gmres_deflated::tests::checked_deflation_subspace_construction_rejects_invalid_generated_data ... ok
+test gmres_deflated::tests::deflated_gmres_rejects_incompatible_subspace_dimension ... ok
+test gmres_deflated::tests::test_coarse_correction_exact_for_deflation_space ... ok
+test gmres_deflated::tests::test_deflated_gmres_f64 ... ok
+test gmres_deflated::tests::test_deflated_gmres_honors_exact_residual_check_interval ... ok
+test gmres_deflated::tests::test_deflated_gmres_fewer_iterations ... ok
+test gmres_deflated::tests::test_deflated_gmres_max_iterations_preserves_projected_estimate ... ok
+test gmres_deflated::tests::test_deflated_gmres_optimistic_estimate_keeps_expanding_basis ... ok
+test gmres_deflated::tests::test_deflated_gmres_rejects_false_convergence_on_breakdown ... ok
+test gmres_deflated::tests::test_deflated_gmres_reports_krylov_op_counts ... ok
+test gmres_deflated::tests::test_deflated_gmres_restart_accepts_requested_true_residual ... ok
+test gmres_deflated::tests::test_deflated_gmres_with_preconditioner ... ok
+test gmres_deflated::tests::test_deflated_gmres_zero_vectors_fallback ... ok
+test gmres_deflated::tests::test_deflation_subspace_construction ... ok
+test gmres_deflated::tests::try_deflated_gmres_contains_operator_panics ... ok
+test gmres_deflated::tests::try_deflated_gmres_rejects_non_finite_preconditioner_output ... ok
+test gmres_dr::tests::checked_gmres_dr_rejects_malformed_solution_dimension ... ok
+test gmres_dr::tests::checked_gmres_dr_rejects_non_finite_projected_metrics ... ok
+test gmres_dr::tests::gmres_dr_rejects_invalid_configuration_before_iteration ... ok
+test gmres_dr::tests::test_dense_to_hessenberg_produces_hessenberg_matrix ... ok
+test gmres_dr::tests::test_deflated_cycle_arnoldi_relation_exact ... ok
+test block_gmres::tests::test_block_gmres_single_rhs ... ok
+test gmres_dr::tests::test_gmres_dr_matches_standard_gmres ... ok
+test gmres_dr::tests::test_gmres_dr_deflation_vectors_not_overwritten ... ok
+test ca_cg::tests::test_ca_cg_chebyshev_s8_beats_monomial_s8 ... ok
+test gmres_dr::tests::test_gmres_dr_rejects_preconditioned_false_convergence ... ok
+test gmres_dr::tests::test_gmres_dr_reports_krylov_op_counts ... ok
+test gmres_dr::tests::test_gmres_dr_restarts_after_rejected_exact_candidate ... ok
+test gmres_dr::tests::test_gmres_dr_simple_complex ... ok
+test gmres_dr::tests::test_gmres_dr_simple_f64 ... ok
+test gmres_dr::tests::test_gmres_dr_rotation_complex_eigenpairs ... ok
+test gmres_dr::tests::test_gmres_dr_zero_deflation_falls_back ... ok
+test gmres_dr::tests::test_gmres_dr_with_restarts ... ok
+test gmres_dr::tests::test_harmonic_ritz_selects_interior_eigenvalues ... ok
+test gmres_dr::tests::test_hessenberg_qr_eigen_complex_path_still_works ... ok
+test gmres_dr::tests::test_hessenberg_qr_eigen_diagonal ... ok
+test gmres_dr::tests::test_hessenberg_qr_eigen_hessenberg ... ok
+test gmres_dr::tests::test_hessenberg_qr_eigen_real_complex_pairs ... ok
+test gmres_dr::tests::test_hessenberg_qr_eigen_real_mixed_spectrum ... ok
+test gmres_dr::tests::try_gmres_dr_rejects_non_finite_preconditioner_output ... ok
+test gmres_pipelined::tests::checked_pgmres_contains_callback_panics_and_non_finite_outputs ... ok
+test gmres_pipelined::tests::checked_pgmres_contains_preconditioner_failures ... ok
+test gmres_pipelined::tests::test_pgmres_breakdown_does_not_report_converged ... ok
+test gmres_pipelined::tests::test_pgmres_f64 ... ok
+test gmres_pipelined::tests::test_pgmres_happy_breakdown_reports_converged ... ok
+test gmres_pipelined::tests::test_pgmres_rejects_invalid_input_before_iteration ... ok
+test gmres_pipelined::tests::test_pgmres_reports_krylov_op_counts ... ok
+test gmres_pipelined::tests::test_pgmres_restart_accepts_requested_true_residual ... ok
+test gmres_pipelined::tests::test_pgmres_dgks_reorthogonalization_converges ... ok
+test gmres_pipelined::tests::test_pgmres_simple_solver ... ok
+test gmres_recycled::tests::checked_recycled_gmres_rejects_non_finite_rhs ... ok
+test gmres_recycled::tests::recycled_gmres_rejects_incompatible_recycled_dimension ... ok
+test gmres_pipelined::tests::test_pgmres_with_jacobi ... ok
+test gmres_pipelined::tests::test_pgmres_restart_cycle ... ok
+test gmres_recycled::tests::test_recycled_convergence_check_interval_zero_is_safe ... ok
+test gmres_recycled::tests::test_recycled_honors_exact_residual_interval_before_projected_convergence ... ok
+test gmres_recycled::tests::test_recycled_max_iterations_preserves_projected_estimate ... ok
+test gmres_recycled::tests::test_recycled_first_solve_matches_gmres_dr ... ok
+test gmres_recycled::tests::test_recycled_restart_accepts_requested_true_residual ... ok
+test gmres_recycled::tests::test_recycled_restarts_after_rejected_exact_candidate ... ok
+test gmres_recycled::tests::test_recycled_reports_krylov_op_counts ... ok
+test idrs::checked_result_tests::checked_result_rejects_nonfinite_estimates_and_backward_error ... ok
+test idrs::tests::checked_idrs_contains_operator_panics ... ok
+test idrs::tests::checked_idrs_rejects_non_finite_generated_values ... ok
+test idrs::tests::idrs_max_iteration_reports_true_residual_and_backward_error ... ok
+test host_operator::tests::host_adapter_apply_matches_direct_csr ... ok
+test idrs::tests::idrs_rejects_non_finite_input_before_operator_use ... ok
+test idrs::tests::test_idrs_complex ... ok
+test backend::session::tests::restart_storage_is_reused_without_reusing_stale_iterates ... ok
+test gmres_recycled::tests::test_recycled_second_solve_faster ... ok
+test idrs::tests::test_idrs_complex_helmholtz_like ... ok
+test idrs::tests::test_idrs_f64 ... ok
+test idrs::tests::test_idrs_identity ... ok
+test idrs::tests::test_idrs_invalid_s_returns_breakdown ... ok
+test gmres_pipelined::tests::test_pgmres_restart_true_residual_tight_tolerance ... ok
+test idrs::tests::test_idrs_nonsymmetric ... ok
+test idrs::tests::test_idrs_reports_krylov_op_counts ... ok
+test idrs::tests::test_idrs_larger_tridiagonal ... ok
+test idrs::tests::test_idrs_s1_bicgstab_like ... ok
+test idrs::tests::test_idrs_simple_spd ... ok
+test idrs::tests::test_idrs_zero_rhs ... ok
+test idrs::tests::test_shadow_space_complex_for_complex_type ... ok
+test idrs_stab::tests::checked_idrs_stab_contains_operator_panics ... ok
+test idrs_stab::tests::checked_idrs_stab_rejects_non_finite_preconditioner_output ... ok
+test idrs_stab::tests::idrs_stab_max_iteration_reports_true_residual_and_backward_error ... ok
+test idrs_stab::tests::idrs_stab_rejects_non_finite_input_before_operator_use ... ok
+test idrs_stab::tests::test_idrs_stab_ell1_matches_idrs_behaviour ... ok
+test idrs_stab::tests::test_idrs_stab_invalid_params_and_zero_rhs ... ok
+test idrs_stab::tests::test_idrs_stab_simple_and_identity ... ok
+test minres::tests::checked_minres_contains_operator_panics ... ok
+test host_operator::tests::gmres_via_host_adapter_converges ... ok
+test minres::tests::checked_minres_rejects_non_finite_generated_values ... ok
+test idrs_stab::tests::test_idrs_stab_helmholtz_like_complex ... ok
+test minres::tests::minres_max_iteration_reports_true_residual_and_backward_error ... ok
+test backend::block_restart_tests::block_restart_preserves_every_rhs ... ok
+test minres::tests::minres_rejects_invalid_input_before_operator_use ... ok
+test minres::tests::test_minres_breakdown_eigenvector_rhs ... ok
+test minres::tests::test_minres_converges_where_cg_breaks_down ... ok
+test minres::tests::test_minres_reports_krylov_op_counts ... ok
+test minres::tests::test_minres_preconditioned_diagonal ... ok
+test minres::tests::test_minres_singular_consistent ... ok
+test minres::tests::test_minres_zero_rhs ... ok
+test result_contract::tests::block_contract_rejects_nonconverged_with_attained_accuracy ... ok
+test idrs::tests::test_idrs_residual_replacement_accuracy ... ok
+test result_contract::tests::block_contract_requires_one_metadata_entry_per_rhs ... ok
+test result_contract::tests::checked_gmres_result_satisfies_the_public_contract ... ok
+test result_contract::tests::scalar_contract_rejects_converged_without_attained_accuracy ... ok
+test result_contract::tests::scalar_contract_rejects_nonconverged_with_attained_accuracy ... ok
+test gmres_recycled::tests::test_recycled_frequency_sweep ... ok
+test tfqmr::tests::checked_tfqmr_contains_operator_panics ... ok
+test tfqmr::tests::checked_tfqmr_operator_preserves_exact_adjoint_contract ... ok
+test minres::tests::test_minres_with_guess ... ok
+test tfqmr::tests::checked_tfqmr_rejects_non_finite_operator_output ... ok
+test tfqmr::tests::checked_tfqmr_rejects_non_finite_preconditioner_output ... ok
+test minres::tests::test_minres_complex_hermitian_indefinite ... ok
+test tfqmr::tests::test_tfqmr_breakdown_shadow_residual ... ok
+test tfqmr::tests::test_tfqmr_exact_guess_converges_immediately ... ok
+test tfqmr::tests::test_tfqmr_complex_nonhermitian_preconditioned ... ok
+test tfqmr::tests::test_tfqmr_nonsymmetric ... ok
+test tfqmr::tests::test_tfqmr_real_nonsymmetric_preconditioned_ilu ... ok
+test tfqmr::tests::test_tfqmr_reports_krylov_op_counts ... ok
+test idrs_stab::tests::test_idrs_stab_harder_helmholtz_beats_idrs ... ok
+test tfqmr::tests::test_tfqmr_simple ... ok
+test tfqmr::tests::test_tfqmr_zero_rhs ... ok
+test tfqmr::tests::tfqmr_final_metrics_classify_nonfinite_operator_action_as_failure ... ok
+test tfqmr::tests::tfqmr_final_metrics_match_independent_scaled_norm_reference ... ok
+test tfqmr::tests::tfqmr_max_iteration_reports_true_residual_and_backward_error ... ok
+test tfqmr::tests::tfqmr_rejects_invalid_input_before_operator_use ... ok
+test minres::tests::test_minres_symmetric_indefinite_2d ... ok
+test tfqmr::tests::test_tfqmr_residual_replacement_and_honesty ... ok
+test gmres_dr::tests::test_gmres_dr_preconditioned ... ok
+test idrs_stab::tests::test_idrs_stab_skew_like_beats_idrs ... ok
+test minres::tests::test_minres_symmetric_indefinite_3d ... ok
+test minres::tests::test_minres_preconditioned_shifted_laplacian ... ok
+test cgs_orth::tests::batched_dots_matches_serial ... ok
+test backend::block_restart_tests::guards::cached_block_restart_never_overrides_the_callers_initial_guess ... ok
+test cgs_orth::tests::batched_project_matches_serial ... ok
+test fgmres::tests::test_fgmres_large_diagonal_uses_batched_arnoldi_path ... ok
+test cgs_orth::tests::flat_basis_matches_vec_basis_helpers ... ok
+test tfqmr::tests::test_tfqmr_vs_bicgstab_comparison ... ok
+test minres::tests::test_minres_matches_gmres_fewer_mvs ... ok
+test backend::flexible_tests::changing_preconditioner_all_scalars_and_restarts ... ok
+test backend::pcg_session::tests::cpu_amg_repeated_poisson_solves ... ok
+test gcro_dr::tests::frequency_sweep_recycling_beats_independent_solves ... ok
+test backend::block_restart_tests::pooled_block_restarts_all_scalars_and_width_changes ... ok
+
+test result: ok. 328 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/block_checkpoint.rs (target/debug/deps/block_checkpoint-da0c8ebeaf863c35)
+
+running 3 tests
+test native_block_checkpoint_rejects_corruption ... ok
+test native_block_checkpoint_rejects_invalid_state ... ok
+test native_block_checkpoint_round_trips_all_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_gmres_deflation.rs (target/debug/deps/block_gmres_deflation-f1759fa2a5eac316)
+
+running 1 test
+test block_gmres_deflates_duplicate_rhs_with_true_residual_gating ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/breakdown_matrix.rs (target/debug/deps/breakdown_matrix-b2212f0c0d0a5118)
+
+running 1 test
+test checked_iterative_breakdown_matrix_is_panic_free_and_typed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ca_cg_contract.rs (target/debug/deps/ca_cg_contract-b5ec035784ce4a1f)
+
+running 5 tests
+test ca_cg_and_ca_pcg_preserve_typed_dimensions_and_family_operation_names ... ok
+test ca_cg_matches_independent_identity_fixture_and_reports_canonical_metadata ... ok
+test ca_cg_and_ca_pcg_contain_callback_failures_with_family_statuses ... ok
+test ca_cg_zero_operator_returns_finite_breakdown_metadata ... ok
+test ca_pcg_keeps_operator_and_preconditioner_failures_distinct ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cuda_restart_projection.rs (target/debug/deps/cuda_restart_projection-b57ce6491d649cb1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fgmres_true_residual.rs (target/debug/deps/fgmres_true_residual-260c437f247bccb9)
+
+running 2 tests
+test infallible_fgmres_reports_original_operator_residual_on_max_iterations ... ok
+test infallible_fgmres_marks_all_residual_metrics_on_operator_failure ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_deflated_checked.rs (target/debug/deps/gmres_deflated_checked-6c6af7a88f3a034f)
+
+running 1 test
+test deflated_gmres_attributes_final_residual_callback_failure_to_operator ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_dr_checked.rs (target/debug/deps/gmres_dr_checked-8144de0ac645a7a8)
+
+running 2 tests
+test gmres_dr_contains_operator_panics_as_typed_errors ... ok
+test gmres_dr_rejects_non_finite_operator_output ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gmres_restarted_ill_conditioned.rs (target/debug/deps/gmres_restarted_ill_conditioned-6fc909b16dbe8870)
+
+running 1 test
+test restarted_gmres_reports_true_residual_on_hilbert_system ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_execution_gate.rs (target/debug/deps/native_execution_gate-db0423d7e31ed440)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/physics_work_matrices.rs (target/debug/deps/physics_work_matrices-a1114fc4edafd218)
+
+running 3 tests
+test stokes_saddle_point_work_row ... ok
+test elasticity_spd_work_row ... ok
+test helmholtz_indefinite_complex_work_row ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/result_contract_scalars.rs (target/debug/deps/result_contract_scalars-b376ae0f7795aa03)
+
+running 6 tests
+test block_contract_rejects_negative_diagnostics_for_both_families ... ok
+test block_numerical_error_sentinel_is_valid_for_both_block_families ... ok
+test numerical_error_contract_rejects_contradictory_success_metadata ... ok
+test numerical_error_sentinel_is_valid_for_all_scalar_families ... ok
+test result_contract_covers_real_and_complex_scalar_families ... ok
+test scalar_contract_rejects_negative_diagnostics ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/typed_block_checkpoint.rs (target/debug/deps/typed_block_checkpoint-2ec4ac734e774a21)
+
+running 4 tests
+test typed_checkpoint_rejects_cross_family_and_wire_corruption ... ok
+test typed_checkpoint_rejects_non_finite_and_inconsistent_results ... ok
+test typed_checkpoint_round_trips_block_gmres_with_shared_wire_contract ... ok
+test typed_checkpoint_round_trips_real_and_complex_scalar_families ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-36bad0c4d7c98493)
+
+running 3 tests
+test adjoint_identity_matches_wolfram_transpose_action ... ok
+test gmres_nonsymmetric_matches_wolfram_exact_solutions ... ok
+test minres_hermitian_indefinite_matches_wolfram_exact ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sonium_solvers_iterative
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

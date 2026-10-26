@@ -1,6 +1,6 @@
 {
   "schema": "sonium.cuda2-bem.results/v1",
-  "report_commit": "53c5980ec6312246ea68f59f3551db99bfb4d147",
+  "report_commit": "a101442ed1aa1dcfa23364e6ade6e14f57a7a0a9",
   "completion_proven": false,
   "requirement_audit": "b7-review-requirements.json",
   "execution_gates": "b7-final-gates.json",

@@ -1,0 +1,44 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-xem)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fft)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-mesher)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-wave)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+error[E0432]: unresolved import `sonium_bem::core::mesh::octree::build_cluster_tree`
+  --> crates/sonium-bem/tests/cuda2_b7_capture.rs:12:5
+   |
+12 | use sonium_bem::core::mesh::octree::build_cluster_tree;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^------------------
+   |                                     |
+   |                                     no `build_cluster_tree` in `core::mesh::octree`
+
+error[E0603]: enum `Transpose` is private
+  --> crates/sonium-bem/tests/cuda2_b7_capture.rs:15:28
+   |
+15 | use sonium_solvers::dense::Transpose;
+   |                            ^^^^^^^^^ private enum
+   |
+note: the enum `Transpose` is defined here
+  --> crates/sonium-solvers/crates/sonium-solvers-core/src/dense.rs:12:5
+   |
+12 | use sonium_compute::backend::Transpose;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: import `Transpose` directly
+   |
+15 - use sonium_solvers::dense::Transpose;
+15 + use sonium_compute::backend::views::Transpose;
+   |
+
+Some errors have detailed explanations: E0432, E0603.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `sonium-bem` (test "cuda2_b7_capture") due to 2 previous errors

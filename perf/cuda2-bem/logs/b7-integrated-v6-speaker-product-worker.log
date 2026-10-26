@@ -1,0 +1,27 @@
+warning: methods `factors` and `permutation` are never used
+   --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/ilu.rs:965:19
+    |
+951 | impl<T: ComplexField> IluPreconditioner<T> {
+    | ------------------------------------------ methods in this implementation
+...
+965 |     pub(crate) fn factors(&self) -> &Ilu0Factors<T> {
+    |                   ^^^^^^^
+...
+970 |     pub(crate) fn permutation(&self) -> Option<&[usize]> {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+   Compiling sonium-coupling v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-coupling)
+   Compiling sonium-sim-speaker-modeling v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker-modeling)
+   Compiling sonium-sim-speaker v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker)
+    Finished `test` profile [optimized + debuginfo] target(s) in 15.70s
+     Running tests/product_worker.rs (target/debug/deps/product_worker-ddceb299acfbb660)
+
+running 1 test
+test product_worker_completes_a_small_radiation_job ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+

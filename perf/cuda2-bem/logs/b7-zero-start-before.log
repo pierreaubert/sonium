@@ -1,0 +1,60 @@
+   Compiling syn v2.0.119
+   Compiling bytemuck_derive v1.12.1
+   Compiling once_cell v1.21.4
+   Compiling pin-project-lite v0.2.17
+   Compiling memchr v2.8.3
+   Compiling rustix v1.1.5
+   Compiling getrandom v0.4.3
+   Compiling tracing-core v0.1.36
+   Compiling regex-automata v0.4.18
+   Compiling linux-raw-sys v0.12.1
+   Compiling serde_json v1.0.151
+   Compiling bytemuck v1.25.2
+   Compiling num-complex v0.4.6
+   Compiling bitflags v2.13.2
+   Compiling oxiblas-core v0.2.2
+   Compiling sonium-fastmath v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fastmath)
+   Compiling oxiblas-matrix v0.2.2
+   Compiling zerocopy-derive v0.8.60
+   Compiling tracing-attributes v0.1.31
+   Compiling regex v1.13.1
+   Compiling tinytemplate v1.2.1
+   Compiling oxicuda-backend v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling tracing v0.1.44
+   Compiling zerocopy v0.8.60
+   Compiling oxicuda-driver v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling log v0.4.34
+   Compiling fastrand v2.5.0
+   Compiling oxiblas-blas v0.2.2
+   Compiling tempfile v3.27.0
+   Compiling approx v0.5.1
+   Compiling oxicuda-memory v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling oxicuda-ptx v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling half v2.7.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling ciborium-ll v0.2.2
+   Compiling ciborium v0.2.2
+   Compiling rand_chacha v0.9.0
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling rand v0.9.5
+   Compiling criterion v0.8.2
+   Compiling oxicuda-launch v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling oxicuda-blas v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling oxicuda-sparse v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+   Compiling oxicuda v0.5.5 (https://github.com/cool-japan/oxicuda#fe51b36c)
+error[E0432]: unresolved import `sonium_compute::operator::IdentityBackendPreconditioner`
+ --> crates/sonium-compute/tests/cuda2_b7_zero_start.rs:5:5
+  |
+5 | use sonium_compute::operator::IdentityBackendPreconditioner;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^-----------------------------
+  |                               |
+  |                               no `IdentityBackendPreconditioner` in `operator`
+  |
+help: a similar name exists in the module
+  |
+5 - use sonium_compute::operator::IdentityBackendPreconditioner;
+5 + use sonium_compute::operator::IdentityDevicePreconditioner;
+  |
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `sonium-compute` (test "cuda2_b7_zero_start") due to 1 previous error

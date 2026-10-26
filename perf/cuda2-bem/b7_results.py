@@ -272,7 +272,8 @@ for section in ['corrected', 'nonsmooth', 'mapped_quad4']:
 # retain richer nested data and all historical failed/contaminated attempts.
 artifacts = []
 for path in sorted(HERE.rglob('*')):
-    if path.is_file() and path.name not in ['results.json', 'results.csv', 'artifact-index.json']:
+    volatile = '__pycache__' in path.parts or path.suffix in ['.pyc', '.pyo']
+    if path.is_file() and not volatile and path.name not in ['results.json', 'results.csv', 'artifact-index.json']:
         artifacts.append({'path': str(path.relative_to(HERE)), 'bytes': path.stat().st_size, 'sha256': sha(path)})
 audit_path = HERE / 'b7-review-requirements.json'
 audit = load(audit_path.name) if audit_path.exists() else {}
