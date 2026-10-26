@@ -212,8 +212,19 @@ outcomes. Native BEM passes in integrated-v6; compute's legacy residency counter
 then fails 9 versus 15 launches because native NaN-safe overwrite zeros replace
 BLAS scaling. Commit 7c33b89 updates that exact expectation and strengthens zero
 allocation/library-call/device-copy checks, retaining every numerical assertion.
-The final integrated-v8 sequence follows a focused required-native rerun; no
-earlier partial/interrupted or source-changing attempt is called the final pass.
+The added allocation assertion initially used reset counters despite the retained
+lifetime ledger. Commit 8ed36b2 switches this test to begin/since deltas; its native
+rerun passes. Every numerical assertion is retained. The separate default-parallel
+compute SIGSEGV is explicitly unresolved, with four normal debugger reruns and no
+baseline/driver attribution.
+
+Final source-frozen `audited-final` CPU and QA phases and
+`audited-final-serial` CUDA phase now pass 13/13, 14/14 (build+13 QA), 4/4 commands.
+All before/after/current source fingerprints match 80e36bc9e2dc6cbe147cc2cfaec310945f774f63e4015e1837feb4e29d607bd7.
+The native harness records RUST_TEST_THREADS=1; internal concurrency tests remain
+enabled. No earlier partial/interrupted or source-changing attempt is called the
+final pass. The strict final collector validates all logs, QA executable hashes
+and the external compiled P3 Rust source.
 
 All task scratch and reservations use `$HOME/tmp`, as requested. The TokenSave
 graph remains stale/rebuilding; two bounded new-file reads/searches stalled and

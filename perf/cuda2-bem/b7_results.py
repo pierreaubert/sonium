@@ -5,7 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 import statistics
-import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -284,7 +283,9 @@ completion_proven = (audit.get('final_completion_proven') is True
                      and all(item['state'] == 'proven' for item in audit.get('items', []) if item.get('required')))
 header = {
     'schema': 'sonium.cuda2-bem.results/v1',
-    'report_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+    'validated_source_sha256': gates.get('current_source_sha256'),
+    'validation_revisions': {p['phase']: p.get('source_commit') for p in gates.get('phases', [])},
+    'normalizer_sha256': sha(Path(__file__)),
     'completion_proven': completion_proven,
     'requirement_audit': audit_path.name,
     'execution_gates': gates_path.name,

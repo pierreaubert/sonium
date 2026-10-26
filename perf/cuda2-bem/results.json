@@ -1,6 +1,12 @@
 {
   "schema": "sonium.cuda2-bem.results/v1",
-  "report_commit": "a101442ed1aa1dcfa23364e6ade6e14f57a7a0a9",
+  "validated_source_sha256": "80e36bc9e2dc6cbe147cc2cfaec310945f774f63e4015e1837feb4e29d607bd7",
+  "validation_revisions": {
+    "cpu": "8ed36b26be6b40c9d02d163b8704b817a2e4b3c9",
+    "cuda": "8ed36b26be6b40c9d02d163b8704b817a2e4b3c9",
+    "qa": "8ed36b26be6b40c9d02d163b8704b817a2e4b3c9"
+  },
+  "normalizer_sha256": "cca7e003e94a8d0b359339f368c743e370476e0e6d302efaac08b5f80e6c549c",
   "completion_proven": false,
   "requirement_audit": "b7-review-requirements.json",
   "execution_gates": "b7-final-gates.json",
