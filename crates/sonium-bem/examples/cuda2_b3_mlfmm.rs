@@ -767,7 +767,9 @@ fn run() -> Result<Value, String> {
             json!({"rotation":parameter,"errors":rows,"translation_stats":{"entries":stats.entries,"directional_entries":stats.directional_entries,"full_points":stats.full_points,"active_points":stats.active_points,"active_fraction":stats.active_fraction(),"cone_count":stats.cone_count,"cone_workspace_points":stats.cone_workspace_points},"physical_accuracy_certified":false,"physical_reason":"fixed-N highfrequency operator audit only"})
         }
         _ => {
-            return Err("mode must be probe, cuda, block, lowfreq, algorithm or directional".into());
+            return Err(
+                "mode must be probe, cuda, block, lowfreq, algorithm or directional".into(),
+            );
         }
     };
     let process_peak_host_rss_bytes =

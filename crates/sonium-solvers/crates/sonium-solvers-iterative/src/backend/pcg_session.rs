@@ -522,11 +522,18 @@ mod tests {
                 let strict = validate_pcg_report::<T>(&caps, true);
                 assert_eq!(strict.is_ok(), state.is_native());
                 if let Err(PcgBackendError::Backend {
-                    source: sonium_compute::BackendError::Unsupported { operation: actual, .. },
-                }) = strict {
+                    source:
+                        sonium_compute::BackendError::Unsupported {
+                            operation: actual, ..
+                        },
+                }) = strict
+                {
                     assert_eq!(actual, operation);
                 }
-                assert_eq!(validate_pcg_report::<T>(&caps, false).is_ok(), state.is_available());
+                assert_eq!(
+                    validate_pcg_report::<T>(&caps, false).is_ok(),
+                    state.is_available()
+                );
             }
         }
         let mut caps = CpuBackend.capabilities();

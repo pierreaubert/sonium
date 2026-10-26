@@ -3691,7 +3691,10 @@ mod cuda_path {
     mod device {
         include!("tbem_device.rs");
     }
-    pub use device::{CudaTbemGmresSession, CudaTbemDeviceSystem, CudaTbemSolveError, CudaTbemSolveReport, CudaTbemSolveSession};
+    pub use device::{
+        CudaTbemDeviceSystem, CudaTbemGmresSession, CudaTbemSolveError, CudaTbemSolveReport,
+        CudaTbemSolveSession,
+    };
 
     /// Typed failures from the CUDA constant-panel assembly seam.
     #[derive(Debug, thiserror::Error)]
@@ -5028,20 +5031,28 @@ mod cuda_path {
             coords,
             crate::core::types::ElementType::Tri3,
             area,
-        ).map_err(|error| CudaTbemAssemblyError::InvalidInput { reason: error.to_string() })?;
+        )
+        .map_err(|error| CudaTbemAssemblyError::InvalidInput {
+            reason: error.to_string(),
+        })?;
         // The legacy generator returns early at its subdivision caps. Never
         // upload a partial partition as if it covered the complete panel.
         // Dyadic triangle subdivision has exact reference area; allow only
         // floating-point summation noise in this coverage check.
-        let coverage: f64 = subelements.iter().map(|sub| {
-            sub.tri_vertices.map_or(sub.factor * sub.factor, |v| {
-                ((v[1].0-v[0].0)*(v[2].1-v[0].1)
-                    -(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
+        let coverage: f64 = subelements
+            .iter()
+            .map(|sub| {
+                sub.tri_vertices.map_or(sub.factor * sub.factor, |v| {
+                    ((v[1].0 - v[0].0) * (v[2].1 - v[0].1) - (v[2].0 - v[0].0) * (v[1].1 - v[0].1))
+                        .abs()
+                })
             })
-        }).sum();
+            .sum();
         if !coverage.is_finite() || (coverage - 1.0).abs() > 1.0e-12 {
             return Err(CudaTbemAssemblyError::InvalidInput {
-                reason: format!("adaptive CUDA quadrature subdivision cap exhausted: panel coverage {coverage}"),
+                reason: format!(
+                    "adaptive CUDA quadrature subdivision cap exhausted: panel coverage {coverage}"
+                ),
             });
         }
         for subelement in subelements {
@@ -5467,31 +5478,50 @@ mod cuda_path {
             for (x, y) in [(1.0 / 3.0, 1.0 / 3.0), (0.5, 0.0), (0.0, 0.0)] {
                 for d in [10.0, 1.0, 0.1, 0.01, 0.001, 0.0001] {
                     let point = [x, y, d];
-                    let sub = generate_subelements(&point, &coords, crate::core::types::ElementType::Tri3, 0.5);
-                    let area: f64 = sub.iter().map(|s| s.tri_vertices.map_or(s.factor*s.factor, |v| {
-                        ((v[1].0-v[0].0)*(v[2].1-v[0].1)-(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
-                    })).sum();
+                    let sub = generate_subelements(
+                        &point,
+                        &coords,
+                        crate::core::types::ElementType::Tri3,
+                        0.5,
+                    );
+                    let area: f64 = sub
+                        .iter()
+                        .map(|s| {
+                            s.tri_vertices.map_or(s.factor * s.factor, |v| {
+                                ((v[1].0 - v[0].0) * (v[2].1 - v[0].1)
+                                    - (v[2].0 - v[0].0) * (v[1].1 - v[0].1))
+                                    .abs()
+                            })
+                        })
+                        .sum();
                     let mut samples = Vec::new();
                     let result = append_regular_tri3_quadrature(point, &coords, 0.5, &mut samples);
-                    assert_eq!(result.is_ok(), (area - 1.0).abs() <= 1.0e-12,
-                        "point={point:?} coverage={area} result={result:?}");
-                    if result.is_err() { assert!(samples.is_empty()); }
+                    assert_eq!(
+                        result.is_ok(),
+                        (area - 1.0).abs() <= 1.0e-12,
+                        "point={point:?} coverage={area} result={result:?}"
+                    );
+                    if result.is_err() {
+                        assert!(samples.is_empty());
+                    }
                 }
             }
             let mut samples = Vec::new();
             let degenerate = DenseMatrix::zeros(3, 3);
-            assert!(append_regular_tri3_quadrature([0.0, 0.0, 1.0], &degenerate, 0.5, &mut samples).is_err());
+            assert!(
+                append_regular_tri3_quadrature([0.0, 0.0, 1.0], &degenerate, 0.5, &mut samples)
+                    .is_err()
+            );
         }
     }
-
-
 }
 
 #[cfg(feature = "cuda")]
 pub use cuda_path::{
-    CudaTbemGmresSession, CudaTbemAssemblyError, CudaTbemAssemblyWorkspace, CudaTbemDeviceSystem, CudaTbemSolveError, CudaTbemSolveReport, CudaTbemSolveSession, build_quad4_cuda_regular_quadrature,
-    build_tbem_system_with_beta_cuda, build_tbem_system_with_beta_cuda_checked,
-    build_tri3_cuda_singular_quadrature,
+    CudaTbemAssemblyError, CudaTbemAssemblyWorkspace, CudaTbemDeviceSystem, CudaTbemGmresSession,
+    CudaTbemSolveError, CudaTbemSolveReport, CudaTbemSolveSession,
+    build_quad4_cuda_regular_quadrature, build_tbem_system_with_beta_cuda,
+    build_tbem_system_with_beta_cuda_checked, build_tri3_cuda_singular_quadrature,
 };
 
 #[cfg(test)]

@@ -846,13 +846,18 @@ mod tests {
         use crate::fem_runner::FemBlockSolveOutcome;
         let mut diagnostics = converged_fem_diagnostics();
         for outcome in [
-            FemBlockSolveOutcome::Accepted { correction_steps: 1 },
-            FemBlockSolveOutcome::Rejected { reason: "corrections exhausted".into() },
+            FemBlockSolveOutcome::Accepted {
+                correction_steps: 1,
+            },
+            FemBlockSolveOutcome::Rejected {
+                reason: "corrections exhausted".into(),
+            },
         ] {
             diagnostics.frequency_stats[0].block_solve = outcome.clone();
             let metadata = FemFrequencyDiagnosticsMetadata::from(&diagnostics.frequency_stats[0]);
             let mut value = serde_json::to_value(&metadata).unwrap();
-            let decoded: FemFrequencyDiagnosticsMetadata = serde_json::from_value(value.clone()).unwrap();
+            let decoded: FemFrequencyDiagnosticsMetadata =
+                serde_json::from_value(value.clone()).unwrap();
             assert_eq!(decoded.block_solve, outcome);
             value.as_object_mut().unwrap().remove("block_solve");
             let legacy: FemFrequencyDiagnosticsMetadata = serde_json::from_value(value).unwrap();

@@ -384,8 +384,14 @@ fn recombine_forward_avx<T: FftScalar>(
     #[cfg(target_arch = "x86_64")]
     if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
         if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f64>() {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f64>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f64>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f64>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f64>>()
+            );
             // SAFETY: TypeId equality proves T = f64 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.
@@ -400,8 +406,14 @@ fn recombine_forward_avx<T: FftScalar>(
             }
         }
         if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f32>() {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f32>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f32>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f32>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f32>>()
+            );
             // SAFETY: TypeId equality proves T = f32 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.
@@ -497,8 +509,7 @@ unsafe fn recombine_forward_f32_avx(
             let f_conj = _mm256_xor_ps(f, conj_mask);
             let out_b = _mm256_mul_ps(_mm256_add_ps(s2, cmul_aos_f32(f_conj, d2)), half);
             _mm256_storeu_ps(output.as_mut_ptr().add(k) as *mut f32, out_a);
-            let out_b_rev =
-                _mm256_castpd_ps(_mm256_permute4x64_pd(_mm256_castps_pd(out_b), 0x1B));
+            let out_b_rev = _mm256_castpd_ps(_mm256_permute4x64_pd(_mm256_castps_pd(out_b), 0x1B));
             _mm256_storeu_ps(output.as_mut_ptr().add(m - k - 3) as *mut f32, out_b_rev);
             k += 4;
         }
@@ -521,8 +532,14 @@ fn recombine_inverse_avx<T: FftScalar>(
     #[cfg(target_arch = "x86_64")]
     if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
         if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f64>() {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f64>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f64>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f64>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f64>>()
+            );
             // SAFETY: TypeId equality proves T = f64 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.
@@ -537,8 +554,14 @@ fn recombine_inverse_avx<T: FftScalar>(
             }
         }
         if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f32>() {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f32>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f32>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f32>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f32>>()
+            );
             // SAFETY: TypeId equality proves T = f32 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.
@@ -628,8 +651,7 @@ unsafe fn recombine_inverse_f32_avx(
             let out_a = _mm256_mul_ps(_mm256_add_ps(sum, prod), half);
             let out_b = _mm256_xor_ps(_mm256_mul_ps(_mm256_sub_ps(sum, prod), half), conj_mask);
             _mm256_storeu_ps(work.as_mut_ptr().add(k) as *mut f32, out_a);
-            let out_b_rev =
-                _mm256_castpd_ps(_mm256_permute4x64_pd(_mm256_castps_pd(out_b), 0x1B));
+            let out_b_rev = _mm256_castpd_ps(_mm256_permute4x64_pd(_mm256_castps_pd(out_b), 0x1B));
             _mm256_storeu_ps(work.as_mut_ptr().add(m - k - 3) as *mut f32, out_b_rev);
             k += 4;
         }

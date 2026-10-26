@@ -123,7 +123,13 @@ pub fn import_surface(
     } else {
         parse_stl(bytes, unit_scale_m)?
     };
-    finish_import(nodes, triangles, selection_name, defeature_op, defeature_area_m2)
+    finish_import(
+        nodes,
+        triangles,
+        selection_name,
+        defeature_op,
+        defeature_area_m2,
+    )
 }
 
 fn finish_import(
@@ -138,7 +144,9 @@ fn finish_import(
     }
     for point in &nodes {
         if !point.x.is_finite() || !point.y.is_finite() || !point.z.is_finite() {
-            return Err(CadImportError::InvalidGeometry("non-finite vertex".to_owned()));
+            return Err(CadImportError::InvalidGeometry(
+                "non-finite vertex".to_owned(),
+            ));
         }
     }
     let mut groups = PhysicalGroupRegistry::default();
@@ -150,7 +158,11 @@ fn finish_import(
     for (index, triangle) in triangles.iter().enumerate() {
         let area = triangle_area(&nodes, triangle);
         if area <= defeature_area_m2 {
-            defeatured.push(DefeaturedFeature { triangle: index, area_m2: area, op: defeature_op });
+            defeatured.push(DefeaturedFeature {
+                triangle: index,
+                area_m2: area,
+                op: defeature_op,
+            });
             if defeature_op == DefeatureOp::Remove {
                 continue;
             }
@@ -236,7 +248,9 @@ fn parse_obj(bytes: &[u8], scale: f64) -> Result<(Vec<Point>, Vec<[usize; 3]>), 
         if let Some(rest) = line.strip_prefix("v ") {
             let fields: Vec<&str> = rest.split_whitespace().collect();
             if fields.len() < 3 {
-                return Err(CadImportError::InvalidGeometry("OBJ vertex needs 3 fields".to_owned()));
+                return Err(CadImportError::InvalidGeometry(
+                    "OBJ vertex needs 3 fields".to_owned(),
+                ));
             }
             let mut coords = [0.0f64; 3];
             for (slot, field) in coords.iter_mut().zip(fields.iter()) {
@@ -245,11 +259,17 @@ fn parse_obj(bytes: &[u8], scale: f64) -> Result<(Vec<Point>, Vec<[usize; 3]>), 
                     .map_err(|_| CadImportError::InvalidGeometry("bad OBJ vertex".to_owned()))?
                     * scale;
             }
-            nodes.push(Point { x: coords[0], y: coords[1], z: coords[2] });
+            nodes.push(Point {
+                x: coords[0],
+                y: coords[1],
+                z: coords[2],
+            });
         } else if let Some(rest) = line.strip_prefix("f ") {
             let fields: Vec<&str> = rest.split_whitespace().collect();
             if fields.len() < 3 {
-                return Err(CadImportError::InvalidGeometry("OBJ face needs 3 fields".to_owned()));
+                return Err(CadImportError::InvalidGeometry(
+                    "OBJ face needs 3 fields".to_owned(),
+                ));
             }
             let mut indices = Vec::with_capacity(fields.len());
             for field in fields {
@@ -265,7 +285,9 @@ fn parse_obj(bytes: &[u8], scale: f64) -> Result<(Vec<Point>, Vec<[usize; 3]>), 
                     return Err(CadImportError::InvalidGeometry("OBJ index 0".to_owned()));
                 };
                 if index >= nodes.len() {
-                    return Err(CadImportError::InvalidGeometry("OBJ index out of range".to_owned()));
+                    return Err(CadImportError::InvalidGeometry(
+                        "OBJ index out of range".to_owned(),
+                    ));
                 }
                 indices.push(index);
             }
@@ -300,9 +322,17 @@ fn parse_stl(bytes: &[u8], scale: f64) -> Result<(Vec<Point>, Vec<[usize; 3]>), 
                         ]);
                         *value = f64::from(f32::from_bits(bits)) * scale;
                     }
-                    let key = (coords[0].to_bits(), coords[1].to_bits(), coords[2].to_bits());
+                    let key = (
+                        coords[0].to_bits(),
+                        coords[1].to_bits(),
+                        coords[2].to_bits(),
+                    );
                     let index = *weld.entry(key).or_insert_with(|| {
-                        nodes.push(Point { x: coords[0], y: coords[1], z: coords[2] });
+                        nodes.push(Point {
+                            x: coords[0],
+                            y: coords[1],
+                            z: coords[2],
+                        });
                         nodes.len() - 1
                     });
                     *slot = index;
@@ -335,9 +365,17 @@ fn parse_stl(bytes: &[u8], scale: f64) -> Result<(Vec<Point>, Vec<[usize; 3]>), 
                     .map_err(|_| CadImportError::InvalidGeometry("bad STL vertex".to_owned()))?
                     * scale;
             }
-            let key = (coords[0].to_bits(), coords[1].to_bits(), coords[2].to_bits());
+            let key = (
+                coords[0].to_bits(),
+                coords[1].to_bits(),
+                coords[2].to_bits(),
+            );
             let index = *weld.entry(key).or_insert_with(|| {
-                nodes.push(Point { x: coords[0], y: coords[1], z: coords[2] });
+                nodes.push(Point {
+                    x: coords[0],
+                    y: coords[1],
+                    z: coords[2],
+                });
                 nodes.len() - 1
             });
             current.push(index);
@@ -372,9 +410,10 @@ mod tests {
 
     #[test]
     fn defeature_remove_drops_small_triangles() {
-        let bytes = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 0\nv 0.001 0 0\nv 0 0.001 0\nf 1 2 3\nf 4 5 6\n"
-            .as_bytes()
-            .to_vec();
+        let bytes =
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 0\nv 0.001 0 0\nv 0 0.001 0\nf 1 2 3\nf 4 5 6\n"
+                .as_bytes()
+                .to_vec();
         let surface = import_surface(&bytes, "part", 1.0, DefeatureOp::Remove, 0.01)
             .expect("import succeeds");
         assert_eq!(surface.report.triangles_read, 2);

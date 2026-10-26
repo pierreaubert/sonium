@@ -340,6 +340,7 @@ def main() -> None:
                 'timing_valid': not shared and not monitor_errors,
                 'frames': len(list(output.glob('frame_*.vtu'))), 'manifest': (output / 'manifest.json').exists(),
                 'reported_backends': actual, 'fallback_count': fallback_count,
+                'native_pressure_diagonal_recoveries': text.count('BDF_PRESSURE_PRECONDITIONER action=diagonal'),
                 'backend_evidence': ','.join(actual) if actual and not fallback_count else f'{fallback_count} fallbacks' if fallback_count else 'unverified',
             }
             write_json(output / 'run.json', item['runs'][backend])

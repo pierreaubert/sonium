@@ -314,10 +314,12 @@ impl MatrixEntryMode {
         physics: &PhysicsParams,
     ) -> Complex64 {
         #[cfg(test)]
-        if let Some(value)=b2_probe::lookup(source_index,field_index){return value;}
+        if let Some(value) = b2_probe::lookup(source_index, field_index) {
+            return value;
+        }
         #[cfg(test)]
-        let started=std::time::Instant::now();
-        let result=match self {
+        let started = std::time::Instant::now();
+        let result = match self {
             Self::Value {
                 gamma,
                 tau,
@@ -376,7 +378,12 @@ impl MatrixEntryMode {
             ),
         };
         #[cfg(test)]
-        b2_probe::record(source_index,field_index,result,started.elapsed().as_nanos());
+        b2_probe::record(
+            source_index,
+            field_index,
+            result,
+            started.elapsed().as_nanos(),
+        );
         result
     }
 
@@ -3554,7 +3561,7 @@ fn hca_with_mode(
 
     #[cfg(test)]
     b2_probe::seed_end();
-    let result=aca_plus_with_seed(
+    let result = aca_plus_with_seed(
         source_indices,
         field_indices,
         elements,
@@ -4823,12 +4830,19 @@ impl HMatrix {
     /// # Errors
     /// Propagates checked cluster, coefficient, descriptor, quota and CUDA errors.
     #[cfg(feature = "cuda")]
-    pub fn try_to_cuda_batched(&self, pool: MemoryPool<CudaBackend>) -> sonium_compute::BackendResult<CudaHMatrixC64> {
+    pub fn try_to_cuda_batched(
+        &self,
+        pool: MemoryPool<CudaBackend>,
+    ) -> sonium_compute::BackendResult<CudaHMatrixC64> {
         self.try_to_cuda_kind(pool, true)
     }
 
     #[cfg(feature = "cuda")]
-    fn try_to_cuda_kind(&self, pool: MemoryPool<CudaBackend>, batched: bool) -> sonium_compute::BackendResult<CudaHMatrixC64> {
+    fn try_to_cuda_kind(
+        &self,
+        pool: MemoryPool<CudaBackend>,
+        batched: bool,
+    ) -> sonium_compute::BackendResult<CudaHMatrixC64> {
         let dense_blocks = self
             .dense_blocks
             .iter()
@@ -4917,8 +4931,11 @@ impl HMatrix {
             })
             .collect::<sonium_compute::BackendResult<Vec<_>>>()?;
 
-        if batched { CudaHMatrixC64::new_batched(pool, self.num_dofs, dense_blocks, low_rank_blocks) }
-        else { CudaHMatrixC64::new(pool, self.num_dofs, dense_blocks, low_rank_blocks) }
+        if batched {
+            CudaHMatrixC64::new_batched(pool, self.num_dofs, dense_blocks, low_rank_blocks)
+        } else {
+            CudaHMatrixC64::new(pool, self.num_dofs, dense_blocks, low_rank_blocks)
+        }
     }
 
     /// Upload a production H-matrix and its fixed-geometry wavenumber

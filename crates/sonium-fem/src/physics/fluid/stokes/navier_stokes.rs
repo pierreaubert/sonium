@@ -303,7 +303,10 @@ pub struct NavierStokesConfig {
     /// downstream residual-based admission sees the same observation
     /// as the Newton-refined path.
     pub anderson_depth: usize,
-    /// Maximum iterations for each Picard linearized solve.
+    /// Iteration limit for each linearized solve.
+    ///
+    /// Restarted CPU FGMRES counts cycles of 50 vectors. Retained CUDA BDF
+    /// counts individual Krylov steps unless its backend limit overrides this.
     pub linear_solver_max_iterations: usize,
     /// Relative residual tolerance for each Picard linearized solve.
     pub linear_solver_tolerance: f64,
@@ -348,6 +351,19 @@ pub struct NavierStokesConfig {
     /// Krylov storage; identical matrices and controls also reuse preconditioning.
     /// The BDF host state still supplies RHS/initial guesses and receives results.
     pub linear_solver_backend: LinearSolverBackend,
+    /// Maximum Krylov steps for retained f64 CUDA BDF solves.
+    ///
+    /// `None` preserves the limit from [`Self::linear_solver_max_iterations`].
+    /// This override leaves CPU and other backend paths unchanged. Zero is
+    /// normalized to one, matching the existing iteration-limit policy.
+    pub linear_solver_bdf_backend_max_iterations: Option<usize>,
+    /// Restart length for retained f64 CUDA BDF Krylov solves.
+    ///
+    /// `None` preserves the existing full-basis solve. An explicit length
+    /// bounds resident basis storage independently of the total step budget.
+    /// The length is clamped between one and the total Krylov step budget.
+    /// CPU and other backend paths ignore this setting.
+    pub linear_solver_bdf_backend_restart: Option<usize>,
     /// Which GPU-friendly preconditioner the backend GMRES uses.
     /// Default is [`BackendPreconditionerKind::PolynomialJacobi`] with
     /// the existing `linear_solver_polynomial_*` knobs (preserves prior
@@ -470,6 +486,8 @@ impl Default for NavierStokesConfig {
             transported_eddy_viscosity_per_element: None,
             element_density: None,
             linear_solver_backend: LinearSolverBackend::Auto,
+            linear_solver_bdf_backend_max_iterations: None,
+            linear_solver_bdf_backend_restart: None,
             linear_solver_backend_preconditioner: BackendPreconditionerKind::PolynomialJacobi,
             linear_solver_polynomial_degree: 1,
             linear_solver_polynomial_damping: 1.0,

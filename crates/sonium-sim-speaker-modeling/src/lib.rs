@@ -38,9 +38,9 @@ pub mod distributed_radiation;
 pub mod driver_model;
 pub mod eddy_current_bias;
 pub mod fem_bem_coupling;
+pub mod field_export;
 pub mod job_runner;
 pub mod job_service;
-pub mod field_export;
 pub mod motor_extraction;
 pub mod motor_topology;
 pub mod nonlinear_bias;
@@ -67,12 +67,6 @@ pub use axisymmetric_linear::{
     AxisymmetricLinearConfig, AxisymmetricLinearError, AxisymmetricLinearModel,
     AxisymmetricLinearSolution, MagneticBiasSolution, PowerBalance, RegionModulus,
     RegionModulusSpec, SolidRegionStiffness, ThieleSmallReference,
-};
-pub use distributed_radiation::{
-    BaffledApertureConfig, BreakupPeak, DistributedRadiationError, DistributedRadiationResult,
-    InterfaceVelocityTrace, RadiationRegime, axisymmetric_interface_trace,
-    build_baffled_aperture_mesh, evaluate_distributed_radiation, radiation_regime,
-    separate_breakup_peaks, solve_axisymmetric_radiation,
 };
 pub use backend_evidence::{
     CoupledBackendEvidence, SpeakerBackendError, SpeakerCapabilityMatrix, SpeakerCapabilityState,
@@ -105,6 +99,12 @@ pub use coupled_objectives::{
     CoupledProductMetrics, coupled_product_constraint_labels, coupled_product_constraint_margins,
     to_coupled_product_constraints,
 };
+pub use distributed_radiation::{
+    BaffledApertureConfig, BreakupPeak, DistributedRadiationError, DistributedRadiationResult,
+    InterfaceVelocityTrace, RadiationRegime, axisymmetric_interface_trace,
+    build_baffled_aperture_mesh, evaluate_distributed_radiation, radiation_regime,
+    separate_breakup_peaks, solve_axisymmetric_radiation,
+};
 pub use driver_model::{
     BlPoint, DRIVER_MODEL_REFERENCE_ARTIFACT_SCHEMA_VERSION, DriverModel,
     DriverModelConvergenceEvidence, DriverModelError, DriverModelExtractionEvidence,
@@ -122,6 +122,7 @@ pub use fem_bem_coupling::{
     ProductCouplingMeshEvidence, ProductCouplingMeshEvidenceError, ProductInterfaceTrace,
     build_product_coupling_mesh,
 };
+pub use job_service::{JobRecord, JobServiceError, JobState};
 pub use motor_extraction::MotorParameters;
 pub use motor_topology::{
     MotorTopologyBridgeEvidence, MotorTopologyConfig, MotorTopologyDensityEvidence,
@@ -201,11 +202,10 @@ pub use uncertainty::{
     SpeakerToleranceSpec, SpeakerUncertaintyCase, UncertaintyError, UncertaintySampling,
     generate_uncertainty_cases,
 };
-pub use job_service::{JobRecord, JobServiceError, JobState};
 pub use waveguide_design::ProductWaveguideDesign;
 pub use workbench::{
-    FidelityLabel, MaterialReference, ProvenanceEnvelope, WORKBENCH_SCHEMA_VERSION,
-    WorkbenchError, WorkbenchProject, WorkbenchStudy, WorkbenchStudyKind,
+    FidelityLabel, MaterialReference, ProvenanceEnvelope, WORKBENCH_SCHEMA_VERSION, WorkbenchError,
+    WorkbenchProject, WorkbenchStudy, WorkbenchStudyKind,
 };
 
 mod distortion_reference;

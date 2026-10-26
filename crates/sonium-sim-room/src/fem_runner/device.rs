@@ -400,10 +400,7 @@ mod tests {
     use num_complex::Complex64;
     use sonium_compute::CpuBackend;
 
-    fn check_block_relative_residuals<B: Backend>(
-        backend: &B,
-        counters: impl Fn() -> [u64; 3],
-    ) {
+    fn check_block_relative_residuals<B: Backend>(backend: &B, counters: impl Fn() -> [u64; 3]) {
         let n = 257;
         let mut rhs = vec![Complex64::new(0.0, 0.0); n * 3];
         let mut residual = rhs.clone();
@@ -449,15 +446,20 @@ mod tests {
         let backend = match sonium_compute::CudaBackend::new(0) {
             Ok(backend) => backend,
             Err(error) => {
-                assert!(std::env::var_os("SONIUM_SIM_ROOM_REQUIRE_CUDA").is_none(),
-                    "CUDA required for block norms: {error}");
+                assert!(
+                    std::env::var_os("SONIUM_SIM_ROOM_REQUIRE_CUDA").is_none(),
+                    "CUDA required for block norms: {error}"
+                );
                 return;
             }
         };
         check_block_relative_residuals(&backend, || {
             let stats = backend.runtime_stats();
-            [stats.allocation_operations as u64, stats.transfer.h2d_bytes as u64,
-                stats.transfer.d2h_bytes as u64]
+            [
+                stats.allocation_operations as u64,
+                stats.transfer.h2d_bytes as u64,
+                stats.transfer.d2h_bytes as u64,
+            ]
         });
     }
 

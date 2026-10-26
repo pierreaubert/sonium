@@ -109,7 +109,9 @@ impl InterfaceVelocityTrace {
         if self.element_velocities_rms.len() != self.element_areas_m2.len()
             || self.element_centroid_radius_m.len() != self.element_areas_m2.len()
         {
-            return Err(invalid("areas, velocities, and radii must have equal lengths"));
+            return Err(invalid(
+                "areas, velocities, and radii must have equal lengths",
+            ));
         }
         if !self.frequency_hz.is_finite() || self.frequency_hz <= 0.0 {
             return Err(invalid("frequency must be finite and positive"));
@@ -124,7 +126,9 @@ impl InterfaceVelocityTrace {
             if !self.element_centroid_radius_m[index].is_finite()
                 || self.element_centroid_radius_m[index] < 0.0
             {
-                return Err(invalid("element centroid radii must be finite and non-negative"));
+                return Err(invalid(
+                    "element centroid radii must be finite and non-negative",
+                ));
             }
         }
         Ok(())
@@ -394,7 +398,11 @@ pub fn build_baffled_aperture_mesh(
     if !config.baffle_radius_factor.is_finite() || config.baffle_radius_factor <= 1.0 {
         return Err(bem("baffle radius factor must exceed one".to_owned()));
     }
-    if config.sectors < 8 || config.aperture_rings < 1 || config.baffle_rings < 1 || config.dome_rings < 1 {
+    if config.sectors < 8
+        || config.aperture_rings < 1
+        || config.baffle_rings < 1
+        || config.dome_rings < 1
+    {
         return Err(bem("aperture mesh resolution is below minimum".to_owned()));
     }
     let a = aperture_radius_m;
@@ -424,7 +432,10 @@ pub fn build_baffled_aperture_mesh(
             let mut ids = Vec::with_capacity(config.sectors);
             for sector in 0..config.sectors {
                 let theta = std::f64::consts::TAU * sector as f64 / config.sectors as f64;
-                ids.push(node(&mut nodes, [radius * theta.cos(), radius * theta.sin(), 0.0]));
+                ids.push(node(
+                    &mut nodes,
+                    [radius * theta.cos(), radius * theta.sin(), 0.0],
+                ));
             }
             disk_rings.push(ids);
         }
@@ -438,7 +449,10 @@ pub fn build_baffled_aperture_mesh(
         let mut ids = Vec::with_capacity(config.sectors);
         for sector in 0..config.sectors {
             let theta = std::f64::consts::TAU * sector as f64 / config.sectors as f64;
-            ids.push(node(&mut nodes, [radius * theta.cos(), radius * theta.sin(), z]));
+            ids.push(node(
+                &mut nodes,
+                [radius * theta.cos(), radius * theta.sin(), z],
+            ));
         }
         dome_rings.push(ids);
     }
@@ -587,9 +601,8 @@ fn map_trace_to_aperture(
     let mut centroids = Vec::with_capacity(aperture_elements.len());
     for &index in aperture_elements {
         let element = &mesh.elements[index];
-        let radius = (element.center[0] * element.center[0]
-            + element.center[1] * element.center[1])
-            .sqrt();
+        let radius =
+            (element.center[0] * element.center[0] + element.center[1] * element.center[1]).sqrt();
         areas.push(element.area);
         mapped.push(sample(radius));
         centroids.push(radius);
@@ -632,11 +645,15 @@ pub fn solve_axisymmetric_radiation(
         sound_speed_m_per_s,
         density_kg_per_m3,
     )
-    .map_err(|error| DistributedRadiationError::Bem { detail: error.to_string() })?;
+    .map_err(|error| DistributedRadiationError::Bem {
+        detail: error.to_string(),
+    })?;
     let dtn = builder
         .factor(solution.frequency_hz)
         .and_then(|factors| factors.build_dtn())
-        .map_err(|error| DistributedRadiationError::Bem { detail: error.to_string() })?;
+        .map_err(|error| DistributedRadiationError::Bem {
+            detail: error.to_string(),
+        })?;
     let aperture_trace =
         map_trace_to_aperture(&trace, &mesh, &aperture_elements, solution.frequency_hz);
     evaluate_distributed_radiation(&dtn, &aperture_trace, sound_speed_m_per_s)
@@ -677,7 +694,9 @@ pub fn separate_breakup_peaks(
     }
     let zeta = 0.5 * loss_factor;
     if zeta >= 1.0 {
-        return Err(invalid("loss factor implies an overdamped (ζ ≥ 1) correction"));
+        return Err(invalid(
+            "loss factor implies an overdamped (ζ ≥ 1) correction",
+        ));
     }
     let mut sorted = undamped_hz.to_vec();
     sorted.sort_by(f64::total_cmp);
@@ -710,17 +729,18 @@ mod tests {
         for i in 0..n {
             matrix[i * n + i] = impedance;
         }
-        DtnMap { frequency_hz, n, matrix }
+        DtnMap {
+            frequency_hz,
+            n,
+            matrix,
+        }
     }
 
     fn two_element_trace() -> InterfaceVelocityTrace {
         InterfaceVelocityTrace {
             frequency_hz: 1_000.0,
             element_areas_m2: vec![0.01, 0.01],
-            element_velocities_rms: vec![
-                Complex64::new(1.0, 0.0),
-                Complex64::new(0.5, 0.0),
-            ],
+            element_velocities_rms: vec![Complex64::new(1.0, 0.0), Complex64::new(0.5, 0.0)],
             element_centroid_radius_m: vec![0.04, 0.07],
         }
     }
@@ -765,11 +785,10 @@ mod tests {
 
     #[test]
     fn axisymmetric_trace_feeds_dtn_end_to_end() {
-        let model =
-            crate::axisymmetric_linear::AxisymmetricLinearModel::build(
-                AxisymmetricLinearConfig::default(),
-            )
-            .unwrap();
+        let model = crate::axisymmetric_linear::AxisymmetricLinearModel::build(
+            AxisymmetricLinearConfig::default(),
+        )
+        .unwrap();
         let solution = model
             .solve_frequency_direct_reference(200.0, Complex64::new(1.0, 0.0))
             .unwrap();
@@ -782,7 +801,10 @@ mod tests {
         let impedance = Complex64::new(1.204 * 343.0, 0.0);
         let dtn = diagonal_dtn(trace.element_areas_m2.len(), 200.0, impedance);
         let result = evaluate_distributed_radiation(&dtn, &trace, 343.0).unwrap();
-        assert_eq!(result.element_pressures_rms.len(), trace.element_areas_m2.len());
+        assert_eq!(
+            result.element_pressures_rms.len(),
+            trace.element_areas_m2.len()
+        );
         assert!(result.ka > 0.0);
     }
 
@@ -803,21 +825,24 @@ mod tests {
             let conn = &element.connectivity;
             for corner in 0..3 {
                 let (a, b) = (conn[corner], conn[(corner + 1) % 3]);
-                *edges.entry(if a < b { (a, b) } else { (b, a) }).or_insert(0) += 1;
+                *edges
+                    .entry(if a < b { (a, b) } else { (b, a) })
+                    .or_insert(0) += 1;
             }
             assert!(element.area > 0.0);
         }
-        assert!(edges.values().all(|&count| count == 2), "baffled surface must be closed");
-        let model =
-            crate::axisymmetric_linear::AxisymmetricLinearModel::build(
-                AxisymmetricLinearConfig::default(),
-            )
-            .unwrap();
+        assert!(
+            edges.values().all(|&count| count == 2),
+            "baffled surface must be closed"
+        );
+        let model = crate::axisymmetric_linear::AxisymmetricLinearModel::build(
+            AxisymmetricLinearConfig::default(),
+        )
+        .unwrap();
         let solution = model
             .solve_frequency_direct_reference(200.0, Complex64::new(1.0, 0.0))
             .unwrap();
-        let result = solve_axisymmetric_radiation(&model, &solution, 343.0, 1.204, config)
-            .unwrap();
+        let result = solve_axisymmetric_radiation(&model, &solution, 343.0, 1.204, config).unwrap();
         assert_eq!(result.element_pressures_rms.len(), aperture.len());
         // Passivity holds for the exact operator; at ka ~ 0.2 the
         // radiation resistance is O((ka)^2) and a coarse constant-element

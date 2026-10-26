@@ -40,15 +40,11 @@ pub(crate) use cuda::pack_incident_sources;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
 pub use cuda::{
-    CudaScatteringOptions, CudaScatteringPreconditioner, CudaScatteringReport, CudaScatteringSession,
-    CudaMlfmmBemSession, CudaMlfmmBemSolveReport, CudaMlfmmPreconditioner,
-    CudaHMatrixBlockSolveReport,
-    CudaBemSession, CudaBemGmresSession,
-    CudaHMatrixAction,
-    CudaHMatrixBemSession,
-    CudaHMatrixLinearSession,
-    CudaHMatrixPreconditioner,
-    CudaHMatrixSolveReport,
+    CudaBemGmresSession, CudaBemSession, CudaHMatrixAction, CudaHMatrixBemSession,
+    CudaHMatrixBlockSolveReport, CudaHMatrixLinearSession, CudaHMatrixPreconditioner,
+    CudaHMatrixSolveReport, CudaMlfmmBemSession, CudaMlfmmBemSolveReport, CudaMlfmmPreconditioner,
+    CudaScatteringOptions, CudaScatteringPreconditioner, CudaScatteringReport,
+    CudaScatteringSession,
 };
 
 use num_complex::Complex64;
@@ -4134,37 +4130,36 @@ impl BemSolver {
         // The dual mass inverse uses tolerance-terminated inner CG. Retain
         // every preconditioned basis block rather than treating it as a fixed
         // linear left preconditioner.
-        let (x, converged, true_residuals) = if self.preconditioner
-            == BemPreconditioner::SurfaceMassDualBarycentric
-        {
-            let solution = block_fgmres_preconditioned(
-                operator,
-                &rhs_block,
-                precond,
-                &BlockFgmresConfig {
-                    max_iterations: self.max_iterations,
-                    restart: self.gmres_restart,
-                    tolerance: self.tolerance,
-                    true_residual_check: true,
-                    exact_residual_check_interval: 0,
-                },
-            );
-            (solution.x, solution.converged, solution.true_residuals)
-        } else {
-            let solution = block_gmres_preconditioned(
-                operator,
-                &rhs_block,
-                precond,
-                &BlockGmresConfig {
-                    max_iterations: self.max_iterations,
-                    restart: self.gmres_restart,
-                    tolerance: self.tolerance,
-                    true_residual_check: true,
-                    exact_residual_check_interval: 0,
-                },
-            );
-            (solution.x, solution.converged, solution.true_residuals)
-        };
+        let (x, converged, true_residuals) =
+            if self.preconditioner == BemPreconditioner::SurfaceMassDualBarycentric {
+                let solution = block_fgmres_preconditioned(
+                    operator,
+                    &rhs_block,
+                    precond,
+                    &BlockFgmresConfig {
+                        max_iterations: self.max_iterations,
+                        restart: self.gmres_restart,
+                        tolerance: self.tolerance,
+                        true_residual_check: true,
+                        exact_residual_check_interval: 0,
+                    },
+                );
+                (solution.x, solution.converged, solution.true_residuals)
+            } else {
+                let solution = block_gmres_preconditioned(
+                    operator,
+                    &rhs_block,
+                    precond,
+                    &BlockGmresConfig {
+                        max_iterations: self.max_iterations,
+                        restart: self.gmres_restart,
+                        tolerance: self.tolerance,
+                        true_residual_check: true,
+                        exact_residual_check_interval: 0,
+                    },
+                );
+                (solution.x, solution.converged, solution.true_residuals)
+            };
         if !converged {
             return Err(BemError::SolverFailed(format!(
                 "block GMRES did not converge for {label}: true residuals = {:?}",
@@ -6042,7 +6037,10 @@ impl BemSolution {
             .iter()
             .map(|sigma| Complex64::new(-sigma.im / factor, sigma.re / factor))
             .collect();
-        Ok((vec![Complex64::default(); self.surface_pressure.len()], velocity))
+        Ok((
+            vec![Complex64::default(); self.surface_pressure.len()],
+            velocity,
+        ))
     }
 
     /// Return the solved surface unknowns in assembled operator DOF order.

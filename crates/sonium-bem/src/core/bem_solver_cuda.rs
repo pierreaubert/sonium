@@ -8,41 +8,40 @@ use sonium_compute::{Backend, CudaBackend, CudaBuffer, DeviceBufferLike};
 // Check common iteration dependencies before host assembly or hierarchy setup.
 // Representation-specific admission remains with each producer.
 fn admit_cuda_gmres(backend: &CudaBackend) -> Result<(), BemError> {
-    admit_cuda_krylov(backend, sonium_solvers::iterative::BackendKrylovMethod::Gmres)
+    admit_cuda_krylov(
+        backend,
+        sonium_solvers::iterative::BackendKrylovMethod::Gmres,
+    )
 }
 
 fn admit_cuda_krylov(
     backend: &CudaBackend,
     method: sonium_solvers::iterative::BackendKrylovMethod,
 ) -> Result<(), BemError> {
-    if let Some(error) = backend.pending_error().map_err(|e| BemError::SolverFailed(e.to_string()))? {
+    if let Some(error) = backend
+        .pending_error()
+        .map_err(|e| BemError::SolverFailed(e.to_string()))?
+    {
         return Err(BemError::SolverFailed(error.to_string()));
     }
-    sonium_solvers::iterative::validate_backend_krylov::<_, Complex64>(
-        backend,
-        method,
-        true,
-    ).map_err(|e| BemError::SolverFailed(e.to_string()))
+    sonium_solvers::iterative::validate_backend_krylov::<_, Complex64>(backend, method, true)
+        .map_err(|e| BemError::SolverFailed(e.to_string()))
 }
 
 #[path = "bem_solver_cuda_hmatrix.rs"]
 mod hmatrix;
 #[doc(inline)]
 pub use hmatrix::{
-    CudaHMatrixBlockSolveReport,
-    CudaHMatrixAction,
-    CudaHMatrixBemSession,
-    CudaHMatrixLinearSession,
-    CudaHMatrixPreconditioner,
-    CudaHMatrixSolveReport,
+    CudaHMatrixAction, CudaHMatrixBemSession, CudaHMatrixBlockSolveReport,
+    CudaHMatrixLinearSession, CudaHMatrixPreconditioner, CudaHMatrixSolveReport,
 };
 
 #[path = "bem_solver_cuda_mlfmm.rs"]
 mod mlfmm;
 #[doc(inline)]
-pub use mlfmm::{CudaMlfmmBemSession, CudaMlfmmBemSolveReport};
-#[doc(inline)]
 pub use crate::core::assembly::mlfmm::CudaMlfmmPreconditioner;
+#[doc(inline)]
+pub use mlfmm::{CudaMlfmmBemSession, CudaMlfmmBemSolveReport};
 
 #[path = "bem_solver_cuda_gmres.rs"]
 mod gmres;
@@ -52,7 +51,10 @@ pub use gmres::CudaBemGmresSession;
 #[path = "bem_solver_cuda_scattering.rs"]
 mod scattering;
 #[doc(inline)]
-pub use scattering::{CudaScatteringOptions, CudaScatteringPreconditioner, CudaScatteringReport, CudaScatteringSession};
+pub use scattering::{
+    CudaScatteringOptions, CudaScatteringPreconditioner, CudaScatteringReport,
+    CudaScatteringSession,
+};
 
 /// A retained CUDA solve configured through the public BEM solver API.
 ///
@@ -126,7 +128,11 @@ impl BemSolver {
         })
     }
 
-    fn prepare_cuda_dense_elements(&self, problem: &BemProblem, method: SolverMethod) -> Result<Vec<Element>, BemError> {
+    fn prepare_cuda_dense_elements(
+        &self,
+        problem: &BemProblem,
+        method: SolverMethod,
+    ) -> Result<Vec<Element>, BemError> {
         self.validate()?;
         problem.validate()?;
         if self.resource_budget.is_some() {
@@ -134,7 +140,9 @@ impl BemSolver {
                 "CUDA per-session resource estimates are not yet available; configure the compute backend quota instead".into()));
         }
         if self.solver_method != method {
-            return Err(BemError::NotImplemented(format!("CUDA dense session requires {method:?}")));
+            return Err(BemError::NotImplemented(format!(
+                "CUDA dense session requires {method:?}"
+            )));
         }
         if self.basis_order != BasisOrder::Constant
             || self.basis_continuity != BasisContinuity::Discontinuous
@@ -216,8 +224,12 @@ impl CudaBemSession<'_> {
     /// and failed residual certification. An error unpublishes the old solution.
     pub fn solve_device(&mut self, problem: &BemProblem) -> Result<CudaTbemSolveReport, BemError> {
         self.metadata = None;
-        self.backend.try_require_no_capture("cuda_bem_solve").map_err(|e| BemError::SolverFailed(e.to_string()))?;
-        let elements = self.solver.prepare_cuda_dense_elements(problem, SolverMethod::Direct)?;
+        self.backend
+            .try_require_no_capture("cuda_bem_solve")
+            .map_err(|e| BemError::SolverFailed(e.to_string()))?;
+        let elements = self
+            .solver
+            .prepare_cuda_dense_elements(problem, SolverMethod::Direct)?;
         let beta_scale = if problem.use_burton_miller {
             PhysicsParams::optimal_beta_scale(problem.ka())
         } else {

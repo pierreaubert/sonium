@@ -3042,11 +3042,11 @@ pub fn run_simulation_cuda_adjoint_with_report(
         )));
     }
     // Keep adjoint Krylov storage across numeric operator updates.
-    let krylov_pool = sonium_compute::MemoryPool::new(
-        backend,
-        sonium_compute::MemoryPoolConfig::default(),
-    )
-    .map_err(|error| SimulationError::new(format!("CUDA adjoint Krylov pool failed: {error}")))?;
+    let krylov_pool =
+        sonium_compute::MemoryPool::new(backend, sonium_compute::MemoryPoolConfig::default())
+            .map_err(|error| {
+                SimulationError::new(format!("CUDA adjoint Krylov pool failed: {error}"))
+            })?;
     let backend = krylov_pool.backend();
     let mut workspace = sonium_compute::GmresWorkspace::new(n_dofs);
     let (row_ptr, col_idx) = dense_csr_structure(n_dofs)?;
@@ -3180,10 +3180,10 @@ pub fn run_simulation_cuda_adjoint_with_report(
             matrix = Some(
                 sonium_compute::PersistentDeviceCsr::try_from_device_csr(backend, device_matrix)
                     .map_err(|error| {
-                    SimulationError::new(format!(
-                        "CUDA adjoint CSR descriptor setup failed: {error}"
-                    ))
-                })?,
+                        SimulationError::new(format!(
+                            "CUDA adjoint CSR descriptor setup failed: {error}"
+                        ))
+                    })?,
             );
         }
         if let Some(preconditioner) = preconditioner.as_mut() {
@@ -3576,11 +3576,9 @@ where
 
     // Retain Krylov scratch across the frequency sweep. This pool accounts for
     // solver scratch only; existing operator/assembly allocations remain separate.
-    let krylov_pool = sonium_compute::MemoryPool::new(
-        backend,
-        sonium_compute::MemoryPoolConfig::default(),
-    )
-    .map_err(|error| SimulationError::new(format!("GPU Krylov pool failed: {error}")))?;
+    let krylov_pool =
+        sonium_compute::MemoryPool::new(backend, sonium_compute::MemoryPoolConfig::default())
+            .map_err(|error| SimulationError::new(format!("GPU Krylov pool failed: {error}")))?;
     let backend = krylov_pool.backend();
     let mut final_workspace = sonium_compute::GmresWorkspace::<B, Complex64>::new(n_dofs);
     let mut refinement_workspace =
@@ -3832,12 +3830,13 @@ where
                 ))
             })?;
             matrix32 = Some(
-                sonium_compute::PersistentDeviceCsr::try_from_device_csr(backend, matrix)
-                    .map_err(|error| {
+                sonium_compute::PersistentDeviceCsr::try_from_device_csr(backend, matrix).map_err(
+                    |error| {
                         SimulationError::new(format!(
                             "GPU CSR prebake failed at {frequency:.1} Hz: {error}"
                         ))
-                    })?,
+                    },
+                )?,
             );
         }
 
@@ -8544,7 +8543,8 @@ pub(crate) mod tests {
             sonium_compute::MemoryPool::new(backend, sonium_compute::MemoryPoolConfig::default())
                 .unwrap();
         let mut model = tiny_model();
-        let study = sonium_sim_speaker_modeling::SpeakerDriverStudy::detailed_frequency_domain_driver();
+        let study =
+            sonium_sim_speaker_modeling::SpeakerDriverStudy::detailed_frequency_domain_driver();
         let driver = sonium_sim_speaker_modeling::DriverModel::from_study(&study).unwrap();
         model.woofer.radius = study.geometry.diaphragm_radius_m;
         model.tweeter.radius = study.geometry.diaphragm_radius_m;
@@ -8582,9 +8582,10 @@ pub(crate) mod tests {
             if index > 0 {
                 assert_eq!(stats.allocation_operations, 0, "{stats:?}");
             }
-            let expected =
-                solve_coupled_driver_network_generic_with_control(&model, frequency, &radiation, None)
-                    .unwrap();
+            let expected = solve_coupled_driver_network_generic_with_control(
+                &model, frequency, &radiation, None,
+            )
+            .unwrap();
             for (actual, expected) in actual
                 .velocities_bem_all
                 .iter()

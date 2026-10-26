@@ -55,10 +55,10 @@ use sonium_sim_speaker::model::{
     CabinetDimensions, DriverConfig, LoudspeakerModel, SeparatorConfig, SimulationConfig,
     TransferPoint, WaveguideConfig,
 };
-use sonium_sim_speaker::simulation::{run_simulation_with_config, SolverConfig};
+use sonium_sim_speaker::simulation::{SolverConfig, run_simulation_with_config};
 use sonium_sim_speaker_modeling::{
-    baffled_piston_mechanical_radiation_impedance, AcousticMedium, EnclosureSpec, MovingSystemSpec,
-    PortSpec,
+    AcousticMedium, EnclosureSpec, MovingSystemSpec, PortSpec,
+    baffled_piston_mechanical_radiation_impedance,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

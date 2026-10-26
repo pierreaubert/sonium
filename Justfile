@@ -589,19 +589,43 @@ qa-opencourant:
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
+    mkdir -p "$TMPDIR"
+    qa_log_dir="${SONIUM_QA_LOG_DIR:-$PWD/target/qa-opencourant}"
+    mkdir -p "$qa_log_dir"
+    # Use the local installation when no explicit engine override is set.
+    if [ -z "${OPENCOURANT_EXE:-}${RADISS_EXE:-}" ] && [ -x "$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" ]; then
+        export OPENCOURANT_EXE="$HOME/src_3rdparties/OpenCourant/exec"
+    fi
+    oc_exec="${OPENCOURANT_EXE:-${RADISS_EXE:-}}"
+    if [ -n "$oc_exec" ]; then
+        if [ ! -d "$oc_exec" ]; then oc_exec=$(dirname "$oc_exec"); fi
+        oc_root=$(dirname "$oc_exec")
+        if [ -d "$oc_root/hm_cfg_files" ]; then
+            export RAD_CFG_PATH="${RAD_CFG_PATH:-$oc_root/hm_cfg_files}"
+        fi
+        if [ -d "$oc_root/extlib/h3d/lib/linux64" ]; then
+            export RAD_H3D_PATH="${RAD_H3D_PATH:-$oc_root/extlib/h3d/lib/linux64}"
+        fi
+        for oc_lib in "$oc_root/extlib/hm_reader/linux64" "$oc_root/extlib/h3d/lib/linux64"; do
+            if [ -d "$oc_lib" ]; then export LD_LIBRARY_PATH="$oc_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
+        done
+        export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
+        echo "OpenCourant executables: $oc_exec"
+    fi
     pass=0; fail=0; skip=0; failed_bins=""
     run_bin() {
         local bin="$1"
         local features="${2:-qa-binaries}"
         local out rc
         out=$({{cargo}} run -q --release -p sonium-qa --features "$features" --bin "$bin" 2>&1); rc=$?
+        printf '%s\n' "$out" > "$qa_log_dir/$bin.log"
         if [ $rc -ne 0 ]; then
-            echo "FAIL  $bin (exit $rc)"; echo "$out" | tail -5
+            echo "FAIL  $bin (exit $rc; log: $qa_log_dir/$bin.log)"; echo "$out" | tail -5
             fail=$((fail+1)); failed_bins="$failed_bins $bin"
-        elif echo "$out" | grep -qE 'FAILED'; then
+        elif [[ "$out" == *FAILED* ]]; then
             echo "FAIL  $bin (FAILED marker)"
             fail=$((fail+1)); failed_bins="$failed_bins $bin"
-        elif echo "$out" | grep -qE 'SUCCESS'; then
+        elif [[ "$out" == *SUCCESS* ]]; then
             echo "PASS  $bin"; pass=$((pass+1))
         else
             echo "SKIP  $bin"; echo "$out" | tail -2; skip=$((skip+1))
@@ -611,10 +635,11 @@ qa-opencourant:
         local desc="$1"; shift
         local out rc
         out=$("$@" 2>&1); rc=$?
+        printf '%s\n' "$out" > "$qa_log_dir/${desc// /_}.log"
         if [ $rc -eq 0 ]; then
             echo "PASS  $desc"; echo "$out" | grep -E 'test result' | tail -1; pass=$((pass+1))
         else
-            echo "FAIL  $desc (exit $rc)"
+            echo "FAIL  $desc (exit $rc; log: $qa_log_dir/${desc// /_}.log)"
             echo "$out" | grep -E 'test result|FAILED|failures:' | head -5
             fail=$((fail+1)); failed_bins="$failed_bins $desc"
         fi
@@ -623,18 +648,14 @@ qa-opencourant:
         echo "note: OPENCOURANT_EXE unset - the 15 engine legs will skip (exit 0)."
     fi
     echo "== native/golden legs (engine-free) =="
-    for b in qa-fem-explicit-taylor-plastic qa-fem-shell-explicit qa-fem-foam-native qa-fem-rupture-native qa-fem-sph qa-fem-ale qa-funct-python; do
+    for b in qa-fem-explicit-taylor-plastic qa-fem-shell-explicit qa-fem-foam-native qa-fem-rupture-native qa-fem-sph qa-fem-ale; do
         run_bin "$b"
     done
     echo "== sonium-qa lib =="
     run_suite "sonium-qa lib" {{cargo}} test -q --release -p sonium-qa --lib
     echo "== funct-python feature =="
-    if {{cargo}} build -q --release -p sonium-qa --features qa-binaries,funct-python --bin qa-funct-python 2>/dev/null; then
-        run_bin qa-funct-python qa-binaries,funct-python
-        run_suite "sonium-qa lib [funct-python]" {{cargo}} test -q --release -p sonium-qa --features funct-python --lib
-    else
-        echo "SKIP  qa-funct-python[funct-python] (feature build failed: no Python dev libs?)"; skip=$((skip+1))
-    fi
+    run_bin qa-funct-python qa-binaries,funct-python
+    run_suite "sonium-qa lib [funct-python]" {{cargo}} test -q --release -p sonium-qa --features funct-python --lib
     echo "== live-engine legs =="
     for b in plasticity-thick-cylinder cantilever hertz-sphere beam-3d-cantilever beam-torsion shell-scordelis-lo shell-clamped-plate taylor-bar rail-crush bending-3pt necking-bar beam-curved-arch beam-warping shell-twisted-beam shell-oht-elastic; do
         run_bin "qa-fem-opencourant-$b"

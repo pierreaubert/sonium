@@ -521,8 +521,18 @@ fn solve_f32_sources_block(
     listener_64: &mut DeviceListenerExtraction<CudaBackend, Complex64>,
     rhs_count: usize,
     policy: MixedPrecisionPolicy,
-) -> Result<(Vec<Vec<Complex64>>, Vec<GmresBackendStatus<Complex32>>, f64, usize), String> {
-    rhs_assembler.assemble(backend, coefficients, rhs_32).map_err(|error| error.to_string())?;
+) -> Result<
+    (
+        Vec<Vec<Complex64>>,
+        Vec<GmresBackendStatus<Complex32>>,
+        f64,
+        usize,
+    ),
+    String,
+> {
+    rhs_assembler
+        .assemble(backend, coefficients, rhs_32)
+        .map_err(|error| error.to_string())?;
     let mut status = sonium_compute::gmres_backend_block_preconditioned_with_workspace(
         backend,
         a_inner,
@@ -541,36 +551,55 @@ fn solve_f32_sources_block(
     // The f32 Arnoldi recurrence may stagnate just above the requested
     // tolerance. Certify and correct the rounded system with promoted residuals
     // rather than accepting a loose inner status or discarding its iterate.
-    backend.try_cast_from_lower::<Complex64>(rhs_32, rhs_64)
+    backend
+        .try_cast_from_lower::<Complex64>(rhs_32, rhs_64)
         .map_err(|error| error.to_string())?;
     let mut correction_steps = 0;
     let promoted_residuals = loop {
-        backend.try_cast_from_lower::<Complex64>(x_32, x_64)
+        backend
+            .try_cast_from_lower::<Complex64>(x_32, x_64)
             .map_err(|error| error.to_string())?;
-        a_outer.try_apply_colmajor(backend, rhs_count, x_64, residual_64)
+        a_outer
+            .try_apply_colmajor(backend, rhs_count, x_64, residual_64)
             .map_err(|error| error.to_string())?;
-        backend.try_axpy::<Complex64>(Complex64::new(-1.0, 0.0), rhs_64, residual_64)
+        backend
+            .try_axpy::<Complex64>(Complex64::new(-1.0, 0.0), rhs_64, residual_64)
             .map_err(|error| error.to_string())?;
-        let residuals = super::device::block_relative_residuals(
-            backend, rhs_64, residual_64, norm_column,
-        ).map_err(|error| error.to_string())?;
-        if residuals.iter().all(|&r| r <= GPU_F32_PROMOTED_RESIDUAL_TOLERANCE) {
+        let residuals =
+            super::device::block_relative_residuals(backend, rhs_64, residual_64, norm_column)
+                .map_err(|error| error.to_string())?;
+        if residuals
+            .iter()
+            .all(|&r| r <= GPU_F32_PROMOTED_RESIDUAL_TOLERANCE)
+        {
             break residuals;
         }
         if correction_steps == GPU_F32_RESIDUAL_CORRECTION_STEPS {
-            return Err(format!("block residual corrections exhausted: {residuals:?}"));
+            return Err(format!(
+                "block residual corrections exhausted: {residuals:?}"
+            ));
         }
         // residual_64 contains A*x-b, so subtract the correction below.
-        backend.try_cast_to_lower::<Complex64>(residual_64, correction_rhs)
+        backend
+            .try_cast_to_lower::<Complex64>(residual_64, correction_rhs)
             .map_err(|error| error.to_string())?;
         let update = sonium_compute::gmres_backend_block_preconditioned_with_workspace(
-            backend, a_inner, precond, correction_rhs, None, correction, rhs_count,
+            backend,
+            a_inner,
+            precond,
+            correction_rhs,
+            None,
+            correction,
+            rhs_count,
             &BlockGmresConfig {
                 max_block_iterations: GPU_F32_BLOCK_MAX_ITERATIONS,
                 tolerance: GPU_F32_TOLERANCE,
-            }, workspace,
-        ).map_err(|error| error.to_string())?;
-        backend.try_axpy::<Complex32>(Complex32::new(-1.0, 0.0), correction, x_32)
+            },
+            workspace,
+        )
+        .map_err(|error| error.to_string())?;
+        backend
+            .try_axpy::<Complex32>(Complex32::new(-1.0, 0.0), correction, x_32)
             .map_err(|error| error.to_string())?;
         for (total, current) in status.rhs.iter_mut().zip(&update.rhs) {
             total.iterations += current.iterations;
@@ -603,7 +632,10 @@ fn solve_f32_sources_block(
             .validate_gates(promoted_residuals[column], physical_error)
             .is_err()
         {
-            return Err(format!("block certification rejected column {column}: residual={}, physical_error={physical_error}", promoted_residuals[column]));
+            return Err(format!(
+                "block certification rejected column {column}: residual={}, physical_error={physical_error}",
+                promoted_residuals[column]
+            ));
         }
         max_residual = max_residual.max(promoted_residuals[column]);
         accepted_values.push(
@@ -1101,7 +1133,8 @@ fn run_fem_gpu_report_with_cancellation_inner(
     let n_nodes = mesh.num_nodes();
     // Reused across sources, frequencies, and promoted-residual corrections.
     let mut f32_krylov_workspace = GmresWorkspace::new(n_nodes);
-    let mut f32_block_workspace = sonium_compute::BlockGmresWorkspace::with_fallback_pool(n_nodes, &krylov_pool);
+    let mut f32_block_workspace =
+        sonium_compute::BlockGmresWorkspace::with_fallback_pool(n_nodes, &krylov_pool);
 
     let mut pressures: Vec<Vec<Vec<Complex64>>> =
         vec![vec![vec![Complex64::new(0.0, 0.0); n_freqs]; n_lps]; n_sources];
@@ -1314,7 +1347,8 @@ fn run_fem_gpu_report_with_cancellation_inner(
     let rebuild_every = mesh_config.rebuild_precond_every.max(1);
     let mut cached_point_jacobi: Option<PointJacobiBackend<CudaBackend, Complex32>> = None;
     let mut cached_amg: Option<BackendAmgPreconditioner<CudaBackend, Complex32>> = None;
-    let mut cached_polynomial: Option<PolynomialJacobiBackend<'static, CudaBackend, Complex32>> = None;
+    let mut cached_polynomial: Option<PolynomialJacobiBackend<'static, CudaBackend, Complex32>> =
+        None;
     let mut cached_chebyshev: Option<ChebyshevBackend<'static, CudaBackend, Complex32>> = None;
     // Sticky AMG-to-Chebyshev downgrade, armed by the first AMG setup
     // failure (e.g. a low-frequency coarse operator that is singular in
@@ -1595,11 +1629,19 @@ fn run_fem_gpu_report_with_cancellation_inner(
         None
     };
     let mut block_correction_rhs = if precision == GpuPrecision::F32Pure {
-        Some(gpu_alloc(backend, n_nodes * n_sources, "block correction RHS")?)
-    } else { None };
+        Some(gpu_alloc(
+            backend,
+            n_nodes * n_sources,
+            "block correction RHS",
+        )?)
+    } else {
+        None
+    };
     let mut block_correction = if precision == GpuPrecision::F32Pure {
         Some(gpu_alloc(backend, n_nodes * n_sources, "block correction")?)
-    } else { None };
+    } else {
+        None
+    };
     let setup_transfer_stats = FemTransferStats::from(backend.transfer_stats());
     backend.reset_transfer_stats();
     for (freq_idx, &freq) in simulation.frequencies.iter().enumerate() {
@@ -1664,7 +1706,10 @@ fn run_fem_gpu_report_with_cancellation_inner(
         // combinations instead of assembling full host CSR value arrays.
         let upload_start = Instant::now();
         let mut terms32 = Vec::with_capacity(1 + boundary_basis_32.len());
-        terms32.push((Complex32::new(-k_sq.re as f32, -k_sq.im as f32), &m_basis_32));
+        terms32.push((
+            Complex32::new(-k_sq.re as f32, -k_sq.im as f32),
+            &m_basis_32,
+        ));
         for (tag, values) in &boundary_basis_32 {
             if let Some(coeff) = boundary_coeffs.get(tag) {
                 terms32.push((Complex32::new(coeff.re as f32, coeff.im as f32), values));
@@ -1676,19 +1721,28 @@ fn run_fem_gpu_report_with_cancellation_inner(
                 a_outer.try_cast_values_from_lower(backend, &a_inner.matrix().values)?;
             }
             GpuPrecision::F64Outer => {
-                let boundaries = boundary_basis_64_opt.as_ref()
+                let boundaries = boundary_basis_64_opt
+                    .as_ref()
                     .expect("F64Outer mode requires boundary f64 basis");
                 let mut terms64 = Vec::with_capacity(1 + boundaries.len());
-                terms64.push((-k_sq, m_basis_64_opt.as_ref()
-                    .expect("F64Outer mode requires M f64 basis")));
+                terms64.push((
+                    -k_sq,
+                    m_basis_64_opt
+                        .as_ref()
+                        .expect("F64Outer mode requires M f64 basis"),
+                ));
                 for (tag, values) in boundaries {
                     if let Some(&coeff) = boundary_coeffs.get(tag) {
                         terms64.push((coeff, values));
                     }
                 }
-                a_outer.try_combine_values(backend,
-                    k_basis_64_opt.as_ref().expect("F64Outer mode requires K f64 basis"),
-                    &terms64)?;
+                a_outer.try_combine_values(
+                    backend,
+                    k_basis_64_opt
+                        .as_ref()
+                        .expect("F64Outer mode requires K f64 basis"),
+                    &terms64,
+                )?;
             }
         }
         if let Some(p_inner) = p_inner_opt.as_mut() {
@@ -1702,7 +1756,6 @@ fn run_fem_gpu_report_with_cancellation_inner(
         }
         backend.synchronize()?;
         let upload_time = upload_start.elapsed();
-
 
         let mut rhs_time = Duration::ZERO;
         let mut solve_time = Duration::ZERO;
@@ -1784,8 +1837,9 @@ fn run_fem_gpu_report_with_cancellation_inner(
             if let Some(polynomial) = cached_polynomial.as_mut() {
                 polynomial.try_update_numeric(backend, &matrix.values, &p_diag_32)?;
             } else {
-                let owned =
-                    sonium_compute::PersistentDeviceCsr::try_clone_from_device_csr(backend, matrix)?;
+                let owned = sonium_compute::PersistentDeviceCsr::try_clone_from_device_csr(
+                    backend, matrix,
+                )?;
                 cached_polynomial = Some(
                     PolynomialJacobiBackend::try_from_owned_csr(
                         backend,
@@ -1794,7 +1848,9 @@ fn run_fem_gpu_report_with_cancellation_inner(
                         degree,
                         Complex32::new(POLY_JACOBI_DAMPING, 0.0),
                     )
-                    .map_err(|error| anyhow::anyhow!("CUDA polynomial-Jacobi setup failed: {error}"))?,
+                    .map_err(|error| {
+                        anyhow::anyhow!("CUDA polynomial-Jacobi setup failed: {error}")
+                    })?,
                 );
             }
         }
@@ -1809,8 +1865,9 @@ fn run_fem_gpu_report_with_cancellation_inner(
                     &p_values_host_32,
                 )?;
             } else {
-                let owned =
-                    sonium_compute::PersistentDeviceCsr::try_clone_from_device_csr(backend, matrix)?;
+                let owned = sonium_compute::PersistentDeviceCsr::try_clone_from_device_csr(
+                    backend, matrix,
+                )?;
                 cached_chebyshev = Some(
                     ChebyshevBackend::try_from_owned_csr_host(
                         backend,
@@ -1831,19 +1888,20 @@ fn run_fem_gpu_report_with_cancellation_inner(
         // block certification uses the same preconditioner in scalar recovery.
         let mut batch_succeeded = false;
         let mut block_solve = FemBlockSolveOutcome::NotAttempted;
-        if precision == GpuPrecision::F32Pure
-            && n_sources > 1
-            && !solver_nonconvergence_injection
-        {
+        if precision == GpuPrecision::F32Pure && n_sources > 1 && !solver_nonconvergence_injection {
             let block_preconditioner: &dyn BackendPreconditioner<CudaBackend, Complex32> =
                 match active_precond {
-                    GpuPrecond::PointJacobi => cached_point_jacobi.as_ref()
+                    GpuPrecond::PointJacobi => cached_point_jacobi
+                        .as_ref()
                         .expect("point Jacobi initialized before block solve"),
-                    GpuPrecond::Auto | GpuPrecond::Amg => cached_amg.as_ref()
+                    GpuPrecond::Auto | GpuPrecond::Amg => cached_amg
+                        .as_ref()
                         .expect("AMG initialized before block solve"),
-                    GpuPrecond::PolynomialJacobi { .. } => cached_polynomial.as_ref()
+                    GpuPrecond::PolynomialJacobi { .. } => cached_polynomial
+                        .as_ref()
                         .expect("polynomial Jacobi initialized before block solve"),
-                    GpuPrecond::Chebyshev { .. } => cached_chebyshev.as_ref()
+                    GpuPrecond::Chebyshev { .. } => cached_chebyshev
+                        .as_ref()
                         .expect("Chebyshev initialized before block solve"),
                 };
             let mut coefficient_offset = 0usize;
@@ -1880,8 +1938,12 @@ fn run_fem_gpu_report_with_cancellation_inner(
                 x_block_dev_32_opt
                     .as_mut()
                     .expect("batched f32 solution buffer must be initialized"),
-                block_correction_rhs.as_mut().expect("block correction RHS initialized"),
-                block_correction.as_mut().expect("block correction initialized"),
+                block_correction_rhs
+                    .as_mut()
+                    .expect("block correction RHS initialized"),
+                block_correction
+                    .as_mut()
+                    .expect("block correction initialized"),
                 rhs_block_dev_64_opt
                     .as_mut()
                     .expect("batched f64 RHS gate buffer must be initialized"),
@@ -1950,7 +2012,9 @@ fn run_fem_gpu_report_with_cancellation_inner(
                     batch_succeeded = true;
                 }
                 Err(error) => {
-                    block_solve = FemBlockSolveOutcome::Rejected { reason: error.clone() };
+                    block_solve = FemBlockSolveOutcome::Rejected {
+                        reason: error.clone(),
+                    };
                     log::debug!(
                         "FEM (cuda f32-pure): batched source solve failed at {:.1} Hz: {error}; falling back to per-source retries",
                         freq,
@@ -2351,21 +2415,24 @@ fn run_fem_gpu_report_with_cancellation_inner(
                     }
                 }
                 GpuPrecond::PolynomialJacobi { .. } => {
-                    let pj = cached_polynomial.as_ref()
+                    let pj = cached_polynomial
+                        .as_ref()
                         .expect("polynomial Jacobi initialized before scalar solve");
                     for (src_idx, source) in simulation.sources.iter().enumerate() {
                         solve_and_record(src_idx, source, pj)?;
                     }
                 }
                 GpuPrecond::Chebyshev { .. } => {
-                    let cheb = cached_chebyshev.as_ref()
+                    let cheb = cached_chebyshev
+                        .as_ref()
                         .expect("Chebyshev initialized before scalar solve");
                     for (src_idx, source) in simulation.sources.iter().enumerate() {
                         solve_and_record(src_idx, source, cheb)?;
                     }
                 }
                 GpuPrecond::Auto | GpuPrecond::Amg => {
-                    let amg = cached_amg.as_ref()
+                    let amg = cached_amg
+                        .as_ref()
                         .expect("AMG initialized before scalar solve");
                     for (src_idx, source) in simulation.sources.iter().enumerate() {
                         solve_and_record(src_idx, source, amg)?;
@@ -2959,7 +3026,11 @@ fn run_fem_metal_report_with_cancellation(
             let rhs_dt = rhs_t.elapsed();
 
             let solve_t = Instant::now();
-            rhs_assemblers[src_idx].assemble(&backend, &rhs_coefficients[src_idx], &mut rhs_dev_64)?;
+            rhs_assemblers[src_idx].assemble(
+                &backend,
+                &rhs_coefficients[src_idx],
+                &mut rhs_dev_64,
+            )?;
             let x0_dev = if use_warm_start && prev_solution_valid[src_idx] {
                 Some(&prev_x_64[src_idx])
             } else {

@@ -2736,9 +2736,8 @@ pub fn naca0012_polygon(n_per_surface: usize) -> Vec<(f64, f64)> {
                 - 0.1036 * x * x * x * x)
     };
     let n = n_per_surface.max(16);
-    let station = |i: usize| -> f64 {
-        0.5 * (1.0 - (std::f64::consts::PI * i as f64 / n as f64).cos())
-    };
+    let station =
+        |i: usize| -> f64 { 0.5 * (1.0 - (std::f64::consts::PI * i as f64 / n as f64).cos()) };
     let mut polygon = Vec::with_capacity(2 * n + 1);
     // Upper surface: trailing edge to leading edge.
     for i in (0..=n).rev() {
@@ -2814,11 +2813,23 @@ pub fn channel_with_airfoil_triangles(
     chord_y: f64,
     chord: f64,
 ) -> Mesh {
-    assert!(nx > 0 && ny > 0, "channel mesh subdivisions must be non-zero");
-    assert!(x_min < x_max && y_min < y_max, "channel bounds must have positive extent");
-    assert!(chord.is_finite() && chord > 0.0, "chord must be finite and positive");
     assert!(
-        chord_x > x_min && chord_x + chord < x_max && chord_y - 0.06 * chord > y_min && chord_y + 0.06 * chord < y_max,
+        nx > 0 && ny > 0,
+        "channel mesh subdivisions must be non-zero"
+    );
+    assert!(
+        x_min < x_max && y_min < y_max,
+        "channel bounds must have positive extent"
+    );
+    assert!(
+        chord.is_finite() && chord > 0.0,
+        "chord must be finite and positive"
+    );
+    assert!(
+        chord_x > x_min
+            && chord_x + chord < x_max
+            && chord_y - 0.06 * chord > y_min
+            && chord_y + 0.06 * chord < y_max,
         "airfoil must lie strictly inside the channel"
     );
     StructuredGridError::check_cell_budget(
@@ -2917,7 +2928,8 @@ pub fn channel_with_airfoil_triangles(
             let column_window = (std::f64::consts::PI * i as f64 / nx as f64).sin();
             let x = x_min + i as f64 * dx + 0.05 * dx * column_window * row_phase.cos();
             let y = y_min + j as f64 * dy;
-            if !point_in_polygon((x, y), &polygon) && polygon_distance((x, y), &polygon) > clearance {
+            if !point_in_polygon((x, y), &polygon) && polygon_distance((x, y), &polygon) > clearance
+            {
                 points.push((x, y));
             }
         }
@@ -2955,10 +2967,10 @@ pub fn channel_with_airfoil_triangles(
         if boundary.nodes.len() < 2 {
             continue;
         }
-        let avg_x: f64 =
-            boundary.nodes.iter().map(|&n| mesh.nodes[n].x).sum::<f64>() / boundary.nodes.len() as f64;
-        let avg_y: f64 =
-            boundary.nodes.iter().map(|&n| mesh.nodes[n].y).sum::<f64>() / boundary.nodes.len() as f64;
+        let avg_x: f64 = boundary.nodes.iter().map(|&n| mesh.nodes[n].x).sum::<f64>()
+            / boundary.nodes.len() as f64;
+        let avg_y: f64 = boundary.nodes.iter().map(|&n| mesh.nodes[n].y).sum::<f64>()
+            / boundary.nodes.len() as f64;
         if (avg_x - x_min).abs() < tol {
             boundary.marker = 1;
         } else if (avg_x - x_max).abs() < tol {

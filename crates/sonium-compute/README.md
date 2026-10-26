@@ -191,6 +191,60 @@ source of hardware throughput and occupancy counters.
 
 ## CUDA Profiling Recipes
 
+### FP64 emulation by GPU profile
+
+`CudaBackend::new` and `try_new` use `CudaFp64MathPolicy::Auto`. The policy
+uses the device's compute capability and the **loaded cuBLAS component version**,
+which differs from the toolkit version. Supported handles permit FP64 fixed-point
+emulation with dynamic mantissa control, zero accuracy offset, and cuBLAS's
+`PERFORMANT` strategy. cuBLAS chooses native arithmetic whenever precision or
+performance requires it. FP32 is not opted into TF32.
+
+| GPU profile | Compute capability | Automatic eligibility |
+| --- | --- | --- |
+| H100 / H200 / GH200 | 9.0 | cuBLAS 13.1+; native FP64 Tensor Cores remain available |
+| B200 / GB200 | 10.0 | cuBLAS 13.1+; high INT8 throughput makes emulation useful |
+| B300 / GB300 | 10.3 | Conservatively require cuBLAS 13.7+ with Ozaki-II |
+| Rubin GPU in Vera Rubin | 10.7 | cuBLAS 13.7+; NVIDIA documents TI16-assisted emulation |
+| RTX Blackwell / GB10 | 12.0 / 12.1 | cuBLAS 13.1+; limited native FP64 throughput |
+| Ampere / Ada; Blackwell Jetson | 8.x; 11.0 | cuBLAS 13.1+ |
+| Unknown capability | Other | Native until a profile is verified |
+
+These are eligibility gates, not fixed performance rankings. In particular,
+B300 reduces INT8 throughput relative to B200, so a single INT8 emulation cost
+model is inappropriate. Its 13.7 minimum is our conservative policy, not a claim
+that every earlier library rejects emulation. Unknown or missing precision-control
+APIs retain native math; other library configuration failures are returned.
+
+Inspect `backend.fp64_math_info()` to see the profile, loaded version, and whether
+emulation is enabled. This reports permission to emulate, not the kernel selected
+for each call. Create a backend with
+`CudaBackend::try_new_with_fp64_math(ordinal, CudaFp64MathPolicy::Native)` for a
+native baseline. Import the policy from `sonium_compute::cuda`.
+
+cuBLAS manages emulation scratch internally, outside `MemoryPool`'s application
+buffer quota. NVIDIA documents up to 8 GB of additional workspace with current
+libraries; leave device-memory headroom, or select `Native` when that extra
+vendor allocation is unacceptable. Custom FEM/DG kernels and sparse/vector
+operations do not gain Tensor Core acceleration merely by enabling this policy.
+
+The regression target compares D/ZGEMM against native FP64 with a `2e-13`
+relative Frobenius error bound:
+
+```bash
+SONIUM_REQUIRE_CUDA=1 cargo test -p sonium-compute --features cuda \
+  --test cuda_fp64_math -- --nocapture --test-threads=1
+```
+
+Hardware and library references (checked October 26, 2026):
+[NVIDIA GPU capabilities](https://developer.nvidia.com/cuda/gpus),
+[H100 specifications](https://www.nvidia.com/en-eu/data-center/h100/),
+[B200/B300 and Rubin specifications](https://www.nvidia.com/en-us/data-center/hgx/),
+[cuBLAS emulation](https://docs.nvidia.com/cuda/cublas/index.html#floating-point-emulation),
+[CUDA 13.4 release notes](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html#cublas-release-13-4).
+
+### Trace collection
+
 Use the CUDA feature with required-device mode when collecting NVIDIA traces so
 fallbacks fail loudly:
 

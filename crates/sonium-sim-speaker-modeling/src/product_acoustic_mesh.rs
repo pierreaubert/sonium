@@ -650,7 +650,29 @@ pub fn build_body_fitted_sealed_product_interior_mesh(
     let first_angle = (first_outer[1] - center[1]).atan2(first_outer[0] - center[0]);
     for (index, &point) in panel_boundary.iter().enumerate() {
         let angle = if oriented {
-            std::f64::consts::TAU * index as f64 / ring_segments as f64
+            // Match each aperture point to the ray through its outer-panel
+            // vertex. The aperture frame can start on a different axis or
+            // wind oppositely to the panel frame; matching raw indices folds
+            // the annulus over itself on tilted and back-wall drivers.
+            let outer = body_fitted_panel_point(cabinet, wall, point);
+            let radial: [f64; 3] =
+                std::array::from_fn(|axis| outer[axis] - frame.wall_center_m[axis]);
+            let normal_projection: f64 = (0..3)
+                .map(|axis| frame.normal_m[axis] * frame.wall_normal_m[axis])
+                .sum();
+            let lift: f64 = (0..3)
+                .map(|axis| frame.normal_m[axis] * radial[axis])
+                .sum::<f64>()
+                / normal_projection;
+            let aperture_radial: [f64; 3] =
+                std::array::from_fn(|axis| radial[axis] - lift * frame.wall_normal_m[axis]);
+            let u: f64 = (0..3)
+                .map(|axis| aperture_radial[axis] * frame.tangent_u_m[axis])
+                .sum();
+            let v: f64 = (0..3)
+                .map(|axis| aperture_radial[axis] * frame.tangent_v_m[axis])
+                .sum();
+            v.atan2(u)
         } else {
             first_angle + std::f64::consts::TAU * index as f64 / ring_segments as f64
         };

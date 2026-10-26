@@ -80,7 +80,10 @@ where
     let admission = backend.runtime_stats_since(before);
     assert_eq!(admission.allocation_operations, 0);
     assert_eq!(admission.kernel_launches + admission.library_operations, 0);
-    assert_eq!(admission.transfer.h2d_bytes + admission.transfer.d2h_bytes, 0);
+    assert_eq!(
+        admission.transfer.h2d_bytes + admission.transfer.d2h_bytes,
+        0
+    );
     let operator =
         PersistentDeviceCsr::try_from_host_csr_ref(backend, matrix.as_host_csr_ref()).unwrap();
     let amg =

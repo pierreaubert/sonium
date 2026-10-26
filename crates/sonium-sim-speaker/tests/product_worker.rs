@@ -48,15 +48,12 @@ fn product_worker_completes_a_small_radiation_job() {
         "worker failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let record: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("record json");
+    let record: serde_json::Value = serde_json::from_slice(&output.stdout).expect("record json");
     assert_eq!(record["state"], "completed", "record: {record}");
     let job_id = record["id"].as_str().expect("job id");
     let result_text =
-        std::fs::read_to_string(jobs_root.join(job_id).join("result.json"))
-            .expect("result file");
-    let result: serde_json::Value =
-        serde_json::from_str(&result_text).expect("result json");
+        std::fs::read_to_string(jobs_root.join(job_id).join("result.json")).expect("result file");
+    let result: serde_json::Value = serde_json::from_str(&result_text).expect("result json");
     assert_eq!(result["frequencies_hz"].as_array().map(Vec::len), Some(3));
     for curve in ["on_axis_db", "listening_window_db", "sound_power_db"] {
         let values = result[curve].as_array().expect("curve present");

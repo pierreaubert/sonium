@@ -147,13 +147,18 @@ fn build_region_modulus(
     spec: &RegionModulusSpec,
     material: IsotropicMaterial,
 ) -> Result<Box<dyn ComplexModulusModel>, AxisymmetricLinearError> {
-    let invalid = |error: sonium_fem::physics::solid::elasticity::viscoelastic_freq::ViscoelasticError| {
-        AxisymmetricLinearError::InvalidRegionModulus(format!("{error}"))
-    };
+    let invalid =
+        |error: sonium_fem::physics::solid::elasticity::viscoelastic_freq::ViscoelasticError| {
+            AxisymmetricLinearError::InvalidRegionModulus(format!("{error}"))
+        };
     match spec {
         RegionModulusSpec::Constant { loss_factor } => Ok(Box::new(
-            ConstantLossModulus::new(material.youngs_modulus, *loss_factor, material.poisson_ratio)
-                .map_err(invalid)?,
+            ConstantLossModulus::new(
+                material.youngs_modulus,
+                *loss_factor,
+                material.poisson_ratio,
+            )
+            .map_err(invalid)?,
         )),
         RegionModulusSpec::Tabulated { points } => Ok(Box::new(
             TabulatedComplexModulus::new(
@@ -169,7 +174,10 @@ fn build_region_modulus(
             )
             .map_err(invalid)?,
         )),
-        RegionModulusSpec::Prony { equilibrium_pa, branches } => Ok(Box::new(
+        RegionModulusSpec::Prony {
+            equilibrium_pa,
+            branches,
+        } => Ok(Box::new(
             PronyComplexModulus::new(
                 *equilibrium_pa,
                 branches
@@ -625,12 +633,15 @@ impl AxisymmetricLinearModel {
                 solid_damping: base.solid_damping.clone(),
                 coupling: base.coupling.clone(),
                 interface_load: base.interface_load.clone(),
-                electrical: base.electrical.as_ref().map(|electrical| ElectricalSubsystem {
-                    n_dofs: electrical.n_dofs,
-                    resistance: electrical.resistance.clone(),
-                    inductance: electrical.inductance.clone(),
-                    coupling: electrical.coupling.clone(),
-                }),
+                electrical: base
+                    .electrical
+                    .as_ref()
+                    .map(|electrical| ElectricalSubsystem {
+                        n_dofs: electrical.n_dofs,
+                        resistance: electrical.resistance.clone(),
+                        inductance: electrical.inductance.clone(),
+                        coupling: electrical.coupling.clone(),
+                    }),
             });
         }
         if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
@@ -639,11 +650,21 @@ impl AxisymmetricLinearModel {
             ));
         }
         let omega = 2.0 * PI * frequency_hz;
-        let capacity: usize = self.solid_regions.iter().map(|region| region.stiffness.nnz()).sum();
-        let mut solid_stiffness =
-            TripletMatrix::with_capacity(base.solid_stiffness.num_rows, base.solid_stiffness.num_cols, capacity);
-        let mut solid_damping =
-            TripletMatrix::with_capacity(base.solid_damping.num_rows, base.solid_damping.num_cols, capacity);
+        let capacity: usize = self
+            .solid_regions
+            .iter()
+            .map(|region| region.stiffness.nnz())
+            .sum();
+        let mut solid_stiffness = TripletMatrix::with_capacity(
+            base.solid_stiffness.num_rows,
+            base.solid_stiffness.num_cols,
+            capacity,
+        );
+        let mut solid_damping = TripletMatrix::with_capacity(
+            base.solid_damping.num_rows,
+            base.solid_damping.num_cols,
+            capacity,
+        );
         for region in &self.solid_regions {
             let factor = region
                 .modulus
@@ -658,7 +679,11 @@ impl AxisymmetricLinearModel {
             for index in 0..matrix.nnz() {
                 let value = matrix.values[index];
                 solid_stiffness.push(matrix.rows[index], matrix.cols[index], value * factor.re);
-                solid_damping.push(matrix.rows[index], matrix.cols[index], value * factor.im / omega);
+                solid_damping.push(
+                    matrix.rows[index],
+                    matrix.cols[index],
+                    value * factor.im / omega,
+                );
             }
         }
         Ok(CoupledSystem {
@@ -672,12 +697,15 @@ impl AxisymmetricLinearModel {
             solid_damping,
             coupling: base.coupling.clone(),
             interface_load: base.interface_load.clone(),
-            electrical: base.electrical.as_ref().map(|electrical| ElectricalSubsystem {
-                n_dofs: electrical.n_dofs,
-                resistance: electrical.resistance.clone(),
-                inductance: electrical.inductance.clone(),
-                coupling: electrical.coupling.clone(),
-            }),
+            electrical: base
+                .electrical
+                .as_ref()
+                .map(|electrical| ElectricalSubsystem {
+                    n_dofs: electrical.n_dofs,
+                    resistance: electrical.resistance.clone(),
+                    inductance: electrical.inductance.clone(),
+                    coupling: electrical.coupling.clone(),
+                }),
         })
     }
 
@@ -707,10 +735,8 @@ impl AxisymmetricLinearModel {
             // carry across different solid blocks, so each point owns
             // its solver. Tabulated moduli fail closed here.
             let system = self.coupled_system_at(frequency_hz)?;
-            let mut solver = CoupledFrequencyContinuation::new(
-                &system,
-                self.config.iterative_solver.clone(),
-            )?;
+            let mut solver =
+                CoupledFrequencyContinuation::new(&system, self.config.iterative_solver.clone())?;
             return self.solve_with_continuation(frequency_hz, voltage_rms_v, &mut solver);
         }
         let mut solver = CoupledFrequencyContinuation::new(
@@ -1383,14 +1409,16 @@ impl AxisymmetricLinearModel {
         let input_w = (voltage * current.conj()).re;
         let copper_loss_w = self.config.coil_resistance_ohm * current.norm_sqr();
         let mechanical_loss_w = quadratic_power(
-            &self.solid_damping_at(omega / (2.0 * PI)).unwrap_or_else(|_| {
-                // Extraction runs only after a successful solve at this
-                // frequency, which already evaluated the same damping;
-                // reaching this fallback would indicate an internal
-                // inconsistency, so mirror the legacy triplet rather
-                // than inventing a loss value.
-                self.coupled_system.solid_damping.clone()
-            }),
+            &self
+                .solid_damping_at(omega / (2.0 * PI))
+                .unwrap_or_else(|_| {
+                    // Extraction runs only after a successful solve at this
+                    // frequency, which already evaluated the same damping;
+                    // reaching this fallback would indicate an internal
+                    // inconsistency, so mirror the legacy triplet rather
+                    // than inventing a loss value.
+                    self.coupled_system.solid_damping.clone()
+                }),
             &velocity,
         );
         let acoustic_loss_w = -fluid_on_structure_w;
@@ -2102,7 +2130,11 @@ mod tests {
             region_moduli: vec![RegionModulus {
                 marker: SURROUND,
                 spec: RegionModulusSpec::Tabulated {
-                    points: vec![(50.0, 4.0e6, 1.2e6), (500.0, 6.0e6, 2.4e6), (2_000.0, 9.0e6, 3.6e6)],
+                    points: vec![
+                        (50.0, 4.0e6, 1.2e6),
+                        (500.0, 6.0e6, 2.4e6),
+                        (2_000.0, 9.0e6, 3.6e6),
+                    ],
                 },
             }],
             ..AxisymmetricLinearConfig::default()
@@ -2124,7 +2156,11 @@ mod tests {
         assert!(solution.impedance_ohm.is_finite());
         // Outside the tabulated range the solve fails closed.
         assert!(model.coupled_system_at(10_000.0).is_err());
-        assert!(model.solve_frequency(10_000.0, Complex64::new(1.0, 0.0)).is_err());
+        assert!(
+            model
+                .solve_frequency(10_000.0, Complex64::new(1.0, 0.0))
+                .is_err()
+        );
     }
 
     /// Golden-value regression: `build_magnetic_bias` classifies cells with

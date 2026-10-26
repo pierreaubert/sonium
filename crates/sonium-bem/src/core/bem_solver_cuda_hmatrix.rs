@@ -351,7 +351,10 @@ impl CudaHMatrixBemSession<'_> {
         initial: DeviceInitialGuess,
     ) -> Result<CudaHMatrixSolveReport, BemError> {
         let previous = std::mem::replace(&mut self.published, false);
-        self.pool.backend().try_require_no_capture("cuda_hmatrix_scattering_solve").map_err(failed)?;
+        self.pool
+            .backend()
+            .try_require_no_capture("cuda_hmatrix_scattering_solve")
+            .map_err(failed)?;
         if initial == DeviceInitialGuess::PreviousSolution && !previous {
             return Err(failed("no certified previous H-matrix solution"));
         }
@@ -470,7 +473,8 @@ impl CudaHMatrixBemSession<'_> {
     /// Fails without a published solution, during packed capture, or on transfer failure.
     pub fn download_solution(&self) -> Result<BemSolution, BemError> {
         if self.batched_execution_enabled() {
-            self.pool.backend()
+            self.pool
+                .backend()
                 .try_require_no_capture("cuda_hmatrix_download_solution")
                 .map_err(failed)?;
         }

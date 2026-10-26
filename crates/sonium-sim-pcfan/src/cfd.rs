@@ -8058,7 +8058,6 @@ pub fn evaluate_pc_fan_cfd_newton_state_linearization(
     evaluate_pc_fan_cfd_newton_linearization_with_policy(config, design, initial_state, false)
 }
 
-
 fn evaluate_pc_fan_cfd_newton_linearization_with_policy(
     config: &PcFanConfig,
     design: &PcFanDesignVariables,
@@ -10969,14 +10968,19 @@ fn solve_cfd_domain_coarse_traversal(
         .last()
         .expect("descent stage sequence must be non-empty")
         .to_owned();
-    let coarse_state =
-        run_two_parameter_stages(&coarse_config, design, geometry, &coarse_domain, descent, None);
+    let coarse_state = run_two_parameter_stages(
+        &coarse_config,
+        design,
+        geometry,
+        &coarse_domain,
+        descent,
+        None,
+    );
     let source_mesh = pc_fan_cfd_mesh_for_domain(&coarse_config, &coarse_domain);
     let target_mesh = pc_fan_cfd_mesh_for_domain(config, domain);
     // The carried state is a flat per-node velocity field; regroup
     // it into nodal vectors for the state transfer.
-    let coarse_velocity: Vec<[f64; 3]> =
-        coarse_state.0.as_chunks::<3>().0.to_vec();
+    let coarse_velocity: Vec<[f64; 3]> = coarse_state.0.as_chunks::<3>().0.to_vec();
     let transfer = crate::state_transfer::transfer_pc_fan_cfd_state(
         &source_mesh,
         &target_mesh,
@@ -11009,8 +11013,10 @@ fn solve_cfd_domain_coarse_traversal(
     let anchor = (anchor_parameters, anchored_state);
     let state = run_two_parameter_stages(config, design, geometry, domain, ramp, Some(anchor));
     let mut finish_config = config.clone();
-    finish_config.cfd.max_picard_iterations =
-        finish_config.cfd.max_picard_iterations.min(WARM_FINISH_ITERATION_CAP);
+    finish_config.cfd.max_picard_iterations = finish_config
+        .cfd
+        .max_picard_iterations
+        .min(WARM_FINISH_ITERATION_CAP);
     let solution = solve_cfd_domain_with_derivative_policy(
         &finish_config,
         design,
@@ -11045,7 +11051,8 @@ fn solve_cfd_domain_two_parameter_continuation(
     geometry: &PcFanGeometry,
     domain: &PcFanCfdDomain,
 ) -> Option<PcFanCfdFlowSolution> {
-    let state = run_two_parameter_stages(config, design, geometry, domain, TWO_PARAMETER_STAGES, None);
+    let state =
+        run_two_parameter_stages(config, design, geometry, domain, TWO_PARAMETER_STAGES, None);
     let solution = solve_cfd_domain_with_derivative_policy(
         config,
         design,
@@ -11132,8 +11139,7 @@ fn run_two_parameter_stages(
     // retries then cost far more than the extra iterations.
     const LOOSE_STAGE_ITERATION_CAP: usize = 32;
     const MAX_STAGE_BISECTIONS: usize = 3;
-    let mut state: Option<ContinuationState> =
-        initial.as_ref().map(|(_, state)| state.clone());
+    let mut state: Option<ContinuationState> = initial.as_ref().map(|(_, state)| state.clone());
     let mut last_converged: Option<ContinuationPoint> = initial;
     for &(target_viscosity, target_rpm) in stages {
         // One bounded loose attempt at the given parameters, started
@@ -11209,8 +11215,12 @@ fn run_two_parameter_stages(
             for _ in 0..MAX_STAGE_BISECTIONS {
                 let mid_viscosity = (low_viscosity * pending_viscosity).sqrt();
                 let mid_rpm = 0.5 * (low_rpm + pending_rpm);
-                let (mid_converged, mid_state) =
-                    run_loose_stage(mid_viscosity, mid_rpm, Some(&low_state), LOOSE_STAGE_ITERATION_CAP);
+                let (mid_converged, mid_state) = run_loose_stage(
+                    mid_viscosity,
+                    mid_rpm,
+                    Some(&low_state),
+                    LOOSE_STAGE_ITERATION_CAP,
+                );
                 if !mid_converged {
                     pending_viscosity = mid_viscosity;
                     pending_rpm = mid_rpm;
@@ -11221,8 +11231,12 @@ fn run_two_parameter_stages(
                 low_viscosity = mid_viscosity;
                 low_rpm = mid_rpm;
                 low_state = mid_state;
-                let (target_converged, target_state) =
-                    run_loose_stage(target_viscosity, target_rpm, Some(&low_state), LOOSE_STAGE_ITERATION_CAP);
+                let (target_converged, target_state) = run_loose_stage(
+                    target_viscosity,
+                    target_rpm,
+                    Some(&low_state),
+                    LOOSE_STAGE_ITERATION_CAP,
+                );
                 state = Some(target_state);
                 if target_converged {
                     last_converged = Some((
@@ -11281,10 +11295,8 @@ fn solve_cfd_domain_rpm_ladder(
         let mut stage_config = config.clone();
         stage_config.operating_point.rpm = config.operating_point.rpm * fraction;
         if fraction < 1.0 {
-            stage_config.cfd.max_picard_iterations =
-                stage_config.cfd.max_picard_iterations.min(48);
-            stage_config.cfd.nonlinear_tolerance =
-                stage_config.cfd.nonlinear_tolerance.max(1.0e-4);
+            stage_config.cfd.max_picard_iterations = stage_config.cfd.max_picard_iterations.min(48);
+            stage_config.cfd.nonlinear_tolerance = stage_config.cfd.nonlinear_tolerance.max(1.0e-4);
         }
         let stage = solve_cfd_domain_with_derivative_policy(
             &stage_config,
@@ -13580,10 +13592,7 @@ fn tangential_direction(relative_tangential_m_s: f64, _tip_speed_m_s: f64) -> f6
 
 /// Derivative of [`tangential_direction`] with respect to its speed
 /// argument (zero on either signum branch).
-fn tangential_direction_derivative(
-    _relative_tangential_m_s: f64,
-    _tip_speed_m_s: f64,
-) -> f64 {
+fn tangential_direction_derivative(_relative_tangential_m_s: f64, _tip_speed_m_s: f64) -> f64 {
     0.0
 }
 
@@ -14730,8 +14739,7 @@ fn boundary_airflow_state_weights(
     if !facets.is_empty() {
         let mut weights = vec![0.0; nodes.len()];
         for [a, b, c] in facets {
-            let weight =
-                triangle_area_m2(nodes[a], nodes[b], nodes[c]) / 3.0 * M3S_TO_CFM;
+            let weight = triangle_area_m2(nodes[a], nodes[b], nodes[c]) / 3.0 * M3S_TO_CFM;
             weights[a] += weight;
             weights[b] += weight;
             weights[c] += weight;

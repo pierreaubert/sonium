@@ -520,11 +520,7 @@ fn run_single_f32_4096(
             crate::wide_avx2::stage_radix4_f32_aos(1024, scratch, buffer, &stages[2], dir_sign);
             crate::wide_avx2::stage_radix4_f32_aos(1024, buffer, scratch, &stages[3], dir_sign);
             crate::wide_avx2::fused_final_pair_f32_out_of_place(
-                scratch,
-                buffer,
-                &stages[4],
-                &stages[5],
-                dir_sign,
+                scratch, buffer, &stages[4], &stages[5], dir_sign,
             );
         }
         return;
@@ -2328,7 +2324,9 @@ fn stage_final<T: FftScalar>(
         && std::is_x86_feature_detected!("avx2")
         && std::is_x86_feature_detected!("fma")
     {
-        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f32>() && stage_tw.m.is_multiple_of(4) {
+        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f32>()
+            && stage_tw.m.is_multiple_of(4)
+        {
             assert_transmute_layout::<T, f32>();
             // SAFETY: TypeId equality proves T = f32; runtime detection
             // proves AVX2/FMA; alignment and shape checked above.
@@ -2344,7 +2342,9 @@ fn stage_final<T: FftScalar>(
             }
             return;
         }
-        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f64>() && stage_tw.m.is_multiple_of(2) {
+        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<f64>()
+            && stage_tw.m.is_multiple_of(2)
+        {
             assert_transmute_layout::<T, f64>();
             // SAFETY: TypeId equality proves T = f64; runtime detection
             // proves AVX2/FMA; alignment and shape checked above.
@@ -2900,8 +2900,7 @@ mod tests {
                 } else {
                     FftDirection::Inverse
                 };
-                let stages =
-                    crate::twiddles::build_stage_twiddles::<f64>(n, &radices, direction);
+                let stages = crate::twiddles::build_stage_twiddles::<f64>(n, &radices, direction);
                 let input = random(0x8BAD_0000 + n as u64, n);
 
                 let mut expected = input.clone();
@@ -2921,8 +2920,7 @@ mod tests {
                 assert_close(&actual, &expected, (n as f64 * 1e-12).max(1e-12));
 
                 // f32: AVX dispatch must agree with forced scalar dispatch.
-                let stages32 =
-                    crate::twiddles::build_stage_twiddles::<f32>(n, &radices, direction);
+                let stages32 = crate::twiddles::build_stage_twiddles::<f32>(n, &radices, direction);
                 let input32: Vec<Complex32> = input
                     .iter()
                     .map(|v| Complex32::new(v.re as f32, v.im as f32))

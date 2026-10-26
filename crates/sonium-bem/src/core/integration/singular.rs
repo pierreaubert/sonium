@@ -1680,7 +1680,9 @@ pub fn generate_subelements(
     element_area: f64,
 ) -> Vec<Subelement> {
     try_generate_subelements(source_point, element_coords, element_type, element_area)
-        .unwrap_or_else(|error| panic!("adaptive quadrature failed: {error}"))
+        .unwrap_or_else(|error| {
+            panic!("adaptive quadrature failed: {error}; type={element_type:?}, source={source_point:?}, area={element_area:e}, coordinates={element_coords:?}")
+        })
 }
 
 fn generate_subelements_legacy(

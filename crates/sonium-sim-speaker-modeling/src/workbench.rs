@@ -175,7 +175,9 @@ impl WorkbenchProject {
             });
         }
         if self.name.trim().is_empty() {
-            return Err(WorkbenchError::InvalidProject("name must not be blank".to_owned()));
+            return Err(WorkbenchError::InvalidProject(
+                "name must not be blank".to_owned(),
+            ));
         }
         if self.studies.is_empty() {
             return Err(WorkbenchError::InvalidProject(
@@ -244,23 +246,60 @@ impl WorkbenchProject {
     pub fn import_legacy(name: &str, payload: &str) -> Result<Self, WorkbenchError> {
         let value: serde_json::Value = serde_json::from_str(payload)
             .map_err(|error| WorkbenchError::LegacyImport(error.to_string()))?;
-        let origin = detect_legacy_origin(&value)
-            .ok_or_else(|| WorkbenchError::LegacyImport("unrecognised legacy payload".to_owned()))?;
+        let origin = detect_legacy_origin(&value).ok_or_else(|| {
+            WorkbenchError::LegacyImport("unrecognised legacy payload".to_owned())
+        })?;
         let studies = match origin {
             "speaker-studio" => vec![
-                study("motor", WorkbenchStudyKind::Motor, FidelityLabel::Distributed),
-                study("driver-linear", WorkbenchStudyKind::DriverLinear, FidelityLabel::Distributed),
-                study("product-radiation", WorkbenchStudyKind::ProductRadiation, FidelityLabel::Distributed),
-                study("port-optimisation", WorkbenchStudyKind::PortOptimisation, FidelityLabel::Reduced),
+                study(
+                    "motor",
+                    WorkbenchStudyKind::Motor,
+                    FidelityLabel::Distributed,
+                ),
+                study(
+                    "driver-linear",
+                    WorkbenchStudyKind::DriverLinear,
+                    FidelityLabel::Distributed,
+                ),
+                study(
+                    "product-radiation",
+                    WorkbenchStudyKind::ProductRadiation,
+                    FidelityLabel::Distributed,
+                ),
+                study(
+                    "port-optimisation",
+                    WorkbenchStudyKind::PortOptimisation,
+                    FidelityLabel::Reduced,
+                ),
             ],
             "sim-demo" => vec![
-                study("driver-linear", WorkbenchStudyKind::DriverLinear, FidelityLabel::Lumped),
-                study("large-signal", WorkbenchStudyKind::LargeSignal, FidelityLabel::Lumped),
+                study(
+                    "driver-linear",
+                    WorkbenchStudyKind::DriverLinear,
+                    FidelityLabel::Lumped,
+                ),
+                study(
+                    "large-signal",
+                    WorkbenchStudyKind::LargeSignal,
+                    FidelityLabel::Lumped,
+                ),
             ],
             _ => vec![
-                study("driver-linear", WorkbenchStudyKind::DriverLinear, FidelityLabel::Reduced),
-                study("product-radiation", WorkbenchStudyKind::ProductRadiation, FidelityLabel::Distributed),
-                study("enclosure-system", WorkbenchStudyKind::EnclosureSystem, FidelityLabel::Lumped),
+                study(
+                    "driver-linear",
+                    WorkbenchStudyKind::DriverLinear,
+                    FidelityLabel::Reduced,
+                ),
+                study(
+                    "product-radiation",
+                    WorkbenchStudyKind::ProductRadiation,
+                    FidelityLabel::Distributed,
+                ),
+                study(
+                    "enclosure-system",
+                    WorkbenchStudyKind::EnclosureSystem,
+                    FidelityLabel::Lumped,
+                ),
             ],
         };
         let project = Self {
@@ -281,7 +320,12 @@ impl WorkbenchProject {
 }
 
 fn study(id: &str, kind: WorkbenchStudyKind, fidelity: FidelityLabel) -> WorkbenchStudy {
-    WorkbenchStudy { id: id.to_owned(), kind, fidelity, enabled: true }
+    WorkbenchStudy {
+        id: id.to_owned(),
+        kind,
+        fidelity,
+        enabled: true,
+    }
 }
 
 fn detect_legacy_origin(value: &serde_json::Value) -> Option<&'static str> {
@@ -308,8 +352,16 @@ mod tests {
             name: "reference two-way".to_owned(),
             product: empty_product(),
             studies: vec![
-                study("motor", WorkbenchStudyKind::Motor, FidelityLabel::Distributed),
-                study("port-optimisation", WorkbenchStudyKind::PortOptimisation, FidelityLabel::Reduced),
+                study(
+                    "motor",
+                    WorkbenchStudyKind::Motor,
+                    FidelityLabel::Distributed,
+                ),
+                study(
+                    "port-optimisation",
+                    WorkbenchStudyKind::PortOptimisation,
+                    FidelityLabel::Reduced,
+                ),
             ],
             materials: vec![MaterialReference {
                 material_id: "mdf-18mm".to_owned(),
@@ -343,9 +395,15 @@ mod tests {
     fn legacy_imports_keep_origin_and_fail_closed() {
         let studio = WorkbenchProject::import_legacy("s", r#"{"study_kind":"whole_speaker"}"#)
             .expect("studio imports");
-        assert_eq!(studio.provenance.imported_from.as_deref(), Some("speaker-studio"));
+        assert_eq!(
+            studio.provenance.imported_from.as_deref(),
+            Some("speaker-studio")
+        );
         assert!(
-            studio.studies.iter().any(|entry| entry.kind == WorkbenchStudyKind::PortOptimisation)
+            studio
+                .studies
+                .iter()
+                .any(|entry| entry.kind == WorkbenchStudyKind::PortOptimisation)
         );
         assert!(WorkbenchProject::import_legacy("x", r#"{"unknown":true}"#).is_err());
         assert!(WorkbenchProject::import_legacy("x", "not json").is_err());
@@ -354,7 +412,11 @@ mod tests {
     #[test]
     fn duplicate_study_ids_are_rejected() {
         let mut project = project();
-        project.studies.push(study("motor", WorkbenchStudyKind::Breakup, FidelityLabel::Reduced));
+        project.studies.push(study(
+            "motor",
+            WorkbenchStudyKind::Breakup,
+            FidelityLabel::Reduced,
+        ));
         assert!(project.validate().is_err());
     }
 }

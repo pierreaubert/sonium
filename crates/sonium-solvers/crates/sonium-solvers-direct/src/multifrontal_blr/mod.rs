@@ -702,11 +702,9 @@ mod tests {
         for ptr in sparser.row_ptrs.iter_mut().skip(2) {
             *ptr -= 1;
         }
-        let Err(error) = MultifrontalBlrFactorization::factorize_with_symbolic(
-            &sparser,
-            &symbolic,
-            &config,
-        ) else {
+        let Err(error) =
+            MultifrontalBlrFactorization::factorize_with_symbolic(&sparser, &symbolic, &config)
+        else {
             panic!("pattern mismatch must be rejected");
         };
         assert!(matches!(error, BlrError::PatternMismatch));
@@ -716,9 +714,11 @@ mod tests {
             min_block_size: config.min_block_size + 1,
             ..config.clone()
         };
-        let Err(error) =
-            MultifrontalBlrFactorization::factorize_with_symbolic(&matrix, &symbolic, &other_config)
-        else {
+        let Err(error) = MultifrontalBlrFactorization::factorize_with_symbolic(
+            &matrix,
+            &symbolic,
+            &other_config,
+        ) else {
             panic!("tree-inconsistent config must be rejected");
         };
         assert!(matches!(

@@ -33,8 +33,14 @@ fn transpose_stage<T: FftScalar>(
             && rows.is_multiple_of(4)
             && cols.is_multiple_of(4)
         {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f32>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f32>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f32>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f32>>()
+            );
             // SAFETY: TypeId equality proves T = f32 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.
@@ -51,8 +57,14 @@ fn transpose_stage<T: FftScalar>(
             && rows.is_multiple_of(2)
             && cols.is_multiple_of(2)
         {
-            assert_eq!(std::mem::size_of::<Complex<T>>(), std::mem::size_of::<Complex<f64>>());
-            assert_eq!(std::mem::align_of::<Complex<T>>(), std::mem::align_of::<Complex<f64>>());
+            assert_eq!(
+                std::mem::size_of::<Complex<T>>(),
+                std::mem::size_of::<Complex<f64>>()
+            );
+            assert_eq!(
+                std::mem::align_of::<Complex<T>>(),
+                std::mem::align_of::<Complex<f64>>()
+            );
             // SAFETY: TypeId equality proves T = f64 and the layout
             // asserts above pin the transmute targets; AVX2+FMA were just
             // detected at runtime.

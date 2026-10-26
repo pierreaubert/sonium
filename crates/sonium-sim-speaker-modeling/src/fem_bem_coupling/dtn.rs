@@ -274,20 +274,12 @@ impl DtnMap {
         if n >= 128 {
             out.par_iter_mut().enumerate().for_each(|(i, out_i)| {
                 let row = &self.matrix[i * n..(i + 1) * n];
-                *out_i = row
-                    .iter()
-                    .zip(velocity.iter())
-                    .map(|(d, v)| *d * *v)
-                    .sum();
+                *out_i = row.iter().zip(velocity.iter()).map(|(d, v)| *d * *v).sum();
             });
         } else {
             for (i, out_i) in out.iter_mut().enumerate() {
                 let row = &self.matrix[i * n..(i + 1) * n];
-                *out_i = row
-                    .iter()
-                    .zip(velocity.iter())
-                    .map(|(d, v)| *d * *v)
-                    .sum();
+                *out_i = row.iter().zip(velocity.iter()).map(|(d, v)| *d * *v).sum();
             }
         }
     }

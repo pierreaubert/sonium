@@ -86,6 +86,10 @@ use crate::tensor_contract::batched_local_contract;
 
 #[path = "cufft.rs"]
 mod cufft;
+#[path = "fp64_math.rs"]
+mod fp64_math;
+#[doc(inline)]
+pub use fp64_math::{CudaFp64MathInfo, CudaFp64MathPolicy, CudaGpuMathProfile};
 #[path = "dense_lu.rs"]
 mod dense_lu;
 #[path = "bem_incident.rs"]
@@ -588,6 +592,7 @@ pub struct CudaBackend {
     transfer_stats: Arc<BackendTransferStats>,
     runtime_stats: Arc<CudaRuntimeStats>,
     blas: cublas_sys::cublasHandle_t,
+    fp64_math: CudaFp64MathInfo,
     solver: cusolver_sys::cusolverDnHandle_t,
     sparse: cusparse_sys::cusparseHandle_t,
     total_bytes: usize,
@@ -1422,7 +1427,30 @@ impl CudaBackend {
     /// typed `OomError`s; callers that need a no-device probe should use
     /// [`Self::new`] instead.
     pub fn try_new(ordinal: usize) -> Result<Self, OomError> {
-        Self::new_inner(ordinal)
+        Self::try_new_with_fp64_math(ordinal, CudaFp64MathPolicy::Auto)
+    }
+
+    /// Creates a backend with a per-device FP64 math policy.
+    ///
+    /// `Auto` permits dynamic-precision emulation when the GPU and loaded
+    /// cuBLAS support it. cuBLAS chooses native FP64 when faster or necessary
+    /// for accuracy. `Native` keeps the ordinary cuBLAS math mode.
+    ///
+    /// # Errors
+    /// Returns CUDA initialization, library configuration, and allocation errors.
+    ///
+    /// # Panics
+    /// Like [`Self::try_new`], may panic if a cudarc shared library is missing.
+    pub fn try_new_with_fp64_math(
+        ordinal: usize,
+        policy: CudaFp64MathPolicy,
+    ) -> Result<Self, OomError> {
+        Self::new_inner(ordinal, policy)
+    }
+
+    /// Reports the installed cuBLAS FP64 policy and detected GPU profile.
+    pub fn fp64_math_info(&self) -> CudaFp64MathInfo {
+        self.fp64_math
     }
 
     /// Retain the backend allocation ledger so a caller can sample it after
@@ -1434,7 +1462,7 @@ impl CudaBackend {
         }
     }
 
-    fn new_inner(ordinal: usize) -> Result<Self, OomError> {
+    fn new_inner(ordinal: usize, fp64_policy: CudaFp64MathPolicy) -> Result<Self, OomError> {
         let ctx = CudaContext::new(ordinal).map_err(driver_to_oom)?;
         ctx.bind_to_thread().map_err(driver_to_oom)?;
         // CUDA graph capture is not supported on the legacy null default
@@ -1460,10 +1488,8 @@ impl CudaBackend {
         // once, shared by every loader. `None` (or a later arch-specific
         // compile failure inside `compile_native_ptx`) keeps today's
         // default-arch + driver-JIT behavior.
-        let nvrtc_arch = ctx
-            .compute_capability()
-            .ok()
-            .and_then(|(major, minor)| nvrtc_arch(major, minor));
+        let compute_capability = ctx.compute_capability().ok();
+        let nvrtc_arch = compute_capability.and_then(|(major, minor)| nvrtc_arch(major, minor));
         let cast_kernels = match CudaCastKernels::load(&ctx) {
             Ok(kernels) => Some(kernels),
             Err(err) => {
@@ -1557,6 +1583,13 @@ impl CudaBackend {
             report_cublas_teardown("cublasDestroy_v2", cublas_sys::cublasDestroy_v2(blas));
         })?;
 
+        // SAFETY: this initializer exclusively owns the live cuBLAS handle;
+        // no operations have been submitted and it has not been shared.
+        let fp64_math = unsafe { fp64_math::configure(blas, compute_capability, fp64_policy) }
+            .inspect_err(|_| unsafe {
+                report_cublas_teardown("cublasDestroy_v2", cublas_sys::cublasDestroy_v2(blas));
+            })?;
+
         let mut sparse: cusparse_sys::cusparseHandle_t = std::ptr::null_mut();
         let st = unsafe { cusparse_sys::cusparseCreate(&mut sparse) };
         check_cusparse("cusparseCreate", st).inspect_err(|_| unsafe {
@@ -1624,6 +1657,7 @@ impl CudaBackend {
             transfer_stats: Arc::new(BackendTransferStats::new()),
             runtime_stats: Arc::new(CudaRuntimeStats::default()),
             blas,
+            fp64_math,
             solver,
             sparse,
             total_bytes: total,

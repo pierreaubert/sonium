@@ -301,9 +301,6 @@ pub use time_integration::{
 };
 
 // Re-export high-level solver
-#[cfg(feature = "cuda")]
-#[doc(inline)]
-pub use solve::{CudaLinearSolveSession, CudaLinearSolveStatus, CudaLinearUpdateStatus};
 pub use solve::{
     AssumptionProvenance, LinearSolveBackend, LinearSolveBackendProvenance, LinearSolveConfig,
     LinearSolveError, LinearSolveFallback, LinearSolveResult, LinearSolverType,
@@ -314,6 +311,9 @@ pub use solve::{
     solve_saddle_point_with_guess_and_assumptions, solve_with_assumption, solve_with_backend,
     solve_with_backend_and_assumption, solve_with_guess, solve_with_guess_and_assumption,
 };
+#[cfg(feature = "cuda")]
+#[doc(inline)]
+pub use solve::{CudaLinearSolveSession, CudaLinearSolveStatus, CudaLinearUpdateStatus};
 
 // Re-export preconditioners
 #[cfg(feature = "experimental-gnn")]

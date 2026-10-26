@@ -90,7 +90,10 @@ impl PassiveRadiatorSpec {
     /// Validates the radiator parameters.
     pub fn validate(self) -> Result<(), ModelingError> {
         require_positive("enclosure.passive_radiator.area_m2", self.area_m2)?;
-        require_positive("enclosure.passive_radiator.moving_mass_kg", self.moving_mass_kg)?;
+        require_positive(
+            "enclosure.passive_radiator.moving_mass_kg",
+            self.moving_mass_kg,
+        )?;
         require_positive(
             "enclosure.passive_radiator.compliance_m_per_n",
             self.compliance_m_per_n,
@@ -102,10 +105,7 @@ impl PassiveRadiatorSpec {
     }
 
     /// Acoustic impedance `pressure / volume_velocity` in Pa·s/m³.
-    pub fn acoustic_impedance(
-        self,
-        frequency_hz: f64,
-    ) -> Result<Complex64, ModelingError> {
+    pub fn acoustic_impedance(self, frequency_hz: f64) -> Result<Complex64, ModelingError> {
         self.validate()?;
         require_positive("frequency_hz", frequency_hz)?;
         let omega = std::f64::consts::TAU * frequency_hz;
@@ -308,8 +308,7 @@ impl EnclosureSpec {
                 Complex64::new(1.0, 0.0) / port.acoustic_impedance(frequency_hz, medium)?;
         }
         if let Some(radiator) = radiator {
-            admittance +=
-                Complex64::new(1.0, 0.0) / radiator.acoustic_impedance(frequency_hz)?;
+            admittance += Complex64::new(1.0, 0.0) / radiator.acoustic_impedance(frequency_hz)?;
         }
         require_finite("enclosure.acoustic_admittance.re", admittance.re)?;
         require_finite("enclosure.acoustic_admittance.im", admittance.im)?;
@@ -350,7 +349,12 @@ impl EnclosureSpec {
     ) -> Result<Option<f64>, ModelingError> {
         self.validate()?;
         medium.validate()?;
-        let Self::Bandpass { front_volume_m3, front_port, .. } = self else {
+        let Self::Bandpass {
+            front_volume_m3,
+            front_port,
+            ..
+        } = self
+        else {
             return Ok(None);
         };
         let area = front_port.area_m2()?;
@@ -417,10 +421,17 @@ mod tests {
             leakage_resistance_pa_s_per_m3: 0.0,
             absorption_resistance_pa_s_per_m3: 0.0,
         };
-        let actual = bandpass.acoustic_impedance(100.0, medium()).expect("bandpass");
+        let actual = bandpass
+            .acoustic_impedance(100.0, medium())
+            .expect("bandpass");
         let expected = sealed.acoustic_impedance(100.0, medium()).expect("sealed");
         assert!((actual - expected).norm() < 1e-9);
-        assert!(bandpass.front_tuning_frequency_hz(medium()).expect("tuning").is_some());
+        assert!(
+            bandpass
+                .front_tuning_frequency_hz(medium())
+                .expect("tuning")
+                .is_some()
+        );
     }
 }
 

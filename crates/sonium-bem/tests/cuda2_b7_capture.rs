@@ -111,7 +111,10 @@ fn public_numeric_entrypoints_reject_capture_before_any_device_work() {
     dense.solve_device(&problem).unwrap();
     let pressure = dense.download_solution().unwrap().surface_pressure;
     rejected_without_work(&pool, || dense.download_solution().map(|_| ()));
-    assert_eq!(dense.download_solution().unwrap().surface_pressure, pressure);
+    assert_eq!(
+        dense.download_solution().unwrap().surface_pressure,
+        pressure
+    );
     rejected_without_work(&pool, || dense.solve_device(&problem).map(|_| ()));
     assert!(dense.solution_device().is_none());
     let solver = BemSolver::new()

@@ -98,17 +98,19 @@ impl<'a, B: Backend, T: DeviceScalar> DeviceGmresSession<'a, B, T> {
             .map_err(|error| map_gmres_error(self.pool.backend(), self.method, error, 0))?;
         if self.workspace.scalar_restart.is_none() {
             self.workspace.scalar_restart = Some(
-                self.pool.try_alloc(self.workspace.dimension()).map_err(|error| {
-                    map_gmres_error(
-                        self.pool.backend(),
-                        self.method,
-                        GmresBackendError::Allocation {
-                            label: "reserved restart iterate",
-                            reason: error.to_string(),
-                        },
-                        0,
-                    )
-                })?,
+                self.pool
+                    .try_alloc(self.workspace.dimension())
+                    .map_err(|error| {
+                        map_gmres_error(
+                            self.pool.backend(),
+                            self.method,
+                            GmresBackendError::Allocation {
+                                label: "reserved restart iterate",
+                                reason: error.to_string(),
+                            },
+                            0,
+                        )
+                    })?,
             );
         }
         Ok(())

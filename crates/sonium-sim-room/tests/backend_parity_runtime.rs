@@ -855,18 +855,36 @@ fn check_cuda_block_physical_ledgers(
                 .collect::<Vec<_>>()
         );
     }
-    if matches!(preconditioner, GpuPrecond::PolynomialJacobi { .. } | GpuPrecond::Chebyshev { .. }) {
-        let allowance = if matches!(preconditioner, GpuPrecond::PolynomialJacobi { .. }) { 3 } else { 0 };
-        assert!(diagnostics.frequency_stats[1..].iter().all(|stats| stats.allocation_operations <= allowance),
+    if matches!(
+        preconditioner,
+        GpuPrecond::PolynomialJacobi { .. } | GpuPrecond::Chebyshev { .. }
+    ) {
+        let allowance = if matches!(preconditioner, GpuPrecond::PolynomialJacobi { .. }) {
+            3
+        } else {
+            0
+        };
+        assert!(
+            diagnostics.frequency_stats[1..]
+                .iter()
+                .all(|stats| stats.allocation_operations <= allowance),
             "numeric polynomial refresh must retain device storage: {:?}",
-            diagnostics.frequency_stats.iter().map(|stats| stats.allocation_operations).collect::<Vec<_>>());
+            diagnostics
+                .frequency_stats
+                .iter()
+                .map(|stats| stats.allocation_operations)
+                .collect::<Vec<_>>()
+        );
     }
     if preconditioner == GpuPrecond::Amg {
         for index in [1, 3] {
             let stats = &diagnostics.frequency_stats[index];
             assert_eq!(stats.preconditioner_age, 1);
             assert_eq!(stats.preconditioner_rebuild_reason, "cached");
-            assert_eq!(stats.allocation_operations, 0, "cached AMG/block solve must reuse device storage");
+            assert_eq!(
+                stats.allocation_operations, 0,
+                "cached AMG/block solve must reuse device storage"
+            );
         }
     }
     assert!(
@@ -942,13 +960,20 @@ fn cuda_fem_f32_scalar_four_frequency_reuses_krylov_workspace() {
     assert_eq!(report.sample_count, 16);
     report.require_within(0.25, 0.25).unwrap();
     assert!(
-        diagnostics.frequency_stats.iter().all(|stats| stats.max_residual <= 1.0e-6),
+        diagnostics
+            .frequency_stats
+            .iter()
+            .all(|stats| stats.max_residual <= 1.0e-6),
         "f32 promotion must certify the requested solve accuracy"
     );
     // The first frequency warms this fixture's largest Krylov demand.
     // Matrix/RHS descriptors and scratch survive all numeric updates.
     assert!(
-        diagnostics.frequency_stats.iter().skip(1).all(|stats| stats.allocation_operations == 0),
+        diagnostics
+            .frequency_stats
+            .iter()
+            .skip(1)
+            .all(|stats| stats.allocation_operations == 0),
         "scalar f32 correction must retain its sparse execution state"
     );
     if let Some(path) = std::env::var_os("SONIUM_SIM_ROOM_F32_RESIDENT_ARTIFACT") {
@@ -1020,9 +1045,17 @@ fn cuda_fem_four_frequency_resident_state_reuses_preconditioner() {
     // This fixed fixture warms the largest Krylov demand at its first frequency.
     // Numeric updates must reuse both matrix/RHS descriptors and Krylov scratch.
     assert!(
-        diagnostics.frequency_stats.iter().skip(1).all(|stats| stats.allocation_operations == 0),
+        diagnostics
+            .frequency_stats
+            .iter()
+            .skip(1)
+            .all(|stats| stats.allocation_operations == 0),
         "mixed-precision scratch should be retained across frequencies: {:?}",
-        diagnostics.frequency_stats.iter().map(|stats| stats.allocation_operations).collect::<Vec<_>>()
+        diagnostics
+            .frequency_stats
+            .iter()
+            .map(|stats| stats.allocation_operations)
+            .collect::<Vec<_>>()
     );
 
     let report = compare_backend_outputs(

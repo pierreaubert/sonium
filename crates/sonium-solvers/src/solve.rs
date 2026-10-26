@@ -31,8 +31,8 @@ use sonium_compute::CudaBackend;
 use sonium_compute::DeviceScalar;
 #[cfg(feature = "cuda")]
 use sonium_compute::{
-    Backend, DevicePreconditioner, IdentityDevicePreconditioner, MemoryPool,
-    MemoryPoolConfig, PcgBackendConfig, PersistentDeviceCsr, PointJacobiBackend,
+    Backend, DevicePreconditioner, IdentityDevicePreconditioner, MemoryPool, MemoryPoolConfig,
+    PcgBackendConfig, PersistentDeviceCsr, PointJacobiBackend,
 };
 use std::any::TypeId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -47,11 +47,11 @@ pub use cuda_session::{CudaLinearSolveSession, CudaLinearSolveStatus, CudaLinear
 #[cfg(all(test, feature = "cuda"))]
 mod cuda_pcg_tests;
 #[cfg(all(test, feature = "cuda"))]
-mod cuda_session_tests;
+mod cuda_prepared_tests;
 #[cfg(all(test, feature = "cuda"))]
 mod cuda_session_refresh_tests;
 #[cfg(all(test, feature = "cuda"))]
-mod cuda_prepared_tests;
+mod cuda_session_tests;
 
 /// Default dispatch cutoffs between direct/ILU and iterative/FMM paths.
 ///

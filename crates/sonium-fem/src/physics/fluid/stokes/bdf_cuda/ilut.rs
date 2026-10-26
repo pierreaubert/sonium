@@ -5,7 +5,11 @@ use sonium_compute::{
     Backend, BackendError, BackendResult, Buffer, BufferView, CudaBackend, CudaBuffer,
     DeviceBufferLike, DevicePreconditioner, MemoryPool, PersistentDeviceCsr,
 };
-use sonium_solvers::{CsrMatrix, IlutConfig, preconditioners::CudaIlutPreconditioner};
+use sonium_solvers::traits::Preconditioner;
+use sonium_solvers::{
+    CsrMatrix, DiagonalPreconditioner, IlutConfig, IlutPreconditioner,
+    preconditioners::CudaIlutPreconditioner,
+};
 use std::sync::Mutex;
 
 fn invalid(reason: impl Into<String>) -> BackendError {
@@ -25,12 +29,56 @@ struct Vectors {
     result: Buffer<f64, CudaBackend>,
 }
 
+enum PressureAction {
+    Ilut(Box<CudaIlutPreconditioner<f64>>),
+    Diagonal(Box<PersistentDeviceCsr<CudaBackend, f64>>),
+}
+
+impl PressureAction {
+    fn new(
+        backend: &CudaBackend,
+        schur: &CsrMatrix<f64>,
+        controls: &IlutConfig,
+    ) -> BackendResult<Self> {
+        match IlutPreconditioner::try_from_csr_with_config(schur, controls) {
+            Ok(host) => Ok(Self::Ilut(Box::new(CudaIlutPreconditioner::try_from_host(
+                backend, &host,
+            )?))),
+            Err(error) => {
+                // CPU BDF ILUT-Schur retries rejected pressure ILUT setup with
+                // diagonal scaling. Keep that recovery entirely on the device;
+                // errors during device upload/application still propagate.
+                let diagonal = DiagonalPreconditioner::try_from_csr(schur)
+                    .map_err(|error| invalid(error.to_string()))?;
+                let inverse = diagonal.apply(&vec![1.0; schur.num_rows]);
+                let inverse = CsrMatrix::from_diagonal(&inverse);
+                let action =
+                    PersistentDeviceCsr::try_from_host_csr_ref(backend, inverse.as_host_csr_ref())?;
+                eprintln!("BDF_PRESSURE_PRECONDITIONER action=diagonal reason={error}");
+                Ok(Self::Diagonal(Box::new(action)))
+            }
+        }
+    }
+
+    fn try_apply(
+        &self,
+        backend: &CudaBackend,
+        input: &CudaBuffer<f64>,
+        output: &mut CudaBuffer<f64>,
+    ) -> BackendResult<()> {
+        match self {
+            Self::Ilut(action) => action.try_apply(backend, input, output),
+            Self::Diagonal(action) => action.try_apply(backend, input, output),
+        }
+    }
+}
+
 pub(super) struct IlutSchur {
     n: usize,
     nv: usize,
     operator: PersistentDeviceCsr<CudaBackend, f64>,
     velocity: CudaIlutPreconditioner<f64>,
-    pressure: CudaIlutPreconditioner<f64>,
+    pressure: PressureAction,
     vectors: Mutex<Vectors>,
 }
 
@@ -50,6 +98,12 @@ impl IlutSchur {
             return Err(invalid(
                 "pressure Schur dimensions do not match field layout",
             ));
+        }
+        schur
+            .validate_structure()
+            .map_err(|error| invalid(error.to_string()))?;
+        if schur.values.iter().any(|value| !value.is_finite()) {
+            return Err(invalid("pressure Schur matrix contains non-finite values"));
         }
         let backend = pool.backend();
         // Validate the full operator before indexing its leading block.
@@ -73,7 +127,7 @@ impl IlutSchur {
         let controls = IlutConfig::new(1.0e-3, 2, 1.0e-12);
         let velocity =
             CudaIlutPreconditioner::try_from_csr_with_config(backend, &velocity_block, &controls)?;
-        let pressure = CudaIlutPreconditioner::try_from_csr_with_config(backend, schur, &controls)?;
+        let pressure = PressureAction::new(backend, schur, &controls)?;
         let mut pressure_extended = pool.try_alloc(n)?;
         if !backend.try_zero_native::<f64>(pressure_extended.raw_mut())? {
             return Err(invalid(
@@ -182,8 +236,7 @@ mod tests {
         BlockPreconditionerConfig, SaddlePointConfig, SaddlePointPreconditioner, SchurStrategy,
     };
 
-    #[test]
-    fn native_ilut_schur_matches_cpu_for_density_contrast_and_repeated_rhs() {
+    fn cuda_pool() -> Option<MemoryPool<CudaBackend>> {
         let backend = match CudaBackend::new(0) {
             Ok(backend) => backend,
             Err(error) => {
@@ -192,10 +245,15 @@ mod tests {
                     "{error}"
                 );
                 eprintln!("SKIP native BDF ILUT-Schur: {error}");
-                return;
+                return None;
             }
         };
-        let pool = MemoryPool::new(backend, MemoryPoolConfig::default()).unwrap();
+        Some(MemoryPool::new(backend, MemoryPoolConfig::default()).unwrap())
+    }
+
+    #[test]
+    fn native_ilut_schur_matches_cpu_for_density_contrast_and_repeated_rhs() {
+        let Some(pool) = cuda_pool() else { return };
         let mut entries = vec![
             (0, 0, 8300.0),
             (1, 1, 8300.0),
@@ -306,5 +364,91 @@ mod tests {
                 assert!((a - b).abs() < 1.0e-8, "retained solve: {a} != {b}");
             }
         }
+    }
+
+    #[test]
+    fn native_ilut_schur_retains_cuda_when_pressure_ilut_needs_regularization() {
+        let Some(pool) = cuda_pool() else { return };
+        // Identical coupling columns make BtDiagB rank deficient. The actual
+        // system remains invertible through its pressure stabilization block.
+        let matrix = CsrMatrix::from_triplets(
+            4,
+            4,
+            vec![
+                (0, 0, 2.0),
+                (1, 1, 4.0),
+                (2, 2, -0.1),
+                (3, 3, -0.1),
+                (0, 2, 1.0),
+                (2, 0, 1.0),
+                (0, 3, 1.0),
+                (3, 0, 1.0),
+                (1, 2, 0.5),
+                (2, 1, 0.5),
+                (1, 3, 0.5),
+                (3, 1, 0.5),
+            ],
+        );
+        let schur = sonium_solvers::btdiagb_schur_from_monolithic(&matrix, 2);
+        let controls = IlutConfig::new(1.0e-3, 2, 1.0e-12);
+        assert!(IlutPreconditioner::try_from_csr_with_config(&schur, &controls).is_err());
+        let compatibility = IlutPreconditioner::from_csr_with_config(&schur, &controls);
+        assert_eq!(compatibility.regularized_pivots(), &[1]);
+        let reference = SaddlePointPreconditioner::try_from_matrix(
+            &matrix,
+            SaddlePointConfig {
+                block1_size: 2,
+                block1_config: BlockPreconditionerConfig::Ilut(controls),
+                block2_config: BlockPreconditionerConfig::Diagonal,
+                schur_strategy: SchurStrategy::BtDiagB,
+                upper_triangular: true,
+            },
+        )
+        .unwrap();
+        let native = IlutSchur::new(&pool, &matrix, &schur, 2).unwrap();
+        assert!(matches!(native.pressure, PressureAction::Diagonal(_)));
+        let mut input = pool.try_alloc(4).unwrap();
+        let mut output = pool.try_alloc(4).unwrap();
+        for step in 0..16 {
+            let rhs: Vec<_> = (0..4).map(|i| ((i + step + 1) as f64).sin()).collect();
+            let expected = reference.apply(&rhs);
+            pool.backend().try_copy_h2d(&rhs, input.raw_mut()).unwrap();
+            native
+                .try_apply(pool.backend(), input.raw(), output.raw_mut())
+                .unwrap();
+            let mut actual = vec![0.0; 4];
+            pool.backend()
+                .try_copy_d2h(output.raw(), &mut actual)
+                .unwrap();
+            for (a, b) in actual.iter().zip(expected) {
+                assert!((a - b).abs() < 2.0e-11 * b.abs().max(1.0), "{a} != {b}");
+            }
+        }
+        let config = super::super::NavierStokesConfig {
+            linear_solver_backend_preconditioner:
+                super::super::BackendPreconditionerKind::IlutSchur,
+            linear_solver_max_iterations: 64,
+            linear_solver_tolerance: 1.0e-11,
+            ..Default::default()
+        };
+        let expected = [-0.3, 0.2, 0.7, -0.6];
+        let rhs: Vec<_> = (0..4)
+            .map(|row| {
+                (matrix.row_ptrs[row]..matrix.row_ptrs[row + 1])
+                    .map(|i| matrix.values[i] * expected[matrix.col_indices[i]])
+                    .sum()
+            })
+            .collect();
+        let mut retained =
+            super::super::BdfCudaSolver::new(&matrix, Some(&schur), &config, 2).unwrap();
+        let (actual, _, _) = retained
+            .solve(&matrix, Some(&schur), &config, 2, &rhs, &[0.0; 4])
+            .unwrap();
+        for (a, b) in actual.iter().zip(expected) {
+            assert!((a - b).abs() < 1.0e-8, "{a} != {b}");
+        }
+        let mut invalid = schur;
+        invalid.values[0] = f64::NAN;
+        assert!(IlutSchur::new(&pool, &matrix, &invalid, 2).is_err());
     }
 }

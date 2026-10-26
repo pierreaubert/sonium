@@ -49,6 +49,58 @@ fn compare(a: &BdfState, b: &BdfState) {
 }
 
 #[test]
+fn native_bdf_cuda_separates_total_budget_from_restart_storage() {
+    if !cuda_available() {
+        return;
+    }
+    let n = 12;
+    let mut entries = Vec::new();
+    for row in 0..n {
+        entries.push((row, row, 4.0 + 0.1 * row as f64));
+        if row > 0 {
+            entries.push((row, row - 1, -1.0));
+        }
+        if row + 1 < n {
+            entries.push((row, row + 1, -0.7));
+        }
+    }
+    let matrix = CsrMatrix::from_triplets(n, n, entries);
+    let expected: Vec<_> = (0..n).map(|i| (i as f64 + 0.3).sin()).collect();
+    let rhs: Vec<_> = (0..n)
+        .map(|row| {
+            (matrix.row_ptrs[row]..matrix.row_ptrs[row + 1])
+                .map(|i| matrix.values[i] * expected[matrix.col_indices[i]])
+                .sum()
+        })
+        .collect();
+    let zero = vec![0.0; n];
+    let mut config = NavierStokesConfig {
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::PolynomialJacobi,
+        linear_solver_max_iterations: 1,
+        linear_solver_tolerance: 1.0e-11,
+        ..Default::default()
+    };
+    let mut retained = BdfCudaSolver::new(&matrix, None, &config, n).unwrap();
+    assert!(
+        retained
+            .solve(&matrix, None, &config, n, &rhs, &zero)
+            .is_err()
+    );
+    config.linear_solver_bdf_backend_max_iterations = Some(100);
+    config.linear_solver_bdf_backend_restart = Some(3);
+    let (actual, iterations, reused) = retained
+        .solve(&matrix, None, &config, n, &rhs, &zero)
+        .unwrap();
+    assert!(iterations > 3 && iterations <= 100, "{iterations}");
+    assert!(reused, "Krylov limits must not rebuild the preconditioner");
+    for (actual, expected) in actual.iter().zip(expected) {
+        assert!((actual - expected).abs() < 1.0e-9);
+    }
+    assert_eq!(retained.setup_builds, 1);
+    assert_eq!(retained.matrix_uploads, 1);
+}
+
+#[test]
 fn native_bdf_cuda_schur_reuses_probes_and_advances_history() {
     if !cuda_available() {
         return;

@@ -5490,8 +5490,13 @@ mod cuda_fmm_residency {
             stats.transfer.h2d_bytes + stats.transfer.d2h_bytes + stats.transfer.d2d_bytes,
             0
         );
-        sonium_compute::DeviceOperator::try_apply(&operator, backend, input.raw(), output.raw_mut())
-            .unwrap();
+        sonium_compute::DeviceOperator::try_apply(
+            &operator,
+            backend,
+            input.raw(),
+            output.raw_mut(),
+        )
+        .unwrap();
         let sentinel = vec![Complex64::new(12.0, -3.0); 2];
         backend.try_copy_h2d(&sentinel, output.raw_mut()).unwrap();
         backend.inject_failure(sonium_compute::CudaFailureInjectionPoint::Launch);
@@ -5685,24 +5690,53 @@ mod cuda_fmm_residency {
 
         // Raw transpose/Hermitian adapters are the retained Krylov boundary.
         let before = pool.backend().begin_runtime_stats();
-        hmatrix.try_apply_transpose_raw(x.raw(), transpose.raw_mut()).unwrap();
-        hmatrix.try_apply_hermitian_raw(x.raw(), hermitian.raw_mut()).unwrap();
+        hmatrix
+            .try_apply_transpose_raw(x.raw(), transpose.raw_mut())
+            .unwrap();
+        hmatrix
+            .try_apply_hermitian_raw(x.raw(), hermitian.raw_mut())
+            .unwrap();
         let stats = pool.backend().runtime_stats_since(before);
         assert_eq!(stats.allocation_operations, 0);
         assert_eq!(stats.transfer.h2d_bytes + stats.transfer.d2h_bytes, 0);
         let mut raw_transpose = vec![Complex64::default(); 4];
         let mut raw_hermitian = vec![Complex64::default(); 4];
-        pool.backend().try_copy_d2h(transpose.raw(), &mut raw_transpose).unwrap();
-        pool.backend().try_copy_d2h(hermitian.raw(), &mut raw_hermitian).unwrap();
-        for (actual, expected) in [(&raw_transpose, &expected_transpose), (&raw_hermitian, &expected_hermitian)] {
-            assert!(actual.iter().zip(expected).all(|(a,b)| (*a-*b).norm() < 1e-12));
+        pool.backend()
+            .try_copy_d2h(transpose.raw(), &mut raw_transpose)
+            .unwrap();
+        pool.backend()
+            .try_copy_d2h(hermitian.raw(), &mut raw_hermitian)
+            .unwrap();
+        for (actual, expected) in [
+            (&raw_transpose, &expected_transpose),
+            (&raw_hermitian, &expected_hermitian),
+        ] {
+            assert!(
+                actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(a, b)| (*a - *b).norm() < 1e-12)
+            );
         }
-        let foreign_pool = MemoryPool::new(other_backend, MemoryPoolConfig::with_cap(1 << 20)).unwrap();
+        let foreign_pool =
+            MemoryPool::new(other_backend, MemoryPoolConfig::with_cap(1 << 20)).unwrap();
         let mut foreign = foreign_pool.try_alloc::<Complex64>(4).unwrap();
         let before = pool.backend().begin_runtime_stats();
-        assert!(hmatrix.try_apply_transpose_raw(foreign.raw(), transpose.raw_mut()).is_err());
-        assert!(hmatrix.try_apply_hermitian_raw(x.raw(), foreign.raw_mut()).is_err());
-        assert!(hmatrix.try_apply_transpose_raw(short.raw(), transpose.raw_mut()).is_err());
+        assert!(
+            hmatrix
+                .try_apply_transpose_raw(foreign.raw(), transpose.raw_mut())
+                .is_err()
+        );
+        assert!(
+            hmatrix
+                .try_apply_hermitian_raw(x.raw(), foreign.raw_mut())
+                .is_err()
+        );
+        assert!(
+            hmatrix
+                .try_apply_transpose_raw(short.raw(), transpose.raw_mut())
+                .is_err()
+        );
         let stats = pool.backend().runtime_stats_since(before);
         assert_eq!(stats.kernel_launches + stats.allocation_operations, 0);
         assert_eq!(stats.transfer.h2d_bytes + stats.transfer.d2h_bytes, 0);

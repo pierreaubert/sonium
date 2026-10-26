@@ -252,10 +252,22 @@ unsafe fn stage_radix4_f32_aos_impl<const NT: bool>(
                 let d = _mm256_sub_ps(x1, x3);
                 let id = _mm256_mul_ps(_mm256_shuffle_ps(d, d, 0xB1), id_sign);
 
-                store_ps::<NT>(dst.as_mut_ptr().add(base_out + l) as *mut f32, _mm256_add_ps(a, c));
-                store_ps::<NT>(dst.as_mut_ptr().add(base_out + m + l) as *mut f32, _mm256_add_ps(b, id));
-                store_ps::<NT>(dst.as_mut_ptr().add(base_out + 2 * m + l) as *mut f32, _mm256_sub_ps(a, c));
-                store_ps::<NT>(dst.as_mut_ptr().add(base_out + 3 * m + l) as *mut f32, _mm256_sub_ps(b, id));
+                store_ps::<NT>(
+                    dst.as_mut_ptr().add(base_out + l) as *mut f32,
+                    _mm256_add_ps(a, c),
+                );
+                store_ps::<NT>(
+                    dst.as_mut_ptr().add(base_out + m + l) as *mut f32,
+                    _mm256_add_ps(b, id),
+                );
+                store_ps::<NT>(
+                    dst.as_mut_ptr().add(base_out + 2 * m + l) as *mut f32,
+                    _mm256_sub_ps(a, c),
+                );
+                store_ps::<NT>(
+                    dst.as_mut_ptr().add(base_out + 3 * m + l) as *mut f32,
+                    _mm256_sub_ps(b, id),
+                );
                 l += 4;
             }
             while l < m {
@@ -287,9 +299,6 @@ unsafe fn stage_radix4_f32_aos_impl<const NT: bool>(
         }
     }
 }
-
-
-
 
 /// AoS complex multiply for two interleaved `Complex<f64>` lanes.
 #[inline]
@@ -444,10 +453,22 @@ unsafe fn stage_radix4_f64_aos_impl<const NT: bool>(
                 let d = _mm256_sub_pd(x1, x3);
                 let id = _mm256_mul_pd(_mm256_shuffle_pd(d, d, 0x05), id_sign);
 
-                store_pd::<NT>(dst.as_mut_ptr().add(base_out + l) as *mut f64, _mm256_add_pd(a, c));
-                store_pd::<NT>(dst.as_mut_ptr().add(base_out + m + l) as *mut f64, _mm256_add_pd(b, id));
-                store_pd::<NT>(dst.as_mut_ptr().add(base_out + 2 * m + l) as *mut f64, _mm256_sub_pd(a, c));
-                store_pd::<NT>(dst.as_mut_ptr().add(base_out + 3 * m + l) as *mut f64, _mm256_sub_pd(b, id));
+                store_pd::<NT>(
+                    dst.as_mut_ptr().add(base_out + l) as *mut f64,
+                    _mm256_add_pd(a, c),
+                );
+                store_pd::<NT>(
+                    dst.as_mut_ptr().add(base_out + m + l) as *mut f64,
+                    _mm256_add_pd(b, id),
+                );
+                store_pd::<NT>(
+                    dst.as_mut_ptr().add(base_out + 2 * m + l) as *mut f64,
+                    _mm256_sub_pd(a, c),
+                );
+                store_pd::<NT>(
+                    dst.as_mut_ptr().add(base_out + 3 * m + l) as *mut f64,
+                    _mm256_sub_pd(b, id),
+                );
                 l += 2;
             }
             while l < m {
@@ -479,9 +500,6 @@ unsafe fn stage_radix4_f64_aos_impl<const NT: bool>(
         }
     }
 }
-
-
-
 
 /// AVX2/FMA radix-4 last-stage (`s == 1`) for one `Complex<f64>` FFT in
 /// interleaved (AoS) layout.
@@ -897,9 +915,18 @@ pub unsafe fn fused_first2_f32(
         let mut w2 = [_mm256_setzero_ps(); 4];
         let mut w3 = [_mm256_setzero_ps(); 4];
         for l in 0..4 {
-            w1[l] = _mm256_set_ps(tw1[l].im, tw1[l].re, tw1[l].im, tw1[l].re, tw1[l].im, tw1[l].re, tw1[l].im, tw1[l].re);
-            w2[l] = _mm256_set_ps(tw2[l].im, tw2[l].re, tw2[l].im, tw2[l].re, tw2[l].im, tw2[l].re, tw2[l].im, tw2[l].re);
-            w3[l] = _mm256_set_ps(tw3[l].im, tw3[l].re, tw3[l].im, tw3[l].re, tw3[l].im, tw3[l].re, tw3[l].im, tw3[l].re);
+            w1[l] = _mm256_set_ps(
+                tw1[l].im, tw1[l].re, tw1[l].im, tw1[l].re, tw1[l].im, tw1[l].re, tw1[l].im,
+                tw1[l].re,
+            );
+            w2[l] = _mm256_set_ps(
+                tw2[l].im, tw2[l].re, tw2[l].im, tw2[l].re, tw2[l].im, tw2[l].re, tw2[l].im,
+                tw2[l].re,
+            );
+            w3[l] = _mm256_set_ps(
+                tw3[l].im, tw3[l].re, tw3[l].im, tw3[l].re, tw3[l].im, tw3[l].re, tw3[l].im,
+                tw3[l].re,
+            );
         }
         let w = [w1, w2, w3];
 

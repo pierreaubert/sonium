@@ -8,6 +8,7 @@
 //! Hierarchy structure changes rebuild the device preconditioner. Host AMG setup remains.
 //! Block ILUT retains uploaded velocity/pressure factors for identical matrices;
 //! changed matrices rebuild host factors and native triangular application state.
+//! Rejected pressure ILUT setup uses native diagonal scaling, matching CPU BDF recovery.
 //! RHS, initial state and final state still cross the host boundary each call.
 
 // Rust guideline compliant 2026-02-21
@@ -360,6 +361,14 @@ impl BdfCudaSolver {
         backend
             .try_copy_h2d(guess, self.guess.raw_mut())
             .map_err(|e| e.to_string())?;
+        let max_iterations = config
+            .linear_solver_bdf_backend_max_iterations
+            .unwrap_or(config.linear_solver_max_iterations)
+            .max(1);
+        let restart = config
+            .linear_solver_bdf_backend_restart
+            .unwrap_or(max_iterations)
+            .clamp(1, max_iterations);
         let status = try_fgmres_backend_preconditioned(
             backend,
             &self.pool,
@@ -370,8 +379,8 @@ impl BdfCudaSolver {
             Some(self.guess.raw()),
             self.solution.raw_mut(),
             &BackendKrylovConfig {
-                max_iterations: config.linear_solver_max_iterations.max(1),
-                restart: config.linear_solver_max_iterations.max(1),
+                max_iterations,
+                restart,
                 tolerance: config.linear_solver_tolerance,
                 require_native: true,
                 exact_residual_check_interval: 0,

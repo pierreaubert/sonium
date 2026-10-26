@@ -175,7 +175,9 @@ impl CudaMlfmmSolveSession<'_> {
             return Err(failed("no certified previous MLFMM solution"));
         }
         let backend = self.pool.backend();
-        backend.try_require_no_capture("cuda_mlfmm_linear_solve").map_err(failed)?;
+        backend
+            .try_require_no_capture("cuda_mlfmm_linear_solve")
+            .map_err(failed)?;
         if rhs.len() != self.operator.num_dofs()
             || rhs.raw().is_none_or(|raw| {
                 !std::sync::Arc::ptr_eq(raw.stream(), backend.stream())

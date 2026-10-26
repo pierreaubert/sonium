@@ -8,6 +8,9 @@
 #[cfg(feature = "cuda")]
 mod cublas;
 #[cfg(feature = "cuda")]
+#[doc(inline)]
+pub use cublas::{CudaFp64MathInfo, CudaFp64MathPolicy, CudaGpuMathProfile};
+#[cfg(feature = "cuda")]
 pub mod dg;
 #[cfg(feature = "cuda")]
 pub mod explicit;

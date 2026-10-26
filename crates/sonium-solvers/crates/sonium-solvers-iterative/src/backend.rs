@@ -17,16 +17,18 @@
 #![allow(clippy::result_large_err)]
 
 #[cfg(test)]
+mod admission_tests;
+#[cfg(test)]
 mod block_restart_tests;
 #[cfg(test)]
 mod flexible_tests;
-#[cfg(test)]
-mod admission_tests;
 mod pcg_session;
 mod session;
 
 #[doc(inline)]
-pub use pcg_session::{DevicePcgAssumption, DevicePcgSession, DevicePcgStatus, validate_backend_pcg};
+pub use pcg_session::{
+    DevicePcgAssumption, DevicePcgSession, DevicePcgStatus, validate_backend_pcg,
+};
 
 #[doc(inline)]
 pub use session::{DeviceGmresSession, DeviceInitialGuess};

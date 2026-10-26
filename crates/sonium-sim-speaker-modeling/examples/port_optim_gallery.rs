@@ -413,8 +413,9 @@ fn duct_flow(
 
 /// Authoritative CSV behind the 3D airflow figure.
 fn flow_csv(straight: &DuctFlow, winner: &DuctFlow) -> String {
-    let mut csv =
-        String::from("x_m,r_straight_m,r_winner_m,v_straight_m_s,v_winner_m_s,p_straight_pa,p_winner_pa\n");
+    let mut csv = String::from(
+        "x_m,r_straight_m,r_winner_m,v_straight_m_s,v_winner_m_s,p_straight_pa,p_winner_pa\n",
+    );
     for i in 0..straight.x.len() {
         csv.push_str(&format!(
             "{:?},{:?},{:?},{:?},{:?},{:?},{:?}\n",
@@ -492,7 +493,9 @@ fn duct_triangles(flow: &DuctFlow, t_lo: f64, t_hi: f64) -> Vec<Triangle> {
             e1[2] * e2[0] - e1[0] * e2[2],
             e1[0] * e2[1] - e1[1] * e2[0],
         ];
-        let norm = (n[0].powi(2) + n[1].powi(2) + n[2].powi(2)).sqrt().max(1e-30);
+        let norm = (n[0].powi(2) + n[1].powi(2) + n[2].powi(2))
+            .sqrt()
+            .max(1e-30);
         let facing = (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / norm;
         let factor = 0.32 + 0.68 * facing.abs().min(1.0);
         [
@@ -587,7 +590,14 @@ fn render_flow3d_png(straight: &DuctFlow, winner: &DuctFlow) -> Vec<u8> {
                     triangle.points[2][1],
                 ],
             ];
-            rasterize(&mut pixels, &mut zbuffer, width, height, screen, triangle.colour);
+            rasterize(
+                &mut pixels,
+                &mut zbuffer,
+                width,
+                height,
+                screen,
+                triangle.colour,
+            );
         }
     }
     // Shared colour bar at the right edge (no text; the caption and
@@ -631,10 +641,10 @@ fn rasterize(
     for y in ya..=yb {
         for x in xa..=xb {
             let (px, py) = (x as f64 + 0.5, y as f64 + 0.5);
-            let w0 = ((tri[1][0] - px) * (tri[2][1] - py) - (tri[2][0] - px) * (tri[1][1] - py))
-                / area;
-            let w1 = ((tri[2][0] - px) * (tri[0][1] - py) - (tri[0][0] - px) * (tri[2][1] - py))
-                / area;
+            let w0 =
+                ((tri[1][0] - px) * (tri[2][1] - py) - (tri[2][0] - px) * (tri[1][1] - py)) / area;
+            let w1 =
+                ((tri[2][0] - px) * (tri[0][1] - py) - (tri[0][0] - px) * (tri[2][1] - py)) / area;
             let w2 = 1.0 - w0 - w1;
             if w0 < 0.0 || w1 < 0.0 || w2 < 0.0 {
                 continue;

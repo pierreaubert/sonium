@@ -149,7 +149,8 @@ impl<T: ComplexField + FromPrimitive> SaddlePointSchurSolver<T> {
             }
             if let Some(stabilization) = stabilization {
                 for index in stabilization.row_ptrs[j]..stabilization.row_ptrs[j + 1] {
-                    schur_dense[[stabilization.col_indices[index], j]] += stabilization.values[index];
+                    schur_dense[[stabilization.col_indices[index], j]] +=
+                        stabilization.values[index];
                 }
             }
         }
@@ -186,7 +187,11 @@ impl<T: ComplexField + FromPrimitive> SaddlePointSchurSolver<T> {
     /// Returns [`SaddleSchurError::DimensionMismatch`] when a
     /// right-hand side has the wrong length and
     /// [`SaddleSchurError::Lu`] when a triangular solve breaks down.
-    pub fn solve(&self, primal_rhs: &[T], constraint_rhs: &[T]) -> Result<(Vec<T>, Vec<T>), SaddleSchurError> {
+    pub fn solve(
+        &self,
+        primal_rhs: &[T],
+        constraint_rhs: &[T],
+    ) -> Result<(Vec<T>, Vec<T>), SaddleSchurError> {
         if primal_rhs.len() != self.primal_dimension {
             return Err(SaddleSchurError::DimensionMismatch(format!(
                 "primal right-hand side has length {} but A is {} x {}",
@@ -234,10 +239,8 @@ impl<T: ComplexField + FromPrimitive> SaddlePointSchurSolver<T> {
                 rhs.len()
             )));
         }
-        let (primal, constraint) = self.solve(
-            &rhs[..self.primal_dimension],
-            &rhs[self.primal_dimension..],
-        )?;
+        let (primal, constraint) =
+            self.solve(&rhs[..self.primal_dimension], &rhs[self.primal_dimension..])?;
         let mut solution = primal;
         solution.extend_from_slice(&constraint);
         Ok(solution)
@@ -340,17 +343,11 @@ mod tests {
     fn dense_saddle() -> (CsrMatrix<f64>, CsrMatrix<f64>, Vec<f64>, Vec<f64>) {
         // A: 3x3 SPD-ish; B: 2x3 constraint; C = 0.
         let primal = CsrMatrix::from_dense(
-            &dense(&[
-                &[4.0, 1.0, 0.0],
-                &[1.0, 3.0, 1.0],
-                &[0.0, 1.0, 2.0],
-            ]),
+            &dense(&[&[4.0, 1.0, 0.0], &[1.0, 3.0, 1.0], &[0.0, 1.0, 2.0]]),
             1.0e-15,
         );
-        let constraint = CsrMatrix::from_dense(
-            &dense(&[&[1.0, 0.0, -1.0], &[0.0, 2.0, 1.0]]),
-            1.0e-15,
-        );
+        let constraint =
+            CsrMatrix::from_dense(&dense(&[&[1.0, 0.0, -1.0], &[0.0, 2.0, 1.0]]), 1.0e-15);
         let u_exact = vec![1.0, -2.0, 0.5];
         let p_exact = vec![3.0, -1.0];
         // f = A u + Bᵀ p; g = B u.
@@ -360,15 +357,20 @@ mod tests {
             *value += *coupling;
         }
         let g = constraint.matvec(&u_exact);
-        (primal, constraint, {
-            let mut stacked = f.clone();
-            stacked.extend_from_slice(&g);
-            stacked
-        }, {
-            let mut exact = u_exact;
-            exact.extend_from_slice(&p_exact);
-            exact
-        })
+        (
+            primal,
+            constraint,
+            {
+                let mut stacked = f.clone();
+                stacked.extend_from_slice(&g);
+                stacked
+            },
+            {
+                let mut exact = u_exact;
+                exact.extend_from_slice(&p_exact);
+                exact
+            },
+        )
     }
 
     #[test]
@@ -379,7 +381,10 @@ mod tests {
         assert_eq!(solver.dimensions(), (3, 2));
         let solution = solver.solve_monolithic(&rhs).expect("solve");
         for (actual, expected) in solution.iter().zip(&exact) {
-            assert!((actual - expected).abs() < 1.0e-10, "{actual} vs {expected}");
+            assert!(
+                (actual - expected).abs() < 1.0e-10,
+                "{actual} vs {expected}"
+            );
         }
         let (u, p) = solver.solve(&rhs[..3], &rhs[3..]).expect("split solve");
         for (actual, expected) in u.iter().zip(&exact[..3]) {
@@ -432,13 +437,9 @@ mod tests {
     #[test]
     fn stabilization_block_enters_the_schur_complement() {
         let (primal, constraint, rhs, _exact) = dense_saddle();
-        let stabilization = CsrMatrix::from_dense(
-            &dense(&[&[0.25, 0.0], &[0.0, 0.5]]),
-            1.0e-15,
-        );
-        let solver =
-            SaddlePointSchurSolver::factorize(&primal, &constraint, Some(&stabilization))
-                .expect("factorize");
+        let stabilization = CsrMatrix::from_dense(&dense(&[&[0.25, 0.0], &[0.0, 0.5]]), 1.0e-15);
+        let solver = SaddlePointSchurSolver::factorize(&primal, &constraint, Some(&stabilization))
+            .expect("factorize");
         // Solve and verify against the monolithic system [A Bᵀ; B −C].
         let solution = solver.solve_monolithic(&rhs).expect("solve");
         let mut monolithic = DenseMatrix::zeros(5, 5);

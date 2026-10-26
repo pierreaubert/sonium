@@ -8,7 +8,11 @@ use sonium_compute::{
     PersistentDeviceCsr,
 };
 
-fn check<B: Backend, T: DeviceScalar + PartialEq>(pool: &MemoryPool<B>, values: [T; 4], tolerance: f64) {
+fn check<B: Backend, T: DeviceScalar + PartialEq>(
+    pool: &MemoryPool<B>,
+    values: [T; 4],
+    tolerance: f64,
+) {
     let backend = pool.backend();
     let scalar = |v| T::from_real(T::Real::from_f64(v).unwrap());
     let mut matrix = PersistentDeviceCsr::try_from_host_csr_ref(

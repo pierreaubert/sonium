@@ -344,9 +344,8 @@ pub(super) fn create_room_mesh(
     // straddled the centre, its two neighbours would induce different
     // diagonals on their shared face and the P1 mesh would be
     // non-conforming. Require a grid plane on the centre.
-    let centre_on_grid = |coords: &[f64], length: f64| {
-        coords.iter().any(|&c| (c - 0.5 * length).abs() < 1e-9)
-    };
+    let centre_on_grid =
+        |coords: &[f64], length: f64| coords.iter().any(|&c| (c - 0.5 * length).abs() < 1e-9);
     // Mirroring is only meaningful when the physical problem (room,
     // boundaries, sources) is itself symmetric in that axis; otherwise the
     // diagonal flip would just change the mesh family arbitrarily.

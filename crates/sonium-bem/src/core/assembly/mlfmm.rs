@@ -4837,7 +4837,7 @@ impl MlfmmSystem {
         &self,
         pool: MemoryPool<CudaBackend>,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
-        self.try_to_cuda_execution(pool,false)
+        self.try_to_cuda_execution(pool, false)
     }
 
     /// Upload explicitly batched native stages with true multi-RHS execution.
@@ -4851,9 +4851,11 @@ impl MlfmmSystem {
     /// Propagates [`Self::try_to_cuda`] admission errors, kernel preparation and
     /// additional pool-accounted task/scratch allocation failures.
     #[cfg(feature = "cuda")]
-    pub fn try_to_cuda_batched(&self,pool:MemoryPool<CudaBackend>)
-        ->sonium_compute::BackendResult<CudaMlfmmC64>{
-        self.try_to_cuda_execution(pool,true)
+    pub fn try_to_cuda_batched(
+        &self,
+        pool: MemoryPool<CudaBackend>,
+    ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
+        self.try_to_cuda_execution(pool, true)
     }
 
     #[cfg(feature = "cuda")]
@@ -8571,7 +8573,6 @@ impl LinearOperator<Complex64> for MlfmmSystem {
         sonium_solvers::traits::AdjointCapability::Exact
     }
 }
-
 
 #[cfg(test)]
 #[path = "mlfmm_b3_tests.rs"]

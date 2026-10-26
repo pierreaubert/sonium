@@ -31,7 +31,11 @@ fn bench(n: usize, threads: usize, repeats: usize) -> (f64, f64, f64) {
             );
         }
     }
-    let dtn = DtnMap { frequency_hz: 1_000.0, n, matrix };
+    let dtn = DtnMap {
+        frequency_hz: 1_000.0,
+        n,
+        matrix,
+    };
     let velocity: Vec<Complex64> = (0..n)
         .map(|i| Complex64::new(1.0 + 0.001 * i as f64, 0.0))
         .collect();
@@ -46,13 +50,20 @@ fn bench(n: usize, threads: usize, repeats: usize) -> (f64, f64, f64) {
         let seconds = start.elapsed().as_secs_f64() / repeats as f64;
         let bytes = (n * n * 16) as f64;
         let flops = 8.0 * (n * n) as f64;
-        (seconds * 1.0e9, bytes / seconds / 1.0e9, flops / seconds / 1.0e9)
+        (
+            seconds * 1.0e9,
+            bytes / seconds / 1.0e9,
+            flops / seconds / 1.0e9,
+        )
     })
 }
 
 fn main() {
     println!("DtN matvec bench (complex128, matrix bytes read per apply)");
-    println!("{:>6} {:>8} {:>12} {:>12} {:>12}", "m", "threads", "ns/apply", "GB/s", "GFLOP/s");
+    println!(
+        "{:>6} {:>8} {:>12} {:>12} {:>12}",
+        "m", "threads", "ns/apply", "GB/s", "GFLOP/s"
+    );
     for n in [64usize, 256, 1024] {
         for threads in [1usize, 2, 4] {
             let repeats = if n >= 1024 { 20 } else { 200 };
