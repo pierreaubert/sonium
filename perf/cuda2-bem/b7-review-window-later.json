@@ -1,0 +1,101 @@
+{
+  "pid": 543817,
+  "state": "complete",
+  "started_unix": 1792972531.0496569,
+  "attempts": [
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-b1-run.py",
+        "--phase",
+        "run",
+        "--tag",
+        "window1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-b2-run.py",
+        "--phase",
+        "run",
+        "--case",
+        "sphere",
+        "--tag",
+        "window1"
+      ],
+      "exit_code": 75
+    },
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-b2-run.py",
+        "--phase",
+        "run",
+        "--case",
+        "sphere",
+        "--tag",
+        "window2"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-b2-run.py",
+        "--phase",
+        "run",
+        "--case",
+        "ellipsoid",
+        "--tag",
+        "window1"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "observations": [
+    {
+      "seconds": 0.05897355894558132,
+      "live": [
+        {
+          "pid": 530901,
+          "context": "530901, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+          "process_state": "State:\tS (sleeping)"
+        }
+      ]
+    },
+    {
+      "seconds": 251.39682220597751,
+      "live": []
+    },
+    {
+      "seconds": 308.79220778192393,
+      "live": [
+        {
+          "pid": 553212,
+          "context": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow",
+          "process_state": "State:\tS (sleeping)"
+        }
+      ]
+    },
+    {
+      "seconds": 360.1301278038882,
+      "live": []
+    }
+  ],
+  "current_live": [],
+  "current_utilization": 0,
+  "current_command": 2,
+  "command": [
+    "python3",
+    "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-b2-run.py",
+    "--phase",
+    "run",
+    "--case",
+    "ellipsoid",
+    "--tag",
+    "window1"
+  ],
+  "elapsed_seconds": 415.7944102198817
+}

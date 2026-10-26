@@ -11,10 +11,10 @@ FIELDS='task commit geometry_hash formulation basis geometry_order backend dtype
 def read(path):return json.loads(path.read_text())
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def timing_attempt_status():
- path=HERE/'b7-review-window.json'
+ path=HERE/'b7-review-window-later.json' if (HERE/'b7-review-window-later.json').is_file() else HERE/'b7-review-window.json'
  if not path.is_file():return None
  window=read(path)
- return {'state':window['state'],'elapsed_seconds':window.get('elapsed_seconds'),'artifact':path.name,'sha256':sha(path),'primary_runs_started':len(window.get('attempts',[])),'reason':'bounded monitored wait; no unrelated process stopped'}
+ return {'state':window['state'],'elapsed_seconds':window.get('elapsed_seconds'),'artifact':path.name,'sha256':sha(path),'primary_runs_started':sum(a.get('exit_code')==0 for a in window.get('attempts',[])),'runner_attempts':len(window.get('attempts',[])),'reason':'bounded monitored wait; no unrelated process stopped'}
 def choose(pattern,diagnostic):
  candidates=[]
  for p in HERE.glob(pattern):
