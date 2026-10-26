@@ -899,6 +899,85 @@
       },
       "artifact": "b5-physical-workflow.json",
       "artifact_sha256": "0a91478a149e55c73862bf1a93c9b9d7ba0e4b9bd3c2c0283738a8d63a27eefb"
+    },
+    {
+      "task": "B5",
+      "commit": "b3614174dc357a0e7ffe8e6445b4b9eadb4f0afb",
+      "geometry_hash": "43251288785d4913f14660d558e8005df9143da79c70a971d3c4c4a9362c9fca",
+      "formulation": "exterior direct Burton-Miller exp(-i omega t), optimal beta_scale0.2",
+      "basis": "constant discontinuous Tri3",
+      "geometry_order": 1,
+      "backend": "native CUDA",
+      "dtype": "Complex64: two f64 components",
+      "N": 1280,
+      "kD": 1.0,
+      "kh_summary": null,
+      "target_distance_summary": {
+        "receiver_radius_m": 2.4,
+        "analytic_sphere_radius_m": 0.2,
+        "radial_gap_m": 2.2,
+        "receivers_per_source": 19
+      },
+      "method": "Hmatrix",
+      "near_entries": null,
+      "far_translations": null,
+      "rank_summary": {
+        "low_rank_blocks": 1579
+      },
+      "dense_fallback": null,
+      "quadrature_policy": "current checked complete production quadrature; B1 independent refinement evidence",
+      "compression_budget": null,
+      "solver_tolerance": 1e-08,
+      "nrhs": 4,
+      "frequency_count": 1,
+      "setup_ms": 14472.870747,
+      "refresh_ms": null,
+      "apply_ms": null,
+      "solve_ms": 168.8731945,
+      "certification_ms": 5.9233085,
+      "field_ms": 39.821667500000004,
+      "total_ms": 214.6079815,
+      "iterations": [
+        23
+      ],
+      "operator_error": null,
+      "represented_residual": null,
+      "independent_residual_scope": "independent full CPU TBEM residual for every RHS and 19-point scattered Mie field for every source inside every timed sample; cached exact matrix is verification only",
+      "field_error": 0.007708586808423576,
+      "peak_host_bytes": null,
+      "peak_device_bytes": null,
+      "launches": 648.0,
+      "syncs": 110.0,
+      "transfer_bytes": {
+        "h2d_median": 1728.0,
+        "d2h_median": 118408.0
+      },
+      "baseline_id": "b5-packed-workflow.json:packed_independent",
+      "speedup": 0.9238975951134417,
+      "uncertainty": [
+        0.9229167498515938,
+        0.9245106051074155
+      ],
+      "decision": "no_promotion",
+      "solve_ms_scope": "native solve plus explicit host download; download not isolated",
+      "counter_scope": "backend runtime instrumentation, not hardware occupancy/traffic profiling",
+      "parameter_hash": "8fd5b81ce412698f44d954b9d13d5dd3ebac3256076789a9782e373c521e6afd",
+      "parameter_hash_scope": "raw CLI hash when present; otherwise hash of normalized explicit fixture parameters plus exact source commit for library defaults",
+      "missing_metrics_reason": {
+        "kh_summary": "not separately measured/serialized for this narrowly scoped experiment",
+        "near_entries": "not separately measured/serialized for this narrowly scoped experiment",
+        "far_translations": "H-matrix experiment; no FMM M2L translations",
+        "dense_fallback": "not separately measured/serialized for this narrowly scoped experiment",
+        "compression_budget": "not separately measured/serialized for this narrowly scoped experiment",
+        "refresh_ms": "not separately measured/serialized for this narrowly scoped experiment",
+        "apply_ms": "not separately measured/serialized for this narrowly scoped experiment",
+        "operator_error": "not separately measured/serialized for this narrowly scoped experiment",
+        "represented_residual": "not serialized by this harness; strict public solve acceptance and independent full residuals are retained",
+        "peak_host_bytes": "process VmHWM includes both arms and reference matrices; isolated arm peak unavailable",
+        "peak_device_bytes": "reported pool high water is combined pooled storage, not isolated total VRAM including unpooled legacy allocations"
+      },
+      "artifact": "b5-packed-workflow.json",
+      "artifact_sha256": "9776261ff9176a4e297e6269c904c2649c1fe9b9575a07cb343e8a9fa8186563"
     }
   ],
   "rejected_native_attempts": [

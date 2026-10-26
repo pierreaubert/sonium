@@ -1,0 +1,28 @@
+{
+  "state": "terminal",
+  "pid": 536294,
+  "observations": [
+    {
+      "time_unix": 1792972824.2940469,
+      "contexts": "",
+      "utilization_percent": 0
+    }
+  ],
+  "attempts": [
+    {
+      "command": [
+        "python3",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b5_run.py",
+        "--group",
+        "packed_physical",
+        "--binary",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "wait_seconds": 900,
+  "scope": "best packed scalar versus packed block physical workflow; strict clean GPU window only",
+  "controlled": true,
+  "exit_code": 0
+}

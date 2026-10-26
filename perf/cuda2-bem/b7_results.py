@@ -150,6 +150,12 @@ for index, source in enumerate(load('b4-results.json')['rows']):
         k: source[k] for k in FIELDS if k in source
     }, source.get('decision', 'bounded preconditioner study'), source.get('null_reasons'))
 
+if (HERE / 'b5-canonical-results.json').exists():
+    for index, source in enumerate(load('b5-canonical-results.json')['rows']):
+        add('B5', 'b5-canonical-results.json', f'/rows/{index}', {
+            k: source[k] for k in FIELDS if k in source
+        }, source.get('independent_residual_scope') or source['decision'], source.get('missing_metrics_reason'))
+
 if (HERE / 'b5-physical-workflow.json').exists():
     source = load('b5-physical-workflow.json')
     summary = load('b5-physical-summary.json')

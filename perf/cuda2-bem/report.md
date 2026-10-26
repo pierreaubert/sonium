@@ -32,6 +32,13 @@ sums of measured phases, not independently repeated full-startup experiments.
 Combined pool peaks do not establish per-arm VRAM savings. Retained packed
 coefficient arenas and isolated host-RSS experiments are labeled separately.
 
+The stronger clean comparison uses the same packed operator and Jacobi
+preconditioner in both arms. Packed scalar solves take 198.276 ms versus 214.608 ms
+for block GMRES: speedup 0.92390× [0.92292,0.92451], an 8.24% total regression.
+Both pass the same per-sample physical and independent residual checks. This
+fails the performance promotion gate; block execution remains an explicit
+capability, with no automatic block-solver choice. [Current B5 evidence](b5-results.json).
+
 ## Numerical contracts and corrections
 
 The convention is exp(-iωt), outgoing exp(ikr)/(4πr), with the existing physical

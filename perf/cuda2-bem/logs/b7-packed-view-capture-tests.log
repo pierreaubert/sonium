@@ -1,0 +1,12 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 9.08s
+     Running tests/cuda2_b2_hmatrix.rs (target/debug/deps/cuda2_b2_hmatrix-f42241515a0b1e13)
+
+running 4 tests
+test bad_numeric_action_does_not_poison_later_scalar_actions ... ok
+test dense_only_low_only_zero_rank_and_empty_blocks ... ok
+test zero_rank_preflight_fits_exact_retained_quota ... ok
+test packed_block_orientations_and_publication ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+

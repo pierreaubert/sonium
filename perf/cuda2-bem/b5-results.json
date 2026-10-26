@@ -585,6 +585,52 @@
       "full_reference_bytes": 26214400,
       "reference_policy": "bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve",
       "backend_initialization_ms_reason": "shared pool/backend initialization before phase timers; not isolated per arm, no full-startup latency claim"
+    },
+    {
+      "artifact": "b5-packed-workflow.json",
+      "sha256": "9776261ff9176a4e297e6269c904c2649c1fe9b9575a07cb343e8a9fa8186563",
+      "N": 1280,
+      "nrhs": 4,
+      "scope": "independent full CPU TBEM residual for every RHS and 19-point scattered Mie field for every source inside every timed sample; cached exact matrix is verification only",
+      "timing_valid": true,
+      "comparison": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 198.27579799999998,
+        "candidate_median_ms": 214.6079815,
+        "speedup": 0.9238975951134417,
+        "median_time_reduction_fraction": -0.08237103905137233,
+        "bootstrap95_speedup": [
+          0.9229167498515938,
+          0.9245106051074155
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "cold_plus_repeated_workflow_costs": {
+        "1": {
+          "baseline_total_ms": 25416.063344000006,
+          "candidate_total_ms": 25326.953436000003
+        },
+        "10": {
+          "baseline_total_ms": 27200.545526000005,
+          "candidate_total_ms": 27258.425269500003
+        },
+        "100": {
+          "baseline_total_ms": 45045.367346,
+          "candidate_total_ms": 46573.1436045
+        }
+      },
+      "cold_model_scope": "sum of measured per-arm constructor, measured common setup, actual cold warmup, and remaining median warm repetitions; estimates, not independently timed startup trials",
+      "cold_model_missing_components": [],
+      "backend_initialization_ms": 346.131041,
+      "maximum_independent_residual": 1.3179318045563835e-08,
+      "maximum_field_error": 0.007708586808423576,
+      "low_rank_blocks": 1579,
+      "full_reference_bytes": 26214400,
+      "reference_policy": "bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve"
     }
   ],
   "diagnostic_cases": [

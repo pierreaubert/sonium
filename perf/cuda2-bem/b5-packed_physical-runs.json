@@ -1,0 +1,248 @@
+{
+  "binary": "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow",
+  "binary_sha256": "9bd811a75801ecf62d29be15f481b64e67cffc52cbe67a7fcc05c44afd30e2c6",
+  "commit": "b3614174dc357a0e7ffe8e6445b4b9eadb4f0afb",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "abc3e27f490322387c3a2603fd50d75ae1b666b02c4af73b72bd6f33c84e6804",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "b7844c8f5891150b36dc24166e66c6bd8fdff050b6b0eceb1358d254e56325dd",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6",
+    "crates/sonium-bem/examples/cuda2_b5_packed_workflow.rs": "1e74ef32f756b54cba1fe386bc281c8c6e366e11ac30c2d948229180d72dcff5"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "packed-workflow",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 53.39344939379953,
+      "artifact": "b5-packed-workflow.json",
+      "artifact_sha256": "9776261ff9176a4e297e6269c904c2649c1fe9b9575a07cb343e8a9fa8186563",
+      "gpu_monitor": [
+        {
+          "seconds": 0.03745251498185098,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0637428699992597,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 2.0900218680035323,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 3.1154840388335288,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 4.141608560923487,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 5.168096030829474,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 6.1942145510111,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 7.220530133927241,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 8.246533065801486,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 9.272269072011113,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 10.298833881970495,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 11.325466367881745,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 12.351936078863218,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 13.382063444936648,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 14.408653667895123,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 15.43465496180579,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 16.460634557995945,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 17.485420648008585,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 18.511426467914134,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 19.53742336994037,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 20.564140390837565,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 21.5910585320089,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 22.617529754992574,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 23.64405609597452,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 24.66994305094704,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 25.696190329967067,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 26.72303648898378,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 27.75521245994605,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 28.781149260001257,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 29.806479466846213,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 30.832246590871364,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 31.858024606946856,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 32.88443488487974,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 33.91069978289306,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 34.94652252085507,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 35.97262504999526,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 36.99882076587528,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 38.02477833093144,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 39.05459195980802,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 40.07997990096919,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 41.106157425791025,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 42.13191894395277,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 43.15886744996533,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 44.18470255588181,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 45.21010606479831,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 46.23538532690145,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 47.26205740380101,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 48.287504876963794,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 49.31550303287804,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 50.341109587810934,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 51.367884043836966,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        },
+        {
+          "seconds": 52.39329723501578,
+          "processes": "553212, /home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b5_packed_workflow"
+        }
+      ],
+      "timing_valid": true
+    }
+  ]
+}
