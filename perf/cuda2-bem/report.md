@@ -35,6 +35,12 @@ sums of measured phases, not independently repeated full-startup experiments.
 Combined pool peaks do not establish per-arm VRAM savings. Retained packed
 coefficient arenas and isolated host-RSS experiments are labeled separately.
 
+![Controlled matched-accuracy warm workflow comparisons](workflow-comparisons.png)
+
+The figure uses candidate/baseline time ratios: lower is faster. It keeps the
+legacy and packed scalar baselines distinct and includes the rejected near-field
+regime. [Vector figure](workflow-comparisons.svg), [hashed input data](workflow-comparisons.json).
+
 The stronger clean comparison uses the same packed operator and Jacobi
 preconditioner in both arms. Packed scalar solves take 198.276 ms versus 214.608 ms
 for block GMRES: speedup 0.92390× [0.92292,0.92451], an 8.24% total regression.

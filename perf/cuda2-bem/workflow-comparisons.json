@@ -1,0 +1,41 @@
+{
+  "scope": "Physically qualified controlled warm-query comparisons only; not a universal dispatch or cold-start claim.",
+  "inputs": {
+    "b5-physical-summary.json": "4a5d9f8f453c75b0142c77f8983d9aa5c32f976959e25136e8e8843d0d16fc11",
+    "b5-results.json": "af2e0bcc5dde1326bad742c7793958235b76448385ecfecdd8ec262b3757a261",
+    "b6-workflow-summary.json": "3392e7795194669097c906cbf024dcce2a6086063483351ff11c99d7e2f351e4"
+  },
+  "matplotlib_version": "3.6.3",
+  "rows": [
+    {
+      "label": "Four sources: legacy scalar \u2192 packed block",
+      "ratio": 0.0288409203331604,
+      "lo": 0.028730239449436656,
+      "hi": 0.02910069804832821
+    },
+    {
+      "label": "Four sources: packed scalar \u2192 packed block",
+      "ratio": 1.0823710390513723,
+      "lo": 1.081653357436407,
+      "hi": 1.0835213470346066
+    },
+    {
+      "label": "4096 sphere far receivers: native7 \u2192 prepared",
+      "ratio": 0.858872810943456,
+      "lo": 0.8552782123371749,
+      "hi": 0.8623392186328053
+    },
+    {
+      "label": "4096 enclosure far receivers: native7 \u2192 prepared",
+      "ratio": 0.8614277933758991,
+      "lo": 0.8537093544709174,
+      "hi": 0.8681809390929848
+    },
+    {
+      "label": "4096 sphere near/far receivers: CPU cache \u2192 prepared",
+      "ratio": 2.314421843991825,
+      "lo": 2.300681983139476,
+      "hi": 2.3392293581400923
+    }
+  ]
+}

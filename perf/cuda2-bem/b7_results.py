@@ -274,10 +274,19 @@ artifacts = []
 for path in sorted(HERE.rglob('*')):
     if path.is_file() and path.name not in ['results.json', 'results.csv', 'artifact-index.json']:
         artifacts.append({'path': str(path.relative_to(HERE)), 'bytes': path.stat().st_size, 'sha256': sha(path)})
+audit_path = HERE / 'b7-review-requirements.json'
+audit = load(audit_path.name) if audit_path.exists() else {}
+gates_path = HERE / 'b7-final-gates.json'
+gates = load(gates_path.name) if gates_path.exists() else {}
+completion_proven = (audit.get('final_completion_proven') is True
+                     and gates.get('state') == 'passed'
+                     and all(item['state'] == 'proven' for item in audit.get('items', []) if item.get('required')))
 header = {
     'schema': 'sonium.cuda2-bem.results/v1',
     'report_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-    'completion_proven': False,
+    'completion_proven': completion_proven,
+    'requirement_audit': audit_path.name,
+    'execution_gates': gates_path.name,
     'scope': 'Normalized baseline, B1/B2/B3/B4/B5/B6, C1 and corrected high-frequency studies. Richer conditional prototypes and all historical attempts remain linked in artifact-index.json; final integration gates and complete requirement reconciliation remain separate.',
     'null_policy': 'Every absent Gate D field is null with a scope-specific reason; retained/coexisting bytes are never renamed peak VRAM.',
     'rows': rows,
@@ -290,4 +299,4 @@ with (HERE / 'results.csv').open('w', newline='') as output:
     for row in rows:
         writer.writerow({k: json.dumps(v, sort_keys=True) if isinstance(v, (dict, list)) else v for k, v in row.items()})
 (HERE / 'artifact-index.json').write_text(json.dumps({'schema': 'sonium.cuda2-bem.artifacts/v1', 'artifacts': artifacts}, indent=2) + '\n')
-print(f'{len(rows)} normalized rows; {len(artifacts)} hashed artifacts; completion remains unproven')
+print(f'{len(rows)} normalized rows; {len(artifacts)} hashed artifacts; completion_proven={completion_proven}')
