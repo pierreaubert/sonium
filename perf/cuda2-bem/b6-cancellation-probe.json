@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "d_over_h": 0.001,
+      "leaves": 21751,
+      "normal_gradient_cpu": [
+        -1.381546711281407,
+        0.0016532667776019369
+      ],
+      "normal_gradient_native": [
+        -1.381546711281407,
+        0.0016532667776019369
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.0
+    },
+    {
+      "d_over_h": 0.0001,
+      "leaves": 31195,
+      "normal_gradient_cpu": [
+        -1.3814283417627136,
+        0.0016532670233069325
+      ],
+      "normal_gradient_native": [
+        -1.3814283417627136,
+        0.0016532670233069325
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.0
+    },
+    {
+      "d_over_h": 0.00001,
+      "leaves": 40222,
+      "normal_gradient_cpu": [
+        -1.3814133267605766,
+        0.0016532670257639827
+      ],
+      "normal_gradient_native": [
+        -1.3814133267605766,
+        0.0016532670257639827
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.0
+    },
+    {
+      "d_over_h": 1e-6,
+      "leaves": 48955,
+      "normal_gradient_cpu": [
+        -1.3813753212799766,
+        0.0016532670257885513
+      ],
+      "normal_gradient_native": [
+        -1.3813753212799766,
+        0.0016532670257885513
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.0
+    }
+  ],
+  "scope": "conditioning diagnostic beyond validated d/h>=.001; no timing or physical accuracy claim"
+}

@@ -1,0 +1,140 @@
+{
+  "command": [
+    "/home/pierre/tmp/cuda2-bem/b6-target/debug/examples/cuda2_b6_sphere_fields",
+    "soft",
+    "3"
+  ],
+  "output": "perf/cuda2-bem/b6-sphere-soft-diagnostic.json",
+  "seconds": 11.602900305995718,
+  "source_commit": "7e1ab7742d7592b60abb175e3e47a3a2e0972322",
+  "tracked_source_changes": "M perf/cuda2-bem/b6-sphere-rigid-diagnostic.json\n M perf/cuda2-bem/b6-sphere-rigid-diagnostic.json.guard.json\n M perf/cuda2-bem/b6-sphere-soft-diagnostic.json",
+  "executable_sha256": "56ae13a4eb82269b79a452b64a8057bca135e6a83ea3c4f616ddd5c46d2bb2e4",
+  "cpu_affinity": [
+    96,
+    97
+  ],
+  "threads": {
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "exit": 0,
+  "unrelated_gpu_processes": [
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    }
+  ],
+  "timing_admissible": false
+}

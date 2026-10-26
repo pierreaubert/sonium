@@ -1,0 +1,58 @@
+{
+  "command": [
+    "/home/pierre/tmp/cuda2-bem/b6-target/debug/examples/cuda2_b6_receiver_workflow",
+    "enclosure",
+    "4096",
+    "far",
+    "refine960",
+    "smoke"
+  ],
+  "output": "perf/cuda2-bem/b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+  "seconds": 2.6673200470395386,
+  "source_commit": "7e1ab7742d7592b60abb175e3e47a3a2e0972322",
+  "tracked_source_changes": "M perf/cuda2-bem/b6-sphere-impedance-diagnostic.json\n M perf/cuda2-bem/b6-sphere-impedance-diagnostic.json.guard.json\n M perf/cuda2-bem/b6-sphere-rigid-diagnostic.json\n M perf/cuda2-bem/b6-sphere-rigid-diagnostic.json.guard.json\n M perf/cuda2-bem/b6-sphere-soft-diagnostic.json\n M perf/cuda2-bem/b6-sphere-soft-diagnostic.json.guard.json\n M perf/cuda2-bem/b6-workflow-enclosure-far-4096-trace960-diagnostic.json\n M perf/cuda2-bem/b6-workflow-sphere-far-4096-trace960-diagnostic.json\n M perf/cuda2-bem/b6-workflow-sphere-far-4096-trace960-diagnostic.json.guard.json\n M perf/cuda2-bem/b6-workflow-sphere-mixed-4096-trace960-diagnostic.json\n M perf/cuda2-bem/b6-workflow-sphere-mixed-4096-trace960-diagnostic.json.guard.json",
+  "executable_sha256": "8571e2f78aafbda9659c166a4fa18e40715e023dbaa3d04b703c203906c5a257",
+  "cpu_affinity": [
+    96,
+    97
+  ],
+  "threads": {
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "exit": 0,
+  "unrelated_gpu_processes": [
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    },
+    {
+      "pid": 482937,
+      "process": "/home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+      "memory_mib": "1100"
+    }
+  ],
+  "timing_admissible": false
+}

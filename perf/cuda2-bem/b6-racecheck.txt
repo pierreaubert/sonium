@@ -1,0 +1,11 @@
+========= COMPUTE-SANITIZER
+
+running 4 tests
+test native_deep_near_gradients_match_independent_subtracted_reference ... ok
+test native_prepared_narrow_gap_preserves_pressure_gradient_cancellation ... ok
+test native_prepared_pressure_gradient_reuse_and_invalidation ... ok
+test native_uncorrected_far_base_preserves_large_propagation_phase ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 6.35s
+
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

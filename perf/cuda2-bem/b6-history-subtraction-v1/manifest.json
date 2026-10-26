@@ -1,0 +1,26 @@
+{
+  "status": "Historical v1 subtraction implementation; superseded by ad95d25 correctness fix, not current-source promotion evidence.",
+  "cases": [
+    {
+      "artifact": "b6-workflow-enclosure-far-4096-trace960.json",
+      "source_commit": "77759ad9fed57c761a06266bfce33cf3c47f1d6e",
+      "executable_sha256": "4908ee282d3fc1f7cba4fbb86a04600f41c6baf497c6354593b5092555848f4f",
+      "timing_admissible_at_measurement": true
+    },
+    {
+      "artifact": "b6-workflow-sphere-far-4096-trace960.json",
+      "source_commit": "77759ad9fed57c761a06266bfce33cf3c47f1d6e",
+      "executable_sha256": "4908ee282d3fc1f7cba4fbb86a04600f41c6baf497c6354593b5092555848f4f",
+      "timing_admissible_at_measurement": true
+    },
+    {
+      "artifact": "b6-workflow-sphere-mixed-4096-trace960.json",
+      "source_commit": "77759ad9fed57c761a06266bfce33cf3c47f1d6e",
+      "executable_sha256": "4908ee282d3fc1f7cba4fbb86a04600f41c6baf497c6354593b5092555848f4f",
+      "timing_admissible_at_measurement": true
+    }
+  ],
+  "conditioning_probe_executable_sha256": "ed9baba34ec326052c6e7f8f05d3104033fbbb03de11756712a2296dcf77f087",
+  "conditioning_probe_source_sha256": "268a53695c1bfe6b46f29ec4c717f14ddb8f94e84f6ef755f2696b0c140e02fc",
+  "reason": "Adaptive-minus-seven coefficients lost the finite normal gradient at admitted d/h1e-6. Absolute replacements now skip the base source contribution."
+}

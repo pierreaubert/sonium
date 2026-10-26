@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "d_over_h": 0.001,
+      "leaves": 21751,
+      "normal_gradient_cpu": [
+        -1.381546711281407,
+        0.0016532667776019369
+      ],
+      "normal_gradient_native": [
+        -1.3815467115491629,
+        0.0016532667776728365
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 1.9380847824042401e-10
+    },
+    {
+      "d_over_h": 0.0001,
+      "leaves": 31195,
+      "normal_gradient_cpu": [
+        -1.3814283417627136,
+        0.0016532670233069325
+      ],
+      "normal_gradient_native": [
+        -1.3814287185668945,
+        0.0016532670076026116
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 2.7276399193042714e-7
+    },
+    {
+      "d_over_h": 0.00001,
+      "leaves": 40222,
+      "normal_gradient_cpu": [
+        -1.3814133267605766,
+        0.0016532670257639827
+      ],
+      "normal_gradient_native": [
+        -1.3828125,
+        0.0016532600519295554
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.0010128556097006858
+    },
+    {
+      "d_over_h": 1e-6,
+      "leaves": 48955,
+      "normal_gradient_cpu": [
+        -1.3813753212799766,
+        0.0016532670257885513
+      ],
+      "normal_gradient_native": [
+        0.0,
+        0.0016539310606207033
+      ],
+      "relative_gradient_disagreement_same_adaptive_rule": 0.9999992838023981
+    }
+  ],
+  "scope": "conditioning diagnostic beyond validated d/h>=.001; no timing or physical accuracy claim"
+}
