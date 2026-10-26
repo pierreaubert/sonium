@@ -351,6 +351,44 @@ fn batched_hierarchy_orientations_and_true_rhs_execution() {
             .unwrap();
     }
     assert!(batch.try_reserve_block(usize::MAX).is_err());
+    let host_input = vec![C::new(0.2, -0.3); 4];
+    for action in [Transpose::NoTrans, Transpose::Trans, Transpose::ConjTrans] {
+        let actual = batch.try_apply(&host_input, action).unwrap();
+        for row in 0..4 {
+            let expected: C = (0..4)
+                .map(|j| {
+                    let a = match action {
+                        Transpose::NoTrans => matrix[row * 4 + j],
+                        Transpose::Trans => matrix[j * 4 + row],
+                        Transpose::ConjTrans => matrix[j * 4 + row].conj(),
+                    };
+                    a * host_input[j]
+                })
+                .sum();
+            assert!((actual[row] - expected).norm() < 1e-11);
+        }
+    }
+    let capture_bytes = pool.bytes_in_use();
+    let before = b.begin_runtime_stats();
+    b.stream()
+        .begin_capture(
+            cudarc::driver::sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL,
+        )
+        .unwrap();
+    for action in [Transpose::NoTrans, Transpose::Trans, Transpose::ConjTrans] {
+        assert!(batch.try_apply(&host_input, action).is_err());
+    }
+    let graph = b.stream().end_capture(
+        cudarc::driver::sys::CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH,
+    ).unwrap();
+    drop(graph);
+    let stats = b.runtime_stats_since(before);
+    assert_eq!(stats.allocation_operations, 0);
+    assert_eq!(stats.kernel_launches, 0);
+    assert_eq!(stats.synchronization_calls, 0);
+    assert_eq!(stats.transfer.h2d_bytes, 0);
+    assert_eq!(stats.transfer.d2h_bytes, 0);
+    assert_eq!(pool.bytes_in_use(), capture_bytes);
     batch
         .try_apply_raw(scalar_x.raw(), scalar_y.raw_mut(), Transpose::NoTrans)
         .unwrap();

@@ -1305,6 +1305,9 @@ impl CudaMlfmmC64 {
     }
 
     /// Apply the resident operator and explicitly publish a host result.
+    ///
+    /// # Errors
+    /// Rejects mismatched lengths, active capture for packed operators, and backend failures.
     pub fn try_apply(
         &self,
         input: &[Complex64],
@@ -1319,6 +1322,11 @@ impl CudaMlfmmC64 {
                     self.num_dofs
                 ),
             ));
+        }
+        if self.batched.is_some() {
+            // Reject before this convenience wrapper allocates or uploads;
+            // the device action's packed guard would otherwise run too late.
+            self.pool.backend().try_require_no_capture("cuda_mlfmm_apply")?;
         }
         let device_input = upload(&self.pool, input)?;
         let mut device_output = self
