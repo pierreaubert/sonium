@@ -1,6 +1,5 @@
 {
   "schema": "sonium.cuda2-bem.capture-stack-review/v1",
-  "head": "1cf1a066dcae08101743f4f419f96ef69b9c77c4",
   "reviewed_utc": "2026-10-25T23:21:14.124257+00:00",
   "read_only": true,
   "findings": [
@@ -10,7 +9,9 @@
       "line": 183,
       "pre_guard_work": "first-use route allocation/upload234-237 and repeated coefficient H2D294 precede fused.try_assemble296",
       "required_fix": "guard at assembly entry",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaBemSession::solve_device",
@@ -18,7 +19,9 @@
       "line": 217,
       "pre_guard_work": "source growth allocation230-234, H2D238 and incident RHS kernel241 precede assembly dispatch254",
       "required_fix": "guard after unpublishing metadata and before source GPU operations; covers fused opt-in",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaHMatrixBemSession::solve_incident",
@@ -26,7 +29,9 @@
       "line": 348,
       "pre_guard_work": "source allocation361, H2D366, incident kernel370 precede Krylov/operator capture rejection",
       "required_fix": "guard after unpublishing output, before source GPU work",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaMlfmmBemSession::solve_incident",
@@ -34,7 +39,9 @@
       "line": 264,
       "pre_guard_work": "source allocation277, H2D282, incident kernel286 precede linear/operator rejection",
       "required_fix": "guard after unpublishing output, before source GPU work",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaHMatrixLinearSession::solve_device",
@@ -42,7 +49,9 @@
       "line": 162,
       "pre_guard_work": "try_all_finite_native186 can allocate flag, memset, launch and D2H before Krylov/operator rejection",
       "required_fix": "guard after unpublishing output, before native finite validation",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaHMatrixLinearSession::solve_block_device",
@@ -50,7 +59,9 @@
       "line": 68,
       "pre_guard_work": "try_all_finite_native103 and block allocations111-114 precede operator rejection; admit_cuda_krylov does not inspect capture",
       "required_fix": "guard after unpublishing scalar/block output, before validation/allocation",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaMlfmmSolveSession::solve_device",
@@ -58,7 +69,9 @@
       "line": 168,
       "pre_guard_work": "try_all_finite_native186 precedes Krylov/operator rejection",
       "required_fix": "guard after unpublishing output, before native finite validation",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
     },
     {
       "entrypoint": "CudaHMatrixC64::try_reserve_batched_rhs -> Batched::reserve",
@@ -66,7 +79,49 @@
       "line": 328,
       "pre_guard_work": "reserve locks scratch then resize allocates result/projection321-322 with no pending/capture check",
       "required_fix": "guard before scratch growth, analogous to MLFMM reserve625-637",
-      "severity": "P2 checked admission/capture integrity"
+      "severity": "P2 checked admission/capture integrity",
+      "status": "resolved in source",
+      "resolution_commit": "4198222"
+    },
+    {
+      "entrypoint": "CudaHMatrixC64 checked F/T/H strided views",
+      "file": "crates/sonium-compute/src/cuda/hmatrix.rs",
+      "detection_line": 884,
+      "pre_guard_work": "outer compact gather preceded inner packed guard",
+      "status": "resolved in source",
+      "resolution_commit": "be9f3e6"
+    },
+    {
+      "entrypoint": "CudaMlfmmC64::try_apply host input/output wrapper",
+      "file": "crates/sonium-compute/src/cuda/mlfmm.rs",
+      "detection_line": 1308,
+      "pre_guard_work": "host upload/output allocation preceded packed device delegate",
+      "status": "resolved in source",
+      "resolution_commit": "b3941d0"
+    },
+    {
+      "entrypoint": "CudaHMatrixBemSession::download_solution",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_hmatrix.rs",
+      "detection_line": 470,
+      "pre_guard_work": "explicit host D2H needed packed-conditional capture guard",
+      "status": "resolved in source",
+      "resolution_commit": "3e3252b"
+    },
+    {
+      "entrypoint": "CudaMlfmmBemSession::download_solution",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda_mlfmm.rs",
+      "detection_line": 360,
+      "pre_guard_work": "explicit host D2H needed packed-conditional capture guard",
+      "status": "resolved in source",
+      "resolution_commit": "3e3252b"
+    },
+    {
+      "entrypoint": "CudaBemSession::download_solution fused opt-in",
+      "file": "crates/sonium-bem/src/core/bem_solver_cuda.rs",
+      "detection_line": 287,
+      "pre_guard_work": "explicit host D2H needed fused-conditional capture guard",
+      "status": "resolved in source",
+      "resolution_commit": "3e3252b"
     }
   ],
   "safe_chains": [
@@ -91,5 +146,14 @@
     "solve publication unpublishes on error; raw output buffers remain unchanged",
     "recovery outside capture succeeds without stale numeric publication"
   ],
-  "scope": "Findings require narrow new/changed entrypoint guards; no request to rewrite all unchanged legacy APIs."
+  "scope": "Findings require narrow new/changed entrypoint guards; no request to rewrite all unchanged legacy APIs.",
+  "historical_detection_head": "1cf1a066dcae08101743f4f419f96ef69b9c77c4",
+  "reviewed_current_head": "f91e6076add7a79a366d6ffdc78f2d74f018b5ec",
+  "final_source_result": "No further new/changed fused/prepared/packed public wrapper capture gap found after enumerating all public construction/reserve/action/view/host-publication/getter/delegate paths. B6 source guard is separately resolved3e494c4.",
+  "native_focused_proof": [
+    "logs/b7-packed-view-capture-tests.log:4 passed",
+    "logs/b7-packed-host-capture-tests.log:1 passed",
+    "logs/b7-outer-download-capture-tests.log:1 passed"
+  ],
+  "final_gate_caveat": "Final full-suite native/QA gates remain separate; unresolved default-parallel compute-suite SIGSEGV is not explained by these focused passes."
 }

@@ -1,0 +1,3649 @@
+{
+  "schema": "sonium.cuda2-bem.manual-reconciliation/v1",
+  "source_root": "/home/pierre/src/all_of_sonium/cuda2-bem",
+  "review_commit": "fd3d25d47d7583f172a40d9fb110f60797ad9ed0",
+  "plan_sha256": "05868c3d8a81e69ccfc0f24ec4fac6dd34b5df1618ad934ee64aa0bfdd28778e",
+  "method": "Manual current source/artifact reconciliation. Proven means the explicitly stated bounded scope, including demonstrated negative/tool-unavailable investigations; it does not mean every physical case passes or final integration is complete. Harness existence is never execution proof.",
+  "overrides": {
+    "9": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "13": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "14": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "15": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "16": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "17": {
+      "state": "proven",
+      "reason": "Current-kernel release B6 now has three clean, physically qualified30-pair workflows: sphere/enclosure far total reductions14.11%/13.86% with CIs excluding no benefit; sphere mixed regresses2.314x and is no-go versus the accurate CPU coefficient cache. Enclosure mixed cold accuracy fails and is not admitted. Exact current source/binary guards distinguish old subtraction-kernel timings.",
+      "evidence": [
+        "b6.md",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-far-4096-trace960.json",
+        "b6-workflow-enclosure-far-4096-trace960.json",
+        "b6-workflow-sphere-mixed-4096-trace960.json"
+      ],
+      "required_action": null
+    },
+    "18": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "20": {
+      "state": "proven",
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "26": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "28": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "30": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "32": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "40": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "42": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "43": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "44": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "45": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "47": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "51": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "52": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "53": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "54": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "60": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "61": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "62": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "63": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "64": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "65": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "71": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "75": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "76": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "77": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "78": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "79": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "80": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "81": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "87": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "88": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "89": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "90": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "96": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "100": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "102": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "104": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "108": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "110": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "111": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "112": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "113": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "114": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "116": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "118": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "120": {
+      "state": "proven",
+      "reason": "Multiple independent seeded/localized/constant/oscillatory/solver probes compare compression against corrected production direct TBEM. B1 separately validates quadrature against graded Duffy and B5/C1 validate physical fields against independent analytic references. A production-TBEM action check is not relabelled an independent high-accuracy quadrature oracle.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b7-b2.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "121": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "122": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "123": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "124": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "125": {
+      "state": "proven",
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results.",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "129": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "131": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "135": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "137": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "138": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "139": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "140": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "141": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "142": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "143": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "144": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "146": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "148": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "153": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "154": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "155": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "156": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "157": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "158": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "159": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "160": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "163": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "165": {
+      "state": "proven",
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass.",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "169": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "173": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "175": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "176": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "177": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "178": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "182": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "184": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "185": {
+      "state": "proven",
+      "reason": "Corrected independent scattered Mie reference and all7 high-k/fixed-ppw attempts are terminal. At fixed kD50,1280/5120 field errors20.77%/5.61% fail1%;20k hits explicit600s cap under external load, proving neither numerical pass nor idle capacity limit. Fixed-ppw80/320/1280/5120 kD5/10/20/40 remains inaccurate13.90%/6.23%/2.79%/2.60%. This is investigated physical/resource no-go, not universal high-frequency acceleration or coarse-mesh promotion.",
+      "evidence": [
+        "b7-highfreq.md",
+        "b7-highfreq-summary.json",
+        "b7-highfreq-scattered-all-runs.json",
+        "b7-mie-kd50.json",
+        "baseline.json"
+      ],
+      "required_action": null
+    },
+    "186": {
+      "state": "proven",
+      "reason": "Corrected independent scattered Mie reference and all7 high-k/fixed-ppw attempts are terminal. At fixed kD50,1280/5120 field errors20.77%/5.61% fail1%;20k hits explicit600s cap under external load, proving neither numerical pass nor idle capacity limit. Fixed-ppw80/320/1280/5120 kD5/10/20/40 remains inaccurate13.90%/6.23%/2.79%/2.60%. This is investigated physical/resource no-go, not universal high-frequency acceleration or coarse-mesh promotion.",
+      "evidence": [
+        "b7-highfreq.md",
+        "b7-highfreq-summary.json",
+        "b7-highfreq-scattered-all-runs.json",
+        "b7-mie-kd50.json",
+        "baseline.json"
+      ],
+      "required_action": null
+    },
+    "187": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "188": {
+      "state": "proven",
+      "reason": "Constant/linear/quadratic, mapped nonplanar Quad4, nonuniform/gap/separated trees, leaf/order grids and empty/partial native synthetic hierarchies are explicitly covered. Failed physical/discretization or hierarchy cases remain no-go.",
+      "evidence": [
+        "b7-c1.md",
+        "b7-c1-summary.json",
+        "b7-c1-conditioning.json",
+        "b3-studies-summary.json",
+        "b3-completion.json"
+      ],
+      "required_action": null
+    },
+    "189": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "190": {
+      "state": "proven",
+      "reason": "Constant/linear/quadratic, mapped nonplanar Quad4, nonuniform/gap/separated trees, leaf/order grids and empty/partial native synthetic hierarchies are explicitly covered. Failed physical/discretization or hierarchy cases remain no-go.",
+      "evidence": [
+        "b7-c1.md",
+        "b7-c1-summary.json",
+        "b7-c1-conditioning.json",
+        "b3-studies-summary.json",
+        "b3-completion.json"
+      ],
+      "required_action": null
+    },
+    "192": {
+      "state": "proven",
+      "reason": "Corrected independent scattered Mie reference and all7 high-k/fixed-ppw attempts are terminal. At fixed kD50,1280/5120 field errors20.77%/5.61% fail1%;20k hits explicit600s cap under external load, proving neither numerical pass nor idle capacity limit. Fixed-ppw80/320/1280/5120 kD5/10/20/40 remains inaccurate13.90%/6.23%/2.79%/2.60%. This is investigated physical/resource no-go, not universal high-frequency acceleration or coarse-mesh promotion.",
+      "evidence": [
+        "b7-highfreq.md",
+        "b7-highfreq-summary.json",
+        "b7-highfreq-scattered-all-runs.json",
+        "b7-mie-kd50.json",
+        "baseline.json"
+      ],
+      "required_action": null
+    },
+    "196": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "199": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "200": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "201": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "202": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "205": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "207": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "209": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "210": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "211": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "212": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "214": {
+      "state": "proven",
+      "reason": "Nine finite-range fixed-kD/fixed-leaf fits derive from SHA-verified existing sphere raw points at80/320/1280 DOFs and fixed1e-3 action target. Low-k MLFMM near entries scale as N\u00b2. No asymptotic or independent physical-observable scaling proof is claimed.",
+      "evidence": [
+        "b7-review-scaling.json",
+        "b7-review-scaling.md"
+      ],
+      "required_action": null
+    },
+    "216": {
+      "state": "proven",
+      "reason": "Baseline capability/call-chain/cost audit, actual far/low-rank counts and per-task raw cost/counter artifacts reviewed. Models and operator-only timings are explicitly distinct from total physically verified workflows; unavailable hardware counters have reasons.",
+      "evidence": [
+        "baseline.md",
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b4.md",
+        "b5-physical-summary.md"
+      ],
+      "required_action": null
+    },
+    "222": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "223": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "224": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "225": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "226": {
+      "state": "proven",
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed.",
+      "evidence": [
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
+      ],
+      "required_action": null
+    },
+    "227": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "228": {
+      "state": "proven",
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed.",
+      "evidence": [
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
+      ],
+      "required_action": null
+    },
+    "230": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "232": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "234": {
+      "state": "proven",
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded.",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "required_action": null
+    },
+    "240": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "241": {
+      "state": "proven",
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved.",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "required_action": null
+    },
+    "242": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "243": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "244": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "245": {
+      "state": "proven",
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved.",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "required_action": null
+    },
+    "249": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "250": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "251": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "252": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "253": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "254": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "255": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "257": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "259": {
+      "state": "proven",
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed.",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "required_action": null
+    },
+    "265": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "268": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "269": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "270": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "273": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "275": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "277": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "278": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "279": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "280": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "281": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "282": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "286": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "288": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "290": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "294": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "296": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "298": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "300": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "302": {
+      "state": "proven",
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go.",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "308": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "309": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "310": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "311": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "312": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "313": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "314": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "316": {
+      "state": "proven",
+      "reason": "Actual retained-cuSOLVER local-block correctness comparator reviewed. Fused cuSOLVERDx candidate is tool-limited: installed headers/LTO absent in bounded search, with no candidate execution or speed claim; Gate A permits documented unavailable tools.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "318": {
+      "state": "proven",
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go.",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "324": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "325": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "326": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "327": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "331": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "333": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "335": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "337": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "338": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "339": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "340": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "341": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "343": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "345": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "349": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "351": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "357": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "358": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "359": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "360": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "361": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "362": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "364": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "366": {
+      "state": "proven",
+      "reason": "Current-kernel release B6 now has three clean, physically qualified30-pair workflows: sphere/enclosure far total reductions14.11%/13.86% with CIs excluding no benefit; sphere mixed regresses2.314x and is no-go versus the accurate CPU coefficient cache. Enclosure mixed cold accuracy fails and is not admitted. Exact current source/binary guards distinguish old subtraction-kernel timings.",
+      "evidence": [
+        "b6.md",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-far-4096-trace960.json",
+        "b6-workflow-enclosure-far-4096-trace960.json",
+        "b6-workflow-sphere-mixed-4096-trace960.json"
+      ],
+      "required_action": null
+    },
+    "372": {
+      "state": "proven",
+      "reason": "Explicit dispatch/resource controls remain unchanged. Bounded affine packed-byte cost calibration fails held-out prediction budget and is a no-go for defaults, with explained fallback. CPU1280 Auto and CUDA dense N<1000 stay separate.",
+      "evidence": [
+        "b7-selection.json",
+        "capabilities.md"
+      ],
+      "required_action": null
+    },
+    "374": {
+      "state": "proven",
+      "reason": "Explicit dispatch/resource controls remain unchanged. Bounded affine packed-byte cost calibration fails held-out prediction budget and is a no-go for defaults, with explained fallback. CPU1280 Auto and CUDA dense N<1000 stay separate.",
+      "evidence": [
+        "b7-selection.json",
+        "capabilities.md"
+      ],
+      "required_action": null
+    },
+    "376": {
+      "state": "proven",
+      "reason": "Explicit dispatch/resource controls remain unchanged. Bounded affine packed-byte cost calibration fails held-out prediction budget and is a no-go for defaults, with explained fallback. CPU1280 Auto and CUDA dense N<1000 stay separate.",
+      "evidence": [
+        "b7-selection.json",
+        "capabilities.md"
+      ],
+      "required_action": null
+    },
+    "380": {
+      "state": "proven",
+      "reason": "CPU complete quadrature, exact bounded near CSR, recompression and frequency geometry reuse apply to actual CPU producers. Existing native CPU multi-RHS/task infrastructure is reused. Affinity and single BLAS threading are recorded; one NUMA domain makes cross-domain placement inapplicable. No hidden host staging in packed native actions.",
+      "evidence": [
+        "b1.md",
+        "b4.md",
+        "b4-audit.md",
+        "b5-environment.json",
+        "b7-review-hardware.json",
+        "algorithm-audit.md"
+      ],
+      "required_action": null
+    },
+    "382": {
+      "state": "proven",
+      "reason": "CPU complete quadrature, exact bounded near CSR, recompression and frequency geometry reuse apply to actual CPU producers. Existing native CPU multi-RHS/task infrastructure is reused. Affinity and single BLAS threading are recorded; one NUMA domain makes cross-domain placement inapplicable. No hidden host staging in packed native actions.",
+      "evidence": [
+        "b1.md",
+        "b4.md",
+        "b4-audit.md",
+        "b5-environment.json",
+        "b7-review-hardware.json",
+        "algorithm-audit.md"
+      ],
+      "required_action": null
+    },
+    "386": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "388": {
+      "state": "proven",
+      "reason": "Independently Mie-certified public sphere1280 has1579 low-rank blocks; four-source repeated verified total workflow passes physical/residual gates with scoped controlled timing. Cached verifier bytes/cost and legacy-versus-packed+block scope are explicit.",
+      "evidence": [
+        "b7-public-sphere-full.json",
+        "b5-physical-summary.md",
+        "b5-physical-workflow.json"
+      ],
+      "required_action": null
+    },
+    "389": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "390": {
+      "state": "proven",
+      "reason": "Independently Mie-certified public sphere1280 has1579 low-rank blocks; four-source repeated verified total workflow passes physical/residual gates with scoped controlled timing. Cached verifier bytes/cost and legacy-versus-packed+block scope are explicit.",
+      "evidence": [
+        "b7-public-sphere-full.json",
+        "b5-physical-summary.md",
+        "b5-physical-workflow.json"
+      ],
+      "required_action": null
+    },
+    "391": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "393": {
+      "state": "incomplete",
+      "reason": "Source admission/fallbacks remain narrow; B4/C1 independent interior/representation/sign checks reviewed. Final affected higher-order/transmission/adjoint/workspace/application gates are running or pending.",
+      "evidence": [
+        "b4-validation.json",
+        "b7-c1.md",
+        "capabilities.md",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Complete final source-frozen affected suites and inspect terminal results/skip enforcement; do not reuse old CPU hash as final proof."
+    },
+    "397": {
+      "state": "proven",
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion.",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "required_action": null
+    },
+    "401": {
+      "state": "proven",
+      "reason": "C1 tests smooth affine sphere, nonsmooth polyhedron and actual mapped nonplanar Quad4 with constant/linear/quadratic/soft Galerkin paths. Constant refinement passes1%; alternatives fail and are no-go. Fifteen exact production-matrix SVD diagnostics give cond2 1.63..167; assembly includes quadrature and compressed ranks are inapplicable. No new accelerated basis admission.",
+      "evidence": [
+        "b7-c1.md",
+        "b7-c1-summary.json",
+        "b7-c1-conditioning.json"
+      ],
+      "required_action": null
+    },
+    "403": {
+      "state": "proven",
+      "reason": "C1 tests smooth affine sphere, nonsmooth polyhedron and actual mapped nonplanar Quad4 with constant/linear/quadratic/soft Galerkin paths. Constant refinement passes1%; alternatives fail and are no-go. Fifteen exact production-matrix SVD diagnostics give cond2 1.63..167; assembly includes quadrature and compressed ranks are inapplicable. No new accelerated basis admission.",
+      "evidence": [
+        "b7-c1.md",
+        "b7-c1-summary.json",
+        "b7-c1-conditioning.json"
+      ],
+      "required_action": null
+    },
+    "407": {
+      "state": "proven",
+      "reason": "Actual Nsight packed workload has maximum exposed inter-kernel gap0.245%; persistent/queue trigger is absent. No captured whole solve or scheduler speedup is claimed, and no queue implementation is required for this measured no-go.",
+      "evidence": [
+        "b3-completion.json",
+        "b3-profile.json"
+      ],
+      "required_action": null
+    },
+    "411": {
+      "state": "proven",
+      "reason": "Bounded nested transfer/coupling, low-kr far compression and mathematically supported directional full-kernel panel interpolation are actual separate prototypes. Construction/full-operator/physical gates prevent broad promotion; no ordinary rank-cap increase is relabelled directional acceleration.",
+      "evidence": [
+        "b2.md",
+        "b3-completion.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "required_action": null
+    },
+    "417": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "419": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "420": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "421": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "422": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "423": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "424": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "425": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "426": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "427": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "428": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "429": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "430": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "431": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "433": {
+      "state": "proven",
+      "reason": "Required-backend enforcement, malformed metadata/quota/failure/publication checks and representative kernel sanitizers are substantive. The checked capture stack is now guarded before outer GPU work, including padded Hmatrix views, MLFMM host uploads and public downloads; focused B2 view4/4, B3 host1/1 and expanded outer1/1 native logs pass. Final integrated QA/Cargo gates remain separate.",
+      "evidence": [
+        "logs/b7-packed-view-capture-tests.log",
+        "logs/b7-packed-host-capture-tests.log",
+        "logs/b7-outer-download-capture-tests.log",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b7-review-capture-stack.json"
+      ],
+      "required_action": null
+    },
+    "437": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "440": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "441": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "442": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "443": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "444": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "445": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "446": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "449": {
+      "state": "incomplete",
+      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "evidence": [
+        "b7-qa-inventory.json",
+        "b7-qa-initial-results.json",
+        "b7-core-frozen-v2-cpu-verification.json",
+        "b7-integrated-v3-all-verification.json",
+        "b7-integrated-v6-all-verification.json",
+        "b7-integrated-v7-all-verification.json",
+        "b7-integrated-v8-all-verification.json"
+      ],
+      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+    },
+    "453": {
+      "state": "proven",
+      "reason": "All six existing GateC harnesses were source-inspected as CPU entrypoints. Focused task native harnesses enforce CUDA and convergence; enabling a cuda feature alone is not used as proof.",
+      "evidence": [
+        "b7-review.md",
+        "b1.md",
+        "b2.md",
+        "b3.md"
+      ],
+      "required_action": null
+    },
+    "456": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "457": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "458": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "459": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "460": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "461": {
+      "state": "proven",
+      "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
+      "evidence": [
+        "b7-final-all-verification.json",
+        "b7-final-cpu-verification.json",
+        "b7-final-cuda-verification.json",
+        "b7-final-qa-verification.json"
+      ],
+      "required_action": null
+    },
+    "464": {
+      "state": "proven",
+      "reason": "All six existing GateC harnesses were source-inspected as CPU entrypoints. Focused task native harnesses enforce CUDA and convergence; enabling a cuda feature alone is not used as proof.",
+      "evidence": [
+        "b7-review.md",
+        "b1.md",
+        "b2.md",
+        "b3.md"
+      ],
+      "required_action": null
+    },
+    "466": {
+      "state": "proven",
+      "reason": "Promoted task measurements use raw samples, frozen fixture/binary/source metadata,3x10 interleaving and process guards; profiling and contended diagnostics are excluded. Measured regressing or inaccurate regimes stay opt-in/no-go. User explicitly relocated temp/locks to HOME/tmp, superseding literal /tmp example paths.",
+      "evidence": [
+        "b1-timing-guard.json",
+        "b2-final-gpu-runs.json",
+        "b3-summary.json",
+        "b5-physical-runs.json",
+        "b7-review-window.json",
+        "env.sh"
+      ],
+      "required_action": null
+    },
+    "468": {
+      "state": "proven",
+      "reason": "Promoted task measurements use raw samples, frozen fixture/binary/source metadata,3x10 interleaving and process guards; profiling and contended diagnostics are excluded. Measured regressing or inaccurate regimes stay opt-in/no-go. User explicitly relocated temp/locks to HOME/tmp, superseding literal /tmp example paths.",
+      "evidence": [
+        "b1-timing-guard.json",
+        "b2-final-gpu-runs.json",
+        "b3-summary.json",
+        "b5-physical-runs.json",
+        "b7-review-window.json",
+        "env.sh"
+      ],
+      "required_action": null
+    },
+    "471": {
+      "state": "proven",
+      "reason": "Promoted task measurements use raw samples, frozen fixture/binary/source metadata,3x10 interleaving and process guards; profiling and contended diagnostics are excluded. Measured regressing or inaccurate regimes stay opt-in/no-go. User explicitly relocated temp/locks to HOME/tmp, superseding literal /tmp example paths.",
+      "evidence": [
+        "b1-timing-guard.json",
+        "b2-final-gpu-runs.json",
+        "b3-summary.json",
+        "b5-physical-runs.json",
+        "b7-review-window.json",
+        "env.sh"
+      ],
+      "required_action": null
+    },
+    "474": {
+      "state": "proven",
+      "reason": "Promoted task measurements use raw samples, frozen fixture/binary/source metadata,3x10 interleaving and process guards; profiling and contended diagnostics are excluded. Measured regressing or inaccurate regimes stay opt-in/no-go. User explicitly relocated temp/locks to HOME/tmp, superseding literal /tmp example paths.",
+      "evidence": [
+        "b1-timing-guard.json",
+        "b2-final-gpu-runs.json",
+        "b3-summary.json",
+        "b5-physical-runs.json",
+        "b7-review-window.json",
+        "env.sh"
+      ],
+      "required_action": null
+    },
+    "478": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "481": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "482": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "483": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "484": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "485": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "486": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "487": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "488": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "489": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "492": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "496": {
+      "state": "proven",
+      "reason": "Corrected independent scattered Mie reference and all7 high-k/fixed-ppw attempts are terminal. At fixed kD50,1280/5120 field errors20.77%/5.61% fail1%;20k hits explicit600s cap under external load, proving neither numerical pass nor idle capacity limit. Fixed-ppw80/320/1280/5120 kD5/10/20/40 remains inaccurate13.90%/6.23%/2.79%/2.60%. This is investigated physical/resource no-go, not universal high-frequency acceleration or coarse-mesh promotion.",
+      "evidence": [
+        "b7-highfreq.md",
+        "b7-highfreq-summary.json",
+        "b7-highfreq-scattered-all-runs.json",
+        "b7-mie-kd50.json",
+        "baseline.json"
+      ],
+      "required_action": null
+    },
+    "497": {
+      "state": "proven",
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim.",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "required_action": null
+    },
+    "498": {
+      "state": "proven",
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved.",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "required_action": null
+    },
+    "499": {
+      "state": "proven",
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim.",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "required_action": null
+    },
+    "500": {
+      "state": "proven",
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim.",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "required_action": null
+    },
+    "501": {
+      "state": "proven",
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison.",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "required_action": null
+    },
+    "502": {
+      "state": "proven",
+      "reason": "Current-kernel release B6 now has three clean, physically qualified30-pair workflows: sphere/enclosure far total reductions14.11%/13.86% with CIs excluding no benefit; sphere mixed regresses2.314x and is no-go versus the accurate CPU coefficient cache. Enclosure mixed cold accuracy fails and is not admitted. Exact current source/binary guards distinguish old subtraction-kernel timings.",
+      "evidence": [
+        "b6.md",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-far-4096-trace960.json",
+        "b6-workflow-enclosure-far-4096-trace960.json",
+        "b6-workflow-sphere-mixed-4096-trace960.json"
+      ],
+      "required_action": null
+    },
+    "503": {
+      "state": "proven",
+      "reason": "Public explicit fused/packed integration, failed held-out selection with unchanged defaults, exact capability limits, CPU near-CSR/quadrature/reuse improvements and actual speaker/workspace compatibility passes are reviewed. Final all-suite command completion remains a separate gate; no generic whole-BEM CUDA capability claim.",
+      "evidence": [
+        "capabilities.md",
+        "b7-selection.json",
+        "b4.md",
+        "b5.md",
+        "b7-integrated-v6-all-verification.json"
+      ],
+      "required_action": null
+    },
+    "504": {
+      "state": "proven",
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates.",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "required_action": null
+    },
+    "505": {
+      "state": "incomplete",
+      "reason": "Task-level completion must follow the concrete pending source-frozen gates, B5/B6/high-frequency/on-chip handoffs and final canonical delivery; no blanket completion claim.",
+      "evidence": [
+        "b7-review-requirements.json",
+        "results.json",
+        "report.md"
+      ],
+      "required_action": "Resolve the corresponding open requirement IDs and finish report/reproduction/PR description with scoped qualified gains and limitations."
+    },
+    "506": {
+      "state": "incomplete",
+      "reason": "Task-level completion must follow the concrete pending source-frozen gates, B5/B6/high-frequency/on-chip handoffs and final canonical delivery; no blanket completion claim.",
+      "evidence": [
+        "b7-review-requirements.json",
+        "results.json",
+        "report.md"
+      ],
+      "required_action": "Resolve the corresponding open requirement IDs and finish report/reproduction/PR description with scoped qualified gains and limitations."
+    },
+    "508": {
+      "state": "proven",
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim.",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "required_action": null
+    },
+    "512": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "514": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "515": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "516": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "517": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "518": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "519": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "520": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "521": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "522": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    },
+    "524": {
+      "state": "proven",
+      "reason": "Relevant primary algorithm/vendor references are connected to actual bounded B1/B2/B3/B6 prototypes and tool capability checks. Vendor/paper performance is not imported as local evidence. Optional cuSOLVERDx unavailable headers/LTO is documented, not an executed fused result.",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3.md",
+        "b3-completion.json",
+        "b6-contract.md",
+        "b7-review-cusolverdx.json"
+      ],
+      "required_action": null
+    }
+  }
+}

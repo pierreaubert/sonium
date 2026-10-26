@@ -14,6 +14,10 @@ args=parser.parse_args()
 ROOT=args.root.resolve()
 plan=ROOT/'perf/cuda2-bem/plan.md'
 lines=plan.read_text().splitlines()
+reconciliation_path=HERE/'b7-review-reconciliation.json'
+reconciliation=json.loads(reconciliation_path.read_text()) if reconciliation_path.exists() else None
+if reconciliation:
+ assert reconciliation['plan_sha256']==hashlib.sha256(plan.read_bytes()).hexdigest(), 'reviewed plan changed'
 # These are reviewed evidence families, with limitations. Presence is checked
 # and hashed; detailed source/test review is recorded separately, never inferred.
 families={
@@ -22,11 +26,11 @@ families={
  'hmatrix':['b2.md','b2-results.json','b2-final-gpu-runs.json'],
  'mlfmm':['b3.md','b3-completion.json','b3-summary.json','b3-studies-summary.json','b3-profile.json','b3-directional-interpolation-summary.json'],
  'preconditioner':['b4.md','b4-results.json','b4-validation.json','b7-review-cusolverdx.json'],
- 'sweep':['b5.md','b5-results.json'],
- 'field':['b6.md','b6-results.json'],
+ 'sweep':['b5.md','b5-results.json','b5-physical-summary.json','b5-physical-runs.json','b5-cpu-runs.json','b5-independent-batch-runs.json'],
+ 'field':['b6-contract.md','b6.md','b6-workflow-summary.json'],
  'integration':['b7-public-sphere-full.json','b7-public-run.json','b7-selection.json','b7-c1-summary.json'],
- 'verification':['b7-final-all-verification.json','b7-final-cpu-verification.json','b7-final-cuda-verification.json','b7-final-qa-verification.json'],
- 'delivery':['report.md','report.json','PR_DESCRIPTION.md'],
+ 'verification':['b7-integrated-v4-all-verification.json','logs/b7-outer-capture-tests-v2.log','b7-qa-inventory.json'],
+ 'delivery':['report.md','results.json','results.csv','PR_DESCRIPTION.md'],
  'followup':['b7-b1.md','b7-b1-summary.json','b7-review-window.json'],
  'grouped':['b7-b2.md','b7-b2-summary.json','b7-review-window.json']}
 paths={}
@@ -34,6 +38,14 @@ for family,names in families.items():
  for name in names:
   path=ROOT/'perf/cuda2-bem'/name
   paths[name]={'family':family,'exists':path.is_file(),'sha256':hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None}
+
+if reconciliation:
+ for record in reconciliation['overrides'].values():
+  for name in record['evidence']:
+   if name in paths:continue
+   path=ROOT/name if name.startswith('crates/') else ROOT/'perf/cuda2-bem'/name
+   if not path.is_file() and not name.startswith('crates/') and (HERE/name).is_file():path=HERE/name
+   paths[name]={'family':'line-specific reviewed evidence','resolved_path':str(path),'exists':path.is_file(),'sha256':hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None}
 
 section='';subsection='';fenced=False;items=[]
 for number,line in enumerate(lines,1):
@@ -84,12 +96,23 @@ for number,line in enumerate(lines,1):
   state='proven';reason='Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.'
  if required and group=='16':reason='Task-level exit must be reconciled with final artifact/test audit; no blanket completion claim.'
  if required and group=='6':reason='Baseline operator corpus reviewed; high-k observable refinement and fixed-points-per-wavelength scaling need explicit closure. Other pending B5/B6 axes are tracked separately.'
- items.append({'id':f'plan-L{number}','line':number,'section':section,'subsection':subsection,'kind':kind,'required':required,'text':stripped,'state':state,'reason':reason,'evidence_family':family,'evidence':families[family]})
+ reviewed=reconciliation.get('overrides',{}).get(str(number),{}) if reconciliation else {}
+ if required and reconciliation:assert reviewed, f'unmapped requirement {number}'
+ if reviewed:
+  state=reviewed['state'];reason=reviewed['reason']
+ item={'id':f'plan-L{number}','line':number,'section':section,'subsection':subsection,'kind':kind,'required':required,'text':stripped,'state':state,'reason':reason,'evidence_family':family,'evidence':families[family]}
+ if reviewed:item.update(reviewed)
+ items.append(item)
 result={'schema':'sonium.cuda2-bem.expanded-review/v1','root':str(ROOT),
- 'review_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+ 'reviewed_snapshot':reconciliation['review_commit'] if reconciliation else None,
+ 'observed_integration_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
  'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),
  'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and substantive prose requirements are explicit, including mixed descriptive/imperative paragraphs. States describe reviewed scope, not file-presence success.',
  'final_completion_proven':False,'items':items,'artifacts':paths,
  'known_remaining':['C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
+if reconciliation:
+ result['reconciliation_sha256']=hashlib.sha256(reconciliation_path.read_bytes()).hexdigest()
+ result['scope']=reconciliation['method']
+ result['known_remaining']=sorted({i['required_action'] for i in items if i.get('required_action')})
 (HERE/'b7-review-requirements.json').write_text(json.dumps(result,indent=2)+'\n')
 print('indexed',len(items),'requirements',sum(x['required'] for x in items),'states',{state:sum(x['state']==state for x in items) for state in ['proven','incomplete','weak','missing','context']})
