@@ -2,20 +2,20 @@
   "schema": "sonium.cuda2-bem.onchip-summary/v1",
   "sources": [
     {
-      "manifest": "b7-b2-onchip-run-sphere-primary1-manifest.json",
-      "sha256": "43e5419839fe18ffe57a1de9d68307150a31c9726277d4f3a081ffe9a79792de",
+      "manifest": "b7-b2-onchip-run-sphere-primary2-manifest.json",
+      "sha256": "d6a5b22066b88268ce1cb0d9a8853115c4546396f73bf6a0092be579ace800a6",
       "operand_sha256": "2114f7867b50a23d2343e81d0082b87ff4e0c4aa145cb24e0e4a8d6f4ae9f920"
     },
     {
-      "manifest": "b7-b2-onchip-run-ellipsoid-primary1-manifest.json",
-      "sha256": "1a6eff7bcbf7fb1df78a2c74a79fb85660f4d554dd25adbfe3d0e868a2fa1173",
+      "manifest": "b7-b2-onchip-run-ellipsoid-primary2-manifest.json",
+      "sha256": "42e331635aec608355dc121d7ecd0a40decf2ff731956eb8bfa84e1b5b5dc104",
       "operand_sha256": "5f3040ed1712e4ff9f0265eb7f492937107da2e0c52d963e775ea423ba354183"
     }
   ],
   "rows": [
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -38,7 +38,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.3055285,
+      "apply_ms": 0.305599,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -54,20 +54,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "grouped_vendor",
-      "speedup": 1.8277509299459789,
+      "speedup": 1.8282765977637363,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          1.825922059733044,
-          1.8307422016350736
+          1.8263890933718088,
+          1.8299588911245104
         ]
       },
       "decision": "bounded local timing gate passes; no production integration",
       "geometry": "sphere",
       "represented_action_error": 1.2803529783732326e-15,
       "controlled_timing": true,
-      "baseline_ms": 0.55843,
-      "candidate_ms": 0.3055285,
+      "baseline_ms": 0.5587195,
+      "candidate_ms": 0.305599,
       "pairs": 30,
       "timing_gate_passed": true,
       "fixture_parameters": {
@@ -85,7 +85,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.273975,
+        "group_setup_ms": 1.284483,
         "grouped_temporary_bytes": 2528512,
         "custom_projection_bytes": 234752,
         "dense_vendor_matrix_bytes": 26214400,
@@ -127,7 +127,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -150,7 +150,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.3055285,
+      "apply_ms": 0.305599,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -166,20 +166,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "production_custom",
-      "speedup": 5.355420198115724,
+      "speedup": 5.358548293678972,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          5.3486553094684,
-          5.361711816487192
+          5.356443967561803,
+          5.362770644964873
         ]
       },
       "decision": "bounded local timing gate passes; no production integration",
       "geometry": "sphere",
       "represented_action_error": 1.2803529783732326e-15,
       "controlled_timing": true,
-      "baseline_ms": 1.6362335,
-      "candidate_ms": 0.3055285,
+      "baseline_ms": 1.637567,
+      "candidate_ms": 0.305599,
       "pairs": 30,
       "timing_gate_passed": true,
       "fixture_parameters": {
@@ -197,7 +197,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.273975,
+        "group_setup_ms": 1.284483,
         "grouped_temporary_bytes": 2528512,
         "custom_projection_bytes": 234752,
         "dense_vendor_matrix_bytes": 26214400,
@@ -239,7 +239,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -262,7 +262,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.3055285,
+      "apply_ms": 0.305599,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -278,20 +278,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "whole_dense_vendor",
-      "speedup": 0.18116967811513493,
+      "speedup": 0.18055850968098716,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.1808891419073887,
-          0.18162672405040076
+          0.18008403168858536,
+          0.18101670953680615
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "sphere",
       "represented_action_error": 1.2803529783732326e-15,
       "controlled_timing": true,
-      "baseline_ms": 0.0553525,
-      "candidate_ms": 0.3055285,
+      "baseline_ms": 0.0551785,
+      "candidate_ms": 0.305599,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -309,7 +309,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.273975,
+        "group_setup_ms": 1.284483,
         "grouped_temporary_bytes": 2528512,
         "custom_projection_bytes": 234752,
         "dense_vendor_matrix_bytes": 26214400,
@@ -351,7 +351,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -374,7 +374,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 2.323627,
+      "apply_ms": 2.324883,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -390,20 +390,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "grouped_vendor",
-      "speedup": 1.92301023357019,
+      "speedup": 1.922392438673258,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          1.921832178082404,
-          1.9242445837777507
+          1.920482297876089,
+          1.924314505069711
         ]
       },
       "decision": "bounded local timing gate passes; no production integration",
       "geometry": "sphere",
       "represented_action_error": 1.2171059119712687e-15,
       "controlled_timing": true,
-      "baseline_ms": 4.4683585,
-      "candidate_ms": 2.323627,
+      "baseline_ms": 4.4693375,
+      "candidate_ms": 2.324883,
       "pairs": 30,
       "timing_gate_passed": true,
       "fixture_parameters": {
@@ -421,7 +421,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.331878,
+        "group_setup_ms": 1.334407,
         "grouped_temporary_bytes": 40456192,
         "custom_projection_bytes": 3756032,
         "dense_vendor_matrix_bytes": 26214400,
@@ -463,7 +463,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -486,7 +486,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 2.323627,
+      "apply_ms": 2.324883,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -502,20 +502,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "production_custom",
-      "speedup": 0.7942901334852797,
+      "speedup": 0.793636496976407,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.793791580001342,
-          0.7948402911369129
+          0.7928390241722044,
+          0.7944815213738253
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "sphere",
       "represented_action_error": 1.2171059119712687e-15,
       "controlled_timing": true,
-      "baseline_ms": 1.845634,
-      "candidate_ms": 2.323627,
+      "baseline_ms": 1.845112,
+      "candidate_ms": 2.324883,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -533,7 +533,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.331878,
+        "group_setup_ms": 1.334407,
         "grouped_temporary_bytes": 40456192,
         "custom_projection_bytes": 3756032,
         "dense_vendor_matrix_bytes": 26214400,
@@ -575,7 +575,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "0db4f26b96238b2dd0b01e93e084a8cfbea8ef553069e566ee6d6fbbd9d1ba96",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -598,7 +598,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 2.323627,
+      "apply_ms": 2.324883,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -614,20 +614,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "whole_dense_vendor",
-      "speedup": 0.3745784069474145,
+      "speedup": 0.3744386276642739,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.3743208057759987,
-          0.37508735770293283
+          0.3740412535705577,
+          0.374831690726627
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "sphere",
       "represented_action_error": 1.2171059119712687e-15,
       "controlled_timing": true,
-      "baseline_ms": 0.8703805,
-      "candidate_ms": 2.323627,
+      "baseline_ms": 0.870526,
+      "candidate_ms": 2.324883,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -645,7 +645,7 @@
         "grouped_vendor_calls": 65,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 117552,
-        "group_setup_ms": 1.331878,
+        "group_setup_ms": 1.334407,
         "grouped_temporary_bytes": 40456192,
         "custom_projection_bytes": 3756032,
         "dense_vendor_matrix_bytes": 26214400,
@@ -687,7 +687,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -710,7 +710,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.8179335,
+      "apply_ms": 0.817628,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -726,20 +726,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "grouped_vendor",
-      "speedup": 1.1393279527003113,
+      "speedup": 1.1383844486734798,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          1.1377685765579915,
-          1.1420826515787268
+          1.1370818724678162,
+          1.138901933161149
         ]
       },
       "decision": "bounded local timing gate passes; no production integration",
       "geometry": "ellipsoid",
       "represented_action_error": 7.153854781338828e-16,
       "controlled_timing": true,
-      "baseline_ms": 0.9318945000000001,
-      "candidate_ms": 0.8179335,
+      "baseline_ms": 0.930775,
+      "candidate_ms": 0.817628,
       "pairs": 30,
       "timing_gate_passed": true,
       "fixture_parameters": {
@@ -757,7 +757,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.560772,
+        "group_setup_ms": 2.488921,
         "grouped_temporary_bytes": 332928,
         "custom_projection_bytes": 5248,
         "dense_vendor_matrix_bytes": 1638400,
@@ -799,7 +799,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -822,7 +822,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.8179335,
+      "apply_ms": 0.817628,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -838,20 +838,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "production_custom",
-      "speedup": 0.7595006195491443,
+      "speedup": 0.7597685010787302,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.7587291274597326,
-          0.7600352465792962
+          0.7591837333489818,
+          0.7601390838448059
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "ellipsoid",
       "represented_action_error": 7.153854781338828e-16,
       "controlled_timing": true,
-      "baseline_ms": 0.621221,
-      "candidate_ms": 0.8179335,
+      "baseline_ms": 0.621208,
+      "candidate_ms": 0.817628,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -869,7 +869,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.560772,
+        "group_setup_ms": 2.488921,
         "grouped_temporary_bytes": 332928,
         "custom_projection_bytes": 5248,
         "dense_vendor_matrix_bytes": 1638400,
@@ -911,7 +911,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -934,7 +934,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 0.8179335,
+      "apply_ms": 0.817628,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -950,20 +950,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "whole_dense_vendor",
-      "speedup": 0.03607567118842791,
+      "speedup": 0.034978009559359514,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.03572157034695615,
-          0.03775286445811289
+          0.034686644751930285,
+          0.03534744458768246
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "ellipsoid",
       "represented_action_error": 7.153854781338828e-16,
       "controlled_timing": true,
-      "baseline_ms": 0.0295075,
-      "candidate_ms": 0.8179335,
+      "baseline_ms": 0.028599,
+      "candidate_ms": 0.817628,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -981,7 +981,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.560772,
+        "group_setup_ms": 2.488921,
         "grouped_temporary_bytes": 332928,
         "custom_projection_bytes": 5248,
         "dense_vendor_matrix_bytes": 1638400,
@@ -1023,7 +1023,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -1046,7 +1046,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 8.9283085,
+      "apply_ms": 8.930084,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -1062,20 +1062,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "grouped_vendor",
-      "speedup": 1.1640039095871295,
+      "speedup": 1.161735432723813,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          1.1628553706927673,
-          1.1644392726549357
+          1.161653505155782,
+          1.1618161891050736
         ]
       },
       "decision": "bounded local timing gate passes; no production integration",
       "geometry": "ellipsoid",
       "represented_action_error": 6.677517346832378e-16,
       "controlled_timing": true,
-      "baseline_ms": 10.392586,
-      "candidate_ms": 8.9283085,
+      "baseline_ms": 10.374395,
+      "candidate_ms": 8.930084,
       "pairs": 30,
       "timing_gate_passed": true,
       "fixture_parameters": {
@@ -1093,7 +1093,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.619857,
+        "group_setup_ms": 2.563781,
         "grouped_temporary_bytes": 5326848,
         "custom_projection_bytes": 83968,
         "dense_vendor_matrix_bytes": 1638400,
@@ -1135,7 +1135,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -1158,7 +1158,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 8.9283085,
+      "apply_ms": 8.930084,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -1174,20 +1174,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "production_custom",
-      "speedup": 0.07086370279431989,
+      "speedup": 0.07062710720302294,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.07081230012702384,
-          0.07088414757925887
+          0.07057564869687286,
+          0.07065199680664132
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "ellipsoid",
       "represented_action_error": 6.677517346832378e-16,
       "controlled_timing": true,
-      "baseline_ms": 0.632693,
-      "candidate_ms": 8.9283085,
+      "baseline_ms": 0.630706,
+      "candidate_ms": 8.930084,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -1205,7 +1205,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.619857,
+        "group_setup_ms": 2.563781,
         "grouped_temporary_bytes": 5326848,
         "custom_projection_bytes": 83968,
         "dense_vendor_matrix_bytes": 1638400,
@@ -1247,7 +1247,7 @@
     },
     {
       "task": "B2-onchip",
-      "commit": "754ed377014c09cb9dd85dbe2bea9bdd71cae32b",
+      "commit": "dc9d0533ff8493328c5f08a42a1e6ca8edfe3398",
       "geometry_hash": "40ae8e94d1f91897b696a21b4dff480b781027d6bd84b9e6391edd4581a4229f",
       "formulation": null,
       "basis": "constant affine Tri3",
@@ -1270,7 +1270,7 @@
       "frequency_count": 1,
       "setup_ms": null,
       "refresh_ms": null,
-      "apply_ms": 8.9283085,
+      "apply_ms": 8.930084,
       "solve_ms": null,
       "certification_ms": null,
       "field_ms": null,
@@ -1286,20 +1286,20 @@
       "syncs": null,
       "transfer_bytes": null,
       "baseline_id": "whole_dense_vendor",
-      "speedup": 0.11751514858609556,
+      "speedup": 0.11713909969939812,
       "uncertainty": {
         "method": "paired bootstrap stratified within three rounds,10000 resamples,seed919717",
         "speedup_95ci": [
-          0.11730321986195168,
-          0.11797633785274317
+          0.1171241333268536,
+          0.11718370652538103
         ]
       },
       "decision": "no promotion against this baseline/regime",
       "geometry": "ellipsoid",
       "represented_action_error": 6.677517346832378e-16,
       "controlled_timing": true,
-      "baseline_ms": 1.0492115,
-      "candidate_ms": 8.9283085,
+      "baseline_ms": 1.046062,
+      "candidate_ms": 8.930084,
       "pairs": 30,
       "timing_gate_passed": false,
       "fixture_parameters": {
@@ -1317,7 +1317,7 @@
         "grouped_vendor_calls": 143,
         "gather_scatter_launches": 2,
         "group_pointer_bytes": 28512,
-        "group_setup_ms": 2.619857,
+        "group_setup_ms": 2.563781,
         "grouped_temporary_bytes": 5326848,
         "custom_projection_bytes": 83968,
         "dense_vendor_matrix_bytes": 1638400,

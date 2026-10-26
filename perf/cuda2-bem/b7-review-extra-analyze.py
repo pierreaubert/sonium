@@ -24,7 +24,7 @@ def finish(r):
  r['missing_metrics_reason']={k:'not measured/applicable in this bounded factor/action benchmark; no full solve/physical or process-peak claim' for k in fields if r.get(k) is None};return r
 onchip=[];sources=[]
 for case in ['sphere','ellipsoid']:
- p,m,data=load(f'b7-b2-onchip-run-{case}-primary1');assert m['controlled']
+ p,m,data=load(f'b7-b2-onchip-run-{case}-primary2');assert m['controlled']
  export=read(H/f'b7-b2-export-{case}-raw.json');sources.append({'manifest':p.name,'sha256':sha(p),'operand_sha256':m['operand_sha256']})
  for record in data['rows']:
   assert max(record['relative_errors'])<=1e-11

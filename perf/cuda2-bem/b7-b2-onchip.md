@@ -8,10 +8,10 @@ production promotion or default change.
 
 | Geometry/RHS | Shared-rank ms | Grouped speedup | Packed-source speedup | Dense-vendor speedup |
 |---|---:|---:|---:|---:|
-|sphere/1|0.3055|1.828x|5.355x|0.181x|
-|sphere/16|2.3236|1.923x|0.794x|0.375x|
-|ellipsoid/1|0.8179|1.139x|0.760x|0.036x|
-|ellipsoid/16|8.9283|1.164x|0.071x|0.118x|
+|sphere/1|0.3056|1.828x|5.359x|0.181x|
+|sphere/16|2.3249|1.922x|0.794x|0.374x|
+|ellipsoid/1|0.8176|1.138x|0.760x|0.035x|
+|ellipsoid/16|8.9301|1.162x|0.071x|0.117x|
 
 Each CTA owns one actual low-rank block and four RHS columns, with rank×4
 projection in 2048 shared bytes, then disjoint private block output. Existing
@@ -39,5 +39,7 @@ The primary1 measurements belong to the exact frozen source/binary hashes in
 their manifests; b7-b2-onchip-history-primary1.cu preserves that source. A later
 setup-only hardening explicitly completes shared/input/group-pointer uploads
 before first execution and includes completion in setup timers. Kernels, arm
-arithmetic and thresholds are unchanged. The primary2 rerun is separate; old
-primary1 results are never relabelled as the hardened binary.
+arithmetic and thresholds are unchanged. The primary2 rerun completes with controlled=True and all numerical checks in
+both geometries/RHS widths. The table and summary now cite primary2 source and
+binary hashes; primary1 remains separate and is never relabelled. The added
+setup completions do not change the kernel source covered by memcheck/racecheck.
