@@ -37,6 +37,12 @@ memory/race sanitizer evidence. Conditional wideband, directional/nested,
 higher-order, QBX and scheduler studies retain explicit negative or restricted
 outcomes; unavailable cuSOLVERDx tooling and contaminated timings remain labeled.
 
+One default-parallel compute unit run hit SIGSEGV without a stack; the same
+unchanged binary passed an earlier run and four debugger reruns. Its cause is
+unresolved. Final native gates record serialized test-case scheduling while
+retaining internal concurrency tests. [Failure and diagnostic evidence](b7-compute-parallel.md)
+remain visible; these results do not establish default-parallel harness safety.
+
 See [the integration report](report.md), [machine-readable results](results.json),
 and [the full plan audit](b7-review-requirements.json) for reproduction, admission,
 setup/memory accounting, physical-error limits and unresolved validation.

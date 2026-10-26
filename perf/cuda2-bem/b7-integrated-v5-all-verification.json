@@ -1,0 +1,23 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "integrated-v5",
+  "phase": "all",
+  "commit": "b3614174dc357a0e7ffe8e6445b4b9eadb4f0afb",
+  "source_sha256": "3aac0830a3d2565a6391faf246bff338236b1ec741cdbf4655371f2ed61f695c",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-integrated-v5-output"
+  },
+  "rows": [],
+  "state": "interrupted-between-commands",
+  "passed": false,
+  "reason": "Independent audit found packed MLFMM host convenience wrapper uploaded before capture rejection; restart after fix, no active test child stopped."
+}

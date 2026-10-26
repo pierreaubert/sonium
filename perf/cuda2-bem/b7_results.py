@@ -103,6 +103,7 @@ for index, source in enumerate(b3['rows']):
         'launches': source['warm_kernel_launches'],
         'uncertainty': {'bootstrap95': source['speedup_ci95'], 'method': source['ci_method']},
         'baseline_id': source['baseline_kind'],
+        'scope_metadata': {k: source[k] for k in ['controlled', 'near_fraction', 'far_by_level', 'promotion_scope', 'host_peak_scope'] if k in source},
         'speedup': source['speedup'] if source['controlled'] else None,
         'decision': source['promotion_scope'] if source['promotion_within_measured_operator_scope'] else 'no promotion: ' + ('external GPU contamination' if not source['controlled'] else 'independent operator gate fails'),
     }, 'explicit resident operator comparison; per-row controlled flag and all-near/real-far classification remain in original artifact', {
@@ -149,7 +150,8 @@ for artifact in ['b7-b1-summary.json', 'b7-b2-summary.json']:
 
 for index, source in enumerate(load('b4-results.json')['rows']):
     add('B4', 'b4-results.json', f'/rows/{index}', {
-        k: source[k] for k in FIELDS if k in source
+        **{k: source[k] for k in FIELDS if k in source},
+        'scope_metadata': {k: v for k, v in source.items() if k.endswith('_scope') or k in ['historical', 'quadrature_generation', 'preparation_policy', 'raw_artifact', 'case', 'fixture_hash', 'parameter_hash']},
     }, source.get('decision', 'bounded preconditioner study'), source.get('null_reasons'))
 
 if (HERE / 'b5-canonical-results.json').exists():

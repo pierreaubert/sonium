@@ -1,0 +1,23 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "integrated-v4",
+  "phase": "all",
+  "commit": "a928ca632fe2fbe5dcee0221f0c5b7d2393da245",
+  "source_sha256": "f65acc23913a400c91bea79ec7e0074fae59d9f3a956e3d9839df983420ac144",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-integrated-v4-output"
+  },
+  "rows": [],
+  "state": "interrupted-between-commands",
+  "passed": false,
+  "reason": "Final transitive strided-view capture guard discovered in independent audit; no active test child stopped. Restart with fresh source fingerprint."
+}

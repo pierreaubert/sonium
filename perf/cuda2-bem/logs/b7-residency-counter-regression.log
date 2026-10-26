@@ -1,0 +1,24 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.13s
+     Running tests/parity.rs (target/debug/deps/parity-a897a238e19bbbc7)
+
+running 1 test
+test cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks ... FAILED
+
+failures:
+
+---- cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks stdout ----
+
+thread 'cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks' (610020) panicked at crates/sonium-compute/tests/parity.rs:5581:9:
+assertion `left == right` failed
+  left: 22
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p sonium-compute --test parity`

@@ -1,0 +1,76 @@
+{
+  "schema": "sonium.cuda2-bem.compute-parallel-diagnostic/v1",
+  "binary_sha256": "0ead16751ccec43e5c82fa76e05b68008781c89d09de290b81b151bf918b4cd5",
+  "scope": "same parallel native unit binary that passed V6 and SIGSEGV in V7; debugger runs diagnostic only",
+  "rows": [
+    {
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "180s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "run",
+        "-ex",
+        "thread apply all bt 18",
+        "--args",
+        "target/debug/deps/sonium_compute-c733271f734c9593"
+      ],
+      "exit_code": 0,
+      "seconds": 13.67304765805602,
+      "log": "perf/cuda2-bem/logs/b7-compute-lib-parallel-gdb-repeat1.log",
+      "sha256": "3fc2039978ab55873df96f5f55428b866d2e145c936778166ed2ae9c8c5fc013",
+      "signal_reported": false
+    },
+    {
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "180s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "run",
+        "-ex",
+        "thread apply all bt 18",
+        "--args",
+        "target/debug/deps/sonium_compute-c733271f734c9593"
+      ],
+      "exit_code": 0,
+      "seconds": 14.122973782941699,
+      "log": "perf/cuda2-bem/logs/b7-compute-lib-parallel-gdb-repeat2.log",
+      "sha256": "82740be75af078a71d9d9c0b87be26e57ec887023aa7ec0307a7634bd559dff0",
+      "signal_reported": false
+    },
+    {
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "180s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "run",
+        "-ex",
+        "thread apply all bt 18",
+        "--args",
+        "target/debug/deps/sonium_compute-c733271f734c9593"
+      ],
+      "exit_code": 0,
+      "seconds": 13.606122739147395,
+      "log": "perf/cuda2-bem/logs/b7-compute-lib-parallel-gdb-repeat3.log",
+      "sha256": "861ae54b784721f5a2d5d58be7fa43f1b37c85828ed9fe26853d244fc473444a",
+      "signal_reported": false
+    }
+  ]
+}

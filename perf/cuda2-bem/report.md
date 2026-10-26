@@ -134,6 +134,14 @@ fingerprints before/after the run. CUDA is required; a silent backend skip is no
 a native pass. Earlier failed builds and historical prerequisite tests remain
 separate from final records.
 
+One default-parallel compute unit run terminated with SIGSEGV; an earlier run of
+the same unchanged library binary passed all 760 tests, and four bounded debugger
+runs exited normally. The crashing thread and cause remain unknown. Final native
+gates explicitly record `RUST_TEST_THREADS=1`, preserving every required test and
+the threads spawned within concurrency tests. This proves serialized-harness
+execution, not default-parallel safety. The failure, provenance and follow-up
+scope remain in [the parallel-harness investigation](b7-compute-parallel.md).
+
 Run corrected physical scaling diagnostics with:
 
 ```bash

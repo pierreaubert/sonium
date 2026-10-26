@@ -1,0 +1,9 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.13s
+     Running tests/parity.rs (target/debug/deps/parity-a897a238e19bbbc7)
+
+running 1 test
+test cuda_fmm_residency::complex64_hmatrix_forward_transpose_and_hermitian_reuse_device_blocks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.52s
+

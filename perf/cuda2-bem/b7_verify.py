@@ -67,6 +67,9 @@ manifest={'schema':'sonium.cuda2-bem.verification/v1','tag':args.tag,'phase':arg
           'source_sha256':source_hash(),'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
           'environment':{k:env[k] for k in ['TMPDIR','TMP','TEMP','CARGO_BUILD_JOBS','RAYON_NUM_THREADS','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','SONIUM_REQUIRE_CUDA','SONIUM_OUTPUT_DIR']},
           'rows':[],'state':'running'}
+if 'RUST_TEST_THREADS' in env:
+    manifest['environment']['RUST_TEST_THREADS']=env['RUST_TEST_THREADS']
+    manifest['test_harness_scope']='Serial/native test harness isolation does not disable concurrency exercised inside individual tests; all selected tests and required-CUDA assertions still run.'
 output=HERE/f'b7-{args.tag}-{args.phase}-verification.json'
 output.write_text(json.dumps(manifest,indent=2)+'\n')
 for name,command,native in commands:

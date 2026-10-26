@@ -1,0 +1,3630 @@
+warning: Missing auto-load script at offset 0 in section .debug_gdb_scripts
+of file /home/pierre/src/all_of_sonium/cuda2-bem/target/debug/deps/sonium_compute-c733271f734c9593.
+Use `info auto-load python-scripts [REGEXP]' to list them.
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+running 761 tests
+[New Thread 0x7ffff7bff6c0 (LWP 614283)]
+[New Thread 0x7ffff79fe6c0 (LWP 614284)]
+[Thread 0x7ffff7bff6c0 (LWP 614283) exited]
+[New Thread 0x7ffff77fd6c0 (LWP 614285)]
+[Thread 0x7ffff79fe6c0 (LWP 614284) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 614286)]
+[Thread 0x7ffff77fd6c0 (LWP 614285) exited]
+[Thread 0x7ffff75fc6c0 (LWP 614286) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 614287)]
+[Thread 0x7ffff73fb6c0 (LWP 614287) exited]
+[New Thread 0x7ffff71fa6c0 (LWP 614288)]
+[Thread 0x7ffff71fa6c0 (LWP 614288) exited]
+[New Thread 0x7ffff6ff96c0 (LWP 614289)]
+[New Thread 0x7ffff6df86c0 (LWP 614290)]
+[Thread 0x7ffff6ff96c0 (LWP 614289) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 614291)]
+[Thread 0x7ffff6df86c0 (LWP 614290) exited]
+[New Thread 0x7ffff69f66c0 (LWP 614292)]
+[Thread 0x7ffff6bf76c0 (LWP 614291) exited]
+[New Thread 0x7ffff67f56c0 (LWP 614293)]
+[Thread 0x7ffff69f66c0 (LWP 614292) exited]
+[New Thread 0x7ffff65f46c0 (LWP 614294)]
+[Thread 0x7ffff65f46c0 (LWP 614294) exited]
+[Thread 0x7ffff67f56c0 (LWP 614293) exited]
+[New Thread 0x7ffff63f36c0 (LWP 614295)]
+[New Thread 0x7ffff61f26c0 (LWP 614296)]
+[Thread 0x7ffff63f36c0 (LWP 614295) exited]
+[Thread 0x7ffff61f26c0 (LWP 614296) exited]
+[New Thread 0x7ffff5ff16c0 (LWP 614297)]
+[Thread 0x7ffff5ff16c0 (LWP 614297) exited]
+[New Thread 0x7ffff5df06c0 (LWP 614298)]
+[Thread 0x7ffff5df06c0 (LWP 614298) exited]
+[New Thread 0x7ffff5bef6c0 (LWP 614299)]
+[Thread 0x7ffff5bef6c0 (LWP 614299) exited]
+[New Thread 0x7ffff59ee6c0 (LWP 614300)]
+[New Thread 0x7ffff57ed6c0 (LWP 614301)]
+[Thread 0x7ffff59ee6c0 (LWP 614300) exited]
+[New Thread 0x7ffff55ec6c0 (LWP 614302)]
+[Thread 0x7ffff57ed6c0 (LWP 614301) exited]
+[Thread 0x7ffff55ec6c0 (LWP 614302) exited]
+[New Thread 0x7ffff53eb6c0 (LWP 614303)]
+[Thread 0x7ffff53eb6c0 (LWP 614303) exited]
+[New Thread 0x7ffff51ea6c0 (LWP 614304)]
+[Thread 0x7ffff51ea6c0 (LWP 614304) exited]
+[New Thread 0x7ffff4fe96c0 (LWP 614305)]
+[Thread 0x7ffff4fe96c0 (LWP 614305) exited]
+[New Thread 0x7ffff4de86c0 (LWP 614306)]
+[Thread 0x7ffff4de86c0 (LWP 614306) exited]
+[New Thread 0x7ffff4be76c0 (LWP 614307)]
+[Thread 0x7ffff4be76c0 (LWP 614307) exited]
+[New Thread 0x7ffff49e66c0 (LWP 614308)]
+[Thread 0x7ffff49e66c0 (LWP 614308) exited]
+[New Thread 0x7ffff47e56c0 (LWP 614309)]
+[Thread 0x7ffff47e56c0 (LWP 614309) exited]
+[New Thread 0x7ffff45e46c0 (LWP 614310)]
+[Thread 0x7ffff45e46c0 (LWP 614310) exited]
+[New Thread 0x7ffff43e36c0 (LWP 614311)]
+[New Thread 0x7fffeffff6c0 (LWP 614312)]
+[Thread 0x7ffff43e36c0 (LWP 614311) exited]
+[Thread 0x7fffeffff6c0 (LWP 614312) exited]
+[New Thread 0x7fffefdfe6c0 (LWP 614313)]
+[Thread 0x7fffefdfe6c0 (LWP 614313) exited]
+[New Thread 0x7fffefbfd6c0 (LWP 614314)]
+[Thread 0x7fffefbfd6c0 (LWP 614314) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 614315)]
+[Thread 0x7fffef9fc6c0 (LWP 614315) exited]
+[New Thread 0x7fffef7fb6c0 (LWP 614316)]
+[Thread 0x7fffef7fb6c0 (LWP 614316) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 614317)]
+[Thread 0x7fffef5fa6c0 (LWP 614317) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614318)]
+[Thread 0x7fffef3f96c0 (LWP 614318) exited]
+[New Thread 0x7fffef1f86c0 (LWP 614319)]
+[Thread 0x7fffef1f86c0 (LWP 614319) exited]
+[New Thread 0x7fffeeff76c0 (LWP 614320)]
+[Thread 0x7fffeeff76c0 (LWP 614320) exited]
+[New Thread 0x7fffeedf66c0 (LWP 614321)]
+[New Thread 0x7fffeebf56c0 (LWP 614322)]
+[Thread 0x7fffeedf66c0 (LWP 614321) exited]
+[New Thread 0x7fffee9f46c0 (LWP 614323)]
+[Thread 0x7fffeebf56c0 (LWP 614322) exited]
+[Thread 0x7fffee9f46c0 (LWP 614323) exited]
+[New Thread 0x7fffee7f36c0 (LWP 614324)]
+[Thread 0x7fffee7f36c0 (LWP 614324) exited]
+[New Thread 0x7fffee5f26c0 (LWP 614325)]
+[Thread 0x7fffee5f26c0 (LWP 614325) exited]
+[New Thread 0x7fffee3f16c0 (LWP 614326)]
+[Thread 0x7fffee3f16c0 (LWP 614326) exited]
+[New Thread 0x7fffee1f06c0 (LWP 614327)]
+[Thread 0x7fffee1f06c0 (LWP 614327) exited]
+[New Thread 0x7fffedfef6c0 (LWP 614328)]
+[Thread 0x7fffedfef6c0 (LWP 614328) exited]
+[New Thread 0x7fffeddee6c0 (LWP 614329)]
+[Thread 0x7fffeddee6c0 (LWP 614329) exited]
+[New Thread 0x7fffedbed6c0 (LWP 614330)]
+[Thread 0x7fffedbed6c0 (LWP 614330) exited]
+[New Thread 0x7fffed9ec6c0 (LWP 614331)]
+[Thread 0x7fffed9ec6c0 (LWP 614331) exited]
+[New Thread 0x7fffed7eb6c0 (LWP 614332)]
+[New Thread 0x7fffed5ea6c0 (LWP 614333)]
+[Thread 0x7fffed5ea6c0 (LWP 614333) exited]
+[Thread 0x7fffed7eb6c0 (LWP 614332) exited]
+[New Thread 0x7fffed3e96c0 (LWP 614334)]
+[New Thread 0x7fffed1e86c0 (LWP 614335)]
+[Thread 0x7fffed3e96c0 (LWP 614334) exited]
+[Thread 0x7fffed1e86c0 (LWP 614335) exited]
+[New Thread 0x7fffecfe76c0 (LWP 614336)]
+[Thread 0x7fffecfe76c0 (LWP 614336) exited]
+[New Thread 0x7fffecde66c0 (LWP 614337)]
+[Thread 0x7fffecde66c0 (LWP 614337) exited]
+[New Thread 0x7fffecbe56c0 (LWP 614338)]
+[Thread 0x7fffecbe56c0 (LWP 614338) exited]
+[New Thread 0x7fffec9e46c0 (LWP 614339)]
+[Thread 0x7fffec9e46c0 (LWP 614339) exited]
+[New Thread 0x7fffec7e36c0 (LWP 614340)]
+[Thread 0x7fffec7e36c0 (LWP 614340) exited]
+[New Thread 0x7fffec5e26c0 (LWP 614341)]
+[Thread 0x7fffec5e26c0 (LWP 614341) exited]
+[New Thread 0x7fffec3e16c0 (LWP 614342)]
+[Thread 0x7fffec3e16c0 (LWP 614342) exited]
+[New Thread 0x7fffe7fff6c0 (LWP 614343)]
+[Thread 0x7fffe7fff6c0 (LWP 614343) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 614344)]
+[Thread 0x7fffe7dfe6c0 (LWP 614344) exited]
+[New Thread 0x7fffe7bfd6c0 (LWP 614345)]
+[Thread 0x7fffe7bfd6c0 (LWP 614345) exited]
+[New Thread 0x7fffe79fc6c0 (LWP 614346)]
+[New Thread 0x7fffe77fb6c0 (LWP 614347)]
+[Thread 0x7fffe77fb6c0 (LWP 614347) exited]
+[New Thread 0x7fffe75fa6c0 (LWP 614348)]
+[Thread 0x7fffe79fc6c0 (LWP 614346) exited]
+[Thread 0x7fffe75fa6c0 (LWP 614348) exited]
+[New Thread 0x7fffe73f96c0 (LWP 614349)]
+[Thread 0x7fffe73f96c0 (LWP 614349) exited]
+[New Thread 0x7fffe71f86c0 (LWP 614350)]
+[Thread 0x7fffe71f86c0 (LWP 614350) exited]
+[New Thread 0x7fffe6ff76c0 (LWP 614351)]
+[Thread 0x7fffe6ff76c0 (LWP 614351) exited]
+[New Thread 0x7fffe6df66c0 (LWP 614352)]
+[Thread 0x7fffe6df66c0 (LWP 614352) exited]
+[New Thread 0x7fffe6bf56c0 (LWP 614353)]
+[Thread 0x7fffe6bf56c0 (LWP 614353) exited]
+[New Thread 0x7fffe69f46c0 (LWP 614354)]
+[Thread 0x7fffe69f46c0 (LWP 614354) exited]
+[New Thread 0x7fffe67f36c0 (LWP 614355)]
+[Thread 0x7fffe67f36c0 (LWP 614355) exited]
+[New Thread 0x7fffe65f26c0 (LWP 614356)]
+[Thread 0x7fffe65f26c0 (LWP 614356) exited]
+[New Thread 0x7fffe63f16c0 (LWP 614357)]
+[Thread 0x7fffe63f16c0 (LWP 614357) exited]
+[New Thread 0x7fffe61f06c0 (LWP 614358)]
+[New Thread 0x7fffe5fef6c0 (LWP 614359)]
+[Thread 0x7fffe61f06c0 (LWP 614358) exited]
+[New Thread 0x7fffe5dee6c0 (LWP 614360)]
+[Thread 0x7fffe5fef6c0 (LWP 614359) exited]
+[New Thread 0x7fffe5bed6c0 (LWP 614361)]
+[Thread 0x7fffe5dee6c0 (LWP 614360) exited]
+[New Thread 0x7fffe59ec6c0 (LWP 614362)]
+[Thread 0x7fffe5bed6c0 (LWP 614361) exited]
+[New Thread 0x7fffe57eb6c0 (LWP 614363)]
+[New Thread 0x7fffe55ea6c0 (LWP 614364)]
+[Thread 0x7fffe57eb6c0 (LWP 614363) exited]
+[New Thread 0x7fffde7ff6c0 (LWP 614365)]
+[New Thread 0x7fffde5fe6c0 (LWP 614366)]
+[Thread 0x7fffde7ff6c0 (LWP 614365) exited]
+[Thread 0x7fffde5fe6c0 (LWP 614366) exited]
+[New Thread 0x7fffde3fd6c0 (LWP 614367)]
+[New Thread 0x7fffde1fc6c0 (LWP 614368)]
+[Thread 0x7fffde3fd6c0 (LWP 614367) exited]
+[New Thread 0x7fffdd9fb6c0 (LWP 614369)]
+[New Thread 0x7fffdd7fa6c0 (LWP 614370)]
+[New Thread 0x7fffdd5f96c0 (LWP 614371)]
+[New Thread 0x7fffdd3f86c0 (LWP 614372)]
+[Thread 0x7fffdd9fb6c0 (LWP 614369) exited]
+[New Thread 0x7fffdd1f76c0 (LWP 614373)]
+[New Thread 0x7fffdcff66c0 (LWP 614374)]
+[Thread 0x7fffe55ea6c0 (LWP 614364) exited]
+[Thread 0x7fffdcff66c0 (LWP 614374) exited]
+[Thread 0x7fffdd5f96c0 (LWP 614371) exited]
+[New Thread 0x7fffdcdf56c0 (LWP 614375)]
+[Thread 0x7fffdd3f86c0 (LWP 614372) exited]
+[Thread 0x7fffdcdf56c0 (LWP 614375) exited]
+[New Thread 0x7fffdcbf46c0 (LWP 614376)]
+[Thread 0x7fffdcbf46c0 (LWP 614376) exited]
+[New Thread 0x7fffdc9f36c0 (LWP 614377)]
+[Thread 0x7fffdc9f36c0 (LWP 614377) exited]
+[Thread 0x7fffdd7fa6c0 (LWP 614370) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 614378)]
+[Thread 0x7fffdd1f76c0 (LWP 614373) exited]
+[Thread 0x7fffdc7f26c0 (LWP 614378) exited]
+[New Thread 0x7fffdc5f16c0 (LWP 614379)]
+[Thread 0x7fffdc5f16c0 (LWP 614379) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 614380)]
+[Thread 0x7fffdc3f06c0 (LWP 614380) exited]
+[New Thread 0x7fffc7fff6c0 (LWP 614381)]
+[Thread 0x7fffc7fff6c0 (LWP 614381) exited]
+[New Thread 0x7fffc7dfe6c0 (LWP 614382)]
+[Thread 0x7fffc7dfe6c0 (LWP 614382) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 614383)]
+[Thread 0x7fffc7bfd6c0 (LWP 614383) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 614384)]
+[Thread 0x7fffc79fc6c0 (LWP 614384) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 614385)]
+[Thread 0x7fffc77fb6c0 (LWP 614385) exited]
+[New Thread 0x7fffc75fa6c0 (LWP 614386)]
+[New Thread 0x7fffc73f96c0 (LWP 614387)]
+[New Thread 0x7fffc71f86c0 (LWP 614388)]
+[New Thread 0x7fffc6ff76c0 (LWP 614389)]
+[Thread 0x7fffc71f86c0 (LWP 614388) exited]
+[New Thread 0x7fffc6df66c0 (LWP 614390)]
+[Thread 0x7fffc73f96c0 (LWP 614387) exited]
+[Thread 0x7fffc6df66c0 (LWP 614390) exited]
+[New Thread 0x7fffc6bf56c0 (LWP 614391)]
+[New Thread 0x7fffc69f46c0 (LWP 614392)]
+[Thread 0x7fffc6bf56c0 (LWP 614391) exited]
+[New Thread 0x7fffc67f36c0 (LWP 614393)]
+[Thread 0x7fffc69f46c0 (LWP 614392) exited]
+[Thread 0x7fffc75fa6c0 (LWP 614386) exited]
+[New Thread 0x7fffc65f26c0 (LWP 614394)]
+[Thread 0x7fffc67f36c0 (LWP 614393) exited]
+[New Thread 0x7fffc63f16c0 (LWP 614395)]
+[Thread 0x7fffc65f26c0 (LWP 614394) exited]
+[New Thread 0x7fffc61f06c0 (LWP 614396)]
+[Thread 0x7fffc6ff76c0 (LWP 614389) exited]
+[New Thread 0x7fffc5fef6c0 (LWP 614397)]
+[Thread 0x7fffc61f06c0 (LWP 614396) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 614398)]
+[Thread 0x7fffc63f16c0 (LWP 614395) exited]
+[Thread 0x7fffc5fef6c0 (LWP 614397) exited]
+[New Thread 0x7fffc5bed6c0 (LWP 614399)]
+[New Thread 0x7fffc59ec6c0 (LWP 614400)]
+[Thread 0x7fffc5dee6c0 (LWP 614398) exited]
+[New Thread 0x7fffc57eb6c0 (LWP 614401)]
+[Thread 0x7fffc57eb6c0 (LWP 614401) exited]
+[New Thread 0x7fffc50316c0 (LWP 614402)]
+[New Thread 0x7fffc4e306c0 (LWP 614403)]
+[Thread 0x7fffc50316c0 (LWP 614402) exited]
+[Thread 0x7fffc5bed6c0 (LWP 614399) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 614404)]
+[Thread 0x7fffc4e306c0 (LWP 614403) exited]
+[Thread 0x7fffc4c2f6c0 (LWP 614404) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 614405)]
+[Thread 0x7fffc4a2e6c0 (LWP 614405) exited]
+[New Thread 0x7fffc482d6c0 (LWP 614406)]
+[New Thread 0x7fffc462c6c0 (LWP 614407)]
+[New Thread 0x7fffc405a6c0 (LWP 614408)]
+[Thread 0x7fffc462c6c0 (LWP 614407) exited]
+[New Thread 0x7fffc3e596c0 (LWP 614409)]
+[Thread 0x7fffc405a6c0 (LWP 614408) exited]
+[New Thread 0x7fffc3c586c0 (LWP 614410)]
+[New Thread 0x7fffc3a576c0 (LWP 614411)]
+test backend::checked_projection_allocation_tests::projection_reports_checked_coefficient_allocation_failure ... ok
+[Thread 0x7fffc3a576c0 (LWP 614411) exited]
+[New Thread 0x7ffff7bff6c0 (LWP 614412)]
+test backend::reduction_contract_tests::checked_axpy_rejects_mismatched_lengths_and_updates_valid_vectors ... ok
+[New Thread 0x7ffff79fe6c0 (LWP 614413)]
+test backend::reduction_contract_tests::checked_blas_rejects_non_finite_scalar_parameters ... ok
+[Thread 0x7ffff7bff6c0 (LWP 614412) exited]
+[Thread 0x7fffc3e596c0 (LWP 614409) exited]
+[New Thread 0x7ffff77fd6c0 (LWP 614414)]
+test backend::reduction_contract_tests::checked_dot_rejects_non_finite_reduction_results ... ok
+[Thread 0x7ffff79fe6c0 (LWP 614413) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 614415)]
+test backend::reduction_contract_tests::checked_gather_rejects_negative_and_out_of_range_indices ... ok
+[New Thread 0x7ffff73fb6c0 (LWP 614416)]
+test backend::reduction_contract_tests::checked_norm_rejects_non_finite_reduction_results ... ok
+[Thread 0x7ffff77fd6c0 (LWP 614414) exited]
+[New Thread 0x7ffff71fa6c0 (LWP 614417)]
+test backend::reduction_contract_tests::checked_reductions_accept_large_finite_components ... ok
+[New Thread 0x7ffff6ff96c0 (LWP 614418)]
+test backend::reduction_contract_tests::checked_scale_and_norm_use_the_checked_backend_boundary ... ok
+[Thread 0x7ffff73fb6c0 (LWP 614416) exited]
+[New Thread 0x7ffff6df86c0 (LWP 614419)]
+test backend::reduction_contract_tests::checked_spmm_rejects_overlapping_leading_dimensions ... ok
+[Thread 0x7ffff75fc6c0 (LWP 614415) exited]
+[Thread 0x7ffff6df86c0 (LWP 614419) exited]
+[Thread 0x7ffff71fa6c0 (LWP 614417) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 614420)]
+test backend::reduction_contract_tests::checked_spmm_rejects_short_strided_rhs_buffers ... ok
+[New Thread 0x7ffff69f66c0 (LWP 614421)]
+test backend::reduction_contract_tests::checked_spmv_converts_dimension_assertions_to_typed_errors ... ok
+[Thread 0x7ffff6bf76c0 (LWP 614420) exited]
+[New Thread 0x7ffff67f56c0 (LWP 614422)]
+test backend::reduction_contract_tests::checked_strided_multi_dot_rejects_nonfinite_inputs_in_fixed_order_modes ... ok
+[Thread 0x7ffff6ff96c0 (LWP 614418) exited]
+[New Thread 0x7ffff65f46c0 (LWP 614423)]
+test backend::reduction_contract_tests::checked_strided_multi_dot_validates_shape_and_fixed_order ... ok
+[New Thread 0x7ffff63f36c0 (LWP 614424)]
+test backend::reduction_contract_tests::deterministic_dot_rejects_mismatched_lengths ... ok
+[Thread 0x7fffc3c586c0 (LWP 614410) exited]
+[New Thread 0x7ffff61f26c0 (LWP 614425)]
+test backend::reduction_contract_tests::deterministic_norm_uses_checked_transfer_and_finite_input_contract ... ok
+[New Thread 0x7ffff5ff16c0 (LWP 614426)]
+test backend::reduction_contract_tests::legacy_strided_reductions_reject_bad_shapes_without_panicking ... ok
+[New Thread 0x7ffff5df06c0 (LWP 614427)]
+test backend::reduction_contract_tests::legacy_strided_reductions_reject_nonfinite_inputs_without_mutation ... ok
+[New Thread 0x7ffff5bef6c0 (LWP 614428)]
+test backend::reduction_contract_tests::reproducible_reductions_match_deterministic_for_all_public_scalars ... ok
+[New Thread 0x7fffc20af6c0 (LWP 614429)]
+[New Thread 0x7ffff59ee6c0 (LWP 614430)]
+test backend::tests::allocation_ledger_injected_driver_failure_is_retryable ... ok
+[New Thread 0x7fffc1eae6c0 (LWP 614431)]
+[Thread 0x7ffff63f36c0 (LWP 614424) exited]
+[New Thread 0x7ffff57ed6c0 (LWP 614432)]
+test backend::tests::allocation_ledger_keeps_quota_until_last_deferred_owner_drops ... ok
+[New Thread 0x7fffc1cad6c0 (LWP 614433)]
+[New Thread 0x7ffff55ec6c0 (LWP 614434)]
+test backend::tests::allocation_ledger_rejects_before_driver_and_refunds_failed_attempts ... ok
+[New Thread 0x7fffc1aac6c0 (LWP 614435)]
+[New Thread 0x7ffff53eb6c0 (LWP 614436)]
+test backend::tests::buffer_view_rejects_index_arithmetic_overflow ... ok
+[New Thread 0x7ffff51ea6c0 (LWP 614437)]
+test backend::tests::capability_states_distinguish_native_vendor_and_host_fallbacks ... ok
+[New Thread 0x7ffff4fe96c0 (LWP 614438)]
+test backend::tests::capability_table_declares_new_checked_primitives ... ok
+[New Thread 0x7fffc18ab6c0 (LWP 614439)]
+[New Thread 0x7ffff4de86c0 (LWP 614440)]
+test backend::tests::checked_axpy_many_rejects_unsupported_mock_capability ... ok
+[Thread 0x7ffff5df06c0 (LWP 614427) exited]
+[New Thread 0x7fffc16aa6c0 (LWP 614441)]
+[New Thread 0x7ffff4be76c0 (LWP 614442)]
+test backend::tests::checked_axpy_many_validates_coefficients_and_basis_shapes ... ok
+[New Thread 0x7fffc14a96c0 (LWP 614443)]
+[New Thread 0x7ffff49e66c0 (LWP 614444)]
+test backend::tests::checked_batched_blas_validates_every_item_before_dispatch ... ok
+[Thread 0x7ffff53eb6c0 (LWP 614436) exited]
+[New Thread 0x7fffc12a86c0 (LWP 614445)]
+[Thread 0x7ffff49e66c0 (LWP 614444) exited]
+[New Thread 0x7ffff47e56c0 (LWP 614446)]
+test backend::tests::checked_batched_local_contract_matches_host_reference ... ok
+[New Thread 0x7fffc10a76c0 (LWP 614447)]
+[Thread 0x7ffff47e56c0 (LWP 614446) exited]
+[New Thread 0x7ffff45e46c0 (LWP 614448)]
+test backend::tests::checked_bem_batch_rejects_nonfinite_inputs_and_preserves_shape ... ok
+[New Thread 0x7fffc0ea66c0 (LWP 614449)]
+[Thread 0x7ffff45e46c0 (LWP 614448) exited]
+[New Thread 0x7ffff43e36c0 (LWP 614450)]
+test backend::tests::checked_bem_dispatch_accepts_native_capability ... ok
+[New Thread 0x7fffc0ca56c0 (LWP 614451)]
+test backend::tests::checked_bem_dispatch_rejects_host_fallback ... ok
+[Thread 0x7ffff43e36c0 (LWP 614450) exited]
+[New Thread 0x7fffeffff6c0 (LWP 614452)]
+[New Thread 0x7fffc0aa46c0 (LWP 614453)]
+[Thread 0x7fffeffff6c0 (LWP 614452) exited]
+[New Thread 0x7fffefdfe6c0 (LWP 614454)]
+test backend::tests::checked_cpu_axpy_many_matches_independent_linear_combination ... ok
+[New Thread 0x7fffc08a36c0 (LWP 614455)]
+[New Thread 0x7fffefbfd6c0 (LWP 614456)]
+test backend::tests::checked_csr_transpose_preserves_stable_row_order_and_output_on_error ... ok
+[New Thread 0x7fffc06a26c0 (LWP 614457)]
+[New Thread 0x7fffef9fc6c0 (LWP 614458)]
+test backend::tests::checked_fft_strided_view_descriptor_covers_padding_and_overflow ... ok
+[New Thread 0x7fffc04a16c0 (LWP 614459)]
+test backend::tests::checked_fft_view_descriptor_covers_batch_layout_and_rejection_contract ... ok
+[New Thread 0x7fffef7fb6c0 (LWP 614460)]
+[New Thread 0x7fffc02a06c0 (LWP 614461)]
+[New Thread 0x7fffef5fa6c0 (LWP 614462)]
+test backend::tests::checked_host_precision_cast_rejects_mismatch_without_mutation ... ok
+[New Thread 0x7fffa17b66c0 (LWP 614463)]
+[Thread 0x7fffefdfe6c0 (LWP 614454) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614464)]
+test backend::tests::checked_host_staging_capacity_reserves_quota_before_vector_growth ... ok
+[New Thread 0x7fffa11b46c0 (LWP 614465)]
+[New Thread 0x7fffef1f86c0 (LWP 614466)]
+test backend::tests::checked_host_staging_reports_capacity_overflow_without_panicking ... ok
+[Thread 0x7fffef3f96c0 (LWP 614464) exited]
+[New Thread 0x7fffa0fb36c0 (LWP 614467)]
+[Thread 0x7fffef1f86c0 (LWP 614466) exited]
+[New Thread 0x7fffeeff76c0 (LWP 614468)]
+test backend::tests::checked_legacy_backend_panic_becomes_operation_error ... ok
+[New Thread 0x7fffa0db26c0 (LWP 614469)]
+[Thread 0x7fffeeff76c0 (LWP 614468) exited]
+[Thread 0x7fffef9fc6c0 (LWP 614458) exited]
+[New Thread 0x7fffeedf66c0 (LWP 614470)]
+test backend::tests::checked_multi_dot_into_covers_all_device_scalar_families ... ok
+[Thread 0x7fffeedf66c0 (LWP 614470) exited]
+[New Thread 0x7fffeebf56c0 (LWP 614471)]
+test backend::tests::checked_multi_dot_into_preserves_output_when_a_later_basis_fails ... ok
+[Thread 0x7fffeebf56c0 (LWP 614471) exited]
+[New Thread 0x7fffee9f46c0 (LWP 614472)]
+test backend::tests::checked_multi_dot_into_reuses_caller_storage_and_rejects_wrong_shape ... ok
+[Thread 0x7fffee9f46c0 (LWP 614472) exited]
+[New Thread 0x7fffee7f36c0 (LWP 614473)]
+test backend::tests::checked_nd_byte_strided_views_copy_in_logical_row_major_order ... ok
+[Thread 0x7fffefbfd6c0 (LWP 614456) exited]
+[New Thread 0x7fffa0bb16c0 (LWP 614474)]
+[New Thread 0x7fffee5f26c0 (LWP 614475)]
+test backend::tests::checked_nd_view_copies_reject_count_mismatch_without_mutation ... ok
+[New Thread 0x7fffa09b06c0 (LWP 614476)]
+[Thread 0x7fffee5f26c0 (LWP 614475) exited]
+[New Thread 0x7fffee3f16c0 (LWP 614477)]
+test backend::tests::checked_nd_views_reject_bad_byte_strides_and_define_overlap_semantics ... ok
+[New Thread 0x7fffa07af6c0 (LWP 614478)]
+[New Thread 0x7fffee1f06c0 (LWP 614479)]
+test backend::tests::checked_reductions_validate_shapes_before_dispatch ... ok
+[New Thread 0x7fffa05ae6c0 (LWP 614480)]
+[Thread 0x7fffef7fb6c0 (LWP 614460) exited]
+[New Thread 0x7fffedfef6c0 (LWP 614481)]
+test backend::tests::checked_result_collection_is_fallible_and_shape_checked ... ok
+[New Thread 0x7fffeddee6c0 (LWP 614482)]
+test backend::tests::checked_segmented_sum_has_deterministic_overwrite_and_validation ... ok
+[New Thread 0x7fffedbed6c0 (LWP 614483)]
+test backend::tests::checked_spmv_csr_rejects_malformed_metadata_before_prebake ... ok
+[Thread 0x7fffee3f16c0 (LWP 614477) exited]
+[New Thread 0x7fffed9ec6c0 (LWP 614484)]
+test backend::tests::checked_strided_span_validates_padded_layouts_and_overflow ... ok
+[New Thread 0x7fffed5ea6c0 (LWP 614485)]
+test backend::tests::checked_spmv_csr_validates_dimensions_and_computes_result ... ok
+[New Thread 0x7fffed7eb6c0 (LWP 614486)]
+test backend::tests::checked_strided_views_copy_only_validated_elements ... ok
+[New Thread 0x7fffed3e96c0 (LWP 614487)]
+test backend::tests::cpu_checked_csr_prebake_rejects_row_bucket_structure_before_dispatch ... ok
+[New Thread 0x7fffed1e86c0 (LWP 614488)]
+test backend::tests::cpu_compatibility_multi_dot_paths_preserve_results_and_reject_bad_shapes ... ok
+[New Thread 0x7fffecfe76c0 (LWP 614489)]
+test backend::tests::csr_row_bucket_stats_reject_malformed_row_pointers_without_panicking ... ok
+[New Thread 0x7fffecde66c0 (LWP 614490)]
+test backend::tests::default_checked_csr_boundaries_poll_pending_backend_state ... ok
+[New Thread 0x7fffecbe56c0 (LWP 614491)]
+test backend::tests::dense_validation_rejects_matrix_span_overflow ... ok
+[Thread 0x7fffed1e86c0 (LWP 614488) exited]
+[New Thread 0x7fffec9e46c0 (LWP 614492)]
+test backend::tests::deterministic_segmented_sum_is_reproducible_and_preserves_output_on_failure ... ok
+[New Thread 0x7fffec7e36c0 (LWP 614493)]
+test backend::tests::empty_views_are_valid_and_touch_no_storage ... ok
+[Thread 0x7fffed3e96c0 (LWP 614487) exited]
+[New Thread 0x7fffec5e26c0 (LWP 614495)]
+test backend::tests::host_staging_vec_is_accounted_and_refunded ... ok
+[New Thread 0x7fffa15b56c0 (LWP 614494)]
+[New Thread 0x7fffec3e16c0 (LWP 614496)]
+test backend::tests::host_staging_vec_rejects_quota_and_size_overflow ... ok
+[New Thread 0x7fff911816c0 (LWP 614497)]
+[New Thread 0x7fffe7fff6c0 (LWP 614498)]
+test backend::tests::host_syrk_compute_round_trips_all_variants ... ok
+[New Thread 0x7fff90f806c0 (LWP 614499)]
+[New Thread 0x7fffe7dfe6c0 (LWP 614500)]
+test backend::tests::host_trsm_compute_round_trips_all_variants ... ok
+[New Thread 0x7fff90d7f6c0 (LWP 614501)]
+[New Thread 0x7fff90b7e6c0 (LWP 614503)]
+test backend::tests::multi_dot_capability_includes_reduction_mode_residency ... ok
+[New Thread 0x7fff9097d6c0 (LWP 614504)]
+[New Thread 0x7fffe7bfd6c0 (LWP 614502)]
+test backend::tests::legacy_precision_cast_wrappers_delegate_to_checked_paths ... [New Thread 0x7fffe77fb6c0 (LWP 614505)]
+ok
+[New Thread 0x7fffc22f96c0 (LWP 614506)]
+[New Thread 0x7fffe79fc6c0 (LWP 614507)]
+test backend::tests::multidimensional_view_descriptor_checks_rank_and_allocation_bounds ... ok
+[New Thread 0x7fff9077c6c0 (LWP 614508)]
+[Thread 0x7fffe79fc6c0 (LWP 614507) exited]
+[New Thread 0x7fffe75fa6c0 (LWP 614509)]
+test backend::tests::overlapping_in_place_view_copy_has_memmove_semantics ... ok
+[New Thread 0x7fff9057b6c0 (LWP 614510)]
+[Thread 0x7fffe75fa6c0 (LWP 614509) exited]
+[New Thread 0x7fffe73f96c0 (LWP 614511)]
+test backend::tests::reduction_capabilities_expose_order_and_accumulation_policy ... ok
+[Thread 0x7fffe73f96c0 (LWP 614511) exited]
+[New Thread 0x7fffe71f86c0 (LWP 614512)]
+test backend::tests::strided_device_view_copy_stages_separate_buffers ... ok
+[Thread 0x7fffe71f86c0 (LWP 614512) exited]
+[New Thread 0x7fffe6ff76c0 (LWP 614513)]
+test backend::tests::strided_views_report_exact_element_overlap ... ok
+[New Thread 0x7fffe6df66c0 (LWP 614514)]
+test backend::tests::unsupported_scalar_capability_is_typed_before_dispatch ... ok
+[New Thread 0x7fffe6bf56c0 (LWP 614515)]
+test backend::tests::view_descriptor_rejects_invalid_public_metadata ... ok
+[Thread 0x7fffe6bf56c0 (LWP 614515) exited]
+[New Thread 0x7fffe69f46c0 (LWP 614516)]
+test backend::tests::view_descriptor_try_new_validates_owned_metadata ... ok
+[New Thread 0x7fffe67f36c0 (LWP 614517)]
+test backend::tests::view_layout_metadata_is_checked_before_binding ... ok
+[New Thread 0x7fffe65f26c0 (LWP 614518)]
+test backend::tests::views_report_overflow_and_exact_overlap_without_index_access ... ok
+[New Thread 0x7fffe63f16c0 (LWP 614519)]
+test bem_cpu::tests::batch_empty_is_empty ... ok
+[New Thread 0x7fffe61f06c0 (LWP 614520)]
+test bem_cpu::tests::batch_matches_scalar_on_fixture ... ok
+[Thread 0x7fffe67f36c0 (LWP 614517) exited]
+[New Thread 0x7fffe5fef6c0 (LWP 614521)]
+test bem_cpu::tests::skipped_count_flags_touching_pairs ... ok
+[Thread 0x7fffe63f16c0 (LWP 614519) exited]
+[Thread 0x7fffe5fef6c0 (LWP 614521) exited]
+[Thread 0x7fffe61f06c0 (LWP 614520) exited]
+[New Thread 0x7fffe5dee6c0 (LWP 614522)]
+test block_krylov::initial_qr_tests::cpu_initial_qr_reconstructs_and_clears_all_scalars ... ok
+[New Thread 0x7fffe5bed6c0 (LWP 614523)]
+test block_krylov::tests::block_gmres_default_config_is_finite_without_unchecked_conversion ... ok
+[Thread 0x7fffe5bed6c0 (LWP 614523) exited]
+[New Thread 0x7fffe57eb6c0 (LWP 614524)]
+test block_krylov::tests::block_gmres_rejects_invalid_tolerance_before_execution ... ok
+[Thread 0x7fffe5dee6c0 (LWP 614522) exited]
+[New Thread 0x7fffde7ff6c0 (LWP 614525)]
+test block_krylov::tests::block_gmres_rejects_non_finite_rhs_and_initial_guess ... ok
+[Thread 0x7fff9057b6c0 (LWP 614510) exited]
+[Thread 0x7fff9077c6c0 (LWP 614508) exited]
+[Thread 0x7fffc22f96c0 (LWP 614506) exited]
+[Thread 0x7fffe7bfd6c0 (LWP 614502) exited]
+[New Thread 0x7fffde5fe6c0 (LWP 614526)]
+test block_krylov::tests::block_gmres_rejects_zero_iteration_budget_before_execution ... ok
+[Thread 0x7ffff65f46c0 (LWP 614423) exited]
+[New Thread 0x7fff9057b6c0 (LWP 614527)]
+[New Thread 0x7fffde3fd6c0 (LWP 614528)]
+test block_krylov::tests::block_gmres_solves_two_real_rhs_with_one_operator_path ... ok
+[Thread 0x7fffde5fe6c0 (LWP 614526) exited]
+[New Thread 0x7fff9077c6c0 (LWP 614529)]
+[New Thread 0x7fffdd9fb6c0 (LWP 614530)]
+test block_krylov::tests::block_gmres_deflates_dependent_initial_residuals ... ok
+[New Thread 0x7fffc22f96c0 (LWP 614531)]
+[New Thread 0x7fffe55ea6c0 (LWP 614532)]
+test block_krylov::tests::block_helper_size_failures_are_typed ... ok
+[New Thread 0x7fffe7bfd6c0 (LWP 614533)]
+[New Thread 0x7fffdcff66c0 (LWP 614534)]
+test block_krylov::tests::block_gmres_supports_complex64 ... ok
+[New Thread 0x7fffc25436c0 (LWP 614535)]
+[New Thread 0x7fffdd5f96c0 (LWP 614536)]
+test block_krylov::tests::block_gmres_supports_f32 ... ok
+[Thread 0x7fffdcff66c0 (LWP 614534) exited]
+[New Thread 0x7fff9037a6c0 (LWP 614537)]
+[New Thread 0x7fffdd3f86c0 (LWP 614538)]
+test block_krylov::tests::block_host_capacity_failure_is_typed ... ok
+[New Thread 0x7ffed12446c0 (LWP 614539)]
+[Thread 0x7fffdd3f86c0 (LWP 614538) exited]
+[Thread 0x7fffdd9fb6c0 (LWP 614530) exited]
+[New Thread 0x7fffdcdf56c0 (LWP 614540)]
+test block_krylov::tests::checked_block_transfers_map_shape_errors_without_panicking ... ok
+[New Thread 0x7ffed10436c0 (LWP 614541)]
+[New Thread 0x7fffdcbf46c0 (LWP 614542)]
+test block_krylov::tests::complex64_least_squares_keeps_hermitian_products ... ok
+[New Thread 0x7ffed0e426c0 (LWP 614543)]
+[New Thread 0x7fffdc9f36c0 (LWP 614544)]
+test block_krylov::tests::block_gmres_supports_complex32_and_deflates_zero_rhs ... ok
+[New Thread 0x7ffed0c416c0 (LWP 614545)]
+[Thread 0x7fffdcdf56c0 (LWP 614540) exited]
+[New Thread 0x7fffdd7fa6c0 (LWP 614546)]
+test block_krylov::tests::block_gmres_workspace_reuses_and_clears_device_buffers ... ok
+[New Thread 0x7ffed0a406c0 (LWP 614547)]
+[New Thread 0x7fffdd1f76c0 (LWP 614548)]
+test block_krylov::tests::rank_deficient_fallback_preserves_scalar_error_taxonomy ... ok
+[New Thread 0x7ffed083f6c0 (LWP 614549)]
+[New Thread 0x7fffdc7f26c0 (LWP 614550)]
+test block_operator::tests::block_layout_computes_offsets ... ok
+[New Thread 0x7ffed063e6c0 (LWP 614551)]
+[New Thread 0x7fffdc5f16c0 (LWP 614552)]
+test block_operator::tests::checked_block_layout_rejects_invalid_sizes_and_overflow ... ok
+[New Thread 0x7ffed043d6c0 (LWP 614553)]
+[Thread 0x7fffdc5f16c0 (LWP 614552) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 614554)]
+test block_operator::tests::checked_device_block_operator_rejects_invalid_global_and_local_shapes ... ok
+[New Thread 0x7ffed023c6c0 (LWP 614555)]
+[New Thread 0x7fffc7fff6c0 (LWP 614556)]
+test block_operator::tests::checked_device_block_operator_rejects_single_and_multi_rhs_shapes ... ok
+[New Thread 0x7ffc57fff6c0 (LWP 614557)]
+[New Thread 0x7fffc7dfe6c0 (LWP 614558)]
+test block_operator::tests::checked_device_csr_block_colmajor_contains_malformed_prebake ... ok
+[New Thread 0x7fffc7bfd6c0 (LWP 614559)]
+test block_operator::tests::checked_generic_block_apply_contains_legacy_panics ... ok
+[New Thread 0x7fffc79fc6c0 (LWP 614560)]
+test block_operator::tests::checked_generic_block_apply_propagates_pending_backend_errors ... ok
+[Thread 0x7fffdc3f06c0 (LWP 614554) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 614561)]
+test block_operator::tests::device_block_operator_rejects_rectangular_global_system - should panic ... ok
+[New Thread 0x7fffc71f86c0 (LWP 614562)]
+test block_operator::tests::device_block_operator_cpu_matches_host_block_result ... ok
+[New Thread 0x7fffc73f96c0 (LWP 614563)]
+test block_operator::tests::reusable_block_workspace_rejects_a_different_layout ... ok
+[Thread 0x7fffe69f46c0 (LWP 614516) exited]
+[Thread 0x7fffe55ea6c0 (LWP 614532) exited]
+[New Thread 0x7fffc6df66c0 (LWP 614564)]
+test block_operator::tests::square_device_block_wraps_arbitrary_device_operator ... ok
+[New Thread 0x7fffc6bf56c0 (LWP 614565)]
+test cpu::blas1::tests::apply_ab_c32_row_matches_scalar ... ok
+[Thread 0x7fffc7bfd6c0 (LWP 614559) exited]
+[New Thread 0x7fffc69f46c0 (LWP 614566)]
+test block_operator::tests::device_block_operator_apply_colmajor_matches_host_block_result ... ok
+[Thread 0x7fffc71f86c0 (LWP 614562) exited]
+[New Thread 0x7fffc75fa6c0 (LWP 614567)]
+test cpu::blas1::tests::apply_ab_c64_row_matches_scalar ... ok
+[New Thread 0x7fffc67f36c0 (LWP 614568)]
+test cpu::blas1::tests::axpy_c32_matches_scalar ... ok
+[Thread 0x7fffc69f46c0 (LWP 614566) exited]
+[New Thread 0x7fffc65f26c0 (LWP 614569)]
+test block_operator::tests::reusable_block_workspace_preserves_results_and_capacity ... ok
+[New Thread 0x7fffc6ff76c0 (LWP 614570)]
+test cpu::blas1::tests::axpy_f32_matches_scalar ... ok
+[Thread 0x7fffc75fa6c0 (LWP 614567) exited]
+[New Thread 0x7fffc61f06c0 (LWP 614571)]
+test cpu::blas1::tests::axpy_c64_matches_scalar ... ok
+[New Thread 0x7fffc63f16c0 (LWP 614572)]
+test cpu::blas1::tests::axpy_f64_matches_scalar ... ok
+[New Thread 0x7ffed1ffe6c0 (LWP 614573)]
+[New Thread 0x7fffc5fef6c0 (LWP 614574)]
+test cpu::blas1::tests::axpy_many_c32_matches_scalar ... ok
+[New Thread 0x7ffed1dfd6c0 (LWP 614575)]
+[New Thread 0x7fffc5dee6c0 (LWP 614576)]
+test cpu::blas1::tests::dlassq_row_update_avx2_matches_scalar_bitwise ... ok
+[New Thread 0x7ffed1bfc6c0 (LWP 614577)]
+[Thread 0x7fffc5dee6c0 (LWP 614576) exited]
+[New Thread 0x7fffc57eb6c0 (LWP 614578)]
+test cpu::blas1::tests::dlassq_row_update_f32_matches_scalar_bitwise ... ok
+[New Thread 0x7ffc56bdd6c0 (LWP 614579)]
+[New Thread 0x7fffc50316c0 (LWP 614580)]
+test cpu::blas1::tests::axpy_many_c64_matches_scalar ... ok
+[Thread 0x7fffc57eb6c0 (LWP 614578) exited]
+[New Thread 0x7ffc569dc6c0 (LWP 614581)]
+[Thread 0x7fffc50316c0 (LWP 614580) exited]
+[Thread 0x7fff9097d6c0 (LWP 614504) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 614500) exited]
+[New Thread 0x7fff9097d6c0 (LWP 614583)]
+[New Thread 0x7fffc5bed6c0 (LWP 614582)]
+test cpu::blas1::tests::dlassq_row_update_f64_matches_scalar_bitwise ... ok
+[New Thread 0x7fff915526c0 (LWP 614584)]
+[Thread 0x7fffc5bed6c0 (LWP 614582) exited]
+[New Thread 0x7fffc4e306c0 (LWP 614585)]
+test cpu::blas1::tests::dot4_f32_matches_scalar ... ok
+[New Thread 0x7ffc567db6c0 (LWP 614586)]
+[Thread 0x7fffc4e306c0 (LWP 614585) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 614587)]
+test cpu::blas1::tests::dot4_f64_matches_scalar ... ok
+[New Thread 0x7ffc565da6c0 (LWP 614588)]
+[Thread 0x7fffc4c2f6c0 (LWP 614587) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 614589)]
+test cpu::blas1::tests::dot_real_matches_scalar ... ok
+[New Thread 0x7ffc563d96c0 (LWP 614590)]
+[New Thread 0x7fffc462c6c0 (LWP 614591)]
+test cpu::blas1::tests::dotc_complex_hermitian_matches_scalar ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 614589) exited]
+[New Thread 0x7ffc561d86c0 (LWP 614592)]
+[Thread 0x7fffc462c6c0 (LWP 614591) exited]
+[New Thread 0x7fffc405a6c0 (LWP 614593)]
+test cpu::blas1::tests::ger_update_f32_matches_axpy_loop ... ok
+[New Thread 0x7ffc55fd76c0 (LWP 614594)]
+[New Thread 0x7fffc3a576c0 (LWP 614595)]
+test cpu::blas1::tests::ger_update_f64_matches_axpy_loop ... ok
+[Thread 0x7fffc405a6c0 (LWP 614593) exited]
+[Thread 0x7fffc77fb6c0 (LWP 614561) exited]
+[New Thread 0x7ffc55dd66c0 (LWP 614596)]
+[Thread 0x7fffc3a576c0 (LWP 614595) exited]
+[New Thread 0x7ffff7bff6c0 (LWP 614597)]
+test cpu::blas1::tests::ger_update_c32_matches_scalar ... ok
+[New Thread 0x7ffc55bd56c0 (LWP 614598)]
+[New Thread 0x7fffc3e596c0 (LWP 614599)]
+test cpu::blas1::tests::max_norm_checked_c32_matches_scalar ... ok
+[New Thread 0x7ffc559d46c0 (LWP 614600)]
+[New Thread 0x7ffff79fe6c0 (LWP 614601)]
+test cpu::blas1::tests::max_norm_checked_c64_matches_scalar ... ok
+[New Thread 0x7ffc557d36c0 (LWP 614602)]
+[New Thread 0x7ffff77fd6c0 (LWP 614603)]
+test cpu::blas1::tests::nrm2_matches_scalar ... ok
+[Thread 0x7fffdd7fa6c0 (LWP 614546) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 614604)]
+test cpu::blas1::tests::max_norm_checked_matches_split_passes ... ok
+[New Thread 0x7ffff75fc6c0 (LWP 614605)]
+test cpu::blas1::tests::pivot_scan_c32_matches_scalar ... ok
+[New Thread 0x7ffff71fa6c0 (LWP 614606)]
+test cpu::blas1::tests::pivot_scan_matches_scalar_bitwise ... ok
+[New Thread 0x7ffff6df86c0 (LWP 614607)]
+test cpu::blas1::tests::scal_complex_matches_scalar ... ok
+[New Thread 0x7ffff6bf76c0 (LWP 614608)]
+test cpu::blas1::tests::pivot_scan_c64_matches_scalar ... ok
+[Thread 0x7ffff73fb6c0 (LWP 614604) exited]
+[New Thread 0x7ffff6ff96c0 (LWP 614609)]
+test cpu::blas1::tests::ger_update_c64_matches_scalar ... ok
+[New Thread 0x7fffc3c586c0 (LWP 614610)]
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_matches_scalar ... ok
+[New Thread 0x7ffff63f36c0 (LWP 614611)]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_matches_scalar ... ok
+[New Thread 0x7ffff5df06c0 (LWP 614612)]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_tile_matches_scalar ... ok
+[New Thread 0x7ffc555d26c0 (LWP 614613)]
+[New Thread 0x7ffff53eb6c0 (LWP 614614)]
+test cpu::blas2::avx2::tests::trans_routing_gate ... ok
+[New Thread 0x7ffc553d16c0 (LWP 614615)]
+[New Thread 0x7ffff49e66c0 (LWP 614617)]
+test cpu::blas2::avx2::tests::trans_tasks_1x_boundary ... ok
+[New Thread 0x7ffc551d06c0 (LWP 614616)]
+[Thread 0x7ffc553d16c0 (LWP 614615) exited]
+[Thread 0x7ffff5df06c0 (LWP 614612) exited]
+[Thread 0x7fffc79fc6c0 (LWP 614560) exited]
+[New Thread 0x7ffff47e56c0 (LWP 614618)]
+test cpu::blas2::complex4m::tests::gemv_c32_conjtrans_matches_scalar ... ok
+[New Thread 0x7ffc553d16c0 (LWP 614619)]
+[New Thread 0x7ffc54fcf6c0 (LWP 614620)]
+[New Thread 0x7ffff45e46c0 (LWP 614621)]
+test cpu::blas2::complex4m::tests::gemv_c64_n_matches_reference ... ok
+[Thread 0x7ffff47e56c0 (LWP 614618) exited]
+[New Thread 0x7ffc54dce6c0 (LWP 614622)]
+[New Thread 0x7ffff43e36c0 (LWP 614623)]
+test cpu::blas2::complex4m::tests::gemv_c64_trans_matches_scalar ... ok
+[New Thread 0x7ffc54bcd6c0 (LWP 614624)]
+[Thread 0x7ffff43e36c0 (LWP 614623) exited]
+[New Thread 0x7ffc549cc6c0 (LWP 614625)]
+[New Thread 0x7fffeffff6c0 (LWP 614626)]
+test cpu::blas2::complex_native::tests::gemv_c32_alpha_beta_edge_cases ... ok
+[Thread 0x7ffff45e46c0 (LWP 614621) exited]
+[New Thread 0x7ffba3dfe6c0 (LWP 614628)]
+[New Thread 0x7ffba3fff6c0 (LWP 614627)]
+[New Thread 0x7fffefdfe6c0 (LWP 614629)]
+test cpu::blas2::tests::complex4m_matches_complex_native_for_all_transpose_modes ... ok
+[Thread 0x7fffeffff6c0 (LWP 614626) exited]
+[New Thread 0x7ffb9b3ff6c0 (LWP 614630)]
+[Thread 0x7fffefdfe6c0 (LWP 614629) exited]
+[Thread 0x7fffc5fef6c0 (LWP 614574) exited]
+[Thread 0x7fffc61f06c0 (LWP 614571) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614631)]
+test cpu::blas2::tests::gemv_c32_conjtrans_hermitian ... ok
+[New Thread 0x7ffba35fd6c0 (LWP 614632)]
+[Thread 0x7ffff61f26c0 (LWP 614425) exited]
+[New Thread 0x7fffef1f86c0 (LWP 614633)]
+test cpu::blas2::complex_native::tests::gemv_c64_alpha_beta_edge_cases ... ok
+[New Thread 0x7fffef9fc6c0 (LWP 614634)]
+test cpu::blas2::tests::gemv_f64_notrans_matches_ref ... ok
+[Thread 0x7fffef1f86c0 (LWP 614633) exited]
+[New Thread 0x7ffba21db6c0 (LWP 614635)]
+[New Thread 0x7fffeeff76c0 (LWP 614636)]
+test cpu::blas2::tests::gemv_f64_trans_matches_ref ... ok
+[New Thread 0x7ffba1fda6c0 (LWP 614637)]
+[New Thread 0x7fffeedf66c0 (LWP 614638)]
+test cpu::blas2::tests::gemv_trans_propagates_nan_with_zero_x ... ok
+[New Thread 0x7ffba1dd96c0 (LWP 614639)]
+[New Thread 0x7fffeebf56c0 (LWP 614640)]
+test cpu::blas2::tests::real_transpose_zero_rows_is_a_noop ... ok
+[New Thread 0x7ffba1bd86c0 (LWP 614641)]
+[New Thread 0x7fffee9f46c0 (LWP 614642)]
+test cpu::blas2::complex_native::tests::gemv_c32_matches_scalar_all_ops ... ok
+[New Thread 0x7ffba19d76c0 (LWP 614643)]
+[New Thread 0x7fffefbfd6c0 (LWP 614644)]
+test cpu::blas3::avx2::tests::avx2_dgemm_alpha_zero_scales_c ... ok
+[New Thread 0x7ffba17d66c0 (LWP 614645)]
+[Thread 0x7fffeedf66c0 (LWP 614638) exited]
+[New Thread 0x7fffee5f26c0 (LWP 614646)]
+test cpu::blas2::complex_native::tests::gemv_c64_matches_scalar_all_ops ... ok
+[Thread 0x7fffef9fc6c0 (LWP 614634) exited]
+[New Thread 0x7ffba15d56c0 (LWP 614647)]
+[New Thread 0x7fffef7fb6c0 (LWP 614648)]
+test cpu::blas3::avx2::tests::avx2_dgemm_matches_scalar_with_tails_and_trans_a ... ok
+[New Thread 0x7ffba13d46c0 (LWP 614649)]
+[New Thread 0x7fffee3f16c0 (LWP 614650)]
+test cpu::blas3::avx2::tests::avx2_sgemm_matches_scalar_with_tails ... ok
+[New Thread 0x7ffba11d36c0 (LWP 614651)]
+[Thread 0x7ffc553d16c0 (LWP 614619) exited]
+[Thread 0x7ffff49e66c0 (LWP 614617) exited]
+[New Thread 0x7ffc553d16c0 (LWP 614655)]
+[New Thread 0x7ffba0fd26c0 (LWP 614653)]
+[New Thread 0x7ffba0dd16c0 (LWP 614654)]
+[New Thread 0x7fffed1e86c0 (LWP 614652)]
+test cpu::blas3::avx2::tests::avx2_sgemm_kc_multi_pass_matches_scalar ... ok
+[Thread 0x7ffff77fd6c0 (LWP 614603) exited]
+[Thread 0x7fffee9f46c0 (LWP 614642) exited]
+[New Thread 0x7ffba0bd06c0 (LWP 614656)]
+[New Thread 0x7ffba07ce6c0 (LWP 614658)]
+[New Thread 0x7ffba09cf6c0 (LWP 614657)]
+[New Thread 0x7fffed3e96c0 (LWP 614659)]
+test cpu::blas3::avx2::tests::gemm_f32_narrow_bands_audit ... ok
+[New Thread 0x7ffba03cc6c0 (LWP 614661)]
+[New Thread 0x7ffba05cd6c0 (LWP 614660)]
+[New Thread 0x7ffb9bdfe6c0 (LWP 614664)]
+[New Thread 0x7fffe79fc6c0 (LWP 614663)]
+test cpu::blas3::avx2::tests::gemm_f64_narrow_bands_audit ... ok
+[New Thread 0x7ffb9bfff6c0 (LWP 614662)]
+[New Thread 0x7fffe75fa6c0 (LWP 614667)]
+test cpu::blas3::avx2::tests::gemm_l3_fit_cpt_gates_and_invariants ... ok
+[New Thread 0x7ffb9b9fc6c0 (LWP 614666)]
+[New Thread 0x7ffb9bbfd6c0 (LWP 614665)]
+[New Thread 0x7fffe73f96c0 (LWP 614669)]
+test cpu::blas3::avx2::tests::gemm_m_fuse_kc_audit ... ok
+[New Thread 0x7ffed17fa6c0 (LWP 614670)]
+[New Thread 0x7ffed19fb6c0 (LWP 614668)]
+[New Thread 0x7ffed15f96c0 (LWP 614671)]
+[New Thread 0x7ffb9b1fe6c0 (LWP 614674)]
+[New Thread 0x7fffe71f86c0 (LWP 614672)]
+test cpu::blas3::avx2::tests::pack_a_mt_shape_gates_thin_m ... ok
+[New Thread 0x7ffb9b7fb6c0 (LWP 614673)]
+[Thread 0x7ffff71fa6c0 (LWP 614606) exited]
+[New Thread 0x7ffb9abfb6c0 (LWP 614678)]
+[New Thread 0x7ffb9affd6c0 (LWP 614675)]
+[New Thread 0x7ffb9adfc6c0 (LWP 614676)]
+[New Thread 0x7fffe6bf56c0 (LWP 614677)]
+test cpu::blas3::avx2::tests::pack_trans_f64_matches_scalar ... ok
+[Thread 0x7fffe79fc6c0 (LWP 614663) exited]
+[New Thread 0x7ffb9a9fa6c0 (LWP 614679)]
+[New Thread 0x7ffb9a5f86c0 (LWP 614681)]
+[New Thread 0x7ffb9a1f66c0 (LWP 614684)]
+[New Thread 0x7fffe67f36c0 (LWP 614683)]
+test cpu::blas3::avx2::tests::sweep_f32_nonfinal_band_respects_r1 ... ok
+[New Thread 0x7ffb9a3f76c0 (LWP 614682)]
+[New Thread 0x7ffb9a7f96c0 (LWP 614680)]
+[New Thread 0x7ffb99bf36c0 (LWP 614687)]
+[New Thread 0x7ffb99df46c0 (LWP 614686)]
+[New Thread 0x7ffb99ff56c0 (LWP 614685)]
+[New Thread 0x7ffb999f26c0 (LWP 614688)]
+[New Thread 0x7ffb993ef6c0 (LWP 614692)]
+[New Thread 0x7fffe63f16c0 (LWP 614689)]
+test cpu::blas3::avx2::tests::sweep_f64_nonfinal_band_respects_r1 ... ok
+[New Thread 0x7ffb997f16c0 (LWP 614690)]
+[New Thread 0x7ffb991ee6c0 (LWP 614693)]
+[New Thread 0x7ffb995f06c0 (LWP 614691)]
+[New Thread 0x7ffb98fed6c0 (LWP 614694)]
+[New Thread 0x7fffe61f06c0 (LWP 614697)]
+test cpu::blas3::complex3m::tests::apply_ab3_rows_match_scalar_bitwise ... ok
+[New Thread 0x7ffb989ea6c0 (LWP 614698)]
+[New Thread 0x7ffb98dec6c0 (LWP 614695)]
+[New Thread 0x7ffb987e96c0 (LWP 614699)]
+[New Thread 0x7ffb983e76c0 (LWP 614701)]
+[New Thread 0x7ffb98beb6c0 (LWP 614696)]
+[New Thread 0x7ffb985e86c0 (LWP 614700)]
+[New Thread 0x7ffac3fff6c0 (LWP 614702)]
+[New Thread 0x7ffac35fa6c0 (LWP 614708)]
+[New Thread 0x7ffac37fb6c0 (LWP 614707)]
+[New Thread 0x7ffac3bfd6c0 (LWP 614705)]
+[New Thread 0x7ffac33f96c0 (LWP 614709)]
+[New Thread 0x7fffe5fef6c0 (LWP 614703)]
+test cpu::blas3::complex3m::tests::gemm_c32_3m_matches_reference_beta_zero ... ok
+[New Thread 0x7ffac39fc6c0 (LWP 614706)]
+[New Thread 0x7ffac31f86c0 (LWP 614710)]
+[New Thread 0x7ffac3dfe6c0 (LWP 614704)]
+[New Thread 0x7ffac2df66c0 (LWP 614712)]
+[New Thread 0x7fffe5bed6c0 (LWP 614715)]
+test cpu::blas3::complex3m::tests::gemm_c32_3m_larger_matches_reference ... ok
+[New Thread 0x7ffac27f36c0 (LWP 614716)]
+[New Thread 0x7ffac29f46c0 (LWP 614714)]
+[New Thread 0x7ffac21f06c0 (LWP 614719)]
+[New Thread 0x7ffac25f26c0 (LWP 614717)]
+[New Thread 0x7ffac2bf56c0 (LWP 614713)]
+[New Thread 0x7ffac2ff76c0 (LWP 614711)]
+[New Thread 0x7ffac23f16c0 (LWP 614718)]
+[New Thread 0x7ffac15ea6c0 (LWP 614726)]
+[New Thread 0x7ffac19ec6c0 (LWP 614724)]
+[New Thread 0x7ffac13e96c0 (LWP 614727)]
+[New Thread 0x7ffac17eb6c0 (LWP 614725)]
+[New Thread 0x7fffe5dee6c0 (LWP 614721)]
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_concurrent_broadcast_matches ... ok
+[New Thread 0x7ffac1fef6c0 (LWP 614720)]
+[New Thread 0x7ffac1dee6c0 (LWP 614722)]
+[New Thread 0x7ffac1bed6c0 (LWP 614723)]
+[Thread 0x7ffac17eb6c0 (LWP 614725) exited]
+[Thread 0x7ffb9a1f66c0 (LWP 614684) exited]
+[Thread 0x7fffe57eb6c0 (LWP 614524) exited]
+[New Thread 0x7ffac0fe76c0 (LWP 614729)]
+[New Thread 0x7ffb9a1f66c0 (LWP 614732)]
+[New Thread 0x7ffff65f46c0 (LWP 614733)]
+test cpu::blas3::complex3m::tests::gemm_c64_3m_matches_reference ... ok
+[New Thread 0x7ffac17eb6c0 (LWP 614734)]
+[New Thread 0x7ffac0de66c0 (LWP 614730)]
+[New Thread 0x7ffac11e86c0 (LWP 614728)]
+[New Thread 0x7ffac0be56c0 (LWP 614731)]
+[New Thread 0x7ffac07e36c0 (LWP 614736)]
+[New Thread 0x7ffac09e46c0 (LWP 614735)]
+[Thread 0x7ffff65f46c0 (LWP 614733) exited]
+[Thread 0x7ffac15ea6c0 (LWP 614726) exited]
+[Thread 0x7ffac21f06c0 (LWP 614719) exited]
+[Thread 0x7ffac2bf56c0 (LWP 614713) exited]
+[Thread 0x7ffac3bfd6c0 (LWP 614705) exited]
+[Thread 0x7ffac3dfe6c0 (LWP 614704) exited]
+[Thread 0x7ffb989ea6c0 (LWP 614698) exited]
+[Thread 0x7fffe61f06c0 (LWP 614697) exited]
+[Thread 0x7ffb98beb6c0 (LWP 614696) exited]
+[Thread 0x7ffb993ef6c0 (LWP 614692) exited]
+[Thread 0x7fffe63f16c0 (LWP 614689) exited]
+[Thread 0x7ffb99bf36c0 (LWP 614687) exited]
+[Thread 0x7fffe6bf56c0 (LWP 614677) exited]
+[Thread 0x7ffff63f36c0 (LWP 614611) exited]
+[Thread 0x7ffff79fe6c0 (LWP 614601) exited]
+[New Thread 0x7ffac2bf56c0 (LWP 614738)]
+[New Thread 0x7fffde5fe6c0 (LWP 614739)]
+test cpu::blas3::complex3m::tests::split_add_matches_scalar_bitwise ... ok
+[New Thread 0x7ffb98beb6c0 (LWP 614741)]
+[New Thread 0x7ffac3bfd6c0 (LWP 614740)]
+[New Thread 0x7ffac15ea6c0 (LWP 614737)]
+[New Thread 0x7ffb99bf36c0 (LWP 614743)]
+[New Thread 0x7ffb993ef6c0 (LWP 614742)]
+[Thread 0x7fffde5fe6c0 (LWP 614739) exited]
+[Thread 0x7ffff6df86c0 (LWP 614607) exited]
+[New Thread 0x7ffb989ea6c0 (LWP 614747)]
+[New Thread 0x7ffac3dfe6c0 (LWP 614746)]
+[New Thread 0x7ffac05e26c0 (LWP 614748)]
+[New Thread 0x7fffdcff66c0 (LWP 614745)]
+test cpu::blas3::complex3m::tests::gemm_c64_pool_stable_across_repeated_calls ... ok
+[New Thread 0x7ffac21f06c0 (LWP 614744)]
+[Thread 0x7fffdcff66c0 (LWP 614745) exited]
+[New Thread 0x7fffdd9fb6c0 (LWP 614750)]
+test cpu::blas3::complex_native32::tests::native_k0_scales_c ... ok
+[New Thread 0x7ffac03e16c0 (LWP 614749)]
+[Thread 0x7fffdd9fb6c0 (LWP 614750) exited]
+[New Thread 0x7fffdd3f86c0 (LWP 614751)]
+test cpu::blas3::complex_native32::tests::native_matches_naive_strided ... ok
+[New Thread 0x7ffa3bfff6c0 (LWP 614752)]
+[Thread 0x7fffdd3f86c0 (LWP 614751) exited]
+[New Thread 0x7ffa3bdfe6c0 (LWP 614753)]
+[New Thread 0x7fffdcdf56c0 (LWP 614754)]
+test cpu::blas3::complex_native::tests::native_k0_scales_c ... ok
+[New Thread 0x7ffa3bbfd6c0 (LWP 614755)]
+test cpu::blas3::complex_native::tests::native_matches_naive_strided ... ok
+[New Thread 0x7fffdc5f16c0 (LWP 614756)]
+[Thread 0x7fffdcdf56c0 (LWP 614754) exited]
+[New Thread 0x7ffa3b9fc6c0 (LWP 614757)]
+[Thread 0x7fffdc5f16c0 (LWP 614756) exited]
+[Thread 0x7ffa3bfff6c0 (LWP 614752) exited]
+[Thread 0x7ffac05e26c0 (LWP 614748) exited]
+[Thread 0x7ffac3dfe6c0 (LWP 614746) exited]
+[Thread 0x7ffac21f06c0 (LWP 614744) exited]
+[Thread 0x7ffb99bf36c0 (LWP 614743) exited]
+[Thread 0x7ffb98beb6c0 (LWP 614741) exited]
+[Thread 0x7ffac2bf56c0 (LWP 614738) exited]
+[Thread 0x7ffac09e46c0 (LWP 614735) exited]
+[Thread 0x7ffb9a1f66c0 (LWP 614732) exited]
+[Thread 0x7ffac0be56c0 (LWP 614731) exited]
+[Thread 0x7ffac0de66c0 (LWP 614730) exited]
+[Thread 0x7ffac11e86c0 (LWP 614728) exited]
+[Thread 0x7ffac13e96c0 (LWP 614727) exited]
+[Thread 0x7ffac1dee6c0 (LWP 614722) exited]
+[Thread 0x7fffe5dee6c0 (LWP 614721) exited]
+[Thread 0x7ffac23f16c0 (LWP 614718) exited]
+[Thread 0x7ffac25f26c0 (LWP 614717) exited]
+[Thread 0x7ffac2ff76c0 (LWP 614711) exited]
+[Thread 0x7ffac31f86c0 (LWP 614710) exited]
+[Thread 0x7ffac35fa6c0 (LWP 614708) exited]
+[Thread 0x7ffac39fc6c0 (LWP 614706) exited]
+[Thread 0x7ffac3fff6c0 (LWP 614702) exited]
+[Thread 0x7ffb983e76c0 (LWP 614701) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614695) exited]
+[Thread 0x7ffb98fed6c0 (LWP 614694) exited]
+[Thread 0x7ffb995f06c0 (LWP 614691) exited]
+[Thread 0x7ffb999f26c0 (LWP 614688) exited]
+[Thread 0x7ffb99ff56c0 (LWP 614685) exited]
+[Thread 0x7fffe67f36c0 (LWP 614683) exited]
+[Thread 0x7ffb9a7f96c0 (LWP 614680) exited]
+[Thread 0x7ffb9a9fa6c0 (LWP 614679) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614678) exited]
+[Thread 0x7ffb9b7fb6c0 (LWP 614673) exited]
+[Thread 0x7fffe71f86c0 (LWP 614672) exited]
+[Thread 0x7fffe73f96c0 (LWP 614669) exited]
+[Thread 0x7fffc63f16c0 (LWP 614572) exited]
+[Thread 0x7ffff5ff16c0 (LWP 614426) exited]
+[New Thread 0x7ffac0de66c0 (LWP 614760)]
+[New Thread 0x7ffac05e26c0 (LWP 614759)]
+[New Thread 0x7fffdc3f06c0 (LWP 614758)]
+test cpu::blas3::avx2::tests::pack_trans_f32_matches_scalar ... ok
+[New Thread 0x7ffac13e96c0 (LWP 614761)]
+[New Thread 0x7ffac2ff76c0 (LWP 614762)]
+[Thread 0x7fffdc3f06c0 (LWP 614758) exited]
+[New Thread 0x7fffe69f46c0 (LWP 614763)]
+test cpu::blas3::complex3m::tests::gemm_c64_schur_thin_strided_matches_reference ... ok
+[New Thread 0x7ffac35fa6c0 (LWP 614764)]
+[Thread 0x7fffe69f46c0 (LWP 614763) exited]
+[Thread 0x7fffeeff76c0 (LWP 614636) exited]
+[New Thread 0x7ffb995f06c0 (LWP 614767)]
+[New Thread 0x7ffb983e76c0 (LWP 614765)]
+[New Thread 0x7fffe55ea6c0 (LWP 614766)]
+test cpu::blas3::complex_think::tests::think_gate_falls_back_off_shape ... ok
+[New Thread 0x7ffb9a7f96c0 (LWP 614768)]
+[Thread 0x7fffe55ea6c0 (LWP 614766) exited]
+[New Thread 0x7ffb9abfb6c0 (LWP 614769)]
+[New Thread 0x7fffc7bfd6c0 (LWP 614770)]
+test cpu::blas3::syrk::tests::herk_notrans_matches_reference ... ok
+[Thread 0x7ffb9abfb6c0 (LWP 614769) exited]
+[Thread 0x7ffb983e76c0 (LWP 614765) exited]
+[Thread 0x7ffac2ff76c0 (LWP 614762) exited]
+[New Thread 0x7ffac25f26c0 (LWP 614771)]
+[New Thread 0x7fffc71f86c0 (LWP 614772)]
+test cpu::blas3::syrk::tests::syrk_complex_spot_check ... ok
+[Thread 0x7fffc7bfd6c0 (LWP 614770) exited]
+[Thread 0x7ffac05e26c0 (LWP 614759) exited]
+[New Thread 0x7ffb983e76c0 (LWP 614774)]
+[New Thread 0x7ffb9abfb6c0 (LWP 614773)]
+[Thread 0x7fffc71f86c0 (LWP 614772) exited]
+[New Thread 0x7fffc69f46c0 (LWP 614775)]
+test cpu::blas3::syrk::tests::syrk_f32_spot_check ... ok
+[New Thread 0x7ffac2ff76c0 (LWP 614776)]
+[New Thread 0x7ffac05e26c0 (LWP 614777)]
+[New Thread 0x7fffc75fa6c0 (LWP 614778)]
+test cpu::blas3::tests::broadcast_bands_zero_is_noop ... ok
+[Thread 0x7fffc69f46c0 (LWP 614775) exited]
+[New Thread 0x7ffac39fc6c0 (LWP 614779)]
+[New Thread 0x7ffb98dec6c0 (LWP 614780)]
+[Thread 0x7fffc75fa6c0 (LWP 614778) exited]
+[New Thread 0x7ffb98beb6c0 (LWP 614782)]
+[New Thread 0x7fffc5dee6c0 (LWP 614781)]
+test cpu::blas3::tests::complex3m_c32_all_transpose_combinations_match_scalar ... ok
+[Thread 0x7fffdc9f36c0 (LWP 614544) exited]
+[New Thread 0x7ffb999f26c0 (LWP 614784)]
+[New Thread 0x7ffac0be56c0 (LWP 614783)]
+[Thread 0x7fffc5dee6c0 (LWP 614781) exited]
+[New Thread 0x7fffc57eb6c0 (LWP 614785)]
+test cpu::blas3::avx2::tests::avx2_trans_a_serial_pack_matches_scalar ... ok
+[Thread 0x7fffc57eb6c0 (LWP 614785) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 614786)]
+test cpu::blas3::tests::complex3m_c64_all_transpose_combinations_match_scalar ... ok
+[Thread 0x7fffe7dfe6c0 (LWP 614786) exited]
+[New Thread 0x7fffc50316c0 (LWP 614787)]
+test cpu::blas3::tests::gemm_c32_transposed_operands_use_4m_and_match_scalar ... ok
+[New Thread 0x7fffc5bed6c0 (LWP 614788)]
+test cpu::blas3::tests::gemm_c64_conjtrans ... ok
+[Thread 0x7fffc50316c0 (LWP 614787) exited]
+[Thread 0x7fffc3c586c0 (LWP 614610) exited]
+[Thread 0x7fffc5bed6c0 (LWP 614788) exited]
+[New Thread 0x7fffc4e306c0 (LWP 614789)]
+test cpu::blas3::tests::gemm_c64_transposed_operands_use_4m_and_match_scalar ... ok
+[Thread 0x7fffc4e306c0 (LWP 614789) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 614790)]
+test cpu::blas3::tests::gemm_f32_transb_uses_fast_path_and_matches_scalar ... ok
+test cpu::blas3::tests::gemm_f64_basic ... ok[Thread 0x7fffc4c2f6c0 (LWP 614790) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 614791)]
+
+[Thread 0x7ffff75fc6c0 (LWP 614605) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 614791) exited]
+[New Thread 0x7fffc462c6c0 (LWP 614792)]
+test cpu::blas3::complex_think::tests_c32::cthink_gated_pairs_match_reference ... ok
+[New Thread 0x7fffc77fb6c0 (LWP 614793)]
+test cpu::blas3::tests::gemm_f64_transa ... ok
+[Thread 0x7fffc77fb6c0 (LWP 614793) exited]
+[Thread 0x7fffc462c6c0 (LWP 614792) exited]
+[New Thread 0x7fffc405a6c0 (LWP 614794)]
+test cpu::blas3::tests::gemm_f64_transb_uses_fast_path_and_matches_scalar ... ok
+[Thread 0x7ffac0be56c0 (LWP 614783) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614780) exited]
+[Thread 0x7ffac05e26c0 (LWP 614777) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614773) exited]
+[Thread 0x7fffc405a6c0 (LWP 614794) exited]
+[Thread 0x7fffdcbf46c0 (LWP 614542) exited]
+[New Thread 0x7ffac0be56c0 (LWP 614795)]
+[New Thread 0x7fffc3a576c0 (LWP 614796)]
+test cpu::blas3::complex_native32::tests::serial_pb_bitwise_agreement ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614797)]
+[New Thread 0x7fffdd7fa6c0 (LWP 614798)]
+test cpu::blas3::tests::real_gemm_dispatch_threshold_matches_scalar_with_beta ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614799)]
+[New Thread 0x7ffff73fb6c0 (LWP 614800)]
+test cpu::blas3::tests::scratch_pool_is_reentrant_across_rayon_scope ... ok
+[New Thread 0x7ffb9abfb6c0 (LWP 614801)]
+[Thread 0x7ffff73fb6c0 (LWP 614800) exited]
+[New Thread 0x7ffff5df06c0 (LWP 614802)]
+test cpu::blas3::complex_think::tests::think_gated_pairs_match_reference ... ok
+[Thread 0x7ffb9abfb6c0 (LWP 614801) exited]
+[Thread 0x7ffac05e26c0 (LWP 614799) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614797) exited]
+[Thread 0x7ffac0be56c0 (LWP 614795) exited]
+[Thread 0x7ffff6ff96c0 (LWP 614609) exited]
+[Thread 0x7ffff6bf76c0 (LWP 614608) exited]
+[Thread 0x7fffc7dfe6c0 (LWP 614558) exited]
+[New Thread 0x7ffb9abfb6c0 (LWP 614803)]
+[New Thread 0x7fffc79fc6c0 (LWP 614804)]
+test cpu::blas3::trsm::tests::band_c32_avx2_matches_generic ... ok
+[Thread 0x7ffff5df06c0 (LWP 614802) exited]
+[Thread 0x7fffef3f96c0 (LWP 614631) exited]
+[New Thread 0x7ffac05e26c0 (LWP 614805)]
+[New Thread 0x7ffff47e56c0 (LWP 614806)]
+test cpu::blas3::trsm::tests::fused_routing_gate ... ok
+[Thread 0x7fffc79fc6c0 (LWP 614804) exited]
+[Thread 0x7fffc7fff6c0 (LWP 614556) exited]
+[New Thread 0x7ffb98dec6c0 (LWP 614807)]
+[Thread 0x7ffff47e56c0 (LWP 614806) exited]
+[New Thread 0x7ffff43e36c0 (LWP 614808)]
+test cpu::blas3::trsm::tests::band_c64_avx2_matches_generic ... ok
+[New Thread 0x7ffac0be56c0 (LWP 614809)]
+[Thread 0x7ffff43e36c0 (LWP 614808) exited]
+[New Thread 0x7ffff45e46c0 (LWP 614810)]
+test cpu::blas3::trsm::tests::narrow_width_gate ... ok
+[Thread 0x7ffac0be56c0 (LWP 614809) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614807) exited]
+[Thread 0x7ffac05e26c0 (LWP 614805) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614803) exited]
+[New Thread 0x7fffeffff6c0 (LWP 614812)]
+test cpu::blas3::tests::broadcast_bands_covers_exactly_once ... ok
+[New Thread 0x7ffac0be56c0 (LWP 614811)]
+[Thread 0x7fffeffff6c0 (LWP 614812) exited]
+[Thread 0x7ffff45e46c0 (LWP 614810) exited]
+[New Thread 0x7fffc61f06c0 (LWP 614813)]
+test cpu::blas3::trsm::tests::panel_nb_gate ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614814)]
+[New Thread 0x7fffefdfe6c0 (LWP 614815)]
+test cpu::blas3::tests::broadcast_bands_panic_resumes_on_caller ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614816)]
+[New Thread 0x7fffc5fef6c0 (LWP 614817)]
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_parallel_matches_scalar ... ok
+[New Thread 0x7ffb9abfb6c0 (LWP 614818)]
+[New Thread 0x7ffff61f26c0 (LWP 614819)]
+test cpu::blas3::trsm::tests::trsm_band_lane_tail_bitwise ... ok
+[Thread 0x7ffb9abfb6c0 (LWP 614818) exited]
+[Thread 0x7ffac05e26c0 (LWP 614816) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614814) exited]
+[Thread 0x7ffac0be56c0 (LWP 614811) exited]
+[Thread 0x7ffff61f26c0 (LWP 614819) exited]
+[New Thread 0x7fffef1f86c0 (LWP 614821)]
+test cpu::blas3::trsm::tests::trsm_complex_spot_check ... ok
+[New Thread 0x7ffb9abfb6c0 (LWP 614820)]
+[Thread 0x7fffef1f86c0 (LWP 614821) exited]
+[New Thread 0x7fffeedf66c0 (LWP 614822)]
+test cpu::blas3::trsm::tests::trsm_band_packed_matches_narrow_bitwise ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614823)]
+[Thread 0x7fffeedf66c0 (LWP 614822) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 614824)]
+test cpu::blas3::tests::worker_affinity_pins_only_the_spawned_thread ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614825)]
+[Thread 0x7fffef9fc6c0 (LWP 614824) exited]
+[New Thread 0x7ffff49e66c0 (LWP 614826)]
+test cpu::blas3::tests::pack_transpose_blocked_matches_naive ... ok
+[New Thread 0x7ffac0be56c0 (LWP 614827)]
+[Thread 0x7ffff49e66c0 (LWP 614826) exited]
+[New Thread 0x7ffff77fd6c0 (LWP 614828)]
+test cpu::blas3::trsm::tests::trsm_f32_spot_check ... ok
+[Thread 0x7ffac0be56c0 (LWP 614827) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614825) exited]
+[Thread 0x7ffac05e26c0 (LWP 614823) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614820) exited]
+[New Thread 0x7ffac0be56c0 (LWP 614829)]
+[New Thread 0x7fffee9f46c0 (LWP 614830)]
+test cpu::blas3::tests::run_compact_uses_compact_pool_when_it_applies ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614831)]
+[New Thread 0x7ffff71fa6c0 (LWP 614832)]
+test cpu::blas3::trsm::tests::trsm_tile_pack_f64_matches_scalar_bitwise ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614833)]
+[New Thread 0x7fffe79fc6c0 (LWP 614834)]
+test cpu::blas3::complex3m::tests::gemm_c32_3m_mt_shapes_match_reference ... ok
+[New Thread 0x7ffb9abfb6c0 (LWP 614835)]
+[New Thread 0x7fffe57eb6c0 (LWP 614836)]
+test cpu::blas3::tests::pack_parallel_matches_serial ... ok
+[Thread 0x7ffb9abfb6c0 (LWP 614835) exited]
+[Thread 0x7ffac05e26c0 (LWP 614833) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614831) exited]
+[Thread 0x7ffac0be56c0 (LWP 614829) exited]
+[New Thread 0x7ffb9abfb6c0 (LWP 614837)]
+[New Thread 0x7ffff79fe6c0 (LWP 614838)]
+test cpu::blas3::tests::scope_pinned_computes_and_nests ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614839)]
+[Thread 0x7fffeebf56c0 (LWP 614640) exited]
+[New Thread 0x7ffff63f36c0 (LWP 614840)]
+test cpu::spin_pool::tests::on_worker_detects_nesting ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614841)]
+[New Thread 0x7fffe61f06c0 (LWP 614842)]
+test cpu::spin_pool::tests::broadcast_runs_every_worker_once ... ok
+[New Thread 0x7ffac0be56c0 (LWP 614843)]
+[New Thread 0x7fffe6bf56c0 (LWP 614844)]
+test cpu::spin_pool::tests::empty_bands_are_noop ... ok
+[New Thread 0x7fffe63f16c0 (LWP 614845)]
+test cpu::tests::axpy_f32_via_blas1 ... ok
+[New Thread 0x7ffff65f46c0 (LWP 614846)]
+test cpu::tests::axpy_f64_simd_path_parity ... ok
+[Thread 0x7ffac0be56c0 (LWP 614843) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614841) exited]
+[Thread 0x7ffac05e26c0 (LWP 614839) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614837) exited]
+[New Thread 0x7fffde5fe6c0 (LWP 614848)]
+test cpu::blas3::tests::run_compact_wide_uses_wide_pool_when_built ... ok
+[New Thread 0x7ffac0be56c0 (LWP 614847)]
+[New Thread 0x7ffff6df86c0 (LWP 614849)]
+test cpu::tests::axpy_f64_via_blas1 ... ok
+[New Thread 0x7ffb98dec6c0 (LWP 614850)]
+[Thread 0x7ffff6df86c0 (LWP 614849) exited]
+[New Thread 0x7fffdcff66c0 (LWP 614851)]
+test cpu::tests::axpy_many_c32_handles_complex_coefficients ... ok
+[New Thread 0x7ffac05e26c0 (LWP 614852)]
+[Thread 0x7fffdcff66c0 (LWP 614851) exited]
+[New Thread 0x7fffdd9fb6c0 (LWP 614853)]
+test cpu::tests::axpy_many_f64_fuses_linear_combination ... ok
+[New Thread 0x7ffb9abfb6c0 (LWP 614854)]
+[Thread 0x7fffdd9fb6c0 (LWP 614853) exited]
+[Thread 0x7fffe65f26c0 (LWP 614518) exited]
+[New Thread 0x7fffdd3f86c0 (LWP 614855)]
+test cpu::tests::checked_cpu_view_copy_rejects_length_mismatch_without_mutation ... ok
+[New Thread 0x7fffdcdf56c0 (LWP 614856)]
+test cpu::tests::checked_cpu_views_copy_strided_data_without_full_buffer_staging ... ok
+[Thread 0x7fffdd3f86c0 (LWP 614855) exited]
+[New Thread 0x7fffdc5f16c0 (LWP 614857)]
+test cpu::spin_pool::tests::bands_cover_exactly_once ... ok
+[New Thread 0x7fffe73f96c0 (LWP 614858)]
+test cpu::spin_pool::tests::worker_panic_resumes_on_caller_and_pool_survives ... ok
+[New Thread 0x7fffe5dee6c0 (LWP 614859)]
+test cpu::blas3::tests::broadcast_bands_from_spin_worker_takes_fallback ... ok
+[Thread 0x7fffdc5f16c0 (LWP 614857) exited]
+[New Thread 0x7fffc63f16c0 (LWP 614860)]
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_pinned_matches_scalar ... ok
+[New Thread 0x7ffff5ff16c0 (LWP 614861)]
+test cpu::spin_pool::tests::concurrent_broadcasts_serialize ... ok
+[New Thread 0x7fffe67f36c0 (LWP 614862)]
+test cpu::spin_pool::tests::bands_k_covers_exactly_once_on_first_k_workers ... ok
+[Thread 0x7fffdcdf56c0 (LWP 614856) exited]
+[New Thread 0x7fffe71f86c0 (LWP 614863)]
+test cpu::tests::checked_dense_dispatch_rejects_invalid_shape_without_mutation ... ok
+[Thread 0x7fffe5dee6c0 (LWP 614859) exited]
+[Thread 0x7ffff5ff16c0 (LWP 614861) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 614864)]
+test cpu::blas3::trsm::tests::trsm_blocked_matches_rowwise_bitwise ... ok
+[New Thread 0x7fffeeff76c0 (LWP 614865)]
+test cpu::tests::checked_gather_and_cast_dispatch_reject_invalid_layouts ... ok
+[Thread 0x7fffdc3f06c0 (LWP 614864) exited]
+[Thread 0x7ffb98dec6c0 (LWP 614850) exited]
+[Thread 0x7ffb9abfb6c0 (LWP 614854) exited]
+[Thread 0x7fffde5fe6c0 (LWP 614848) exited]
+[Thread 0x7ffac0be56c0 (LWP 614847) exited]
+[New Thread 0x7fffe69f46c0 (LWP 614866)]
+test cpu::tests::checked_prebaked_spmv_rejects_malformed_descriptor_without_mutation ... ok
+[Thread 0x7fffe69f46c0 (LWP 614866) exited]
+[New Thread 0x7fffe55ea6c0 (LWP 614867)]
+test cpu::tests::checked_prebaked_spmv_rejects_nonfinite_inputs ... ok
+[Thread 0x7fffe55ea6c0 (LWP 614867) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 614868)]
+test cpu::tests::checked_prebaked_spmv_rejects_padded_input_without_mutation ... ok
+[Thread 0x7fffeeff76c0 (LWP 614865) exited]
+[Thread 0x7fffe71f86c0 (LWP 614863) exited]
+[New Thread 0x7fffc71f86c0 (LWP 614869)]
+test cpu::tests::checked_prebaked_spmv_rejects_short_buffers_without_mutation ... ok
+[Thread 0x7fffe67f36c0 (LWP 614862) exited]
+[Thread 0x7fffc71f86c0 (LWP 614869) exited]
+[New Thread 0x7fffc69f46c0 (LWP 614870)]
+test cpu::tests::checked_spmm_accepts_padded_final_stride_without_overread ... ok
+[New Thread 0x7fffc75fa6c0 (LWP 614871)]
+test cpu::blas3::complex_native32::tests::native_serial_matches_naive ... ok
+[Thread 0x7fffe73f96c0 (LWP 614858) exited]
+[Thread 0x7fffed7eb6c0 (LWP 614486) exited]
+[Thread 0x7ffac05e26c0 (LWP 614852) exited]
+[Thread 0x7fffe5bed6c0 (LWP 614715) exited]
+[New Thread 0x7fffdc9f36c0 (LWP 614872)]
+test cpu::tests::checked_spmm_rejects_bad_layout_before_mutating_output ... ok
+[Thread 0x7fffc75fa6c0 (LWP 614871) exited]
+[Thread 0x7fffdc9f36c0 (LWP 614872) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 614868) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 614873)]
+test cpu::tests::checked_views_and_copies_reject_invalid_shapes ... ok
+[Thread 0x7fffde3fd6c0 (LWP 614528) exited]
+[Thread 0x7fffc63f16c0 (LWP 614860) exited]
+[New Thread 0x7fffc57eb6c0 (LWP 614874)]
+test cpu::tests::complex_nrm2_does_not_route_through_complex_dot ... ok
+[New Thread 0x7fffe7dfe6c0 (LWP 614875)]
+test cpu::blas3::tests::scope_for_macs_deep_nesting_terminates ... ok
+[Thread 0x7fffc5dee6c0 (LWP 614873) exited]
+[New Thread 0x7fffc3c586c0 (LWP 614876)]
+test cpu::tests::cpu_uninitialized_alloc_skips_zero_fill ... ok
+[Thread 0x7fffc3c586c0 (LWP 614876) exited]
+[New Thread 0x7fffc50316c0 (LWP 614877)]
+test cpu::tests::deterministic_reductions_use_the_explicit_policy ... ok
+[New Thread 0x7fffc5bed6c0 (LWP 614878)]
+test cpu::tests::dot_real_via_blas1 ... ok
+[New Thread 0x7fffc4e306c0 (LWP 614879)]
+test cpu::tests::dotc_complex_hermitian ... ok
+[Thread 0x7fffc4e306c0 (LWP 614879) exited]
+[Thread 0x7fffc69f46c0 (LWP 614870) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 614880)]
+test cpu::blas3::tests::run_compact_returns_value_on_both_paths ... ok
+[Thread 0x7fffc50316c0 (LWP 614877) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 614875) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 614881)]
+test cpu::tests::flat_basis_helpers_match_serial_math ... ok
+[New Thread 0x7fffc4a2e6c0 (LWP 614882)]
+test cpu::tests::legacy_spmm_rejects_bad_layout_without_panicking_or_mutating ... ok
+[New Thread 0x7fffc462c6c0 (LWP 614883)]
+test cpu::tests::nrm2_f32_via_blas1 ... ok
+[Thread 0x7fffc482d6c0 (LWP 614406) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 614884)]
+test cpu::blas3::complex_native32::tests::native_parallel_matches_naive ... ok
+[New Thread 0x7fffdcbf46c0 (LWP 614885)]
+test cpu::tests::oversized_allocations_return_typed_oom_instead_of_panicking ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 614882) exited]
+[New Thread 0x7fffc405a6c0 (LWP 614886)]
+test cpu::tests::scale_f64 ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 614880) exited]
+[Thread 0x7fffc462c6c0 (LWP 614883) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 614887)]
+test cpu::blas3::complex_native::tests::native_serial_matches_naive ... ok
+[Thread 0x7fffc77fb6c0 (LWP 614884) exited]
+[Thread 0x7ffff75fc6c0 (LWP 614881) exited]
+[New Thread 0x7fffc7dfe6c0 (LWP 614888)]
+test cpu::blas3::tests::run_on_worker_returns_nests_and_propagates_panic ... ok
+[Thread 0x7fffdcbf46c0 (LWP 614885) exited]
+[Thread 0x7fffc7dfe6c0 (LWP 614888) exited]
+[New Thread 0x7ffff6ff96c0 (LWP 614889)]
+test cpu::blas3::tests::run_mirror_returns_nests_and_propagates_panic ... ok
+[New Thread 0x7ffff6bf76c0 (LWP 614890)]
+test cpu::blas3::trsm::tests::team_slices_match_whole_right ... ok
+[Thread 0x7fffc405a6c0 (LWP 614886) exited]
+[Thread 0x7fffc5bed6c0 (LWP 614878) exited]
+[Thread 0x7fffc57eb6c0 (LWP 614874) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614891)]
+test cpu::tests::spmm_prebaked_colmajor_matches_repeated_spmv ... ok
+[Thread 0x7fffef3f96c0 (LWP 614891) exited]
+[Thread 0x7ffff73fb6c0 (LWP 614887) exited]
+[New Thread 0x7ffff5df06c0 (LWP 614892)]
+test cpu::blas3::complex_native::tests::native_parallel_matches_naive ... ok
+[Thread 0x7ffff6bf76c0 (LWP 614890) exited]
+[New Thread 0x7fffc7fff6c0 (LWP 614893)]
+test cpu::tests::spmm_prebaked_supports_strided_layout ... ok
+[New Thread 0x7fffc79fc6c0 (LWP 614894)]
+test cpu::tests::spmv_cpu_real_path_breaks_accumulator_dependency_chain ... ok
+[New Thread 0x7ffff47e56c0 (LWP 614895)]
+test cpu::tests::spmv_cpu_uses_parallel_row_distribution ... ok
+[Thread 0x7ffff5df06c0 (LWP 614892) exited]
+[New Thread 0x7ffff43e36c0 (LWP 614896)]
+test cpu::tests::spmv_diag ... ok
+test cpu::tests::transfer_stats_track_checked_cpu_copies ... [New Thread 0x7ffff45e46c0 (LWP 614897)]
+ok
+[Thread 0x7ffff43e36c0 (LWP 614896) exited]
+[Thread 0x7fffc79fc6c0 (LWP 614894) exited]
+[New Thread 0x7fffeffff6c0 (LWP 614898)]
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_accepts_empty_batches ... ok
+[Thread 0x7ffff45e46c0 (LWP 614897) exited]
+[Thread 0x7fffc7fff6c0 (LWP 614893) exited]
+[New Thread 0x7ffff61f26c0 (LWP 614899)]
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_accepts_regular_non_power_of_two_batches ... ok
+[New Thread 0x7fffef1f86c0 (LWP 614900)]
+test cuda::cublas::cufft::tests::cu_fft_shape_validation_rejects_zero_and_partial_lengths ... ok
+[New Thread 0x7fffeedf66c0 (LWP 614901)]
+test cuda::cublas::cufft::tests::cu_fft_strided_shape_validation_preserves_gaps_contract ... ok
+[Thread 0x7fffef1f86c0 (LWP 614900) exited]
+[Thread 0x7fffeffff6c0 (LWP 614898) exited]
+[Thread 0x7fffeedf66c0 (LWP 614901) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 614902)]
+test cuda::cublas::cufft::tests::plans_bind_quota_tracked_driver_workspace ... ok
+[Thread 0x7ffff47e56c0 (LWP 614895) exited]
+[New Thread 0x7ffff49e66c0 (LWP 614903)]
+test cpu::blas3::trsm::tests::trsm_f32_left_lower_notrans_tiers_match_reference ... ok
+[Thread 0x7ffff6ff96c0 (LWP 614889) exited]
+[New Thread 0x7fffeebf56c0 (LWP 614904)]
+test cuda::cublas::tests::checked_dense_statuses_preserve_cublas_failure_class ... ok
+[Thread 0x7fffeebf56c0 (LWP 614904) exited]
+[New Thread 0x7ffff6df86c0 (LWP 614905)]
+test cuda::cublas::tests::cuda_allocation_guard_tracks_live_and_high_water_bytes ... ok
+[New Thread 0x7fffdcff66c0 (LWP 614906)]
+test cuda::cublas::tests::cuda_axpy_many_capability_distinguishes_fused_and_cublas_paths ... ok
+[Thread 0x7ffff49e66c0 (LWP 614903) exited]
+[Thread 0x7fffef9fc6c0 (LWP 614902) exited]
+[New Thread 0x7fffdd9fb6c0 (LWP 614907)]
+test cpu::blas3::avx2::tests::small_single_pass_parallel_parity ... ok
+[New Thread 0x7fffe65f26c0 (LWP 614908)]
+test cuda::cublas::tests::cuda_batched_dense_helpers_return_status_on_count_overflow ... ok
+[New Thread 0x7fffdd3f86c0 (LWP 614909)]
+test cuda::cublas::tests::cuda_cached_scratch_release_is_synchronized_and_complete ... ok
+[New Thread 0x7fffdc5f16c0 (LWP 614910)]
+test cuda::cublas::tests::cuda_bem_legacy_failure_is_retained ... ok
+[New Thread 0x7fffdcdf56c0 (LWP 614911)]
+test cuda::cublas::tests::cuda_checked_copy_paths_record_transfer_stats ... ok
+[New Thread 0x7fffe5dee6c0 (LWP 614912)]
+test cuda::cublas::tests::cuda_checked_multi_dot_into_commits_transactionally ... ok
+[New Thread 0x7ffff5ff16c0 (LWP 614913)]
+test cuda::cublas::tests::cuda_complex_gemv_helpers_reject_conjugate_transpose_without_asserting ... ok
+[Thread 0x7ffff61f26c0 (LWP 614899) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 614914)]
+test cuda::cublas::tests::checked_dense_dispatches_bind_all_tensor_operands ... ok
+[Thread 0x7fffdc3f06c0 (LWP 614914) exited]
+[New Thread 0x7fffde5fe6c0 (LWP 614915)]
+test cuda::cublas::tests::cuda_device_loss_is_classified_before_transfer_or_allocation_fallbacks ... ok
+[New Thread 0x7fffe69f46c0 (LWP 614916)]
+test cuda::cublas::tests::cuda_failure_injection_points_are_typed_and_one_shot ... ok
+[Thread 0x7fffe69f46c0 (LWP 614916) exited]
+[New Thread 0x7fffe55ea6c0 (LWP 614917)]
+test cuda::cublas::tests::cuda_csr_transpose_uses_checked_cusparse_conversion ... ok
+[New Thread 0x7fffeeff76c0 (LWP 614918)]
+test cuda::cublas::tests::cuda_checked_sparse_dispatches_bind_capability_contract ... ok
+[New Thread 0x7fffe71f86c0 (LWP 614919)]
+test cuda::cublas::tests::cuda_checked_multi_dot_kernel_paths_are_fallible ... ok
+[New Thread 0x7fffe67f36c0 (LWP 614920)]
+test cuda::cublas::tests::cuda_fft_capability_matches_complex_only_dispatch ... ok
+[New Thread 0x7fffc71f86c0 (LWP 614921)]
+test cpu::blas3::avx2::tests::avx2_parallel_matches_scalar_with_tails_and_kc_passes ... ok
+[Thread 0x7fffdd5f96c0 (LWP 614536) exited]
+[Thread 0x7fffc67f36c0 (LWP 614568) exited]
+[Thread 0x7fffdc7f26c0 (LWP 614550) exited]
+[Thread 0x7fffef5fa6c0 (LWP 614462) exited]
+[New Thread 0x7fffed7eb6c0 (LWP 614922)]
+test cuda::cublas::tests::cuda_checked_completion_paths_preserve_failure_contracts ... ok
+[New Thread 0x7fffe73f96c0 (LWP 614923)]
+test cpu::spin_pool::tests::repeated_create_drop_joins_cleanly ... ok
+[New Thread 0x7fffe5bed6c0 (LWP 614924)]
+test cuda::cublas::tests::cuda_gemv_batched_validates_each_vector_length_before_dispatch ... ok
+[New Thread 0x7fffc75fa6c0 (LWP 614925)]
+test cuda::cublas::tests::cuda_injected_launch_and_completion_failures_poison_only_terminal_contexts ... ok
+[New Thread 0x7fffdc9f36c0 (LWP 614926)]
+test cuda::cublas::tests::cuda_fft_adapter_is_wired_and_caches_batched_plans ... ok
+[New Thread 0x7fffc7bfd6c0 (LWP 614927)]
+test cpu::blas3::complex3m::tests::gemm_c64_3m_mt_shapes_match_reference ... ok
+[New Thread 0x7fffde3fd6c0 (LWP 614928)]
+test cuda::cublas::tests::cuda_checked_kernel_paths_preflight_sticky_errors ... ok
+[New Thread 0x7fffc63f16c0 (LWP 614929)]
+test cuda::cublas::tests::cuda_legacy_bem_wrapper_has_cpu_fallback ... ok
+[New Thread 0x7fffc5dee6c0 (LWP 614930)]
+test cuda::cublas::tests::cuda_legacy_error_state_preserves_first_failure ... ok
+[New Thread 0x7fffc3c586c0 (LWP 614931)]
+test cuda::cublas::tests::cuda_fused_kernel_arguments_use_declared_widths ... ok
+[New Thread 0x7fffc69f46c0 (LWP 614932)]
+test cuda::cublas::tests::cuda_multi_dot_capability_matches_kernel_availability ... ok
+[New Thread 0x7fffc4e306c0 (LWP 614933)]
+test cuda::cublas::tests::cuda_legacy_dense_wrappers_delegate_to_checked_paths ... ok
+[New Thread 0x7fffe7dfe6c0 (LWP 614934)]
+test cuda::cublas::tests::cuda_legacy_multi_dot_retains_typed_failure_without_silent_fallback ... ok
+[New Thread 0x7fffc50316c0 (LWP 614935)]
+test cpu::blas1::tests::dot_par_arms_match_scalar ... ok
+[New Thread 0x7fffc482d6c0 (LWP 614936)]
+test cuda::cublas::tests::cuda_nrm2_fallback_uses_checked_host_staging ... ok
+[New Thread 0x7fffc4a2e6c0 (LWP 614937)]
+test cuda::cublas::tests::cuda_multi_dot_checked_zero_shapes_use_fallible_results ... ok
+[New Thread 0x7fffc4c2f6c0 (LWP 614938)]
+test cuda::cublas::tests::cuda_overrides_axpy_many_with_fused_kernel_path ... ok
+[New Thread 0x7fffc462c6c0 (LWP 614939)]
+test cuda::cublas::tests::cuda_overrides_dense_batches_with_cublas_batched_calls ... ok
+[New Thread 0x7fffc77fb6c0 (LWP 614940)]
+test cuda::cublas::tests::cuda_native_pointer_tables_use_checked_staging ... ok
+[New Thread 0x7ffff75fc6c0 (LWP 614941)]
+test cuda::cublas::tests::cuda_overrides_multi_dot_with_fused_kernel_path ... ok
+[New Thread 0x7fffdcbf46c0 (LWP 614942)]
+test cuda::cublas::tests::cuda_prebake_failed_stub_preserves_checked_error ... ok
+[New Thread 0x7fffc7dfe6c0 (LWP 614943)]
+test cuda::cublas::tests::cuda_legacy_native_wrappers_retain_typed_failures ... ok
+[New Thread 0x7fffc5bed6c0 (LWP 614944)]
+test cuda::cublas::tests::cuda_overrides_strided_basis_axpy_with_flat_basis_kernel_path ... ok
+[Thread 0x7fffc7dfe6c0 (LWP 614943) exited]
+[Thread 0x7ffb993ef6c0 (LWP 614742) exited]
+[Thread 0x7ffac07e36c0 (LWP 614736) exited]
+[Thread 0x7ffac1bed6c0 (LWP 614723) exited]
+[Thread 0x7ffac27f36c0 (LWP 614716) exited]
+[Thread 0x7fffe5fef6c0 (LWP 614703) exited]
+[Thread 0x7ffff53eb6c0 (LWP 614614) exited]
+[Thread 0x7fffc6df66c0 (LWP 614564) exited]
+[Thread 0x7fffee1f06c0 (LWP 614479) exited]
+[Thread 0x7fffc59ec6c0 (LWP 614400) exited]
+[New Thread 0x7fffc405a6c0 (LWP 614945)]
+test cuda::cublas::tests::cuda_legacy_copy_wrappers_retain_typed_failures ... ok
+[New Thread 0x7fffa2bda6c0 (LWP 614946)]
+[Thread 0x7fffc405a6c0 (LWP 614945) exited]
+[Thread 0x7fffc5bed6c0 (LWP 614944) exited]
+[Thread 0x7fffdcbf46c0 (LWP 614942) exited]
+[Thread 0x7ffff75fc6c0 (LWP 614941) exited]
+[Thread 0x7fffc77fb6c0 (LWP 614940) exited]
+[Thread 0x7fffc462c6c0 (LWP 614939) exited]
+[Thread 0x7fffc4c2f6c0 (LWP 614938) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 614937) exited]
+[Thread 0x7fffc482d6c0 (LWP 614936) exited]
+[Thread 0x7fffc50316c0 (LWP 614935) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 614934) exited]
+[Thread 0x7fffc4e306c0 (LWP 614933) exited]
+[Thread 0x7fffc69f46c0 (LWP 614932) exited]
+[Thread 0x7fffc3c586c0 (LWP 614931) exited]
+[Thread 0x7fffc5dee6c0 (LWP 614930) exited]
+[Thread 0x7fffc63f16c0 (LWP 614929) exited]
+[Thread 0x7fffde3fd6c0 (LWP 614928) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 614927) exited]
+[Thread 0x7fffdc9f36c0 (LWP 614926) exited]
+[Thread 0x7fffc3e596c0 (LWP 614599) exited]
+[Thread 0x7fff90b7e6c0 (LWP 614503) exited]
+[New Thread 0x7fffc57eb6c0 (LWP 614947)]
+test cuda::cublas::tests::cuda_runtime_stats_since_reports_per_workload_deltas ... ok
+[Thread 0x7fffc57eb6c0 (LWP 614947) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614948)]
+test cuda::cublas::tests::cuda_overrides_strided_multi_dot_with_flat_basis_kernel_path ... ok
+[New Thread 0x7ffff73fb6c0 (LWP 614949)]
+test cuda::cublas::tests::cuda_rank_n_view_copy_is_device_to_device ... ok
+[Thread 0x7fffef3f96c0 (LWP 614948) exited]
+[Thread 0x7ffff73fb6c0 (LWP 614949) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 614950)]
+test cuda::cublas::tests::cuda_scalar_parameter_copy_has_runtime_size_guard ... ok
+[Thread 0x7ffff6bf76c0 (LWP 614950) exited]
+[New Thread 0x7ffff5df06c0 (LWP 614951)]
+test cuda::cublas::tests::cuda_strided_axpy_writes_back_through_output_view ... ok
+[Thread 0x7ffff5df06c0 (LWP 614951) exited]
+[New Thread 0x7ffff43e36c0 (LWP 614952)]
+test cuda::cublas::tests::cuda_spmm_workspace_allocation_failure_cleans_descriptors ... ok
+[Thread 0x7ffff43e36c0 (LWP 614952) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 614953)]
+test cuda::cublas::tests::cuda_strided_kernels_bind_checked_view_offsets_and_strides ... ok
+[Thread 0x7fffc79fc6c0 (LWP 614953) exited]
+[New Thread 0x7ffff45e46c0 (LWP 614954)]
+test cuda::cublas::tests::cuda_sparse_checked_dispatch_does_not_turn_failed_stubs_into_success ... ok
+[Thread 0x7ffff45e46c0 (LWP 614954) exited]
+[New Thread 0x7fffc7fff6c0 (LWP 614955)]
+test cuda::cublas::tests::local_kernel_module_has_all_capability_family_entry_points ... ok
+[Thread 0x7fffc7fff6c0 (LWP 614955) exited]
+[New Thread 0x7fffef1f86c0 (LWP 614956)]
+test cuda::cublas::tests::cuda_strided_view_copy_is_device_to_device ... ok
+[Thread 0x7fffef1f86c0 (LWP 614956) exited]
+[New Thread 0x7fffeffff6c0 (LWP 614957)]
+test cuda::cublas::tests::nvrtc_arch_maps_known_generations ... ok
+[Thread 0x7fffeffff6c0 (LWP 614957) exited]
+[New Thread 0x7fffeedf66c0 (LWP 614958)]
+test cuda::cublas::tests::cuda_strict_initialization_boundary_does_not_catch_panics ... ok
+[Thread 0x7fffeedf66c0 (LWP 614958) exited]
+[New Thread 0x7ffff47e56c0 (LWP 614959)]
+test cuda::cublas::tests::cuda_prebake_invalid_stub_preserves_checked_error ... ok
+[Thread 0x7ffff47e56c0 (LWP 614959) exited]
+[New Thread 0x7ffff6ff96c0 (LWP 614960)]
+test cuda::explicit::tests::cast_indices_rejects_out_of_range ... ok
+[Thread 0x7ffff6ff96c0 (LWP 614960) exited]
+[New Thread 0x7fffeebf56c0 (LWP 614961)]
+test cuda::cublas::tests::spmv_prebaked_reuses_dense_vector_descriptors ... ok
+[Thread 0x7fffeebf56c0 (LWP 614961) exited]
+[New Thread 0x7ffff49e66c0 (LWP 614962)]
+test cuda::cublas::tests::spmv_prebaked_exposes_inspector_record ... ok
+[Thread 0x7ffff49e66c0 (LWP 614962) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 614963)]
+test cuda::cublas::tests::dense_lu_uses_checked_transfer_boundaries ... ok
+[Thread 0x7fffef9fc6c0 (LWP 614963) exited]
+[New Thread 0x7ffff61f26c0 (LWP 614964)]
+test cuda::explicit::tests::min_dt_helpers_cover_edges ... ok
+[Thread 0x7ffff61f26c0 (LWP 614964) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 614965)]
+test cuda::explicit::tests::scatter_csr_is_stable_and_checked ... ok
+[Thread 0x7fffdc3f06c0 (LWP 614965) exited]
+[New Thread 0x7fffe69f46c0 (LWP 614966)]
+test cpu::blas3::complex_native32::tests::native_beta0_scales_without_c_read ... ok
+[Thread 0x7fffe69f46c0 (LWP 614966) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 614967)]
+test cpu::blas3::complex_native::tests::native_beta0_scales_without_c_read ... ok
+[Thread 0x7fffdd5f96c0 (LWP 614967) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 614968)]
+test cpu::blas3::syrk::tests::syrk_f64_all_variants ... ok
+[Thread 0x7fffdc7f26c0 (LWP 614968) exited]
+[New Thread 0x7fffc67f36c0 (LWP 614969)]
+test cpu::blas2::complex_native::tests::gemv_complex_parallel_path_matches_scalar ... ok
+[Thread 0x7fffc67f36c0 (LWP 614969) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 614970)]
+test explicit_dt::tests::uniform_scaling_squares_masses ... ok
+[Thread 0x7fffef5fa6c0 (LWP 614970) exited]
+[New Thread 0x7fffc7dfe6c0 (LWP 614971)]
+test cpu::blas3::avx2::tests::avx2_dgemm_packed_matches_scalar_with_tails ... ok
+[Thread 0x7fffc7dfe6c0 (LWP 614971) exited]
+[New Thread 0x7fffee1f06c0 (LWP 614972)]
+test cpu::spin_pool::tests::parked_workers_wake ... ok
+[New Thread 0x7fffe5fef6c0 (LWP 614973)]
+test cpu::blas3::tests::small_pool_routing_matches_scalar ... ok
+[Thread 0x7fffe5fef6c0 (LWP 614973) exited]
+[New Thread 0x7ffff53eb6c0 (LWP 614974)]
+test cpu::blas3::syrk::tests::syrk_band_wide_heap_stash_matches_reference ... ok
+[New Thread 0x7fffc6df66c0 (LWP 614975)]
+test cpu::blas1::tests::axpy_par_threshold_matches_scalar ... ok
+[Thread 0x7fffee1f06c0 (LWP 614972) exited]
+[Thread 0x7fffc6df66c0 (LWP 614975) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 614976)]
+test elementwise::tests::pointwise_mul_handles_real_and_complex_values ... ok
+[Thread 0x7fffc59ec6c0 (LWP 614976) exited]
+[Thread 0x7ffff53eb6c0 (LWP 614974) exited]
+[New Thread 0x7fffdc9f36c0 (LWP 614977)]
+test elementwise::tests::pointwise_mul_rejects_shape_mismatch_and_scale_real_is_exact ... ok
+[New Thread 0x7fffc7bfd6c0 (LWP 614978)]
+test error::tests::failure_dispositions_distinguish_preflight_execution_and_context_loss ... ok
+[New Thread 0x7fffde3fd6c0 (LWP 614979)]
+test explicit_dt::tests::cd_amplification_grows_above_limit ... ok
+[Thread 0x7fffde3fd6c0 (LWP 614979) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 614978) exited]
+[Thread 0x7fffdc9f36c0 (LWP 614977) exited]
+[New Thread 0x7fffc63f16c0 (LWP 614980)]
+test explicit_dt::tests::cd_amplification_unit_gains_below_limit ... ok
+[New Thread 0x7fffc3c586c0 (LWP 614981)]
+test explicit_dt::tests::courant_number_is_one_at_critical_step ... ok
+[Thread 0x7fffc63f16c0 (LWP 614980) exited]
+[Thread 0x7fffc3c586c0 (LWP 614981) exited]
+[New Thread 0x7fffc69f46c0 (LWP 614982)]
+test explicit_dt::tests::cd_amplification_rejects_negative_omega - should panic ... ok
+[Thread 0x7fffc69f46c0 (LWP 614982) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 614983)]
+test explicit_dt::tests::critical_dt_rejects_empty_mesh - should panic ... ok
+[Thread 0x7fffc5dee6c0 (LWP 614983) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 614984)]
+test explicit_dt::tests::critical_dt_rejects_mismatched_slices - should panic ... ok
+[Thread 0x7fffe7dfe6c0 (LWP 614984) exited]
+[New Thread 0x7fffc50316c0 (LWP 614985)]
+test explicit_dt::tests::critical_dt_rejects_nonpositive_length - should panic ... ok
+[Thread 0x7fffc50316c0 (LWP 614985) exited]
+[New Thread 0x7fffc482d6c0 (LWP 614986)]
+test explicit_dt::tests::critical_dt_takes_element_minimum ... ok
+[Thread 0x7fffc482d6c0 (LWP 614986) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 614987)]
+test explicit_dt::tests::modal_dt_is_two_over_omega ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 614987) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 614988)]
+test explicit_dt::tests::selective_hook_lifts_only_sub_target_elements ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 614988) exited]
+[New Thread 0x7fffc462c6c0 (LWP 614989)]
+test explicit_dt::tests::selective_scaling_reports_total_added_mass ... ok
+[Thread 0x7fffc462c6c0 (LWP 614989) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 614990)]
+test explicit_dt::tests::sound_speed_matches_steel_reference ... ok
+[Thread 0x7fffc77fb6c0 (LWP 614990) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 614991)]
+test explicit_dt::tests::critical_dt_parallel_matches_serial ... ok
+[New Thread 0x7fffc4e306c0 (LWP 614992)]
+test explicit_dt::tests::uniform_scaling_rejects_downscaling - should panic ... ok
+[Thread 0x7fffc4e306c0 (LWP 614992) exited]
+[New Thread 0x7fffdcbf46c0 (LWP 614993)]
+test explicit_hourglass::tests::bulk_viscosity_batch_matches_scalar ... ok
+[Thread 0x7fffdcbf46c0 (LWP 614993) exited]
+[New Thread 0x7fffc5bed6c0 (LWP 614994)]
+test cpu::blas3::tests::nested_gemm_f64_transb_stress_no_refcell_panic ... ok
+[Thread 0x7fffc5bed6c0 (LWP 614994) exited]
+[New Thread 0x7fffc3e596c0 (LWP 614995)]
+test cpu::blas3::avx2::tests::avx2_trans_b_matches_scalar ... ok
+[Thread 0x7fffc3e596c0 (LWP 614995) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 614996)]
+test explicit_hourglass::tests::bulk_viscosity_matches_hand_values ... ok
+[Thread 0x7fff90b7e6c0 (LWP 614996) exited]
+[New Thread 0x7fffc405a6c0 (LWP 614997)]
+test explicit_hourglass::tests::distorted_element_gamma_stays_orthogonal ... ok
+[New Thread 0x7fffc57eb6c0 (LWP 614998)]
+test explicit_hourglass::tests::forces_reject_negative_coeff - should panic ... ok
+[Thread 0x7ffff75fc6c0 (LWP 614991) exited]
+[Thread 0x7fffc405a6c0 (LWP 614997) exited]
+[Thread 0x7fffc57eb6c0 (LWP 614998) exited]
+[New Thread 0x7fffef3f96c0 (LWP 614999)]
+test explicit_hourglass::tests::gamma_invariant_on_scaled_translated_cube ... ok
+[Thread 0x7fffef3f96c0 (LWP 614999) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615000)]
+test explicit_hourglass::tests::gamma_rejects_degenerate_element - should panic ... ok
+[Thread 0x7ffff73fb6c0 (LWP 615000) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 615001)]
+test explicit_hourglass::tests::gamma_rejects_short_coords - should panic ... ok
+[Thread 0x7ffff6bf76c0 (LWP 615001) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615002)]
+test explicit_hourglass::tests::hourglass_forces_vanish_on_rigid_rotation ... ok
+[Thread 0x7ffff5df06c0 (LWP 615002) exited]
+[New Thread 0x7ffff43e36c0 (LWP 615003)]
+test explicit_hourglass::tests::hourglass_forces_vanish_on_rigid_translation ... ok
+[Thread 0x7ffff43e36c0 (LWP 615003) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 615004)]
+test explicit_hourglass::tests::q4_distorted_element_gamma_stays_orthogonal ... ok
+[New Thread 0x7ffff45e46c0 (LWP 615005)]
+test explicit_hourglass::tests::q4_forces_reject_negative_coeff - should panic ... ok
+[Thread 0x7fffc79fc6c0 (LWP 615004) exited]
+[New Thread 0x7fffc7fff6c0 (LWP 615006)]
+test explicit_hourglass::tests::q4_gamma_invariant_on_scaled_translated_square ... ok
+[New Thread 0x7fffef1f86c0 (LWP 615007)]
+test explicit_hourglass::tests::q4_gamma_rejects_degenerate_element - should panic ... ok
+[Thread 0x7fffc7fff6c0 (LWP 615006) exited]
+[New Thread 0x7fffeffff6c0 (LWP 615008)]
+test explicit_hourglass::tests::q4_gamma_rejects_short_coords - should panic ... ok
+[Thread 0x7fffeffff6c0 (LWP 615008) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615009)]
+test explicit_hourglass::tests::q4_hourglass_forces_vanish_on_linear_field ... ok
+[Thread 0x7fffeedf66c0 (LWP 615009) exited]
+[New Thread 0x7ffff47e56c0 (LWP 615010)]
+test explicit_hourglass::tests::q4_hourglass_forces_vanish_on_rigid_modes ... ok
+[New Thread 0x7ffff6ff96c0 (LWP 615011)]
+test explicit_hourglass::tests::q4_parallelogram_gamma_matches_base_mode ... ok
+[Thread 0x7ffff47e56c0 (LWP 615010) exited]
+[New Thread 0x7fffeebf56c0 (LWP 615012)]
+test explicit_hourglass::tests::q4_stiffness_form_matches_hand_value ... ok
+[Thread 0x7ffff6ff96c0 (LWP 615011) exited]
+[Thread 0x7fffeebf56c0 (LWP 615012) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615013)]
+test explicit_hourglass::tests::q4_unit_square_gamma_matches_base_mode ... ok
+[Thread 0x7ffff49e66c0 (LWP 615013) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615014)]
+test explicit_hourglass::tests::q4_unit_square_gamma_orthogonality_is_exact ... ok
+[Thread 0x7fffef9fc6c0 (LWP 615014) exited]
+[New Thread 0x7ffff61f26c0 (LWP 615015)]
+test explicit_hourglass::tests::q4_viscous_power_is_nonnegative_and_matches_modal_sum ... ok
+[Thread 0x7ffff61f26c0 (LWP 615015) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615016)]
+test explicit_hourglass::tests::stiffness_form_matches_hand_value ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615016) exited]
+[New Thread 0x7fffe69f46c0 (LWP 615017)]
+test explicit_hourglass::tests::unit_cube_gamma_matches_base_modes ... ok
+[Thread 0x7fffe69f46c0 (LWP 615017) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615018)]
+test explicit_hourglass::tests::unit_cube_gamma_orthogonality_is_exact ... ok
+[Thread 0x7fffdd5f96c0 (LWP 615018) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 615019)]
+test explicit_hourglass::tests::viscosity_batch_rejects_mismatched_lens - should panic ... ok
+[Thread 0x7fffdc7f26c0 (LWP 615019) exited]
+[New Thread 0x7fffc67f36c0 (LWP 615020)]
+test explicit_hourglass::tests::viscous_power_is_nonnegative_and_matches_modal_sum ... ok
+[Thread 0x7fffc67f36c0 (LWP 615020) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615021)]
+test explicit_restart::tests::edited_payload_fails_checksum ... ok
+[Thread 0x7fffef5fa6c0 (LWP 615021) exited]
+[New Thread 0x7fffc7dfe6c0 (LWP 615022)]
+test explicit_restart::tests::envelope_carries_schema_tag_and_checksum ... ok
+[New Thread 0x7fffe5fef6c0 (LWP 615023)]
+test explicit_restart::tests::encoding_is_deterministic ... ok
+[New Thread 0x7fffee1f06c0 (LWP 615024)]
+test explicit_restart::tests::flipped_byte_fails_decoding ... ok
+[New Thread 0x7fffc6df66c0 (LWP 615025)]
+test explicit_restart::tests::file_round_trip_is_bit_exact ... ok
+[New Thread 0x7ffff53eb6c0 (LWP 615026)]
+test explicit_restart::tests::garbage_reports_json ... ok
+test explicit_restart::tests::missing_file_reports_io ... ok
+[New Thread 0x7fffdc9f36c0 (LWP 615027)]
+test explicit_restart::tests::non_finite_state_is_rejected_at_write ... ok
+[New Thread 0x7fffc7bfd6c0 (LWP 615028)]
+test explicit_restart::tests::ragged_state_is_rejected ... ok
+[New Thread 0x7fffde3fd6c0 (LWP 615029)]
+test explicit_restart::tests::wrong_schema_is_rejected_first ... ok
+[Thread 0x7fffc7bfd6c0 (LWP 615028) exited]
+[Thread 0x7fffde3fd6c0 (LWP 615029) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615030)]
+test explicit_scatter::tests::empty_scatter_is_noop ... ok
+[New Thread 0x7fffc3c586c0 (LWP 615031)]
+test explicit_scatter::tests::explicit_state_interop ... ok
+[New Thread 0x7fffc69f46c0 (LWP 615032)]
+test explicit_scatter::tests::gather_packs_element_rows ... ok
+[Thread 0x7fffc3c586c0 (LWP 615031) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 615033)]
+test explicit_scatter::tests::gather_rejects_bad_field_length - should panic ... ok
+[New Thread 0x7fffe7dfe6c0 (LWP 615034)]
+test explicit_scatter::tests::gather_rejects_bad_out_length - should panic ... ok
+[Thread 0x7fffc5dee6c0 (LWP 615033) exited]
+[Thread 0x7fffc63f16c0 (LWP 615030) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 615034) exited]
+[New Thread 0x7fffc50316c0 (LWP 615035)]
+test explicit_scatter::tests::gather_scatter_round_trip_conserves_total ... ok
+[New Thread 0x7fffc482d6c0 (LWP 615036)]
+test explicit_scatter::tests::lumped_mass_rejects_bad_volumes_length - should panic ... ok
+[Thread 0x7fffc50316c0 (LWP 615035) exited]
+[Thread 0x7fffc482d6c0 (LWP 615036) exited]
+[Thread 0x7fffc69f46c0 (LWP 615032) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615037)]
+test explicit_scatter::tests::lumped_mass_row_sum_matches_total ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 615037) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615038)]
+test explicit_scatter::tests::lumped_mass_scatters_share_evenly ... ok
+[Thread 0x7fffef1f86c0 (LWP 615007) exited]
+[New Thread 0x7fffc462c6c0 (LWP 615039)]
+test explicit_scatter::tests::lumped_mass_single_hex_uniform ... ok
+[New Thread 0x7fffc77fb6c0 (LWP 615040)]
+test explicit_scatter::tests::parallel_scatter_rejects_bad_node_id - should panic ... ok
+[Thread 0x7fffc77fb6c0 (LWP 615040) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615041)]
+test explicit_scatter::tests::parallel_scatter_rejects_bad_values_length - should panic ... ok
+[New Thread 0x7fffdcbf46c0 (LWP 615042)]
+test explicit_scatter::tests::parallel_scatter_rejects_empty_target - should panic ... ok
+[New Thread 0x7fffc5bed6c0 (LWP 615043)]
+test explicit_scatter::tests::scatter_accumulates_shared_nodes ... ok
+[New Thread 0x7fffc3e596c0 (LWP 615044)]
+test explicit_scatter::tests::scatter_rejects_bad_values_length - should panic ... ok
+[Thread 0x7fffc462c6c0 (LWP 615039) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615045)]
+test explicit_scatter::tests::parallel_scatter_handles_more_threads_than_nodes ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 615038) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 615046)]
+test explicit_scatter::tests::serial_parallel_scatter_agree_bit_exact ... ok
+[Thread 0x7fff90b7e6c0 (LWP 615045) exited]
+[Thread 0x7ffff75fc6c0 (LWP 615046) exited]
+[New Thread 0x7fffc405a6c0 (LWP 615047)]
+test explicit_scatter::tests::serial_scatter_rejects_bad_node_id - should panic ... ok
+[New Thread 0x7fffc57eb6c0 (LWP 615048)]
+test explicit_scatter::tests::topology_accessors ... ok
+[New Thread 0x7fffef3f96c0 (LWP 615049)]
+test explicit_scatter::tests::topology_rejects_empty_element - should panic ... ok
+[Thread 0x7fffc4e306c0 (LWP 615041) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615050)]
+test explicit_scatter::tests::topology_rejects_empty_offsets - should panic ... ok
+[New Thread 0x7ffff6bf76c0 (LWP 615051)]
+test explicit_state::tests::inconsistent_lengths_detected ... ok
+[New Thread 0x7ffff5df06c0 (LWP 615052)]
+test explicit_state::tests::layout_invariants_hold ... ok
+[New Thread 0x7ffff43e36c0 (LWP 615053)]
+test fem_hex::tests::diffusion_preserves_constant_nullspace ... ok
+[New Thread 0x7fffc79fc6c0 (LWP 615054)]
+test fem_hex::tests::rejects_invalid_input_before_changing_output ... ok
+[Thread 0x7ffff5df06c0 (LWP 615052) exited]
+[New Thread 0x7fffc7fff6c0 (LWP 615055)]
+test fem_tet::tests::affine_energy_and_constant_nullspace ... ok
+[Thread 0x7ffff43e36c0 (LWP 615053) exited]
+[New Thread 0x7fffeffff6c0 (LWP 615056)]
+test fem_tet::tests::dirichlet_empty_full_and_invalid_sets ... ok
+[Thread 0x7ffff6bf76c0 (LWP 615051) exited]
+[Thread 0x7fffc79fc6c0 (LWP 615054) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615057)]
+test fem_tet::tests::invalid_geometry_and_lengths_fail_before_output_changes ... ok
+[New Thread 0x7ffff47e56c0 (LWP 615058)]
+test fem_tet::tests::matches_quadrature_assembly_with_shared_nodes_and_reversed_orientation ... ok
+[Thread 0x7fffeedf66c0 (LWP 615057) exited]
+[New Thread 0x7ffff6ff96c0 (LWP 615059)]
+test fem_tet::tests::p2_affine_energy_nullspace_and_midpoint_validation ... ok
+[New Thread 0x7fffeebf56c0 (LWP 615060)]
+test fmm_cpu::tests::checked_phase_mul_accumulate_rejects_length_mismatch ... ok
+[Thread 0x7fffeebf56c0 (LWP 615060) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615061)]
+test fmm_cpu::tests::compact_indexed_gather_selects_active_directions ... ok
+[Thread 0x7ffff49e66c0 (LWP 615061) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615062)]
+test fmm_cpu::tests::compact_indexed_scatter_accumulate_adds_active_directions ... ok
+[Thread 0x7fffef9fc6c0 (LWP 615062) exited]
+[New Thread 0x7ffff61f26c0 (LWP 615063)]
+test fmm_cpu::tests::dense_matvec_scatter_uses_contiguous_source ... ok
+[Thread 0x7ffff61f26c0 (LWP 615063) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615064)]
+test fmm_cpu::tests::gather_dot_scatter_batch_runs_multiple_blocks ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615064) exited]
+[New Thread 0x7fffe69f46c0 (LWP 615065)]
+test fmm_cpu::tests::indexed_dense_matvec_accumulates_to_destination_indices ... ok
+[Thread 0x7fffe69f46c0 (LWP 615065) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615066)]
+test fmm_cpu::tests::indexed_dense_matvec_gathers_source_values ... ok
+[Thread 0x7fffdd5f96c0 (LWP 615066) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 615067)]
+test fmm_cpu::tests::legacy_phase_mul_accumulate_rejects_length_mismatch_without_mutation ... ok
+[Thread 0x7fffdc7f26c0 (LWP 615067) exited]
+[New Thread 0x7fffc67f36c0 (LWP 615068)]
+test fmm_cpu::tests::phase_mul_accumulate_matches_reference ... ok
+[New Thread 0x7fffef5fa6c0 (LWP 615069)]
+test gmres::cuda_resident_graph_experiment::benchmark::cuda_resident_arnoldi_graph_benchmark ... ignored, serialized GPU timing requires explicit invocation
+[New Thread 0x7fffc59ec6c0 (LWP 615070)]
+test gmres::gmres_backend_reuses_basis_reference_storage ... ok
+[Thread 0x7fffef5fa6c0 (LWP 615069) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 615071)]
+test gmres::reservation_tests::reservation_checks_capacity_and_refunds_partial_quota_on_clear ... ok
+[Thread 0x7fffc59ec6c0 (LWP 615070) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 615071) exited]
+[New Thread 0x7fffde3fd6c0 (LWP 615072)]
+test gmres::tests::backend_gmres_reports_rank_deficient_arnoldi_breakdown ... ok
+[New Thread 0x7fffc3c586c0 (LWP 615073)]
+test gmres::tests::backend_gmres_givens_rotation_does_not_square_large_finite_values ... ok
+[Thread 0x7fffde3fd6c0 (LWP 615072) exited]
+[Thread 0x7ffff45e46c0 (LWP 615005) exited]
+[Thread 0x7fffed3e96c0 (LWP 614659) exited]
+[Thread 0x7ffff55ec6c0 (LWP 614434) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615074)]
+test gmres::tests::from_host_round_trip_preserves_csr_structure ... ok
+[Thread 0x7fffc63f16c0 (LWP 615074) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 615075)]
+test gmres::tests::gmres_backend_arnoldi_uses_fused_basis_ops ... ok
+[Thread 0x7fffc5dee6c0 (LWP 615075) exited]
+[Thread 0x7fffc3c586c0 (LWP 615073) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 615076)]
+test gmres::tests::gmres_backend_initial_residual_uses_operator_residual_contract ... ok
+[Thread 0x7fffe7dfe6c0 (LWP 615076) exited]
+[New Thread 0x7fffc50316c0 (LWP 615077)]
+test gmres::tests::gmres_handles_zero_rhs_with_zero_initial_guess ... ok
+[Thread 0x7fffc50316c0 (LWP 615077) exited]
+[New Thread 0x7fffc482d6c0 (LWP 615078)]
+test gmres::tests::cpu_backend_gmres_solves_tridiagonal_with_identity_preconditioner ... ok
+[New Thread 0x7fffc69f46c0 (LWP 615079)]
+test gmres::tests::gmres_rejects_invalid_iteration_budget_and_tolerance ... ok
+[Thread 0x7fffc482d6c0 (LWP 615078) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615080)]
+test fem_hex::tests::sum_factorization_matches_independent_quadrature ... ok
+[New Thread 0x7fffef1f86c0 (LWP 615081)]
+test gmres::tests::pooled_backend_gmres_propagates_workspace_quota_failure ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 615080) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 615082)]
+test gmres::tests::pooled_backend_gmres_counts_internal_workspace ... ok
+[Thread 0x7fffef1f86c0 (LWP 615081) exited]
+[Thread 0x7fffc69f46c0 (LWP 615079) exited]
+[Thread 0x7fffc77fb6c0 (LWP 615082) exited]
+[New Thread 0x7fffc462c6c0 (LWP 615083)]
+test gmres::tests::gmres_zero_rhs_corrects_nonzero_initial_guess ... ok
+[Thread 0x7fffc462c6c0 (LWP 615083) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615084)]
+test gmres_ir::tests::fgmres_ir_outer_uses_fused_basis_updates ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 615084) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615085)]
+test gmres_ir::tests::gmres_ir_capacity_overflow_is_typed ... ok
+[New Thread 0x7ffff75fc6c0 (LWP 615086)]
+test gmres::tests::pooled_backend_gmres_workspace_reuses_device_buffers ... ok
+[New Thread 0x7fffc4e306c0 (LWP 615087)]
+test gmres_ir::tests::gmres_ir_inner_givens_rotation_handles_large_finite_values ... ok
+[Thread 0x7ffff75fc6c0 (LWP 615086) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615085) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615088)]
+test gmres_ir::tests::gmres_ir_inner_uses_fused_basis_updates ... ok
+[Thread 0x7fffc4e306c0 (LWP 615087) exited]
+[New Thread 0x7ffff43e36c0 (LWP 615089)]
+test gmres_ir::tests::gmres_ir_givens_rotation_handles_large_finite_outer_values ... ok
+[New Thread 0x7ffff6bf76c0 (LWP 615090)]
+test gmres_ir::tests::gmres_ir_reports_singular_outer_arnoldi_breakdown ... ok
+[Thread 0x7ffff5df06c0 (LWP 615088) exited]
+[Thread 0x7ffff6bf76c0 (LWP 615090) exited]
+[Thread 0x7ffff43e36c0 (LWP 615089) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 615091)]
+test gmres_ir::tests::gmres_ir_true_residual_uses_operator_residual_contract ... ok
+[New Thread 0x7fffeedf66c0 (LWP 615092)]
+test host_array::tests::matrix_column_roundtrip ... ok
+[Thread 0x7fffc79fc6c0 (LWP 615091) exited]
+[New Thread 0x7fffeebf56c0 (LWP 615093)]
+test host_array::tests::matrix_indexes_row_major ... ok
+[Thread 0x7fffeedf66c0 (LWP 615092) exited]
+[Thread 0x7fffeebf56c0 (LWP 615093) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615094)]
+test host_array::tests::tensor3_indexes_row_major ... ok
+[Thread 0x7ffff49e66c0 (LWP 615094) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615095)]
+test host_csr::tests::checked_constructor_returns_typed_errors ... ok
+[New Thread 0x7ffff61f26c0 (LWP 615096)]
+test host_csr::tests::checked_empty_shapes_and_dimension_overflow ... ok
+[Thread 0x7ffff61f26c0 (LWP 615096) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615097)]
+test host_csr::tests::checked_hermitian_transposes_and_conjugates_complex_values ... ok
+[New Thread 0x7fffe69f46c0 (LWP 615098)]
+test host_csr::tests::checked_transpose_preserves_deterministic_entry_order ... ok
+[Thread 0x7fffef9fc6c0 (LWP 615095) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615099)]
+test host_csr::tests::checked_views_and_transforms_reject_nonzero_row_start ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615097) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 615100)]
+test host_csr::tests::panicking_constructor_rejects_nonzero_row_start - should panic ... ok
+[Thread 0x7fffe69f46c0 (LWP 615098) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615101)]
+test host_csr::tests::rejects_bad_nnz_marker - should panic ... ok
+[Thread 0x7fffdd5f96c0 (LWP 615099) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615101) exited]
+[Thread 0x7fffdc7f26c0 (LWP 615100) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 615102)]
+test host_csr::tests::rejects_out_of_range_columns - should panic ... ok
+[Thread 0x7fffc59ec6c0 (LWP 615102) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 615103)]
+test cpu::blas3::trsm::tests::trsm_right_inverted_matches_naive ... ok
+[New Thread 0x7fffed3e96c0 (LWP 615104)]
+test fem_hex::tests::dirichlet_projection_and_lifting_match_unconstrained_quadrature ... ok
+[Thread 0x7fffed3e96c0 (LWP 615104) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 615103) exited]
+[New Thread 0x7ffff45e46c0 (LWP 615105)]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_propagates_nan ... ok
+[Thread 0x7ffff45e46c0 (LWP 615105) exited]
+[New Thread 0x7ffff55ec6c0 (LWP 615106)]
+test host_csr::tests::validates_and_exposes_shape ... ok
+[New Thread 0x7fffde3fd6c0 (LWP 615107)]
+test operator::tests::checked_csr_helpers_reject_invalid_indices_values_and_updates ... ok
+[Thread 0x7ffff55ec6c0 (LWP 615106) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615108)]
+test operator::scaled_combination_tests::scaled_sparse_combination_all_scalars ... ok
+[New Thread 0x7fffc3c586c0 (LWP 615109)]
+test operator::tests::checked_device_csr_colmajor_contains_malformed_prebake ... ok
+[Thread 0x7fffde3fd6c0 (LWP 615107) exited]
+[Thread 0x7fffc63f16c0 (LWP 615108) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 615110)]
+test operator::tests::checked_operator_application_contains_legacy_panics ... ok
+[New Thread 0x7fffe7dfe6c0 (LWP 615111)]
+test operator::tests::checked_operator_boundaries_propagate_pending_backend_errors ... ok
+[Thread 0x7fffef3f96c0 (LWP 615049) exited]
+[New Thread 0x7fffc50316c0 (LWP 615112)]
+test operator::tests::checked_pooled_csr_helpers_propagate_validation_and_quota_errors ... ok
+[Thread 0x7fffc50316c0 (LWP 615112) exited]
+[Thread 0x7fffc5dee6c0 (LWP 615110) exited]
+[New Thread 0x7fffc482d6c0 (LWP 615113)]
+test operator::tests::device_csr_apply_colmajor_is_available_through_operator_trait ... ok
+[Thread 0x7fffc482d6c0 (LWP 615113) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615114)]
+test operator::tests::csr_colmajor_rejects_rectangular_shape_before_dispatch ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 615114) exited]
+[New Thread 0x7fffc69f46c0 (LWP 615115)]
+test operator::tests::device_csr_checked_apply_colmajor_matches_spmm ... ok
+[Thread 0x7fffc69f46c0 (LWP 615115) exited]
+[New Thread 0x7fffef1f86c0 (LWP 615116)]
+test operator::tests::device_csr_checked_structure_upload_rejects_out_of_range_columns ... ok
+[Thread 0x7fffef1f86c0 (LWP 615116) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 615117)]
+test operator::tests::device_csr_checked_upload_rejects_malformed_structure_before_allocation ... ok
+[Thread 0x7fffc77fb6c0 (LWP 615117) exited]
+[New Thread 0x7fffc462c6c0 (LWP 615118)]
+test operator::tests::device_csr_cpu_apply_matches_expected ... ok
+[Thread 0x7fffc462c6c0 (LWP 615118) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615119)]
+test operator::tests::device_csr_structure_can_reuse_values_buffer ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 615119) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615120)]
+test operator::tests::device_csr_update_values_replaces_values_without_reupload ... ok
+[Thread 0x7fff90b7e6c0 (LWP 615120) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 615121)]
+test operator::tests::device_csr_uploads_host_csr_ref ... ok
+[Thread 0x7ffff75fc6c0 (LWP 615121) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615122)]
+test operator::tests::device_csr_uploads_host_diagonal ... ok
+[Thread 0x7fffc4e306c0 (LWP 615122) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615123)]
+test operator::tests::device_operator_apply_colmajor_fallback_matches_column_apply ... ok
+[Thread 0x7ffff5df06c0 (LWP 615123) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 615124)]
+test operator::tests::device_csr_uploads_inverse_host_diagonal ... ok
+[New Thread 0x7ffff43e36c0 (LWP 615125)]
+test operator::tests::device_operator_residual_computes_b_minus_ax ... ok
+[Thread 0x7ffff43e36c0 (LWP 615125) exited]
+[Thread 0x7ffff5bef6c0 (LWP 614428) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 615126)]
+test operator::tests::from_host_cast_does_not_collect_full_values_vec ... ok
+[Thread 0x7fffeffff6c0 (LWP 615056) exited]
+test operator::tests::identity_preconditioner_apply_colmajor_copies_all_columns ... ok
+[Thread 0x7fffc79fc6c0 (LWP 615126) exited]
+[Thread 0x7ffff6bf76c0 (LWP 615124) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615127)]
+[Thread 0x7fffeedf66c0 (LWP 615127) exited]
+[New Thread 0x7fffeebf56c0 (LWP 615128)]
+test operator::tests::identity_preconditioner_copies_device_buffer ... ok
+[Thread 0x7fffeebf56c0 (LWP 615128) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615129)]
+test operator::tests::paired_device_csr_rejects_rectangular_and_malformed_inputs ... ok
+[Thread 0x7ffff49e66c0 (LWP 615129) exited]
+[New Thread 0x7ffff61f26c0 (LWP 615130)]
+test operator::tests::paired_device_csr_block_adjoint_matches_column_applications ... ok
+[Thread 0x7fffe7dfe6c0 (LWP 615111) exited]
+[Thread 0x7ffff61f26c0 (LWP 615130) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615131)]
+test operator::tests::paired_device_csr_satisfies_complex_hermitian_identity ... ok
+[Thread 0x7fffef9fc6c0 (LWP 615131) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615132)]
+test operator::tests::persistent_csr_accepts_resident_value_updates ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615132) exited]
+[New Thread 0x7fffe69f46c0 (LWP 615133)]
+test operator::tests::persistent_csr_cast_update_matches_host_side_cast ... ok
+[Thread 0x7fffe69f46c0 (LWP 615133) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615134)]
+test operator::tests::pooled_csr_cast_rejects_invalid_input_without_panicking ... ok
+[Thread 0x7fffdd5f96c0 (LWP 615134) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615135)]
+test operator::tests::persistent_csr_updates_values_without_rebuilding_operator_storage ... ok
+[Thread 0x7fffef5fa6c0 (LWP 615135) exited]
+[New Thread 0x7fffdc7f26c0 (LWP 615136)]
+test operator::tests::pooled_csr_checked_upload_rejects_invalid_structure_without_quota_charge ... ok
+[Thread 0x7fffdc7f26c0 (LWP 615136) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 615137)]
+test operator::tests::pooled_device_csr_counts_storage_against_quota ... ok
+[Thread 0x7fffc59ec6c0 (LWP 615137) exited]
+[New Thread 0x7fffed3e96c0 (LWP 615138)]
+test operator::tests::pooled_device_csr_checked_apply_colmajor_matches_spmm ... ok
+[Thread 0x7fffed3e96c0 (LWP 615138) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 615139)]
+test operator::tests::pooled_device_csr_rejects_over_quota_before_upload ... ok
+[Thread 0x7fffc7bfd6c0 (LWP 615139) exited]
+[New Thread 0x7ffff45e46c0 (LWP 615140)]
+test operator::tests::prebaked_spmv_apply_colmajor_uses_backend_spmm ... ok
+[New Thread 0x7ffff55ec6c0 (LWP 615141)]
+test operator::tests::prebaked_spmv_residual_computes_b_minus_ax ... ok
+[New Thread 0x7fffde3fd6c0 (LWP 615142)]
+test operator_sum::tests::child_failure_does_not_publish_partial_sum ... ok
+[Thread 0x7ffff45e46c0 (LWP 615140) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615143)]
+test gmres_ir::tests::gmres_ir_complex64_complex32_identity_precond_on_cpu ... ok
+[Thread 0x7fffc63f16c0 (LWP 615143) exited]
+[Thread 0x7fffde3fd6c0 (LWP 615142) exited]
+[Thread 0x7ffff55ec6c0 (LWP 615141) exited]
+[New Thread 0x7fffef3f96c0 (LWP 615144)]
+test operator_sum::tests::recursive_workspace_use_fails_without_publishing_and_can_recover ... ok
+[New Thread 0x7fffc5dee6c0 (LWP 615145)]
+test operator_tape::tests::callback_panics_and_bad_seeds_are_typed_errors ... ok
+[New Thread 0x7fffc50316c0 (LWP 615146)]
+test operator_tape::tests::device_tape_backward_budgets_only_the_reachable_branch ... ok
+[Thread 0x7fffef3f96c0 (LWP 615144) exited]
+[Thread 0x7fffc5dee6c0 (LWP 615145) exited]
+[New Thread 0x7fffc482d6c0 (LWP 615147)]
+test operator_tape::tests::device_tape_budget_updates_are_checked_and_transactional ... ok
+[New Thread 0x7fffc4a2e6c0 (LWP 615148)]
+test operator_tape::tests::device_tape_callback_panics_are_typed_and_transactional ... ok
+[New Thread 0x7fffc69f46c0 (LWP 615149)]
+test operator_tape::tests::device_tape_preserves_backend_failures_without_recording_nodes ... ok
+[New Thread 0x7fffef1f86c0 (LWP 615150)]
+test operator_tape::tests::device_tape_replays_and_differentiates_without_host_values ... ok
+[New Thread 0x7fffc77fb6c0 (LWP 615151)]
+test operator_tape::tests::hermitian_callback_supports_complex_operators ... ok
+[New Thread 0x7fffc462c6c0 (LWP 615152)]
+test operator_tape::tests::records_replays_and_differentiates_real_matrix_free_action ... ok
+test operator_tape::tests::tape_budget_rejects_host_backed_recording_for_device_resident_mode ... [New Thread 0x7fffc4c2f6c0 (LWP 615153)]
+ok
+[Thread 0x7fffc77fb6c0 (LWP 615151) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615154)]
+test operator_tape::tests::tape_capacity_failure_is_typed ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 615153) exited]
+[Thread 0x7fffc462c6c0 (LWP 615152) exited]
+[Thread 0x7fffc50316c0 (LWP 615146) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 615155)]
+test operator_tape::tests::tape_metrics_enforce_device_resident_budget ... ok
+[Thread 0x7fff90b7e6c0 (LWP 615154) exited]
+[Thread 0x7fffc69f46c0 (LWP 615149) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615156)]
+test pcg::cpu_fused::tests::fused_norm_handles_overflow_underflow_and_nonfinite ... ok
+[Thread 0x7ffff75fc6c0 (LWP 615155) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615157)]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_mt_override_matches_scalar ... ok
+[Thread 0x7fffc4e306c0 (LWP 615156) exited]
+[Thread 0x7ffff5df06c0 (LWP 615157) exited]
+[New Thread 0x7ffff5bef6c0 (LWP 615158)]
+test pcg::tests::rejects_dimension_mismatch ... ok
+[New Thread 0x7ffff43e36c0 (LWP 615159)]
+test gmres_ir::tests::gmres_ir_solution_is_genuinely_f64_accurate ... ok
+[New Thread 0x7fffeffff6c0 (LWP 615160)]
+test pcg::tests::accepts_converged_warm_start_before_search_direction_breakdown ... ok
+[New Thread 0x7ffff6bf76c0 (LWP 615161)]
+test pcg::tests::workspace_caches_four_buffers ... ok
+[New Thread 0x7fffc79fc6c0 (LWP 615162)]
+test perf::tests::blas1_models_account_for_complex32_as_complex ... ok
+[New Thread 0x7fffeedf66c0 (LWP 615163)]
+test perf::tests::csr_spmv_model_uses_ncols_for_x_traffic ... ok
+[Thread 0x7fffeedf66c0 (LWP 615163) exited]
+[New Thread 0x7fffeebf56c0 (LWP 615164)]
+test perf::tests::dense_models_use_complex_multiply_accumulate_counts ... ok
+[Thread 0x7ffff43e36c0 (LWP 615159) exited]
+[Thread 0x7ffff6bf76c0 (LWP 615161) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615165)]
+test operator_sum::tests::retained_sum_forward_adjoint_blocks_and_residual ... ok
+[Thread 0x7fffeffff6c0 (LWP 615160) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 615166)]
+test perf::tests::empty_models_have_zero_work_and_zero_intensity ... ok
+[Thread 0x7fffc79fc6c0 (LWP 615162) exited]
+[Thread 0x7fffc482d6c0 (LWP 615147) exited]
+[New Thread 0x7ffff61f26c0 (LWP 615167)]
+test perf::tests::extreme_shapes_saturate_accounting_instead_of_wrapping ... ok
+[New Thread 0x7fffef9fc6c0 (LWP 615168)]
+test perf::tests::flashlib_style_dense_models_are_gemm_shapes ... ok
+[Thread 0x7fffef9fc6c0 (LWP 615168) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615169)]
+test pool::tests::allocator_panic_refunds_reserved_quota ... ok
+[New Thread 0x7fffe69f46c0 (LWP 615170)]
+test pool::tests::backend_short_allocation_refunds_quota_and_fails_closed ... ok
+[Thread 0x7fffe69f46c0 (LWP 615170) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615171)]
+test pool::tests::driver_allocation_failure_refunds_reserved_quota ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615169) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615172)]
+test pool::tests::parse_size_handles_suffixes ... ok
+[New Thread 0x7fffdc7f26c0 (LWP 615173)]
+test pool::tests::quota_exhaustion_is_rejected_before_allocation_and_drop_refunds ... ok
+[Thread 0x7fffe7dfe6c0 (LWP 615166) exited]
+[Thread 0x7ffff5bef6c0 (LWP 615158) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 615174)]
+test precision::tests::ir_config_always_records_true_residual_checks ... ok
+[New Thread 0x7fffed3e96c0 (LWP 615175)]
+test precision::tests::policy_requires_both_f64_gates ... ok
+[Thread 0x7fffef5fa6c0 (LWP 615172) exited]
+[New Thread 0x7fffc7bfd6c0 (LWP 615176)]
+test preconditioner::block_jacobi::tests::block_jacobi_is_exact_on_block_diagonal_system ... ok
+[Thread 0x7fffed3e96c0 (LWP 615175) exited]
+[New Thread 0x7ffff45e46c0 (LWP 615177)]
+test preconditioner::block_jacobi::tests::constructor_rejects_bad_shapes ... ok
+[Thread 0x7fffeebf56c0 (LWP 615164) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615178)]
+test preconditioner::block_jacobi::tests::block_size_one_matches_point_jacobi ... ok
+[Thread 0x7fffc7bfd6c0 (LWP 615176) exited]
+[Thread 0x7ffff61f26c0 (LWP 615167) exited]
+[Thread 0x7ffff45e46c0 (LWP 615177) exited]
+[New Thread 0x7ffff55ec6c0 (LWP 615179)]
+test preconditioner::block_jacobi::tests::cast_construction_matches_same_precision ... ok
+[Thread 0x7fffc63f16c0 (LWP 615178) exited]
+[New Thread 0x7fffde3fd6c0 (LWP 615180)]
+test preconditioner::block_jacobi::tests::numeric_update_tracks_new_values ... ok
+[Thread 0x7ffff55ec6c0 (LWP 615179) exited]
+[New Thread 0x7fffef3f96c0 (LWP 615181)]
+test preconditioner::block_jacobi::tests::singular_block_falls_back_to_diagonal ... ok
+[Thread 0x7fffc59ec6c0 (LWP 615174) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 615182)]
+test preconditioner::chebyshev::tests::chebyshev_degree_one_is_jacobi_richardson ... ok
+[Thread 0x7fffc5dee6c0 (LWP 615182) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 615183)]
+test preconditioner::chebyshev::tests::backend_chebyshev_matches_cpu_chebyshev_apply ... ok
+[Thread 0x7fffc77fb6c0 (LWP 615183) exited]
+[New Thread 0x7fffc50316c0 (LWP 615184)]
+test preconditioner::chebyshev::tests::checked_chebyshev_constructor_rejects_invalid_configuration ... ok
+[Thread 0x7fffc50316c0 (LWP 615184) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615185)]
+test preconditioner::chebyshev::tests::checked_chebyshev_apply_rejects_wrong_length ... ok
+[Thread 0x7fffc4c2f6c0 (LWP 615185) exited]
+[New Thread 0x7fffc462c6c0 (LWP 615186)]
+test preconditioner::chebyshev::tests::chebyshev_complex32_apply_runs_and_produces_meaningful_output ... ok
+[Thread 0x7fffc462c6c0 (LWP 615186) exited]
+[New Thread 0x7fffc69f46c0 (LWP 615187)]
+test preconditioner::chebyshev::tests::legacy_chebyshev_apply_colmajor_is_panic_free_on_wrong_length ... ok
+[Thread 0x7fffc69f46c0 (LWP 615187) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615188)]
+test preconditioner::chebyshev::tests::legacy_chebyshev_apply_is_panic_free_on_wrong_length ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615190)]
+[New Thread 0x7ffff75fc6c0 (LWP 615189)]
+test preconditioner::chebyshev::tests::power_iteration_lambda_max_estimate_is_in_range ... ok
+[Thread 0x7fffdd5f96c0 (LWP 615171) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615191)]
+[Thread 0x7ffff75fc6c0 (LWP 615189) exited]
+[Thread 0x7fffef3f96c0 (LWP 615181) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615192)]
+test preconditioner::chebyshev::tests::power_iteration_returns_real_value_for_complex_matrix ... ok
+[Thread 0x7ffac07e36c0 (LWP 615191) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615190) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615188) exited]
+[Thread 0x7fffc4e306c0 (LWP 615192) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615193)]
+test preconditioner::saddle_point::tests::checked_constructor_rejects_malformed_velocity_csr ... ok
+[Thread 0x7ffff5df06c0 (LWP 615193) exited]
+[Thread 0x7ffff7bff6c0 (LWP 614597) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615194)]
+test preconditioner::saddle_point::tests::backend_apply_matches_upper_triangular_jacobi_schur ... ok
+[Thread 0x7fffc4a2e6c0 (LWP 615148) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615196)]
+[New Thread 0x7ffff43e36c0 (LWP 615195)]
+test preconditioner::saddle_point::tests::checked_apply_rejects_wrong_buffer_lengths ... ok
+[Thread 0x7ffac07e36c0 (LWP 615196) exited]
+[Thread 0x7fffeedf66c0 (LWP 615194) exited]
+[Thread 0x7ffff43e36c0 (LWP 615195) exited]
+[New Thread 0x7ffff6bf76c0 (LWP 615197)]
+test preconditioner::saddle_point::tests::backend_from_csr_host_parts_matches_matrix_adapter ... ok
+[Thread 0x7ffff6bf76c0 (LWP 615197) exited]
+[New Thread 0x7fffeffff6c0 (LWP 615198)]
+test preconditioner::saddle_point::tests::checked_colmajor_rejects_workspace_overflow ... ok
+[Thread 0x7fffeffff6c0 (LWP 615198) exited]
+[New Thread 0x7fffc79fc6c0 (LWP 615199)]
+test preconditioner::chebyshev::tests::chebyshev_apply_colmajor_matches_column_apply ... ok
+[Thread 0x7fffc79fc6c0 (LWP 615199) exited]
+[New Thread 0x7fffc482d6c0 (LWP 615200)]
+test preconditioner::tests::checked_point_jacobi_rejects_non_finite_diagonal ... ok
+[Thread 0x7fffc482d6c0 (LWP 615200) exited]
+[Thread 0x7fffde3fd6c0 (LWP 615180) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615201)]
+test preconditioner::tests::checked_polynomial_constructor_rejects_invalid_degree_and_csr ... ok
+[Thread 0x7ffff49e66c0 (LWP 615165) exited]
+[Thread 0x7fffef9fc6c0 (LWP 615201) exited]
+[New Thread 0x7fffe69f46c0 (LWP 615202)]
+test preconditioner::tests::checked_polynomial_apply_rejects_wrong_length ... ok
+[New Thread 0x7fffdc3f06c0 (LWP 615203)]
+test preconditioner::saddle_point::tests::stronger_pressure_schur_polynomial_reduces_pressure_coupling_error ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615204)]
+[New Thread 0x7fffe7dfe6c0 (LWP 615205)]
+test preconditioner::saddle_point::tests::backend_apply_colmajor_matches_column_apply ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615206)]
+[Thread 0x7fffe7dfe6c0 (LWP 615205) exited]
+[New Thread 0x7ffff5bef6c0 (LWP 615208)]
+test preconditioner::tests::degree_one_unit_damping_matches_point_jacobi ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615207)]
+[Thread 0x7ffff5bef6c0 (LWP 615208) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615209)]
+[New Thread 0x7fffef5fa6c0 (LWP 615210)]
+test preconditioner::tests::legacy_point_jacobi_apply_colmajor_is_panic_free_on_wrong_length ... ok
+[Thread 0x7ffac27f36c0 (LWP 615209) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615207) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615210) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615206) exited]
+[Thread 0x7ffac07e36c0 (LWP 615204) exited]
+[New Thread 0x7fffed3e96c0 (LWP 615213)]
+test preconditioner::saddle_point::tests::external_pressure_block_apply_does_not_stage_through_host ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615211)]
+[New Thread 0x7ffac27f36c0 (LWP 615212)]
+[Thread 0x7fffed3e96c0 (LWP 615213) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615215)]
+[New Thread 0x7fffeebf56c0 (LWP 615214)]
+test preconditioner::tests::legacy_polynomial_apply_is_panic_free_on_wrong_length ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615215) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615211) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615217)]
+[New Thread 0x7ffac07e36c0 (LWP 615216)]
+[Thread 0x7fffeebf56c0 (LWP 615214) exited]
+[Thread 0x7fffdc7f26c0 (LWP 615173) exited]
+[Thread 0x7fffc405a6c0 (LWP 615047) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615219)]
+[New Thread 0x7fffc7bfd6c0 (LWP 615218)]
+test preconditioner::tests::checked_device_actions_reuse_resident_storage_and_gate_unsupported_adjoints ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615219) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615217) exited]
+[Thread 0x7ffac07e36c0 (LWP 615216) exited]
+[Thread 0x7ffac27f36c0 (LWP 615212) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 615218) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615221)]
+[New Thread 0x7ffac07e36c0 (LWP 615220)]
+[New Thread 0x7ffff61f26c0 (LWP 615222)]
+test preconditioner::tests::point_jacobi_apply_colmajor_divides_each_column_by_diagonal ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615223)]
+[New Thread 0x7ffac27f36c0 (LWP 615224)]
+[Thread 0x7ffb993ef6c0 (LWP 615223) exited]
+[Thread 0x7ffac27f36c0 (LWP 615224) exited]
+[Thread 0x7ffff61f26c0 (LWP 615222) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615221) exited]
+[Thread 0x7ffac07e36c0 (LWP 615220) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615226)]
+[New Thread 0x7ffff45e46c0 (LWP 615225)]
+test preconditioner::tests::point_jacobi_apply_divides_by_diagonal ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615227)]
+[Thread 0x7ffff45e46c0 (LWP 615225) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615228)]
+[New Thread 0x7fffc63f16c0 (LWP 615229)]
+test preconditioner::tests::point_jacobi_extracts_diagonal_correctly ... ok
+[Thread 0x7ffac07e36c0 (LWP 615228) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615226) exited]
+[Thread 0x7fffc63f16c0 (LWP 615229) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615231)]
+[New Thread 0x7ffff55ec6c0 (LWP 615232)]
+test preconditioner::tests::injected_checked_failures_are_typed_transactional_and_retryable ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615230)]
+[Thread 0x7ffff55ec6c0 (LWP 615232) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 615234)]
+test quadrature_assembly::tests::map_preserves_duplicates_empty_rows_and_negative_weights ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615233)]
+[Thread 0x7fffc59ec6c0 (LWP 615234) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615230) exited]
+[Thread 0x7ffac27f36c0 (LWP 615227) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615233) exited]
+[Thread 0x7ffac07e36c0 (LWP 615231) exited]
+[New Thread 0x7fffc5dee6c0 (LWP 615236)]
+test scaled_storage::tests::bf16_scaled_storage_round_trips_complex_values ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615235)]
+[Thread 0x7fffc5dee6c0 (LWP 615236) exited]
+[New Thread 0x7fffc77fb6c0 (LWP 615238)]
+test scaled_storage::tests::f16_scaled_storage_round_trips_real_values ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615237)]
+[Thread 0x7fffc77fb6c0 (LWP 615238) exited]
+[New Thread 0x7fffc50316c0 (LWP 615240)]
+test scaled_storage::tests::zero_scaled_storage_uses_unit_scale ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615239)]
+[Thread 0x7fffc50316c0 (LWP 615240) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615242)]
+test scheduler::tests::admission_prefers_least_loaded_device_and_refunds_on_drop ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615241)]
+[Thread 0x7ffac07e36c0 (LWP 615239) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615235) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615243)]
+[New Thread 0x7fffc462c6c0 (LWP 615244)]
+test scheduler::tests::async_submission_holds_quota_until_native_completion ... ok
+[Thread 0x7ffac27f36c0 (LWP 615241) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615237) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615246)]
+[New Thread 0x7ffac27f36c0 (LWP 615245)]
+[New Thread 0x7fffc69f46c0 (LWP 615247)]
+test preconditioner::tests::degree_k_on_identity_returns_input ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615246) exited]
+[Thread 0x7ffac07e36c0 (LWP 615243) exited]
+[Thread 0x7fffc69f46c0 (LWP 615247) exited]
+[New Thread 0x7fffdd5f96c0 (LWP 615251)]
+test scheduler::tests::device_loss_completion_is_distinct_from_backend_failure ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615248)]
+[New Thread 0x7ffac07e36c0 (LWP 615250)]
+[New Thread 0x7ffb993ef6c0 (LWP 615249)]
+[Thread 0x7fffdd5f96c0 (LWP 615251) exited]
+[Thread 0x7ffac07e36c0 (LWP 615250) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615248) exited]
+[Thread 0x7ffac27f36c0 (LWP 615245) exited]
+[Thread 0x7fffc462c6c0 (LWP 615244) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615254)]
+[New Thread 0x7ffff75fc6c0 (LWP 615252)]
+test preconditioner::tests::polynomial_jacobi_apply_colmajor_matches_column_apply ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615253)]
+[Thread 0x7ffac27f36c0 (LWP 615254) exited]
+[Thread 0x7ffff75fc6c0 (LWP 615252) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615249) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615255)]
+[New Thread 0x7ffb993ef6c0 (LWP 615257)]
+[New Thread 0x7fffef3f96c0 (LWP 615256)]
+test scheduler::tests::asynchronous_completion_and_cancellation_race_refunds_once ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615257) exited]
+[Thread 0x7ffac07e36c0 (LWP 615253) exited]
+[Thread 0x7fffef3f96c0 (LWP 615256) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615259)]
+[New Thread 0x7ffac1bed6c0 (LWP 615258)]
+[New Thread 0x7fff90b7e6c0 (LWP 615260)]
+test scheduler::tests::device_loss_during_cancellation_blocks_readmission ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615258) exited]
+[Thread 0x7ffac27f36c0 (LWP 615255) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615261)]
+[New Thread 0x7ffac1bed6c0 (LWP 615262)]
+[Thread 0x7ffac07e36c0 (LWP 615261) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615260) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615259) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615263)]
+test cpu::blas3::tests::nested_gemm_c64_stress_no_refcell_panic ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615265)]
+[New Thread 0x7ffac07e36c0 (LWP 615264)]
+[Thread 0x7ffb993ef6c0 (LWP 615265) exited]
+[Thread 0x7fffc4e306c0 (LWP 615263) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615262) exited]
+[New Thread 0x7ffff7bff6c0 (LWP 615266)]
+test scheduler::tests::device_loss_stops_admission_until_empty_device_is_restored ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615267)]
+[Thread 0x7ffff7bff6c0 (LWP 615266) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615269)]
+test preconditioner::chebyshev::tests::chebyshev_beats_identity ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615268)]
+[Thread 0x7ffff5df06c0 (LWP 615269) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615271)]
+test scheduler::tests::dropped_async_submission_waits_before_cancellation_refund ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615270)]
+[Thread 0x7fffc4a2e6c0 (LWP 615271) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615268) exited]
+[Thread 0x7ffac07e36c0 (LWP 615264) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615267) exited]
+[Thread 0x7ffac27f36c0 (LWP 615270) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615272)]
+[New Thread 0x7fffeedf66c0 (LWP 615273)]
+test scheduler::tests::execute_backend_holds_lease_through_checked_completion ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615274)]
+[New Thread 0x7ffb993ef6c0 (LWP 615275)]
+[Thread 0x7fffeedf66c0 (LWP 615273) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615050) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615277)]
+test scheduler::tests::execute_classifies_panics_as_failed_and_refunds_once ... ok[New Thread 0x7ffff43e36c0 (LWP 615276)]
+
+[Thread 0x7ffac07e36c0 (LWP 615277) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615275) exited]
+[Thread 0x7ffac27f36c0 (LWP 615274) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615272) exited]
+[Thread 0x7ffff43e36c0 (LWP 615276) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615278)]
+[New Thread 0x7ffff6bf76c0 (LWP 615280)]
+test scheduler::tests::execute_records_completion_and_backend_failure_after_refunding ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615279)]
+[New Thread 0x7fffeffff6c0 (LWP 615282)]
+test scheduler::tests::explicit_lease_outcomes_are_counted_once ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615281)]
+[Thread 0x7fffeffff6c0 (LWP 615282) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615283)]
+[New Thread 0x7fffc79fc6c0 (LWP 615284)]
+test scheduler::tests::poisoned_refund_accounts_once_and_lease_is_terminal ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615283) exited]
+[Thread 0x7ffac27f36c0 (LWP 615281) exited]
+[Thread 0x7ffac07e36c0 (LWP 615279) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615278) exited]
+[New Thread 0x7fffc482d6c0 (LWP 615287)]
+test preconditioner::tests::point_jacobi_preconditioned_gmres_converges_no_slower_than_identity ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615285)]
+[New Thread 0x7ffac1bed6c0 (LWP 615286)]
+[New Thread 0x7ffac07e36c0 (LWP 615289)]
+[New Thread 0x7fffde3fd6c0 (LWP 615288)]
+test preconditioner::saddle_point::tests::f32_backend_apply_matches_f64_within_precision ... ok
+[Thread 0x7ffac07e36c0 (LWP 615289) exited]
+[Thread 0x7fffc482d6c0 (LWP 615287) exited]
+[Thread 0x7ffac27f36c0 (LWP 615285) exited]
+[Thread 0x7fffc79fc6c0 (LWP 615284) exited]
+[New Thread 0x7ffff49e66c0 (LWP 615292)]
+test scheduler::tests::quota_and_active_limit_are_typed_and_partial_failure_refunds ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615290)]
+[New Thread 0x7ffac07e36c0 (LWP 615291)]
+[Thread 0x7ffb993ef6c0 (LWP 615290) exited]
+[Thread 0x7fffde3fd6c0 (LWP 615288) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615286) exited]
+[New Thread 0x7fffef9fc6c0 (LWP 615293)]
+test scheduler::tests::stale_admission_candidates_report_device_loss_not_quota_exhaustion ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615295)]
+[New Thread 0x7ffb993ef6c0 (LWP 615294)]
+[Thread 0x7ffac1bed6c0 (LWP 615295) exited]
+[Thread 0x7fffef9fc6c0 (LWP 615293) exited]
+[Thread 0x7ffac07e36c0 (LWP 615291) exited]
+[New Thread 0x7fffe7dfe6c0 (LWP 615296)]
+test segmented::tests::rejects_malformed_offsets ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615298)]
+[New Thread 0x7ffac1bed6c0 (LWP 615297)]
+[Thread 0x7ffac07e36c0 (LWP 615298) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615294) exited]
+[Thread 0x7ffff6ff96c0 (LWP 615059) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615301)]
+[New Thread 0x7ffac07e36c0 (LWP 615300)]
+[New Thread 0x7ffff5bef6c0 (LWP 615299)]
+test segmented::tests::sums_empty_and_nonempty_segments_in_order ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615301) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615297) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 615296) exited]
+[Thread 0x7ffff5bef6c0 (LWP 615299) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615302)]
+[New Thread 0x7fffef5fa6c0 (LWP 615304)]
+test segmented::tests::supports_complex_values ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615303)]
+[Thread 0x7fffef5fa6c0 (LWP 615304) exited]
+[Thread 0x7ffac07e36c0 (LWP 615300) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615305)]
+[New Thread 0x7fffed3e96c0 (LWP 615306)]
+test preconditioner::tests::higher_degree_polynomial_converges_no_worse_than_degree_one ... ok
+[Thread 0x7ffac27f36c0 (LWP 615305) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615303) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615302) exited]
+[Thread 0x7fffed3e96c0 (LWP 615306) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615308)]
+[New Thread 0x7fffdc7f26c0 (LWP 615309)]
+test gmres_ir::tests::gmres_ir_complex64_complex32_converges_on_cpu ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615307)]
+[New Thread 0x7ffb993ef6c0 (LWP 615310)]
+[New Thread 0x7fffc405a6c0 (LWP 615311)]
+test sme2::blas1::tests::axpy_f32_matches_scalar_large ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615310) exited]
+[Thread 0x7fffdc7f26c0 (LWP 615309) exited]
+[Thread 0x7ffac27f36c0 (LWP 615308) exited]
+[Thread 0x7fffc405a6c0 (LWP 615311) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615313)]
+[New Thread 0x7ffac07e36c0 (LWP 615312)]
+[New Thread 0x7fffeebf56c0 (LWP 615314)]
+test sme2::blas1::tests::axpy_f32_tail ... ok
+[Thread 0x7ffac07e36c0 (LWP 615312) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615307) exited]
+[Thread 0x7fffeebf56c0 (LWP 615314) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615315)]
+[New Thread 0x7ffac07e36c0 (LWP 615316)]
+[New Thread 0x7fffc7bfd6c0 (LWP 615317)]
+test sme2::blas1::tests::axpy_f64_matches_scalar_large ... ok
+[Thread 0x7ffac27f36c0 (LWP 615315) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615313) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615319)]
+[New Thread 0x7ffac27f36c0 (LWP 615318)]
+[Thread 0x7ffb993ef6c0 (LWP 615319) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 615317) exited]
+[Thread 0x7ffac07e36c0 (LWP 615316) exited]
+[New Thread 0x7ffff61f26c0 (LWP 615320)]
+test sme2::blas1::tests::dot_f32_matches_scalar ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615321)]
+[New Thread 0x7ffac07e36c0 (LWP 615322)]
+[New Thread 0x7ffff45e46c0 (LWP 615323)]
+test sme2::blas1::tests::dot_f64_matches_scalar ... ok
+[Thread 0x7ffac07e36c0 (LWP 615322) exited]
+[Thread 0x7ffac27f36c0 (LWP 615318) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615324)]
+[New Thread 0x7ffac07e36c0 (LWP 615325)]
+[Thread 0x7ffac1bed6c0 (LWP 615324) exited]
+[Thread 0x7ffff45e46c0 (LWP 615323) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615321) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615327)]
+[New Thread 0x7fffc63f16c0 (LWP 615326)]
+test sme2::blas1::tests::nrm2_f32_matches_scalar ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615328)]
+[New Thread 0x7ffff55ec6c0 (LWP 615330)]
+test sme2::blas1::tests::nrm2_f64_matches_scalar ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615329)]
+[Thread 0x7ffff55ec6c0 (LWP 615330) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615328) exited]
+[Thread 0x7ffac07e36c0 (LWP 615325) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615327) exited]
+[New Thread 0x7fffc59ec6c0 (LWP 615332)]
+test sme2::blas1::tests::scal_f32_matches_scalar ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615331)]
+[Thread 0x7ffac27f36c0 (LWP 615329) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615333)]
+[New Thread 0x7fffc5dee6c0 (LWP 615334)]
+test sme2::blas1::tests::scal_f64_matches_scalar ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615336)]
+[New Thread 0x7ffac1bed6c0 (LWP 615335)]
+[Thread 0x7ffac07e36c0 (LWP 615336) exited]
+[Thread 0x7ffac27f36c0 (LWP 615333) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615338)]
+[New Thread 0x7fffc77fb6c0 (LWP 615337)]
+test sme2::blas1::tests::threshold_is_overridable_via_env ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615335) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615331) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615339)]
+[New Thread 0x7ffb993ef6c0 (LWP 615340)]
+[New Thread 0x7fffc50316c0 (LWP 615341)]
+test sme2::tests::test_bfgemm_basic ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615342)]
+[Thread 0x7fffc50316c0 (LWP 615341) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615340) exited]
+[Thread 0x7ffac07e36c0 (LWP 615338) exited]
+[Thread 0x7fffc59ec6c0 (LWP 615332) exited]
+[New Thread 0x7fffc69f46c0 (LWP 615344)]
+test sme2::tests::test_bfgemm_odd_k_with_tails ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615343)]
+[Thread 0x7fffc69f46c0 (LWP 615344) exited]
+[Thread 0x7ffac27f36c0 (LWP 615342) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615339) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615347)]
+[New Thread 0x7ffac27f36c0 (LWP 615345)]
+[New Thread 0x7fffdd5f96c0 (LWP 615346)]
+test sme2::gemm::tests::pack_buffer_is_reentrant_across_rayon_scope ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615347) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615343) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615349)]
+[New Thread 0x7ffac1bed6c0 (LWP 615348)]
+[Thread 0x7ffb993ef6c0 (LWP 615349) exited]
+[Thread 0x7fffdd5f96c0 (LWP 615346) exited]
+[Thread 0x7ffac27f36c0 (LWP 615345) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615351)]
+[New Thread 0x7fffc462c6c0 (LWP 615350)]
+test sme2::tests::test_checked_bf16_gemm_rejects_bad_leading_dimension ... ok
+[New Thread 0x7ffac27f36c0 (LWP 615352)]
+[Thread 0x7fffc462c6c0 (LWP 615350) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615353)]
+[New Thread 0x7ffff75fc6c0 (LWP 615354)]
+test sme2::tests::test_checked_dgemm_rejects_overflowing_span ... ok
+[Thread 0x7ffac07e36c0 (LWP 615353) exited]
+[Thread 0x7ffac27f36c0 (LWP 615352) exited]
+[Thread 0x7ffff75fc6c0 (LWP 615354) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615351) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615348) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615355)]
+[New Thread 0x7fffef3f96c0 (LWP 615357)]
+test sme2::tests::test_checked_dgemv_rejects_overflowing_matrix_extent ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615356)]
+[Thread 0x7fffef3f96c0 (LWP 615357) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615358)]
+[New Thread 0x7fff90b7e6c0 (LWP 615359)]
+[Thread 0x7ffb993ef6c0 (LWP 615358) exited]
+[Thread 0x7ffac27f36c0 (LWP 615355) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615359) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615360)]
+[New Thread 0x7ffb993ef6c0 (LWP 615361)]
+[Thread 0x7ffac1bed6c0 (LWP 615360) exited]
+[Thread 0x7ffac07e36c0 (LWP 615356) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615362)]
+[New Thread 0x7ffac07e36c0 (LWP 615363)]
+[New Thread 0x7ffac27f36c0 (LWP 615364)]
+[Thread 0x7ffac07e36c0 (LWP 615363) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615361) exited]
+[New Thread 0x7ffac07e36c0 (LWP 615365)]
+[Thread 0x7ffac27f36c0 (LWP 615364) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615362) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615366)]
+[New Thread 0x7ffac1bed6c0 (LWP 615367)]
+[New Thread 0x7ffb993ef6c0 (LWP 615368)]
+[Thread 0x7ffac1bed6c0 (LWP 615367) exited]
+[Thread 0x7ffac07e36c0 (LWP 615365) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615369)]
+[Thread 0x7ffb993ef6c0 (LWP 615368) exited]
+[Thread 0x7ffac27f36c0 (LWP 615366) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615370)]
+[New Thread 0x7ffac27f36c0 (LWP 615371)]
+[New Thread 0x7ffac07e36c0 (LWP 615372)]
+[Thread 0x7ffac27f36c0 (LWP 615371) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615369) exited]
+[New Thread 0x7ffac27f36c0 (LWP 615373)]
+test sme2::tests::test_checked_sgemm_rejects_short_a_without_mutation ... ok
+[Thread 0x7ffac07e36c0 (LWP 615372) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615370) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615375)]
+[New Thread 0x7ffac07e36c0 (LWP 615374)]
+[Thread 0x7ffb993ef6c0 (LWP 615375) exited]
+[Thread 0x7ffac27f36c0 (LWP 615373) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615377)]
+[New Thread 0x7fffc4e306c0 (LWP 615376)]
+test sme2::tests::test_checked_sgemv_rejects_short_output_before_dispatch ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615379)]
+[New Thread 0x7ffac27f36c0 (LWP 615378)]
+[Thread 0x7ffac1bed6c0 (LWP 615379) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615377) exited]
+[Thread 0x7fffc4e306c0 (LWP 615376) exited]
+[New Thread 0x7ffff7bff6c0 (LWP 615380)]
+[New Thread 0x7ffac1bed6c0 (LWP 615381)]
+[Thread 0x7ffff7bff6c0 (LWP 615380) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615382)]
+[Thread 0x7ffb993ef6c0 (LWP 615382) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615381) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615383)]
+test sme2::tests::test_checked_sgemv_validates_zero_row_metadata_and_input ... ok
+[New Thread 0x7ffac1bed6c0 (LWP 615384)]
+[New Thread 0x7ffff5df06c0 (LWP 615385)]
+test sme2::tests::test_detect_caps ... ok
+[Thread 0x7ffac1bed6c0 (LWP 615384) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615383) exited]
+[Thread 0x7ffac27f36c0 (LWP 615378) exited]
+[Thread 0x7ffac07e36c0 (LWP 615374) exited]
+[Thread 0x7ffff5df06c0 (LWP 615385) exited]
+[New Thread 0x7ffac1bed6c0 (LWP 615387)]
+[New Thread 0x7ffac27f36c0 (LWP 615386)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615388)]
+test sme2::tests::test_dgemm_4tile_with_mixed_tail ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615390)]
+[New Thread 0x7ffb993ef6c0 (LWP 615389)]
+[Thread 0x7ffac07e36c0 (LWP 615390) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615388) exited]
+[Thread 0x7ffac1bed6c0 (LWP 615387) exited]
+[Thread 0x7ffac27f36c0 (LWP 615386) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615389) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615391)]
+test gmres_ir::tests::gmres_ir_converges_f64_accuracy_on_well_conditioned ... ok
+[New Thread 0x7ffac07e36c0 (LWP 615392)]
+[Thread 0x7fffeedf66c0 (LWP 615391) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615203) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615393)]
+test sme2::tests::test_dgemm_basic ... ok
+[New Thread 0x7ffb993ef6c0 (LWP 615394)]
+test sme2::tests::test_dgemm_multi_panel_with_tail ... ok
+[Thread 0x7ffff73fb6c0 (LWP 615393) exited]
+[New Thread 0x7ffff43e36c0 (LWP 615395)]
+test sme2::tests::test_dgemm_panel8_three_tier_crossover ... ok
+test sme2::tests::test_dgemm_panel8_parallel_with_tail ... ok
+test sme2::tests::test_dgemm_parallel_mr ... ok
+test sme2::tests::test_dgemm_trans_a_known_answer ... ok
+test gmres_ir::tests::true_residual_telemetry_logs_checks ... ok
+test sme2::tests::test_dgemm_trans_a_panel8_parity ... ok
+test sme2::tests::test_dgemv_alpha ... ok
+[Thread 0x7ffb993ef6c0 (LWP 615394) exited]
+[Thread 0x7ffac07e36c0 (LWP 615392) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615396)]
+test sme2::tests::test_dgemv_basic ... ok
+test sme2::tests::test_dgemv_grouped_load_and_tail ... ok
+test sme2::tests::test_sgemm_4tile_with_mixed_tail ... ok
+[Thread 0x7ffff43e36c0 (LWP 615395) exited]
+test sme2::tests::test_sgemm_accumulate ... ok
+test sme2::tests::test_sgemm_alpha ... ok
+test sme2::tests::test_sgemm_basic ... ok
+[New Thread 0x7fffef5fa6c0 (LWP 615397)]
+test sme2::tests::test_sgemm_multi_panel_with_tail ... ok
+test sme2::tests::test_sgemm_non_tight_leading_dims ... ok
+test sme2::tests::test_sgemm_short_a_panics - should panic ... ok
+test sme2::tests::test_sgemm_parallel_mr ... ok
+test sme2::tests::test_sgemm_trans_a_known_answer ... ok
+[Thread 0x7fffef5fa6c0 (LWP 615397) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615396) exited]
+test sme2::tests::test_sgemm_trans_a_parity_vs_explicit_transpose ... ok
+test sme2::tests::test_sgemv_accumulate ... ok
+test sme2::tests::test_sgemv_grouped_load_and_tail ... ok
+test sme2::tests::test_sgemv_identity ... ok
+[New Thread 0x7fffef5fa6c0 (LWP 615398)]
+test sme2::tests::test_sgemv_scalar_respects_y_len ... ok
+test sme2::tests::test_sgemv_short_y_is_rejected_without_mutation ... ok
+test tensor_contract::tests::contracts_complex_local_values ... ok
+test tensor_contract::tests::contracts_multiple_local_matrices_in_fixed_order ... ok
+test tensor_contract::tests::rejects_contraction_shape_mismatch ... ok
+test scheduler::tests::repeated_completion_races_have_one_terminal_refund ... ok
+[New Thread 0x7fff90b7e6c0 (LWP 615399)]
+test transpose::tests::rejects_invalid_shapes_and_short_buffers ... ok
+test transpose::tests::rejects_overlapping_source_and_destination_before_writing ... ok
+test transpose::tests::transposes_rectangular_and_tiled_shapes ... ok
+[Thread 0x7fff90b7e6c0 (LWP 615399) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615398) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615400)]
+[New Thread 0x7fffef5fa6c0 (LWP 615401)]
+[Thread 0x7fffef5fa6c0 (LWP 615401) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615400) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615402)]
+[New Thread 0x7fff90b7e6c0 (LWP 615403)]
+[Thread 0x7fff90b7e6c0 (LWP 615403) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615402) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615404)]
+[New Thread 0x7fffef5fa6c0 (LWP 615405)]
+[Thread 0x7fffef5fa6c0 (LWP 615405) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615404) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615406)]
+[New Thread 0x7fff90b7e6c0 (LWP 615407)]
+[Thread 0x7fff90b7e6c0 (LWP 615407) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615406) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615408)]
+[New Thread 0x7fffef5fa6c0 (LWP 615409)]
+[Thread 0x7fffef5fa6c0 (LWP 615409) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615408) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615410)]
+[New Thread 0x7fff90b7e6c0 (LWP 615411)]
+[Thread 0x7fff90b7e6c0 (LWP 615411) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615410) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615412)]
+[New Thread 0x7fffef5fa6c0 (LWP 615413)]
+[Thread 0x7fffef5fa6c0 (LWP 615413) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615412) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615414)]
+[New Thread 0x7fff90b7e6c0 (LWP 615415)]
+[Thread 0x7fff90b7e6c0 (LWP 615415) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615414) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615416)]
+[New Thread 0x7fffef5fa6c0 (LWP 615417)]
+[Thread 0x7fffef5fa6c0 (LWP 615417) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615416) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615418)]
+[New Thread 0x7fff90b7e6c0 (LWP 615419)]
+[Thread 0x7fff90b7e6c0 (LWP 615419) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615418) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615420)]
+[New Thread 0x7fffef5fa6c0 (LWP 615421)]
+[Thread 0x7fffef5fa6c0 (LWP 615421) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615420) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615422)]
+[New Thread 0x7fff90b7e6c0 (LWP 615423)]
+[Thread 0x7fff90b7e6c0 (LWP 615423) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615422) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615424)]
+[New Thread 0x7fffef5fa6c0 (LWP 615425)]
+[Thread 0x7fffef5fa6c0 (LWP 615425) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615424) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615426)]
+[New Thread 0x7fff90b7e6c0 (LWP 615427)]
+[Thread 0x7fff90b7e6c0 (LWP 615427) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615426) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615428)]
+[New Thread 0x7fffef5fa6c0 (LWP 615429)]
+[Thread 0x7fffef5fa6c0 (LWP 615429) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615428) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615430)]
+[New Thread 0x7fff90b7e6c0 (LWP 615431)]
+[Thread 0x7fff90b7e6c0 (LWP 615431) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615430) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615432)]
+[New Thread 0x7fffef5fa6c0 (LWP 615433)]
+[Thread 0x7fffef5fa6c0 (LWP 615433) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615432) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615434)]
+[New Thread 0x7fff90b7e6c0 (LWP 615435)]
+[Thread 0x7fff90b7e6c0 (LWP 615435) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615434) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615436)]
+[New Thread 0x7fffef5fa6c0 (LWP 615437)]
+[Thread 0x7fffef5fa6c0 (LWP 615437) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615436) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615438)]
+[New Thread 0x7fff90b7e6c0 (LWP 615439)]
+[Thread 0x7fff90b7e6c0 (LWP 615439) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615438) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615440)]
+[New Thread 0x7fffef5fa6c0 (LWP 615441)]
+[Thread 0x7fffef5fa6c0 (LWP 615441) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615440) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615442)]
+[New Thread 0x7fff90b7e6c0 (LWP 615443)]
+[Thread 0x7fff90b7e6c0 (LWP 615443) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615442) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615444)]
+[New Thread 0x7fffef5fa6c0 (LWP 615445)]
+[Thread 0x7fffef5fa6c0 (LWP 615445) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615444) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615446)]
+[New Thread 0x7fff90b7e6c0 (LWP 615447)]
+[Thread 0x7fff90b7e6c0 (LWP 615447) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615446) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615448)]
+[New Thread 0x7fffef5fa6c0 (LWP 615449)]
+[Thread 0x7fffef5fa6c0 (LWP 615449) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615448) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615450)]
+[New Thread 0x7fff90b7e6c0 (LWP 615451)]
+[Thread 0x7fff90b7e6c0 (LWP 615451) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615450) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615452)]
+test preconditioner::chebyshev::tests::chebyshev_complex32_beats_polyjacobi_on_hermitian_like ... ok
+[New Thread 0x7fffef5fa6c0 (LWP 615453)]
+[Thread 0x7fffef1f86c0 (LWP 615150) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615453) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615452) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615454)]
+[New Thread 0x7fff90b7e6c0 (LWP 615455)]
+[Thread 0x7fff90b7e6c0 (LWP 615455) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615454) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615456)]
+[New Thread 0x7fffef5fa6c0 (LWP 615457)]
+[Thread 0x7fffef5fa6c0 (LWP 615457) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615456) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615458)]
+[New Thread 0x7fff90b7e6c0 (LWP 615459)]
+[Thread 0x7fff90b7e6c0 (LWP 615459) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615458) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615460)]
+[New Thread 0x7fffef5fa6c0 (LWP 615461)]
+[Thread 0x7fffef5fa6c0 (LWP 615461) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615460) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615462)]
+[New Thread 0x7fff90b7e6c0 (LWP 615463)]
+[Thread 0x7fff90b7e6c0 (LWP 615463) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615462) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615464)]
+[New Thread 0x7fffef5fa6c0 (LWP 615465)]
+[Thread 0x7fffef5fa6c0 (LWP 615465) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615464) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615466)]
+[New Thread 0x7fff90b7e6c0 (LWP 615467)]
+[Thread 0x7fff90b7e6c0 (LWP 615467) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615466) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615468)]
+[New Thread 0x7fffef5fa6c0 (LWP 615469)]
+[Thread 0x7fffef5fa6c0 (LWP 615469) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615468) exited]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_pinned_matches_scope ... ok
+[New Thread 0x7fffef5fa6c0 (LWP 615470)]
+[Thread 0x7ffff57ed6c0 (LWP 614432) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615471)]
+[New Thread 0x7ffff57ed6c0 (LWP 615472)]
+[Thread 0x7fff90b7e6c0 (LWP 615471) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615470) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615473)]
+[Thread 0x7ffff57ed6c0 (LWP 615472) exited]
+[New Thread 0x7ffff57ed6c0 (LWP 615475)]
+[New Thread 0x7fffef5fa6c0 (LWP 615474)]
+[Thread 0x7ffff57ed6c0 (LWP 615475) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615473) exited]
+[New Thread 0x7ffff57ed6c0 (LWP 615476)]
+[New Thread 0x7fff90b7e6c0 (LWP 615477)]
+[New Thread 0x7fffef1f86c0 (LWP 615478)]
+[New Thread 0x7ffff43e36c0 (LWP 615479)]
+[Thread 0x7fffef1f86c0 (LWP 615478) exited]
+[Thread 0x7ffff57ed6c0 (LWP 615476) exited]
+[New Thread 0x7fffef1f86c0 (LWP 615480)]
+[New Thread 0x7ffff57ed6c0 (LWP 615481)]
+[New Thread 0x7ffff73fb6c0 (LWP 615482)]
+[Thread 0x7fff90b7e6c0 (LWP 615477) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615482) exited]
+[Thread 0x7fffef1f86c0 (LWP 615480) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615474) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615484)]
+[New Thread 0x7fffeedf66c0 (LWP 615483)]
+[New Thread 0x7fffef1f86c0 (LWP 615485)]
+[New Thread 0x7fffef5fa6c0 (LWP 615486)]
+[Thread 0x7fffef1f86c0 (LWP 615485) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615484) exited]
+[New Thread 0x7fffef1f86c0 (LWP 615487)]
+[New Thread 0x7ffff73fb6c0 (LWP 615488)]
+[New Thread 0x7fff90b7e6c0 (LWP 615489)]
+[Thread 0x7ffff73fb6c0 (LWP 615488) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615486) exited]
+[Thread 0x7fffeedf66c0 (LWP 615483) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615489) exited]
+[Thread 0x7fffef1f86c0 (LWP 615487) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615490)]
+[New Thread 0x7fff90b7e6c0 (LWP 615491)]
+[New Thread 0x7fffef1f86c0 (LWP 615492)]
+[New Thread 0x7fffef5fa6c0 (LWP 615493)]
+[New Thread 0x7ffff73fb6c0 (LWP 615494)]
+[Thread 0x7fffef5fa6c0 (LWP 615493) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615491) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615495)]
+[New Thread 0x7fff90b7e6c0 (LWP 615496)]
+[New Thread 0x7fffdc3f06c0 (LWP 615497)]
+[Thread 0x7fff90b7e6c0 (LWP 615496) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615494) exited]
+[Thread 0x7fffef1f86c0 (LWP 615492) exited]
+[Thread 0x7fffeedf66c0 (LWP 615490) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615498)]
+[Thread 0x7fffdc3f06c0 (LWP 615497) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615495) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615499)]
+[New Thread 0x7fffef5fa6c0 (LWP 615500)]
+[New Thread 0x7fffef1f86c0 (LWP 615501)]
+[New Thread 0x7fffeedf66c0 (LWP 615502)]
+[Thread 0x7fffef1f86c0 (LWP 615501) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615499) exited]
+[New Thread 0x7fffef1f86c0 (LWP 615503)]
+[New Thread 0x7fffdc3f06c0 (LWP 615504)]
+[New Thread 0x7ffff73fb6c0 (LWP 615505)]
+[New Thread 0x7fff90b7e6c0 (LWP 615506)]
+[Thread 0x7ffff73fb6c0 (LWP 615505) exited]
+[Thread 0x7fffef1f86c0 (LWP 615503) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615507)]
+[New Thread 0x7fffef1f86c0 (LWP 615508)]
+[New Thread 0x7ffff5df06c0 (LWP 615509)]
+[Thread 0x7fffdc3f06c0 (LWP 615504) exited]
+[Thread 0x7fffeedf66c0 (LWP 615502) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615500) exited]
+[Thread 0x7fffef1f86c0 (LWP 615508) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615498) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615506) exited]
+[New Thread 0x7ffff7bff6c0 (LWP 615510)]
+[Thread 0x7ffff5df06c0 (LWP 615509) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615507) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615511)]
+[New Thread 0x7ffff73fb6c0 (LWP 615512)]
+[New Thread 0x7fff90b7e6c0 (LWP 615513)]
+[New Thread 0x7fffdc3f06c0 (LWP 615514)]
+[Thread 0x7fff90b7e6c0 (LWP 615513) exited]
+[Thread 0x7ffff5df06c0 (LWP 615511) exited]
+[New Thread 0x7fff90b7e6c0 (LWP 615515)]
+[New Thread 0x7ffff5df06c0 (LWP 615516)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615517)]
+[New Thread 0x7fffef1f86c0 (LWP 615518)]
+[Thread 0x7fffc4a2e6c0 (LWP 615517) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615515) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615519)]
+[New Thread 0x7fff90b7e6c0 (LWP 615520)]
+[New Thread 0x7fffeedf66c0 (LWP 615521)]
+[New Thread 0x7fffef5fa6c0 (LWP 615522)]
+[Thread 0x7fffeedf66c0 (LWP 615521) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615519) exited]
+[New Thread 0x7fffeedf66c0 (LWP 615523)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615524)]
+[New Thread 0x7fffc4e306c0 (LWP 615525)]
+[New Thread 0x7fffef3f96c0 (LWP 615526)]
+[Thread 0x7fffc4e306c0 (LWP 615525) exited]
+[Thread 0x7fffeedf66c0 (LWP 615523) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615527)]
+[New Thread 0x7fffeedf66c0 (LWP 615528)]
+[New Thread 0x7ffff75fc6c0 (LWP 615529)]
+[New Thread 0x7fffc462c6c0 (LWP 615530)]
+[Thread 0x7ffff75fc6c0 (LWP 615529) exited]
+[Thread 0x7fffc4e306c0 (LWP 615527) exited]
+[New Thread 0x7ffff75fc6c0 (LWP 615532)]
+[New Thread 0x7fffdd5f96c0 (LWP 615531)]
+[New Thread 0x7fffc4e306c0 (LWP 615533)]
+[New Thread 0x7fffc69f46c0 (LWP 615534)]
+[Thread 0x7fffc4e306c0 (LWP 615533) exited]
+[Thread 0x7ffff75fc6c0 (LWP 615532) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615535)]
+[New Thread 0x7ffff75fc6c0 (LWP 615536)]
+[New Thread 0x7ffb993ef6c0 (LWP 615537)]
+[New Thread 0x7fffc59ec6c0 (LWP 615538)]
+[Thread 0x7ffb993ef6c0 (LWP 615537) exited]
+[Thread 0x7fffc4e306c0 (LWP 615535) exited]
+[New Thread 0x7fffc4e306c0 (LWP 615540)]
+[New Thread 0x7ffb993ef6c0 (LWP 615539)]
+[Thread 0x7ffff73fb6c0 (LWP 615512) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615524) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615522) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615520) exited]
+[Thread 0x7fffef1f86c0 (LWP 615518) exited]
+[Thread 0x7ffff5df06c0 (LWP 615516) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615514) exited]
+[Thread 0x7ffff7bff6c0 (LWP 615510) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615541)]
+[New Thread 0x7ffff73fb6c0 (LWP 615542)]
+[Thread 0x7fffdc3f06c0 (LWP 615541) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615539) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615543)]
+[New Thread 0x7ffb993ef6c0 (LWP 615544)]
+[New Thread 0x7ffff5df06c0 (LWP 615545)]
+[New Thread 0x7fffef1f86c0 (LWP 615546)]
+[Thread 0x7ffff5df06c0 (LWP 615545) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615543) exited]
+[New Thread 0x7ffff5df06c0 (LWP 615547)]
+[New Thread 0x7fffdc3f06c0 (LWP 615548)]
+[New Thread 0x7fffef5fa6c0 (LWP 615549)]
+[New Thread 0x7fff90b7e6c0 (LWP 615550)]
+[Thread 0x7fffef5fa6c0 (LWP 615549) exited]
+[Thread 0x7ffff5df06c0 (LWP 615547) exited]
+[New Thread 0x7fffef5fa6c0 (LWP 615551)]
+[New Thread 0x7ffff5df06c0 (LWP 615552)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615553)]
+[New Thread 0x7ffff7bff6c0 (LWP 615554)]
+[Thread 0x7fffc4a2e6c0 (LWP 615553) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615551) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615555)]
+[New Thread 0x7fffef5fa6c0 (LWP 615556)]
+[New Thread 0x7fffc50316c0 (LWP 615557)]
+[Thread 0x7fffc50316c0 (LWP 615557) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615555) exited]
+[New Thread 0x7ffff5bef6c0 (LWP 615558)]
+[New Thread 0x7fffc50316c0 (LWP 615559)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615560)]
+[New Thread 0x7ffff55ec6c0 (LWP 615561)]
+[New Thread 0x7ffff45e46c0 (LWP 615562)]
+test sme2::tests::test_dgemm_kc_multi_pass ... ok
+test sme2::tests::test_sgemm_nc_multi_block ... ok
+[Thread 0x7ffff55ec6c0 (LWP 615561) exited]
+[Thread 0x7fffc50316c0 (LWP 615559) exited]
+[New Thread 0x7ffff55ec6c0 (LWP 615563)]
+[Thread 0x7fffc63f16c0 (LWP 615326) exited]
+[Thread 0x7ffff6bf76c0 (LWP 615280) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615565)]
+[New Thread 0x7fffc50316c0 (LWP 615564)]
+[Thread 0x7fffc63f16c0 (LWP 615565) exited]
+[Thread 0x7ffff55ec6c0 (LWP 615563) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615566)]
+[Thread 0x7fffc50316c0 (LWP 615564) exited]
+[Thread 0x7ffff45e46c0 (LWP 615562) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615560) exited]
+[Thread 0x7ffff5bef6c0 (LWP 615558) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615556) exited]
+[Thread 0x7ffff7bff6c0 (LWP 615554) exited]
+[Thread 0x7ffff5df06c0 (LWP 615552) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615550) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615548) exited]
+[Thread 0x7fffef1f86c0 (LWP 615546) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615544) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615542) exited]
+[New Thread 0x7fffc50316c0 (LWP 615567)]
+[New Thread 0x7ffb993ef6c0 (LWP 615568)]
+[New Thread 0x7fffc4a2e6c0 (LWP 615569)]
+[Thread 0x7ffb993ef6c0 (LWP 615568) exited]
+[Thread 0x7fffc63f16c0 (LWP 615566) exited]
+[New Thread 0x7ffb993ef6c0 (LWP 615570)]
+[New Thread 0x7fffc63f16c0 (LWP 615571)]
+[New Thread 0x7fffef5fa6c0 (LWP 615572)]
+test scheduler::tests::randomized_terminal_races_preserve_classification_and_refund_once ... ok
+[New Thread 0x7fffef1f86c0 (LWP 615573)]
+[Thread 0x7fffef5fa6c0 (LWP 615572) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615570) exited]
+[Thread 0x7fffe69f46c0 (LWP 615202) exited]
+[New Thread 0x7fffe69f46c0 (LWP 615574)]
+[New Thread 0x7fffef5fa6c0 (LWP 615575)]
+[New Thread 0x7ffb993ef6c0 (LWP 615576)]
+[New Thread 0x7ffff45e46c0 (LWP 615577)]
+[New Thread 0x7ffff5df06c0 (LWP 615578)]
+[New Thread 0x7ffff73fb6c0 (LWP 615579)]
+[New Thread 0x7ffff7bff6c0 (LWP 615580)]
+[New Thread 0x7fff90b7e6c0 (LWP 615581)]
+[New Thread 0x7ffff5bef6c0 (LWP 615582)]
+[New Thread 0x7fffdc3f06c0 (LWP 615583)]
+[New Thread 0x7ffff55ec6c0 (LWP 615584)]
+[New Thread 0x7ffff6bf76c0 (LWP 615585)]
+[Thread 0x7ffff7bff6c0 (LWP 615580) exited]
+[Thread 0x7ffff45e46c0 (LWP 615577) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615575) exited]
+[Thread 0x7ffff5df06c0 (LWP 615578) exited]
+[Thread 0x7fffe69f46c0 (LWP 615574) exited]
+[Thread 0x7fffef1f86c0 (LWP 615573) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615569) exited]
+[New Thread 0x7fffc4a2e6c0 (LWP 615586)]
+[Thread 0x7ffff6bf76c0 (LWP 615585) exited]
+[Thread 0x7ffff55ec6c0 (LWP 615584) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615583) exited]
+[Thread 0x7ffff5bef6c0 (LWP 615582) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615581) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615579) exited]
+[Thread 0x7ffb993ef6c0 (LWP 615576) exited]
+[Thread 0x7fffc63f16c0 (LWP 615571) exited]
+[Thread 0x7fffc50316c0 (LWP 615567) exited]
+[New Thread 0x7fffc63f16c0 (LWP 615587)]
+[New Thread 0x7fffdc3f06c0 (LWP 615588)]
+[New Thread 0x7ffb993ef6c0 (LWP 615589)]
+[New Thread 0x7ffff55ec6c0 (LWP 615590)]
+[New Thread 0x7ffff73fb6c0 (LWP 615591)]
+[New Thread 0x7fffc50316c0 (LWP 615592)]
+[New Thread 0x7ffff5bef6c0 (LWP 615593)]
+[New Thread 0x7ffff6bf76c0 (LWP 615594)]
+[New Thread 0x7fff90b7e6c0 (LWP 615595)]
+[New Thread 0x7fffe69f46c0 (LWP 615596)]
+[New Thread 0x7fffef1f86c0 (LWP 615597)]
+[New Thread 0x7ffff5df06c0 (LWP 615598)]
+[New Thread 0x7ffff7bff6c0 (LWP 615599)]
+[New Thread 0x7ffff45e46c0 (LWP 615600)]
+[New Thread 0x7fffef5fa6c0 (LWP 615601)]
+[New Thread 0x7fffeffff6c0 (LWP 615602)]
+[New Thread 0x7fffef9fc6c0 (LWP 615603)]
+[New Thread 0x7fffeebf56c0 (LWP 615604)]
+[New Thread 0x7fffed3e96c0 (LWP 615605)]
+[New Thread 0x7fffe7dfe6c0 (LWP 615606)]
+[New Thread 0x7fffde3fd6c0 (LWP 615607)]
+[New Thread 0x7fffdc7f26c0 (LWP 615608)]
+[New Thread 0x7fffc7bfd6c0 (LWP 615609)]
+[New Thread 0x7fffc79fc6c0 (LWP 615610)]
+[New Thread 0x7fffc55ea6c0 (LWP 615611)]
+[New Thread 0x7fffc53e96c0 (LWP 615612)]
+[New Thread 0x7fffc482d6c0 (LWP 615613)]
+[New Thread 0x7fffc41e66c0 (LWP 615614)]
+[New Thread 0x7fffc2bff6c0 (LWP 615615)]
+[New Thread 0x7fffc29fe6c0 (LWP 615616)]
+[New Thread 0x7fffc27fd6c0 (LWP 615617)]
+[Thread 0x7ffb993ef6c0 (LWP 615589) exited]
+[Thread 0x7ffff5bef6c0 (LWP 615593) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615588) exited]
+[Thread 0x7fffeffff6c0 (LWP 615602) exited]
+[Thread 0x7ffff55ec6c0 (LWP 615590) exited]
+[Thread 0x7fffed3e96c0 (LWP 615605) exited]
+[New Thread 0x7fffdc3f06c0 (LWP 615618)]
+[Thread 0x7fffc29fe6c0 (LWP 615616) exited]
+[Thread 0x7fffc482d6c0 (LWP 615613) exited]
+[Thread 0x7fffc79fc6c0 (LWP 615610) exited]
+[Thread 0x7fffc7bfd6c0 (LWP 615609) exited]
+[Thread 0x7fffdc7f26c0 (LWP 615608) exited]
+[Thread 0x7fffde3fd6c0 (LWP 615607) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 615606) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615601) exited]
+[Thread 0x7ffff45e46c0 (LWP 615600) exited]
+[Thread 0x7ffff7bff6c0 (LWP 615599) exited]
+[Thread 0x7ffff5df06c0 (LWP 615598) exited]
+[Thread 0x7fffe69f46c0 (LWP 615596) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615595) exited]
+[Thread 0x7ffff6bf76c0 (LWP 615594) exited]
+[Thread 0x7fffc50316c0 (LWP 615592) exited]
+[Thread 0x7fffc63f16c0 (LWP 615587) exited]
+[Thread 0x7fffc4a2e6c0 (LWP 615586) exited]
+[Thread 0x7fffc41e66c0 (LWP 615614) exited]
+[Thread 0x7fffc53e96c0 (LWP 615612) exited]
+[Thread 0x7fffc55ea6c0 (LWP 615611) exited]
+[Thread 0x7fffeebf56c0 (LWP 615604) exited]
+[Thread 0x7fffef9fc6c0 (LWP 615603) exited]
+[Thread 0x7fffc27fd6c0 (LWP 615617) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615591) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615618) exited]
+[Thread 0x7fffc2bff6c0 (LWP 615615) exited]
+[Thread 0x7fffef1f86c0 (LWP 615597) exited]
+[New Thread 0x7fffef1f86c0 (LWP 615619)]
+[New Thread 0x7fffdc3f06c0 (LWP 615620)]
+[Thread 0x7fffdc3f06c0 (LWP 615620) exited]
+[Thread 0x7fffef1f86c0 (LWP 615619) exited]
+[New Thread 0x7fffc2bff6c0 (LWP 615621)]
+[New Thread 0x7fffdc3f06c0 (LWP 615622)]
+[New Thread 0x7fffef1f86c0 (LWP 615623)]
+[New Thread 0x7fffc27fd6c0 (LWP 615624)]
+[Thread 0x7fffc27fd6c0 (LWP 615624) exited]
+[Thread 0x7fffef1f86c0 (LWP 615623) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615622) exited]
+[Thread 0x7fffc2bff6c0 (LWP 615621) exited]
+[New Thread 0x7ffff73fb6c0 (LWP 615625)]
+[New Thread 0x7fffc2bff6c0 (LWP 615626)]
+[New Thread 0x7fffef1f86c0 (LWP 615627)]
+[New Thread 0x7fffc27fd6c0 (LWP 615628)]
+test sme2::gemm::tests::nested_gemm_stress_matches_top_level ... ok
+[New Thread 0x7fffdc3f06c0 (LWP 615629)]
+[Thread 0x7fffc4c2f6c0 (LWP 615242) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615630)]
+[New Thread 0x7fffeebf56c0 (LWP 615631)]
+[New Thread 0x7fffc55ea6c0 (LWP 615632)]
+[Thread 0x7fffc4c2f6c0 (LWP 615630) exited]
+[Thread 0x7fffef1f86c0 (LWP 615627) exited]
+[New Thread 0x7fffc4c2f6c0 (LWP 615633)]
+[Thread 0x7fffc55ea6c0 (LWP 615632) exited]
+[Thread 0x7fffeebf56c0 (LWP 615631) exited]
+[Thread 0x7fffdc3f06c0 (LWP 615629) exited]
+[Thread 0x7fffc27fd6c0 (LWP 615628) exited]
+[Thread 0x7fffc2bff6c0 (LWP 615626) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615625) exited]
+[New Thread 0x7fffc27fd6c0 (LWP 615634)]
+[New Thread 0x7fffeebf56c0 (LWP 615635)]
+[New Thread 0x7fffc2bff6c0 (LWP 615636)]
+[New Thread 0x7fffc55ea6c0 (LWP 615637)]
+[New Thread 0x7fffdc3f06c0 (LWP 615638)]
+[New Thread 0x7ffff73fb6c0 (LWP 615639)]
+[New Thread 0x7fffef1f86c0 (LWP 615640)]
+[New Thread 0x7fffc53e96c0 (LWP 615641)]
+[New Thread 0x7fffef9fc6c0 (LWP 615642)]
+[New Thread 0x7fffc41e66c0 (LWP 615643)]
+[New Thread 0x7fff90b7e6c0 (LWP 615644)]
+[New Thread 0x7fffef5fa6c0 (LWP 615645)]
+[New Thread 0x7fffe7dfe6c0 (LWP 615646)]
+[New Thread 0x7fffe69f46c0 (LWP 615647)]
+[New Thread 0x7ffff45e46c0 (LWP 615648)]
+[Thread 0x7fffc4c2f6c0 (LWP 615633) exited]
+[Thread 0x7fffc27fd6c0 (LWP 615634) exited]
+test cpu::blas2::avx2::tests::spread_pool_for_ambient_floors_width ... ok
+[Thread 0x7fffdc3f06c0 (LWP 615638) exited]
+[Thread 0x7ffff73fb6c0 (LWP 615639) exited]
+[Thread 0x7fffef5fa6c0 (LWP 615645) exited]
+[Thread 0x7ffff45e46c0 (LWP 615648) exited]
+[Thread 0x7fffe69f46c0 (LWP 615647) exited]
+[Thread 0x7fffe7dfe6c0 (LWP 615646) exited]
+[Thread 0x7fff90b7e6c0 (LWP 615644) exited]
+[Thread 0x7fffc41e66c0 (LWP 615643) exited]
+[Thread 0x7fffef9fc6c0 (LWP 615642) exited]
+[Thread 0x7fffc53e96c0 (LWP 615641) exited]
+[Thread 0x7fffef1f86c0 (LWP 615640) exited]
+[Thread 0x7fffc55ea6c0 (LWP 615637) exited]
+[Thread 0x7fffc2bff6c0 (LWP 615636) exited]
+[Thread 0x7fffeebf56c0 (LWP 615635) exited]
+[Thread 0x7ffff51ea6c0 (LWP 614437) exited]
+test cpu::blas2::avx2::tests::sweep_f32_pairing_bitwise ... ok
+[Thread 0x7ffff4fe96c0 (LWP 614438) exited]
+test cpu::blas2::avx2::tests::avx2_gemv_trans_parallel_matches_scalar ... ok
+[Thread 0x7ffff59ee6c0 (LWP 614430) exited]
+test cpu::blas2::avx2::tests::sweep_f64_pairing_tolerance ... ok
+[Thread 0x7ffff4de86c0 (LWP 614440) exited]
+test cpu::blas3::trsm::tests::trsm_f64_all_variants ... ok
+[Thread 0x7fffefbfd6c0 (LWP 614644) exited]
+test cpu::blas2::avx2::tests::sweep_quad_split_bitwise ... ok
+[Thread 0x7ffff4be76c0 (LWP 614442) exited]
+test sme2::tests::test_sgemm_kc_multi_pass ... ok
+[Thread 0x7ffff61f26c0 (LWP 615320) exited]
+test gmres_ir::tests::adaptive_inner_tolerance_saves_iters_at_large_outer_inner_gap ... ok
+[Thread 0x7fffc5bed6c0 (LWP 615043) exited]
+[New Thread 0x7fffc5bed6c0 (LWP 615649)]
+[New Thread 0x7ffff61f26c0 (LWP 615650)]
+[New Thread 0x7ffff4be76c0 (LWP 615651)]
+[New Thread 0x7fffefbfd6c0 (LWP 615652)]
+[New Thread 0x7ffff4de86c0 (LWP 615653)]
+[New Thread 0x7ffff59ee6c0 (LWP 615654)]
+[New Thread 0x7ffff4fe96c0 (LWP 615655)]
+[New Thread 0x7fffeebf56c0 (LWP 615656)]
+[Thread 0x7fffefbfd6c0 (LWP 615652) exited]
+[Thread 0x7ffff4fe96c0 (LWP 615655) exited]
+test cpu::blas2::avx2::tests::avx2_gemv_notrans_ambient8_matches_raw ... ok
+[Thread 0x7ffff67f56c0 (LWP 614422) exited]
+[Thread 0x7ffff4be76c0 (LWP 615651) exited]
+[Thread 0x7fffeebf56c0 (LWP 615656) exited]
+[Thread 0x7ffff59ee6c0 (LWP 615654) exited]
+[Thread 0x7ffff4de86c0 (LWP 615653) exited]
+[Thread 0x7ffff61f26c0 (LWP 615650) exited]
+[Thread 0x7fffc5bed6c0 (LWP 615649) exited]
+test cpu::blas3::avx2::tests::avx2_m_fuse_matches_legacy_bitwise_f32 ... ok
+test cpu::blas1::tests::scal_par_threshold_matches_scalar ... ok
+[Thread 0x7fffedbed6c0 (LWP 614483) exited]
+[Thread 0x7ffff69f66c0 (LWP 614421) exited]
+test sme2::tests::test_dgemm_parallel_mr_with_kc_multi_pass ... ok
+[Thread 0x7ffff49e66c0 (LWP 615292) exited]
+test cpu::blas3::syrk::tests::syrk_beta_triage_large_and_degenerate ... ok
+[Thread 0x7fffc6bf56c0 (LWP 614565) exited]
+test cpu::blas3::syrk::tests::team_slices_match_whole_syrk ... ok
+[Thread 0x7fffc65f26c0 (LWP 614569) exited]
+test cpu::blas3::avx2::tests::avx2_m_fuse_matches_legacy_bitwise_f64 ... ok
+[Thread 0x7fffed9ec6c0 (LWP 614484) exited]
+test gmres_ir::tests::adaptive_inner_tolerance_preserves_convergence ... ok
+[Thread 0x7fffdcbf46c0 (LWP 615042) exited]
+test gmres_ir::tests::restart_size_runs_multiple_cycles_and_converges ... ok
+[Thread 0x7ffff47e56c0 (LWP 615058) exited]
+test cuda::fem_hex::tests::hex_partial_kernel_compiles_with_nvrtc ... ok
+[Thread 0x7fffe67f36c0 (LWP 614920) exited]
+test sme2::tests::test_sgemm_parallel_mr_with_nc_blocking ... ok
+[Thread 0x7fffc77fb6c0 (LWP 615337) exited]
+test gmres_ir::tests::gmres_ir_reports_stagnation_when_target_below_f32_floor ... ok
+[Thread 0x7fffc7fff6c0 (LWP 615055) exited]
+test cpu::blas3::avx2::tests::avx2_st_apack_matches_legacy_bitwise ... ok
+[Thread 0x7fffecde66c0 (LWP 614490) exited]
+test cuda::fem_tet::tests::tetrahedral_kernels_compile_without_device ... ok
+[Thread 0x7fffe5bed6c0 (LWP 614924) exited]
+test cpu::blas3::avx2::tests::avx2_sgemm_packed_matches_scalar_with_tails ... ok
+[Thread 0x7fffecfe76c0 (LWP 614489) exited]
+test sme2::tests::test_sgemm_parallel_mr_with_kc_multi_pass ... ok
+[Thread 0x7fffc5dee6c0 (LWP 615334) exited]
+test cpu::blas3::avx2::tests::avx2_kc512_matches_scalar ... ok
+[Thread 0x7fffeddee6c0 (LWP 614482) exited]
+test cpu::blas3::avx2::tests::avx2_dkc512_matches_scalar ... ok
+[Thread 0x7fffedfef6c0 (LWP 614481) exited]
+test cpu::blas3::avx2::tests::avx2_st_apack_matches_legacy_bitwise_f64 ... ok
+[Thread 0x7fffecbe56c0 (LWP 614491) exited]
+[New Thread 0x7fffecbe56c0 (LWP 615758)]
+[New Thread 0x7fffedfef6c0 (LWP 615759)]
+[New Thread 0x7fffeddee6c0 (LWP 615760)]
+[New Thread 0x7fffc5dee6c0 (LWP 615761)]
+[New Thread 0x7fffecfe76c0 (LWP 615762)]
+[New Thread 0x7fffe5bed6c0 (LWP 615763)]
+[New Thread 0x7fffecde66c0 (LWP 615764)]
+[New Thread 0x7fffc7fff6c0 (LWP 615765)]
+[New Thread 0x7fffc77fb6c0 (LWP 615766)]
+[New Thread 0x7fffe67f36c0 (LWP 615767)]
+[New Thread 0x7ffff47e56c0 (LWP 615768)]
+[New Thread 0x7fffdcbf46c0 (LWP 615769)]
+[New Thread 0x7fffed9ec6c0 (LWP 615770)]
+[New Thread 0x7fffc65f26c0 (LWP 615771)]
+[New Thread 0x7fffc6bf56c0 (LWP 615772)]
+[New Thread 0x7ffff49e66c0 (LWP 615773)]
+[Thread 0x7fffedfef6c0 (LWP 615759) exited]
+[Thread 0x7fffecbe56c0 (LWP 615758) exited]
+[Thread 0x7fffc65f26c0 (LWP 615771) exited]
+[Thread 0x7fffc6bf56c0 (LWP 615772) exited]
+[Thread 0x7fffdcbf46c0 (LWP 615769) exited]
+[Thread 0x7fffc77fb6c0 (LWP 615766) exited]
+[Thread 0x7fffecde66c0 (LWP 615764) exited]
+test cpu::blas3::avx2::tests::avx2_cpt_floor_bitwise_neutral ... ok
+[Thread 0x7ffff49e66c0 (LWP 615773) exited]
+[Thread 0x7fffed9ec6c0 (LWP 615770) exited]
+[Thread 0x7ffff47e56c0 (LWP 615768) exited]
+[Thread 0x7fffe67f36c0 (LWP 615767) exited]
+[Thread 0x7fffc7fff6c0 (LWP 615765) exited]
+[Thread 0x7fffe5bed6c0 (LWP 615763) exited]
+[Thread 0x7fffecfe76c0 (LWP 615762) exited]
+[Thread 0x7fffc5dee6c0 (LWP 615761) exited]
+[Thread 0x7fffeddee6c0 (LWP 615760) exited]
+[Thread 0x7fffee7f36c0 (LWP 614473) exited]
+test cpu::blas3::avx2::tests::avx2_trans_a_mt_pack_matches_gather_bitwise ... ok
+[Thread 0x7fffec7e36c0 (LWP 614493) exited]
+test cpu::blas3::avx2::tests::avx2_trans_a_mt_tls_pack_matches_fresh_bitwise ... ok
+[Thread 0x7fffec5e26c0 (LWP 614495) exited]
+test gmres_ir::tests::fgmres_ir_handles_kappa_where_plain_ir_struggles ... ok
+[Thread 0x7fffc3e596c0 (LWP 615044) exited]
+test cpu::blas3::avx2::tests::avx2_trans_a_matches_scalar_mt ... ok
+[Thread 0x7fffec9e46c0 (LWP 614492) exited]
+test cpu::blas3::avx2::tests::avx2_trans_a_n_pack_matches_gather_bitwise ... ok
+[Thread 0x7fffec3e16c0 (LWP 614496) exited]
+test cpu::blas3::avx2::tests::avx2_trans_a_n_par_pack_matches_serial_bitwise ... ok
+[Thread 0x7fffe7fff6c0 (LWP 614498) exited]
+[New Thread 0x7fffe7fff6c0 (LWP 615781)]
+[New Thread 0x7fffec3e16c0 (LWP 615782)]
+[New Thread 0x7fffec9e46c0 (LWP 615783)]
+[New Thread 0x7fffc3e596c0 (LWP 615784)]
+[New Thread 0x7fffec5e26c0 (LWP 615785)]
+[New Thread 0x7fffec7e36c0 (LWP 615786)]
+[New Thread 0x7fffee7f36c0 (LWP 615787)]
+[New Thread 0x7ffff49e66c0 (LWP 615788)]
+[New Thread 0x7fffc77fb6c0 (LWP 615789)]
+[New Thread 0x7fffdcbf46c0 (LWP 615790)]
+[New Thread 0x7fffc5dee6c0 (LWP 615791)]
+[New Thread 0x7fffc7fff6c0 (LWP 615792)]
+[New Thread 0x7ffff47e56c0 (LWP 615793)]
+[New Thread 0x7fffc6bf56c0 (LWP 615794)]
+[New Thread 0x7fffeddee6c0 (LWP 615795)]
+[New Thread 0x7fffed9ec6c0 (LWP 615796)]
+test cpu::blas3::avx2::tests::avx2_wave_snap_bitwise_neutral ... ok
+[Thread 0x7fffc6bf56c0 (LWP 615794) exited]
+[Thread 0x7fffed9ec6c0 (LWP 615796) exited]
+[Thread 0x7fffeddee6c0 (LWP 615795) exited]
+[Thread 0x7ffff47e56c0 (LWP 615793) exited]
+[Thread 0x7fffc7fff6c0 (LWP 615792) exited]
+[Thread 0x7fffc5dee6c0 (LWP 615791) exited]
+[Thread 0x7fffdcbf46c0 (LWP 615790) exited]
+[Thread 0x7fffc77fb6c0 (LWP 615789) exited]
+[Thread 0x7ffff49e66c0 (LWP 615788) exited]
+[Thread 0x7fffee7f36c0 (LWP 615787) exited]
+[Thread 0x7fffec7e36c0 (LWP 615786) exited]
+[Thread 0x7fffec5e26c0 (LWP 615785) exited]
+[Thread 0x7fffc3e596c0 (LWP 615784) exited]
+[Thread 0x7fffec9e46c0 (LWP 615783) exited]
+[Thread 0x7fffec3e16c0 (LWP 615782) exited]
+[Thread 0x7fffe7fff6c0 (LWP 615781) exited]
+[Thread 0x7fffe77fb6c0 (LWP 614505) exited]
+test cpu::blas3::avx2::tests::gemm_m_split_matches_default_square ... ok
+[Thread 0x7fffe6ff76c0 (LWP 614513) exited]
+test cpu::blas3::avx2::tests::gemm_rankk_m_split_matches_off_path ... ok
+[Thread 0x7fffe6df66c0 (LWP 614514) exited]
+test cpu::blas3::complex_native::tests::forced_3m_matches_naive ... ok
+[Thread 0x7fffdd1f76c0 (LWP 614548) exited]
+[New Thread 0x7fffdd1f76c0 (LWP 615797)]
+test cpu::blas3::complex3m::tests::gemm_c32_fused_matches_phased ... ok
+[Thread 0x7ffc57fff6c0 (LWP 614557) exited]
+[Thread 0x7ffed023c6c0 (LWP 614555) exited]
+[Thread 0x7ffed0a406c0 (LWP 614547) exited]
+[Thread 0x7ffed043d6c0 (LWP 614553) exited]
+[Thread 0x7ffed083f6c0 (LWP 614549) exited]
+[Thread 0x7ffed0c416c0 (LWP 614545) exited]
+[Thread 0x7ffed063e6c0 (LWP 614551) exited]
+[Thread 0x7ffed10436c0 (LWP 614541) exited]
+[Thread 0x7ffed0e426c0 (LWP 614543) exited]
+[Thread 0x7ffed12446c0 (LWP 614539) exited]
+[Thread 0x7fffc25436c0 (LWP 614535) exited]
+[Thread 0x7fff9037a6c0 (LWP 614537) exited]
+[Thread 0x7fffe7bfd6c0 (LWP 614533) exited]
+[Thread 0x7fffc22f96c0 (LWP 614531) exited]
+[Thread 0x7fff9077c6c0 (LWP 614529) exited]
+[Thread 0x7fff9057b6c0 (LWP 614527) exited]
+[Thread 0x7fffde7ff6c0 (LWP 614525) exited]
+[New Thread 0x7fff9037a6c0 (LWP 615798)]
+[New Thread 0x7fffc22f96c0 (LWP 615799)]
+[New Thread 0x7fffe7bfd6c0 (LWP 615800)]
+[New Thread 0x7ffed0e426c0 (LWP 615801)]
+[New Thread 0x7ffed063e6c0 (LWP 615802)]
+[New Thread 0x7ffed083f6c0 (LWP 615803)]
+[New Thread 0x7ffed043d6c0 (LWP 615804)]
+[New Thread 0x7ffed0a406c0 (LWP 615805)]
+[New Thread 0x7fffde7ff6c0 (LWP 615806)]
+[New Thread 0x7ffed10436c0 (LWP 615807)]
+[New Thread 0x7fff9077c6c0 (LWP 615808)]
+[New Thread 0x7fff9057b6c0 (LWP 615809)]
+[New Thread 0x7ffc57fff6c0 (LWP 615810)]
+[New Thread 0x7ffed023c6c0 (LWP 615811)]
+[New Thread 0x7ffed0c416c0 (LWP 615812)]
+[New Thread 0x7ffed12446c0 (LWP 615813)]
+[Thread 0x7ffed12446c0 (LWP 615813) exited]
+[Thread 0x7fffe7bfd6c0 (LWP 615800) exited]
+[Thread 0x7fffde7ff6c0 (LWP 615806) exited]
+[Thread 0x7ffed0a406c0 (LWP 615805) exited]
+[Thread 0x7ffed0c416c0 (LWP 615812) exited]
+[Thread 0x7ffed023c6c0 (LWP 615811) exited]
+[Thread 0x7ffc57fff6c0 (LWP 615810) exited]
+[Thread 0x7fff9057b6c0 (LWP 615809) exited]
+[Thread 0x7ffed10436c0 (LWP 615807) exited]
+[Thread 0x7ffed043d6c0 (LWP 615804) exited]
+[Thread 0x7ffed083f6c0 (LWP 615803) exited]
+[Thread 0x7ffed063e6c0 (LWP 615802) exited]
+[Thread 0x7ffed0e426c0 (LWP 615801) exited]
+[Thread 0x7fffc22f96c0 (LWP 615799) exited]
+[Thread 0x7fff9037a6c0 (LWP 615798) exited]
+[Thread 0x7fffdd1f76c0 (LWP 615797) exited]
+[Thread 0x7fffc6ff76c0 (LWP 614570) exited]
+[Thread 0x7fffc73f96c0 (LWP 614563) exited]
+test cpu::blas3::syrk::tests::syrk_band_plan_mtnb_gates ... ok
+test cpu::blas3::tests::align64_slice_properties ... ok
+[Thread 0x7fff9077c6c0 (LWP 615808) exited]
+test cpu::blas3::trsm::tests::trsm_left_conjtrans_fused_matches_panel_loop ... ok
+[Thread 0x7fffee5f26c0 (LWP 614646) exited]
+test cpu::blas3::trsm::tests::trsm_left_trans_fused_matches_panel_loop ... ok
+[Thread 0x7fffef7fb6c0 (LWP 614648) exited]
+test cpu::blas3::trsm::tests::trsm_left_upper_fused_matches_panel_loop ... ok
+[Thread 0x7fffee3f16c0 (LWP 614650) exited]
+test cpu::blas3::trsm::tests::trsm_right_fused_matches_panel_loop ... ok
+[Thread 0x7fffed1e86c0 (LWP 614652) exited]
+test cpu::parallelism::tests::serial_hatch_forces_serial ... ok
+[Thread 0x7fffe75fa6c0 (LWP 614667) exited]
+test cpu::tests::prebaked_spmv_caches_row_bucket_inspector ... ok
+[Thread 0x7fffc3a576c0 (LWP 614796) exited]
+test cpu::tests::prebaked_spmv_uses_bucketed_real_path ... ok
+[Thread 0x7fffdd7fa6c0 (LWP 614798) exited]
+test cuda::cublas::linear_combination::tests::native_linear_combination2_disabled_preserves_output ... ok
+[Thread 0x7fffe57eb6c0 (LWP 614836) exited]
+test block_krylov::initial_qr_tests::cuda_initial_qr_reconstructs_and_clears_all_scalars ... ok
+[Thread 0x7fffe59ec6c0 (LWP 614362) exited]
+test cuda::cublas::csr_preprocess::tests::native_csr_preprocess_reuses_analysis_after_numeric_updates ... ok
+[Thread 0x7fffc5fef6c0 (LWP 614817) exited]
+test cuda::cublas::residual_tests::native_residual_update_all_scalars_and_tails ... ok
+[Thread 0x7fffe6bf56c0 (LWP 614844) exited]
+test cuda::cublas::dense_diagonal::tests::native_dense_jacobi_refresh_and_blocks ... ok
+[Thread 0x7fffee9f46c0 (LWP 614830) exited]
+test cuda::cublas::small_jacobi::tests::native_small_csr_jacobi ... ok
+[Thread 0x7ffff65f46c0 (LWP 614846) exited]
+test cuda::cublas::dense_diagonal::tests::native_dense_inverse_diagonal ... ok
+[Thread 0x7ffff77fd6c0 (LWP 614828) exited]
+test gmres_ir::tests::gmres_ir_complex64_complex32_converges_on_cuda ... ok
+[Thread 0x7fffc57eb6c0 (LWP 615048) exited]
+test host_csr::tests::native_cuda_sparse_admission_rejects_nonzero_start_before_device_work ... ok
+[Thread 0x7fffc67f36c0 (LWP 615068) exited]
+test operator_sum::tests::native_retained_sum ... ok
+[Thread 0x7fffc3c586c0 (LWP 615109) exited]
+test cuda::cublas::private_capture_tests::private_capture_error_and_unwind_do_not_publish_partial_graphs ... ok
+[Thread 0x7ffff79fe6c0 (LWP 614838) exited]
+test cuda::explicit::tests::critical_dt_matches_cpu_bit_exact ... ok
+[Thread 0x7ffff6df86c0 (LWP 614905) exited]
+test cuda::fem_hex::material_tests::native_material_updates_preserve_reference_and_residency ... ok
+[Thread 0x7fffe71f86c0 (LWP 614919) exited]
+test cuda::cublas::krylov_control::tests::krylov_control_terminal_states_and_capture ... ok
+[Thread 0x7ffff71fa6c0 (LWP 614832) exited]
+test cuda::quadrature_assembly::tests::native_quadrature_updates_are_resident_and_checked ... ok
+[Thread 0x7fffc75fa6c0 (LWP 614925) exited]
+test cuda::fem_hex::tests::native_hex_partial_actions ... ok
+[Thread 0x7fffc71f86c0 (LWP 614921) exited]
+test cuda::fem_tet::tests::native_tet_p1_actions_blocks_and_warm_residency ... ok
+[Thread 0x7fffed7eb6c0 (LWP 614922) exited]
+test cuda::fem_tet::tests::native_tet_p2_actions_blocks_and_warm_residency ... ok
+[Thread 0x7fffe73f96c0 (LWP 614923) exited]
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_flexible_and_orthogonality ... ok
+[Thread 0x7fffee1f06c0 (LWP 615024) exited]
+test gmres::cuda_resident::tests::cuda_resident_gmres_complex_division_extreme_finite_quotients ... ok
+[Thread 0x7fffe5fef6c0 (LWP 615023) exited]
+test gmres::cuda_resident::tests::cuda_resident_gmres_zero_tolerance_rejects_underflowed_relative_residual ... ok
+[Thread 0x7ffff53eb6c0 (LWP 615026) exited]
+test gmres::cuda_resident::tests::cuda_resident_gmres_real_restart_reuse_and_extreme_scale ... ok
+[Thread 0x7fffc6df66c0 (LWP 615025) exited]
+test cuda::cublas::bem_incident::tests::incident_admission_rejects_missing_modules_without_transfers ... ok
+[Thread 0x7fffc61f06c0 (LWP 614813) exited]
+test cuda::cublas::linear_combination::tests::native_linear_combination2 ... ok
+[Thread 0x7fffe79fc6c0 (LWP 614834) exited]
+test cuda::cublas::csr_jacobi::tests::native_fused_csr_jacobi_sweeps ... ok
+[Thread 0x7fffefdfe6c0 (LWP 614815) exited]
+[New Thread 0x7fffefdfe6c0 (LWP 615918)]
+[Thread 0x7fffefdfe6c0 (LWP 615918) exited]
+test cuda::cublas::private_capture_tests::private_capture_excludes_concurrent_shared_stream_submissions ... ok
+[Thread 0x7ffff63f36c0 (LWP 614840) exited]
+test cuda::explicit::tests::critical_dt_rejects_invalid_input ... ok
+[Thread 0x7fffdcff66c0 (LWP 614906) exited]
+test gmres::cuda_resident_graph_experiment::tests::cuda_resident_gmres_graphs_restart_rhs_numeric_and_config_reuse ... ok
+[Thread 0x7fffdc9f36c0 (LWP 615027) exited]
+test cuda::cublas::residual_tests::native_residual_update_rejections_recovery_and_missing_module ... ok
+[Thread 0x7fffe63f16c0 (LWP 614845) exited]
+test gmres::cuda_resident::tests::cuda_resident_gmres_admission_quota_and_singular ... ok
+[Thread 0x7fffc7dfe6c0 (LWP 615022) exited]
+[New Thread 0x7fffc7dfe6c0 (LWP 615919)]
+[Thread 0x7fffc7dfe6c0 (LWP 615919) exited]
+test cuda::cublas::private_capture_tests::private_capture_foreign_context_sync_fails_without_escaping_and_recovers ... ok
+[Thread 0x7fffe61f06c0 (LWP 614842) exited]
+test cuda::explicit::tests::empty_scatter_and_gather_are_noops ... ok
+[Thread 0x7fffdd9fb6c0 (LWP 614907) exited]
+test cuda::explicit::tests::gather_matches_cpu_bit_exact ... ok
+[Thread 0x7fffe65f26c0 (LWP 614908) exited]
+test cuda::explicit::tests::hourglass_matches_cpu_bit_exact ... ok
+[Thread 0x7fffdd3f86c0 (LWP 614909) exited]
+test cuda::explicit::tests::hourglass_rejects_invalid_input ... ok
+[Thread 0x7fffdc5f16c0 (LWP 614910) exited]
+test cuda::explicit::tests::loader_reports_native_arch ... ok
+[Thread 0x7fffdcdf56c0 (LWP 614911) exited]
+test cuda::explicit::tests::low_level_launches_match_cpu ... ok
+[Thread 0x7fffe5dee6c0 (LWP 614912) exited]
+test cuda::explicit::tests::lumped_mass_matches_cpu_bit_exact ... ok
+[Thread 0x7ffff5ff16c0 (LWP 614913) exited]
+test cuda::explicit::tests::scatter_add_matches_cpu_bit_exact ... ok
+[Thread 0x7fffde5fe6c0 (LWP 614915) exited]
+test cuda::explicit::tests::scatter_rejects_bad_layout ... ok
+[Thread 0x7fffe55ea6c0 (LWP 614917) exited]
+test cuda::explicit::tests::staging_fails_fast_on_quota ... ok
+[Thread 0x7fffeeff76c0 (LWP 614918) exited]
+test cpu::blas3::avx2::tests::avx2_nsplit_matches_scalar_with_tails ... ok
+
+test result: ok. 760 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 13.05s
+
+[Thread 0x7fffed5ea6c0 (LWP 614485) exited]
+[Thread 0x7ffc549cc6c0 (LWP 614625) exited]
+[Thread 0x7fffa2bda6c0 (LWP 614946) exited]
+[Thread 0x7ffba3dfe6c0 (LWP 614628) exited]
+[Thread 0x7fffc4e306c0 (LWP 615540) exited]
+[Thread 0x7fffc59ec6c0 (LWP 615538) exited]
+[Thread 0x7ffff75fc6c0 (LWP 615536) exited]
+[Thread 0x7fffc69f46c0 (LWP 615534) exited]
+[Thread 0x7fffdd5f96c0 (LWP 615531) exited]
+[Thread 0x7fffc462c6c0 (LWP 615530) exited]
+[Thread 0x7fffeedf66c0 (LWP 615528) exited]
+[Thread 0x7fffef3f96c0 (LWP 615526) exited]
+[Thread 0x7ffff57ed6c0 (LWP 615481) exited]
+[Thread 0x7ffff43e36c0 (LWP 615479) exited]
+[Thread 0x7ffb999f26c0 (LWP 614784) exited]
+[Thread 0x7ffb98beb6c0 (LWP 614782) exited]
+[Thread 0x7ffac39fc6c0 (LWP 614779) exited]
+[Thread 0x7ffac2ff76c0 (LWP 614776) exited]
+[Thread 0x7ffb983e76c0 (LWP 614774) exited]
+[Thread 0x7ffac25f26c0 (LWP 614771) exited]
+[Thread 0x7ffb9a7f96c0 (LWP 614768) exited]
+[Thread 0x7ffb995f06c0 (LWP 614767) exited]
+[Thread 0x7ffac35fa6c0 (LWP 614764) exited]
+[Thread 0x7ffac13e96c0 (LWP 614761) exited]
+[Thread 0x7ffac0de66c0 (LWP 614760) exited]
+[Thread 0x7ffa3b9fc6c0 (LWP 614757) exited]
+[Thread 0x7ffa3bbfd6c0 (LWP 614755) exited]
+[Thread 0x7ffa3bdfe6c0 (LWP 614753) exited]
+[Thread 0x7ffac03e16c0 (LWP 614749) exited]
+[Thread 0x7ffb989ea6c0 (LWP 614747) exited]
+[Thread 0x7ffac3bfd6c0 (LWP 614740) exited]
+[Thread 0x7ffac15ea6c0 (LWP 614737) exited]
+[Thread 0x7ffac17eb6c0 (LWP 614734) exited]
+[Thread 0x7ffac0fe76c0 (LWP 614729) exited]
+[Thread 0x7ffac19ec6c0 (LWP 614724) exited]
+[Thread 0x7ffac1fef6c0 (LWP 614720) exited]
+[Thread 0x7ffac29f46c0 (LWP 614714) exited]
+[Thread 0x7ffac2df66c0 (LWP 614712) exited]
+[Thread 0x7ffac33f96c0 (LWP 614709) exited]
+[Thread 0x7ffac37fb6c0 (LWP 614707) exited]
+[Thread 0x7ffb985e86c0 (LWP 614700) exited]
+[Thread 0x7ffb987e96c0 (LWP 614699) exited]
+[Thread 0x7ffb991ee6c0 (LWP 614693) exited]
+[Thread 0x7ffb997f16c0 (LWP 614690) exited]
+[Thread 0x7ffb99df46c0 (LWP 614686) exited]
+[Thread 0x7ffb9a3f76c0 (LWP 614682) exited]
+[Thread 0x7ffb9a5f86c0 (LWP 614681) exited]
+[Thread 0x7ffb9adfc6c0 (LWP 614676) exited]
+[Thread 0x7ffb9affd6c0 (LWP 614675) exited]
+[Thread 0x7ffb9b1fe6c0 (LWP 614674) exited]
+[Thread 0x7ffed15f96c0 (LWP 614671) exited]
+[Thread 0x7ffed17fa6c0 (LWP 614670) exited]
+[Thread 0x7ffed19fb6c0 (LWP 614668) exited]
+[Thread 0x7ffb9b9fc6c0 (LWP 614666) exited]
+[Thread 0x7ffb9bbfd6c0 (LWP 614665) exited]
+[Thread 0x7ffb9bdfe6c0 (LWP 614664) exited]
+[Thread 0x7ffb9bfff6c0 (LWP 614662) exited]
+[Thread 0x7ffba03cc6c0 (LWP 614661) exited]
+[Thread 0x7ffba05cd6c0 (LWP 614660) exited]
+[Thread 0x7ffba07ce6c0 (LWP 614658) exited]
+[Thread 0x7ffba09cf6c0 (LWP 614657) exited]
+[Thread 0x7ffba0bd06c0 (LWP 614656) exited]
+[Thread 0x7ffc553d16c0 (LWP 614655) exited]
+[Thread 0x7ffba0dd16c0 (LWP 614654) exited]
+[Thread 0x7ffba0fd26c0 (LWP 614653) exited]
+[Thread 0x7ffba11d36c0 (LWP 614651) exited]
+[Thread 0x7ffba13d46c0 (LWP 614649) exited]
+[Thread 0x7ffba15d56c0 (LWP 614647) exited]
+[Thread 0x7ffba17d66c0 (LWP 614645) exited]
+[Thread 0x7ffba19d76c0 (LWP 614643) exited]
+[Thread 0x7ffba1bd86c0 (LWP 614641) exited]
+[Thread 0x7ffba1dd96c0 (LWP 614639) exited]
+[Thread 0x7ffba1fda6c0 (LWP 614637) exited]
+[Thread 0x7ffba21db6c0 (LWP 614635) exited]
+[Thread 0x7ffba35fd6c0 (LWP 614632) exited]
+[Thread 0x7ffb9b3ff6c0 (LWP 614630) exited]
+[Thread 0x7ffba3fff6c0 (LWP 614627) exited]
+[Thread 0x7ffc54bcd6c0 (LWP 614624) exited]
+[Thread 0x7ffc54dce6c0 (LWP 614622) exited]
+[Thread 0x7ffc54fcf6c0 (LWP 614620) exited]
+[Thread 0x7ffc551d06c0 (LWP 614616) exited]
+[Thread 0x7ffc555d26c0 (LWP 614613) exited]
+[Thread 0x7ffc557d36c0 (LWP 614602) exited]
+[Thread 0x7ffc559d46c0 (LWP 614600) exited]
+[Thread 0x7ffc55bd56c0 (LWP 614598) exited]
+[Thread 0x7ffc55fd76c0 (LWP 614594) exited]
+[Thread 0x7ffc561d86c0 (LWP 614592) exited]
+[Thread 0x7ffc563d96c0 (LWP 614590) exited]
+[Thread 0x7ffc565da6c0 (LWP 614588) exited]
+[Thread 0x7ffc567db6c0 (LWP 614586) exited]
+[Thread 0x7fff915526c0 (LWP 614584) exited]
+[Thread 0x7fff9097d6c0 (LWP 614583) exited]
+[Thread 0x7ffc569dc6c0 (LWP 614581) exited]
+[Thread 0x7ffc56bdd6c0 (LWP 614579) exited]
+[Thread 0x7ffed1bfc6c0 (LWP 614577) exited]
+[Thread 0x7ffed1dfd6c0 (LWP 614575) exited]
+[Thread 0x7ffed1ffe6c0 (LWP 614573) exited]
+[Thread 0x7fff90d7f6c0 (LWP 614501) exited]
+[Thread 0x7fff90f806c0 (LWP 614499) exited]
+[Thread 0x7fff911816c0 (LWP 614497) exited]
+[Thread 0x7fffa15b56c0 (LWP 614494) exited]
+[Thread 0x7fffa05ae6c0 (LWP 614480) exited]
+[Thread 0x7fffa07af6c0 (LWP 614478) exited]
+[Thread 0x7fffa09b06c0 (LWP 614476) exited]
+[Thread 0x7fffa0bb16c0 (LWP 614474) exited]
+[Thread 0x7fffa0db26c0 (LWP 614469) exited]
+[Thread 0x7fffa0fb36c0 (LWP 614467) exited]
+[Thread 0x7fffa11b46c0 (LWP 614465) exited]
+[Thread 0x7fffa17b66c0 (LWP 614463) exited]
+[Thread 0x7fffc02a06c0 (LWP 614461) exited]
+[Thread 0x7fffc04a16c0 (LWP 614459) exited]
+[Thread 0x7fffc06a26c0 (LWP 614457) exited]
+[Thread 0x7fffc08a36c0 (LWP 614455) exited]
+[Thread 0x7fffc0aa46c0 (LWP 614453) exited]
+[Thread 0x7fffc0ca56c0 (LWP 614451) exited]
+[Thread 0x7fffc0ea66c0 (LWP 614449) exited]
+[Thread 0x7fffc10a76c0 (LWP 614447) exited]
+[Thread 0x7fffc12a86c0 (LWP 614445) exited]
+[Thread 0x7fffc14a96c0 (LWP 614443) exited]
+[Thread 0x7fffc16aa6c0 (LWP 614441) exited]
+[Thread 0x7fffc18ab6c0 (LWP 614439) exited]
+[Thread 0x7fffc1aac6c0 (LWP 614435) exited]
+[Thread 0x7fffc1cad6c0 (LWP 614433) exited]
+[Thread 0x7fffc1eae6c0 (LWP 614431) exited]
+[Thread 0x7fffc20af6c0 (LWP 614429) exited]
+[Thread 0x7fffde1fc6c0 (LWP 614368) exited]
+[Thread 0x7ffff7e7d580 (LWP 614273) exited]
+[Thread 0x7ffc55dd66c0 (LWP 614596) exited]
+[New process 614273]
+[Inferior 1 (process 614273) exited normally]
