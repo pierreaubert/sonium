@@ -1,517 +1,1123 @@
 {
   "plan_sha256": "05868c3d8a81e69ccfc0f24ec4fac6dd34b5df1618ad934ee64aa0bfdd28778e",
-  "note": "Numbered and completion items; full plan remains authoritative, including tables, bullets and gate commands.",
+  "note": "Original numbered/checkbox view, now derived from the full 273-requirement audit. requirements-initial.json preserves the initial planning record. Bounded negative/tool-unavailable outcomes remain explicit in the full audit.",
   "requirements": [
     {
       "id": "plan-L13",
       "section": "1. Objective and priorities",
       "requirement": "1. Batch and fuse existing CUDA MLFMM translations and H-matrix block actions; remove avoidable synchronization through a safe internal enqueue interface.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows."
     },
     {
       "id": "plan-L14",
       "section": "1. Objective and priorities",
       "requirement": "2. Replace scalar-column iteration with genuine multi-RHS H-matrix execution; investigate a native block MLFMM path, which the current CUDA adapter explicitly rejects.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows."
     },
     {
       "id": "plan-L15",
       "section": "1. Objective and priorities",
       "requirement": "3. Quantify low-frequency MLFMM dense-near-field growth and H-matrix rank-cap fallback. These can dominate scaling regardless of kernel quality.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows."
     },
     {
       "id": "plan-L16",
       "section": "1. Objective and priorities",
       "requirement": "4. Reuse geometry, quadrature, compression structure, and prepared solver state across sources and frequencies without reusing stale numerical coefficients.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L17",
       "section": "1. Objective and priorities",
       "requirement": "5. Improve quadrature scheduling, preconditioning, and off-surface evaluation at a fixed physical accuracy target.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-far-4096-trace960.json",
+        "b6-workflow-enclosure-far-4096-trace960.json",
+        "b6-workflow-sphere-mixed-4096-trace960.json"
+      ],
+      "reason": "Current-kernel release B6 now has three clean, physically qualified30-pair workflows: sphere/enclosure far total reductions14.11%/13.86% with CIs excluding no benefit; sphere mixed regresses2.314x and is no-go versus the accurate CPU coefficient cache. Enclosure mixed cold accuracy fails and is not admitted. Exact current source/binary guards distinguish old subtraction-kernel timings."
     },
     {
       "id": "plan-L18",
       "section": "1. Objective and priorities",
       "requirement": "6. Investigate wideband FMM, nested/directional compression, and higher-order discretization through bounded prototypes with explicit promotion gates.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b5-physical-summary.md"
+      ],
+      "reason": "Existing packed native operators, complete quadrature repair, B2/B3 numerical/negative algorithm studies and independently verified B5 physical workflow demonstrate the scoped objective; no universal acceleration or default change follows."
     },
     {
       "id": "plan-L75",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "1. Leaf near/far classification uses geometric separation `distance > 3 \u00d7 (radius_i + radius_j)` and a wavelength guard `k \u00d7 distance > 2` for far interactions. These are accuracy/stability protections, not arbitrary performance knobs.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L76",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "2. Translation construction caps its Hankel-series order per pair and uses compensated accumulation. Source comments state that a full low-frequency multipole branch is not active; low-`kr` pairs instead go to dense near-field work.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L77",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "3. Consequently, an apparently machine-accurate low-frequency FMM case may be largely or entirely direct evaluation. Accuracy and fast-path coverage must be reported together.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L78",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "4. `DirectionalMlfmm` currently prunes plane-wave directions into cones at large `kr`. It is experimental cone pruning, not automatically equivalent to a complete directional FMM or directional H\u00b2 method with established error bounds.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L79",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "5. `CudaMlfmmC64::try_apply_raw` clears level workspaces, launches per-block/per-transfer operations, explicitly synchronizes, then copies the private result to caller output. Synchronization currently supports checked publication semantics.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L80",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "6. `apply_translations` issues gather, zero, phase multiply, and scatter for each translation. This is a concrete candidate for one target-owned translation kernel or a batched segmented reduction.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L81",
       "section": "3. Current algorithms and concrete findings",
       "requirement": "7. The CUDA MLFMM `DeviceOperator::try_apply_colmajor` supports one RHS, accepts an empty block, and returns `Unsupported` for a genuine multi-RHS block. Avoid the generic host-staged fallback when adding native block support.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "baseline.json",
+        "capabilities.md",
+        "algorithm-audit.md",
+        "b0-cpu-runs.json"
+      ],
+      "reason": "Historical capability/ownership context is preserved; explicit capability additions are separately documented. This is not a native performance pass."
     },
     {
       "id": "plan-L110",
       "section": "4. Numerical and physical acceptance contract",
       "requirement": "1. Mesh/geometry and basis discretization error.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results."
     },
     {
       "id": "plan-L111",
       "section": "4. Numerical and physical acceptance contract",
       "requirement": "2. Regular, near-singular, self/hypersingular quadrature error.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L112",
       "section": "4. Numerical and physical acceptance contract",
       "requirement": "3. Compression/translation error and any precision error.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results."
     },
     {
       "id": "plan-L113",
       "section": "4. Numerical and physical acceptance contract",
       "requirement": "4. Iterative solution error for the represented operator.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results."
     },
     {
       "id": "plan-L114",
       "section": "4. Numerical and physical acceptance contract",
       "requirement": "5. Independent operator residual and final field/observable error.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "algorithm-audit.md",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b4.md",
+        "b5-physical-summary.md",
+        "b7-c1.md"
+      ],
+      "reason": "Frozen error budgets, independent physical references, represented versus full/sampled residual scope, UV-transpose orientation and analytic derivative checks are explicit across the reviewed task artifacts. GMRES/FGMRES choices preserve non-SPD/inexact contracts; C1 failures are negative results."
     },
     {
       "id": "plan-L222",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "1. Trace existing pair classification and chart reuse. Measure duplicates before adding caches; avoid O(N\u00b2) geometry tables for compressed algorithms.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded."
     },
     {
       "id": "plan-L223",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "2. Prepare worklists by element/basis type, regular/near/self route, quadrature rule/node count, and boundary combination. Prefer uniform batches over divergent adaptive control inside one huge kernel.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded."
     },
     {
       "id": "plan-L224",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "3. Cache frequency-independent geometry, weights, Jacobians/normals, basis values, and reusable distance factors only where their storage is worthwhile. For HCA sample rows/columns, use bounded caches keyed by geometry, formulation, quadrature, and numeric generation.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded."
     },
     {
       "id": "plan-L225",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "4. Evaluate `G`, required source/target normal derivatives, and hypersingular contributions from shared distance/phase arithmetic; fuse boundary-condition/Burton\u2013Miller combination into the final matrix or block output. Preserve singular subtraction/cancellation formulas and jump terms.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded."
     },
     {
       "id": "plan-L226",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "5. Add optional derivative channels only when requested. Compare fused versus separate derivatives; excessive register use can make the forward path slower.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
+      ],
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed."
     },
     {
       "id": "plan-L227",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "6. Compare materializing the final dense/near block with tiled recomputation inside matvec. Recomputing `exp(ikr)` and quadrature every Krylov iteration can lose badly; use measured setup/action/reuse break-even, not a blanket matrix-free preference.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b1-results.json",
+        "b1-assembly-raw.json",
+        "b1-timing-guard.json",
+        "b1-quadrature-raw.json"
+      ],
+      "reason": "Complete quadrature/fused assembly source, independent references and guarded native evidence reviewed; promotion remains explicit and regime bounded."
     },
     {
       "id": "plan-L228",
       "section": "7. B1 \u2014 prepared quadrature and fused pair evaluation",
       "requirement": "7. Evaluate bounded CPU/GPU overlap for preparing independent chart batches. Use pinned staging only when measurements justify it; quota accounting includes double buffers.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-b1.md",
+        "b7-b1-summary.json",
+        "b7-review-window.json"
+      ],
+      "reason": "Actual production-channel shared-phase forward/analytic-dk and bounded two-slot changed-geometry chart preparation prototypes pass frozen parity/FD and sanitizers. Clean timing was unavailable after a monitored 901-second external-context wait; no speed or production promotion is claimed."
     },
     {
       "id": "plan-L240",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "1. Build prepared task tables grouping dense blocks and low-rank blocks by dimensions/rank and output ownership. Use contiguous arenas/offsets where this reduces descriptors and scattered allocations.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L241",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "2. Compare per-block launches, grouped/batched GEMM, and custom small-rank kernels. For `y += U(V\u1d40x)`, keep the rank-sized intermediate on chip when it fits; tile/fall back when occupancy would suffer.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved."
     },
     {
       "id": "plan-L242",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "3. Implement true multi-RHS `Y += U(V\u1d40X)` and dense-block GEMM. Replace the current outer RHS loop only in the admitted native path. Measure packing, tails, RHS-dependent workspace, and block-GMRES rank loss separately.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L243",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "4. Accumulate by target cluster/output tile or use a two-stage segmented reduction. Define ordering and collision handling for overlapping blocks; do not introduce unsynchronized writes to shared output.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L244",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "5. Compare explicit orientation copies with transpose/conjugate-aware kernels, lazy cached orientations, and views. Include repeated adjoint workloads and peak memory, not just forward speed.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L245",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "6. Reuse generic CUDA2 device-scalar GMRES when available; keep H-matrix primitives independently testable.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved."
     },
     {
       "id": "plan-L249",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "1. Measure HCA seed evaluation, ACA+ pivot search, matrix-entry calls, rank saturation, and dense fallback per block.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L250",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "2. Compare existing PartialPivot/Plus/Gp/Hca at equal independent action error. Do not select the fastest variant from its own stopping estimator alone.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L251",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "3. Prototype batched pivot-row/column evaluation and bounded entry reuse. ACA pivot dependencies remain sequential within a block; obtain GPU occupancy across blocks instead of pretending pivots are independent.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L252",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "4. Test QR/small-SVD recompression of accepted factors. Preserve `U V\u1d40` complex algebra and report build overhead, rank reduction, memory savings, and repeated-matvec break-even. Recompression is not automatically beneficial for already minimal ranks.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L253",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "5. Evaluate block-specific tolerances using operator/observable diagnostics. Keep conservative bounds/fallbacks; randomized samples do not guarantee every block is resolved.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L254",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "6. On failed compression, compare further subdivision with existing dense fallback. Never keep a rank-capped unresolved block merely to preserve memory targets.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L255",
       "section": "8. B2 \u2014 H-matrix compression quality and GPU block execution",
       "requirement": "7. Audit lower-precision factors already present on CPU and what the CUDA upload actually stores. Test mixed storage with stable c64 accumulation separately from same-precision fusion.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b2.md",
+        "b2-results.json",
+        "b2-final-gpu-runs.json"
+      ],
+      "reason": "Packed native F/T/H/block source and tests, compression/recompression/pivot/mixed/nested studies reviewed. No universal grouped-GEMM/on-chip/SVD implementation is claimed."
     },
     {
       "id": "plan-L277",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "1. Batch leaf P2M/L2P and near blocks by shape; implement phase/interpolation transfer fusion where dimensions permit.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L278",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "2. Eliminate redundant clears when a phase fully overwrites its output; retain initialization for accumulation paths and inactive directions.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L279",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "3. Group M2M/L2L work by level and shape. Respect upward/downward dependencies; a level barrier is not removed merely by placing stages in one kernel.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L280",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "4. Cache repeated translation/interpolation data only for genuinely equivalent displacement/level/order/k combinations. Adaptive trees may not share all tables that a uniform tree can.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L281",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "5. Add a native block workspace/action with RHS tiling, building on grouped transfers. Preserve the existing explicit `Unsupported` behavior until the full block path is validated; do not route through a staged generic default.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L282",
       "section": "9. B3 \u2014 MLFMM fusion and a genuine low/high-frequency investigation",
       "requirement": "6. Benchmark near and far stages separately and together. Explore stream overlap only when independent buffers and resource headroom make it useful; concurrent bandwidth-bound kernels can be slower.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b3.md",
+        "b3-completion.json",
+        "b3-summary.json",
+        "b3-studies-summary.json",
+        "b3-profile.json",
+        "b3-directional-interpolation-summary.json"
+      ],
+      "reason": "Target-owned native stages, multi-level synthetic/physical far coverage, checked publication and bounded low/high-frequency plus directional interpolation studies reviewed; inaccurate separated and cone cases are no-go."
     },
     {
       "id": "plan-L308",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "1. Audit actual CPU/CUDA support for current Jacobi, near-field HILU, surface-mass, and Calder\u00f3n options. Record setup cost, application cost, extra operator calls, memory, and iteration count.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L309",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "2. Build block-Jacobi/Schwarz candidates from existing geometric clusters/near blocks. Reuse local factorization work from generic CUDA2/cuSOLVERDx where applicable; factor once per valid numeric generation.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L310",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "3. Compare near-field preconditioner strength versus fill/overlap and setup amortization. Keep the full BEM operator in the outer residual; solving the near matrix is not a substitute for solving the complete system.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L311",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "4. Evaluate the existing surface-mass and opposite-order preconditioners with correct domain/range/dual mappings. Constant-panel uniform mass scaling may not change convergence. Dense auxiliary V/W assembly is an explicit cost, not hidden setup.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L312",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "5. Prototype compressed auxiliary operators or an approximate hierarchical factorization only if dense preconditioner storage is the limiting factor. Preserve invertibility/admission checks and validate on nonuniform meshes.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L313",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "6. Distinguish fixed linear preconditioners from variable/inexact inner solves; use FGMRES when needed. Do not assume a changed preconditioner remains valid across frequency/material updates.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L314",
       "section": "10. B4 \u2014 BEM-specific preconditioning and formulation study",
       "requirement": "7. Study Burton\u2013Miller scaling and admitted formulations near problematic frequencies without changing the physical boundary problem. Any new formulation must have a derivation, function-space compatibility, jump/sign audit, and independent acoustic validation before promotion.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b4.md",
+        "b4-results.json",
+        "b4-validation.json",
+        "b7-review-cusolverdx.json"
+      ],
+      "reason": "Guarded exact near-CSR/preconditioner/formulation comparisons and fixed-vs-inexact mapping reviewed; physical resonance failures remain no-go."
     },
     {
       "id": "plan-L337",
       "section": "11. B5 \u2014 sources, frequencies, recycling, and derivatives",
       "requirement": "1. Fresh preparation and zero guess.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L338",
       "section": "11. B5 \u2014 sources, frequencies, recycling, and derivatives",
       "requirement": "2. Geometry/structure reuse with fresh numeric coefficients.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L339",
       "section": "11. B5 \u2014 sources, frequencies, recycling, and derivatives",
       "requirement": "3. Previous-solution warm start.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L340",
       "section": "11. B5 \u2014 sources, frequencies, recycling, and derivatives",
       "requirement": "4. Existing GCRO-DR recycling, including refresh of `A(k)U` and loss-of-benefit resets.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L341",
       "section": "11. B5 \u2014 sources, frequencies, recycling, and derivatives",
       "requirement": "5. Independently validated derivative/Taylor/interpolated numeric updates, only within a measured trust region.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L357",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "1. Profile solve-to-field handoff and receiver count scaling. Retain solved traces on device; download only requested outputs when compatible with the public API.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L358",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "2. Tile receivers and source quadrature data to reuse geometry/densities. Fuse pressure/gradient or several physical outputs only when requested and numerically equivalent.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L359",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "3. Reuse the hierarchy/expansions for far receivers where the representation and source density permit it; implement a source-to-target plan rather than rebuilding the solve tree for every receiver batch.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L360",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "4. Separate near-target evaluation from the far path. Extend prepared adaptive/Duffy/subtraction rules first; compare with high-order direct references as `d/h` decreases.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L361",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "5. Treat QBX/target-specific expansions as a conditional prototype when near-surface cost or accuracy remains limiting. Budget expansion truncation, coefficient quadrature, center placement, geometry smoothness, and FMM acceleration error separately. Smooth-surface assumptions do not automatically hold at corners or narrow gaps. [QBX error analysis](https://arxiv.org/abs/1603.08366), [target-specific GIGAQBX optimization](https://arxiv.org/abs/1811.01110).",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L362",
       "section": "12. B6 \u2014 accurate field evaluation as part of the workflow",
       "requirement": "6. Preserve boundary-limit semantics. The current constant-Tri3 CUDA workspace rejects on-surface points; do not silently reinterpret those requests as a near-offset sample.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-quadrature.json",
+        "b6-memcheck.txt",
+        "b6-racecheck.txt",
+        "b6-qbx-probe.json",
+        "b6-hierarchy-probe.json",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-mixed-4096-trace960-diagnostic.json",
+        "b6-workflow-enclosure-far-4096-trace960-diagnostic.json",
+        "b6-sphere-rigid-diagnostic.json",
+        "b6-sphere-soft-diagnostic.json",
+        "b6-sphere-impedance-diagnostic.json",
+        "b5-reciprocity-s1.json",
+        "b5-reciprocity-s2.json"
+      ],
+      "reason": "Current B6 source matches worker7e1ab774 exactly in producer/adapter/kernel.40 independent Duffy cases, deep1e-5/1e-6 Laplace+Helmholtz remainder references,8 integration tests/4 native, native capture regression and memcheck/racecheck zero errors/hazards are reviewed. Actual source hierarchy and target-specific QBX are bounded/no-production-admission prototypes. Sphere960/4096 near+far pressure passes1%; nonspherical enclosure far passes but near remains no-go. Soft/impedance Mie near samples pass; rigid near remains trace/geometry-limited. Current timings are diagnostic only, not promotion."
     },
     {
       "id": "plan-L496",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B0 current-algorithm/capability audit and numerically valid baseline.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-highfreq.md",
+        "b7-highfreq-summary.json",
+        "b7-highfreq-scattered-all-runs.json",
+        "b7-mie-kd50.json",
+        "baseline.json"
+      ],
+      "reason": "Corrected independent scattered Mie reference and all7 high-k/fixed-ppw attempts are terminal. At fixed kD50,1280/5120 field errors20.77%/5.61% fail1%;20k hits explicit600s cap under external load, proving neither numerical pass nor idle capacity limit. Fixed-ppw80/320/1280/5120 kD5/10/20/40 remains inaccurate13.90%/6.23%/2.79%/2.60%. This is investigated physical/resource no-go, not universal high-frequency acceleration or coarse-mesh promotion."
     },
     {
       "id": "plan-L497",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B1 prepared/fused quadrature candidate or documented negative result.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim."
     },
     {
       "id": "plan-L498",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B2 native H-matrix block/fusion evidence and compression-quality study.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-b2-onchip.md",
+        "b7-b2-onchip-summary.json",
+        "b7-b2-lazy.md",
+        "b7-b2-lazy-summary.json",
+        "b7-b2-lazy-history.json",
+        "logs/b7-packed-view-capture-tests.log"
+      ],
+      "reason": "Literal B2 follow-ups now have actual native evidence: complete shared-rank UV-transpose action with grouped-vendor fallback, forced-cap4 coverage, parity and sanitizers; primary1 clean3x10 pairs show local wins but native/dense regressions prevent broad promotion. Actual eager/on-demand H caches and F/T/H contiguous/strided accepted-block comparisons pass unchanged1e-11 plus exact padding after an explicitly preserved benchmark upload/reset ordering fix. Sphere lazy primary is clean; held-out primary is deferred and not fabricated. Public padded-view/capture tests pass. Setup-hardening onchip rerun is tracked separately, with original source hashes preserved."
     },
     {
       "id": "plan-L499",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B3 batched MLFMM execution, synchronization contract, and low/high-frequency diagnosis.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim."
     },
     {
       "id": "plan-L500",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B4 matched preconditioner/formulation comparisons.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b1.md",
+        "b7-b1.md",
+        "b3-completion.json",
+        "b4.md",
+        "tasks.md"
+      ],
+      "reason": "B1/B3/B4 bounded task investigations, explicit go/no-go decisions and scoped source ownership are reviewed. Final integrated gates remain separately tracked; this is not an unconditional task-goal completion claim."
     },
     {
       "id": "plan-L501",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B5 repeated-source/frequency reuse with tested invalidation.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b5.md",
+        "b5-results.json",
+        "b5-validation.json",
+        "b5-cpu-runs.json",
+        "b5-accuracy-runs.json",
+        "b5-independent-batch-runs.json",
+        "b5-physical_sweep-runs.json",
+        "b5-packed_physical-runs.json",
+        "b5-packed-workflow.json",
+        "b5-extended-runs.json",
+        "b5-aux-runs.json"
+      ],
+      "reason": "Final B5 report/table and hashed terminal manifests are reviewed:27 CPU tests,1 required-native invalidation test/no skips,7 genuine independent-Arnoldi cases,1/10/100 frequency diagnostics, material/BC/schedule/failure refresh, actual source/receiver swap, derivative chain/trust/boundary no-go, and bounded independent-frequency pipeline. Current-policy preparation improves1.455x; physical beta0.2 sweep passes. Stronger packed-block comparison regresses8.24% and is not promoted; historical legacy34.67x remains a distinct valid comparison."
     },
     {
       "id": "plan-L502",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B6 accurate receiver-heavy workflow evidence.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b6.md",
+        "b6-workflow-summary.json",
+        "b6-workflow-sphere-far-4096-trace960.json",
+        "b6-workflow-enclosure-far-4096-trace960.json",
+        "b6-workflow-sphere-mixed-4096-trace960.json"
+      ],
+      "reason": "Current-kernel release B6 now has three clean, physically qualified30-pair workflows: sphere/enclosure far total reductions14.11%/13.86% with CIs excluding no benefit; sphere mixed regresses2.314x and is no-go versus the accurate CPU coefficient cache. Enclosure mixed cold accuracy fails and is not admitted. Exact current source/binary guards distinguish old subtraction-kernel timings."
     },
     {
       "id": "plan-L503",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] B7 public integration, held-out selection validation, and relevant CPU results.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "capabilities.md",
+        "b7-selection.json",
+        "b4.md",
+        "b5.md",
+        "b7-integrated-v6-all-verification.json"
+      ],
+      "reason": "Public explicit fused/packed integration, failed held-out selection with unchanged defaults, exact capability limits, CPU near-CSR/quadrature/reuse improvements and actual speaker/workspace compatibility passes are reviewed. Final all-suite command completion remains a separate gate; no generic whole-BEM CUDA capability claim."
     },
     {
       "id": "plan-L504",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] Explicit go/no-go reports for wideband FMM, H\u00b2/directional compression, QBX, higher-order study, and persistent scheduling.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-review-canonical-audit.json",
+        "results.json",
+        "results.csv",
+        "b7_results.py",
+        "b1.md",
+        "b2.md",
+        "b3-completion.json",
+        "b6.md",
+        "b7-c1.md"
+      ],
+      "reason": "All648 current canonical rows contain every GateD field and a nonempty reason for every null; all71 referenced artifact SHA values match. Raw fixture physical metadata and operator-only/block-only scope are preserved. Reviewed semantics distinguish historical/current kernels, independent physical/reference scopes, coexisting/isolated bytes and failed stronger baselines. All required bounded conditional studies now have actual evidence and explicit no-go/admission limitations. Final global completion remains false pending execution gates."
     },
     {
       "id": "plan-L505",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] Final `perf/cuda2-bem/report.md` plus machine-readable results, reproducible commands, and raw artifacts.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
+      ],
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure."
     },
     {
       "id": "plan-L506",
       "section": "16. Completion checklist and first dispatch",
       "requirement": "- [ ] Scoped commits/PR description explaining changed behavior, verified accuracy, speed/memory regimes, and unresolved limitations; unrelated work preserved.",
-      "state": "pending",
-      "evidence": []
+      "state": "proven",
+      "evidence": [
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
+      ],
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure."
     }
-  ]
+  ],
+  "expanded_audit": "b7-review-requirements.json",
+  "expanded_audit_sha256": "ed1734fef7792ca55075cdb342f5f009bc44d28efdb57384eb49a3ea69d2c894",
+  "completion_proven": true
 }

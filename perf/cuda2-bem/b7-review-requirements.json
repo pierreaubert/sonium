@@ -2,7 +2,7 @@
   "schema": "sonium.cuda2-bem.expanded-review/v1",
   "root": "/home/pierre/src/all_of_sonium/cuda2-bem",
   "reviewed_snapshot": "68640e16d415cef3d44976f35b28eea152ec281f",
-  "observed_integration_commit": "68640e16d415cef3d44976f35b28eea152ec281f",
+  "observed_integration_commit": "15a5ea6785a09f2fc8932b742a9654720ea49ac7",
   "plan_sha256": "05868c3d8a81e69ccfc0f24ec4fac6dd34b5df1618ad934ee64aa0bfdd28778e",
   "scope": "All273 requirements manually reconciled to actual bounded source/numerical/performance or negative/tool-limited evidence. Final frozen-source CPU, required-native serial CUDA and QA gates pass. This does not imply every physical case passes, broad default promotion, or default-parallel harness safety. Coordinator publishes audit-derived completion metadata/index after this closure.",
   "final_completion_proven": true,
@@ -5209,10 +5209,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -5228,10 +5228,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -5247,10 +5247,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -5266,10 +5266,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -5285,10 +5285,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -5304,10 +5304,10 @@
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence_family": "verification",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -6365,12 +6365,12 @@
     "report.md": {
       "family": "delivery",
       "exists": true,
-      "sha256": "74c51870dda1d7febaeb2ae0e8dae0c19e923ee6d7d8acee74e9093c609cc4a6"
+      "sha256": "5df6cc13121052a78c0443375b841f469090db79d95848685ec5407a63ab9d3c"
     },
     "results.json": {
       "family": "delivery",
       "exists": true,
-      "sha256": "07dd610fcfb4826c4fe283333f33c9f0967e9399d81884ff30d88e9be4ebb271"
+      "sha256": "da45ea7db6fdf6f200bf155506efec56ddf7a3a865ade8801f6713eba105e7b3"
     },
     "results.csv": {
       "family": "delivery",
@@ -6483,7 +6483,7 @@
       "family": "line-specific reviewed evidence",
       "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-review-canonical-audit.json",
       "exists": true,
-      "sha256": "b27a57cd570543e33b3aa0b9916833e6ebdd93de040f886e317343d192227bb2"
+      "sha256": "7cd911550baccf8a40cbc257319a368690132e45a99f436b6491b01d01086b77"
     },
     "b7_results.py": {
       "family": "line-specific reviewed evidence",
@@ -6697,7 +6697,7 @@
     },
     "b7-review-final-closure.json": {
       "family": "line-specific reviewed evidence",
-      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b7-review/perf/cuda2-bem/b7-review-final-closure.json",
+      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-review-final-closure.json",
       "exists": true,
       "sha256": "e0993c64f661929ea4967bab727ee7a48cda8d5c6f1ef9566aff2635c822468d"
     },
@@ -6729,31 +6729,7 @@
       "family": "line-specific reviewed evidence",
       "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-review.md",
       "exists": true,
-      "sha256": "ab9eaaece7b1446e371b08cb9b38efc40ad4b0c1302e6f119455cba25b38cf90"
-    },
-    "b7-final-all-verification.json": {
-      "family": "line-specific reviewed evidence",
-      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-final-all-verification.json",
-      "exists": false,
-      "sha256": null
-    },
-    "b7-final-cpu-verification.json": {
-      "family": "line-specific reviewed evidence",
-      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-final-cpu-verification.json",
-      "exists": false,
-      "sha256": null
-    },
-    "b7-final-cuda-verification.json": {
-      "family": "line-specific reviewed evidence",
-      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-final-cuda-verification.json",
-      "exists": false,
-      "sha256": null
-    },
-    "b7-final-qa-verification.json": {
-      "family": "line-specific reviewed evidence",
-      "resolved_path": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-final-qa-verification.json",
-      "exists": false,
-      "sha256": null
+      "sha256": "c721fca94a7c29f5dedc418af46244e745f66d555b00e121a5819740b80898bd"
     },
     "env.sh": {
       "family": "line-specific reviewed evidence",
@@ -6776,5 +6752,5 @@
   },
   "known_remaining": [],
   "final_closure_sha256": "e0993c64f661929ea4967bab727ee7a48cda8d5c6f1ef9566aff2635c822468d",
-  "reconciliation_sha256": "da1a444a7bf2890ec8388873dc97c1bfa4cc54be5ef3ca3b55d89d4166dd0d10"
+  "reconciliation_sha256": "b3d647475a3bb57f4dc6c28442b23a673aeccc6493f06ac3e7b3eb715ff4319b"
 }

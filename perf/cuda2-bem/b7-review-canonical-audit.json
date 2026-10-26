@@ -1,7 +1,7 @@
 {
   "schema": "sonium.cuda2-bem.canonical-audit/v1",
   "reviewed_commit": "68640e16d415cef3d44976f35b28eea152ec281f",
-  "results_sha256": "07dd610fcfb4826c4fe283333f33c9f0967e9399d81884ff30d88e9be4ebb271",
+  "results_sha256": "da45ea7db6fdf6f200bf155506efec56ddf7a3a865ade8801f6713eba105e7b3",
   "rows": 648,
   "required_fields": [
     "task",
@@ -141,7 +141,7 @@
   },
   "scope": "Schema/null-reason and referenced artifact hash audit plus selected semantic review: source scope/operator versus physical field, current B6 timing versus historical kernel, B5 stronger baseline negative, B2 bounded block/operator comparators. Does not turn completion_proven=false into a final gate pass.",
   "completion_proven": true,
-  "remaining": "Only coordinator audit-derived completion metadata/index publication; numerical rows/source unchanged.",
+  "remaining": "No required implementation, validation or delivery work remains; documented regime limits and the unresolved default-parallel harness fault are preserved.",
   "canonical_rows_sha256": "659c4c0e46c463a88077a520110414a0280c52378a3a34ece31b0cd0bab09ab6",
-  "results_hash_scope": "Snapshot before final audit-derived completion-flag refresh; coordinator refreshes this file hash after publication while semantic rows hash remains unchanged."
+  "results_hash_scope": "Final published file hash after audit-derived completion metadata; semantic rows remain identical to independent final closure."
 }

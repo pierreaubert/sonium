@@ -166,6 +166,8 @@ Task-specific reports contain exact source/binary hashes, raw commands, seeds,
 setup boundaries, warmups, per-sample runtime counters and uncertainty methods.
 [results.json](results.json) and [results.csv](results.csv) normalize the Gate D
 fields; nulls have reasons. [artifact-index.json](artifact-index.json) hashes raw
-and derived evidence. The generator [b7_results.py](b7_results.py) must be rerun
-after final handoffs and gates. The expanded [requirement audit](b7-review-requirements.json)
-still marks completion unproven until every scoped item is reconciled.
+and derived evidence. Regenerate these files with [b7_results.py](b7_results.py)
+after any future evidence change. The expanded [requirement audit](b7-review-requirements.json)
+reconciles all 273 explicit requirements with no incomplete or weak items. The
+original 73-item view is mirrored in [requirements.json](requirements.json), with
+its initial planning state preserved separately.

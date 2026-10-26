@@ -3123,10 +3123,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -3134,10 +3134,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -3145,10 +3145,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -3156,10 +3156,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -3167,10 +3167,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
@@ -3178,10 +3178,10 @@
       "state": "proven",
       "reason": "Existing harness source inspected: CPU-only entry point; cuda feature alone does not select native execution. Focused native harnesses supply the relevant measurements.",
       "evidence": [
-        "b7-final-all-verification.json",
-        "b7-final-cpu-verification.json",
-        "b7-final-cuda-verification.json",
-        "b7-final-qa-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json"
       ],
       "required_action": null
     },
