@@ -82,7 +82,7 @@ with (Path.home()/'tmp/sonium-cuda2-cpu.lock').open('a+') as cpu,(Path.home()/'t
   manifest.update(state='terminal',finished_utc=datetime.now(timezone.utc).isoformat(),exit_code=child.returncode,elapsed_seconds=time.monotonic()-start,
                   controlled=not manifest['observations'] and not manifest.get('external_before') and manifest.get('utilization_before',0)<=5)
 if manifest['exit_code']==0 and args.phase in ['smoke','run','correctness','export']:
- payload=json.loads(outpath.read_text());artifact=HERE/f'{stem}-raw.json';artifact.write_text(json.dumps(payload,indent=2)+'\n');manifest.update(artifact=artifact.name,artifact_sha256=sha(artifact))
+ payload=json.loads(outpath.read_text());payload.update(layout_extent=1280,storage_pitch=1280,output_padding_reset='outside all action timers',certificate_D2H='outside all action timers');artifact=HERE/f'{stem}-raw.json';artifact.write_text(json.dumps(payload,indent=2)+'\n');manifest.update(artifact=artifact.name,artifact_sha256=sha(artifact))
 if manifest['exit_code']==0 and args.phase=='build':manifest['binary_sha256']=sha(binary)
 if manifest['exit_code']==0 and args.phase=='export':manifest.update(operand_sha256=sha(data),operand_path=str(data))
 manifest.update(stdout_sha256=sha(outpath),stderr_sha256=sha(errpath))

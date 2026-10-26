@@ -1,0 +1,4387 @@
+{
+  "schema": "sonium.cuda2-bem.lazy-orientation/v1",
+  "N": 1280,
+  "selected_block": 2673,
+  "rows": 30,
+  "columns": 30,
+  "rank": 16,
+  "eager_H_cache_setup_ms": 0.007305,
+  "each_H_cache_factor_bytes": 15360,
+  "lazy_cache_bytes_before_H": 0,
+  "transpose_extra_factor_bytes": 0,
+  "registers": 44,
+  "local_bytes": 0,
+  "shared_bytes": 2048,
+  "rows_data": [
+    {
+      "nrhs": 1,
+      "orientation": "F",
+      "maximum_error": 3.0120051010979e-16,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049848
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050258
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049867
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.049977
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050008
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050098
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049787
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050178
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049657
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050168
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050599
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050238
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049977
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.057913
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050057
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050148
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050148
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049727
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.049997
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049997
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049797
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050269
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050168
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050158
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050107
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050258
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049797
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050228
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049748
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049987
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050208
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050258
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050028
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050208
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050198
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050067
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049898
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049947
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.049998
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050198
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050058
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050138
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050248
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050218
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050298
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049937
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049987
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.049998
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050228
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050288
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050228
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.050008
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050309
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049847
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050258
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050288
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049767
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049957
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049767
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050008
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049767
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050158
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049827
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049737
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049957
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049897
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.049987
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049747
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050087
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.049928
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.050128
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049908
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050097
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049837
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049998
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.049958
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049757
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049737
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050359
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050138
+        }
+      ]
+    },
+    {
+      "nrhs": 1,
+      "orientation": "T",
+      "maximum_error": 1.1181483139503611e-15,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050178
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049286
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.050087
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050178
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049136
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050148
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049096
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049978
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049156
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050399
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049917
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050268
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049166
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049937
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050067
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050168
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049226
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049116
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049125
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.049977
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049156
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.049947
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049226
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050158
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.049707
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050067
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050148
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049256
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050128
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049176
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049968
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050057
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.050438
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.049957
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049206
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050178
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049166
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049948
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050057
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049166
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050318
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049276
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049246
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.049927
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.049797
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050308
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.049868
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.049787
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.049848
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.049887
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.048906
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049828
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.049837
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049006
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049777
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.049848
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.048956
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049787
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050097
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.049938
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049166
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050057
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049327
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050108
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.049958
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049297
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050007
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.049947
+        }
+      ]
+    },
+    {
+      "nrhs": 1,
+      "orientation": "H",
+      "maximum_error": 2.830774879554868e-16,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049838
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.050088
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.049977
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049216
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050118
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049206
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050198
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050057
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.049988
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.049898
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050108
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.050128
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049247
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050027
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.049978
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049136
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.049937
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050017
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.049947
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049446
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049997
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050108
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050058
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049216
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049266
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.049958
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049146
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050097
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050268
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050128
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.050108
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049186
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.049938
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049196
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050138
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049045
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050208
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.049937
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.049216
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049928
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.049837
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050108
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049036
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.049777
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.049827
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049036
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049877
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.049797
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049036
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049757
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.049847
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049155
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050127
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049236
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050128
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.050008
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.050037
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.049967
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049176
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.050068
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.050018
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049216
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050148
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.049987
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049136
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050078
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.050028
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049277
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050278
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.049968
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050158
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.050048
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.049947
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049136
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.050158
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.050047
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049156
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.049968
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.050117
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049206
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050038
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.050008
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.049306
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.050098
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.050118
+        }
+      ]
+    },
+    {
+      "nrhs": 16,
+      "orientation": "F",
+      "maximum_error": 2.8780304610585934e-16,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067031
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067091
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067321
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066771
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.06634
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067442
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06682
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.066911
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06668
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067031
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06661
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067342
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067161
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067271
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067431
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.06686
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067291
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06679
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067291
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.06656
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06666
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.06688
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06654
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06661
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.066971
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065578
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067221
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.067302
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067211
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.06629
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067041
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06662
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.067151
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067321
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06669
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067111
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067181
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067181
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066791
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.065838
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067211
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066911
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.066489
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06677
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067041
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.065588
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.067221
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066289
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065969
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.066991
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06662
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067361
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.06652
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06684
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06656
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067071
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066449
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067211
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.067241
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06682
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.066379
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.06634
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06657
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.06652
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067381
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066439
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067441
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067342
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06672
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067212
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.067011
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.06675
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.0667
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06646
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06668
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06652
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.067071
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067322
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.066489
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.06651
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06654
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067391
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067431
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06658
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.0665
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067402
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065888
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067141
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.06692
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06669
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067111
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.06671
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06658
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.067632
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067362
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06662
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.067241
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067161
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06665
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066099
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.066309
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06667
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067462
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067311
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06673
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.065908
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.065869
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067121
+        }
+      ]
+    },
+    {
+      "nrhs": 16,
+      "orientation": "T",
+      "maximum_error": 3.813429007914476e-16,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066389
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067391
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067272
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065368
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.067431
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067431
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066289
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066399
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.06668
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066199
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066329
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067372
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065658
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067482
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067361
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067302
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067341
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.066289
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066129
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067391
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065458
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06665
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067281
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065477
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067051
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.066721
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065307
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067291
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.06658
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067111
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.0664
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067272
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.066459
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066009
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.066981
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.06673
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06649
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067592
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.06648
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067382
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065458
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067421
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.06706
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066259
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067101
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.067432
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066509
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066579
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067031
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.067302
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06653
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067412
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067542
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06645
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067011
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066269
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06652
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.065548
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065999
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067221
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067482
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066179
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067161
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.06662
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.0664
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067282
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.066529
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067402
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065387
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.071149
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06628
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067342
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067321
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06634
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067232
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.066399
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066279
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06658
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.066721
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065468
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067341
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.066279
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.06705
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067141
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067272
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066119
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.066469
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.06633
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065457
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067332
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067151
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066349
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.06659
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066309
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067401
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067211
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067271
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066981
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.067321
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067171
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066229
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.067241
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067131
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06661
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06655
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067382
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06656
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067402
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067411
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065448
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067141
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.06674
+        }
+      ]
+    },
+    {
+      "nrhs": 16,
+      "orientation": "H",
+      "maximum_error": 3.8448647979896285e-16,
+      "samples": [
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066069
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067281
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067152
+        },
+        {
+          "round": 0,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065679
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.067341
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.065758
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065728
+        },
+        {
+          "round": 0,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.065889
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.06711
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066169
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06648
+        },
+        {
+          "round": 0,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067472
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06634
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067151
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067231
+        },
+        {
+          "round": 0,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067331
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067291
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067241
+        },
+        {
+          "round": 0,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065478
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067261
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067592
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066229
+        },
+        {
+          "round": 0,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067401
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067101
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06642
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 0,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.06663
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066309
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067432
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.070317
+        },
+        {
+          "round": 0,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067462
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067351
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067382
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067101
+        },
+        {
+          "round": 0,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066249
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.067261
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067341
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06651
+        },
+        {
+          "round": 0,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.067372
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.067241
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066109
+        },
+        {
+          "round": 1,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067472
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067231
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06634
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066981
+        },
+        {
+          "round": 1,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.07177
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066439
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067372
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067171
+        },
+        {
+          "round": 1,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.067282
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067322
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.067081
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.06704
+        },
+        {
+          "round": 1,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06637
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067542
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067461
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06623
+        },
+        {
+          "round": 1,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06657
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067252
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066259
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067422
+        },
+        {
+          "round": 1,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066239
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067422
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.066349
+        },
+        {
+          "round": 1,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.067471
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.0665
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.067182
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067381
+        },
+        {
+          "round": 1,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06622
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067201
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065959
+        },
+        {
+          "round": 1,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067542
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06632
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067352
+        },
+        {
+          "round": 1,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.067271
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "lazy_cache_view",
+          "ms": 0.065949
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.064726
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067141
+        },
+        {
+          "round": 2,
+          "sample": 0,
+          "arm": "eager_cache_view",
+          "ms": 0.06659
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066039
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067342
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "eager_cache_view",
+          "ms": 0.067271
+        },
+        {
+          "round": 2,
+          "sample": 1,
+          "arm": "lazy_cache_view",
+          "ms": 0.067081
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067121
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "lazy_cache_view",
+          "ms": 0.06703
+        },
+        {
+          "round": 2,
+          "sample": 2,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066299
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "eager_cache_view",
+          "ms": 0.06711
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "lazy_cache_view",
+          "ms": 0.067371
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.070617
+        },
+        {
+          "round": 2,
+          "sample": 3,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067382
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "lazy_cache_view",
+          "ms": 0.067191
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06648
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06693
+        },
+        {
+          "round": 2,
+          "sample": 4,
+          "arm": "eager_cache_view",
+          "ms": 0.067251
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06637
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "conjugate_aware_view",
+          "ms": 0.066369
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "eager_cache_view",
+          "ms": 0.067001
+        },
+        {
+          "round": 2,
+          "sample": 5,
+          "arm": "lazy_cache_view",
+          "ms": 0.067151
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067371
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "eager_cache_view",
+          "ms": 0.06663
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "lazy_cache_view",
+          "ms": 0.066309
+        },
+        {
+          "round": 2,
+          "sample": 6,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066249
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "eager_cache_view",
+          "ms": 0.067051
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "lazy_cache_view",
+          "ms": 0.067542
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.06632
+        },
+        {
+          "round": 2,
+          "sample": 7,
+          "arm": "conjugate_aware_view",
+          "ms": 0.06662
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "lazy_cache_view",
+          "ms": 0.067351
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.066049
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067511
+        },
+        {
+          "round": 2,
+          "sample": 8,
+          "arm": "eager_cache_view",
+          "ms": 0.067442
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_contiguous",
+          "ms": 0.065528
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "conjugate_aware_view",
+          "ms": 0.067262
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "eager_cache_view",
+          "ms": 0.066249
+        },
+        {
+          "round": 2,
+          "sample": 9,
+          "arm": "lazy_cache_view",
+          "ms": 0.067231
+        }
+      ]
+    }
+  ],
+  "lazy_first_H_cache_setup_ms": 0.016593,
+  "coexisting_explicit_device_bytes": 1787808,
+  "manual_device_budget_bytes": 2147483648,
+  "scope": "one actual accepted production block; F/T/H with original CPU factor oracle and padded-strided/contiguous inputs; sentinel reset and certificate D2H outside all arm timers; no full operator/physical/native frontend timing claim",
+  "layout_extent": 1280,
+  "storage_pitch": 1280,
+  "output_padding_reset": "outside all action timers",
+  "certificate_D2H": "outside all action timers"
+}

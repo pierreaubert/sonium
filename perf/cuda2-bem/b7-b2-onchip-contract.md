@@ -26,3 +26,10 @@ for correctness; primary timing requires no competing context/utilization>5%.
 The same >=10% time reduction and paired95% interval excluding one are needed
 for a local timing result. No production dispatch/default or physical solve
 promotion follows from this benchmark-only investigation.
+
+Shared coefficient/task uploads and each RHS input/group-pointer upload phase
+explicitly complete before the first action. Completion belongs to the setup
+phase timers, outside every arm timer; no pageable-default-stream ordering is
+assumed relative to the nonblocking action stream. Primary1 source/binary/raw
+records remain historical with their actual hashes; primary2 checks this setup
+hardening without changing kernels, arithmetic or thresholds.

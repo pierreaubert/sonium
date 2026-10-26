@@ -22,3 +22,14 @@ independent physical BEM oracle. Final F/T/H tests of public views are separate.
 Correctness/sanitizers may run under recorded load; primary timing requires idle
 GPU/process guard and uses the same10%/paired95% selection threshold. No default
 change or production cache integration follows from a bounded local result.
+
+The bounded storage pitch/layout extent is1280 for both exports, including
+actual ellipsoid N320. Sentinel reset H2D and certificate D2H are outside every
+action timer. This is a declared pointer-layout microbenchmark, not complete
+operator or public view-wrapper throughput.
+
+All initial/cache uploads explicitly complete before use. Sentinel reset uses
+the same action stream and completes before timing, avoiding default-stream
+pageable H2D ordering assumptions with a nonblocking action stream. The first
+held-out RHS16 attempt exposed that benchmark-only reset race and is retained
+as a failed historical attempt; no tolerance was loosened.

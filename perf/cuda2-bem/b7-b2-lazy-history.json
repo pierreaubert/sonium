@@ -1,0 +1,21 @@
+{
+  "schema": "sonium.cuda2-bem.lazy-ordering-history/v1",
+  "failed_attempts": [
+    "b7-b2-lazy-correctness-ellipsoid-cache2-manifest.json",
+    "b7-b2-lazy-correctness-ellipsoid-cache3-manifest.json"
+  ],
+  "frozen_budget": 1e-11,
+  "diagnostic": "F/RHS16/arm1 relative140.89462387153915,norm0.14821652535661756,error20.882911591667074; CPU original matrix/projected association error1.7769e-16",
+  "corrected_source": "b7-b2-lazy.cu",
+  "fix": "initial/cache uploads explicitly complete; reset cudaMemcpyAsync on action stream and completion before timer",
+  "successful_attempts": [
+    "b7-b2-lazy-correctness-sphere-cache4-manifest.json",
+    "b7-b2-lazy-correctness-ellipsoid-cache4-manifest.json",
+    "b7-b2-lazy-memcheck-ellipsoid-cache4-manifest.json",
+    "b7-b2-lazy-racecheck-ellipsoid-cache4-manifest.json",
+    "b7-b2-lazy-run-sphere-cache4-manifest.json"
+  ],
+  "heldout_timing": "b7-b2-lazy-run-ellipsoid-cache4-manifest.json deferred; no primary raw fabricated",
+  "cancelled_build_waiter": "cache1 own PID572093 was confirmed waiting CPU lock and terminated before compilation to strengthen exact padding/active-only norm checks; no native child existed",
+  "included_onchip_source_snapshot": "b7-b2-onchip-history-primary1.cu"
+}
