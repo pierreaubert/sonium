@@ -87,7 +87,13 @@ recurrences follow [DLMF 10.47](https://dlmf.nist.gov/10.47),
 [DLMF 10.51](https://dlmf.nist.gov/10.51), and the expansion in
 [DLMF 10.60](https://dlmf.nist.gov/10.60). These independent formulas are implemented
 in [the reference generator](b7_mie_reference.py); no reference-library change is
-needed. Final bounded high-frequency outcomes are still being collected.
+needed. All seven bounded cases are terminal. The fixed-points-per-wavelength
+sequence has field errors 13.90%, 6.23%, 2.79%, 2.61%; fixed-kD50 refinement improves
+20.77%→5.61% between 1280 and 5120 DOFs. These miss the 1% physical target despite
+small independent linear residuals. The 20480-DOF case reaches the explicit 600 s
+cap without a certified output. It began under external load, so this is not
+proof of idle-device capacity. No high-frequency speedup or broader admission
+is promoted. [Full outcomes](b7-highfreq.md).
 
 | Conditional experiment | Decision |
 |---|---|

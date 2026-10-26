@@ -1,0 +1,200 @@
+{
+  "schema": "sonium.cuda2-bem.highfreq-runs/v1",
+  "phase": "all",
+  "tag": "scattered",
+  "timeout_seconds": 600,
+  "commit": "c0bec073b83b8c886c42ac18da01c44e0ffec5da",
+  "binary_sha256": "aa873c13bc8ff9c867e73856ee41aa7dae5f7b2485ebb5dab8d095e404284a82",
+  "harness_sha256": "1a6e3a6206aca9a65a8a91838c739254674e4be0eed1f07813b09bda6e65fbb0",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1"
+  },
+  "physical_target": 0.01,
+  "sampled_residual_target": 0.001,
+  "scope": "single cold diagnostic workflows; failure or resource limit is a no-go, no timing promotion",
+  "diagnostic_under_load": true,
+  "fixed_ppw_definition": "on quasiuniform sphere kD doubles when panel count quadruples; measured k sqrt(area) distributions reported rather than exact edge-length equality",
+  "rows": [
+    {
+      "case": [
+        1,
+        5
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "1",
+        "5",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd5.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "bc171746b0dc51787768d32a85a77897ff3d79c71c078a3de14bf2e1c5d3332d",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 1.3159841338638216,
+      "artifact": "b7-highfreq-scattered-s1-kd5.json",
+      "artifact_sha256": "f37fab3836d71118a08f72d04d227f0e416fad22b3befc09135199e0f3a9efa5"
+    },
+    {
+      "case": [
+        2,
+        10
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "2",
+        "10",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd10.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "021cfbd8c5dca00ab90e4cc9d7e86891f38362d577fe15731f0514f524966e5d",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 1.8172604939900339,
+      "artifact": "b7-highfreq-scattered-s2-kd10.json",
+      "artifact_sha256": "53833304356888481f8ef63ec457514e06626f60d7358c1feced55a3bbcc4534"
+    },
+    {
+      "case": [
+        3,
+        20
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "3",
+        "20",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd20.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "9d9ccc8ca65571cdc637abcb3a46e7add23d467fba701b7afe809ae2c2a7dfcd",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 8.27431513601914,
+      "artifact": "b7-highfreq-scattered-s3-kd20.json",
+      "artifact_sha256": "e2f8b043f44c3abae3217350c7818aeb97210a1ff9206bc6b39672865b0b65d4"
+    },
+    {
+      "case": [
+        4,
+        40
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "4",
+        "40",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd40.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "0007c7d296aafe67602357ce1856e7d33ba61507b77f6e2713c36f326bc8a738",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 78.25655238307081,
+      "artifact": "b7-highfreq-scattered-s4-kd40.json",
+      "artifact_sha256": "94893f1d6180de8d0b0c129e5eb9082027b14566ee33857bf9d7c2ae44d4e46f"
+    },
+    {
+      "case": [
+        3,
+        50
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "3",
+        "50",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd50.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "a3cc426b65920ec623e6afd3747bab53d630fbfb5a816980438a5d9d2a667784",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 8.426384357968345,
+      "artifact": "b7-highfreq-scattered-s3-kd50.json",
+      "artifact_sha256": "9bd13acbc696b17bcc6d6ba74797ed239327c530ce0b73fdc92acd64af311c91"
+    },
+    {
+      "case": [
+        4,
+        50
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "4",
+        "50",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd50.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "e8036f9cbf2fa7e2bba10521e3b36ac8c8a283ca173be385d8aeea1eb73b9fd2",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": 0,
+      "elapsed_seconds": 81.4111019349657,
+      "artifact": "b7-highfreq-scattered-s4-kd50.json",
+      "artifact_sha256": "ecd6010e9a151410a6241f2e494ac4b9772a24a227c98736d72f09829d94feb2"
+    },
+    {
+      "case": [
+        5,
+        50
+      ],
+      "command": [
+        "taskset",
+        "-c",
+        "24-27",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/examples/cuda2_b7_high_frequency",
+        "5",
+        "50",
+        "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-mie-kd50.json"
+      ],
+      "state": "terminal",
+      "parameter_hash": "2d51e63993b222e90cedfdd4fb664891800e69cc0dc597e2ddb07878909c7817",
+      "competing_before": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "timing_valid_for_promotion": false,
+      "exit_code": null,
+      "resource_limit": "explicit wall-time cap; own process group terminated; no numerical pass; external-load mode cannot establish idle capacity",
+      "elapsed_seconds": 600.5099563919939
+    }
+  ],
+  "state": "terminal"
+}

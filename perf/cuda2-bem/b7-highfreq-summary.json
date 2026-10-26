@@ -1,0 +1,208 @@
+{
+  "schema": "sonium.cuda2-bem.high-frequency-summary/v1",
+  "manifest": "b7-highfreq-scattered-all-runs.json",
+  "manifest_sha256": "aa708f9f599b7b4aeb7cd5d5a7ca50a4d708672246a08e57623dbd4aa0c39e27",
+  "measurement_commit": "c0bec073b83b8c886c42ac18da01c44e0ffec5da",
+  "scope": "Fixed-points-per-wavelength growth and separate fixed-kD50 refinement; single cold numerical diagnostics, no speed promotion.",
+  "physical_target": 0.01,
+  "operator_residual_target": 0.001,
+  "rows": [
+    {
+      "case": [
+        1,
+        5
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.3159841338638216,
+      "timing_promotable": false,
+      "N": 80,
+      "kD": 5.0,
+      "kh_summary": {
+        "max": 1.0167230896438872,
+        "min": 0.9330733659787893,
+        "p50": 0.9330733659787893
+      },
+      "field_relative_l2_error": 0.13903519775085185,
+      "field_max_absolute_error_pa": 0.008494582766686213,
+      "represented_residual": 2.695876261240004e-09,
+      "full_independent_residual": 2.695876269048704e-09,
+      "sampled_independent_residual": 2.6728610985928208e-09,
+      "independent_residual_scope": "full matrix-free TBEM residual plus32 sampled rows",
+      "low_rank_blocks": 0,
+      "compression_ratio": 1.0,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 0.0,
+      "reference_precision_relative_change": 6.90119957469208e-51,
+      "artifact": "b7-highfreq-scattered-s1-kd5.json",
+      "artifact_sha256": "f37fab3836d71118a08f72d04d227f0e416fad22b3befc09135199e0f3a9efa5"
+    },
+    {
+      "case": [
+        2,
+        10
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.8172604939900339,
+      "timing_promotable": false,
+      "N": 320,
+      "kD": 10.0,
+      "kh_summary": {
+        "max": 1.069045921271365,
+        "min": 0.9491088511329269,
+        "p50": 0.9544725215645614
+      },
+      "field_relative_l2_error": 0.06227785654845093,
+      "field_max_absolute_error_pa": 0.006125896887149666,
+      "represented_residual": 6.434160839626207e-09,
+      "full_independent_residual": 6.434160857497252e-09,
+      "sampled_independent_residual": 7.116409300361604e-09,
+      "independent_residual_scope": "full matrix-free TBEM residual plus32 sampled rows",
+      "low_rank_blocks": 680,
+      "compression_ratio": 0.9934031819945673,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 0.0,
+      "reference_precision_relative_change": 4.509398414910123e-51,
+      "artifact": "b7-highfreq-scattered-s2-kd10.json",
+      "artifact_sha256": "53833304356888481f8ef63ec457514e06626f60d7358c1feced55a3bbcc4534"
+    },
+    {
+      "case": [
+        3,
+        20
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.27431513601914,
+      "timing_promotable": false,
+      "N": 1280,
+      "kD": 20.0,
+      "kh_summary": {
+        "max": 1.0834392433327753,
+        "min": 0.9530393979072725,
+        "p50": 0.9647645976221926
+      },
+      "field_relative_l2_error": 0.027887710783099703,
+      "field_max_absolute_error_pa": 0.006602367354393242,
+      "represented_residual": 5.6929210888466e-09,
+      "full_independent_residual": 5.692921094462152e-09,
+      "sampled_independent_residual": 4.752961682979484e-09,
+      "independent_residual_scope": "full matrix-free TBEM residual plus32 sampled rows",
+      "low_rank_blocks": 680,
+      "compression_ratio": 0.9995851331234595,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 1.1055962429868837e-79,
+      "reference_precision_relative_change": 1.593884583321871e-50,
+      "artifact": "b7-highfreq-scattered-s3-kd20.json",
+      "artifact_sha256": "e2f8b043f44c3abae3217350c7818aeb97210a1ff9206bc6b39672865b0b65d4"
+    },
+    {
+      "case": [
+        4,
+        40
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 78.25655238307081,
+      "timing_promotable": false,
+      "N": 5120,
+      "kD": 40.0,
+      "kh_summary": {
+        "max": 1.0871293372212991,
+        "min": 0.9540168670348289,
+        "p50": 0.9661269997088323
+      },
+      "field_relative_l2_error": 0.026049716610926622,
+      "field_max_absolute_error_pa": 0.018018379018444757,
+      "represented_residual": 5.663695521507345e-09,
+      "full_independent_residual": null,
+      "sampled_independent_residual": 3.2289690533827494e-08,
+      "independent_residual_scope": "32 complete uncompressed TBEM rows; sampled evidence, not a full residual",
+      "low_rank_blocks": 23691,
+      "compression_ratio": 1.0025029685704396,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 7.454252683072234e-45,
+      "reference_precision_relative_change": 5.414369578196533e-50,
+      "artifact": "b7-highfreq-scattered-s4-kd40.json",
+      "artifact_sha256": "94893f1d6180de8d0b0c129e5eb9082027b14566ee33857bf9d7c2ae44d4e46f"
+    },
+    {
+      "case": [
+        3,
+        50
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.426384357968345,
+      "timing_promotable": false,
+      "N": 1280,
+      "kD": 50.0,
+      "kh_summary": {
+        "max": 2.7085981083319384,
+        "min": 2.3825984947681813,
+        "p50": 2.4119114940554813
+      },
+      "field_relative_l2_error": 0.20772660352833616,
+      "field_max_absolute_error_pa": 0.17264453455537662,
+      "represented_residual": 8.018801019740588e-09,
+      "full_independent_residual": 8.01880108065614e-09,
+      "sampled_independent_residual": 7.268908940918754e-09,
+      "independent_residual_scope": "full matrix-free TBEM residual plus32 sampled rows",
+      "low_rank_blocks": 680,
+      "compression_ratio": 0.9995851331234595,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 4.026487705094893e-34,
+      "reference_precision_relative_change": 7.937422969214194e-50,
+      "artifact": "b7-highfreq-scattered-s3-kd50.json",
+      "artifact_sha256": "9bd13acbc696b17bcc6d6ba74797ed239327c530ce0b73fdc92acd64af311c91"
+    },
+    {
+      "case": [
+        4,
+        50
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 81.4111019349657,
+      "timing_promotable": false,
+      "N": 5120,
+      "kD": 50.0,
+      "kh_summary": {
+        "max": 1.3589116715266238,
+        "min": 1.192521083793536,
+        "p50": 1.2076587496360405
+      },
+      "field_relative_l2_error": 0.05605041653416053,
+      "field_max_absolute_error_pa": 0.04744109550221095,
+      "represented_residual": 9.53800675900371e-09,
+      "full_independent_residual": null,
+      "sampled_independent_residual": 3.866555264676324e-08,
+      "independent_residual_scope": "32 complete uncompressed TBEM rows; sampled evidence, not a full residual",
+      "low_rank_blocks": 21443,
+      "compression_ratio": 0.9949616931929437,
+      "physical_accuracy_pass": false,
+      "decision": "no-go: frozen physical or independent sampled-residual gate failed",
+      "reference_terms_relative_change": 4.026487705094893e-34,
+      "reference_precision_relative_change": 7.937422969214194e-50,
+      "artifact": "b7-highfreq-scattered-s4-kd50.json",
+      "artifact_sha256": "ecd6010e9a151410a6241f2e494ac4b9772a24a227c98736d72f09829d94feb2"
+    },
+    {
+      "case": [
+        5,
+        50
+      ],
+      "exit_code": null,
+      "elapsed_seconds": 600.5099563919939,
+      "timing_promotable": false,
+      "N": 20480,
+      "kD": 50,
+      "physical_accuracy_pass": null,
+      "decision": "no-go: bounded experiment did not produce a certified physical result",
+      "reason": "explicit wall-time cap; own process group terminated; no numerical pass; external-load mode cannot establish idle capacity"
+    }
+  ],
+  "reference_scope": "Independent scattered-only high-precision Mie series. Original total-field truncation failure is a separate historical reference attempt.",
+  "capacity_scope": "The declared 600s per-case cap is an experimental resource bound, not proof of idle-device hardware infeasibility. External-load runs cannot support time comparisons.",
+  "decision": "No automatic high-frequency admission or representation change. Preserve the frozen field target and report failures/resource limits."
+}

@@ -105,7 +105,7 @@ for index, source in enumerate(b3['rows']):
         'baseline_id': source['baseline_kind'],
         'speedup': source['speedup'] if source['controlled'] else None,
         'decision': source['promotion_scope'] if source['promotion_within_measured_operator_scope'] else 'no promotion: ' + ('external GPU contamination' if not source['controlled'] else 'independent operator gate fails'),
-    }, 'controlled explicit resident operator comparison; all-near and real-far cases distinguished in original artifact', {
+    }, 'explicit resident operator comparison; per-row controlled flag and all-near/real-far classification remain in original artifact', {
         'peak_device_bytes': 'Per-path retained pool byte counts exclude driver allocations; no whole-driver peak.',
         'speedup': 'Contaminated timing is retained only in the task raw diagnostic, excluded from comparable speedups.',
     })
@@ -183,6 +183,18 @@ for artifact in sorted(HERE.glob('b7-highfreq-scattered-s*.json')):
     }, 'single bounded physical refinement diagnosis under external GPU load; timings inadmissible for promotion', {
         'peak_device_bytes': 'Retained pool bytes are measured; whole-driver peak is not instrumented.',
     })
+
+if (HERE / 'b7-highfreq-scattered-all-runs.json').exists():
+    provenance = load('b7-highfreq-scattered-all-runs.json')
+    for index, source in enumerate(provenance['rows']):
+        if source['state'] == 'terminal' and source['exit_code'] != 0:
+            add('B7', 'b7-highfreq-scattered-all-runs.json', f'/rows/{index}', {
+                'commit': provenance['commit'], 'N': 20 * 4 ** source['case'][0],
+                'kD': source['case'][1], 'backend': 'native CUDA',
+                'method': 'explicit packed Hmatrix, bounded physical refinement',
+                'nrhs': 1, 'frequency_count': 1,
+                'decision': source.get('resource_limit', 'nonzero process exit; no certified result'),
+            }, 'bounded compressed-only case did not finish; no numerical result, time promotion, or idle-capacity conclusion')
 
 c1 = load('b7-c1-summary.json')
 for section in ['corrected', 'nonsmooth', 'mapped_quad4']:
