@@ -1,0 +1,238 @@
+{
+  "schema": "sonium.cuda2-bem.verification/v1",
+  "tag": "audited-final",
+  "phase": "qa",
+  "commit": "8ed36b26be6b40c9d02d163b8704b817a2e4b3c9",
+  "source_sha256": "80e36bc9e2dc6cbe147cc2cfaec310945f774f63e4015e1837feb4e29d607bd7",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "CARGO_BUILD_JOBS": "6",
+    "RAYON_NUM_THREADS": "4",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "SONIUM_REQUIRE_CUDA": "1",
+    "SONIUM_OUTPUT_DIR": "/home/pierre/src/all_of_sonium/cuda2-bem/perf/cuda2-bem/b7-qa-audited-final-output"
+  },
+  "rows": [
+    {
+      "name": "qa-build",
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "sonium-qa",
+        "--features",
+        "qa-binaries,legacy-sims,cuda",
+        "--release",
+        "--offline",
+        "--bin",
+        "qa-bem-tbem-quadrature-policy-reference",
+        "--bin",
+        "qa-bem-near-singular-quadrature-reference",
+        "--bin",
+        "qa-bem-hmatrix-operator-accuracy",
+        "--bin",
+        "qa-bem-fmm-operator-accuracy",
+        "--bin",
+        "qa-bem-mlfmm-audit",
+        "--bin",
+        "qa-bem-slfmm-checked-admission",
+        "--bin",
+        "qa-bem-mlfmm-checked-admission",
+        "--bin",
+        "qa-bem-sphere-formulation-matrix",
+        "--bin",
+        "qa-bem-sphere-field-pattern",
+        "--bin",
+        "qa-bem-compressed-field-parity",
+        "--bin",
+        "qa-bem-freq-sweep-recycling",
+        "--bin",
+        "qa-bem-adjoint-compressed-backends",
+        "--bin",
+        "qa-bem-forward-frequency-batch-compressed"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 145.56582697690465,
+      "log": "logs/b7-audited-final-qa-build.log",
+      "log_sha256": "a98f3f147fc02405edded283d32cafb0b5266c64274980a6d44709f8cf5226e7",
+      "test_results": [],
+      "native_skip_lines": []
+    },
+    {
+      "name": "qa-bem-tbem-quadrature-policy-reference",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-tbem-quadrature-policy-reference"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.09244606085121632,
+      "log": "logs/b7-audited-final-qa-bem-tbem-quadrature-policy-reference.log",
+      "log_sha256": "1c14c81efcc91a19da2e6b93991a6321f1ceb5a8bc97a8bb66314d3db22d9f71",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "a3202b7fd95487e5865183585da1da39add67fc21a7a4537d2bf7fdf41fe8223"
+    },
+    {
+      "name": "qa-bem-near-singular-quadrature-reference",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-near-singular-quadrature-reference"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.003222821047529578,
+      "log": "logs/b7-audited-final-qa-bem-near-singular-quadrature-reference.log",
+      "log_sha256": "04831f3d6d548436c9a8e73bfadea914bf8eb394571e7078f1081b3e73140477",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "750cac9befbfbfc7cf31d3fba65f08a0f6e07891e11905045bc3f7ed04b416c7"
+    },
+    {
+      "name": "qa-bem-hmatrix-operator-accuracy",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-hmatrix-operator-accuracy"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.00654393108561635,
+      "log": "logs/b7-audited-final-qa-bem-hmatrix-operator-accuracy.log",
+      "log_sha256": "a26fece2eeb8ab3eee0216c07b0eb08250dfa690e07091acb4a48e5828c1b68d",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "2cd94ed92df80d0ca45217a75294a840ee95fea9a5e3cf7c835e5bf466349ee6"
+    },
+    {
+      "name": "qa-bem-fmm-operator-accuracy",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-fmm-operator-accuracy"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.01004036096855998,
+      "log": "logs/b7-audited-final-qa-bem-fmm-operator-accuracy.log",
+      "log_sha256": "c755f03d1876d96f1323b3e20ae0dd849ca0d7196edf49e3f6b1ac41d097056b",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "5200e9e732d6a4d1ab56e2754406978a9de661d35828988efe599cddf3c94510"
+    },
+    {
+      "name": "qa-bem-mlfmm-audit",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-mlfmm-audit"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 37.314802014036104,
+      "log": "logs/b7-audited-final-qa-bem-mlfmm-audit.log",
+      "log_sha256": "f54891e489e06655184c107509afada9783657b931da9e03436afba111339425",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "b5c6f70a535787d26b7c498f789b3d263c8023e4bc0c0fc9c9353550afa124df"
+    },
+    {
+      "name": "qa-bem-slfmm-checked-admission",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-slfmm-checked-admission"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.001900024013593793,
+      "log": "logs/b7-audited-final-qa-bem-slfmm-checked-admission.log",
+      "log_sha256": "c9f12f80ea48d59152373bad686960d844cedc1645aa8146a9ac665de1d6cf91",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "534e876e4fb069c0899413749553dfbdbe568ea7b39d2cd4ec77019cd8f0b630"
+    },
+    {
+      "name": "qa-bem-mlfmm-checked-admission",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-mlfmm-checked-admission"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.0020424609538167715,
+      "log": "logs/b7-audited-final-qa-bem-mlfmm-checked-admission.log",
+      "log_sha256": "4aa7cfc629c0e7ab688f4453c68220b500604971e6fb8d302d6153b311122d63",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "52ccc370b79db363df04f5360ccc1224d9dba8f29871c1490218b8d84db0b881"
+    },
+    {
+      "name": "qa-bem-sphere-formulation-matrix",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-sphere-formulation-matrix"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 12.541911862790585,
+      "log": "logs/b7-audited-final-qa-bem-sphere-formulation-matrix.log",
+      "log_sha256": "1e9896226fc77000fe12b724ed8525991609c566249455a9bedb48ac867af98b",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "4506f127f0a75af8cf13ece55a97596e72744ee73d5e3608b30da5a58e188038"
+    },
+    {
+      "name": "qa-bem-sphere-field-pattern",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-sphere-field-pattern"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.1956883028615266,
+      "log": "logs/b7-audited-final-qa-bem-sphere-field-pattern.log",
+      "log_sha256": "56c9fbf450aa9d7a157f6ea509fcc0dd4d63bfaa7053fa0dc8a0f1ef31c999e0",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "2bb42c12d7d4871454f6531d5f066e0f6b57055794d20911bb5ba591fd0444e8"
+    },
+    {
+      "name": "qa-bem-compressed-field-parity",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-compressed-field-parity"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.19694804796017706,
+      "log": "logs/b7-audited-final-qa-bem-compressed-field-parity.log",
+      "log_sha256": "156c802c4ac8c8302586c5cc9e83344f7f3d79b92d4bb9edfc445452a25e63ab",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "ae07724998790db739a2c885dca19a9fb7a2599b13c2464a0f2c340c2c3e8a07"
+    },
+    {
+      "name": "qa-bem-freq-sweep-recycling",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-freq-sweep-recycling"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 13.18739448604174,
+      "log": "logs/b7-audited-final-qa-bem-freq-sweep-recycling.log",
+      "log_sha256": "c8d266834ce4fc3b2015455f055298c9494ef92b9e033f4689aa2f6658116290",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "8e3bc5dbe526fc2c3f6cb213a5c0181a4d6df2280ee3c47007172a2af3c88a2a"
+    },
+    {
+      "name": "qa-bem-adjoint-compressed-backends",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-adjoint-compressed-backends"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.6112387790344656,
+      "log": "logs/b7-audited-final-qa-bem-adjoint-compressed-backends.log",
+      "log_sha256": "f74ecd9c60ceaadc59457826333d04863690d88fb0aee56245fbb5b78c4e88d9",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "f5721406f4ac059c914157858ec73d408cde1d99feb67ab8330e10364ae8dc7d"
+    },
+    {
+      "name": "qa-bem-forward-frequency-batch-compressed",
+      "command": [
+        "/home/pierre/src/all_of_sonium/cuda2-bem/target/release/qa-bem-forward-frequency-batch-compressed"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.4210631309542805,
+      "log": "logs/b7-audited-final-qa-bem-forward-frequency-batch-compressed.log",
+      "log_sha256": "47c87033f0ae469766cc3af1f3b4b4f21933429c14282bf785cc6cd60fe64072",
+      "test_results": [],
+      "native_skip_lines": [],
+      "binary_sha256": "665e991792c5f626855a6c1920181e35fae6c194b7c7392a511d450542726cff"
+    }
+  ],
+  "state": "terminal",
+  "source_sha256_after": "80e36bc9e2dc6cbe147cc2cfaec310945f774f63e4015e1837feb4e29d607bd7",
+  "passed": true
+}

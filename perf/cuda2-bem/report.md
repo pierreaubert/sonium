@@ -9,9 +9,12 @@ The existing CPU Auto threshold of 1280 DOFs and exclusive CUDA dense ceiling of
 1000 DOFs are preserved. New compressed execution and field specializations have
 explicit admission; they do not imply support for every BEM formulation.
 
-Integration validation is still running. This report is a reviewable evidence
-draft, not a completion or universal performance claim. The final requirement
-audit and final CPU/CUDA/QA records must pass before completion is asserted.
+Execution validation passes on the frozen integrated source: 13 CPU/workspace/
+application commands, four native CUDA commands, and the build plus all 13 QA
+binaries. Every phase has an unchanged fingerprint matching current source;
+`b7-final-gates.json` independently checks log hashes, command inventory and the
+external compiled Rust input. The final requirement/artifact reconciliation is
+tracked separately; these execution results are not a universal performance claim.
 
 ## Result scope
 
@@ -22,7 +25,7 @@ audit and final CPU/CUDA/QA records must pass before completion is asserted.
 | B3 batched MLFMM | Exactly-once interaction partition; native block RHS and target-owned hierarchy stages. Sphere 1280 resident action 959.850→11.109 ms; RHS4 44.364→11.293 ms against independent packed scalar actions. | Sphere has actual far translations. Separated-components operator error 2.88% fails the 0.1% budget; low-k timing is contaminated and excluded. [B3 report](b3.md). |
 | B4 sparse near preparation | Bitwise-equivalent CSR without an additional global dense matrix. Controlled sphere 1280/held-out ellipsoid 1280/sphere 5120 preparation gains 1.130×/1.155×/1.913×. | Guard N≥1024 and stored near entries≤0.75N²; retain dense preparation otherwise. Synthetic 20k capacity evidence is not a physical acoustic solve. [B4 report](b4.md). |
 | B5 verified repeated physical solve | Clean 30-pair sphere 1280, four-source workflow: 7515.53→216.75 ms; 34.67× [34.36,34.81]. Every sample includes downloaded solutions, full independent CPU residuals and analytic scattered fields. Worst field error 0.771%, residual 1.32e-8. | Combined legacy scalar→packed block improvement; the stronger packed scalar→block comparison is separate. One-time CPU reference cache 26.2 MB is verification only. [Raw and uncertainty](b5-physical-summary.md). |
-| B6 adaptive prepared fields | Absolute near coefficients replace, rather than subtract from, the far quadrature contribution. Independent deep-near references and native capture/memory/race checks pass. | Exterior constant Tri3, fixed geometry/k/BC/targets; pressure may change. Bounded refinement can return a typed error. Final matched-accuracy receiver evidence is pending. |
+| B6 adaptive prepared fields | Absolute near coefficients replace, rather than subtract from, the far quadrature contribution. Independent deep-near references and native capture/memory/race checks pass. Clean 4096-receiver warm total reductions 14.1%/13.9% on sphere/enclosure. | Exterior constant Tri3, fixed geometry/k/BC/targets; pressure may change. Bounded refinement can return a typed error. Mixed sphere loses 2.31× to accurate CPU caching; enclosure near accuracy fails. [B6 evidence](b6.md). |
 | B7 integration and selection | Explicit public constructors, retained RHS/solution views, prepared field handoff and early capture rejection. Held-out cost prediction fails its frozen error budget. | No automatic accelerator or preconditioner promotion. [Selection evidence](b7-selection.json), [capture regression log](logs/b7-outer-capture-tests-v2.log). |
 
 The 34.67× workflow result combines packed operator and block solver changes.
@@ -62,7 +65,7 @@ corrected generations. Frequency reuse keeps immutable geometry within one
 invocation and refreshes all k/material/boundary-dependent numerical data. ACA
 accuracy now follows the requested sweep action budget rather than a fixed1e-4.
 
-Public numeric paths reject capture before descriptor uploads, finite-value
+The new specialized public numeric paths reject capture before descriptor uploads, finite-value
 device validation, scratch growth or launches. Private enqueue paths retain
 explicit lifetime and unpublished-scratch obligations. The outer regression
 also completes and replays a legal graph after rejection, checking that failure
@@ -106,11 +109,12 @@ is promoted. [Full outcomes](b7-highfreq.md).
 |---|---|
 | Wideband/low-frequency MLFMM | Existing low-frequency near growth and a bounded stable low-order comparison are measured; no complete wideband production algorithm is promoted. [B3 studies](b3-studies-summary.json). |
 | Nested/directional compression | Restricted nested cross-block and directional interpolation prototypes have independent direct references and construction-memory accounting. Their broader error/construction gates fail; no production promotion. [B2](b2.md), [B3 directional results](b3-directional-interpolation-summary.json). |
-| QBX | Target-specific expansion prototype separates coefficient and truncation convergence; narrow-gap expansion-ball admission can fail. No broad near-field QBX promotion. Final B6 artifacts pending. |
+| QBX | Target-specific expansion prototype separates coefficient and truncation convergence; narrow-gap expansion-ball admission can fail. No broad near-field QBX promotion. [B6 prototype and limits](b6.md). |
 | Persistent scheduler | Measured remaining launch gaps are small (maximum about 0.245% in the diagnostic); the plan's trigger is not met. No persistent queue is added. [Profile](b3-profile.json). |
 | cuSOLVERDx | Separate MathDx headers/LTO are unavailable on this host. Actual cuSOLVER local comparisons remain; no fused Dx speed claim. [Tool audit](b7-review-cusolverdx.json). |
-| Combined derivative and chart pipeline | Numerical identities and sanitizers pass. Register and pinned/device-buffer costs are explicit. Controlled primary timing was unavailable while unrelated GPU jobs ran; no performance promotion. [B1 follow-up](b7-b1.md). |
-| Vendor grouped H-matrix action | Actual HCA blocks, gather/reduction costs, vendor batched groups and production kernels compare correctly. Controlled primary timing remains unavailable; no vendor speed ranking. [B2 follow-up](b7-b2.md). |
+| Combined derivative and chart pipeline | Controlled local derivative fusion gains 1.56–1.59×; the changed-geometry prepare/evaluate/download pipeline gains 1.785×. Numerical identities and sanitizers pass; register and pinned/device-buffer costs are explicit. Benchmark-only, no automatic production integration. [B1 follow-up](b7-b1.md). |
+| Vendor grouped H-matrix action | Full actual HCA maps and gather/reduction costs are included. Grouping beats the packed kernel source on sphere scalar by 2.918×, but loses at RHS16 and on the held-out ellipsoid; represented-dense cuBLAS wins all tested grouped comparisons. No broad grouped dispatch. [B2 follow-up](b7-b2.md). |
+| Shared-rank and lazy-orientation variants | Full-operator shared rank×4 execution includes grouped fallback, tails, indexed gather and row-owned reduction; hardened setup uploads are completed explicitly. Benefits vary by geometry/RHS and dense cuBLAS still wins these poorly compressed cases. Actual-block eager/lazy Hermitian caches and padded views pass F/T/H; no cache/default promotion. [On-chip study](b7-b2-onchip.md), [orientation study](b7-b2-lazy.md). |
 
 ## Reproduction and review
 

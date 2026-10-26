@@ -136,13 +136,13 @@ for index, source in enumerate(load('b3-studies-summary.json')['rows']):
         'decision': 'bounded algorithm diagnosis only; no production promotion',
     }, 'bounded operator/tree parameter study; exact pair coverage and numerical accuracy are separate checks')
 
-for artifact in ['b7-b1-summary.json', 'b7-b2-summary.json']:
+for artifact in ['b7-b1-summary.json', 'b7-b2-summary.json', 'b7-b2-onchip-summary.json', 'b7-b2-lazy-summary.json']:
     for index, source in enumerate(load(artifact)['rows']):
         values = {k: source[k] for k in FIELDS if k in source}
         controlled = source.get('controlled_timing', False)
         if not controlled:
             values.update(speedup=None, uncertainty=None)
-        values['scope_metadata'] = {k: source[k] for k in ['controlled_timing', 'pair_count', 'memory_scope', 'fixture_parameters'] if k in source}
+        values['scope_metadata'] = {k: source[k] for k in ['controlled_timing', 'pair_count', 'memory_scope', 'fixture_parameters', 'source_global_dofs', 'source_block', 'orientation', 'layout_extent', 'storage_pitch', 'cache_setup', 'resources', 'timing_scope'] if k in source}
         add(source['task'], artifact, f'/rows/{index}', values,
             'controlled standalone native chart/operator comparison; no complete acoustic workflow claim' if controlled else 'standalone native correctness/resource comparison; contended diagnostic timings do not support promotion',
             {**source.get('missing_metrics_reason', {}),
@@ -193,6 +193,8 @@ if (HERE / 'b6-workflow-summary.json').exists():
         samples = [s for s in source['warm'] if s['arm'] == 'prepared']
         if not samples:
             samples = [s for s in source['cold'] if s['arm'] == 'prepared']
+        ratio = case.get('total_ms', {}).get('candidate_over_baseline')
+        ratio_ci = case.get('total_ms', {}).get('paired_bootstrap95_ratio')
         add('B6', artifact, '/warm prepared (or cold diagnostic if no warm samples)', {
             'commit': guard['source_commit'], 'geometry_hash': source['geometry_hash'],
             'formulation': 'exterior Cauchy radiation from prescribed monopole normal velocity',
@@ -205,7 +207,10 @@ if (HERE / 'b6-workflow-summary.json').exists():
             'represented_residual': max(s['relative_residual'] for s in samples),
             'field_error': max(s['physical_error'] for s in samples),
             'baseline_id': source.get('baseline_arm', 'legacy7'),
-            'decision': 'no whole-workflow promotion; inspect paired accuracy and controlled timing gate',
+            'speedup': 1 / ratio if ratio and case['timing_guard_passed'] else None,
+            'uncertainty': {'speedup95': [1 / ratio_ci[1], 1 / ratio_ci[0]],
+                            'scope': 'inverse of task paired-bootstrap candidate/baseline total-time ratio'} if ratio_ci and case['timing_guard_passed'] else None,
+            'decision': 'passes measured far-only prepared-workflow gate; no automatic dispatch change' if case['total_workflow_gate'] else 'no whole-workflow promotion: timing or physical gate fails',
             'scope_metadata': {'comparison': source.get('comparison'), 'guard': guard_path,
                                'timing_admissible': guard['timing_admissible'],
                                'sample_scope': 'warm' if source['warm'] else 'single cold diagnostic'},

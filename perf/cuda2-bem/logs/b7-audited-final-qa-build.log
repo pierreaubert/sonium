@@ -1,0 +1,44 @@
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-compute)
+   Compiling sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-core)
+   Compiling sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fft)
+   Compiling sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-xem)
+   Compiling sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-sparse)
+   Compiling sonium-bench v0.3.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bench)
+   Compiling sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-direct)
+   Compiling sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+   Compiling sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-wave)
+   Compiling sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-mesher)
+   Compiling sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-eigen)
+   Compiling sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-iterative)
+   Compiling sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-optimization)
+   Compiling sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+   Compiling sonium-audio v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-audio)
+   Compiling sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-solvers)
+   Compiling sonium-fem v0.7.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-fem)
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-bem)
+warning: field `0` is never read
+    --> crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs:1256:11
+     |
+1256 |     Setup(String),
+     |     ----- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1256 -     Setup(String),
+1256 +     Setup(()),
+     |
+
+   Compiling sonium-coupling v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-coupling)
+   Compiling sonium-sim-motor v0.1.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-motor)
+   Compiling sonium-sim-structural-mechanics v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-structural-mechanics)
+   Compiling sonium-sim-room v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-room)
+   Compiling sonium-sim-pcfan v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-pcfan)
+   Compiling sonium-sim-speaker-modeling v0.7.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker-modeling)
+   Compiling sonium-sim-speaker v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-sim-speaker)
+   Compiling sonium-qa v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem/crates/sonium-qa)
+warning: `sonium-fem` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2m 25s

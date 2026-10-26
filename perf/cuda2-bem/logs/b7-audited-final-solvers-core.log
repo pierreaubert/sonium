@@ -1,0 +1,129 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.16s
+     Running unittests src/lib.rs (target/debug/deps/sonium_solvers_core-66ed0a4537bccb4c)
+
+running 50 tests
+test blas_helpers::tests::test_axpby ... ok
+test blas_helpers::tests::test_axpy ... ok
+test blas_helpers::tests::test_copy_axpy_norm ... ok
+test blas_helpers::tests::test_dot_f64 ... ok
+test blas_helpers::tests::test_inner_product_complex ... ok
+test blas_helpers::tests::test_inner_product_real ... ok
+test blas_helpers::tests::test_norm_dot_complex_matches_separate_calls ... ok
+test blas_helpers::tests::test_norm_dot_matches_separate_calls ... ok
+test blas_helpers::tests::test_scale_inplace ... ok
+test blas_helpers::tests::test_scale_vector ... ok
+test blas_helpers::tests::test_vector_norm_complex ... ok
+test blas_helpers::tests::test_vector_norm_real ... ok
+test blas_helpers::tests::test_vector_norm_sqr ... ok
+test blas_helpers::tests::test_vector_norm_zero ... ok
+test dense::tests::adjoint_conjugates_and_transposes ... ok
+test dense::tests::adjoint_matches_transpose_on_real ... ok
+test dense::tests::column_dot_conjugates_left_factor ... ok
+test dense::tests::test_eye_and_index ... ok
+test dense::tests::test_matvec ... ok
+test dense::tests::test_swap_rows ... ok
+test traits::tests::checked_operator_application_rejects_non_finite_input_before_callbacks ... ok
+test traits::tests::checked_operator_application_rejects_non_finite_output ... ok
+test traits::tests::checked_preconditioner_application_rejects_non_finite_input_before_callbacks ... ok
+test traits::tests::checked_preconditioner_application_rejects_non_finite_output ... ok
+test traits::tests::find_non_finite_reports_first_bad_index ... ok
+test traits::tests::normwise_backward_error_preserves_tiny_physical_scale ... ok
+test traits::tests::schur_sub_complex64_matches_manual ... ok
+test traits::tests::stable_norm_accepts_finite_values_at_scalar_limit ... ok
+test traits::tests::stable_vec_norm_accepts_finite_values_at_scalar_limit ... ok
+test traits::tests::stable_zero_check_does_not_overflow_tolerance_square ... ok
+test traits::tests::test_complex64_field ... ok
+test traits::tests::test_complex64_vec_axpy ... ok
+test traits::tests::test_complex64_vec_dot ... ok
+test traits::tests::schur_sub_matches_manual_with_stride ... ok
+test traits::tests::schur_sub_strided_matches_packed ... ok
+test traits::tests::test_complex64_vec_norm_sqr ... ok
+test traits::tests::test_complex64_vec_scale ... ok
+test traits::tests::test_f64_field ... ok
+test traits::tests::test_identity_preconditioner ... ok
+test traits::tests::unsupported_operator_adjoint_fails_before_application ... ok
+test traits::tests::unsupported_preconditioner_adjoint_fails_before_application ... ok
+test traits::tests::vec_dot_conjugates_left_factor ... ok
+test traits::tests::vec_dot_plain_skips_conjugation ... ok
+test traits::tests::vec_max_norm_matches_scalar_fold ... ok
+test traits::tests::vec_norm_sqr_range_contract ... ok
+test dense::tests::test_matvec_parity_c64 ... ok
+test dense::tests::test_matvec_parity_f64 ... ok
+test traits::tests::trsm_u12_unit_lower_complex32 ... ok
+test traits::tests::trsm_u12_unit_lower_f64 ... ok
+test traits::tests::trsm_u12_unit_lower_complex64 ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/array_evaluation.rs (target/debug/deps/array_evaluation-52cf683a1ba3f9c6)
+
+running 2 tests
+test matrix_elements_are_evaluated_once_in_row_order ... ok
+test single_row_and_vector_elements_are_evaluated_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/complex_inverse.rs (target/debug/deps/complex_inverse-6eeb3ee746857e36)
+
+running 2 tests
+test scaled_complex32_inverse_preserves_tiny_finite_reciprocal ... ok
+test scaled_complex64_inverse_preserves_tiny_finite_reciprocal ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/finite_range_norm.rs (target/debug/deps/finite_range_norm-949b33ee64641bcc)
+
+running 2 tests
+test genuinely_non_finite_scalars_fail_norm_finiteness ... ok
+test top_of_range_finite_scalars_pass_norm_finiteness ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/result_contract.rs (target/debug/deps/result_contract-138d3de1954c98ca)
+
+running 3 tests
+test every_solver_error_variant_maps_to_one_canonical_kind_and_status ... ok
+test solver_failure_default_kind_preserves_status_taxonomy ... ok
+test status_and_accuracy_vocabulary_is_explicit_and_non_ambiguous ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/status_contract.rs (target/debug/deps/status_contract-43f637109ccf97b0)
+
+running 2 tests
+test checked_core_errors_expose_canonical_status_and_accuracy ... ok
+test checked_core_failures_distinguish_iteration_and_breakdown_outcomes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vec_shape_contract.rs (target/debug/deps/vec_shape_contract-f9472e4bf7c826ab)
+
+running 1 test
+test mismatched_lengths_never_silently_truncate_in_release ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wolfram_golden.rs (target/debug/deps/wolfram_golden-751e32781d928bd5)
+
+running 4 tests
+test adjoint_matches_wolfram ... ok
+test conjugate_dot_matches_wolfram ... ok
+test unconjugated_dot_matches_wolfram ... ok
+test vector_norm_matches_wolfram ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sonium_solvers_core
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-core/src/dense.rs - dense::DenseMatrix<T>::adjoint (line 361) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test crates/sonium-solvers/crates/sonium-solvers-core/src/lib.rs - array (line 6) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+all doctests ran in 0.37s; merged doctests compilation took 0.32s

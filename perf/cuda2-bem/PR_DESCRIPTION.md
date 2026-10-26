@@ -30,10 +30,11 @@ comparison finds block GMRES slower: 198.276→214.608 ms, speedup 0.92390×
 Block-solver promotion is rejected in this regime. No universal accelerator or
 preconditioner default is promoted.
 
-Validation is in progress against the final integrated source. The final review
-must attach terminal CPU/native CUDA/application/13-QA outcomes and reconcile
-the full plan audit. New kernels have independent parity and representative
-memory/race sanitizer evidence. Conditional wideband, directional/nested,
+Validation passes against one frozen source fingerprint: 13 CPU/workspace/
+application commands, four required-native CUDA commands, and all 13 QA binaries.
+The CUDA-enabled BEM suite has 922 passing checks; compute has 1019, including
+their CPU/unit/integration/doc checks. New kernels have independent parity and
+representative memory/race sanitizer evidence. Conditional wideband, directional/nested,
 higher-order, QBX and scheduler studies retain explicit negative or restricted
 outcomes; unavailable cuSOLVERDx tooling and contaminated timings remain labeled.
 

@@ -87,8 +87,12 @@ apply the full MLFMM and therefore do not share that inverse crime.
 
 ## Integrated capability changes (explicit execution choices)
 
-This addendum describes source behavior after the B1–B5 integration. Baseline
-rows above remain historical. Final full-suite verification is still pending.
+This addendum describes source behavior after the B1–B7 integration. Baseline
+rows above remain historical. Final CPU, native CUDA and thirteen QA gates pass;
+exact commands, source fingerprints and native harness scope are in
+`b7-final-gates.json`. Default-parallel compute harness safety remains unresolved
+after one SIGSEGV; final native gates serialize test cases without disabling
+the threads spawned inside concurrency tests.
 
 | API or behavior | Change and limits | Evidence |
 |---|---|---|
@@ -101,8 +105,11 @@ rows above remain historical. Final full-suite verification is still pending.
 | Full FMM direct solve | Rejects direct SLFMM when far translations are present; all-near direct path certifies full operator. | focused direct/far solver tests |
 | Inexact dual-mass preconditioning | Uses flexible scalar/block GMRES for adaptive inner solves; exact T/H is unsupported. | nonlinear-preconditioner and mass-physical tests |
 | Interior direct Cauchy fields and indirect SLP | Correct tau signs for pressure/gradient/adjoint; equivalent SLP density conversion preserves domain independence. | b4.md; checked/legacy/finite-difference/domain tests |
-| Prepared field evaluator | Explicit constant-Tri3 exterior plan with tiled seven-point far samples and bounded adaptive near corrections; pressure and optional gradient. No default replacement. | b6-contract.md; final native/workflow evidence pending |
-| Frequency sweep preparation | Reuses immutable geometry per invocation while rebuilding numeric coefficients; Hmatrix RHS-only assembly avoids a discarded dense matrix. | B5 source8f1015d; final performance evidence pending |
+| Prepared field evaluator | Explicit constant-Tri3 exterior plan with tiled far samples and absolute adaptive near coefficients; pressure and optional gradient. Default rule validated through d/h=.001; deeper tests require explicit tighter bounds. No default replacement. | b6.md; native/reference/capture/sanitizer tests; matched-accuracy far workflow 14% lower warm total; near CPU cache remains faster |
+| Resident solve-to-field handoff | `CudaHMatrixBemSession::prepare_accurate_field_workspace` accepts fixed targets/output configuration and a bounded correction budget; consumes the retained solution without a host trace download. | public native session tests and b6-contract.md |
+| Frequency sweep preparation | Reuses immutable geometry per invocation while rebuilding numerical coefficients; Hmatrix RHS-only assembly avoids a discarded dense matrix. ACA budget follows solve accuracy; no cross-invocation stale cache. | b5.md; 27 focused tests, required-native invalidation, current-budget preparation 1.455x; source/frequency/material/BC/tolerance/failure cases |
+| Near preconditioner CSR preparation | Guarded exact extraction for N≥1024 and stored near entries≤0.75N², with checked dense fallback otherwise. No full-operator approximation change. | b4.md; bitwise CSR checks, held-out preparation timing, isolated synthetic memory evidence |
+| Specialized capture admission | New fused/prepared/packed numeric paths, strided gathers, host convenience upload and explicit downloads reject before device work. Read-only rejected downloads preserve published data; failed solves unpublish. | cuda2_b7_capture.rs; cuda2_b2_hmatrix.rs; cuda2_b3_mlfmm.rs; b7-review-source-proof-current.json |
 | `diagnose_execution` | Reports workload, geometry, dense lower-bound memory, existing backend policy and missing calibration; initializes no GPU. | selection diagnostic tests |
 
 No common SLFMM CUDA scattering session, native directional admission, new

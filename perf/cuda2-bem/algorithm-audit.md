@@ -99,3 +99,39 @@ other users. Timings under background compilation are characterization only and
 must be remeasured interleaved before promotion. GPU lock and compute-process
 inspection guard native runs. Hardware counters/occupancy/spills remain null
 unless actual profiler output supports them; no launch-count proxy is substituted.
+
+## Integrated outcomes and final evidence
+
+The preceding characterization retains its original source and measurement
+scope. Current source/evidence is indexed in `report.md`, `results.json` and
+`b7-review-requirements.json`; the original plan hash is unchanged. Current
+operator, quadrature and physical evidence are distinct from old all-near or
+pre-repair cases. `b7-review-scaling.json` fits fixed-frequency, fixed-leaf baseline
+points explicitly as finite-range diagnostics; low-k near storage remains N².
+
+Packed H-matrix and MLFMM constructors are explicit, preserving coefficient
+conventions and checked publication. The MLFMM exactly-once partition and
+complete quadrature are correctness changes, so accepted timing arms share
+those same corrected inputs. Shared/native block actions are not conflated with
+the incremental benefit of a block Krylov solver: the best-packed-scalar physical
+comparison rejects block GMRES after an 8.24% warm total regression.
+
+The current receiver kernel passes a qualified far-only prepared workflow gate
+on sphere and enclosure (about 14% lower warm total). The accurate CPU coefficient
+cache wins the physically passing mixed sphere case by 2.31x. Near accuracy,
+quadrature cap exhaustion and enclosure trace error remain explicit; none is
+hidden behind a fast approximate field action. Repeated-query setup break-even
+and retained bytes are reported independently of unmeasured total peaks.
+
+Held-out selection calibration fails its frozen prediction budget, so Auto
+thresholds, resource policies and default preconditioners remain unchanged.
+High-frequency refinement, nested/directional, QBX and higher-order outcomes are
+bounded go/no-go studies, with actual failures and resource limits preserved.
+No unimplemented broad accelerator is implied by a class name or local timing.
+
+All final build/test/QA phase fingerprints match current source; required CUDA
+execution has no recorded skips. Native verification isolates test cases with
+RUST_TEST_THREADS=1 while retaining internal concurrency tests. One unexplained
+default-parallel compute SIGSEGV and four nonreproducing debugger runs remain
+documented in `b7-compute-parallel.md`, without attributing a baseline or driver
+cause from incomplete evidence.
