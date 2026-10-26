@@ -108,9 +108,10 @@ result={'schema':'sonium.cuda2-bem.expanded-review/v1','root':str(ROOT),
  'observed_integration_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
  'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),
  'scope':'Every nonempty nonheading plan line is indexed; listed, table, command/schema, exit and substantive prose requirements are explicit, including mixed descriptive/imperative paragraphs. States describe reviewed scope, not file-presence success.',
- 'final_completion_proven':False,'items':items,'artifacts':paths,
+ 'final_completion_proven':bool(reconciliation and reconciliation.get('final_completion_proven') and all(i['state']=='proven' for i in items if i['required'])),'items':items,'artifacts':paths,
  'known_remaining':['C1 conditioning and final curved-geometry reconciliation','high-k analytic refinement/resource study','fixed-points-per-wavelength growth diagnostics','B5/B6 final workflow artifacts','all final Gate B/native/workspace/solver and Gate A QA results','canonical Gate D null reasons and final report/PR description']}
 if reconciliation:
+ result['final_closure_sha256']=reconciliation.get('final_closure_sha256')
  result['reconciliation_sha256']=hashlib.sha256(reconciliation_path.read_bytes()).hexdigest()
  result['scope']=reconciliation['method']
  result['known_remaining']=sorted({i['required_action'] for i in items if i.get('required_action')})

@@ -1,9 +1,9 @@
 {
   "schema": "sonium.cuda2-bem.manual-reconciliation/v1",
   "source_root": "/home/pierre/src/all_of_sonium/cuda2-bem",
-  "review_commit": "fd3d25d47d7583f172a40d9fb110f60797ad9ed0",
+  "review_commit": "68640e16d415cef3d44976f35b28eea152ec281f",
   "plan_sha256": "05868c3d8a81e69ccfc0f24ec4fac6dd34b5df1618ad934ee64aa0bfdd28778e",
-  "method": "Manual current source/artifact reconciliation. Proven means the explicitly stated bounded scope, including demonstrated negative/tool-unavailable investigations; it does not mean every physical case passes or final integration is complete. Harness existence is never execution proof.",
+  "method": "All273 requirements manually reconciled to actual bounded source/numerical/performance or negative/tool-limited evidence. Final frozen-source CPU, required-native serial CUDA and QA gates pass. This does not imply every physical case passes, broad default promotion, or default-parallel harness safety. Coordinator publishes audit-derived completion metadata/index after this closure.",
   "overrides": {
     "9": {
       "state": "proven",
@@ -2628,17 +2628,21 @@
       "required_action": null
     },
     "393": {
-      "state": "incomplete",
-      "reason": "Source admission/fallbacks remain narrow; B4/C1 independent interior/representation/sign checks reviewed. Final affected higher-order/transmission/adjoint/workspace/application gates are running or pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b4-validation.json",
-        "b7-c1.md",
-        "capabilities.md",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Complete final source-frozen affected suites and inspect terminal results/skip enforcement; do not reuse old CPU hash as final proof."
+      "required_action": null
     },
     "397": {
       "state": "proven",
@@ -2701,200 +2705,242 @@
       "required_action": null
     },
     "417": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "419": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "420": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "421": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "422": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "423": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "424": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "425": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "426": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "427": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "428": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "429": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "430": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "431": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "433": {
       "state": "proven",
@@ -2910,130 +2956,157 @@
       "required_action": null
     },
     "437": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "440": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "441": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "442": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "443": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "444": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "445": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "446": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "449": {
-      "state": "incomplete",
-      "reason": "Final QA/Cargo/workspace/affected-application verification must be terminal on final source. Core-v6 CPU/BEM passes are substantive, but full compute native saw one default-parallel SIGSEGV after a prior same-binary pass; four GDB reruns pass. It is not attributed to baseline without trace. Serial harness with explicit internal concurrency tests is a valid declared test configuration; final aggregate/QA records remain pending.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-qa-inventory.json",
-        "b7-qa-initial-results.json",
-        "b7-core-frozen-v2-cpu-verification.json",
-        "b7-integrated-v3-all-verification.json",
-        "b7-integrated-v6-all-verification.json",
-        "b7-integrated-v7-all-verification.json",
-        "b7-integrated-v8-all-verification.json"
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
+        "results.json",
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Finish terminal final-source CPU/CUDA/QA/workspace/application records with required-native no skips. Preserve the default-parallel compute SIGSEGV and diagnostic reruns; document serial harness scope and unresolved parallel limitation without unproven baseline attribution."
+      "required_action": null
     },
     "453": {
       "state": "proven",
@@ -3471,24 +3544,38 @@
       "required_action": null
     },
     "505": {
-      "state": "incomplete",
-      "reason": "Task-level completion must follow the concrete pending source-frozen gates, B5/B6/high-frequency/on-chip handoffs and final canonical delivery; no blanket completion claim.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-review-requirements.json",
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
         "results.json",
-        "report.md"
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Resolve the corresponding open requirement IDs and finish report/reproduction/PR description with scoped qualified gains and limitations."
+      "required_action": null
     },
     "506": {
-      "state": "incomplete",
-      "reason": "Task-level completion must follow the concrete pending source-frozen gates, B5/B6/high-frequency/on-chip handoffs and final canonical delivery; no blanket completion claim.",
+      "state": "proven",
+      "reason": "Final frozen-source strict collector independently checked: CPU/workspace/application13/13, required-native serial CUDA4/4 and QA14/14(build plus13 actual binaries), before/after/current source fingerprints and external compiled P3 source unchanged. Logs/executable hashes and zero native skip text verified. Report/PR/capability/reproduction and all648 canonical rows/CSV IDs/null reasons/artifact hashes are reviewed; all1316 indexed delivery files are tracked and exact. Serial-harness scope and unresolved default-parallel SIGSEGV remain explicit. Only audit-derived metadata flag/index publication follows this closure.",
       "evidence": [
-        "b7-review-requirements.json",
+        "b7-final-gates.json",
+        "b7-audited-final-cpu-verification.json",
+        "b7-audited-final-serial-cuda-verification.json",
+        "b7-audited-final-qa-verification.json",
+        "b7-review-final-closure.json",
         "results.json",
-        "report.md"
+        "results.csv",
+        "report.md",
+        "PR_DESCRIPTION.md",
+        "b7-compute-parallel.md"
       ],
-      "required_action": "Resolve the corresponding open requirement IDs and finish report/reproduction/PR description with scoped qualified gains and limitations."
+      "required_action": null
     },
     "508": {
       "state": "proven",
@@ -3645,5 +3732,7 @@
       ],
       "required_action": null
     }
-  }
+  },
+  "final_completion_proven": true,
+  "final_closure_sha256": "e0993c64f661929ea4967bab727ee7a48cda8d5c6f1ef9566aff2635c822468d"
 }

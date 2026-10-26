@@ -1,7 +1,7 @@
 {
   "schema": "sonium.cuda2-bem.canonical-audit/v1",
-  "reviewed_commit": "fd3d25d47d7583f172a40d9fb110f60797ad9ed0",
-  "results_sha256": "759b0597d6682cff8ab8ff1ad3993c2c98d3fda6fdd36e0e71cbb216d4af73db",
+  "reviewed_commit": "68640e16d415cef3d44976f35b28eea152ec281f",
+  "results_sha256": "07dd610fcfb4826c4fe283333f33c9f0967e9399d81884ff30d88e9be4ebb271",
   "rows": 648,
   "required_fields": [
     "task",
@@ -59,7 +59,7 @@
     "b3-studies-summary.json": "d97b7fc45cc7fd574c8817f543eef42b6e3a903ec6d84413897afcc866c1c325",
     "b7-b1-summary.json": "e05b739cc826e3b1cc8f83784a529625c73df21b340a5db2df6d2650cffc9d8c",
     "b7-b2-summary.json": "56934da0e0aaee7d2f8b74d3d6772e077027a39a9e7aa3654b1e5124f92581b7",
-    "b7-b2-onchip-summary.json": "5306a1980e0de5842936c9d5ecb2a779dc1f52c22d912cce8fcdcc4758a49223",
+    "b7-b2-onchip-summary.json": "b18b3f3e20d594053207857cad5dcec4898be12147a6593eb2e8c2e0e4861b1c",
     "b7-b2-lazy-summary.json": "0950c31ab5eb08bda771c0b6c2dfa666bcfb85d875534deaabbb4ef0982e7695",
     "b4-results.json": "e458bddc3836e3481fa69319664da34cb52535cba664bb6087746bf03920fe0e",
     "b5-canonical-results.json": "168c89fff167c1c628a3611d00a5bdf1be32512c74bacaa7a801aa215d66b805",
@@ -140,6 +140,8 @@
     "C1": 33
   },
   "scope": "Schema/null-reason and referenced artifact hash audit plus selected semantic review: source scope/operator versus physical field, current B6 timing versus historical kernel, B5 stronger baseline negative, B2 bounded block/operator comparators. Does not turn completion_proven=false into a final gate pass.",
-  "completion_proven": false,
-  "remaining": "Final source-frozen integrated execution/QA gates and report/PR finalization with those results; unresolved default-parallel compute SIGSEGV remains documented separately."
+  "completion_proven": true,
+  "remaining": "Only coordinator audit-derived completion metadata/index publication; numerical rows/source unchanged.",
+  "canonical_rows_sha256": "659c4c0e46c463a88077a520110414a0280c52378a3a34ece31b0cd0bab09ab6",
+  "results_hash_scope": "Snapshot before final audit-derived completion-flag refresh; coordinator refreshes this file hash after publication while semantic rows hash remains unchanged."
 }

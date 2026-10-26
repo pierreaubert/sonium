@@ -44,5 +44,6 @@
     "b3941d0",
     "3e3252b"
   ],
-  "runtime_caveat": "Focused required-native captures/parity and B6 sanitizers pass. Final all-suite/QA records and unresolved default-parallel full-compute SIGSEGV remain open. Serial test harness does not claim default-parallel safety."
+  "runtime_caveat": "Final frozen-source CPU13/13, required-native serial CUDA4/4 and QA14/14 pass with matching before/after/current source fingerprints and zero native skip lines. Original default-parallel compute SIGSEGV remains unresolved and preserved; no baseline origin or default-parallel safety is claimed.",
+  "final_source_sha256": "80e36bc9e2dc6cbe147cc2cfaec310945f774f63e4015e1837feb4e29d607bd7"
 }

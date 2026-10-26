@@ -1,9 +1,9 @@
 # Scoped full-plan integration audit
 
 The current reconciliation maps all 273 requirements across 287 substantive plan
-lines: 247 have scoped proof and 26 await final execution gates or delivery
-finalization. There are no remaining weak/unmapped implementation or prototype
-clauses. `final_completion_proven` remains false. A scoped proof may be a
+lines: all 273 have scoped proof after final execution and delivery checks.
+There are no remaining incomplete, weak or unmapped requirements.
+`final_completion_proven` is true for this declared investigated scope. A scoped proof may be a
 qualified negative study or documented tool limitation; it never implies that
 all physical cases pass or that every candidate is promoted.
 
@@ -39,7 +39,8 @@ same-binary pass; four bounded GDB reruns pass. Source review has not identified
 its cause. Preserve this failure and diagnostics. A declared serial native test
 harness is appropriate final Gate B evidence while explicit internal concurrency
 tests still spawn their own threads. It does not establish default-parallel
-safety or prove a baseline origin. Final aggregate/QA results are still pending.
+safety or prove a baseline origin. Final CPU, serial-native and QA aggregate phases now pass with matching source
+fingerprints; the default-parallel limitation remains explicit.
 
 ## Qualified decisions
 
@@ -58,8 +59,9 @@ safety or prove a baseline origin. Final aggregate/QA results are still pending.
 Setup, explicit pooled/coexisting bytes, driver/process peaks and modelled cold
 costs remain distinct. The two newest standalone studies are benchmark-only;
 source/binary hashes identify each actual measured variant. On-chip setup
-hardening completes initial/group-pointer uploads before execution; its rerun
-is separate from the preserved primary1 data, never relabelled.
+hardening completes initial/group-pointer uploads before execution; its primary2 rerun
+is terminal and controlled on both geometries/RHS widths. It is separate from
+the preserved primary1 data, never relabelled.
 
 ## Evidence and final work
 
@@ -76,8 +78,15 @@ only from SHA-verified existing raw data, with fixed leaf/accuracy regimes and
 no asymptotic or fixed-physical-error claim. Single-NUMA hardware makes a
 cross-domain placement comparison inapplicable.
 
-The remaining plan lines are 393,417,419–431,437,440–446,449,505–506. They require
-terminal final-source CPU/CUDA/QA/workspace/application gates and final report/PR
-finalization with those results. Retain required-native no-skip enforcement and
-the unresolved default-parallel compute failure. The current source review and
-canonical schema audit do not replace those execution gates.
+Final checked records are CPU 13/13 commands, required-native serial CUDA 4/4,
+and QA 14/14 (build plus 13 actual binaries). CUDA-enabled BEM has 922 passing
+checks and compute 1019, including unit/integration/doc checks. Required native
+execution has no skip lines. Current/before/after source fingerprints match,
+including the separately compiled external graph experiment. All 1316 indexed
+files at review are tracked, byte-size/SHA exact, and exclude volatile caches.
+
+`b7-review-final-closure.json` records these checks and a stable semantic-row
+hash. The coordinator's final derived completion-flag and index publication
+refreshes metadata digests without changing source or scientific rows. The
+original default-parallel compute failure remains preserved as an unresolved
+limitation; serial-harness proof does not erase it.
