@@ -283,8 +283,13 @@ impl CudaBemSession<'_> {
     /// Download the certified solution for existing CPU field/output APIs.
     ///
     /// # Errors
-    /// Fails if no successful solve is published or the CUDA transfer fails.
+    /// Fails without a published solve, during capture with fusion enabled, or on transfer failure.
     pub fn download_solution(&self) -> Result<BemSolution, BemError> {
+        if self.fused_assembly_enabled() {
+            self.backend
+                .try_require_no_capture("cuda_bem_download_solution")
+                .map_err(|error| BemError::SolverFailed(error.to_string()))?;
+        }
         let mut solution = self
             .metadata
             .clone()

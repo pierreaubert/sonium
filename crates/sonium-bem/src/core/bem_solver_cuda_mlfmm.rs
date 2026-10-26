@@ -357,8 +357,13 @@ impl CudaMlfmmBemSession<'_> {
     /// Download a certified surface solution for existing host field APIs.
     ///
     /// # Errors
-    /// Fails without a published solution or on a backend transfer error.
+    /// Fails without a published solution, during packed capture, or on transfer failure.
     pub fn download_solution(&self) -> Result<BemSolution, BemError> {
+        if self.batched_execution_enabled() {
+            self.pool.backend()
+                .try_require_no_capture("cuda_mlfmm_download_solution")
+                .map_err(failed)?;
+        }
         let device = self
             .solution_device()
             .ok_or_else(|| failed("no certified MLFMM scattering solution"))?;

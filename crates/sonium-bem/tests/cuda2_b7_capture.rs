@@ -109,6 +109,9 @@ fn public_numeric_entrypoints_reject_capture_before_any_device_work() {
         .unwrap();
     dense.try_enable_fused_assembly(pool.clone()).unwrap();
     dense.solve_device(&problem).unwrap();
+    let pressure = dense.download_solution().unwrap().surface_pressure;
+    rejected_without_work(&pool, || dense.download_solution().map(|_| ()));
+    assert_eq!(dense.download_solution().unwrap().surface_pressure, pressure);
     rejected_without_work(&pool, || dense.solve_device(&problem).map(|_| ()));
     assert!(dense.solution_device().is_none());
     let solver = BemSolver::new()
@@ -120,6 +123,9 @@ fn public_numeric_entrypoints_reject_capture_before_any_device_work() {
         .unwrap();
     h.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
         .unwrap();
+    let pressure = h.download_solution().unwrap().surface_pressure;
+    rejected_without_work(&pool, || h.download_solution().map(|_| ()));
+    assert_eq!(h.download_solution().unwrap().surface_pressure, pressure);
     rejected_without_work(&pool, || {
         h.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
             .map(|_| ())
@@ -163,6 +169,9 @@ fn public_numeric_entrypoints_reject_capture_before_any_device_work() {
         .unwrap();
     m.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
         .unwrap();
+    let pressure = m.download_solution().unwrap().surface_pressure;
+    rejected_without_work(&pool, || m.download_solution().map(|_| ()));
+    assert_eq!(m.download_solution().unwrap().surface_pressure, pressure);
     rejected_without_work(&pool, || {
         m.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
             .map(|_| ())
