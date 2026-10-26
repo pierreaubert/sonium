@@ -173,3 +173,48 @@ for the literal grouped/batched cuBLAS block comparison missing from B2. Existin
 B2 sources and production kernels remain read-only. Use actual exported BEM
 blocks, account gather/scatter and intermediate workspace, and retain a negative
 result when grouping overhead outweighs the custom packed path.
+
+## Integrated freeze and remaining evidence
+
+The original plan and archived `plan.md` have identical SHA256
+05868c3d8a81e69ccfc0f24ec4fac6dd34b5df1618ad934ee64aa0bfdd28778e.
+The expanded audit enumerates 273 required statements; completion is unproven
+until its current-source reconciliation and final gates are terminal.
+
+B5 source and evidence are integrated through a738e54, including all seven
+genuine independent Arnoldi batch cases and the dependency/invalidation study.
+The root's stronger clean physical comparison rejects block-solver promotion:
+198.276 ms packed scalar versus 214.608 ms block, both physically certified.
+The older 34.67x result remains specifically a combined legacy-to-packed-block
+comparison. The canonical normalizer preserves per-phase scope and null reasons.
+
+B6 current absolute adaptive near coefficients and capture preflight are
+integrated with 8/8 reference/native tests, capture continuation and sanitizer
+evidence. The missing initial hierarchy/QBX and 128-receiver raw artifacts are
+restored without replacing current 4096-receiver or Mie records. The B6 worker
+owns the final four guarded current-kernel receiver comparisons and their exact
+source/binary provenance; historical subtraction-kernel timings remain excluded.
+
+The B7 worker additionally owns bounded `b7-b2-onchip*` and `b7-b2-lazy*` probes:
+shared rank×4 intermediates with grouped-vendor fallback, and an actual accepted
+block's on-demand Hermitian factor cache versus eager/cache-free views. These
+standalone benchmark sources do not change library admission. The coordinator
+reviews their arithmetic/ownership and consumes only terminal evidence.
+
+Coordinator audit fixes cover public numeric entry points, packed strided-view
+gathers, the packed MLFMM host convenience upload, and specialized public
+downloads before capture work. Rejection preserves capture usability and
+published downloads. Pure getters/delegates enqueue nothing. Unchanged legacy
+update/dense-GMRES APIs are outside this narrow transitive audit.
+
+Final verification attempts retain their actual source fingerprints and terminal
+outcomes. Native BEM passes in integrated-v6; compute's legacy residency counter
+then fails 9 versus 15 launches because native NaN-safe overwrite zeros replace
+BLAS scaling. Commit 7c33b89 updates that exact expectation and strengthens zero
+allocation/library-call/device-copy checks, retaining every numerical assertion.
+The final integrated-v8 sequence follows a focused required-native rerun; no
+earlier partial/interrupted or source-changing attempt is called the final pass.
+
+All task scratch and reservations use `$HOME/tmp`, as requested. The TokenSave
+graph remains stale/rebuilding; two bounded new-file reads/searches stalled and
+were terminated read-only, with actual worktree source inspection used instead.
