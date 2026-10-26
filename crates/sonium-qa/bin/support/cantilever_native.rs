@@ -194,7 +194,9 @@ fn solve(
         "native P2 transient: {dimension} DOFs, {} tetrahedra, {steps} steps, dt={dt:.6e}",
         mesh.num_elements()
     );
-    let mut integrator = ImplicitDynamicsIntegrator::new(
+    // Constrained elasticity and consistent mass are symmetric positive
+    // definite; retain sparse Cholesky factors across the transient steps.
+    let mut integrator = ImplicitDynamicsIntegrator::new_spd(
         ImplicitDynamicsSystem {
             mass: mass.clone(),
             stiffness: stiffness.clone(),

@@ -4758,17 +4758,23 @@ fn cylinder_wake_case(out_dir: &Path, nx: usize, ny: usize, steps: usize) -> Res
     bc_dofs.extend(v_space.boundary_dofs(&mesh, 4));
     bc_dofs.sort_unstable();
     bc_dofs.dedup();
+    // CPU FGMRES counts restart cycles; retained CUDA counts Krylov steps.
+    // Match the total budget while bounding the resident CUDA basis to the
+    // same restart length as the CPU solver.
+    const RESTART_CYCLES: usize = 160;
+    const RESTART_LENGTH: usize = 50;
     let mut config = NavierStokesConfig {
         mu: nu,
         rho: 1.0,
         use_direct_solver: false,
         use_residual_stabilisation: false,
-        // FGMRES counts restart cycles of 50 Krylov vectors.
-        linear_solver_max_iterations: 160,
+        linear_solver_max_iterations: RESTART_CYCLES,
+        linear_solver_bdf_backend_max_iterations: Some(RESTART_CYCLES * RESTART_LENGTH),
+        linear_solver_bdf_backend_restart: Some(RESTART_LENGTH),
         linear_solver_tolerance: 1e-6,
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
-        linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
-        linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
+        // Retain matching block ILUT factors on the refined Taylor-Hood mesh.
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::IlutSchur,
         cache_body_force_assembly: true,
         // Startup is sensitive to stale Schur factors. Rebuild each timestep.
         linear_solver_setup_max_lag_steps: 0,

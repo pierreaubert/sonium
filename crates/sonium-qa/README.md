@@ -22,6 +22,15 @@ just qa-full        # The complete standalone QA binary sweep
 just qa-manifest    # Validate release-critical case metadata
 ```
 
+`just qa-opencourant` discovers a local installation in
+`~/src_3rdparties/OpenCourant/exec/`, or uses `OPENCOURANT_EXE` (legacy
+`RADISS_EXE`) when supplied. It configures the sibling reader libraries,
+configuration files and H3D libraries before launching the starter and
+engine. Complete per-case logs are saved in `target/qa-opencourant/`; set
+`SONIUM_QA_LOG_DIR` to change that location. The optional Python QA feature
+is built and tested explicitly, so compilation errors are reported as
+failures rather than being mistaken for unavailable Python libraries.
+
 ## macOS Compute Evidence
 
 The release-evidence producer benchmarks preallocated f32 BLAS-1 (AXPY),
@@ -53,6 +62,13 @@ cargo run -p sonium-qa --release --bin qa-pipeline-physics-validation
 ```
 
 ## Cargo Test Harness
+
+Post-October-11 FEM features have an additional
+[Wolfram reference suite and coverage map](wolfram/fem_extensions.md).
+Run `cargo test -p sonium-qa --test wolfram_fluid_dynamics`,
+`--test wolfram_rotating_machine` and `--test wolfram_solid_mechanics`
+(each named after its `wolfram/*.wls` oracle) for the analytical path, or
+set `WOLFRAMSCRIPT` to require the live engine comparisons.
 
 ```bash
 cargo test -p sonium-qa --release

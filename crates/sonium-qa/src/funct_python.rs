@@ -691,7 +691,7 @@ fn evaluate_python_inner(
             })
         };
 
-    Python::with_gil(|py| {
+    Python::attach(|py| {
         let namespace = PyDict::new(py);
         namespace.set_item("TIME", snapshot.time).map_err(lift)?;
         namespace.set_item("DT", snapshot.dt).map_err(lift)?;

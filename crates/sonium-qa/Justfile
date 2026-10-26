@@ -191,6 +191,9 @@ qa-smoke:
 # Hermetic subset of Wolfram-derived contracts. This never invokes
 # WOLFRAMSCRIPT and is suitable for the ordinary numerical-code PR gate.
 qa-wolfram-confidence-fast:
+    {{cargo}} test -p sonium-qa --test wolfram_fluid_dynamics
+    {{cargo}} test -p sonium-qa --test wolfram_rotating_machine
+    {{cargo}} test -p sonium-qa --test wolfram_solid_mechanics
     {{cargo}} test -p sonium-solvers-direct dense_qr
     {{cargo}} test -p sonium-solvers-direct dense_indefinite_auto_dispatches_to_ldlt
     {{cargo}} test -p sonium-solvers-direct dense_ldlt_reports_singular_and_dimension_errors
@@ -200,6 +203,12 @@ qa-wolfram-confidence-fast:
     {{cargo}} test -p sonium-fem p2_traction_trace_preserves_edge_and_face_resultants
     {{cargo}} test -p sonium-fem tetrahedron_degree_four_rule_integrates_quartics
     {{cargo}} test -p sonium-qa --test wolfram_ndeigensystem_option_contracts
+
+# Require a licensed engine. Configured launch/license/script errors fail the gate.
+qa-wolfram-fem-extensions-live:
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_fluid_dynamics
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_rotating_machine
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_solid_mechanics
 
 # Full scalar/structural eigensystem confidence sweep. Live Wolfram checks are
 # additive when WOLFRAMSCRIPT is configured; hermetic references remain the

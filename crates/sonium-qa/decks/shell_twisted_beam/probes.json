@@ -8,7 +8,7 @@
       "channel": "DZ/228",
       "expected": 1.377696000000e-4,
       "abs_tol": 1.000e-9,
-      "rel_tol": 5.000e-2
+      "rel_tol": 2.000e-2
     },
     {
       "label": "root shell THIC",
