@@ -836,26 +836,12 @@ __device__ __forceinline__ Complex64 csub_f64(Complex64 a, Complex64 b) {
     return Complex64{a.re - b.re, a.im - b.im};
 }
 
-extern "C" __global__ void sonium_bem_quadrature_pair_c64(
-    const SoniumBemQuadraturePairC64* pairs,
+// Shared serial chart arithmetic keeps fused assembly and channel evaluation identical.
+__device__ __forceinline__ SoniumBemRegularPairOutF64 sonium_bem_integrate_chart_c64(
+    const SoniumBemQuadraturePairC64 pair,
     const SoniumBemQuadratureSampleC64* samples,
-    SoniumBemRegularPairOutF64* out,
-    double wave_number,
-    double harmonic_factor,
-    unsigned long long n_samples,
-    unsigned long long n_pairs,
-    unsigned long long pair_offset,
-    unsigned long long pair_stride,
-    unsigned long long out_offset,
-    unsigned long long out_stride
+    double wave_number, double harmonic_factor, unsigned long long n_samples
 ) {
-    const unsigned long long gid =
-        static_cast<unsigned long long>(blockIdx.x) * blockDim.x + threadIdx.x;
-    if (gid >= n_pairs) {
-        return;
-    }
-
-    const SoniumBemQuadraturePairC64 pair = pairs[pair_offset + gid * pair_stride];
     const double3 source = load3_f64(pair.source_point);
     const double3 source_normal = load3_f64(pair.source_normal);
     Complex64 acc_g = {0.0, 0.0};
@@ -865,9 +851,9 @@ extern "C" __global__ void sonium_bem_quadrature_pair_c64(
 
     const unsigned long long end = pair.sample_offset + pair.sample_count;
     if (pair.sample_offset > n_samples || end < pair.sample_offset || end > n_samples) {
-        out[out_offset + gid * out_stride] =
-            SoniumBemRegularPairOutF64{acc_g, acc_h, acc_ht, acc_e};
-        return;
+        const double invalid = __longlong_as_double(0x7ff8000000000000ULL);
+        const Complex64 nan = {invalid, invalid};
+        return SoniumBemRegularPairOutF64{nan, nan, nan, nan};
     }
 
     const double k2 = wave_number * wave_number;
@@ -962,8 +948,31 @@ extern "C" __global__ void sonium_bem_quadrature_pair_c64(
             acc_e = cadd_f64(acc_e, cscale_f64(green, k2 * normal_dot));
         }
     }
-    out[out_offset + gid * out_stride] =
-        SoniumBemRegularPairOutF64{acc_g, acc_h, acc_ht, acc_e};
+    return SoniumBemRegularPairOutF64{acc_g, acc_h, acc_ht, acc_e};
+}
+
+extern "C" __global__ void sonium_bem_quadrature_pair_c64(
+    const SoniumBemQuadraturePairC64* pairs,
+    const SoniumBemQuadratureSampleC64* samples,
+    SoniumBemRegularPairOutF64* out,
+    double wave_number,
+    double harmonic_factor,
+    unsigned long long n_samples,
+    unsigned long long n_pairs,
+    unsigned long long pair_offset,
+    unsigned long long pair_stride,
+    unsigned long long out_offset,
+    unsigned long long out_stride
+) {
+    const unsigned long long gid =
+        static_cast<unsigned long long>(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (gid >= n_pairs) {
+        return;
+    }
+
+    const SoniumBemQuadraturePairC64 pair = pairs[pair_offset + gid * pair_stride];
+    out[out_offset + gid * out_stride] = sonium_bem_integrate_chart_c64(
+        pair, samples, wave_number, harmonic_factor, n_samples);
 }
 
 // Analytic d/dk of the chart-driven pair kernel.  This mirrors every
@@ -1184,4 +1193,58 @@ extern "C" __global__ void sonium_bem_incident_rhs_c64(
     }
     rhs[row] = Complex64{-(gamma*p.re + beta_re*dp.re - beta_im*dp.im),
                          -(gamma*p.im + beta_re*dp.im + beta_im*dp.re)};
+}
+
+// Opt-in fused chart assembly. Each thread exclusively owns one matrix entry
+// and RHS term. The second kernel reduces columns in deterministic order.
+extern "C" __global__ void sonium_bem_fused_system_c64(
+    const SoniumBemQuadraturePairC64* pairs,
+    const SoniumBemQuadratureSampleC64* samples,
+    const int* routes, const Complex64* coefficients,
+    Complex64* matrix, Complex64* rhs_terms,
+    unsigned long long n, unsigned long long n_pairs, unsigned long long n_samples,
+    double wave_number, double harmonic_factor
+) {
+    const unsigned long long gid = (unsigned long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (gid >= n*n) return;
+    const unsigned long long row = gid % n, col = gid / n;
+    const int route = routes[gid];
+    if (route == (-2147483647 - 1)) {
+        matrix[gid] = Complex64{0.0, 0.0};
+        rhs_terms[gid] = Complex64{0.0, 0.0};
+        return;
+    }
+    if (route < 0 || (unsigned long long)route >= n_pairs) {
+        const double invalid = __longlong_as_double(0x7ff8000000000000ULL);
+        matrix[gid] = Complex64{invalid, invalid};
+        rhs_terms[gid] = Complex64{invalid, invalid};
+        return;
+    }
+    const SoniumBemRegularPairOutF64 p = sonium_bem_integrate_chart_c64(
+        pairs[route], samples, wave_number, harmonic_factor, n_samples);
+    const Complex64 channels[4] = {p.g, p.h, p.ht, p.e};
+    Complex64 a = {0.0, 0.0}, b = {0.0, 0.0};
+    for (int k = 0; k < 4; ++k) {
+        const Complex64 w = coefficients[col*10+k], v = coefficients[col*10+4+k];
+        const Complex64 x = channels[k];
+        a.re += x.re*w.re - x.im*w.im;
+        a.im += x.re*w.im + x.im*w.re;
+        b.re += x.re*v.re - x.im*v.im;
+        b.im += x.re*v.im + x.im*v.re;
+    }
+    if (row == col) a = cadd_f64(a, coefficients[col*10+8]);
+    matrix[gid] = a;
+    rhs_terms[gid] = b;
+}
+
+extern "C" __global__ void sonium_bem_fused_rhs_c64(
+    const Complex64* terms, const Complex64* coefficients, Complex64* rhs,
+    unsigned long long n
+) {
+    const unsigned long long row = (unsigned long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (row >= n) return;
+    Complex64 sum = coefficients[row*10+9];
+    for (unsigned long long col = 0; col < n; ++col)
+        sum = cadd_f64(sum, terms[row+col*n]);
+    rhs[row] = sum;
 }

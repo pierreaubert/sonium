@@ -1,7 +1,0 @@
-{
-  "executed_commit": "48af3c3e327e37a4257ffcd63abad05251198b8d",
-  "executable_sha256": "79687609482013d15a2abd64715c9835e345397c71bbae2f89e7d54ef5e223b2",
-  "kernel_sha256": "ee70fbc4321c5e069a367962254d41f19fbd70856fcfb23c5643d3b5677e70e5",
-  "baseline_id": "eb67217:retained-fgmres",
-  "note": "Race-corrected replacement; same existing FGMRES baseline in matched executable. Raw original p3-*.json superseded."
-}

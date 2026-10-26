@@ -19,11 +19,7 @@ mod field;
 #[path = "bem_solver_cuda_hmatrix_linear.rs"]
 mod linear;
 #[doc(inline)]
-pub use linear::{
-    CudaHMatrixBlockSolveReport,
-    CudaHMatrixAction,
-    CudaHMatrixLinearSession,
-};
+pub use linear::{CudaHMatrixAction, CudaHMatrixBlockSolveReport, CudaHMatrixLinearSession};
 
 /// Device preconditioner selected explicitly for a compressed CUDA session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +98,7 @@ pub struct CudaHMatrixBemSession<'a> {
     published: bool,
     compression_ratio: f64,
     low_rank_blocks: usize,
+    batched_execution: bool,
 }
 
 impl std::fmt::Debug for CudaHMatrixBemSession<'_> {
@@ -110,6 +107,7 @@ impl std::fmt::Debug for CudaHMatrixBemSession<'_> {
             .field("dofs", &self.rhs.len())
             .field("compression_ratio", &self.compression_ratio)
             .field("low_rank_blocks", &self.low_rank_blocks)
+            .field("batched_execution", &self.batched_execution)
             .field("published", &self.published)
             .finish_non_exhaustive()
     }
@@ -152,6 +150,41 @@ impl BemSolver {
         pool: &'a MemoryPool<CudaBackend>,
         preconditioner: CudaHMatrixPreconditioner,
         action: CudaHMatrixAction,
+    ) -> Result<CudaHMatrixBemSession<'a>, BemError> {
+        self.prepare_cuda_hmatrix_for_action_execution(problem, pool, preconditioner, action, false)
+    }
+
+    /// Prepare explicit packed batched execution for retained H-matrix scattering.
+    ///
+    /// Geometry, compression, preconditioner and exact-residual checks match
+    /// [`Self::prepare_cuda_hmatrix`]. Only the resident operator execution and
+    /// coefficient layout change. Automatic representation selection is unchanged.
+    ///
+    /// # Errors
+    /// Returns the standard session's admission errors and checked packed-plan
+    /// ABI, kernel, allocation and quota errors.
+    pub fn prepare_cuda_hmatrix_batched<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaHMatrixPreconditioner,
+    ) -> Result<CudaHMatrixBemSession<'a>, BemError> {
+        self.prepare_cuda_hmatrix_for_action_execution(
+            problem,
+            pool,
+            preconditioner,
+            CudaHMatrixAction::Forward,
+            true,
+        )
+    }
+
+    fn prepare_cuda_hmatrix_for_action_execution<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaHMatrixPreconditioner,
+        action: CudaHMatrixAction,
+        batched_execution: bool,
     ) -> Result<CudaHMatrixBemSession<'a>, BemError> {
         self.validate()?;
         problem.validate()?;
@@ -222,7 +255,12 @@ impl BemSolver {
             ));
         }
         let inverse = linear::orient_inverse(inverse_blocks(&host, preconditioner)?, action)?;
-        let operator = host.try_to_cuda(pool.clone()).map_err(failed)?;
+        let operator = if batched_execution {
+            host.try_to_cuda_batched(pool.clone())
+        } else {
+            host.try_to_cuda(pool.clone())
+        }
+        .map_err(failed)?;
         let preconditioner = Inverse(
             PersistentDeviceCsr::try_from_host_csr_ref(backend, inverse.as_host_csr_ref())
                 .map_err(failed)?,
@@ -277,11 +315,17 @@ impl BemSolver {
             published: false,
             compression_ratio: host.compression_ratio,
             low_rank_blocks: host.low_rank_blocks.len(),
+            batched_execution,
         })
     }
 }
 
 impl CudaHMatrixBemSession<'_> {
+    /// Return whether this session explicitly selected packed batched actions.
+    pub fn batched_execution_enabled(&self) -> bool {
+        self.batched_execution
+    }
+
     /// Ratio of global dense bytes to host compressed factor bytes at setup.
     pub fn compression_ratio(&self) -> f64 {
         self.compression_ratio
@@ -307,6 +351,7 @@ impl CudaHMatrixBemSession<'_> {
         initial: DeviceInitialGuess,
     ) -> Result<CudaHMatrixSolveReport, BemError> {
         let previous = std::mem::replace(&mut self.published, false);
+        self.pool.backend().try_require_no_capture("cuda_hmatrix_scattering_solve").map_err(failed)?;
         if initial == DeviceInitialGuess::PreviousSolution && !previous {
             return Err(failed("no certified previous H-matrix solution"));
         }
@@ -411,11 +456,24 @@ impl CudaHMatrixBemSession<'_> {
         }
     }
 
+    /// Borrow the right-hand side paired with the last published solution.
+    ///
+    /// This supports an external independent residual check without rebuilding
+    /// incident forcing. Failed updates unpublish this view with the solution.
+    pub fn rhs_device(&self) -> Option<&CudaBuffer<Complex64>> {
+        self.published.then(|| self.rhs.raw())
+    }
+
     /// Download the published surface solution for CPU field/output APIs.
     ///
     /// # Errors
-    /// Fails without a published solution or on a backend transfer error.
+    /// Fails without a published solution, during packed capture, or on transfer failure.
     pub fn download_solution(&self) -> Result<BemSolution, BemError> {
+        if self.batched_execution_enabled() {
+            self.pool.backend()
+                .try_require_no_capture("cuda_hmatrix_download_solution")
+                .map_err(failed)?;
+        }
         let device = self
             .solution_device()
             .ok_or_else(|| failed("no certified H-matrix solution"))?;

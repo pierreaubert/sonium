@@ -1,3 +1,0 @@
-   Compiling sonium-compute v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-workers/p2/crates/sonium-compute)
-    Finished `test` profile [optimized + debuginfo] target(s) in 2.63s
-  Executable tests/cuda_pcg_fused.rs (target/debug/deps/cuda_pcg_fused-528a8bb9148e477b)

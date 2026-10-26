@@ -36,6 +36,39 @@ pub struct CudaHMatrixLinearSession<'a> {
 }
 
 impl BemSolver {
+    /// Prepare packed native block actions with the existing block-solver contract.
+    ///
+    /// This explicitly selects the new resident operator layout. RHS-width caches
+    /// and block Krylov storage still warm on first use. Representation, action,
+    /// preconditioner and independent exact-residual checks remain unchanged.
+    ///
+    /// # Errors
+    /// Returns block dependency admission, standard compressed setup, packed-plan,
+    /// allocation and quota errors before publishing a solution.
+    pub fn prepare_cuda_hmatrix_block_batched<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaHMatrixPreconditioner,
+        action: CudaHMatrixAction,
+    ) -> Result<CudaHMatrixLinearSession<'a>, BemError> {
+        admit_cuda_krylov(
+            pool.backend(),
+            sonium_solvers::iterative::BackendKrylovMethod::BlockGmres,
+        )?;
+        Ok(CudaHMatrixLinearSession {
+            inner: self.prepare_cuda_hmatrix_for_action_execution(
+                problem,
+                pool,
+                preconditioner,
+                action,
+                true,
+            )?,
+            action,
+            block: None,
+        })
+    }
+
     /// Prepare a compressed solve after admitting native block GMRES dependencies.
     ///
     /// Use this entry point when multi-RHS execution is intended: block projection
@@ -90,6 +123,11 @@ impl BemSolver {
 }
 
 impl CudaHMatrixLinearSession<'_> {
+    /// Return whether this session explicitly selected packed batched actions.
+    pub fn batched_execution_enabled(&self) -> bool {
+        self.inner.batched_execution_enabled()
+    }
+
     /// Return the fixed system orientation.
     pub fn action(&self) -> CudaHMatrixAction {
         self.action
@@ -135,6 +173,7 @@ impl CudaHMatrixLinearSession<'_> {
             return Err(failed("no certified previous H-matrix linear solution"));
         }
         let backend = s.pool.backend();
+        backend.try_require_no_capture("cuda_hmatrix_linear_solve").map_err(failed)?;
         if rhs.len() != s.rhs.len()
             || rhs.raw().is_none_or(|raw| {
                 !std::sync::Arc::ptr_eq(raw.stream(), backend.stream())

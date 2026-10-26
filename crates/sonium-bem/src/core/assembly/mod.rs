@@ -23,6 +23,7 @@ pub mod hmatrix;
 // Allow needless_range_loop for complex FMM algorithm code ported from NumCalc
 #[allow(clippy::needless_range_loop)]
 pub mod mlfmm;
+pub mod nearfield_sparse;
 pub mod operators;
 pub mod slfmm;
 pub mod sparse;

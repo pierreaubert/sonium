@@ -26,6 +26,9 @@ pub mod fem_hex;
 #[cfg(feature = "cuda")]
 pub mod quadrature_assembly;
 #[cfg(feature = "cuda")]
+#[doc(inline)]
+pub use quadrature_assembly::CudaBemFusedAssemblyC64;
+#[cfg(feature = "cuda")]
 mod mlfmm;
 #[cfg(feature = "cuda")]
 pub use cublas::{

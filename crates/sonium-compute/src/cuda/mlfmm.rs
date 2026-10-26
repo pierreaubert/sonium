@@ -8,13 +8,16 @@
 
 use num_complex::Complex64;
 
-use crate::backend::{Backend, Transpose};
+use crate::backend::{Backend, BufferView, Transpose};
 use crate::error::{BackendError, BackendResult};
 use crate::pool::{Buffer, MemoryPool};
 use crate::scalar::BufferElement;
 
 use super::{CudaBackend, CudaBuffer};
 use crate::{DeviceBufferLike, DeviceOperator};
+
+#[path = "mlfmm_batched.rs"]
+mod batched;
 
 /// A row-major dense transfer with explicit source and destination maps.
 ///
@@ -147,6 +150,7 @@ pub struct CudaMlfmmC64 {
     levels: Vec<DeviceLevelC64>,
     near_blocks: Vec<DeviceDenseC64>,
     workspace: std::sync::Mutex<DeviceWorkspaceC64>,
+    batched: Option<batched::BatchedHierarchy>,
 }
 
 impl DeviceOperator<CudaBackend, Complex64> for CudaMlfmmC64 {
@@ -187,6 +191,12 @@ impl DeviceOperator<CudaBackend, Complex64> for CudaMlfmmC64 {
         x: &CudaBuffer<Complex64>,
         y: &mut CudaBuffer<Complex64>,
     ) -> BackendResult<()> {
+        if self.batched.is_some() {
+            if !std::sync::Arc::ptr_eq(backend.stream(), self.pool.backend().stream()) {
+                return Err(invalid("cuda_mlfmm_block", "operator stream mismatch"));
+            }
+            return self.try_apply_block_raw(rhs, x, y, Transpose::NoTrans);
+        }
         if rhs == 1 {
             return DeviceOperator::try_apply(self, backend, x, y);
         }
@@ -305,6 +315,180 @@ fn cluster_index_range(
 }
 
 impl CudaMlfmmC64 {
+    /// Prepare explicit target-owned stages and native multi-RHS execution.
+    ///
+    /// Retains only packed active stages and their block scratch. Unused dense
+    /// interlevel fallback matrices and explicit orientation copies are checked
+    /// on the host but are not uploaded. No automatic policy is changed.
+    ///
+    /// # Errors
+    /// Returns the checked hierarchy errors of [`Self::new`], then propagates
+    /// batched plan allocation, kernel compilation and upload failures.
+    pub fn new_batched(
+        pool: MemoryPool<CudaBackend>,
+        num_dofs: usize,
+        levels: Vec<CudaMlfmmLevelC64Input>,
+        near_blocks: Vec<CudaMlfmmNearBlockC64Input>,
+    ) -> BackendResult<Self> {
+        if size_of::<usize>() != 8 {
+            return Err(invalid(
+                "cuda_mlfmm_batched",
+                "batched metadata requires 64-bit usize",
+            ));
+        }
+        pool.backend().check_pending_error()?;
+        if pool
+            .backend()
+            .stream()
+            .capture_status()
+            .map_err(|e| BackendError::OperationFailed {
+                operation: "cuda_mlfmm_batched",
+                reason: format!("{e:?}"),
+            })?
+            != cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        {
+            return Err(invalid(
+                "cuda_mlfmm_batched",
+                "prepare batched plans before capture",
+            ));
+        }
+        let batched = batched::BatchedHierarchy::new(&pool, num_dofs, &levels, &near_blocks)?;
+        let empty_result = pool.try_alloc(0).map_err(BackendError::from)?;
+        Ok(Self {
+            pool,
+            num_dofs,
+            levels: Vec::new(),
+            near_blocks: Vec::new(),
+            workspace: std::sync::Mutex::new(DeviceWorkspaceC64 {
+                multipoles: Vec::new(),
+                locals: Vec::new(),
+                phase: Vec::new(),
+                result: empty_result,
+            }),
+            batched: Some(batched),
+        })
+    }
+
+    /// Reserve exact-width block scratch before repeated native actions.
+    ///
+    /// Changing widths may allocate. Repeating an already reserved width reuses
+    /// all device scratch. Buffers remain pool accounted and failure preserves
+    /// the previous valid scratch allocation.
+    ///
+    /// # Errors
+    /// Rejects a legacy-only operator, checked extent overflow and quota/backend
+    /// allocation failures. No output or numerical coefficients are changed.
+    pub fn try_reserve_block(&self, rhs: usize) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .reserve(&self.pool, self.num_dofs, rhs)
+    }
+
+    /// Apply an oriented native block action to column-major resident vectors.
+    ///
+    /// This requires [`Self::new_batched`]. Every stage handles all RHS columns
+    /// in its launch; no host staging or outer per-column action loop occurs.
+    /// Output remains untouched on validation, launch or synchronization errors.
+    ///
+    /// # Errors
+    /// Rejects legacy plans, malformed extents/streams, overflow and backend
+    /// failures. Width changes can return allocation/quota errors.
+    pub fn try_apply_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                true,
+                true,
+            )
+    }
+    /// Apply only exact stored near blocks for stage diagnostics.
+    ///
+    /// This is not the complete operator and cannot certify a full-system solve.
+    /// The same checked native block publication contract applies.
+    ///
+    /// # Errors
+    /// Rejects legacy-only plans, invalid extents/streams and backend failures.
+    pub fn try_apply_near_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                true,
+                false,
+            )
+    }
+
+    /// Apply only hierarchical far stages for stage diagnostics.
+    ///
+    /// Adding this result to [`Self::try_apply_near_block_raw`] reconstructs the
+    /// complete represented operator; neither part alone certifies a solve.
+    ///
+    /// # Errors
+    /// Rejects legacy-only plans, invalid extents/streams and backend failures.
+    pub fn try_apply_far_block_raw(
+        &self,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut CudaBuffer<Complex64>,
+        transpose: Transpose,
+    ) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or(BackendError::Unsupported {
+                backend: "cuda",
+                operation: "cuda_mlfmm_block",
+                scalar: "legacy scalar hierarchy",
+            })?
+            .apply(
+                &self.pool,
+                self.num_dofs,
+                rhs,
+                input,
+                output,
+                transpose,
+                false,
+                true,
+            )
+    }
+
     /// Upload a validated MLFMM hierarchy and allocate all reusable action
     /// workspaces.
     pub fn new(
@@ -575,6 +759,7 @@ impl CudaMlfmmC64 {
                 phase,
                 result,
             }),
+            batched: None,
         })
     }
 
@@ -692,6 +877,9 @@ impl CudaMlfmmC64 {
         output: &mut CudaBuffer<Complex64>,
         transpose: Transpose,
     ) -> BackendResult<()> {
+        if self.batched.is_some() {
+            return self.try_apply_block_raw(1, input, output, transpose);
+        }
         let operation = "cuda_mlfmm_apply";
         if input.len() != self.num_dofs || output.len() != self.num_dofs {
             return Err(invalid(
@@ -732,14 +920,10 @@ impl CudaMlfmmC64 {
                 reason: "MLFMM workspace mutex poisoned".into(),
             })?;
         for buffer in &mut workspace.multipoles {
-            self.pool
-                .backend()
-                .try_scale(Complex64::new(0.0, 0.0), buffer.raw_mut())?;
+            self.zero_scratch(buffer)?;
         }
         for buffer in &mut workspace.locals {
-            self.pool
-                .backend()
-                .try_scale(Complex64::new(0.0, 0.0), buffer.raw_mut())?;
+            self.zero_scratch(buffer)?;
         }
         if action_is_forward(action) {
             self.apply_near(action, input, &mut workspace)?;
@@ -756,15 +940,22 @@ impl CudaMlfmmC64 {
             .try_copy_d2d(workspace.result.raw(), output)
     }
 
+    fn zero_scratch(&self, buffer: &mut Buffer<Complex64, CudaBackend>) -> BackendResult<()> {
+        let len = buffer.len();
+        // Overwrite bits instead of BLAS zero-scaling: 0*NaN remains NaN and
+        // must not poison a subsequent finite RHS at the same workspace width.
+        self.pool
+            .backend()
+            .try_fmm_zero_c64_view(buffer.raw_mut(), BufferView::contiguous(0, len))
+    }
+
     fn apply_near(
         &self,
         action: Action,
         input: &CudaBuffer<Complex64>,
         workspace: &mut DeviceWorkspaceC64,
     ) -> BackendResult<()> {
-        self.pool
-            .backend()
-            .try_scale(Complex64::new(0.0, 0.0), workspace.result.raw_mut())?;
+        self.zero_scratch(&mut workspace.result)?;
         for block in &self.near_blocks {
             self.apply_dense(block, action, input, &mut workspace.result)?;
         }
@@ -853,9 +1044,7 @@ impl CudaMlfmmC64 {
             src.raw(),
             phase_input.raw_mut(),
         )?;
-        self.pool
-            .backend()
-            .try_scale(Complex64::new(0.0, 0.0), phase_output.raw_mut())?;
+        self.zero_scratch(phase_output)?;
         self.pool.backend().try_fmm_phase_mul_accumulate_c64(
             phase_output.raw_mut(),
             phase.raw(),
@@ -1056,9 +1245,7 @@ impl CudaMlfmmC64 {
                     src.raw(),
                     slot.input.raw_mut(),
                 )?;
-                self.pool
-                    .backend()
-                    .try_scale(Complex64::new(0.0, 0.0), slot.output.raw_mut())?;
+                self.zero_scratch(&mut slot.output)?;
                 self.pool.backend().try_fmm_phase_mul_accumulate_c64(
                     slot.output.raw_mut(),
                     phase.raw(),
@@ -1118,6 +1305,9 @@ impl CudaMlfmmC64 {
     }
 
     /// Apply the resident operator and explicitly publish a host result.
+    ///
+    /// # Errors
+    /// Rejects mismatched lengths, active capture for packed operators, and backend failures.
     pub fn try_apply(
         &self,
         input: &[Complex64],
@@ -1132,6 +1322,11 @@ impl CudaMlfmmC64 {
                     self.num_dofs
                 ),
             ));
+        }
+        if self.batched.is_some() {
+            // Reject before this convenience wrapper allocates or uploads;
+            // the device action's packed guard would otherwise run too late.
+            self.pool.backend().try_require_no_capture("cuda_mlfmm_apply")?;
         }
         let device_input = upload(&self.pool, input)?;
         let mut device_output = self

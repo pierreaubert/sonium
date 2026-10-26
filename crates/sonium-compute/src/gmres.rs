@@ -909,6 +909,10 @@ where
     let mut r0 = alloc.alloc(n, "r0")?;
     match x0 {
         None => {
+            // Scaling dirty reusable storage by zero preserves NaN/Inf under
+            // IEEE BLAS semantics. Seed from this solve's RHS before zeroing;
+            // this remains a device copy with no extra scratch allocation.
+            backend.try_copy_d2d(b, out)?;
             backend.try_scale::<T>(T::zero(), out)?;
             backend.try_copy_d2d(b, r0.raw_mut())?;
         }
@@ -1223,6 +1227,9 @@ where
 
     // Stationary: combine V then apply M. Flexible: combine saved Z directly.
     let mut dx_unprec = alloc.alloc(n, "dx_unprec")?;
+    // The RHS norm has already been checked finite. Do not let a failed prior
+    // cycle's nonfinite scratch survive a zero scale into the new combination.
+    backend.try_copy_d2d(b, dx_unprec.raw_mut())?;
     backend.try_scale::<T>(T::zero(), dx_unprec.raw_mut())?;
     let v_ref = if flexible {
         z_guard.storage.borrow()

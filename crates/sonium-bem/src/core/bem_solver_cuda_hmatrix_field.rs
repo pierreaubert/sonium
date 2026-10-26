@@ -23,6 +23,36 @@ impl CudaHMatrixBemSession<'_> {
         Ok(())
     }
 
+    /// Prepare an adaptive field workspace from this session's fixed geometry.
+    ///
+    /// The returned plan accepts this session's resident surface pressure through
+    /// `try_evaluate_scattered`; no surface-trace download is needed. It returns
+    /// scattered Cauchy pressure and, when requested, point-major x/y/z gradients.
+    /// Incident pressure is added separately. Reprepare after geometry, frequency,
+    /// boundary coefficients, receiver positions or requested outputs change.
+    ///
+    /// # Errors
+    /// Rejects invalid/off-surface admission, exhausted adaptive/storage bounds,
+    /// unsupported native kernels, allocation and transfer failures.
+    pub fn prepare_accurate_field_workspace(
+        &self,
+        points: &[[f64; 3]],
+        gradient: bool,
+        quadrature: crate::core::postprocess::pressure::prepared::FieldQuadratureConfig,
+        maximum_correction_pairs: usize,
+    ) -> Result<crate::core::postprocess::pressure::CudaBemPreparedFieldWorkspace, BemError> {
+        crate::core::postprocess::pressure::CudaBemPreparedFieldWorkspace::try_new(
+            self.pool,
+            &self.metadata.elements,
+            &self.metadata.nodes,
+            points,
+            &self.metadata.physics,
+            gradient,
+            quadrature,
+            maximum_correction_pairs,
+        )
+    }
+
     /// Evaluate total pressure without downloading certified surface traces.
     ///
     /// # Errors

@@ -20,6 +20,9 @@ use crate::error::{BackendError, BackendResult};
 use crate::pool::{Buffer, MemoryPool};
 use crate::{DeviceBufferLike, DeviceOperator};
 
+#[path = "hmatrix_batched.rs"]
+mod batched;
+
 /// Host description of one dense hierarchical block.
 #[derive(Debug, Clone)]
 pub struct CudaDenseBlockC64Input {
@@ -94,6 +97,7 @@ pub struct CudaHMatrixC64 {
     dense_blocks: Vec<DeviceDenseBlockC64>,
     low_rank_blocks: Vec<DeviceLowRankBlockC64>,
     workspace: Mutex<CudaHMatrixWorkspace>,
+    batched: Option<batched::Batched>,
 }
 
 /// Resident first-order wavenumber update for a compressed Complex64
@@ -470,7 +474,52 @@ impl CudaHMatrixC64 {
             dense_blocks: dense,
             low_rank_blocks: low_rank,
             workspace: Mutex::new(workspace),
+            batched: None,
         })
+    }
+
+    /// Prepare target-owned native block actions without orientation coefficient copies.
+    ///
+    /// Dense values and U/V factors are stored once. Two kernels apply all blocks
+    /// and all RHS columns using row ownership and a retained rank-by-RHS arena.
+    /// This experimental path is explicit; the existing constructor is unchanged.
+    /// Warm solves allocate no buffers after reserving the maximum RHS width.
+    ///
+    /// # Errors
+    /// Rejects malformed/nonfinite blocks, duplicate or out-of-range indices,
+    /// unsupported descriptor ABI, overflow, pool quota and CUDA setup failures.
+    pub fn new_batched(
+        pool: MemoryPool<CudaBackend>,
+        num_dofs: usize,
+        dense_blocks: Vec<CudaDenseBlockC64Input>,
+        low_rank_blocks: Vec<CudaLowRankBlockC64Input>,
+    ) -> BackendResult<Self> {
+        let batched = batched::Batched::new(&pool, num_dofs, dense_blocks, low_rank_blocks)?;
+        let mut operator = Self::new(pool, num_dofs, Vec::new(), Vec::new())?;
+        operator.batched = Some(batched);
+        Ok(operator)
+    }
+
+    /// Reserve the largest block width for allocation-free batched actions.
+    ///
+    /// # Errors
+    /// Rejects non-batched operators, overflow, poisoned scratch or quota failure.
+    pub fn try_reserve_batched_rhs(&self, rhs: usize) -> BackendResult<()> {
+        self.batched
+            .as_ref()
+            .ok_or_else(|| {
+                invalid_block(
+                    "cuda_hmatrix_batched",
+                    0,
+                    "operator was not prepared with new_batched",
+                )
+            })?
+            .reserve(&self.pool, rhs)
+    }
+
+    /// Whether this operator uses explicit target-owned native block execution.
+    pub fn is_batched(&self) -> bool {
+        self.batched.is_some()
     }
 
     /// Global dimension of the operator.
@@ -568,6 +617,9 @@ impl CudaHMatrixC64 {
         output: &mut CudaBuffer<Complex64>,
         action: HMatrixAction,
     ) -> BackendResult<()> {
+        if let Some(batched) = &self.batched {
+            return batched.apply(&self.pool, rhs, input, output, action);
+        }
         let operation = "cuda_hmatrix_block";
         let len = self
             .num_dofs
@@ -786,6 +838,9 @@ impl CudaHMatrixC64 {
         output: &mut CudaBuffer<Complex64>,
         action: HMatrixAction,
     ) -> BackendResult<()> {
+        if let Some(batched) = &self.batched {
+            return batched.apply(&self.pool, 1, input, output, action);
+        }
         let operation = action.operation();
         if input.len() != self.num_dofs || output.len() != self.num_dofs {
             return Err(BackendError::InvalidArgument {
@@ -847,6 +902,11 @@ impl CudaHMatrixC64 {
         validate_view(operation, input.len(), input_view, "input")?;
         validate_view(operation, output.len(), output_view, "output")?;
         let backend = self.pool.backend();
+        if self.batched.is_some() {
+            // View gathering precedes execute_action, whose packed preflight
+            // would otherwise reject capture only after that gather launches.
+            backend.try_require_no_capture(operation)?;
+        }
         backend.try_fmm_action_preflight()?;
         let mut workspace = self
             .workspace
@@ -900,7 +960,11 @@ impl CudaHMatrixC64 {
             ..
         } = workspace;
         let input = external_input.unwrap_or(resident_input.raw());
-        backend.try_scale(Complex64::new(0.0, 0.0), result.raw_mut())?;
+        if let Some(batched) = &self.batched {
+            return batched.apply(&self.pool, 1, input, result.raw_mut(), action);
+        }
+        backend
+            .try_fmm_zero_c64_view(result.raw_mut(), BufferView::contiguous(0, self.num_dofs))?;
 
         for block in &self.dense_blocks {
             match action {
@@ -941,7 +1005,11 @@ impl CudaHMatrixC64 {
             if block.rank == 0 {
                 continue;
             }
-            backend.try_scale(Complex64::new(0.0, 0.0), projection.raw_mut())?;
+            let projection_len = projection.len();
+            backend.try_fmm_zero_c64_view(
+                projection.raw_mut(),
+                BufferView::contiguous(0, projection_len),
+            )?;
             match action {
                 HMatrixAction::Forward => {
                     backend.try_fmm_indexed_dense_matvec_accumulate_c64(

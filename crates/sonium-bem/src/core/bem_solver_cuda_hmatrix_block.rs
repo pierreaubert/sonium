@@ -54,8 +54,9 @@ impl CudaHMatrixLinearSession<'_> {
     /// The RHS has `num_dofs() * rhs_count` entries in column-major order.
     /// The operator and oriented inverse remain fixed. Changing RHS width
     /// replaces block storage; previous-solution starts require the same width.
-    /// H-matrix columns execute sequentially with resident scratch; the inverse
-    /// uses sparse matrix-matrix multiplication. First-use active widths may
+    /// Legacy sessions execute H-matrix columns sequentially with resident
+    /// scratch; explicit batched sessions use the native multi-RHS action. The
+    /// inverse uses sparse matrix-matrix multiplication. First-use active widths may
     /// allocate and are cached thereafter. Pool quota coverage excludes the
     /// existing block basis and sparse descriptor allocation policy.
     /// Optional exact TBEM certification downloads the full RHS and solution.
@@ -82,6 +83,7 @@ impl CudaHMatrixLinearSession<'_> {
             .filter(|_| rhs_count > 0)
             .ok_or_else(|| failed("invalid block RHS count or extent"))?;
         let backend = s.pool.backend();
+        backend.try_require_no_capture("cuda_hmatrix_block_solve").map_err(failed)?;
         // Scalar-prepared sessions may request blocks later. Admit the extra
         // dependencies before native validation or block workspace allocation.
         admit_cuda_krylov(

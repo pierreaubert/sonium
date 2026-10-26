@@ -70,6 +70,36 @@ impl MlfmmSystem {
         preconditioner: CudaMlfmmPreconditioner,
         controls: BackendKrylovConfig<f64>,
     ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
+        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, false)
+    }
+
+    /// Prepare a retained solve using explicitly batched native hierarchy stages.
+    ///
+    /// The represented operator, local inverse and residual certification are
+    /// unchanged. Packed stages omit unused device fallback copies without
+    /// selecting a different Krylov algorithm or physical approximation.
+    ///
+    /// # Errors
+    /// Returns admission errors from [`Self::try_prepare_cuda_solve`] and batched
+    /// plan preparation, compilation and additional allocation failures.
+    pub fn try_prepare_cuda_solve_batched<'a>(
+        &self,
+        pool: &'a MemoryPool<CudaBackend>,
+        action: Transpose,
+        preconditioner: CudaMlfmmPreconditioner,
+        controls: BackendKrylovConfig<f64>,
+    ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
+        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, true)
+    }
+
+    fn try_prepare_cuda_solve_execution<'a>(
+        &self,
+        pool: &'a MemoryPool<CudaBackend>,
+        action: Transpose,
+        preconditioner: CudaMlfmmPreconditioner,
+        controls: BackendKrylovConfig<f64>,
+        batched: bool,
+    ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
         if self.num_dofs == 0
             || !controls.require_native
             || controls.restart == 0
@@ -88,9 +118,15 @@ impl MlfmmSystem {
             pool.backend(),
             sonium_solvers::iterative::BackendKrylovMethod::Gmres,
             true,
-        ).map_err(failed)?;
+        )
+        .map_err(failed)?;
         let host_inverse = inverse_blocks(self, action, preconditioner)?;
-        let operator = self.try_to_cuda(pool.clone()).map_err(failed)?;
+        let operator = if batched {
+            self.try_to_cuda_batched(pool.clone())
+        } else {
+            self.try_to_cuda(pool.clone())
+        }
+        .map_err(failed)?;
         let inverse = Inverse(
             PersistentDeviceCsr::try_from_host_csr_ref(
                 pool.backend(),
@@ -139,6 +175,7 @@ impl CudaMlfmmSolveSession<'_> {
             return Err(failed("no certified previous MLFMM solution"));
         }
         let backend = self.pool.backend();
+        backend.try_require_no_capture("cuda_mlfmm_linear_solve").map_err(failed)?;
         if rhs.len() != self.operator.num_dofs()
             || rhs.raw().is_none_or(|raw| {
                 !std::sync::Arc::ptr_eq(raw.stream(), backend.stream())
@@ -187,6 +224,15 @@ impl DevicePreconditioner<CudaBackend, Complex64> for Inverse {
     ) -> BackendResult<()> {
         self.0.try_apply(backend, r, z)
     }
+    fn try_apply_colmajor(
+        &self,
+        backend: &CudaBackend,
+        rhs: usize,
+        r: &CudaBuffer<Complex64>,
+        z: &mut CudaBuffer<Complex64>,
+    ) -> BackendResult<()> {
+        self.0.try_apply_colmajor(backend, rhs, r, z)
+    }
 }
 
 struct Oriented<'a> {
@@ -221,6 +267,29 @@ impl DeviceOperator<CudaBackend, Complex64> for Oriented<'_> {
             });
         }
         self.operator.try_apply_raw(x, y, self.action)
+    }
+    fn try_apply_colmajor(
+        &self,
+        backend: &CudaBackend,
+        rhs: usize,
+        x: &CudaBuffer<Complex64>,
+        y: &mut CudaBuffer<Complex64>,
+    ) -> BackendResult<()> {
+        if !std::sync::Arc::ptr_eq(backend.stream(), self.backend.stream()) {
+            return Err(BackendError::InvalidArgument {
+                operation: "mlfmm_solve_block",
+                reason: "solver stream mismatch".into(),
+            });
+        }
+        if rhs == 1 {
+            return self.try_apply(backend, x, y);
+        }
+        if rhs == 0 && x.len() == 0 && y.len() == 0 {
+            return Ok(());
+        }
+        // The explicit batch constructor supports this natively; legacy plans
+        // reject it instead of entering DeviceOperator's host-staged default.
+        self.operator.try_apply_block_raw(rhs, x, y, self.action)
     }
     fn try_residual(
         &self,

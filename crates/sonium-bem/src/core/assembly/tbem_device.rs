@@ -4,7 +4,9 @@
 use super::*;
 use sonium_compute::{DeviceOperator, Transpose};
 
-mod iterative { include!("tbem_gmres.rs"); }
+mod iterative {
+    include!("tbem_gmres.rs");
+}
 #[doc(inline)]
 pub use iterative::CudaTbemGmresSession;
 
@@ -119,6 +121,56 @@ pub(super) fn quadrature_schedule(
 }
 
 impl CudaTbemAssemblyWorkspace {
+    /// Enable explicit fused chart-to-system assembly with pool-accounted scratch.
+    ///
+    /// Geometry and quadrature stay unchanged. This candidate retains baseline
+    /// derivative/channel buffers and one additional complex term per entry.
+    /// Dense admission remains strictly below 1000 rows.
+    ///
+    /// # Errors
+    /// Rejects foreign streams, unsupported regular routes, size/quota limits,
+    /// and kernel preparation failures without changing the current plan.
+    pub fn try_enable_fused_assembly(
+        &mut self,
+        pool: sonium_compute::MemoryPool<CudaBackend>,
+    ) -> Result<(), CudaTbemAssemblyError> {
+        let invalid = |reason: &str| CudaTbemAssemblyError::InvalidInput {
+            reason: reason.into(),
+        };
+        let n = self.quadrature_schedule.len();
+        if n >= CudaTbemDeviceSystem::DOF_LIMIT {
+            return Err(invalid(
+                "fused dense CUDA TBEM requires fewer than 1000 DOFs",
+            ));
+        }
+        if !self.regular_pairs.is_empty() {
+            return Err(invalid("fused assembly requires chart-backed pairs"));
+        }
+        if let Some(storage) = self.quadrature_pairs.raw()
+            && !std::sync::Arc::ptr_eq(storage.stream(), pool.backend().stream())
+        {
+            return Err(invalid("fused assembly pool uses a foreign stream"));
+        }
+        if self.fused_assembly.is_none() {
+            let candidate =
+                sonium_compute::cuda::quadrature_assembly::CudaBemFusedAssemblyC64::try_new(
+                    pool, n,
+                )?;
+            self.fused_assembly = Some(candidate);
+        }
+        Ok(())
+    }
+
+    /// Restore standard pair-channel assembly for subsequent numeric updates.
+    pub fn disable_fused_assembly(&mut self) {
+        self.fused_assembly = None;
+    }
+
+    /// Return whether explicit fused chart-to-system assembly is enabled.
+    pub fn fused_assembly_enabled(&self) -> bool {
+        self.fused_assembly.is_some()
+    }
+
     /// Assemble and retain a dense device matrix/RHS without downloading pair channels.
     ///
     /// Constant Tri3 systems below 1000 DOFs are admitted. Larger systems must use
@@ -136,6 +188,7 @@ impl CudaTbemAssemblyWorkspace {
         beta: Complex64,
         backend: &CudaBackend,
     ) -> Result<&CudaTbemDeviceSystem, CudaTbemAssemblyError> {
+        backend.try_require_no_capture("cuda_tbem_assemble_device")?;
         let invalid = |reason: &str| CudaTbemAssemblyError::InvalidInput {
             reason: reason.into(),
         };
@@ -235,37 +288,50 @@ impl CudaTbemAssemblyWorkspace {
         }
         // Host derivative caches cannot refer to pair outputs from a prior frequency.
         self.last_physics_key = None;
-        if !self.regular_pairs.is_empty() {
-            backend.try_bem_regular_pair_c64_device(
-                &self.regular_pairs,
-                &mut self.regular_output,
-                physics.wave_number,
-                physics.harmonic_factor,
-            )?;
-        }
-        if !self.quadrature_pairs.is_empty() {
-            backend.try_bem_quadrature_pair_c64_device(
-                &self.quadrature_pairs,
-                &self.quadrature_samples,
-                &mut self.quadrature_output,
-                physics.wave_number,
-                physics.harmonic_factor,
-            )?;
-        }
         let system = self
             .device_system
             .as_mut()
             .ok_or_else(|| invalid("device system was not initialized"))?;
         backend.try_copy_h2d(&weights, &mut system.coefficients)?;
-        backend.try_bem_dense_system_c64_device(
-            n,
-            &self.regular_output,
-            &self.quadrature_output,
-            &system.routes,
-            &system.coefficients,
-            &mut system.matrix,
-            &mut system.rhs,
-        )?;
+        if let Some(fused) = self.fused_assembly.as_mut() {
+            fused.try_assemble(
+                &self.quadrature_pairs,
+                &self.quadrature_samples,
+                &system.routes,
+                &system.coefficients,
+                &mut system.matrix,
+                &mut system.rhs,
+                physics.wave_number,
+                physics.harmonic_factor,
+            )?;
+        } else {
+            if !self.regular_pairs.is_empty() {
+                backend.try_bem_regular_pair_c64_device(
+                    &self.regular_pairs,
+                    &mut self.regular_output,
+                    physics.wave_number,
+                    physics.harmonic_factor,
+                )?;
+            }
+            if !self.quadrature_pairs.is_empty() {
+                backend.try_bem_quadrature_pair_c64_device(
+                    &self.quadrature_pairs,
+                    &self.quadrature_samples,
+                    &mut self.quadrature_output,
+                    physics.wave_number,
+                    physics.harmonic_factor,
+                )?;
+            }
+            backend.try_bem_dense_system_c64_device(
+                n,
+                &self.regular_output,
+                &self.quadrature_output,
+                &system.routes,
+                &system.coefficients,
+                &mut system.matrix,
+                &mut system.rhs,
+            )?;
+        }
         // Compare exact matrix coefficients, excluding RHS weights. Geometry
         // and quadrature are fixed by the workspace; no hash collision is possible.
         let mut signature = Vec::with_capacity(5 * n + 1);
@@ -345,6 +411,30 @@ pub enum CudaTbemSolveError {
 }
 
 impl CudaTbemSolveSession {
+    /// Enable explicit fused numeric assembly for subsequent retained solves.
+    ///
+    /// Existing LU factors remain valid because matrix values are unchanged.
+    ///
+    /// # Errors
+    /// Propagates unsupported route, stream, quota, and kernel preparation errors.
+    pub fn try_enable_fused_assembly(
+        &mut self,
+        pool: sonium_compute::MemoryPool<CudaBackend>,
+    ) -> Result<(), CudaTbemSolveError> {
+        self.assembly.try_enable_fused_assembly(pool)?;
+        Ok(())
+    }
+
+    /// Restore standard numeric assembly for subsequent retained solves.
+    pub fn disable_fused_assembly(&mut self) {
+        self.assembly.disable_fused_assembly();
+    }
+
+    /// Return whether subsequent numeric assembly uses the explicit fused plan.
+    pub fn fused_assembly_enabled(&self) -> bool {
+        self.assembly.fused_assembly_enabled()
+    }
+
     /// Prepare retained assembly and solution storage for a dense CUDA solve.
     ///
     /// # Errors

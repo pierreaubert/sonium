@@ -4,8 +4,8 @@
 //! are approximated as low-rank `U V^T` factorisations using interpolation-seeded
 //! HCA by default, while near-field blocks are stored as dense matrices.
 //!
-//! Combined with iterative solvers (BiCGSTAB/GMRES), this enables O(N log N)
-//! assembly and O(N log N) per iteration for the matrix-vector product.
+//! Storage and execution cost depend on numerical ranks, dense near blocks and
+//! rank-cap fallbacks. No frequency-independent complexity guarantee is implied.
 
 use num_complex::{Complex32, Complex64};
 use rayon::prelude::*;
@@ -16,6 +16,15 @@ use sonium_compute::{
 };
 use sonium_solvers::dense::DenseMatrix;
 use std::cell::RefCell;
+
+#[path = "hmatrix_recompress.rs"]
+mod recompress;
+#[doc(inline)]
+pub use recompress::{HMatrixRecompressionError, HMatrixRecompressionReport};
+
+#[cfg(test)]
+#[path = "hmatrix_b2_probe.rs"]
+mod b2_probe;
 
 use crate::core::assembly::common::{get_bc_type_and_value, get_element_coords};
 use crate::core::integration::{
@@ -304,7 +313,11 @@ impl MatrixEntryMode {
         nodes: &[[f64; 3]],
         physics: &PhysicsParams,
     ) -> Complex64 {
-        match self {
+        #[cfg(test)]
+        if let Some(value)=b2_probe::lookup(source_index,field_index){return value;}
+        #[cfg(test)]
+        let started=std::time::Instant::now();
+        let result=match self {
             Self::Value {
                 gamma,
                 tau,
@@ -361,7 +374,10 @@ impl MatrixEntryMode {
                 beta,
                 sign,
             ),
-        }
+        };
+        #[cfg(test)]
+        b2_probe::record(source_index,field_index,result,started.elapsed().as_nanos());
+        result
     }
 
     /// Evaluate an entry addressed by global source/field DOFs.
@@ -1101,11 +1117,10 @@ pub struct HMatrix {
 
 /// Per-block rank statistics for a populated H-matrix.
 ///
-/// `saturated_count` is the number of low-rank blocks where ACA terminated
-/// because the user-supplied `max_rank` cap was reached rather than the
-/// tolerance criterion. A non-zero saturation fraction means the H-matrix
-/// is silently under-resolved and either `max_rank` should be raised or the
-/// approximation scheme upgraded (HCA/ACA-GP — see Stage 1.1 in `bem-step1.md`).
+/// `saturated_count` counts retained unresolved low-rank factors. The production
+/// builder instead converts failed compression to a dense block, so a zero count
+/// does not prove rank caps were inactive. Distinguish geometric near blocks from
+/// dense rank-cap fallback blocks when evaluating compression quality.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RankStats {
     /// Number of low-rank blocks contributing to the statistics.
@@ -3509,6 +3524,8 @@ fn hca_with_mode(
         );
     }
 
+    #[cfg(test)]
+    b2_probe::seed_start();
     let source_seeds = interpolation_seed_indices(source_indices, elements);
     let field_seeds = interpolation_seed_indices(field_indices, elements);
 
@@ -3535,7 +3552,9 @@ fn hca_with_mode(
         }
     }
 
-    aca_plus_with_seed(
+    #[cfg(test)]
+    b2_probe::seed_end();
+    let result=aca_plus_with_seed(
         source_indices,
         field_indices,
         elements,
@@ -3546,7 +3565,10 @@ fn hca_with_mode(
         max_rank,
         best_col,
         Some(best_row),
-    )
+    );
+    #[cfg(test)]
+    b2_probe::refine_end();
+    result
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4790,6 +4812,23 @@ impl HMatrix {
         &self,
         pool: MemoryPool<CudaBackend>,
     ) -> sonium_compute::BackendResult<CudaHMatrixC64> {
+        self.try_to_cuda_kind(pool, false)
+    }
+
+    /// Upload one coefficient orientation for explicit target-owned native RHS blocks.
+    ///
+    /// The represented approximation is unchanged, including upcasting existing
+    /// scaled c32 CPU factors. Native c32 storage is not claimed by this method.
+    ///
+    /// # Errors
+    /// Propagates checked cluster, coefficient, descriptor, quota and CUDA errors.
+    #[cfg(feature = "cuda")]
+    pub fn try_to_cuda_batched(&self, pool: MemoryPool<CudaBackend>) -> sonium_compute::BackendResult<CudaHMatrixC64> {
+        self.try_to_cuda_kind(pool, true)
+    }
+
+    #[cfg(feature = "cuda")]
+    fn try_to_cuda_kind(&self, pool: MemoryPool<CudaBackend>, batched: bool) -> sonium_compute::BackendResult<CudaHMatrixC64> {
         let dense_blocks = self
             .dense_blocks
             .iter()
@@ -4878,7 +4917,8 @@ impl HMatrix {
             })
             .collect::<sonium_compute::BackendResult<Vec<_>>>()?;
 
-        CudaHMatrixC64::new(pool, self.num_dofs, dense_blocks, low_rank_blocks)
+        if batched { CudaHMatrixC64::new_batched(pool, self.num_dofs, dense_blocks, low_rank_blocks) }
+        else { CudaHMatrixC64::new(pool, self.num_dofs, dense_blocks, low_rank_blocks) }
     }
 
     /// Upload a production H-matrix and its fixed-geometry wavenumber

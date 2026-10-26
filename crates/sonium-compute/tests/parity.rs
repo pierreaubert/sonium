@@ -5567,14 +5567,19 @@ mod cuda_fmm_residency {
         let mut hermitian = pool.try_alloc::<Complex64>(4).unwrap();
         pool.backend().copy_h2d(&x_host, x.raw_mut());
 
-        pool.backend().reset_runtime_stats();
+        let before = pool.backend().begin_runtime_stats();
         hmatrix.try_apply(&x, &mut forward).unwrap();
         hmatrix.try_apply_transpose(&x, &mut transpose).unwrap();
         hmatrix.try_apply_hermitian(&x, &mut hermitian).unwrap();
-        let queued = pool.backend().runtime_stats();
+        let queued = pool.backend().runtime_stats_since(before);
         assert_eq!(queued.transfer.h2d_operations, 0);
         assert_eq!(queued.transfer.d2h_operations, 0);
-        assert_eq!(queued.kernel_launches, 9);
+        // Each orientation launches three block actions plus native overwrite
+        // zeros for result/projection. BLAS zero scaling would retain NaN/Inf.
+        assert_eq!(queued.kernel_launches, 3 * 5);
+        assert_eq!(queued.library_operations, 0);
+        assert_eq!(queued.allocation_operations, 0);
+        assert_eq!(queued.transfer.d2d_bytes, 3 * 4 * size_of::<Complex64>());
 
         let mut forward_out = vec![Complex64::new(0.0, 0.0); 4];
         let mut transpose_out = vec![Complex64::new(0.0, 0.0); 4];

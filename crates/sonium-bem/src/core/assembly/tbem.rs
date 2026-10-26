@@ -3680,7 +3680,7 @@ mod cuda_path {
     use super::*;
     use crate::core::integration::gauss::{gauss_legendre, quad_quadrature, triangle_quadrature};
     use crate::core::integration::regular::QUASI_SINGULAR_THRESHOLD;
-    use crate::core::integration::singular::{QuadratureParams, generate_subelements};
+    use crate::core::integration::singular::QuadratureParams;
     use crate::core::mesh::element::{basis_values, cross_product};
     use crate::core::types::IntegrationResult;
     use sonium_compute::{
@@ -3760,6 +3760,7 @@ mod cuda_path {
     /// workspace when a frequency step changes that quadrature schedule.
     pub struct CudaTbemAssemblyWorkspace {
         device_system: Option<CudaTbemDeviceSystem>,
+        fused_assembly: Option<sonium_compute::cuda::quadrature_assembly::CudaBemFusedAssemblyC64>,
         quadrature_schedule: Vec<[usize; 4]>,
         geometry_key: u64,
         all_coords: Vec<DenseMatrix<f64>>,
@@ -4008,6 +4009,7 @@ mod cuda_path {
 
             Ok(Self {
                 device_system: None,
+                fused_assembly: None,
                 quadrature_schedule: device::quadrature_schedule(elements, physics),
                 geometry_key: cuda_tbem_geometry_key(elements, nodes),
                 all_coords,
@@ -4028,6 +4030,16 @@ mod cuda_path {
                 last_quadrature_output: Vec::new(),
                 last_physics_key: None,
             })
+        }
+
+        /// Return the number of retained chart-backed pair descriptors.
+        pub fn quadrature_pair_count(&self) -> usize {
+            self.quadrature_pairs.len()
+        }
+
+        /// Return the number of shared retained quadrature samples.
+        pub fn quadrature_sample_count(&self) -> usize {
+            self.quadrature_samples.len()
         }
 
         /// The mesh identity captured by this workspace.
@@ -5011,12 +5023,28 @@ mod cuda_path {
         samples: &mut Vec<BemQuadratureSampleC64>,
     ) -> Result<(), CudaTbemAssemblyError> {
         let before = samples.len();
-        for subelement in generate_subelements(
+        let subelements = crate::core::integration::singular::try_generate_subelements(
             &source_point,
             coords,
             crate::core::types::ElementType::Tri3,
             area,
-        ) {
+        ).map_err(|error| CudaTbemAssemblyError::InvalidInput { reason: error.to_string() })?;
+        // The legacy generator returns early at its subdivision caps. Never
+        // upload a partial partition as if it covered the complete panel.
+        // Dyadic triangle subdivision has exact reference area; allow only
+        // floating-point summation noise in this coverage check.
+        let coverage: f64 = subelements.iter().map(|sub| {
+            sub.tri_vertices.map_or(sub.factor * sub.factor, |v| {
+                ((v[1].0-v[0].0)*(v[2].1-v[0].1)
+                    -(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
+            })
+        }).sum();
+        if !coverage.is_finite() || (coverage - 1.0).abs() > 1.0e-12 {
+            return Err(CudaTbemAssemblyError::InvalidInput {
+                reason: format!("adaptive CUDA quadrature subdivision cap exhausted: panel coverage {coverage}"),
+            });
+        }
+        for subelement in subelements {
             for (xi, eta, weight) in triangle_quadrature(subelement.gauss_order) {
                 let (mapped_xi, mapped_eta, mapped_weight) = if let Some(vertices) =
                     subelement.tri_vertices
@@ -5426,6 +5454,37 @@ mod cuda_path {
         build_tbem_system_with_beta_cuda_checked(elements, nodes, physics, beta, backend)
             .unwrap_or_else(|error| panic!("checked CUDA TBEM assembly failed: {error}"))
     }
+    #[cfg(test)]
+    mod b1_chart_tests {
+        use super::*;
+        use crate::core::integration::singular::generate_subelements;
+
+        #[test]
+        fn incomplete_near_chart_partitions_are_checked() {
+            let mut coords = DenseMatrix::zeros(3, 3);
+            coords[[1, 0]] = 1.0;
+            coords[[2, 1]] = 1.0;
+            for (x, y) in [(1.0 / 3.0, 1.0 / 3.0), (0.5, 0.0), (0.0, 0.0)] {
+                for d in [10.0, 1.0, 0.1, 0.01, 0.001, 0.0001] {
+                    let point = [x, y, d];
+                    let sub = generate_subelements(&point, &coords, crate::core::types::ElementType::Tri3, 0.5);
+                    let area: f64 = sub.iter().map(|s| s.tri_vertices.map_or(s.factor*s.factor, |v| {
+                        ((v[1].0-v[0].0)*(v[2].1-v[0].1)-(v[2].0-v[0].0)*(v[1].1-v[0].1)).abs()
+                    })).sum();
+                    let mut samples = Vec::new();
+                    let result = append_regular_tri3_quadrature(point, &coords, 0.5, &mut samples);
+                    assert_eq!(result.is_ok(), (area - 1.0).abs() <= 1.0e-12,
+                        "point={point:?} coverage={area} result={result:?}");
+                    if result.is_err() { assert!(samples.is_empty()); }
+                }
+            }
+            let mut samples = Vec::new();
+            let degenerate = DenseMatrix::zeros(3, 3);
+            assert!(append_regular_tri3_quadrature([0.0, 0.0, 1.0], &degenerate, 0.5, &mut samples).is_err());
+        }
+    }
+
+
 }
 
 #[cfg(feature = "cuda")]
@@ -5628,18 +5687,22 @@ mod tests {
     fn test_eval_tbem_rows_stabilized_matches_full_assembly() {
         // Three elements so restricted-column subsets exercise off-diagonal
         // entries, singular self terms, and velocity/admittance BCs.
-        let (mut elements, nodes) = make_simple_mesh();
+        let (mut elements, mut nodes) = make_simple_mesh();
         elements[1].boundary_condition = BoundaryCondition::VelocityWithAdmittance {
             velocity: vec![Complex64::new(0.2, -0.1)],
             admittance: Complex64::new(0.01, -0.02),
         };
+        // Extend the strip with a nonoverlapping panel. The former [0,2,3]
+        // panel overlapped the first two and placed a distinct source exactly
+        // on its edge, which is not a regular off-panel quadrature interaction.
+        nodes.push([2.5, 1.0, 0.0]);
         elements.push(Element {
-            connectivity: vec![0, 2, 3],
+            connectivity: vec![1, 4, 3],
             element_type: ElementType::Tri3,
             property: ElementProperty::Surface,
             normal: [0.0, 0.0, 1.0],
             node_normals: vec![[0.0; 3]; 3],
-            center: [2.0 / 3.0, 2.0 / 3.0, 0.0],
+            center: [5.0 / 3.0, 2.0 / 3.0, 0.0],
             area: 0.5,
             boundary_condition: BoundaryCondition::Velocity(vec![Complex64::new(0.0, 0.0)]),
             group: 0,

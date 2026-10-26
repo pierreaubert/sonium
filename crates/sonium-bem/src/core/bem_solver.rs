@@ -55,6 +55,27 @@ use num_complex::Complex64;
 use sonium_solvers::dense::DenseMatrix;
 use std::f64::consts::PI;
 
+#[path = "bem_solver_selection.rs"]
+mod selection;
+#[doc(inline)]
+pub use selection::{BemExecutionBackend, BemExecutionDiagnostics, BemExecutionWorkload};
+
+#[cfg(test)]
+#[path = "bem_solver_c1_study.rs"]
+mod c1_study;
+
+#[cfg(test)]
+#[path = "bem_solver_slfmm_direct_tests.rs"]
+mod slfmm_direct_tests;
+
+#[cfg(test)]
+#[path = "bem_solver_flexible_mass_tests.rs"]
+mod flexible_mass_tests;
+
+#[cfg(test)]
+#[path = "bem_solver_indirect_field_tests.rs"]
+mod indirect_field_tests;
+
 use crate::core::admission::{BemResourceBudget, BemResourceRequest};
 use crate::core::assembly::common::count_dofs;
 use crate::core::assembly::galerkin::assemble_galerkin_single_layer_with_global_dofs;
@@ -101,7 +122,8 @@ use crate::core::types::{
 };
 use sonium_solvers::direct::{lu_factorize, lu_solve};
 use sonium_solvers::iterative::{
-    BiCgstabConfig, BlockGmresConfig, GmresConfig, bicgstab, block_gmres_preconditioned, gmres,
+    BiCgstabConfig, BlockFgmresConfig, BlockGmresConfig, FgmresConfig, GmresConfig, bicgstab,
+    block_fgmres_preconditioned, block_gmres_preconditioned, fgmres_preconditioned, gmres,
     gmres_preconditioned,
 };
 use sonium_solvers::preconditioners::{DiagonalPreconditioner, HiluPreconditioner};
@@ -233,6 +255,9 @@ pub enum BemPreconditioner {
     /// halves (the mass commutes with the imaginary unit).
     /// Constant-element basis only — see
     /// `crates/sonium-bem/src/core/assembly/surface_mass.rs`.
+    /// Tolerance-terminated inner solves require flexible GMRES for scalar
+    /// and block forward solves. This approximate action does not advertise
+    /// an exact transpose or Hermitian inverse for adjoint solves.
     SurfaceMassDualBarycentric,
 }
 
@@ -2209,12 +2234,12 @@ impl BemSolver {
             }
             AssemblyResult::Slfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM hierarchical ILU: {error}"))
                     })?;
@@ -2228,12 +2253,12 @@ impl BemSolver {
                 use crate::core::solver::MlfmmOperator;
 
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM hierarchical ILU: {error}"))
                     })?;
@@ -2371,11 +2396,12 @@ impl BemSolver {
                 }
             }
             AssemblyResult::Slfmm(system) => {
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM hierarchical ILU: {error}"))
@@ -2402,23 +2428,23 @@ impl BemSolver {
             }
             AssemblyResult::Mlfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM hierarchical ILU: {error}"))
                     })?;
                     BemPrecondImpl::Hilu(Box::new(hil))
                 } else if self.preconditioner == BemPreconditioner::None {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
                     let ilu = sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(
                         &nearfield,
                     )
@@ -3836,11 +3862,12 @@ impl BemSolver {
                 }
             }
             AssemblyResult::Slfmm(system) => {
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM adjoint near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM adjoint near-field: {error}")))?;
                 let preconditioner = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("SLFMM adjoint hierarchical ILU: {error}"))
@@ -3872,12 +3899,12 @@ impl BemSolver {
             }
             AssemblyResult::Mlfmm(system) => {
                 let precond = if self.preconditioner == BemPreconditioner::HierarchicalIlu {
-                    let nearfield_matrix =
-                        system.try_extract_near_field_matrix().map_err(|error| {
-                            BemError::SolverFailed(format!("MLFMM adjoint near-field: {error}"))
-                        })?;
                     let nearfield =
-                        sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                        crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                            &system,
+                            1.0e-15,
+                        )
+                        .map_err(|error| BemError::SolverFailed(format!("MLFMM adjoint near-field: {error}")))?;
                     let hil = HiluPreconditioner::try_from_csr(&nearfield).map_err(|error| {
                         BemError::SolverFailed(format!("MLFMM adjoint hierarchical ILU: {error}"))
                     })?;
@@ -4104,28 +4131,50 @@ impl BemSolver {
         let rhs_block = DenseMatrix::from_fn(operator.num_rows(), rhs_columns.len(), |row, rhs| {
             rhs_columns[rhs][row]
         });
-        let solution = block_gmres_preconditioned(
-            operator,
-            &rhs_block,
-            precond,
-            &BlockGmresConfig {
-                max_iterations: self.max_iterations,
-                restart: self.gmres_restart,
-                tolerance: self.tolerance,
-                true_residual_check: true,
-                exact_residual_check_interval: 0,
-            },
-        );
-        if !solution.converged {
+        // The dual mass inverse uses tolerance-terminated inner CG. Retain
+        // every preconditioned basis block rather than treating it as a fixed
+        // linear left preconditioner.
+        let (x, converged, true_residuals) = if self.preconditioner
+            == BemPreconditioner::SurfaceMassDualBarycentric
+        {
+            let solution = block_fgmres_preconditioned(
+                operator,
+                &rhs_block,
+                precond,
+                &BlockFgmresConfig {
+                    max_iterations: self.max_iterations,
+                    restart: self.gmres_restart,
+                    tolerance: self.tolerance,
+                    true_residual_check: true,
+                    exact_residual_check_interval: 0,
+                },
+            );
+            (solution.x, solution.converged, solution.true_residuals)
+        } else {
+            let solution = block_gmres_preconditioned(
+                operator,
+                &rhs_block,
+                precond,
+                &BlockGmresConfig {
+                    max_iterations: self.max_iterations,
+                    restart: self.gmres_restart,
+                    tolerance: self.tolerance,
+                    true_residual_check: true,
+                    exact_residual_check_interval: 0,
+                },
+            );
+            (solution.x, solution.converged, solution.true_residuals)
+        };
+        if !converged {
             return Err(BemError::SolverFailed(format!(
                 "block GMRES did not converge for {label}: true residuals = {:?}",
-                solution.true_residuals
+                true_residuals
             )));
         }
         for (rhs_index, rhs) in rhs_columns.iter().enumerate() {
-            self.check_exact_residual(operator, &solution.x.column_to_vec(rhs_index), rhs, label)?;
+            self.check_exact_residual(operator, &x.column_to_vec(rhs_index), rhs, label)?;
         }
-        Ok(solution.x)
+        Ok(x)
     }
 
     fn solve_assembled_system(
@@ -5181,6 +5230,11 @@ impl BemSolver {
     ) -> Result<Vec<Complex64>, BemError> {
         match self.solver_method {
             SolverMethod::Direct => {
+                if !system.d_matrices.is_empty() {
+                    return Err(BemError::NotImplemented(
+                        "direct SLFMM requires an all-near operator; use GMRES for near-plus-far interactions".into(),
+                    ));
+                }
                 if system.num_dofs <= 2000 {
                     let matrix = system
                         .try_extract_near_field_matrix()
@@ -5188,10 +5242,10 @@ impl BemSolver {
                     let solution = lu_solve(&matrix, rhs)
                         .map_err(|e| BemError::SolverFailed(e.to_string()))?;
                     self.check_exact_residual(
-                        &DenseMatrixOperator(&matrix),
+                        &system,
                         &solution,
                         rhs,
-                        "slfmm-direct-near-field",
+                        "slfmm-direct-full-operator",
                     )?;
                     Ok(solution)
                 } else {
@@ -5244,11 +5298,12 @@ impl BemSolver {
                     }
                     return Ok(solution.x);
                 }
-                let nearfield_matrix = system.try_extract_near_field_matrix().map_err(|error| {
-                    BemError::SolverFailed(format!("SLFMM near-field: {error}"))
-                })?;
                 let nearfield =
-                    sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                    crate::core::assembly::nearfield_sparse::try_slfmm_near_field_csr_for_preconditioner(
+                        &system,
+                        1.0e-15,
+                    )
+                    .map_err(|error| BemError::SolverFailed(format!("SLFMM near-field: {error}")))?;
                 let precond =
                     sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(&nearfield)
                         .map_err(|error| {
@@ -5286,11 +5341,12 @@ impl BemSolver {
             && self.preconditioner != BemPreconditioner::HierarchicalIlu
             && matches!(precond, BemPrecondImpl::Identity)
         {
-            let nearfield_matrix = system
-                .try_extract_near_field_matrix()
-                .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
             let nearfield =
-                sonium_solvers::sparse::CsrMatrix::from_dense(&nearfield_matrix, 1.0e-15);
+                crate::core::assembly::nearfield_sparse::try_mlfmm_near_field_csr_for_preconditioner(
+                    &system,
+                    1.0e-15,
+                )
+                .map_err(|error| BemError::SolverFailed(format!("MLFMM near-field: {error}")))?;
             let ilu = sonium_solvers::preconditioners::IluPreconditioner::try_from_csr(&nearfield)
                 .map_err(|error| {
                     BemError::SolverFailed(format!("MLFMM near-field ILU: {error}"))
@@ -5961,6 +6017,34 @@ pub struct BemSolution {
 }
 
 impl BemSolution {
+    // Convert indirect density into the Cauchy-data representation consumed by
+    // the checked pressure/gradient integrators, matching compute_single_layer_field.
+    fn single_layer_cauchy_data(
+        &self,
+    ) -> Result<(Vec<Complex64>, Vec<Complex64>), FieldEvaluationError> {
+        self.physics
+            .validate()
+            .map_err(|error| FieldEvaluationError::InvalidPhysics {
+                reason: error.to_string(),
+            })?;
+        // The Cauchy representation carries tau, while a single-layer density
+        // does not depend on the domain's normal orientation.
+        let factor = self.physics.pressure_factor * self.physics.tau;
+        if factor == 0.0 {
+            return Err(FieldEvaluationError::InvalidPhysics {
+                reason: "single-layer density conversion requires nonzero pressure factor".into(),
+            });
+        }
+        // -sigma/(i omega rho tau) = i sigma/(omega rho tau). Divide the
+        // components directly to avoid squaring the factor in complex division.
+        let velocity = self
+            .surface_pressure
+            .iter()
+            .map(|sigma| Complex64::new(-sigma.im / factor, sigma.re / factor))
+            .collect();
+        Ok((vec![Complex64::default(); self.surface_pressure.len()], velocity))
+    }
+
     /// Return the solved surface unknowns in assembled operator DOF order.
     ///
     /// Direct-Cauchy solutions store surface pressure values and indirect
@@ -6106,12 +6190,13 @@ impl BemSolution {
                 self.basis_order,
             ),
             BemSolutionRepresentation::IndirectSingleLayer => {
+                let (pressure, velocity) = self.single_layer_cauchy_data()?;
                 let scattered = compute_scattered_field_checked(
                     points,
                     &self.elements,
                     &self.nodes,
-                    &self.surface_pressure,
-                    None,
+                    &pressure,
+                    Some(&velocity),
                     &self.physics,
                     self.basis_order,
                 )?;
@@ -6164,12 +6249,13 @@ impl BemSolution {
                 self.basis_order,
             ),
             BemSolutionRepresentation::IndirectSingleLayer => {
+                let (pressure, velocity) = self.single_layer_cauchy_data()?;
                 let scattered = compute_scattered_field_gradient_checked(
                     points,
                     &self.elements,
                     &self.nodes,
-                    &self.surface_pressure,
-                    None,
+                    &pressure,
+                    Some(&velocity),
                     &self.physics,
                     self.basis_order,
                 )?;
@@ -6975,9 +7061,12 @@ impl Preconditioner<Complex64> for BemPrecondImpl {
             | BemPrecondImpl::Diagonal(_)
             | BemPrecondImpl::Ilu(_)
             | BemPrecondImpl::HierarchicalIlu
-            | BemPrecondImpl::Hilu(_)
-            | BemPrecondImpl::DualMass(_) => sonium_solvers::traits::AdjointCapability::Exact,
-            BemPrecondImpl::Calderon(_) => sonium_solvers::traits::AdjointCapability::Unsupported,
+            | BemPrecondImpl::Hilu(_) => sonium_solvers::traits::AdjointCapability::Exact,
+            // The exact mass matrix is symmetric, but an adaptively terminated
+            // inner CG action is not one fixed linear inverse with an adjoint.
+            BemPrecondImpl::DualMass(_) | BemPrecondImpl::Calderon(_) => {
+                sonium_solvers::traits::AdjointCapability::Unsupported
+            }
         }
     }
 
@@ -7166,6 +7255,30 @@ impl BemSolver {
         rhs: &[Complex64],
         label: &str,
     ) -> Result<Vec<Complex64>, BemError> {
+        if matches!(precond, BemPrecondImpl::DualMass(_)) {
+            let solution = fgmres_preconditioned(
+                operator,
+                precond,
+                rhs,
+                None,
+                &FgmresConfig {
+                    max_iterations: self.max_iterations,
+                    restart: self.gmres_restart,
+                    tolerance: self.tolerance,
+                    print_interval: 0,
+                    convergence_check_interval: 1,
+                    exact_residual_check_interval: 0,
+                },
+            );
+            if !solution.converged {
+                return Err(BemError::SolverFailed(format!(
+                    "FGMRES ({label}) did not converge: iters={}, residual={:.3e}",
+                    solution.iterations, solution.residual
+                )));
+            }
+            self.check_exact_residual(operator, &solution.x, rhs, label)?;
+            return Ok(solution.x);
+        }
         let config = GmresConfig::<f64> {
             max_iterations: self.max_iterations,
             restart: self.gmres_restart,

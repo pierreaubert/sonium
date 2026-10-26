@@ -373,3 +373,468 @@ mod tests {
         assert_eq!(backend.runtime_stats_since(before).allocation_operations, 0);
     }
 }
+
+/// Retained tiled field plan with complete adaptive near-panel corrections.
+///
+/// This explicit exterior constant-Tri3 path evaluates the fixed discrete Cauchy
+/// traces. Frequency, target positions, geometry, coefficients and requested
+/// outputs are fixed at preparation. Surface pressure may change between solves.
+/// It does not provide boundary limits or smooth-geometry reconstruction.
+#[derive(Debug)]
+pub struct CudaBemPreparedFieldWorkspace {
+    admittance: Buffer<Complex64, CudaBackend>,
+    prescribed_velocity: Buffer<Complex64, CudaBackend>,
+    velocity: Buffer<Complex64, CudaBackend>,
+    samples: Buffer<f64, CudaBackend>,
+    points: Buffer<f64, CudaBackend>,
+    offsets: Buffer<u32, CudaBackend>,
+    indices: Buffer<u32, CudaBackend>,
+    correction: Buffer<Complex64, CudaBackend>,
+    result: Buffer<Complex64, CudaBackend>,
+    signed_wave_number: f64,
+    gradient: bool,
+    maximum_pair_leaves: usize,
+}
+
+impl CudaBemPreparedFieldWorkspace {
+    /// Prepare native source tiles and sparse, adaptively corrected near pairs.
+    ///
+    /// `maximum_correction_pairs` bounds retained CSR storage; overflow fails
+    /// before publication. Each corrected pair is additionally bounded by
+    /// `quadrature`. Empty point sets are valid and retain no output storage.
+    ///
+    /// # Errors
+    /// Rejects active capture, unsupported/interior geometry, on-surface targets, malformed BCs,
+    /// invalid physics/quadrature, exhausted complete charts/storage bounds,
+    /// unavailable native kernels and allocation/transfer failures.
+    pub fn try_new(
+        pool: &MemoryPool<CudaBackend>,
+        boundary: &[Element],
+        nodes: &[[f64; 3]],
+        points: &[[f64; 3]],
+        physics: &PhysicsParams,
+        gradient: bool,
+        quadrature: super::prepared::FieldQuadratureConfig,
+        maximum_correction_pairs: usize,
+    ) -> Result<Self, BemError> {
+        use super::prepared::{field_panel_needs_correction, try_adaptive_field_coefficients};
+        pool.backend()
+            .try_require_no_capture("bem_prepared_field_publication")
+            .map_err(failed)?;
+        physics.validate().map_err(failed)?;
+        if physics.tau != 1.0 {
+            return Err(failed(
+                "prepared native field currently admits exterior physics only",
+            ));
+        }
+        if !pool.backend().has_bem_field_prepared_c64() {
+            return Err(failed("native prepared field kernel is unavailable"));
+        }
+        quadrature.validate().map_err(failed)?;
+        let base = CudaBemFieldWorkspace::try_new(pool, boundary, nodes, points)?;
+        // Retain BC data only. Incident/legacy output and geometry buffers are
+        // not part of this requested-output plan and return to the pool now.
+        let CudaBemFieldWorkspace {
+            admittance,
+            prescribed_velocity,
+            velocity,
+            ..
+        } = base;
+        let k = physics.wave_number * physics.harmonic_factor;
+        let width = if gradient { 8usize } else { 2 };
+        let mut samples = Vec::with_capacity(boundary.len().saturating_mul(49));
+        let mut triangles = Vec::with_capacity(boundary.len());
+        let rule = crate::core::integration::gauss::triangle_quadrature(3);
+        for element in boundary {
+            let v = [
+                nodes[element.connectivity[0]],
+                nodes[element.connectivity[1]],
+                nodes[element.connectivity[2]],
+            ];
+            let a = std::array::from_fn::<_, 3, _>(|i| v[1][i] - v[0][i]);
+            let b = std::array::from_fn::<_, 3, _>(|i| v[2][i] - v[0][i]);
+            let n = [
+                a[1] * b[2] - a[2] * b[1],
+                a[2] * b[0] - a[0] * b[2],
+                a[0] * b[1] - a[1] * b[0],
+            ];
+            let jac = n.iter().map(|x| x * x).sum::<f64>().sqrt();
+            for &(s, t, w) in &rule {
+                samples.extend((0..3).map(|i| (1. - s - t) * v[0][i] + s * v[1][i] + t * v[2][i]));
+                samples.extend(n.map(|x| x / jac));
+                samples.push(jac * w);
+            }
+            triangles.push(v);
+        }
+        let mut offsets = vec![0u32];
+        let mut indices = Vec::new();
+        let mut correction = Vec::new();
+        let mut maximum_pair_leaves = 0;
+        // Preparation owns every target; no solved trace is staged to the host.
+        for &point in points {
+            for (source, &triangle) in triangles.iter().enumerate() {
+                if !field_panel_needs_correction(triangle, point, k, quadrature) {
+                    continue;
+                }
+                if indices.len() == maximum_correction_pairs {
+                    return Err(failed("prepared field correction-pair budget exhausted"));
+                }
+                let exact =
+                    try_adaptive_field_coefficients(triangle, point, k, gradient, quadrature)
+                        .map_err(failed)?;
+                maximum_pair_leaves = maximum_pair_leaves.max(exact.leaves);
+                indices.push(
+                    u32::try_from(source)
+                        .map_err(|_| failed("source index exceeds native field range"))?,
+                );
+                correction.extend_from_slice(&exact.values[..width]);
+            }
+            offsets.push(
+                u32::try_from(indices.len())
+                    .map_err(|_| failed("correction count exceeds native field range"))?,
+            );
+        }
+        let flat_points: Vec<_> = points.iter().flatten().copied().collect();
+        let output_len = points
+            .len()
+            .checked_mul(width / 2)
+            .ok_or_else(|| failed("prepared field output size overflow"))?;
+        let mut result = Self {
+            admittance,
+            prescribed_velocity,
+            velocity,
+            samples: pool.try_alloc(samples.len()).map_err(failed)?,
+            points: pool.try_alloc(flat_points.len()).map_err(failed)?,
+            offsets: pool.try_alloc(offsets.len()).map_err(failed)?,
+            indices: pool.try_alloc(indices.len()).map_err(failed)?,
+            correction: pool.try_alloc(correction.len()).map_err(failed)?,
+            result: pool.try_alloc(output_len).map_err(failed)?,
+            signed_wave_number: k,
+            gradient,
+            maximum_pair_leaves,
+        };
+        let backend = pool.backend();
+        backend
+            .try_copy_h2d(&samples, result.samples.raw_mut())
+            .map_err(failed)?;
+        backend
+            .try_copy_h2d(&flat_points, result.points.raw_mut())
+            .map_err(failed)?;
+        backend
+            .try_copy_h2d(&offsets, result.offsets.raw_mut())
+            .map_err(failed)?;
+        backend
+            .try_copy_h2d(&indices, result.indices.raw_mut())
+            .map_err(failed)?;
+        backend
+            .try_copy_h2d(&correction, result.correction.raw_mut())
+            .map_err(failed)?;
+        // Validate retained numeric data and prepare native validation scratch
+        // during setup, so a repeated action never allocates a hidden flag buffer.
+        if backend
+            .try_all_finite_native(result.samples.raw())
+            .map_err(failed)?
+            != Some(true)
+            || backend
+                .try_all_finite_native(result.points.raw())
+                .map_err(failed)?
+                != Some(true)
+            || backend
+                .try_all_finite_native(result.correction.raw())
+                .map_err(failed)?
+                != Some(true)
+        {
+            return Err(failed("nonfinite prepared field plan"));
+        }
+        Ok(result)
+    }
+
+    /// Number of source-target pairs requiring retained correction.
+    #[must_use]
+    pub fn correction_pairs(&self) -> usize {
+        self.indices.len()
+    }
+
+    /// Maximum complete leaf count used by a corrected pair.
+    #[must_use]
+    pub fn maximum_pair_leaves(&self) -> usize {
+        self.maximum_pair_leaves
+    }
+
+    /// Evaluate scattered pressure and optional gradient from resident pressure.
+    ///
+    /// Results are receiver-major: one pressure value, or pressure followed by
+    /// its x/y/z derivatives. The caller downloads only requested outputs.
+    /// Solved traces stay on device; evaluation allocates no buffers and transfers
+    /// only finite-result validation flags. Reprepare after changing frequency,
+    /// targets, geometry, BCs or requested derivatives.
+    ///
+    /// # Errors
+    /// Rejects active capture, invalid/interior/changed-frequency physics, mismatched traces,
+    /// nonfinite results and native backend failures.
+    pub fn try_evaluate_scattered(
+        &mut self,
+        backend: &CudaBackend,
+        pressure: &CudaBuffer<Complex64>,
+        physics: &PhysicsParams,
+    ) -> Result<&CudaBuffer<Complex64>, BemError> {
+        backend
+            .try_require_no_capture("bem_prepared_field_publication")
+            .map_err(failed)?;
+        physics.validate().map_err(failed)?;
+        if physics.tau != 1.0
+            || (physics.wave_number * physics.harmonic_factor).to_bits()
+                != self.signed_wave_number.to_bits()
+            || pressure.len() != self.velocity.len()
+        {
+            return Err(failed(
+                "prepared field physics or pressure shape changed; reprepare",
+            ));
+        }
+        if self.result.is_empty() {
+            return Ok(self.result.raw());
+        }
+        if !backend
+            .try_diagonal_scale_native(
+                self.admittance.raw(),
+                pressure,
+                self.velocity.raw_mut(),
+                1.0,
+            )
+            .map_err(failed)?
+        {
+            return Err(failed("native field velocity scaling unavailable"));
+        }
+        backend
+            .try_axpy(
+                Complex64::new(1., 0.),
+                self.prescribed_velocity.raw(),
+                self.velocity.raw_mut(),
+            )
+            .map_err(failed)?;
+        // SAFETY: this workspace owns immutable, validated CSR arrays. Consecutive
+        // constant DOFs, offsets and every source index were built above; all
+        // pooled buffers remain live on this backend stream through evaluation.
+        unsafe {
+            backend
+                .try_bem_field_prepared_c64_validated(
+                    self.samples.raw(),
+                    self.points.raw(),
+                    pressure,
+                    self.velocity.raw(),
+                    self.offsets.raw(),
+                    self.indices.raw(),
+                    self.correction.raw(),
+                    self.result.raw_mut(),
+                    self.signed_wave_number,
+                    physics.pressure_factor,
+                    physics.tau,
+                    self.gradient,
+                )
+                .map_err(failed)?;
+        }
+        if backend
+            .try_all_finite_native(self.result.raw())
+            .map_err(failed)?
+            != Some(true)
+        {
+            return Err(failed("native prepared field validation failed"));
+        }
+        Ok(self.result.raw())
+    }
+}
+
+#[cfg(test)]
+mod prepared_capture_tests {
+    use super::*;
+    use crate::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_compute::MemoryPoolConfig;
+
+    #[test]
+    fn checked_prepared_fields_reject_capture_without_side_effects() {
+        let pool = MemoryPool::new(
+            CudaBackend::new_default().expect("native CUDA required"),
+            MemoryPoolConfig::with_cap(128 << 20),
+        )
+        .unwrap();
+        let backend = pool.backend();
+        let nodes = [
+            [0., 0., 0.],
+            [1., 0., 0.],
+            [0., 1., 0.],
+            [0., 0., 1.],
+            [1., 0., 1.],
+            [0., 1., 1.],
+        ];
+        let mut first = generate_icosphere_mesh(1., 0).elements.remove(0);
+        first.connectivity = vec![0, 1, 2];
+        first.dof_addresses = vec![0];
+        first.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::new(0., 0.)]);
+        let mut second = first.clone();
+        second.connectivity = vec![3, 4, 5];
+        second.dof_addresses = vec![1];
+        let boundary = [first, second];
+        let points = [[2., 2., 2.]];
+        let physics = PhysicsParams::new(10., 343., 1.21, false);
+        let mut field = CudaBemPreparedFieldWorkspace::try_new(
+            &pool,
+            &boundary,
+            &nodes,
+            &points,
+            &physics,
+            false,
+            Default::default(),
+            2,
+        )
+        .unwrap();
+        assert_eq!(field.correction_pairs(), 2);
+        let mut pressure = pool.try_alloc::<Complex64>(2).unwrap();
+        backend
+            .try_copy_h2d(
+                &[Complex64::new(1., 0.), Complex64::new(2., 0.1)],
+                pressure.raw_mut(),
+            )
+            .unwrap();
+        field
+            .try_evaluate_scattered(backend, pressure.raw(), &physics)
+            .unwrap();
+        let mut original = [Complex64::new(0., 0.)];
+        backend
+            .try_copy_d2h(field.result.raw(), &mut original)
+            .unwrap();
+        let mut sentinel = pool.try_alloc::<Complex64>(1).unwrap();
+        backend
+            .try_copy_h2d(&[Complex64::new(2., 3.)], sentinel.raw_mut())
+            .unwrap();
+        backend
+            .try_scale(Complex64::new(1., 0.), sentinel.raw_mut())
+            .unwrap();
+        let retained = pool.bytes_in_use();
+        let graph = backend
+            .try_capture_graph_checked(|_| {
+                let before = backend.begin_runtime_stats();
+                assert!(
+                    CudaBemPreparedFieldWorkspace::try_new(
+                        &pool,
+                        &boundary,
+                        &nodes,
+                        &points,
+                        &physics,
+                        false,
+                        Default::default(),
+                        2
+                    )
+                    .is_err()
+                );
+                assert!(
+                    field
+                        .try_evaluate_scattered(backend, pressure.raw(), &physics)
+                        .is_err()
+                );
+                assert!(
+                    backend
+                        .try_bem_field_prepared_c64_device(
+                            field.samples.raw(),
+                            field.points.raw(),
+                            pressure.raw(),
+                            field.velocity.raw(),
+                            field.offsets.raw(),
+                            field.indices.raw(),
+                            field.correction.raw(),
+                            field.result.raw_mut(),
+                            field.signed_wave_number,
+                            physics.pressure_factor,
+                            1.,
+                            false
+                        )
+                        .is_err()
+                );
+                let rejected = backend.runtime_stats_since(before);
+                assert_eq!(rejected.allocation_operations, 0);
+                assert_eq!(rejected.kernel_launches, 0);
+                assert_eq!(rejected.transfer.h2d_bytes, 0);
+                assert_eq!(rejected.transfer.d2h_bytes, 0);
+                assert_eq!(rejected.synchronization_calls, 0);
+                assert_eq!(pool.bytes_in_use(), retained);
+                backend.try_scale(Complex64::new(2., 0.), sentinel.raw_mut())?;
+                Ok(())
+            })
+            .expect("rejection must leave capture valid for another legal node and end_capture");
+        graph.try_launch().unwrap();
+        let mut after = [Complex64::new(0., 0.)];
+        backend
+            .try_copy_d2h(field.result.raw(), &mut after)
+            .unwrap();
+        assert_eq!(
+            after, original,
+            "rejected calls must not change field output"
+        );
+        drop(graph);
+
+        // The unchecked enqueue remains capturable into private unpublished
+        // scratch. Every captured buffer and the backend outlive this graph.
+        let enqueue = backend
+            .try_capture_graph_checked(|_| {
+                // SAFETY: the private immutable plan has checked shape, stream and
+                // sorted CSR metadata; all arrays and functions remain live and
+                // replay is serialized. Publication follows certification below.
+                unsafe {
+                    backend.try_bem_field_prepared_c64_validated(
+                        field.samples.raw(),
+                        field.points.raw(),
+                        pressure.raw(),
+                        field.velocity.raw(),
+                        field.offsets.raw(),
+                        field.indices.raw(),
+                        field.correction.raw(),
+                        field.result.raw_mut(),
+                        field.signed_wave_number,
+                        physics.pressure_factor,
+                        1.,
+                        false,
+                    )?;
+                }
+                Ok(())
+            })
+            .unwrap();
+        enqueue.try_launch().unwrap();
+        assert_eq!(
+            backend.try_all_finite_native(field.result.raw()).unwrap(),
+            Some(true)
+        );
+        backend
+            .try_copy_d2h(field.result.raw(), &mut after)
+            .unwrap();
+        assert_eq!(after, original);
+        drop(enqueue);
+
+        let mut bad_indices = pool.try_alloc::<u32>(2).unwrap();
+        for invalid in [[1, 0], [0, 0]] {
+            backend
+                .try_copy_h2d(&invalid, bad_indices.raw_mut())
+                .unwrap();
+            assert!(
+                backend
+                    .try_bem_field_prepared_c64_device(
+                        field.samples.raw(),
+                        field.points.raw(),
+                        pressure.raw(),
+                        field.velocity.raw(),
+                        field.offsets.raw(),
+                        bad_indices.raw(),
+                        field.correction.raw(),
+                        field.result.raw_mut(),
+                        field.signed_wave_number,
+                        physics.pressure_factor,
+                        1.,
+                        false
+                    )
+                    .is_err()
+            );
+            backend
+                .try_copy_d2h(field.result.raw(), &mut after)
+                .unwrap();
+            assert_eq!(after, original);
+        }
+    }
+}

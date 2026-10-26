@@ -1954,7 +1954,7 @@ pub struct LevelMatrices {
 
 impl MlfmmSystem {
     #[inline]
-    fn leaf_row_is_owner(&self, cluster: usize, local: usize) -> bool {
+    pub(crate) fn leaf_row_is_owner(&self, cluster: usize, local: usize) -> bool {
         self.leaf_dof_owner
             .get(cluster)
             .and_then(|owners| owners.get(local))
@@ -4818,6 +4818,11 @@ impl MlfmmSystem {
         self.cluster_levels.get(level)?.clusters.get(index)
     }
 
+    /// Borrow immutable hierarchy geometry and angular-order metadata for diagnostics.
+    pub fn cluster_levels(&self) -> &[ClusterLevel] {
+        &self.cluster_levels
+    }
+
     /// Upload the full, non-directional MLFMM hierarchy to CUDA.
     ///
     /// Tree construction, quadrature, and coefficient generation remain a
@@ -4831,6 +4836,31 @@ impl MlfmmSystem {
     pub fn try_to_cuda(
         &self,
         pool: MemoryPool<CudaBackend>,
+    ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
+        self.try_to_cuda_execution(pool,false)
+    }
+
+    /// Upload explicitly batched native stages with true multi-RHS execution.
+    ///
+    /// Packed plans omit unused dense interlevel device fallbacks and orientation
+    /// copies. CPU hierarchy construction remains unchanged. Existing CUDA
+    /// admission and the numerical approximation are preserved; directional plans
+    /// and continuous shared-DOF layouts remain unsupported.
+    ///
+    /// # Errors
+    /// Propagates [`Self::try_to_cuda`] admission errors, kernel preparation and
+    /// additional pool-accounted task/scratch allocation failures.
+    #[cfg(feature = "cuda")]
+    pub fn try_to_cuda_batched(&self,pool:MemoryPool<CudaBackend>)
+        ->sonium_compute::BackendResult<CudaMlfmmC64>{
+        self.try_to_cuda_execution(pool,true)
+    }
+
+    #[cfg(feature = "cuda")]
+    fn try_to_cuda_execution(
+        &self,
+        pool: MemoryPool<CudaBackend>,
+        batched: bool,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
         let operation = "mlfmm_to_cuda";
         if self.directional_plans.iter().any(|plan| !plan.is_empty()) {
@@ -4972,6 +5002,20 @@ impl MlfmmSystem {
 
             let mut t_transfers = Vec::with_capacity(clusters.len());
             let mut s_transfers = Vec::with_capacity(clusters.len());
+            let packed_t_phase = batched
+                && level_index < last
+                && self.m2m_phase_plans.get(level_index).is_some_and(|p| {
+                    p.parent_children
+                        .iter()
+                        .any(|children| !children.is_empty())
+                });
+            let packed_s_phase = batched
+                && level_index < last
+                && self.l2l_phase_plans.get(level_index).is_some_and(|p| {
+                    p.parent_children
+                        .iter()
+                        .any(|children| !children.is_empty())
+                });
             for cluster_index in 0..clusters.len() {
                 let cluster = &clusters[cluster_index];
                 let (t_src, t_dst, s_src, s_dst) = if level_index == last {
@@ -5004,16 +5048,53 @@ impl MlfmmSystem {
                     let parent = range(cluster_index, points, "parent expansion")?;
                     (children.clone(), parent.clone(), parent, children)
                 };
-                t_transfers.push(CudaMlfmmTransferC64Input {
-                    matrix: t_level.matrices[cluster_index].as_slice().to_vec(),
-                    src_indices: t_src,
-                    dst_indices: t_dst,
-                });
-                s_transfers.push(CudaMlfmmTransferC64Input {
-                    matrix: s_level.matrices[cluster_index].as_slice().to_vec(),
-                    src_indices: s_src,
-                    dst_indices: s_dst,
-                });
+                let prepare_transfer = |matrix: &DenseMatrix<Complex64>,
+                                        src_indices: Vec<i32>,
+                                        dst_indices: Vec<i32>,
+                                        omit: bool|
+                 -> sonium_compute::BackendResult<
+                    CudaMlfmmTransferC64Input,
+                > {
+                    if omit {
+                        if src_indices.len().checked_mul(dst_indices.len())
+                            != Some(matrix.as_slice().len())
+                            || matrix
+                                .as_slice()
+                                .iter()
+                                .any(|z| !z.re.is_finite() || !z.im.is_finite())
+                        {
+                            return Err(BackendError::InvalidArgument {
+                                operation,
+                                reason: "invalid inactive dense phase fallback".into(),
+                            });
+                        }
+                        // Keep the cluster-count descriptor, but do not clone
+                        // dense coefficients whose action is a compact phase.
+                        Ok(CudaMlfmmTransferC64Input {
+                            matrix: Vec::new(),
+                            src_indices: Vec::new(),
+                            dst_indices: Vec::new(),
+                        })
+                    } else {
+                        Ok(CudaMlfmmTransferC64Input {
+                            matrix: matrix.as_slice().to_vec(),
+                            src_indices,
+                            dst_indices,
+                        })
+                    }
+                };
+                t_transfers.push(prepare_transfer(
+                    &t_level.matrices[cluster_index],
+                    t_src,
+                    t_dst,
+                    packed_t_phase,
+                )?);
+                s_transfers.push(prepare_transfer(
+                    &s_level.matrices[cluster_index],
+                    s_src,
+                    s_dst,
+                    packed_s_phase,
+                )?);
             }
 
             let translations = self.d_matrices[level_index]
@@ -5104,7 +5185,11 @@ impl MlfmmSystem {
             })
             .collect::<sonium_compute::BackendResult<Vec<_>>>()?;
 
-        CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
+        if batched {
+            CudaMlfmmC64::new_batched(pool, self.num_dofs, levels, near_blocks)
+        } else {
+            CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
+        }
     }
 
     /// Return the number of clusters at the given tree level
@@ -8201,9 +8286,7 @@ pub fn build_cluster_tree(
     if num_levels > 1 {
         subdivide_level(&mut levels, elements, 0, target_elements_per_leaf, physics);
     }
-    for level in &mut levels {
-        compute_near_far_lists_optimized(&mut level.clusters, physics.wave_number);
-    }
+    compute_hierarchical_interaction_lists(&mut levels, physics.wave_number);
 
     // Use the root level's quadrature (the finest, since root has the largest clusters)
     // at ALL levels. This ensures inter-level T/S matrices are simple diagonal phase
@@ -8387,93 +8470,67 @@ fn compute_near_far_lists(clusters: &mut [Cluster], wave_number: f64) {
     }
 }
 
-struct SpatialHash {
-    cell_size: f64,
-    bins: std::collections::HashMap<(i64, i64, i64), Vec<usize>>,
-}
-
-impl SpatialHash {
-    fn new(cell_size: f64) -> Self {
-        Self {
-            cell_size,
-            bins: std::collections::HashMap::new(),
-        }
-    }
-
-    fn insert(&mut self, cluster_idx: usize, center: &[f64; 3]) {
-        let key = self.cell_key(center);
-        self.bins.entry(key).or_default().push(cluster_idx);
-    }
-
-    fn cell_key(&self, center: &[f64; 3]) -> (i64, i64, i64) {
-        (
-            (center[0] / self.cell_size).floor() as i64,
-            (center[1] / self.cell_size).floor() as i64,
-            (center[2] / self.cell_size).floor() as i64,
-        )
-    }
-
-    fn get_nearby_indices(&self, center: &[f64; 3], search_radius_cells: i64) -> Vec<usize> {
-        let (cx, cy, cz) = self.cell_key(center);
-        let mut result = Vec::new();
-        for dx in -search_radius_cells..=search_radius_cells {
-            for dy in -search_radius_cells..=search_radius_cells {
-                for dz in -search_radius_cells..=search_radius_cells {
-                    if let Some(indices) = self.bins.get(&(cx + dx, cy + dy, cz + dz)) {
-                        result.extend_from_slice(indices);
-                    }
-                }
-            }
-        }
-        result
-    }
-}
-
-fn compute_near_far_lists_optimized(clusters: &mut [Cluster], wave_number: f64) {
-    if clusters.len() < 100 {
-        compute_near_far_lists(clusters, wave_number);
+// A pair belongs to the first level where it is far. Children of a far pair
+// must not contribute again, and every pair still near at the leaves must be
+// retained for exact quadrature. A fixed spatial-hash window cannot enforce
+// either invariant: low-frequency near pairs can be arbitrarily distant in
+// geometric cell units, and independent level lists duplicate ancestor work.
+fn compute_hierarchical_interaction_lists(levels: &mut [ClusterLevel], wave_number: f64) {
+    if levels.is_empty() {
         return;
     }
-
-    let avg_radius: f64 = clusters.iter().map(|c| c.radius).sum::<f64>() / clusters.len() as f64;
-    let cell_size = avg_radius * 4.0;
-    let search_radius_cells = 2i64;
-
-    let mut hash = SpatialHash::new(cell_size);
-    for (i, cluster) in clusters.iter().enumerate() {
-        hash.insert(i, &cluster.center);
-    }
-
-    let n = clusters.len();
-    for i in 0..n {
-        let center_i = &clusters[i].center;
-        let radius_i = clusters[i].radius;
-        let mut near = Vec::new();
-        let mut far = Vec::new();
-
-        let candidate_indices = hash.get_nearby_indices(center_i, search_radius_cells);
-
-        for &j in &candidate_indices {
-            if i == j {
-                continue;
-            }
-            let center_j = &clusters[j].center;
-            let radius_j = clusters[j].radius;
-            let dist = ((center_i[0] - center_j[0]).powi(2)
-                + (center_i[1] - center_j[1]).powi(2)
-                + (center_i[2] - center_j[2]).powi(2))
-            .sqrt();
-            let separation = dist / (radius_i + radius_j).max(1e-15);
-            if separation > MIN_GEOMETRIC_SEPARATION
-                && wave_number * dist > MIN_WAVELENGTH_SEPARATION
-            {
-                far.push(j);
-            } else {
-                near.push(j);
-            }
+    compute_near_far_lists(&mut levels[0].clusters, wave_number);
+    for level in 1..levels.len() {
+        let (parents, current) = levels.split_at_mut(level);
+        let parents = &parents[level - 1].clusters;
+        let clusters = &current[0].clusters;
+        let lists = clusters
+            .iter()
+            .enumerate()
+            .map(|(i, cluster)| {
+                let father = cluster
+                    .father
+                    .expect("tree subdivision assigns every child a parent");
+                let mut near = Vec::new();
+                let mut far = Vec::new();
+                // Self-parent interactions remain near; cross-parent candidates
+                // descend only from near pairs. Each child belongs to one parent.
+                for parent in parents[father]
+                    .near_clusters
+                    .iter()
+                    .copied()
+                    .chain(std::iter::once(father))
+                {
+                    for &j in &parents[parent].sons {
+                        if i == j {
+                            continue;
+                        }
+                        let other = &clusters[j];
+                        let distance = ((cluster.center[0] - other.center[0]).powi(2)
+                            + (cluster.center[1] - other.center[1]).powi(2)
+                            + (cluster.center[2] - other.center[2]).powi(2))
+                        .sqrt();
+                        let separation = distance / (cluster.radius + other.radius).max(1e-15);
+                        if separation > MIN_GEOMETRIC_SEPARATION
+                            && wave_number * distance > MIN_WAVELENGTH_SEPARATION
+                        {
+                            far.push(j);
+                        } else {
+                            near.push(j);
+                        }
+                    }
+                }
+                // Keep deterministic source ordering for numerical reductions,
+                // independent of parent adjacency enumeration or empty octants.
+                near.sort_unstable();
+                far.sort_unstable();
+                (near, far)
+            })
+            .collect::<Vec<_>>();
+        for (cluster, (near, far)) in current[0].clusters.iter_mut().zip(lists) {
+            cluster.near_clusters = near;
+            cluster.far_clusters = far;
         }
-        clusters[i].near_clusters = near;
-        clusters[i].far_clusters = far;
     }
 }
 
@@ -8514,6 +8571,11 @@ impl LinearOperator<Complex64> for MlfmmSystem {
         sonium_solvers::traits::AdjointCapability::Exact
     }
 }
+
+
+#[cfg(test)]
+#[path = "mlfmm_b3_tests.rs"]
+mod b3_partition_tests;
 
 #[cfg(test)]
 mod tests {

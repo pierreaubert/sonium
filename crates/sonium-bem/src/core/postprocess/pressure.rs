@@ -32,7 +32,10 @@ use crate::core::parallel::{BEM_QUADRATURE_PAIRS_PER_THREAD, gated_map, gated_ma
 mod cuda_device;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
-pub use cuda_device::CudaBemFieldWorkspace;
+pub use cuda_device::{CudaBemFieldWorkspace, CudaBemPreparedFieldWorkspace};
+
+#[path = "pressure_prepared.rs"]
+pub mod prepared;
 
 /// Field evaluation result at a single point
 #[derive(Debug, Clone)]
@@ -393,7 +396,6 @@ pub fn compute_scattered_field_cuda_checked(
     Ok(values)
 }
 
-#[cfg(feature = "cuda")]
 pub(crate) fn point_on_flat_triangle(point: [f64; 3], vertices: [[f64; 3]; 3]) -> bool {
     let edge0 = [
         vertices[1][0] - vertices[0][0],
@@ -847,6 +849,9 @@ fn compute_scattered_field_gradient(
                     }
                 }
             }
+            for component in &mut gradient {
+                *component *= physics.tau;
+            }
             gradient
         },
     )
@@ -854,8 +859,10 @@ fn compute_scattered_field_gradient(
 
 /// Compute scattered field at evaluation points using surface solution
 ///
-/// Uses the Kirchhoff-Helmholtz integral equation for exterior problems:
-/// p_scat(x) = ∫_Γ [p(y) ∂G/∂n_y(x,y) - v_n(y) G(x,y)] dS_y
+/// Uses the outgoing Green representation with physical outward normals:
+/// `p_scat = tau * (D p - i*omega*rho*S v_n)`, where `tau` is +1 outside
+/// and -1 inside the enclosed acoustic domain. Checked entry points admit
+/// exactly those two domain values. Incident fields are added separately.
 ///
 /// This implementation uses proper Gauss quadrature over each element,
 /// matching the C++ NumCalc NC_IntegrationTBEM function for accuracy.
@@ -893,7 +900,7 @@ pub fn compute_scattered_field(
     )
 }
 
-/// Build the constant-basis exterior field operator.
+/// Build the constant-basis direct-Cauchy field operator.
 ///
 /// Returns `(C, q)` such that the evaluated pressure is
 /// `p_eval = C p_surface + q`. The affine term `q` contains the prescribed
@@ -957,7 +964,10 @@ pub fn build_constant_field_operator(
                     );
                 }
             }
-            (row, affine)
+            for value in &mut row {
+                *value *= physics.tau;
+            }
+            (row, affine * physics.tau)
         },
     );
     let affine = rows.iter().map(|(_, value)| *value).collect();
@@ -969,7 +979,7 @@ pub fn build_constant_field_operator(
     (matrix, affine)
 }
 
-/// Build a checked exterior field operator for constant, linear, or quadratic
+/// Build a checked direct-Cauchy field operator for constant, linear, or quadratic
 /// surface data.
 ///
 /// The returned `(C, q)` satisfies `p_eval = C p_surface + q`. Constant-basis
@@ -1080,7 +1090,10 @@ pub fn build_field_operator_checked(
                 }
             }
 
-            (row, affine)
+            for value in &mut row {
+                *value *= physics.tau;
+            }
+            (row, affine * physics.tau)
         },
     );
 
@@ -1281,7 +1294,7 @@ pub fn map_dual_basis_coefficients_checked(
     Ok(primal)
 }
 
-/// Evaluate selected columns of the constant-basis exterior field operator
+/// Evaluate selected columns of the constant-basis direct-Cauchy field operator
 /// together with their affine velocity contributions.
 ///
 /// Partial-evaluation counterpart of [`build_constant_field_operator`]: this
@@ -1351,7 +1364,10 @@ pub fn eval_constant_field_operator_columns(
                     );
                 }
             }
-            (values, affine)
+            for value in &mut values {
+                *value *= physics.tau;
+            }
+            (values, affine * physics.tau)
         },
     );
     let affine = rows.iter().map(|(_, value)| *value).collect();
@@ -1373,7 +1389,9 @@ pub fn compute_single_layer_field(
     physics: &PhysicsParams,
     basis_order: BasisOrder,
 ) -> Vec<Complex64> {
-    let i_omega_rho = Complex64::new(0.0, physics.pressure_factor);
+    // A single-layer density is independent of domain-normal orientation.
+    // Compensate the direct-Cauchy domain sign in its equivalent velocity.
+    let i_omega_rho = Complex64::new(0.0, physics.pressure_factor * physics.tau);
     let velocity: Option<Vec<Complex64>> = if i_omega_rho.norm() > 1.0e-30 {
         Some(density.iter().map(|&sigma| -sigma / i_omega_rho).collect())
     } else {
@@ -1479,7 +1497,8 @@ fn compute_scattered_field_with_incident(
                     }
                 }
             }
-            p_scat
+            // Outward normals give opposite interior/exterior Green representations.
+            p_scat * physics.tau
         });
 
     p_scattered_vec
