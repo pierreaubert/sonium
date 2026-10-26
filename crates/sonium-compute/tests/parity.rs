@@ -5574,7 +5574,12 @@ mod cuda_fmm_residency {
         let queued = pool.backend().runtime_stats();
         assert_eq!(queued.transfer.h2d_operations, 0);
         assert_eq!(queued.transfer.d2h_operations, 0);
-        assert_eq!(queued.kernel_launches, 9);
+        // Each orientation launches three block actions plus native overwrite
+        // zeros for result/projection. BLAS zero scaling would retain NaN/Inf.
+        assert_eq!(queued.kernel_launches, 3 * 5);
+        assert_eq!(queued.library_operations, 0);
+        assert_eq!(queued.allocation_operations, 0);
+        assert_eq!(queued.transfer.d2d_bytes, 3 * 4 * size_of::<Complex64>());
 
         let mut forward_out = vec![Complex64::new(0.0, 0.0); 4];
         let mut transpose_out = vec![Complex64::new(0.0, 0.0); 4];
