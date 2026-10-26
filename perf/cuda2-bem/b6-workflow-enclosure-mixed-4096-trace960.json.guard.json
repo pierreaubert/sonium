@@ -1,0 +1,26 @@
+{
+  "command": [
+    "/home/pierre/tmp/cuda2-bem/b6-target/release/examples/cuda2_b6_receiver_workflow",
+    "enclosure",
+    "4096",
+    "mixed",
+    "refine960"
+  ],
+  "output": "perf/cuda2-bem/b6-workflow-enclosure-mixed-4096-trace960.json",
+  "seconds": 24.30286118085496,
+  "source_commit": "071ff350865b3eab0dddbb74b86866d3fa3e2676",
+  "tracked_source_changes": "",
+  "executable_sha256": "109b9f1f6aaa16951a59073ae3f27031e8c56abc8b0bc9dfa7aa58b365cdcdb5",
+  "cpu_affinity": [
+    48,
+    49
+  ],
+  "threads": {
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "exit": 0,
+  "unrelated_gpu_processes": [],
+  "timing_admissible": true
+}
