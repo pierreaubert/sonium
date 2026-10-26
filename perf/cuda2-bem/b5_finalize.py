@@ -49,6 +49,8 @@ for case in summary['performance_cases']:
  put('baseline_id',case['artifact']+':'+comparison['baseline']);put('speedup',comparison.get('speedup'));put('uncertainty',comparison.get('bootstrap95_speedup'))
  put('decision',comparison['decision']);put('total_ms',comparison.get('candidate_median_ms'))
  if raw['mode']=='preparation':
+  reasons['represented_residual']='CPU preparation-only experiment; no iterative solve or solver residual is evaluated'
+  reasons['peak_device_bytes']='CPU-only preparation experiment; no device allocation or GPU pool measurement'
   put('compression_budget',{'aca_tolerance':raw.get('aca_tolerance',1e-4),'independent_action_probe_budget':raw['target_operator_error']});put('setup_ms',comparison.get('candidate_median_ms'))
   put('operator_error',case['maximum_operator_error']);put('total_ms',case['whole_preparation_plus_verifier'].get('candidate_median_ms'))
   reasons['field_error']='preparation-only fixture; no whole-acoustic accuracy or throughput promotion inferred'

@@ -24,8 +24,11 @@ Controlled component measurements and a four-source analytic sphere workflow
 are recorded with exact scopes. The latter measures a combined legacy scalar
 to packed block improvement of 34.67×, with every timed sample independently
 certified and below the frozen 1% scattered-field error target. This is not the
-incremental gain over the best packed scalar solver; that comparison is tracked
-separately. No universal accelerator/preconditioner default is promoted.
+incremental gain over the best packed scalar solver. The completed stronger
+comparison finds block GMRES slower: 198.276→214.608 ms, speedup 0.92390×
+[0.92292,0.92451], an 8.24% total regression with both arms physically certified.
+Block-solver promotion is rejected in this regime. No universal accelerator or
+preconditioner default is promoted.
 
 Validation is in progress against the final integrated source. The final review
 must attach terminal CPU/native CUDA/application/13-QA outcomes and reconcile

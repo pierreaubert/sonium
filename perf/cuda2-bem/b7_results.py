@@ -138,10 +138,12 @@ for index, source in enumerate(load('b3-studies-summary.json')['rows']):
 for artifact in ['b7-b1-summary.json', 'b7-b2-summary.json']:
     for index, source in enumerate(load(artifact)['rows']):
         values = {k: source[k] for k in FIELDS if k in source}
-        if not source.get('controlled_timing', False):
+        controlled = source.get('controlled_timing', False)
+        if not controlled:
             values.update(speedup=None, uncertainty=None)
+        values['scope_metadata'] = {k: source[k] for k in ['controlled_timing', 'pair_count', 'memory_scope', 'fixture_parameters'] if k in source}
         add(source['task'], artifact, f'/rows/{index}', values,
-            'standalone native correctness/resource comparison; contended diagnostic timings do not support promotion',
+            'controlled standalone native chart/operator comparison; no complete acoustic workflow claim' if controlled else 'standalone native correctness/resource comparison; contended diagnostic timings do not support promotion',
             {**source.get('missing_metrics_reason', {}),
              'speedup': 'Controlled primary timing unavailable; contended observations remain only in the task artifact.'})
 
@@ -153,7 +155,10 @@ for index, source in enumerate(load('b4-results.json')['rows']):
 if (HERE / 'b5-canonical-results.json').exists():
     for index, source in enumerate(load('b5-canonical-results.json')['rows']):
         add('B5', 'b5-canonical-results.json', f'/rows/{index}', {
-            k: source[k] for k in FIELDS if k in source
+            **{k: source[k] for k in FIELDS if k in source},
+            'scope_metadata': {k: v for k, v in source.items() if k.endswith('_scope') or k == 'parameter_hash'},
+            'original_artifact': source['artifact'],
+            'original_artifact_sha256': source['artifact_sha256'],
         }, source.get('independent_residual_scope') or source['decision'], source.get('missing_metrics_reason'))
 
 if (HERE / 'b5-physical-workflow.json').exists():
@@ -176,6 +181,48 @@ if (HERE / 'b5-physical-workflow.json').exists():
         'decision': 'controlled combined packed-operator/block-solver gain; best packed scalar comparison is separate',
         'launches': median(samples, 'launches'), 'syncs': median(samples, 'syncs'),
     }, summary['scope'], {'peak_device_bytes': 'Combined pool peak cannot establish per-arm VRAM savings.'})
+
+if (HERE / 'b6-workflow-summary.json').exists():
+    for case in load('b6-workflow-summary.json')['cases']:
+        artifact = Path(case['artifact']).name
+        source = load(artifact)
+        guard_path = artifact + '.guard.json'
+        guard = load(guard_path)
+        samples = [s for s in source['warm'] if s['arm'] == 'prepared']
+        if not samples:
+            samples = [s for s in source['cold'] if s['arm'] == 'prepared']
+        add('B6', artifact, '/warm prepared (or cold diagnostic if no warm samples)', {
+            'commit': guard['source_commit'], 'geometry_hash': source['geometry_hash'],
+            'formulation': 'exterior Cauchy radiation from prescribed monopole normal velocity',
+            'basis': 'constant discontinuous Tri3', 'geometry_order': 1,
+            'backend': 'native CUDA', 'dtype': 'c64', 'N': source['N'],
+            'target_distance_summary': {'mode': source['mode'], 'receiver_geometry': source.get('receiver_geometry'), 'count': source['receivers']},
+            'method': 'prepared adaptive receiver field', 'nrhs': 1, 'frequency_count': 1,
+            'setup_ms': source['prepared_setup_ms'],
+            **{key: median(samples, key) for key in ['solve_ms', 'field_ms', 'total_ms', 'launches', 'syncs']},
+            'represented_residual': max(s['relative_residual'] for s in samples),
+            'field_error': max(s['physical_error'] for s in samples),
+            'baseline_id': source.get('baseline_arm', 'legacy7'),
+            'decision': 'no whole-workflow promotion; inspect paired accuracy and controlled timing gate',
+            'scope_metadata': {'comparison': source.get('comparison'), 'guard': guard_path,
+                               'timing_admissible': guard['timing_admissible'],
+                               'sample_scope': 'warm' if source['warm'] else 'single cold diagnostic'},
+        }, 'receiver workflow with analytic outgoing monopole reference; loaded/single-trial observations are not speedup evidence', source.get('missing_metrics'))
+
+for artifact in sorted(HERE.glob('b6-sphere-*-diagnostic.json')):
+    source = load(artifact.name)
+    guard = load(artifact.name + '.guard.json')
+    for index, sample in enumerate(source['rows']):
+        add('B6', artifact.name, f'/rows/{index}', {
+            'commit': guard['source_commit'], 'formulation': 'exterior ' + source['boundary'] + ' sphere scattering',
+            'basis': 'constant discontinuous Tri3', 'geometry_order': 1,
+            'backend': 'native CUDA field', 'dtype': 'c64', 'N': source['N'],
+            'kD': 2 * source['ka'], 'nrhs': 1, 'frequency_count': 1,
+            'method': 'prepared adaptive receiver field',
+            'target_distance_summary': {k: v for k, v in sample.items() if 'distance' in k or 'offset' in k or k == 'radius'},
+            'field_error': sample['relative_scattered_pressure_error'],
+            'decision': 'physical field target passes' if sample['physical_pass'] else 'no-go: physical field target fails',
+        }, 'independent analytic scattered sphere field per target-distance group; no performance comparison')
 
 for artifact in sorted(HERE.glob('b7-highfreq-scattered-s*.json')):
     source = load(artifact.name)
@@ -224,13 +271,13 @@ header = {
     'schema': 'sonium.cuda2-bem.results/v1',
     'report_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
     'completion_proven': False,
-    'scope': 'Normalized measured baseline, B1/B2/B3/B4, controlled physical B5 and corrected high-frequency studies; unnormalized conditional and pending B5/B6 studies remain linked in artifact-index.json.',
+    'scope': 'Normalized baseline, B1/B2/B3/B4/B5/B6, C1 and corrected high-frequency studies. Richer conditional prototypes and all historical attempts remain linked in artifact-index.json; final integration gates and complete requirement reconciliation remain separate.',
     'null_policy': 'Every absent Gate D field is null with a scope-specific reason; retained/coexisting bytes are never renamed peak VRAM.',
     'rows': rows,
 }
 (HERE / 'results.json').write_text(json.dumps(header, indent=2, allow_nan=False) + '\n')
 with (HERE / 'results.csv').open('w', newline='') as output:
-    columns = ['id'] + FIELDS + ['artifact', 'source_pointer', 'evidence_scope', 'null_reasons']
+    columns = ['id'] + FIELDS + ['artifact', 'source_pointer', 'evidence_scope', 'scope_metadata', 'null_reasons']
     writer = csv.DictWriter(output, fieldnames=columns, extrasaction='ignore')
     writer.writeheader()
     for row in rows:
