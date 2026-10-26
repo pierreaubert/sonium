@@ -357,6 +357,7 @@ pub struct MotorSimulator {
     motor: MotorMesh,
     daxis_deg: Option<f64>,
     linear_backend: AzLinearBackend,
+    inexact_newton: bool,
 }
 
 impl MotorSimulator {
@@ -392,6 +393,7 @@ impl MotorSimulator {
             motor,
             daxis_deg: None,
             linear_backend: AzLinearBackend::DirectSparse,
+            inexact_newton: false,
         })
     }
 
@@ -416,6 +418,19 @@ impl MotorSimulator {
         }
     }
 
+    /// Select adaptive inner accuracy for iterative Newton solves.
+    ///
+    /// The outer Newton convergence tolerances remain unchanged. Iterative
+    /// backends use residual-based forcing and trust-region safeguards; the
+    /// sparse direct backend ignores this setting. Changing it invalidates
+    /// the cached d-axis calibration.
+    pub fn set_inexact_newton(&mut self, enabled: bool) {
+        if self.inexact_newton != enabled {
+            self.inexact_newton = enabled;
+            self.daxis_deg = None;
+        }
+    }
+
     fn transient_config(&self) -> TransientConfig {
         TransientConfig {
             steps_per_period: self.options.steps_per_period,
@@ -425,6 +440,7 @@ impl MotorSimulator {
             solve: AzSolveConfig {
                 continuation_steps: 1,
                 backend: self.linear_backend,
+                inexact_newton: self.inexact_newton,
                 ..AzSolveConfig::default()
             },
             demag: None,

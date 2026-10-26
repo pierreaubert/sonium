@@ -12,6 +12,12 @@ pub mod dg;
 #[cfg(feature = "cuda")]
 pub mod explicit;
 #[cfg(feature = "cuda")]
+pub mod shell;
+#[cfg(feature = "cuda")]
+pub mod bar;
+#[cfg(feature = "cuda")]
+pub mod crash;
+#[cfg(feature = "cuda")]
 mod hmatrix;
 #[cfg(feature = "cuda")]
 pub mod fem_tet;

@@ -759,6 +759,17 @@ impl LinearSolver {
         matrix: &sonium_solvers::CsrMatrix<f64>,
         rhs: &[f64],
     ) -> Result<Vec<f64>, String> {
+        let trace = std::env::var_os("SONIUM_AZ_SOLVE_PROGRESS").is_some();
+        let started = std::time::Instant::now();
+        if trace {
+            eprintln!(
+                "A_z linear solve: backend={:?} rows={} nnz={} tolerance={:.3e}",
+                self.backend,
+                matrix.num_rows,
+                matrix.values.len(),
+                self.effective_iterative().tolerance,
+            );
+        }
         let mut result = self.solve_inner(matrix, rhs);
         // Inexact-Newton safeguard: some tangents have a Krylov
         // convergence wall just above the forcing demand (measured:
@@ -783,12 +794,25 @@ impl LinearSolver {
                     .unwrap_or(self.iterative.max_iterations)
                     .saturating_mul(5);
                 self.budget_override = Some(budget);
+                if trace {
+                    eprintln!(
+                        "A_z linear retry: tolerance={looser:.3e} budget={budget} previous_error={:?}",
+                        result.as_ref().err(),
+                    );
+                }
                 result = self.solve_inner(matrix, rhs);
                 if result.is_ok() {
                     break;
                 }
             }
             self.budget_override = None;
+        }
+        if trace {
+            eprintln!(
+                "A_z linear solve finished: seconds={:.3} error={:?}",
+                started.elapsed().as_secs_f64(),
+                result.as_ref().err(),
+            );
         }
         result
     }
@@ -840,11 +864,14 @@ impl LinearSolver {
                     match solve_cuda_fgmres_ilu(&sym, rhs, &device_config) {
                         Ok(solution) => return Ok(solution),
                         Err(CudaIluError::Solve(error)) => return Err(error),
-                        Err(CudaIluError::Setup(_)) => {
+                        Err(CudaIluError::Setup(error)) => {
                             // ILU(0) cannot factor this tangent (pivot
                             // breakdown occurs on some saturated
                             // iterates); fall through to the one-shot
                             // path as plain GMRES for this step.
+                            if std::env::var_os("SONIUM_AZ_SOLVE_PROGRESS").is_some() {
+                                eprintln!("A_z CUDA ILU setup failed; using CUDA GMRES: {error}");
+                            }
                             device_config.solver = LinearSolverType::Gmres;
                         }
                     }
@@ -1279,6 +1306,8 @@ fn solve_cuda_fgmres_ilu(
     use sonium_solvers::{BackendKrylovConfig, CudaLinearSolveSession};
 
     let setup = |error: &dyn std::fmt::Display| CudaIluError::Setup(error.to_string());
+    let trace = std::env::var_os("SONIUM_AZ_SOLVE_PROGRESS").is_some();
+    let started = std::time::Instant::now();
     let backend = CudaBackend::new(0).map_err(|error| setup(&error))?;
     let pool =
         MemoryPool::new(backend, MemoryPoolConfig::default()).map_err(|error| setup(&error))?;
@@ -1294,6 +1323,15 @@ fn solve_cuda_fgmres_ilu(
             prepare_cuda_ilu(backend, canonical)
         })
         .map_err(|error| setup(&error))?;
+    if trace {
+        eprintln!(
+            "A_z CUDA ILU ready: setup_seconds={:.3} max_arnoldi_steps={} restart={} tolerance={:.3e}",
+            started.elapsed().as_secs_f64(),
+            controls.max_iterations,
+            controls.restart,
+            controls.tolerance,
+        );
+    }
     let result = session
         .solve_host(rhs, DeviceInitialGuess::Zero)
         .map_err(|error| CudaIluError::Solve(error.to_string()))?;

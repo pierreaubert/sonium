@@ -6,6 +6,8 @@
 //! Chebyshev pressure actions. External pressure AMG is retained when its
 //! pressure matrix is unchanged; changed values refresh matching hierarchy storage.
 //! Hierarchy structure changes rebuild the device preconditioner. Host AMG setup remains.
+//! Block ILUT retains uploaded velocity/pressure factors for identical matrices;
+//! changed matrices rebuild host factors and native triangular application state.
 //! RHS, initial state and final state still cross the host boundary each call.
 
 // Rust guideline compliant 2026-02-21
@@ -26,8 +28,11 @@ use sonium_solvers::iterative::{
 };
 mod pressure;
 use pressure::PressureAmg;
+mod ilut;
+use ilut::IlutSchur;
 
 enum Preconditioner {
+    IlutSchur(Box<IlutSchur>),
     Polynomial(Box<PolynomialJacobiBackend<'static, CudaBackend, f64>>),
     Chebyshev(Box<ChebyshevBackend<'static, CudaBackend, f64>>),
     Schur {
@@ -39,6 +44,7 @@ enum Preconditioner {
 impl Preconditioner {
     fn as_ref(&self) -> &dyn DevicePreconditioner<CudaBackend, f64> {
         match self {
+            Self::IlutSchur(p) => p.as_ref(),
             Self::Polynomial(p) => p.as_ref(),
             Self::Chebyshev(p) => p.as_ref(),
             Self::Schur { action, .. } => action.as_ref(),
@@ -56,6 +62,9 @@ impl Preconditioner {
         nv: usize,
     ) -> Result<bool, String> {
         match self {
+            // A changed matrix gets freshly factored blocks. Exact matrix
+            // reuse retains both uploaded factors and application buffers.
+            Self::IlutSchur(_) => return Ok(false),
             Self::Polynomial(p) => p
                 .try_update_numeric(backend, &operator.matrix().values, &diagonal(matrix))
                 .map_err(|e| e.to_string())?,
@@ -180,6 +189,15 @@ fn prepare(
     let backend = pool.backend();
     let failure = |e: sonium_compute::BackendError| e.to_string();
     match config.linear_solver_backend_preconditioner {
+        BackendPreconditionerKind::IlutSchur => Ok(Preconditioner::IlutSchur(Box::new(
+            IlutSchur::new(
+                pool,
+                matrix,
+                schur.ok_or("ILUT-Schur requires a pressure matrix")?,
+                nv,
+            )
+            .map_err(failure)?,
+        ))),
         BackendPreconditionerKind::JacobiSchur => {
             let schur = schur.ok_or("Jacobi-Schur requires a pressure matrix")?;
             let kind = match config.linear_solver_schur_preconditioner {
@@ -363,8 +381,11 @@ impl BdfCudaSolver {
         .map_err(|e| e.to_string())?;
         if !status.converged {
             return Err(format!(
-                "CUDA BDF solve did not converge after {} iterations",
-                status.iterations
+                "CUDA BDF solve did not converge after {} iterations: projected_residual={:.12e} true_residual={:.12e} backward_error={:.12e}",
+                status.iterations,
+                status.projected_residual,
+                status.true_residual,
+                status.backward_error
             ));
         }
         let mut output = vec![0.0; matrix.num_rows];

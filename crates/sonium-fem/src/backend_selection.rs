@@ -381,8 +381,8 @@ pub enum LinearSolverCpuPreconditionerKind {
 }
 
 /// Selects which GPU-friendly preconditioner the backend GMRES path
-/// uses. Both variants are pure SpMV + BLAS-1 — no triangular solve,
-/// no host round-trip per apply.
+/// uses. Polynomial variants use SpMV and BLAS-1. Retained CUDA BDF
+/// additionally supports native ILUT triangular applications.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum BackendPreconditionerKind {
     /// Truncated Neumann series of `D⁻¹A` ("polynomial Jacobi"). Robust
@@ -400,6 +400,10 @@ pub enum BackendPreconditionerKind {
     /// Upper-triangular saddle-point preconditioner using diagonal
     /// velocity Jacobi and pressure-mass Schur diagonal inverse.
     JacobiSchur,
+    /// Native block ILUT action for retained CUDA f64 BDF solves. Factors
+    /// use the CPU ILUT-Schur drop/fill policy; triangular applies stay on CUDA.
+    /// Other backend and precision paths use their existing CPU fallback policy.
+    IlutSchur,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

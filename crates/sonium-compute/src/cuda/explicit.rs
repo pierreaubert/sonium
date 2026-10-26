@@ -67,7 +67,7 @@ const HEXA8_NODAL_PER_ELEMENT: usize = 24;
 /// the driver JIT-ing up at load) lets NVRTC codegen select instructions
 /// for the arch and skips the load-time JIT. Unknown pairs return `None`:
 /// callers fall back to defaults. Mirrors the `cublas.rs` mapping.
-fn explicit_nvrtc_arch(major: i32, minor: i32) -> Option<&'static str> {
+pub(super) fn explicit_nvrtc_arch(major: i32, minor: i32) -> Option<&'static str> {
     match (major, minor) {
         (5, _) => Some("compute_50"),
         (6, _) => Some("compute_60"),
@@ -91,7 +91,7 @@ fn explicit_nvrtc_arch(major: i32, minor: i32) -> Option<&'static str> {
 /// pass `--fmad=false`: without it NVRTC contracts `a * b + c` into a fused
 /// multiply-add (single rounding) that the CPU reference never performs,
 /// which drifts hourglass lanes by 1 ulp and breaks bit-exact parity.
-fn compile_native_ptx(arch: Option<&'static str>, src: &str) -> Result<Ptx, String> {
+pub(super) fn compile_native_ptx(arch: Option<&'static str>, src: &str) -> Result<Ptx, String> {
     if let Some(arch) = arch {
         let opts = CompileOptions {
             arch: Some(arch),
@@ -118,7 +118,7 @@ fn check_u32(operation: &'static str, what: &str, value: usize) -> BackendResult
 }
 
 /// Borrow the device slice behind a pool-backed buffer for a launch.
-fn launch_slice<'a, T: crate::scalar::BufferElement>(
+pub(super) fn launch_slice<'a, T: crate::scalar::BufferElement>(
     operation: &'static str,
     what: &'static str,
     buffer: &'a CudaBuffer<T>,
@@ -130,7 +130,7 @@ fn launch_slice<'a, T: crate::scalar::BufferElement>(
 }
 
 /// Mutably borrow the device slice behind a pool-backed buffer.
-fn launch_slice_mut<'a, T: crate::scalar::BufferElement>(
+pub(super) fn launch_slice_mut<'a, T: crate::scalar::BufferElement>(
     operation: &'static str,
     what: &'static str,
     buffer: &'a mut CudaBuffer<T>,

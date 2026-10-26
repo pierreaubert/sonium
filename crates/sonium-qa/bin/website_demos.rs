@@ -39,6 +39,18 @@ mod wave_cuda;
 #[path = "website_demos/matrix_cuda.rs"]
 mod matrix_cuda;
 
+#[cfg(feature = "cuda")]
+#[path = "website_demos/arch_cuda.rs"]
+mod arch_cuda;
+
+#[cfg(all(feature = "cuda", test))]
+#[path = "website_demos/necking_cuda.rs"]
+mod necking_cuda;
+
+#[cfg(feature = "cuda")]
+#[path = "website_demos/crash_cuda.rs"]
+mod crash_cuda;
+
 #[derive(serde::Deserialize)]
 struct DemoMeshConfig {
     dimension: u32,
@@ -964,8 +976,10 @@ fn crush(out_dir: &Path) -> Result<(), String> {
     use sonium_fem::mesh::Point;
     use sonium_fem::physics::solid::plasticity::{HardeningLaw, J2Material};
     use sonium_fem::physics::solid::shell::crash::{
-        DefShell, ElasticShearHook, HourglassParams, LayerStates, Q4CrashGeom, q4_crash_forces,
+        DefShell, HourglassParams, LayerStates, Q4CrashGeom,
     };
+    #[cfg(not(feature = "cuda"))]
+    use sonium_fem::physics::solid::shell::crash::{ElasticShearHook, q4_crash_forces};
     use sonium_fem::physics::solid::shell::layered::{J2LayerState, SmallStrainJ2Model};
     use sonium_fem::physics::solid::shell::{ShellElement, ShellSection};
 
@@ -1100,8 +1114,13 @@ fn crush(out_dir: &Path) -> Result<(), String> {
     };
     let def_shell = DefShell::explicit_defaults();
     let shear_modulus = 70.0e9 / (2.0 * (1.0 + 0.33));
+    #[cfg(not(feature = "cuda"))]
     let shear_hook = ElasticShearHook::new(shear_modulus);
     let sound = (70.0e9 / density).sqrt();
+    #[cfg_attr(
+        feature = "cuda",
+        expect(unused_mut, reason = "CPU material history advances in place")
+    )]
     let mut layers: Vec<LayerStates<J2LayerState>> = quads
         .iter()
         .map(|_| {
@@ -1113,6 +1132,16 @@ fn crush(out_dir: &Path) -> Result<(), String> {
             .map_err(|e| e.message)
         })
         .collect::<Result<_, _>>()?;
+    #[cfg(feature = "cuda")]
+    let mut device = crash_cuda::new_session(quads.len(), &material.material, &layers[0].points)?;
+    #[cfg(feature = "cuda")]
+    eprintln!(
+        "crush backend=Cuda material_update=Cuda local_forces=Cuda force_projection=Cuda geometry=Cpu contact=Cpu integration=Cpu resident_history=true"
+    );
+    #[cfg(not(feature = "cuda"))]
+    println!(
+        "crush backend=Cpu material_update=Cpu local_forces=Cpu geometry=Cpu contact=Cpu integration=Cpu"
+    );
     let bottom_ring: Vec<usize> = (0..n_around).map(|a| node_id(0, a)).collect();
     let top_ring: Vec<usize> = (0..n_around).map(|a| node_id(n_axial, a)).collect();
     let mut fixed = vec![false; total_nodes];
@@ -1254,6 +1283,8 @@ fn crush(out_dir: &Path) -> Result<(), String> {
             velocity[node] = [0.0, 0.0, -drive_rate, 0.0, 0.0, 0.0];
         }
         let mut force = vec![[0.0f64; 6]; total_nodes];
+        #[cfg(feature = "cuda")]
+        let mut native_elements = Vec::with_capacity(quads.len());
         for (qi, quad) in quads.iter().enumerate() {
             let geom = Q4CrashGeom::from_corners(quad.map(|n| points[n]), thickness)
                 .map_err(|e| e.message)?;
@@ -1275,6 +1306,7 @@ fn crush(out_dir: &Path) -> Result<(), String> {
                     geom.ez[0] * w[0] + geom.ez[1] * w[1] + geom.ez[2] * w[2],
                 ]
             };
+            #[cfg(not(feature = "cuda"))]
             let from_local = |w: [f64; 3]| {
                 [
                     geom.ex[0] * w[0] + geom.ey[0] * w[1] + geom.ez[0] * w[2],
@@ -1299,37 +1331,60 @@ fn crush(out_dir: &Path) -> Result<(), String> {
                     v[6 * slot + 3 + c] = lw[c];
                 }
             }
-            let out = q4_crash_forces(
-                &geom,
-                &mut layers[qi],
-                &material,
-                &def_shell,
-                &u,
-                &v,
-                dt,
-                &hg,
-                &shear_hook,
-            )
-            .map_err(|e| e.message)?;
-            plastic_work += out.plastic_work_rate * dt;
-            hourglass_energy += out.hg_power * dt;
-            for (slot, &node) in quad.iter().enumerate() {
-                let ft = from_local([
-                    out.forces[6 * slot],
-                    out.forces[6 * slot + 1],
-                    out.forces[6 * slot + 2],
-                ]);
-                let fr = from_local([
-                    out.forces[6 * slot + 3],
-                    out.forces[6 * slot + 4],
-                    out.forces[6 * slot + 5],
-                ]);
-                // q4_crash_forces returns internal forces; the
-                // applied nodal force is their negation (as in the
-                // crash-box QA driver).
-                for c in 0..3 {
-                    force[node][c] -= ft[c];
-                    force[node][3 + c] -= fr[c];
+            #[cfg(feature = "cuda")]
+            {
+                debug_assert_eq!(native_elements.len(), qi);
+                native_elements.push(crash_cuda::stage(&geom, &hg, u, v));
+            }
+            #[cfg(not(feature = "cuda"))]
+            {
+                let out = q4_crash_forces(
+                    &geom,
+                    &mut layers[qi],
+                    &material,
+                    &def_shell,
+                    &u,
+                    &v,
+                    dt,
+                    &hg,
+                    &shear_hook,
+                )
+                .map_err(|e| e.message)?;
+                plastic_work += out.plastic_work_rate * dt;
+                hourglass_energy += out.hg_power * dt;
+                for (slot, &node) in quad.iter().enumerate() {
+                    let ft = from_local([
+                        out.forces[6 * slot],
+                        out.forces[6 * slot + 1],
+                        out.forces[6 * slot + 2],
+                    ]);
+                    let fr = from_local([
+                        out.forces[6 * slot + 3],
+                        out.forces[6 * slot + 4],
+                        out.forces[6 * slot + 5],
+                    ]);
+                    // q4_crash_forces returns internal forces; the
+                    // applied nodal force is their negation (as in the
+                    // crash-box QA driver).
+                    for c in 0..3 {
+                        force[node][c] -= ft[c];
+                        force[node][3 + c] -= fr[c];
+                    }
+                }
+            }
+        }
+        #[cfg(feature = "cuda")]
+        {
+            let outputs = device
+                .step(&native_elements, dt)
+                .map_err(|e| format!("crush step {step}: {e}"))?;
+            for (quad, out) in quads.iter().zip(outputs) {
+                plastic_work += out.plastic_work_rate * dt;
+                hourglass_energy += out.hourglass_power * dt;
+                for (slot, &node) in quad.iter().enumerate() {
+                    for d in 0..6 {
+                        force[node][d] -= out.forces[6 * slot + d];
+                    }
                 }
             }
         }
@@ -1478,8 +1533,10 @@ fn crush(out_dir: &Path) -> Result<(), String> {
 /// gated `fem.necking-bar-spatial` case), rendered as a surface of
 /// revolution so the diffuse neck localises in 3D.
 fn necking(out_dir: &Path) -> Result<(), String> {
+    use sonium_fem::physics::solid::plasticity::FiniteStrainState;
+    #[cfg(not(feature = "cuda"))]
     use sonium_fem::physics::solid::plasticity::{
-        FiniteStrainJ2Material, FiniteStrainState, HardeningLaw, StressUpdateModel,
+        FiniteStrainJ2Material, HardeningLaw, StressUpdateModel,
     };
 
     const E_MOD: f64 = 200.0e9;
@@ -1505,6 +1562,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
             }
         }
     }
+    #[cfg(not(feature = "cuda"))]
     struct PointTrial {
         state: PointState,
         force: f64,
@@ -1513,6 +1571,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
     fn initial_area(x: f64, imperfection: f64) -> f64 {
         AREA * (1.0 - imperfection * (-0.5 * ((x - 0.5) / 0.1).powi(2)).exp())
     }
+    #[cfg(not(feature = "cuda"))]
     fn point_trial(
         old: &PointState,
         axial: f64,
@@ -1560,7 +1619,8 @@ fn necking(out_dir: &Path) -> Result<(), String> {
         upper: Vec<f64>,
         states: Vec<PointState>,
     }
-    fn assemble(
+    #[cfg(not(feature = "cuda"))]
+    fn assemble_cpu(
         u: &[f64],
         old: &[PointState],
         imperfection: f64,
@@ -1623,6 +1683,7 @@ fn necking(out_dir: &Path) -> Result<(), String> {
     let steps = 200usize;
     let imperfection = 0.01f64;
     let end_extension = 0.32f64;
+    #[cfg(not(feature = "cuda"))]
     let mat = FiniteStrainJ2Material::new(
         E_MOD,
         NU,
@@ -1634,6 +1695,100 @@ fn necking(out_dir: &Path) -> Result<(), String> {
     );
     let mut u = vec![0.0f64; n + 1];
     let mut states = vec![PointState::default(); 2 * n];
+
+    #[cfg(feature = "cuda")]
+    let mut device = {
+        use sonium_compute::cuda::bar::{CudaBarAssembler, CudaBarMaterial};
+        use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
+        let mut areas = Vec::with_capacity(2 * n);
+        let h = 1.0 / n as f64;
+        for e in 0..n {
+            for xi in GAUSS {
+                let x = (e as f64 + 0.5 * (1.0 + xi)) * h;
+                areas.push(initial_area(x, imperfection));
+            }
+        }
+        let pool = MemoryPool::new(
+            CudaBackend::new(0).map_err(|e| e.to_string())?,
+            MemoryPoolConfig::default(),
+        )
+        .map_err(|e| e.to_string())?;
+        let assembler = CudaBarAssembler::new(
+            pool,
+            CudaBarMaterial {
+                youngs_modulus: E_MOD,
+                poisson_ratio: NU,
+                yield_stress: YIELD,
+                saturation: Q_HARD,
+                exponent: B_HARD,
+            },
+            &areas,
+        )
+        .map_err(|e| e.to_string())?;
+        eprintln!(
+            "necking backend=Cuda material_update=Cuda element_assembly=Cuda global_newton=Cpu"
+        );
+        assembler
+    };
+    #[cfg(not(feature = "cuda"))]
+    println!("necking backend=Cpu material_update=Cpu element_assembly=Cpu global_newton=Cpu");
+
+    // Both backends feed the identical global equilibrium and continuation loop.
+    #[cfg_attr(
+        not(feature = "cuda"),
+        expect(
+            unused_mut,
+            reason = "CUDA assembly updates its reusable device workspace"
+        )
+    )]
+    let mut assemble = |u: &[f64], old: &[PointState]| -> Result<Assembly, String> {
+        #[cfg(not(feature = "cuda"))]
+        {
+            assemble_cpu(u, old, imperfection, &mat)
+        }
+        #[cfg(feature = "cuda")]
+        {
+            use sonium_compute::cuda::bar::CudaBarPoint;
+            let points: Vec<_> = old
+                .iter()
+                .map(|point| {
+                    let state = &point.material;
+                    CudaBarPoint {
+                        stress: [state.stress[0], state.stress[1], state.stress[2]],
+                        equivalent_plastic_strain: state.equiv_plastic_strain,
+                        plastic_gradient: [state.fp[0], state.fp[4], state.fp[8]],
+                        axial_stretch: point.axial,
+                        lateral_stretch: point.lateral,
+                        yielding: state.yielding,
+                    }
+                })
+                .collect();
+            let trial = device.assemble(u, &points).map_err(|e| e.to_string())?;
+            Ok(Assembly {
+                residual: trial.residual,
+                diagonal: trial.diagonal,
+                upper: trial.upper,
+                states: trial
+                    .points
+                    .into_iter()
+                    .map(|point| {
+                        let mut material = FiniteStrainState::new();
+                        material.stress[..3].copy_from_slice(&point.stress);
+                        for i in 0..3 {
+                            material.fp[4 * i] = point.plastic_gradient[i];
+                        }
+                        material.equiv_plastic_strain = point.equivalent_plastic_strain;
+                        material.yielding = point.yielding;
+                        PointState {
+                            material,
+                            axial: point.axial_stretch,
+                            lateral: point.lateral_stretch,
+                        }
+                    })
+                    .collect(),
+            })
+        }
+    };
 
     // Surface of revolution: one ring per bar node.
 
@@ -1696,12 +1851,13 @@ fn necking(out_dir: &Path) -> Result<(), String> {
 
     frames.push(dump(&u, &states, 0, &mut max_strain)?);
     times.push(0.0);
-    // Adaptive march: near localization the equilibrium path stiffens,
+    // Adaptive march: near localization the tangent loses positive stiffness,
     // so halve the increment on a stalled Newton and stop gracefully at
     // the smallest useful increment (the movie ends at the neck).
     let mut extension_done = 0.0f64;
     let mut step_size = end_extension / steps as f64;
     let mut frame_index = 0usize;
+    let trace_newton = std::env::var("SONIUM_NECKING_NEWTON_PROGRESS").as_deref() == Ok("1");
     while extension_done < end_extension - 1e-12 && frame_index < 400 {
         let target = (extension_done + step_size).min(end_extension);
         let saved_u = u.clone();
@@ -1714,14 +1870,19 @@ fn necking(out_dir: &Path) -> Result<(), String> {
         u[n] = target;
         let mut converged = None;
         let mut stalled = false;
-        for _ in 0..200 {
-            let trial = assemble(&u, &states, imperfection, &mat)?;
+        for iteration in 0..200usize {
+            let trial = assemble(&u, &states)?;
             let norm = trial.residual[1..n]
                 .iter()
                 .map(|v| v * v)
                 .sum::<f64>()
                 .sqrt()
                 / (AREA * YIELD);
+            if trace_newton && (iteration < 4 || iteration.is_multiple_of(20)) {
+                eprintln!(
+                    "necking Newton target={target:.9} iteration={iteration} residual={norm:e}"
+                );
+            }
             if norm < 1e-9 {
                 converged = Some(trial);
                 break;
@@ -1729,29 +1890,103 @@ fn necking(out_dir: &Path) -> Result<(), String> {
             let rhs: Vec<_> = trial.residual[1..n].iter().map(|v| -v).collect();
             let correction =
                 solve_tridiagonal(&trial.diagonal[1..n], &trial.upper[1..n - 1], &rhs)?;
+            let initial_work: f64 = trial.residual[1..n]
+                .iter()
+                .zip(&correction)
+                .map(|(r, p)| r * p)
+                .sum();
+            // Before localization, positive element force tangents make the
+            // residual an incremental-energy gradient. A residual-norm search
+            // can stall where the yielded set changes, despite decreasing
+            // internal work. Bracket the zero directional-work slope instead.
+            // Retain residual backtracking once an element loses stiffness.
+            let work_search = initial_work < 0.0 && trial.upper.iter().all(|k| *k < 0.0);
+            if trace_newton && iteration < 2 {
+                let slope: f64 = trial.residual[1..n]
+                    .iter()
+                    .zip(&correction)
+                    .map(|(r, p)| r * p)
+                    .sum();
+                eprintln!("necking Newton initial_work_slope={slope:e}");
+            }
             let mut accepted = false;
             let mut alpha = 1.0;
-            for _ in 0..16 {
+            let mut lower = 0.0;
+            let mut upper = 1.0;
+            // 32 bisections resolve narrow yield transitions without changing
+            // the outer equilibrium residual tolerance.
+            for search_iteration in 0..32 {
                 let mut candidate = u.clone();
                 for (v, du) in candidate[1..n].iter_mut().zip(&correction) {
                     *v += alpha * du;
                 }
-                if let Ok(next) = assemble(&candidate, &states, imperfection, &mat) {
+                let candidate_trial = assemble(&candidate, &states);
+                if trace_newton && candidate_trial.is_err() {
+                    eprintln!(
+                        "necking Newton rejected alpha={alpha:e}: {:?}",
+                        candidate_trial.as_ref().err()
+                    );
+                }
+                if let Ok(next) = candidate_trial {
                     let next_norm = next.residual[1..n]
                         .iter()
                         .map(|v| v * v)
                         .sum::<f64>()
                         .sqrt()
                         / (AREA * YIELD);
-                    if next_norm < norm {
+                    let next_work: f64 = next.residual[1..n]
+                        .iter()
+                        .zip(&correction)
+                        .map(|(r, p)| r * p)
+                        .sum();
+                    if trace_newton && iteration < 2 {
+                        let slope: f64 = next.residual[1..n]
+                            .iter()
+                            .zip(&correction)
+                            .map(|(r, p)| r * p)
+                            .sum();
+                        eprintln!(
+                            "necking Newton candidate alpha={alpha:e} residual={next_norm:e} work_slope={slope:e}"
+                        );
+                    }
+                    let positive_stiffness = next.upper.iter().all(|k| *k < 0.0);
+                    // The 0.1 curvature fraction finds the minimum along this
+                    // direction; convergence still requires norm < 1e-9.
+                    let work_reduced = work_search
+                        && positive_stiffness
+                        && (next_work.abs() <= 0.1 * initial_work.abs()
+                            || (search_iteration == 0 && next_work <= 0.0));
+                    if (search_iteration == 0 && next_norm < norm)
+                        || work_reduced
+                        || (!work_search && next_norm < norm)
+                    {
+                        if trace_newton && iteration < 4 {
+                            eprintln!("necking Newton alpha={alpha:e} next_residual={next_norm:e}");
+                        }
                         u = candidate;
                         accepted = true;
                         break;
                     }
+                    if work_search && positive_stiffness && next_work <= 0.0 {
+                        lower = alpha;
+                    } else {
+                        upper = alpha;
+                    }
+                } else {
+                    upper = alpha;
                 }
-                alpha *= 0.5;
+                alpha = if work_search {
+                    0.5 * (lower + upper)
+                } else {
+                    0.5 * alpha
+                };
             }
             if !accepted {
+                if trace_newton {
+                    eprintln!(
+                        "necking Newton line search stalled target={target:.9} iteration={iteration} residual={norm:e}"
+                    );
+                }
                 stalled = true;
                 break;
             }
@@ -1777,18 +2012,18 @@ fn necking(out_dir: &Path) -> Result<(), String> {
     // quasi-static Newton stalls at the turning point, so march the
     // same residual with lumped masses (mass-scaled, still
     // quasi-static rates) until the neck is fully developed.
+    let target_extension = 0.42f64;
     if extension_done > 0.15 {
         let rho_scaled = 7800.0 * 25.0;
         let nodal_mass = AREA * rho_scaled / n as f64;
         let wave_speed = (E_MOD / rho_scaled).sqrt();
         let dyn_dt = 0.7 * (1.0 / n as f64) / wave_speed;
         let end_velocity = 0.45f64;
-        let target_extension = 0.42f64;
         let mut velocity = vec![0.0f64; n + 1];
         let mut dyn_time = 0.0f64;
         let mut dyn_step = 0usize;
         while u[n] < target_extension && dyn_step < 200_000 * mesh_scale {
-            let trial = assemble(&u, &states, imperfection, &mat)?;
+            let trial = assemble(&u, &states)?;
             states = trial.states;
             let ramp = (dyn_time / 0.02).min(1.0);
             for i in 1..n {
@@ -1808,10 +2043,21 @@ fn necking(out_dir: &Path) -> Result<(), String> {
                 times.push(u[n]);
             }
         }
+        if !dyn_step.is_multiple_of(60 * mesh_scale) {
+            frame_index += 1;
+            frames.push(dump(&u, &states, frame_index, &mut max_strain)?);
+            times.push(u[n]);
+        }
         println!(
             "necking: dynamic continuation {dyn_step} steps to extension {:.3}",
             u[n]
         );
+    }
+    if !u[n].is_finite() || u[n] < target_extension {
+        return Err(format!(
+            "necking terminated at extension {:.6} before its developed-neck target {target_extension:.3}",
+            u[n]
+        ));
     }
     println!("necking: max axial strain {max_strain:.3}");
     write_manifest(
@@ -2386,6 +2632,19 @@ fn arch(out_dir: &Path) -> Result<(), String> {
     let crown_nodes: Vec<usize> = (0..=n_across).map(|j| node_id(n_along / 2, j)).collect();
 
     let mut state = ShellExplicitState::new(n_dofs);
+    #[cfg(feature = "cuda")]
+    let mut device = arch_cuda::Stepper::new(
+        &elements,
+        &model,
+        &material,
+        &state,
+        &crown_nodes
+            .iter()
+            .map(|node| node * 6 + 2)
+            .collect::<Vec<_>>(),
+    )?;
+    #[cfg(not(feature = "cuda"))]
+    println!("arch backend=Cpu force_assembly=Cpu material_update=Cpu");
     let dt = 0.85 * model.wave_dt();
     let total_time = 1.15f64;
     let total_steps = (total_time / dt).ceil() as usize;
@@ -2425,24 +2684,34 @@ fn arch(out_dir: &Path) -> Result<(), String> {
 
     frames.push(dump(&state, 0, &mut max_strain)?);
     times.push(0.0);
+    #[cfg(not(feature = "cuda"))]
     let zero_force = vec![0.0f64; n_dofs];
     let mut frame_index = 1usize;
     for step in 1..=total_steps {
-        model
-            .step(&mut state, &zero_force, dt)
-            .map_err(|e| format!("arch step {step}: {}", e.message))?;
         // Prescribed crown displacement (smooth ramp) + light damping.
         let t = step as f64 * dt;
         let driven = drive_depth * (t / drive_time).min(1.0);
-        for &node in &crown_nodes {
-            state.u[node * 6 + 2] = -driven;
-            state.v[node * 6 + 2] = 0.0;
-        }
         let damp = (-1.2 * dt).exp();
-        for value in state.v.iter_mut() {
-            *value *= damp;
+        #[cfg(not(feature = "cuda"))]
+        {
+            model
+                .step(&mut state, &zero_force, dt)
+                .map_err(|e| format!("arch step {step}: {}", e.message))?;
+            for &node in &crown_nodes {
+                state.u[node * 6 + 2] = -driven;
+                state.v[node * 6 + 2] = 0.0;
+            }
+            for value in &mut state.v {
+                *value *= damp;
+            }
         }
+        #[cfg(feature = "cuda")]
+        device
+            .step(dt, -driven, damp)
+            .map_err(|e| format!("arch step {step}: {e}"))?;
         if step % frame_every == 0 || step == total_steps {
+            #[cfg(feature = "cuda")]
+            device.fetch(&mut state)?;
             frames.push(dump(&state, frame_index, &mut max_strain)?);
             times.push(t);
             frame_index += 1;
@@ -3693,8 +3962,7 @@ fn sloshing_core_model(
         // interface), which is also why the solver's element-density
         // unit tests use this preconditioner.
         linear_solver_cpu_preconditioner: LinearSolverCpuPreconditionerKind::IlutSchur,
-        linear_solver_backend_preconditioner: BackendPreconditionerKind::JacobiSchur,
-        linear_solver_schur_preconditioner: BackendPressureSchurPreconditionerKind::Amg,
+        linear_solver_backend_preconditioner: BackendPreconditionerKind::IlutSchur,
         ..Default::default()
     };
     // Nominal dt = 0.0125 s (~232 steps per drive period); an
@@ -5228,13 +5496,6 @@ fn main() {
     if args.len() != 3 {
         eprintln!("usage: qa-website-demos <demo> <out-dir> | --mesh-plan");
         std::process::exit(2);
-    }
-    if cfg!(feature = "cuda") && matches!(args[1].as_str(), "arch" | "crush" | "necking") {
-        eprintln!(
-            "FAILED: CUDA movie backend is not implemented for {}; refusing to run its CPU-only driver as a GPU benchmark",
-            args[1]
-        );
-        std::process::exit(1);
     }
     let scale = match demo_mesh_scale() {
         Ok(scale) => scale,

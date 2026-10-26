@@ -6047,6 +6047,19 @@ fn solve_iterative_via_backend<B: sonium_compute::Backend>(
     let (converged, total_iterations, final_residual) = match config.linear_solver_kind {
         LinearSolverKind::F64 => {
             let status_result = match config.linear_solver_backend_preconditioner {
+                BackendPreconditionerKind::IlutSchur => {
+                    eprintln!(
+                        "WARNING: native ILUT-Schur requires retained CUDA f64 BDF; falling back to CPU"
+                    );
+                    return solve_iterative_cpu(
+                        config,
+                        csr,
+                        b,
+                        x0,
+                        velocity_block_size,
+                        pressure_schur,
+                    );
+                }
                 BackendPreconditionerKind::PolynomialJacobi => {
                     let precond = match PolynomialJacobiBackend::try_from_csr_host(
                         backend,
@@ -6272,6 +6285,19 @@ fn solve_iterative_via_backend<B: sonium_compute::Backend>(
             };
             // Honour the configured preconditioner kind on the f32 inner.
             let status_result = match config.linear_solver_backend_preconditioner {
+                BackendPreconditionerKind::IlutSchur => {
+                    eprintln!(
+                        "WARNING: native ILUT-Schur requires retained CUDA f64 BDF; falling back to CPU"
+                    );
+                    return solve_iterative_cpu(
+                        config,
+                        csr,
+                        b,
+                        x0,
+                        velocity_block_size,
+                        pressure_schur,
+                    );
+                }
                 BackendPreconditionerKind::PolynomialJacobi => {
                     let pc_f32 = match PolynomialJacobiBackendF32::try_from_csr_host(
                         backend,
@@ -6980,8 +7006,10 @@ fn backend_btdiagb_schur_cached(
             | LinearSolverCpuPreconditionerKind::IluSchur
     );
     if matches!(resolved_backend, LinearSolverBackend::Cpu)
-        || (config.linear_solver_backend_preconditioner != BackendPreconditionerKind::JacobiSchur
-            && !fallback_needs_schur)
+        || (!matches!(
+            config.linear_solver_backend_preconditioner,
+            BackendPreconditionerKind::JacobiSchur | BackendPreconditionerKind::IlutSchur
+        ) && !fallback_needs_schur)
     {
         return None;
     }

@@ -61,8 +61,21 @@ pub(super) fn run(out_dir: &Path) -> Result<(), String> {
     let mut simulator = MotorSimulator::with_mesh_options(design, options, mesh_options()?)
         .map_err(|e| e.to_string())?;
     #[cfg(feature = "cuda")]
-    simulator.set_linear_backend(
-        sonium_fem::physics::electromagnetics::rotating_machine::AzLinearBackend::IterativeCuda,
+    {
+        simulator.set_linear_backend(
+            sonium_fem::physics::electromagnetics::rotating_machine::AzLinearBackend::IterativeCuda,
+        );
+        simulator.set_inexact_newton(true);
+    }
+    eprintln!(
+        "motor: starting calibration and operating-point solve; requested_device={} inexact_newton={} steps_per_period={}",
+        if cfg!(feature = "cuda") {
+            "Cuda"
+        } else {
+            "Cpu"
+        },
+        cfg!(feature = "cuda"),
+        options.steps_per_period
     );
     let report = simulator.simulate(point).map_err(|e| e.to_string())?;
     eprintln!(
@@ -119,6 +132,8 @@ pub(super) fn run(out_dir: &Path) -> Result<(), String> {
         "mesh_scale": super::demo_mesh_scale()?,
         "mesh_nodes": motor.mesh.num_nodes(),
         "mesh_elements": motor.mesh.num_elements(),
+        "linear_backend": if cfg!(feature = "cuda") { "Cuda" } else { "Cpu" },
+        "inexact_newton": cfg!(feature = "cuda"),
         "current_rms_a": point.i_phase_rms_a,
         "gamma_deg": point.gamma_deg,
         "rpm": point.rpm,
