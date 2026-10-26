@@ -1,0 +1,41 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+  "binary_sha256": "1b1d2e0643802fcdf0b69349aedf90605f7b7235c1b079b3337ebac62087514f",
+  "commit": "3464947e2e2ad08fb729d460eaaf2bdb5c34fc58",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "73cc9b01f77286dad30ffbcc5028c5f41fc8d17713952770c8caab80134bfb73",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "6ebec63862e10588999b15858439e5a3083cbb59c6f6a2db74a93f0fa51a0068",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "sweep-s3-ka0.5-f2-repaired",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "3",
+        "0.5",
+        "2"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 375.0360338140745,
+      "artifact": "b5-sweep-s3-ka0.5-f2-repaired.json",
+      "artifact_sha256": "613cc3a2975dc984276ee3a7589aeb9f79498f696fff2704c12032c923ee8512",
+      "gpu_monitor": []
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+    Checking serde_core v1.0.229
+    Checking either v1.19.0
+   Compiling cudarc v0.19.10
+   Compiling sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-compute)
+    Checking libloading v0.9.0
+    Checking plotters-backend v0.3.7
+   Compiling sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers)
+    Checking rayon v1.12.0
+    Checking clap_lex v1.1.1
+    Checking ciborium-io v0.2.2
+    Checking ciborium-ll v0.2.2
+    Checking clap_builder v4.6.7
+    Checking plotters-svg v0.3.7
+    Checking itertools v0.13.0
+    Checking same-file v1.0.6
+    Checking cast v0.3.0
+   Compiling sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-bem)
+    Checking walkdir v2.5.0
+    Checking alloca v0.4.0
+    Checking plotters v0.3.7
+    Checking criterion-plot v0.8.2
+    Checking serde v1.0.229
+    Checking serde_json v1.0.151
+    Checking clap v4.6.7
+    Checking page_size v0.6.0
+    Checking sonium-solvers-sys v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-sys)
+    Checking anes v0.1.6
+    Checking num-complex v0.4.6
+    Checking quick-xml v0.36.2
+    Checking chrono v0.4.45
+    Checking toml_datetime v0.6.11
+    Checking serde_spanned v0.6.9
+    Checking sonium-fastmath v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-fastmath)
+    Checking toml_edit v0.22.27
+    Checking tinytemplate v1.2.1
+    Checking sonium-roomeq v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-roomeq)
+    Checking ciborium v0.2.2
+    Checking vtkio v0.7.0-rc2
+    Checking oorandom v11.1.5
+    Checking criterion v0.8.2
+    Checking toml v0.8.23
+    Checking sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-xem)
+    Checking sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-fft)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-mesher)
+    Checking sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-wave)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+error: no rules expected `[`
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:407:128
+    |
+407 |                 rows.push(json!({"round":round,"sample":sample,"arm":["legacy_independent","packed_independent","packed_block"][arm],
+    |                                                                                                                                ^ no rules expected this token in macro call
+    |
+    = note: while trying to match end of macro
+
+error: could not compile `sonium-bem` (example "cuda2_b5_workflows") due to 1 previous error

@@ -1,0 +1,45 @@
+    Checking sonium-fastmath v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-fastmath)
+    Checking sonium-solvers-sys v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-sys)
+    Checking sonium-roomeq v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-roomeq)
+    Checking sonium-compute v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-compute)
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+    Checking sonium-solvers-core v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-core)
+    Checking sonium-xem v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-xem)
+    Checking sonium-fft v0.2.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-fft)
+    Checking sonium-solvers-sparse v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-sparse)
+    Checking sonium-solvers-direct v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-direct)
+    Checking sonium-solvers-time-integration v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-time-integration)
+    Checking sonium-wave v0.6.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-wave)
+    Checking sonium-mesher v0.2.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-mesher)
+    Checking sonium-solvers-eigen v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-eigen)
+    Checking sonium-solvers-iterative v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-iterative)
+    Checking sonium-solvers-preconditioners v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-preconditioners)
+    Checking sonium-solvers-optimization v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-optimization)
+    Checking sonium-solvers-nonlinear v0.5.0 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers/crates/sonium-solvers-nonlinear)
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Checking sonium-solvers v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-solvers)
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-bem)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 17.62s

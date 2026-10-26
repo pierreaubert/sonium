@@ -1,0 +1,86 @@
+{
+  "source_commit": "a599a218ece9526e8e42e9830f097f9550ee5cb1",
+  "checks": [
+    {
+      "name": "cpu_check",
+      "command_scope": "cargo check -p sonium-bem --offline",
+      "exit_code": 0,
+      "log": "logs/b5-final-check-cpu.log",
+      "sha256": "533c3b5cf3053722bcc26cfe87f784e9eacbf30c11399af2f798fd36cea3f825"
+    },
+    {
+      "name": "cpu_clippy",
+      "command_scope": "cargo clippy -p sonium-bem --lib and all five B5 examples --offline",
+      "exit_code": 0,
+      "log": "logs/b5-final-clippy-cpu.log",
+      "sha256": "5a9693fd7e68ec413b8519987d3124eab3cd3d76e8fc8c495e4d9061fe7f86d7"
+    },
+    {
+      "name": "cuda_check",
+      "command_scope": "cargo check -p sonium-bem --features cuda --offline",
+      "exit_code": 0,
+      "log": "logs/b5-final-check-cuda.log",
+      "sha256": "c3b3c9d7fc374ad23c660ef268f0c73a124782d5ba41b3d39b61fad2795fe4cf"
+    },
+    {
+      "name": "cuda_clippy",
+      "command_scope": "cargo clippy -p sonium-bem --features cuda --lib and all B5 examples/invalidation test --offline",
+      "exit_code": 0,
+      "log": "logs/b5-final-clippy-cuda.log",
+      "sha256": "8a1940c9bd922f614769361343f80a046661d331e94e38fc6573082d0f56e731"
+    },
+    {
+      "name": "focused_sweep_tests",
+      "command_scope": "cargo test -p sonium-bem --lib frequency_sweep --offline",
+      "exit_code": 0,
+      "log": "logs/b5-final-budget-tests.log",
+      "sha256": "8d42dd3c911248ca09e4f247782c0b9a7efa5bed23b6f699437f70c08a9047a9"
+    },
+    {
+      "name": "additional_cpu_examples",
+      "command_scope": "cargo check -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --offline",
+      "exit_code": 0,
+      "log": "logs/b5-additional-cpu-check.log",
+      "sha256": "5062cd09e5d5780e714460cce815ac4005d6392e5e69cc07fade99cfedc2ccb8"
+    },
+    {
+      "name": "additional_cuda_examples_clippy",
+      "command_scope": "cargo clippy -p sonium-bem --example cuda2_b5_independent_batch --example cuda2_b5_packed_workflow --features cuda --offline",
+      "exit_code": 0,
+      "log": "logs/b5-additional-cuda-clippy-final.log",
+      "sha256": "7383337d9da936d97f6024caa25d7403c35fc945dc4edbbc56ed0cc83ced443f"
+    },
+    {
+      "name": "required_native_invalidation",
+      "command_scope": "SONIUM_REQUIRE_CUDA=1 taskset -c48-49 cuda2_b5_invalidation --nocapture under CPU then GPU locks",
+      "exit_code": 0,
+      "log": "logs/b5-native-invalidation.log",
+      "sha256": "4e7d827d53017d98df5795a558a32e76c40c0837354926f1a5e23ff4ec8d380b"
+    }
+  ],
+  "counts": {
+    "focused_cpu_tests_passed": 27,
+    "focused_cpu_failed": 0,
+    "required_native_tests_passed": 1,
+    "required_native_failed": 0,
+    "required_native_skipped": 0,
+    "independent_arnoldi_batch_native_cases_passed": 7
+  },
+  "warning_scope": "final checks/clippy exit0; existing unrelated sonium-solvers-preconditioners warnings retained in logs",
+  "native_binary_sha256": "346550c2b089d33b8d9cb70d166ab997573b19da9c86a1faac1fcc78619409a6",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "abc3e27f490322387c3a2603fd50d75ae1b666b02c4af73b72bd6f33c84e6804",
+    "crates/sonium-bem/examples/cuda2_b5_independent_batch.rs": "eb6240aae4d5cc3575f7e0d39cf22bda20c789126618af3b0efa78312ff4e585",
+    "crates/sonium-bem/examples/cuda2_b5_packed_workflow.rs": "1e74ef32f756b54cba1fe386bc281c8c6e366e11ac30c2d948229180d72dcff5",
+    "crates/sonium-bem/examples/cuda2_b5_physical_sources.rs": "4af9138aa8dec442495b2be3992974c0fde10064eb1a713b478c12c5f8388c53",
+    "crates/sonium-bem/examples/cuda2_b5_physical_workflow.rs": "f4605c13daaf2d36cd216f70b972f82fddbd4356ce696ffbbeef8179108b464b",
+    "crates/sonium-bem/examples/cuda2_b5_recycle_policy.rs": "d3444d1a1892b6947bada96782e36d21dbea351c30d7741200afd2eb6a0f8cc3",
+    "crates/sonium-bem/examples/cuda2_b5_resident_workflows.rs": "c50d6f2bb444a4603544384306de97b983e5a49b5660368b822f9a1abf31a3a0",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "b7844c8f5891150b36dc24166e66c6bd8fdff050b6b0eceb1358d254e56325dd",
+    "crates/sonium-bem/tests/cuda2_b5_invalidation.rs": "e9d0fd2d5e1ed916dd51260ce3cbb3abf41592a948e6c62cf66445b97b422164"
+  },
+  "run_worktree": "/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5",
+  "native_test_binary_scope": "direct native TBEM regression built/run before unrelated later CPU frequency-budget changes; final integrated native gates belong to coordinator",
+  "scope": "focused B5 verification only; repository-wide/final integrated gates remain coordinator responsibility",
+  "historical_failures": "earlier harness compile errors, rejected original1280operator budget and external-GPU preflight failures are retained; no failure is silently counted as a pass"
+}

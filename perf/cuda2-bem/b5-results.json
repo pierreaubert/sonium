@@ -1,0 +1,819 @@
+{
+  "task": "B5",
+  "performance_cases": [
+    {
+      "artifact": "b5-prep-current-s2-ka0.5.json",
+      "sha256": "57186730d351c247e646902376c9e5e1585172b0063313d7b2e5991bd1674e73",
+      "scope": "numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate",
+      "N": 320,
+      "ka": 0.5,
+      "frequency_count": 3,
+      "comparison": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "preparation_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6482.196548,
+        "candidate_median_ms": 4454.083522999999,
+        "speedup": 1.4553378971290567,
+        "median_time_reduction_fraction": 0.3128743489929735,
+        "bootstrap95_speedup": [
+          1.4525798770636227,
+          1.4578120693633534
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "whole_preparation_plus_verifier": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6484.6156715,
+        "candidate_median_ms": 4456.4002745,
+        "speedup": 1.4551241522458531,
+        "median_time_reduction_fraction": 0.31277341630500044,
+        "bootstrap95_speedup": [
+          1.4523677311384975,
+          1.457621648929992
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_operator_error": 4.964307720968982e-16,
+      "maximum_rhs_error": 0.0,
+      "geometry_setup_ms": 0.19838,
+      "aca_tolerance": 1e-09,
+      "low_rank_blocks_sum": 2040
+    },
+    {
+      "artifact": "b5-prep-s1-ka0.5.json",
+      "sha256": "9f5fd055b3ef2dd1c86604bbca452492f11aaaee00d2a4f7be3e142db36366fa",
+      "scope": "numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate",
+      "N": 80,
+      "ka": 0.5,
+      "frequency_count": 3,
+      "comparison": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "preparation_ms",
+        "pairs": 30,
+        "baseline_median_ms": 370.4128455,
+        "candidate_median_ms": 186.070537,
+        "speedup": 1.9907119712348655,
+        "median_time_reduction_fraction": 0.49766715906184733,
+        "bootstrap95_speedup": [
+          1.9886667119179104,
+          1.9935074797265777
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "whole_preparation_plus_verifier": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 370.74703650000004,
+        "candidate_median_ms": 186.334559,
+        "speedup": 1.9896847825206703,
+        "median_time_reduction_fraction": 0.49740782621198376,
+        "bootstrap95_speedup": [
+          1.9869471135665924,
+          1.9919435541078143
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_operator_error": 2.687367999101164e-16,
+      "maximum_rhs_error": 0.0,
+      "geometry_setup_ms": 0.039805,
+      "aca_tolerance": 0.0001,
+      "low_rank_blocks_sum": 0
+    },
+    {
+      "artifact": "b5-prep-s1-ka2.0.json",
+      "sha256": "6ec8b3b85fe9ccf5d29f8f8686afacf212190d48a2b32ec9ed184a3d6c78172d",
+      "scope": "numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate",
+      "N": 80,
+      "ka": 2.0,
+      "frequency_count": 3,
+      "comparison": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "preparation_ms",
+        "pairs": 30,
+        "baseline_median_ms": 374.721166,
+        "candidate_median_ms": 188.2210905,
+        "speedup": 1.9908564178677945,
+        "median_time_reduction_fraction": 0.49770360583260986,
+        "bootstrap95_speedup": [
+          1.988590358635825,
+          1.994682951263037
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "whole_preparation_plus_verifier": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 375.12058049999996,
+        "candidate_median_ms": 188.57582,
+        "speedup": 1.9892294807467892,
+        "median_time_reduction_fraction": 0.4972927911642534,
+        "bootstrap95_speedup": [
+          1.986663584014689,
+          1.9931481870398353
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_operator_error": 2.6975977064007795e-16,
+      "maximum_rhs_error": 0.0,
+      "geometry_setup_ms": 0.040437,
+      "aca_tolerance": 0.0001,
+      "low_rank_blocks_sum": 0
+    },
+    {
+      "artifact": "b5-prep-s2-ka0.5.json",
+      "sha256": "36888100aa450ae3b3508ecb8f245ee896a6b579fab0f0a0cdbae7b461ffd0d0",
+      "scope": "numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate",
+      "N": 320,
+      "ka": 0.5,
+      "frequency_count": 3,
+      "comparison": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "preparation_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6446.7414795,
+        "candidate_median_ms": 4432.4949285,
+        "speedup": 1.4544272657930917,
+        "median_time_reduction_fraction": 0.3124441328080403,
+        "bootstrap95_speedup": [
+          1.452181459498448,
+          1.457085686179162
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "whole_preparation_plus_verifier": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6449.441660500001,
+        "candidate_median_ms": 4434.733712,
+        "speedup": 1.4543018993560712,
+        "median_time_reduction_fraction": 0.312384862838469,
+        "bootstrap95_speedup": [
+          1.452004845679749,
+          1.4567610388792325
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_operator_error": 4.964307720968982e-16,
+      "maximum_rhs_error": 0.0,
+      "geometry_setup_ms": 0.201403,
+      "aca_tolerance": 0.0001,
+      "low_rank_blocks_sum": 2040
+    },
+    {
+      "artifact": "b5-prep-s2-ka2.0.json",
+      "sha256": "557bbb33c08b4a87eb06202630719c4c7368e9e2d117865df1d96824af3bccc2",
+      "scope": "numeric preparation including fresh Hmatrix and RHS at three frequencies; cold independent reference preparation separate",
+      "N": 320,
+      "ka": 2.0,
+      "frequency_count": 3,
+      "comparison": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "preparation_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6453.1251205,
+        "candidate_median_ms": 4439.742617,
+        "speedup": 1.4534908162898128,
+        "median_time_reduction_fraction": 0.3120011569439396,
+        "bootstrap95_speedup": [
+          1.4515547636746249,
+          1.4549323578677722
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "whole_preparation_plus_verifier": {
+        "baseline": "fresh_dense_rhs",
+        "candidate": "reused_geometry_rhs_only",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 6455.6252815,
+        "candidate_median_ms": 4442.1853495000005,
+        "speedup": 1.453254372248701,
+        "median_time_reduction_fraction": 0.3118892197429659,
+        "bootstrap95_speedup": [
+          1.4512958661549282,
+          1.4547167024888052
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_operator_error": 5.012985002402703e-16,
+      "maximum_rhs_error": 0.0,
+      "geometry_setup_ms": 0.195212,
+      "aca_tolerance": 0.0001,
+      "low_rank_blocks_sum": 2040
+    },
+    {
+      "artifact": "b5-sources-s0-r1.json",
+      "sha256": "ec006497f9461ae58dfa6d925644cbbb2f54dd9e4cc46ea4f80e81bc2a126b34",
+      "N": 20,
+      "nrhs": 1,
+      "low_rank_blocks": 0,
+      "source_rank_upper_bound": 4,
+      "timing_valid": true,
+      "scope": "same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS",
+      "legacy_to_packed_independent": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_independent",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 1.9144115,
+        "candidate_median_ms": 1.9552395,
+        "speedup": 0.9791186706283296,
+        "median_time_reduction_fraction": -0.021326658349054117,
+        "bootstrap95_speedup": [
+          0.9769128895182326,
+          0.9824100523354221
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "packed_independent_to_native_block": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 1.9552395,
+        "candidate_median_ms": 3.2231765,
+        "speedup": 0.6066188122183194,
+        "median_time_reduction_fraction": -0.6484816821673254,
+        "bootstrap95_speedup": [
+          0.6050807017979036,
+          0.6080739287225907
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "legacy_to_native_block": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 1.9144115,
+        "candidate_median_ms": 3.2231765,
+        "speedup": 0.5939518049973372,
+        "median_time_reduction_fraction": -0.6836382877975817,
+        "bootstrap95_speedup": [
+          0.5930551252339229,
+          0.5956872976231565
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "maximum_independent_residual": 2.321780278132315e-16,
+      "legacy_setup_ms": 18.056559999999998,
+      "packed_setup_ms": 24.352386,
+      "resident_rhs_setup_ms": 0.011831999999999999
+    },
+    {
+      "artifact": "b5-sources-s0-r16.json",
+      "sha256": "7d8af1b2a0d682febaaff9625ac217703d8020795e42c72882378b0dc5e0963d",
+      "N": 20,
+      "nrhs": 16,
+      "low_rank_blocks": 0,
+      "source_rank_upper_bound": 4,
+      "timing_valid": true,
+      "scope": "same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS",
+      "legacy_to_packed_independent": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_independent",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 30.4366725,
+        "candidate_median_ms": 31.183446500000002,
+        "speedup": 0.9760522301471711,
+        "median_time_reduction_fraction": -0.024535336443233247,
+        "bootstrap95_speedup": [
+          0.9705689844129319,
+          0.9836746905305241
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "packed_independent_to_native_block": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 31.183446500000002,
+        "candidate_median_ms": 41.9445365,
+        "speedup": 0.7434447749827919,
+        "median_time_reduction_fraction": -0.3450898219348524,
+        "bootstrap95_speedup": [
+          0.7364803645109085,
+          0.7472881877719102
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "legacy_to_native_block": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 30.4366725,
+        "candidate_median_ms": 41.9445365,
+        "speedup": 0.7256409306132159,
+        "median_time_reduction_fraction": -0.3780920532623926,
+        "bootstrap95_speedup": [
+          0.7212070171286658,
+          0.7296532534716001
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "maximum_independent_residual": 4.474137978426319e-09,
+      "legacy_setup_ms": 17.81299,
+      "packed_setup_ms": 25.476664,
+      "resident_rhs_setup_ms": 0.083407
+    },
+    {
+      "artifact": "b5-sources-s0-r4.json",
+      "sha256": "f9bcb502e4c6898157a23e48b9806d6e5a6a37cf40c8f88735ac641bec9ec49d",
+      "N": 20,
+      "nrhs": 4,
+      "low_rank_blocks": 0,
+      "source_rank_upper_bound": 4,
+      "timing_valid": true,
+      "scope": "same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS",
+      "legacy_to_packed_independent": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_independent",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 7.476107000000001,
+        "candidate_median_ms": 7.710373000000001,
+        "speedup": 0.969616774700783,
+        "median_time_reduction_fraction": -0.03133529255266132,
+        "bootstrap95_speedup": [
+          0.9613246541021558,
+          0.982289036557937
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "packed_independent_to_native_block": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 7.710373000000001,
+        "candidate_median_ms": 12.4224315,
+        "speedup": 0.620681466426279,
+        "median_time_reduction_fraction": -0.611132366748016,
+        "bootstrap95_speedup": [
+          0.6104646172407481,
+          0.6247443797877618
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "legacy_to_native_block": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 7.476107000000001,
+        "candidate_median_ms": 12.4224315,
+        "speedup": 0.6018231615928009,
+        "median_time_reduction_fraction": -0.6616176708011268,
+        "bootstrap95_speedup": [
+          0.5954585976099436,
+          0.6046077874881457
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "maximum_independent_residual": 4.474137978426319e-09,
+      "legacy_setup_ms": 17.731091,
+      "packed_setup_ms": 24.604689999999998,
+      "resident_rhs_setup_ms": 0.025428000000000003
+    },
+    {
+      "artifact": "b5-sources-s0-r64.json",
+      "sha256": "1086e8eacba222dc968fcd19b6166df7266e22c2a49f29196a5b89df9865d8b8",
+      "N": 20,
+      "nrhs": 64,
+      "low_rank_blocks": 0,
+      "source_rank_upper_bound": 4,
+      "timing_valid": true,
+      "scope": "same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS",
+      "legacy_to_packed_independent": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_independent",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 113.8392425,
+        "candidate_median_ms": 116.9102145,
+        "speedup": 0.9737322182400068,
+        "median_time_reduction_fraction": -0.02697639173064581,
+        "bootstrap95_speedup": [
+          0.9703429697475171,
+          0.9786057257427778
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "packed_independent_to_native_block": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 116.9102145,
+        "candidate_median_ms": 158.75104850000002,
+        "speedup": 0.7364374320967082,
+        "median_time_reduction_fraction": -0.3578886086125521,
+        "bootstrap95_speedup": [
+          0.7330844721847101,
+          0.7423281037460387
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "legacy_to_native_block": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 113.8392425,
+        "candidate_median_ms": 158.75104850000002,
+        "speedup": 0.717092854350502,
+        "median_time_reduction_fraction": -0.39451954364506636,
+        "bootstrap95_speedup": [
+          0.7134363722390761,
+          0.7236219199019464
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "maximum_independent_residual": 4.4741379985784366e-09,
+      "legacy_setup_ms": 17.486544,
+      "packed_setup_ms": 24.286377,
+      "resident_rhs_setup_ms": 0.299231
+    },
+    {
+      "artifact": "b5-sources-s1-r4.json",
+      "sha256": "bcb9dd100227d31333d2db16cbdb8cee53a97db5e307e48c0cd90fe4ce13af5c",
+      "N": 80,
+      "nrhs": 4,
+      "low_rank_blocks": 0,
+      "source_rank_upper_bound": 4,
+      "timing_valid": true,
+      "scope": "same preuploaded RHS, zero starts; solve, download and independent full TBEM residual for every requested RHS",
+      "legacy_to_packed_independent": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_independent",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 41.9251915,
+        "candidate_median_ms": 13.946335000000001,
+        "speedup": 3.0061798673271505,
+        "median_time_reduction_fraction": 0.6673519070270675,
+        "bootstrap95_speedup": [
+          3.0026663412334353,
+          3.008341525874568
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "packed_independent_to_native_block": {
+        "baseline": "packed_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 13.946335000000001,
+        "candidate_median_ms": 19.0320155,
+        "speedup": 0.7327828731539232,
+        "median_time_reduction_fraction": -0.36466071552131796,
+        "bootstrap95_speedup": [
+          0.7319939467140998,
+          0.7336089880180275
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "no_promotion"
+      },
+      "legacy_to_native_block": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 41.9251915,
+        "candidate_median_ms": 19.0320155,
+        "speedup": 2.202877120397469,
+        "median_time_reduction_fraction": 0.546048215426756,
+        "bootstrap95_speedup": [
+          2.200682082019215,
+          2.2047844463011295
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "maximum_independent_residual": 5.40586294479377e-09,
+      "legacy_setup_ms": 74.23027499999999,
+      "packed_setup_ms": 79.702456,
+      "resident_rhs_setup_ms": 0.031869
+    },
+    {
+      "artifact": "b5-physical-workflow.json",
+      "sha256": "0a91478a149e55c73862bf1a93c9b9d7ba0e4b9bd3c2c0283738a8d63a27eefb",
+      "N": 1280,
+      "nrhs": 4,
+      "scope": "independent full CPU TBEM residual for every RHS and 19-point scattered Mie field for every source inside every timed sample; cached exact matrix is verification only",
+      "timing_valid": true,
+      "comparison": {
+        "baseline": "legacy_independent",
+        "candidate": "packed_block",
+        "metric": "total_ms",
+        "pairs": 30,
+        "baseline_median_ms": 7515.532046,
+        "candidate_median_ms": 216.754861,
+        "speedup": 34.672957327586765,
+        "median_time_reduction_fraction": 0.9711590796668396,
+        "bootstrap95_speedup": [
+          34.363436861180325,
+          34.80653204300419
+        ],
+        "bootstrap": "10000 paired resamples stratified within three rounds, seed873625; ratio of medians",
+        "decision": "passes_10_percent_time_reduction"
+      },
+      "cold_plus_repeated_workflow_costs": {
+        "1": {
+          "baseline_total_ms": 32365.805624999997,
+          "candidate_total_ms": 24993.218184999998
+        },
+        "10": {
+          "baseline_total_ms": 100005.594039,
+          "candidate_total_ms": 26944.011934
+        },
+        "100": {
+          "baseline_total_ms": 776403.4781790001,
+          "candidate_total_ms": 46451.949424
+        }
+      },
+      "cold_model_scope": "sum of measured per-arm constructor, measured common setup, actual cold warmup, and remaining median warm repetitions; estimates, not independently timed startup trials",
+      "cold_model_missing_components": [
+        "backend_initialization_ms",
+        "fixture_preparation_ms"
+      ],
+      "backend_initialization_ms": null,
+      "maximum_independent_residual": 1.3179318045563835e-08,
+      "maximum_field_error": 0.007708586808423576,
+      "low_rank_blocks": 1579,
+      "full_reference_bytes": 26214400,
+      "reference_policy": "bounded cached full CPU verifier reused only while geometry/k/material/BCs remain fixed; never used by the native solve",
+      "backend_initialization_ms_reason": "shared pool/backend initialization before phase timers; not isolated per arm, no full-startup latency claim"
+    }
+  ],
+  "diagnostic_cases": [
+    {
+      "artifact": "b5-sweep-s1-ka0.5-f1.json",
+      "sha256": "58e7210046e50ded78d014bb99a73a49fb09193a8b04b7d783d2078b7c94e27b",
+      "mode": "frequency_sweep",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s1-ka0.5-f10.json",
+      "sha256": "e3b05cc8acaa8a2e4045e0eea8eeff73e3b211c60d83588c71b3909069467b5a",
+      "mode": "frequency_sweep",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s1-ka0.5-f100.json",
+      "sha256": "c3ef7a69c18a362a8cbb8f3cfbb76eac0590b2b31f5b5404fbb63bba6ffed2ce",
+      "mode": "frequency_sweep",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s2-ka0.5-f10.json",
+      "sha256": "1c842bd05fc8724a66379d3876d49e1db8c7c9aa8c57ba212ff3c9e366106760",
+      "mode": "frequency_sweep",
+      "N": 320,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s3-ka0.5-f2-beta0.2.json",
+      "sha256": "c6b22f5844eef04dd42acba9ba19b1527c71e3f17044d66fd206fe56f38c0968",
+      "mode": "frequency_sweep",
+      "N": 1280,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s3-ka0.5-f2-repaired.json",
+      "sha256": "613cc3a2975dc984276ee3a7589aeb9f79498f696fff2704c12032c923ee8512",
+      "mode": "frequency_sweep",
+      "N": 1280,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-sweep-s3-ka0.5-f2.json",
+      "sha256": "76d70802b219f0a26cd105df35b38b840a8f214d12b9a32265a17ee2538ff055",
+      "mode": "frequency_sweep",
+      "N": 1280,
+      "numerically_accepted": false,
+      "decision": "historical rejected accuracy case; not a pass"
+    },
+    {
+      "artifact": "b5-derivative-impedance-s1-ka0.5.json",
+      "sha256": "cddae317d98de58531888bfe589d7db0cb42ead692ea122e938c73fb0f67bd18",
+      "mode": "derivative_trust_region",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-derivative-impedance-s1-kaschedule.json",
+      "sha256": "e88bd6caf9143e05c40d868c8e0fa7082fe7cf414940ef1037a50af5425d3682",
+      "mode": "derivative_trust_region",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-derivative-s1-ka0.5.json",
+      "sha256": "d33e8ad50a143a7d9feb7ead19550e2ffd4dcb374ba69ef6849b71fe435b68a3",
+      "mode": "derivative_trust_region",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-derivative-s1-ka2.0.json",
+      "sha256": "8229dca104787ea367a669cff27d96e9e5109d73cd475b85c8c79a694b5ddcab",
+      "mode": "derivative_trust_region",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-derivative-s1-kaschedule.json",
+      "sha256": "74f3c65e07fedc36138238dd54986f04f2c8606d4c2ed08cc5dbfb002637293a",
+      "mode": "derivative_trust_region",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-reciprocity-s1.json",
+      "sha256": "9db5a67ac16419bef0138a48788b6e26047e0c818ac3b36675dcacdf941615e1",
+      "mode": "physical_reciprocity",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-reciprocity-s2.json",
+      "sha256": "aeae2339f3c2a34e980811ffc97bf3886414c6d0557696f6c2ff21692a62bf58",
+      "mode": "physical_reciprocity",
+      "N": 320,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-pipeline-s1-f10.json",
+      "sha256": "e3cbcc6676cc33819323d2c83e3a96c3ec7f83e72d1221e42122bdb0783221e1",
+      "mode": "bounded_frequency_pipeline",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-pipeline-s2-f10.json",
+      "sha256": "a563418aa327f5e7c61abae5eaf48162736e70b26b705da4c4d81fb20245ef56",
+      "mode": "bounded_frequency_pipeline",
+      "N": 320,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-recycle-policy.json",
+      "sha256": "ee868453050d4d07e5cc38d8147422039312cb132b2c798b64cfbcad6fbee1a9",
+      "mode": "gcro_refresh_and_budget_reset",
+      "N": 80,
+      "numerically_accepted": null,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s0-r1.json",
+      "sha256": "576173fc08e8d1fc25844306b94cbd85843c72dbd3eb965958497c750cb02450",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 20,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s0-r16.json",
+      "sha256": "2b3a9d26184a56bd4730defc0a296496d6a6e151af071c2660c18540d66b270d",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 20,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s0-r4.json",
+      "sha256": "0483a8711701d2172ac084609e8a9a0c138e674f37f94898ff8c6ad5a9a89e63",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 20,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s0-r64.json",
+      "sha256": "0a7a730591d29573f5bdb6e0cae02c7930e25605428e69fcbdedd04d8d4eaa70",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 20,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s1-r4.json",
+      "sha256": "b441dac046b498ce49ffabcc0a1e27c0b33952e66ee671cba14fa1917d6666bb",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 80,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s2-r4.json",
+      "sha256": "6165e061a399beed8a82abd92febb7bcec60591a31d5f5c4d1558c3b3a6db805",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 320,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    },
+    {
+      "artifact": "b5-independent-batch-s3-r4.json",
+      "sha256": "892743173681548717ecd18e6354b35019c7e3dfccda09c793a111baf9679b1b",
+      "mode": "genuinely_independent_arnoldi_batch_prototype",
+      "N": 1280,
+      "numerically_accepted": true,
+      "decision": "bounded diagnostic; no performance promotion from a single trial"
+    }
+  ],
+  "physical_cases": [
+    {
+      "artifact": "b5-physical-sources.json",
+      "sha256": "742868fe768222a753c947a9cfccab004a6e9897cec61f011c6e71acfd036a14",
+      "N": 1280,
+      "nrhs": 4,
+      "low_rank_blocks": 1579,
+      "passed": true,
+      "maximum_field_error": 0.007708586808423576,
+      "maximum_independent_residual": 1.3179318045563835e-08
+    }
+  ],
+  "gate": "at least10%median time reduction with CI excluding no improvement; explicit dispatch only; diagnostic trials never promoted",
+  "missing_metrics": {
+    "isolated_peak_host_bytes": "null: whole process VmHWM includes both arms and independent reference matrices",
+    "isolated_peak_device_bytes": "null: combined retained sessions/scratch high water reported where available, not isolated per arm",
+    "field_ms_in_primary_source_samples": "null: primary source samples isolate certified solve/download; independent four-source Mie field workflow recorded separately",
+    "hardware_counters": "null: B5 changes preparation/reuse, not kernels; no new counter profiling or bandwidth/occupancy claim",
+    "source_rank_revealing_approximation": "not introduced; actual block solver handles correlated/zero RHS and all reconstructed residuals are certified"
+  },
+  "rejected_native_attempts": [
+    {
+      "case": "sources-s3-r4",
+      "exit_code": -15,
+      "timing_valid": false,
+      "reason": "incomplete/contaminated timing, never a performance or numerical pass; clean full physical workload and separate width cases provide the declared coverage"
+    }
+  ],
+  "clean_native_width_cases": [
+    "sources-s0-r1",
+    "sources-s0-r4",
+    "sources-s0-r16",
+    "sources-s0-r64",
+    "sources-s1-r4"
+  ]
+}

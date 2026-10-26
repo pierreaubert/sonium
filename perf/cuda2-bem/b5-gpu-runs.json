@@ -1,0 +1,1295 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+  "binary_sha256": "c9f20dbe74c0bc9f6b5f656b52269cdaf28f48161a8f244d0fb92f0861eda902",
+  "commit": "35d47a7a0981648e45e7b9e4864f34678ae1173c",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "1817fd32253139b522f4afc9e1aaacdb102120c144b181ca663bd311dc3ec0f1",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "d70740874e62bd7abdb24c2ae1b97e6c3d60ddaa5665ca52385271f25248d9cd",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "sources-s0-r1",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "0",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.0382230039685965,
+      "artifact": "b5-sources-s0-r1.json",
+      "artifact_sha256": "ec006497f9461ae58dfa6d925644cbbb2f54dd9e4cc46ea4f80e81bc2a126b34",
+      "gpu_monitor": [
+        {
+          "seconds": 0.03804935305379331,
+          "processes": ""
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "sources-s0-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "0",
+        "0.5",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.0643013860099018,
+      "artifact": "b5-sources-s0-r4.json",
+      "artifact_sha256": "f9bcb502e4c6898157a23e48b9806d6e5a6a37cf40c8f88735ac641bec9ec49d",
+      "gpu_monitor": [
+        {
+          "seconds": 0.036751359002664685,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0641148169524968,
+          "processes": "415077, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "sources-s0-r16",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "0",
+        "0.5",
+        "16"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.117752809077501,
+      "artifact": "b5-sources-s0-r16.json",
+      "artifact_sha256": "7d8af1b2a0d682febaaff9625ac217703d8020795e42c72882378b0dc5e0963d",
+      "gpu_monitor": [
+        {
+          "seconds": 0.03565218020230532,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0645829162094742,
+          "processes": "420219, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.092734049074352,
+          "processes": "420219, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 3.117560235084966,
+          "processes": "420219, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "sources-s0-r64",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "0",
+        "0.5",
+        "64"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 13.35816642199643,
+      "artifact": "b5-sources-s0-r64.json",
+      "artifact_sha256": "1086e8eacba222dc968fcd19b6166df7266e22c2a49f29196a5b89df9865d8b8",
+      "gpu_monitor": [
+        {
+          "seconds": 0.034471027087420225,
+          "processes": ""
+        },
+        {
+          "seconds": 1.059333001030609,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.0858361120335758,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 3.1131921829655766,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 4.13994089490734,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 5.1667813789099455,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 6.198003399884328,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 7.22313126293011,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 8.250423654913902,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 9.277839699061587,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 10.304737130878493,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 11.330165437888354,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 12.358024983899668,
+          "processes": "420523, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "sources-s1-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "1",
+        "0.5",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.1002638039644808,
+      "artifact": "b5-sources-s1-r4.json",
+      "artifact_sha256": "bcb9dd100227d31333d2db16cbdb8cee53a97db5e307e48c0cd90fe4ce13af5c",
+      "gpu_monitor": [
+        {
+          "seconds": 0.04696999094448984,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0726473939139396,
+          "processes": "420961, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.100119444075972,
+          "processes": "420961, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "sources-s3-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "sources",
+        "3",
+        "0.5",
+        "4"
+      ],
+      "exit_code": -15,
+      "elapsed_seconds": 266.76508981199004,
+      "artifact": "b5-sources-s3-r4.json",
+      "artifact_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gpu_monitor": [
+        {
+          "seconds": 0.029035710031166673,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0550865628756583,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.080885455943644,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 3.110020986991003,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 4.137618545908481,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 5.163312167860568,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 6.188415614888072,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 7.21483563282527,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 8.241512684850022,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 9.267815416911617,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 10.29417317500338,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 11.320842508925125,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 12.346868318971246,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 13.373790842946619,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 14.399761382956058,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 15.427290829829872,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 16.453060949919745,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 17.479538577841595,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 18.50551388785243,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 19.532633746042848,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 20.559083489933982,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 21.586401634849608,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 22.61756334803067,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 23.645779420854524,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 24.672267897985876,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 25.698857677867636,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 26.724901706911623,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 27.75065151695162,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 28.77713510603644,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 29.803075209027156,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 30.82940660789609,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 31.855811326997355,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 32.882357163820416,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 33.90860514482483,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 34.93482947489247,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 35.96134368190542,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 36.98802933190018,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 38.013992501888424,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 39.039978386834264,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 40.06726313987747,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 41.09395772893913,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 42.12052352097817,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 43.145929171005264,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 44.17227339395322,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 45.198043782962486,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 46.2239885609597,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 47.250303230946884,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 48.27636114601046,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 49.30190848582424,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 50.32807669485919,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 51.35486093303189,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 52.38098650891334,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 53.40767618804239,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 54.434599275002256,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 55.46124816592783,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 56.48811405384913,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 57.514864729950204,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 58.54103668383323,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 59.567443358013406,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 60.593830758938566,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 61.62039029295556,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 62.645857729017735,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 63.67249051691033,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 64.69914360484108,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 65.72593490383588,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 66.75267315702513,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 67.77989863883704,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 68.80655673891306,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 69.83264908893034,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 70.8587738419883,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 71.88468304695562,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 72.91073686303571,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 73.93754158983938,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 74.96379538299516,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 75.98998887790367,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 77.0158472310286,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 78.04239436797798,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 79.06875363783911,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 80.09472079086117,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 81.12091615097597,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 82.14655321487226,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 83.1720353718847,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 84.1985824839212,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 85.22466873889789,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 86.25082003790885,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 87.27720419294201,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n422116, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 88.30331462994218,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 89.32950986688957,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 90.35513248993084,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 91.38117724098265,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 92.40710951387882,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 93.43345151096582,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 94.46005034795962,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 95.48646424291655,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 96.51245845900849,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 97.53888110304251,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 98.56550634582527,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 99.59083353495225,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 100.61693145986646,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 101.64275809098035,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 102.66910548391752,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 103.69502133503556,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 104.7218530208338,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 105.7480742528569,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 106.77445621485822,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 107.80056862696074,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 108.82658364903182,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 109.85303349001333,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 110.87934553693049,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 111.90619294089265,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 112.93429417000152,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 113.95992269786075,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 114.98582460498437,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 116.01229527103715,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 117.0375298478175,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 118.06326900492422,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 119.0892021029722,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 120.1146585450042,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 121.14043790893629,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 122.1656011659652,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 123.19049192592502,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 124.21612121188082,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 125.24296239484102,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 126.26816426590085,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 127.29282121290453,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 128.31757588195615,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 129.3427459448576,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 130.3678061638493,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 131.39383039693348,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 132.42004230991006,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 133.44629457895644,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 134.472101227846,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 135.49754692497663,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 136.52264115796424,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 137.5481791868806,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 138.5737097619567,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 139.60028677503578,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 140.62640272988938,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 141.65186607884243,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 142.6774739678949,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 143.70303299603984,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 144.72839303291403,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 145.75382970203646,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 146.77940578083508,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 147.80463584396057,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 148.83001801092178,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 149.8552189290058,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 150.8808747038711,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 151.90700775687583,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 152.93314055888914,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 153.958417306887,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 154.9837708468549,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 156.00996139389463,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 157.03498468687758,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 158.06105574104004,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 159.08640871592797,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 160.11250824085437,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 161.13697816990316,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 162.16254987102002,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 163.1887424858287,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 164.21384060196579,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 165.23848821781576,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 166.2630999358371,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 167.28820588300005,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 168.313766395906,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 169.33886819286272,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 170.3638900499791,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 171.38867057696916,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 172.41392925195396,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 173.43927893601358,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 174.46475905086845,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 175.49147219094448,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 176.51715674391016,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 177.54313161596656,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 178.56858667801134,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 179.59511008881964,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 180.62035526684485,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 181.6454845778644,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 182.6705968659371,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 183.69626635988243,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 184.722239196999,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 185.7484270830173,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 186.7747832108289,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 187.80028345203027,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 188.82665599603206,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 189.85324426088482,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 190.87910484801978,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 191.90571026992984,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 192.93192682601511,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 193.95705672493204,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 194.98390608583577,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 196.0102883039508,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 197.03668952500448,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 198.06302022282034,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 199.08933196403086,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 200.11442199582234,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 201.14021674799733,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 202.16647771699354,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 203.19218944991007,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 204.21833698195405,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 205.2447848918382,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 206.27107008500025,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 207.29655910399742,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 208.32272364781238,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 209.349087189883,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 210.37575880391523,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 211.40185320889577,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 212.42791339801624,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 213.4541512648575,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 214.48029505484737,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 215.50553685985506,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 216.53227819688618,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 217.5584625029005,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 218.58399356994778,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 219.61057009082288,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 220.6368730990216,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 221.66284347488545,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 222.68981546489522,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 223.7157396278344,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 224.7418886278756,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 225.76815684698522,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 226.79399612289853,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 227.82047856389545,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 228.84664351097308,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 229.8727481518872,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 230.89884244999848,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 231.9240939540323,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 232.94985008588992,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 233.9751063019503,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 235.0003025329206,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 236.0255764548201,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 237.0525764299091,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 238.07852307893336,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 239.10390302794985,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 240.12883030995727,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 241.1548656639643,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 242.18026551883668,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 243.20489715784788,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 244.23137979395688,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 245.2582466318272,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 246.28351199091412,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 247.30865110084414,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 248.3340880528558,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 249.35863676504232,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 250.38442470296286,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 251.4093583440408,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 252.43585621681996,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 253.46042643184774,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 254.48536276700906,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 255.51124538993463,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 256.53592225303873,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 257.56172550981864,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 258.58689061389305,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 259.611264328938,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 260.63644024403766,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 261.6622705748305,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 262.68783713993616,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 263.71417907602154,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 264.73949914285913,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        },
+        {
+          "seconds": 265.7649092138745,
+          "processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+        }
+      ],
+      "timing_valid": false
+    }
+  ],
+  "resumptions": [
+    {
+      "commit": "81601b9d3e6696f2a0284dbfacba241cbe07e79b",
+      "time": 1792966271.494518,
+      "driver_sha256": "b0d31e73b66eb9f06ff27f13afa48c7f2b41df11700e29f080bcc06ef79ae48f"
+    },
+    {
+      "commit": "61732825174ff3885cf4147b977bd16eaa74e1c0",
+      "time": 1792966553.7352188,
+      "driver_sha256": "00a673591e819ab0ada3099bc00501d4965248e359fb35fae983f99a4f94cf99"
+    }
+  ],
+  "blocked_cases": [
+    {
+      "case": "sources-s0-r4",
+      "time": 1792966443.6855912,
+      "reason": "external GPU process; no measurement started",
+      "processes": "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6"
+    }
+  ]
+}

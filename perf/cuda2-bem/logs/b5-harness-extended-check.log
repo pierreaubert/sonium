@@ -1,0 +1,31 @@
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-bem)
+error[E0373]: closure may outlive the current function, but it borrows `send`, which is owned by the current function
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:559:44
+    |
+557 |             std::thread::scope(|scope| -> Result<(), String> {
+    |                                 ----- has type `&'1 Scope<'1, '_>`
+558 |                 let (send, receive) = std::sync::mpsc::sync_channel(1);
+559 |                 let producer = scope.spawn(|| {
+    |                                            ^^ may outlive borrowed value `send`
+560 |                     for index in 0..count {
+561 |                         if send.send(prepare(index, &cs)).is_err() {
+    |                            ---- `send` is borrowed here
+    |
+note: function requires argument type to outlive `'1`
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:559:32
+    |
+559 |                   let producer = scope.spawn(|| {
+    |  ________________________________^
+560 | |                     for index in 0..count {
+561 | |                         if send.send(prepare(index, &cs)).is_err() {
+562 | |                             break;
+...   |
+565 | |                 });
+    | |__________________^
+help: to force the closure to take ownership of `send` (and any other referenced variables), use the `move` keyword
+    |
+559 |                 let producer = scope.spawn(move || {
+    |                                            ++++
+
+For more information about this error, try `rustc --explain E0373`.
+error: could not compile `sonium-bem` (example "cuda2_b5_workflows") due to 1 previous error

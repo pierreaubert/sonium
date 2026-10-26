@@ -1,0 +1,16 @@
+{
+  "performance_cases": 9,
+  "diagnostic_cases": 17,
+  "physical_cases": [
+    {
+      "artifact": "b5-physical-sources.json",
+      "sha256": "742868fe768222a753c947a9cfccab004a6e9897cec61f011c6e71acfd036a14",
+      "N": 1280,
+      "nrhs": 4,
+      "low_rank_blocks": 1579,
+      "passed": true,
+      "maximum_field_error": 0.007708586808423576,
+      "maximum_independent_residual": 1.3179318045563835e-08
+    }
+  ]
+}

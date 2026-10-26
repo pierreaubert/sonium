@@ -1,0 +1,73 @@
+{
+  "N": 1280,
+  "block_iterations": 23,
+  "certification_and_field_ms": 50.435776000000004,
+  "full_reference_setup_ms": 9868.705191000001,
+  "ka": 0.5,
+  "low_rank_blocks": 1579,
+  "mode": "physical_multi_source",
+  "nrhs": 4,
+  "passed": true,
+  "rows": [
+    {
+      "column": 0,
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "independent_full_tbem_residual": 1.2985504839044413e-8,
+      "max_phase_error_rad_above_floor": 0.00933189228635465,
+      "mie_reference_change_40_to_80": 0.0,
+      "passed": true,
+      "phase_amplitude_floor_pa": 1.531070727306386e-8,
+      "relative_complex_scattered_field_error": 0.006749240673427221
+    },
+    {
+      "column": 1,
+      "direction": [
+        0.644217687237691,
+        0.0,
+        0.7648421872844885
+      ],
+      "independent_full_tbem_residual": 1.3179318045563835e-8,
+      "max_phase_error_rad_above_floor": 0.009559075479303935,
+      "mie_reference_change_40_to_80": 0.0,
+      "passed": true,
+      "phase_amplitude_floor_pa": 1.2972073229629056e-8,
+      "relative_complex_scattered_field_error": 0.007001340475059069
+    },
+    {
+      "column": 2,
+      "direction": [
+        0.9854497299884601,
+        0.0,
+        0.16996714290024104
+      ],
+      "independent_full_tbem_residual": 1.3168701954002196e-8,
+      "max_phase_error_rad_above_floor": 0.009427914018395229,
+      "mie_reference_change_40_to_80": 0.0,
+      "passed": true,
+      "phase_amplitude_floor_pa": 7.36402551543005e-9,
+      "relative_complex_scattered_field_error": 0.007708586808423576
+    },
+    {
+      "column": 3,
+      "direction": [
+        0.8632093666488739,
+        0.0,
+        -0.5048461045998571
+      ],
+      "independent_full_tbem_residual": 1.2760850851198069e-8,
+      "max_phase_error_rad_above_floor": 0.009559840581969814,
+      "mie_reference_change_40_to_80": 0.0,
+      "passed": true,
+      "phase_amplitude_floor_pa": 1.0530934389847775e-8,
+      "relative_complex_scattered_field_error": 0.007285026519938703
+    }
+  ],
+  "setup_ms": 14380.098316,
+  "solve_download_ms": 183.836519,
+  "task": "B5",
+  "timing_scope": "one physical certification, not performance promotion"
+}

@@ -1,0 +1,178 @@
+{
+  "N": 320,
+  "aca_tolerance": 1e-7,
+  "backend_operator_setup_ms": 408.669797,
+  "controller_scope": "separate Arnoldi basis, QR least squares and actual represented residual per RHS; only native A times directions/residual candidates is batched",
+  "cpu_preparation_ms": 2097.703699,
+  "host_compression_ratio": 0.9934031819945673,
+  "host_staging_scope": "explicit CPU basis, reorthogonalization, QR, packing and per-step H2D/D2H; all costs included, no resident-solver claim",
+  "independent_residual_target": 1e-6,
+  "ka": 0.5,
+  "low_rank_blocks": 680,
+  "mode": "genuinely_independent_arnoldi_batch_prototype",
+  "nrhs": 4,
+  "preconditioner": "identity for all three arms; not the Jacobi physical workflow baseline",
+  "publication_scope": "private result returned only after every RHS converges; NaN RHS rejected and subsequent finite retry checked",
+  "rhs_pattern": "four-column cycle: plane wave, twice same wave, zero, different direction; every column independently certified",
+  "rows": [
+    {
+      "allocations": 32,
+      "arm": "packed_scalar_independent",
+      "certification_ms": 0.26213000000000003,
+      "d2h_bytes": 30560,
+      "h2d_bytes": 672,
+      "independent_full_tbem_residuals": [
+        4.2586941199803595e-9,
+        4.2586941199803595e-9,
+        0.0,
+        4.559641498985432e-9
+      ],
+      "iterations": [
+        14,
+        14,
+        0,
+        14
+      ],
+      "launches": 267,
+      "native_batch_actions": null,
+      "round": 0,
+      "sample": 0,
+      "solve_download_ms": 482.431791,
+      "syncs": 49,
+      "total_ms": 482.693921,
+      "warmup": true
+    },
+    {
+      "allocations": 4,
+      "arm": "host_staged_independent_arnoldi_batch",
+      "certification_ms": 0.20030499999999998,
+      "d2h_bytes": 573440,
+      "h2d_bytes": 573440,
+      "independent_full_tbem_residuals": [
+        4.258694141482045e-9,
+        4.258694141482045e-9,
+        0.0,
+        4.5596415208538865e-9
+      ],
+      "iterations": [
+        14,
+        14,
+        0,
+        14
+      ],
+      "launches": 56,
+      "native_batch_actions": 28,
+      "round": 0,
+      "sample": 0,
+      "solve_download_ms": 145.89990799999998,
+      "syncs": 29,
+      "total_ms": 146.10021299999997,
+      "warmup": true
+    },
+    {
+      "allocations": 39,
+      "arm": "packed_block_gmres",
+      "certification_ms": 0.204954,
+      "d2h_bytes": 30564,
+      "h2d_bytes": 672,
+      "independent_full_tbem_residuals": [
+        4.2586941199803595e-9,
+        4.2586941199803595e-9,
+        0.0,
+        4.559641498985432e-9
+      ],
+      "iterations": [
+        14
+      ],
+      "launches": 284,
+      "native_batch_actions": null,
+      "round": 0,
+      "sample": 0,
+      "solve_download_ms": 511.918204,
+      "syncs": 53,
+      "total_ms": 512.123158,
+      "warmup": true
+    },
+    {
+      "allocations": 0,
+      "arm": "packed_block_gmres",
+      "certification_ms": 0.20301999999999998,
+      "d2h_bytes": 30564,
+      "h2d_bytes": 672,
+      "independent_full_tbem_residuals": [
+        4.2586941199803595e-9,
+        4.2586941199803595e-9,
+        0.0,
+        4.559641498985432e-9
+      ],
+      "iterations": [
+        14
+      ],
+      "launches": 284,
+      "native_batch_actions": null,
+      "round": 1,
+      "sample": 0,
+      "solve_download_ms": 518.812598,
+      "syncs": 53,
+      "total_ms": 519.015618,
+      "warmup": false
+    },
+    {
+      "allocations": 2,
+      "arm": "host_staged_independent_arnoldi_batch",
+      "certification_ms": 0.201698,
+      "d2h_bytes": 573440,
+      "h2d_bytes": 573440,
+      "independent_full_tbem_residuals": [
+        4.258694141482045e-9,
+        4.258694141482045e-9,
+        0.0,
+        4.5596415208538865e-9
+      ],
+      "iterations": [
+        14,
+        14,
+        0,
+        14
+      ],
+      "launches": 56,
+      "native_batch_actions": 28,
+      "round": 1,
+      "sample": 0,
+      "solve_download_ms": 146.083732,
+      "syncs": 29,
+      "total_ms": 146.28543,
+      "warmup": false
+    },
+    {
+      "allocations": 0,
+      "arm": "packed_scalar_independent",
+      "certification_ms": 0.20391199999999998,
+      "d2h_bytes": 30560,
+      "h2d_bytes": 672,
+      "independent_full_tbem_residuals": [
+        4.2586941199803595e-9,
+        4.2586941199803595e-9,
+        0.0,
+        4.559641498985432e-9
+      ],
+      "iterations": [
+        14,
+        14,
+        0,
+        14
+      ],
+      "launches": 267,
+      "native_batch_actions": null,
+      "round": 1,
+      "sample": 0,
+      "solve_download_ms": 473.393265,
+      "syncs": 49,
+      "total_ms": 473.597177,
+      "warmup": false
+    }
+  ],
+  "solver_tolerance": 1e-8,
+  "task": "B5",
+  "timing_scope": "bounded correctness/cost diagnostic only; no performance promotion"
+}

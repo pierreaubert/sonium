@@ -1,0 +1,16 @@
+prep-s1-ka0.5 0 18.0
+prep-s2-ka0.5 0 342.03
+prep-s2-ka2.0 0 341.03
+prep-s1-ka2.0 0 18.0
+sweep-s1-ka0.5-f1 0 1.0
+sweep-s1-ka0.5-f10 0 10.0
+sweep-s1-ka0.5-f100 0 98.01
+sweep-s2-ka0.5-f10 0 138.01
+sweep-s3-ka0.5-f2 0 109.01
+derivative-s1-ka0.5 0 4.0
+derivative-s1-kaschedule 0 4.0
+derivative-s1-ka2.0 0 4.0
+derivative-impedance-s1-ka0.5 0 4.0
+derivative-impedance-s1-kaschedule 0 4.0
+reciprocity-s1 0 1.0
+reciprocity-s2 0 2.0

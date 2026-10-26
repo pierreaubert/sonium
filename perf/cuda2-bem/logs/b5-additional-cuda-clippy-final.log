@@ -1,0 +1,27 @@
+warning: this lint expectation is unfulfilled
+    --> crates/sonium-compute/src/block_krylov.rs:2019:5
+     |
+2019 |     clippy::too_many_arguments,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: explicit disjoint device scratch and QR shape
+     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `sonium-compute` (lib) generated 1 warning
+warning: the loop variable `row` is used to index `diagonal`
+    --> crates/sonium-solvers/crates/sonium-solvers-preconditioners/src/saddle_point.rs:1030:16
+     |
+1030 |     for row in 0..schur.num_rows {
+     |                ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+     = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+     |
+1030 -     for row in 0..schur.num_rows {
+1030 +     for (row, <item>) in diagonal.iter().enumerate().take(schur.num_rows) {
+     |
+
+warning: `sonium-solvers-preconditioners` (lib) generated 1 warning
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-bem)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.28s

@@ -1,0 +1,89 @@
+    Checking sonium-bem v0.5.1 (/home/pierre/src/all_of_sonium/cuda2-bem-workers/b5/crates/sonium-bem)
+error[E0599]: no method named `try_copy_h2d` found for reference `&CudaBackend` in the current scope
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:358:20
+    |
+358 |     pool.backend().try_copy_h2d(&host, block.raw_mut())?;
+    |                    ^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Backend` which provides `try_copy_h2d` is implemented but not in scope; perhaps you want to import it
+    |
+  4 + use sonium_compute::Backend;
+    |
+help: there is a method `try_copy_d2d` with a similar name
+    |
+358 -     pool.backend().try_copy_h2d(&host, block.raw_mut())?;
+358 +     pool.backend().try_copy_d2d(&host, block.raw_mut())?;
+    |
+
+error[E0599]: no method named `try_copy_d2h` found for reference `&CudaBackend` in the current scope
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:376:36
+    |
+376 |                     pool.backend().try_copy_d2h(
+    |                     ---------------^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Backend` which provides `try_copy_d2h` is implemented but not in scope; perhaps you want to import it
+    |
+  4 + use sonium_compute::Backend;
+    |
+help: there is a method `try_copy_d2d` with a similar name
+    |
+376 -                     pool.backend().try_copy_d2h(
+376 +                     pool.backend().try_copy_d2d(
+    |
+
+error[E0599]: no method named `try_copy_h2d` found for reference `&CudaBackend` in the current scope
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:386:30
+    |
+385 | /                         pool.backend()
+386 | |                             .try_copy_h2d(&host[col * n..(col + 1) * n], column.raw_mut())?;
+    | |_____________________________-^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Backend` which provides `try_copy_h2d` is implemented but not in scope; perhaps you want to import it
+    |
+  4 + use sonium_compute::Backend;
+    |
+help: there is a method `try_copy_d2d` with a similar name
+    |
+386 -                             .try_copy_h2d(&host[col * n..(col + 1) * n], column.raw_mut())?;
+386 +                             .try_copy_d2d(&host[col * n..(col + 1) * n], column.raw_mut())?;
+    |
+
+error[E0599]: no method named `try_copy_d2h` found for reference `&CudaBackend` in the current scope
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:390:40
+    |
+390 |                         pool.backend().try_copy_d2h(
+    |                         ---------------^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Backend` which provides `try_copy_d2h` is implemented but not in scope; perhaps you want to import it
+    |
+  4 + use sonium_compute::Backend;
+    |
+help: there is a method `try_copy_d2d` with a similar name
+    |
+390 -                         pool.backend().try_copy_d2h(
+390 +                         pool.backend().try_copy_d2d(
+    |
+
+error[E0599]: no method named `try_synchronize` found for reference `&CudaBackend` in the current scope
+   --> crates/sonium-bem/examples/cuda2_b5_workflows.rs:396:32
+    |
+396 |                 pool.backend().try_synchronize()?;
+    |                                ^^^^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Backend` which provides `try_synchronize` is implemented but not in scope; perhaps you want to import it
+    |
+  4 + use sonium_compute::Backend;
+    |
+help: there is a method `synchronize` with a similar name
+    |
+396 -                 pool.backend().try_synchronize()?;
+396 +                 pool.backend().synchronize()?;
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `sonium-bem` (example "cuda2_b5_workflows") due to 5 previous errors

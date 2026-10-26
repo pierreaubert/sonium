@@ -1,0 +1,49 @@
+{
+  "N": 1280,
+  "backend": "CPU",
+  "basis": "constant discontinuous Tri3",
+  "dtype": "complex64 (two f64 components)",
+  "formulation": "direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)",
+  "frequency_count": 2,
+  "geometry_hash": "5b5cab64b4b85829e97cc9b77a8bec05a615e019bc4bb0274bd075f1cc083d6e",
+  "geometry_order": 1,
+  "kD_bounding_box_upper_bound": 1.7320508075688779,
+  "ka_start": 0.5,
+  "kh_summary": {
+    "max": 0.054171962166638776,
+    "median": 0.04823822988110964,
+    "min": 0.04765196989536363
+  },
+  "mode": "frequency_sweep",
+  "parameter_hash": "5c329aff15c07364af9c413057c8658d4bbf43cf9c389d235a75f6cddaa035ac",
+  "peak_host_bytes": 29114368,
+  "peak_host_bytes_scope": "whole process including all arms and independent reference storage; not isolated per arm",
+  "rows": [
+    {
+      "arm": "fresh_zero",
+      "elapsed_ms": 27151.152243999997,
+      "error": "operator-accuracy check failed for H-matrix frequency sweep at 136.475 Hz: operator accuracy contract accuracy budget exceeded: 1.266e-5 > 1.000e-7",
+      "passed": false
+    },
+    {
+      "arm": "warm_start",
+      "elapsed_ms": 26998.866143,
+      "error": "operator-accuracy check failed for H-matrix frequency sweep at 136.475 Hz: operator accuracy contract accuracy budget exceeded: 1.266e-5 > 1.000e-7",
+      "passed": false
+    },
+    {
+      "arm": "gcro_dr",
+      "elapsed_ms": 27198.641812,
+      "error": "operator-accuracy check failed for H-matrix frequency sweep at 136.475 Hz: operator accuracy contract accuracy budget exceeded: 1.266e-5 > 1.000e-7",
+      "passed": false
+    },
+    {
+      "arm": "warm_gcro_dr",
+      "elapsed_ms": 27199.973324,
+      "error": "operator-accuracy check failed for H-matrix frequency sweep at 136.475 Hz: operator accuracy contract accuracy budget exceeded: 1.266e-5 > 1.000e-7",
+      "passed": false
+    }
+  ],
+  "task": "B5",
+  "timing_scope": "single diagnostic workflow, not controlled performance promotion"
+}

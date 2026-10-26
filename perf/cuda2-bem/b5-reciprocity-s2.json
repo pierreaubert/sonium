@@ -1,0 +1,48 @@
+{
+  "N": 320,
+  "backend": "CPU",
+  "basis": "constant discontinuous Tri3",
+  "dtype": "complex64 (two f64 components)",
+  "formulation": "direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)",
+  "geometry_hash": "689664096c55da717013ddd717ec973f626e45a33e472c0063fafb9be27286cb",
+  "geometry_order": 1,
+  "kD_bounding_box_upper_bound": 1.7320508075688779,
+  "ka": 0.5,
+  "kh_summary": {
+    "max": 0.10690459212713652,
+    "median": 0.09544725215645616,
+    "min": 0.09491088511329271
+  },
+  "mode": "physical_reciprocity",
+  "parameter_hash": "f7643196f9ac3e9df15b196af823a2b2f7388e39605d6e662a7a4d098c28dfc9",
+  "passed_1e_minus_2": true,
+  "peak_host_bytes": 16515072,
+  "peak_host_bytes_scope": "whole process including all arms and independent reference storage; not isolated per arm",
+  "pressures": [
+    [
+      -0.06513515037748839,
+      0.011007434092954837
+    ],
+    [
+      -0.06513514896149367,
+      0.011007433174182922
+    ]
+  ],
+  "promotion": "diagnostic reciprocity evidence only; collocation matrix symmetry is not assumed and no physical source-role rewrite enabled",
+  "relative_source_receiver_swap_error": 2.5552309680134497e-8,
+  "scope": "equal-strength monopole Green functions in exterior reciprocal homogeneous fluid with rigid stationary sphere; actual total-pressure observations after source/receiver exchange",
+  "source_positions": [
+    [
+      0.7,
+      0.21,
+      0.19
+    ],
+    [
+      -0.31,
+      0.83,
+      0.37
+    ]
+  ],
+  "task": "B5",
+  "total_ms": 1364.671492
+}

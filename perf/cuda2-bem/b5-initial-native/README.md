@@ -1,0 +1,1 @@
+Initial native RHS1 measurement used host uploads inside the scalar loop and a preloaded block. It is retained for transparency and excluded from promotion. The final resident-input harness gives every arm preloaded data.

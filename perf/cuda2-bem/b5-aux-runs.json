@@ -1,0 +1,66 @@
+{
+  "commit": "35d47a7a0981648e45e7b9e4864f34678ae1173c",
+  "attempts": [
+    {
+      "case": "physical-sources",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 25.660821672994643,
+      "binary_sha256": "0d5d87067cd3547835be48808c105aac52a9152cb90a4acd07a9c1bcbe695b9a",
+      "source_sha256": "374f1cded9abec6b0b1bceb63b397abe08a340eb623c9fecd7c3b3446f7f7219",
+      "artifact": "b5-physical-sources.json",
+      "artifact_sha256": "742868fe768222a753c947a9cfccab004a6e9897cec61f011c6e71acfd036a14",
+      "gpu_monitor": [
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources",
+        "285238, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6\n287061, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_physical_sources"
+      ],
+      "timing_scope": "single bounded physical/correctness diagnostic only; no performance promotion"
+    },
+    {
+      "case": "recycle-policy",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_recycle_policy",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.0009500440210104,
+      "binary_sha256": "d4c10b33e0ba4ff0ffa30782689aab7f4d8ad82a3c36fb252de7410dabf99b6b",
+      "source_sha256": "d3444d1a1892b6947bada96782e36d21dbea351c30d7741200afd2eb6a0f8cc3",
+      "artifact": "b5-recycle-policy.json",
+      "artifact_sha256": "ee868453050d4d07e5cc38d8147422039312cb132b2c798b64cfbcad6fbee1a9",
+      "gpu_monitor": [],
+      "timing_scope": "single bounded physical/correctness diagnostic only; no performance promotion"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "commit": "f49e605c63e11a9f388cbdd191cca1c8cda83d25",
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+  "binary_sha256": "cdadfcb95e72664f43a1a57f2839c0a2fc3db1481954ec983ac9ddefa5d43d23",
+  "source_sha256": "999c826592cc4860fa83b58b3e9294e2c4285ccd821575962b286cf6dd12f2de",
+  "scope": "correctness and explicit cost diagnostic only; no performance promotion, including under competing GPU load",
+  "attempts": [
+    {
+      "case": "independent-batch-s0-r1",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "0",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.061832702020183,
+      "artifact": "b5-independent-batch-s0-r1.json",
+      "artifact_sha256": "576173fc08e8d1fc25844306b94cbd85843c72dbd3eb965958497c750cb02450",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s0-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "0",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.0510365169029683,
+      "artifact": "b5-independent-batch-s0-r4.json",
+      "artifact_sha256": "0483a8711701d2172ac084609e8a9a0c138e674f37f94898ff8c6ad5a9a89e63",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518526, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s0-r16",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "0",
+        "16"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.130097148939967,
+      "artifact": "b5-independent-batch-s0-r16.json",
+      "artifact_sha256": "2b3a9d26184a56bd4730defc0a296496d6a6e151af071c2660c18540d66b270d",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518548, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518548, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518548, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518548, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s0-r64",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "0",
+        "64"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 16.41469836817123,
+      "artifact": "b5-independent-batch-s0-r64.json",
+      "artifact_sha256": "0a7a730591d29573f5bdb6e0cae02c7930e25605428e69fcbdedd04d8d4eaa70",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518580, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s1-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "1",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.076724715065211,
+      "artifact": "b5-independent-batch-s1-r4.json",
+      "artifact_sha256": "b441dac046b498ce49ffabcc0a1e27c0b33952e66ee671cba14fa1917d6666bb",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518833, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518833, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s2-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "2",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.131337341153994,
+      "artifact": "b5-independent-batch-s2-r4.json",
+      "artifact_sha256": "6165e061a399beed8a82abd92febb7bcec60591a31d5f5c4d1558c3b3a6db805",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518856, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518856, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    },
+    {
+      "case": "independent-batch-s3-r4",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "3",
+        "4"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 32.83541691605933,
+      "artifact": "b5-independent-batch-s3-r4.json",
+      "artifact_sha256": "892743173681548717ecd18e6354b35019c7e3dfccda09c793a111baf9679b1b",
+      "gpu_monitor": [
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518907, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518907, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518907, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7\n518907, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_independent_batch",
+        "482937, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v7"
+      ],
+      "eligible_for_performance_promotion": false,
+      "reason": "single bounded diagnostic, all controller/packing/H2D/D2H included, no resident claim"
+    }
+  ]
+}

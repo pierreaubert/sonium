@@ -1,0 +1,311 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+  "binary_sha256": "5e577f602b5d709c300c3d295c3ea64286c1d9cea625d207c1e9ad8a828b687b",
+  "commit": "fe8f3534078560150b2c3c9dcc5a46125765664f",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "1817fd32253139b522f4afc9e1aaacdb102120c144b181ca663bd311dc3ec0f1",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "fcc6877b26ded38d2d2fcde09e794c6cac651e82ffbd5c42b61338e5635b8ef9",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "prep-s1-ka0.5",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "prep",
+        "1",
+        "0.5",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 18.002281989203766,
+      "artifact": "b5-prep-s1-ka0.5.json",
+      "artifact_sha256": "9f5fd055b3ef2dd1c86604bbca452492f11aaaee00d2a4f7be3e142db36366fa",
+      "gpu_monitor": []
+    },
+    {
+      "case": "prep-s2-ka0.5",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "prep",
+        "2",
+        "0.5",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 342.02831180603243,
+      "artifact": "b5-prep-s2-ka0.5.json",
+      "artifact_sha256": "36888100aa450ae3b3508ecb8f245ee896a6b579fab0f0a0cdbae7b461ffd0d0",
+      "gpu_monitor": []
+    },
+    {
+      "case": "prep-s2-ka2.0",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "prep",
+        "2",
+        "2.0",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 341.0278482590802,
+      "artifact": "b5-prep-s2-ka2.0.json",
+      "artifact_sha256": "557bbb33c08b4a87eb06202630719c4c7368e9e2d117865df1d96824af3bccc2",
+      "gpu_monitor": []
+    },
+    {
+      "case": "prep-s1-ka2.0",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "prep",
+        "1",
+        "2.0",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 18.002345100045204,
+      "artifact": "b5-prep-s1-ka2.0.json",
+      "artifact_sha256": "6ec8b3b85fe9ccf5d29f8f8686afacf212190d48a2b32ec9ed184a3d6c78172d",
+      "gpu_monitor": []
+    },
+    {
+      "case": "sweep-s1-ka0.5-f1",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "1",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.0010465579107404,
+      "artifact": "b5-sweep-s1-ka0.5-f1.json",
+      "artifact_sha256": "58e7210046e50ded78d014bb99a73a49fb09193a8b04b7d783d2078b7c94e27b",
+      "gpu_monitor": []
+    },
+    {
+      "case": "sweep-s1-ka0.5-f10",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "1",
+        "0.5",
+        "10"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 10.00158650195226,
+      "artifact": "b5-sweep-s1-ka0.5-f10.json",
+      "artifact_sha256": "e3b05cc8acaa8a2e4045e0eea8eeff73e3b211c60d83588c71b3909069467b5a",
+      "gpu_monitor": []
+    },
+    {
+      "case": "sweep-s1-ka0.5-f100",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "1",
+        "0.5",
+        "100"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 98.00896313297562,
+      "artifact": "b5-sweep-s1-ka0.5-f100.json",
+      "artifact_sha256": "c3ef7a69c18a362a8cbb8f3cfbb76eac0590b2b31f5b5404fbb63bba6ffed2ce",
+      "gpu_monitor": []
+    },
+    {
+      "case": "sweep-s2-ka0.5-f10",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "2",
+        "0.5",
+        "10"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 138.01065714121796,
+      "artifact": "b5-sweep-s2-ka0.5-f10.json",
+      "artifact_sha256": "1c842bd05fc8724a66379d3876d49e1db8c7c9aa8c57ba212ff3c9e366106760",
+      "gpu_monitor": []
+    },
+    {
+      "case": "sweep-s3-ka0.5-f2",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sweep",
+        "3",
+        "0.5",
+        "2"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 109.00931695802137,
+      "artifact": "b5-sweep-s3-ka0.5-f2.json",
+      "artifact_sha256": "76d70802b219f0a26cd105df35b38b840a8f214d12b9a32265a17ee2538ff055",
+      "gpu_monitor": []
+    },
+    {
+      "case": "derivative-s1-ka0.5",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "derivative",
+        "1",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.001216144999489,
+      "artifact": "b5-derivative-s1-ka0.5.json",
+      "artifact_sha256": "d33e8ad50a143a7d9feb7ead19550e2ffd4dcb374ba69ef6849b71fe435b68a3",
+      "gpu_monitor": []
+    },
+    {
+      "case": "derivative-s1-kaschedule",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "derivative",
+        "1",
+        "schedule",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.001098500797525,
+      "artifact": "b5-derivative-s1-kaschedule.json",
+      "artifact_sha256": "74f3c65e07fedc36138238dd54986f04f2c8606d4c2ed08cc5dbfb002637293a",
+      "gpu_monitor": []
+    },
+    {
+      "case": "derivative-s1-ka2.0",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "derivative",
+        "1",
+        "2.0",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.001203290186822,
+      "artifact": "b5-derivative-s1-ka2.0.json",
+      "artifact_sha256": "8229dca104787ea367a669cff27d96e9e5109d73cd475b85c8c79a694b5ddcab",
+      "gpu_monitor": []
+    },
+    {
+      "case": "derivative-impedance-s1-ka0.5",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "derivative_impedance",
+        "1",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.001167722977698,
+      "artifact": "b5-derivative-impedance-s1-ka0.5.json",
+      "artifact_sha256": "cddae317d98de58531888bfe589d7db0cb42ead692ea122e938c73fb0f67bd18",
+      "gpu_monitor": []
+    },
+    {
+      "case": "derivative-impedance-s1-kaschedule",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "derivative_impedance",
+        "1",
+        "schedule",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.001084323972464,
+      "artifact": "b5-derivative-impedance-s1-kaschedule.json",
+      "artifact_sha256": "e88bd6caf9143e05c40d868c8e0fa7082fe7cf414940ef1037a50af5425d3682",
+      "gpu_monitor": []
+    },
+    {
+      "case": "reciprocity-s1",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "reciprocity",
+        "1",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.0008477079682052,
+      "artifact": "b5-reciprocity-s1.json",
+      "artifact_sha256": "9db5a67ac16419bef0138a48788b6e26047e0c818ac3b36675dcacdf941615e1",
+      "gpu_monitor": []
+    },
+    {
+      "case": "reciprocity-s2",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "reciprocity",
+        "2",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.001025300938636,
+      "artifact": "b5-reciprocity-s2.json",
+      "artifact_sha256": "aeae2339f3c2a34e980811ffc97bf3886414c6d0557696f6c2ff21692a62bf58",
+      "gpu_monitor": []
+    }
+  ]
+}

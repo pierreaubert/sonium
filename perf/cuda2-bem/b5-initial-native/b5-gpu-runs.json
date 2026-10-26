@@ -1,0 +1,55 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+  "binary_sha256": "5e577f602b5d709c300c3d295c3ea64286c1d9cea625d207c1e9ad8a828b687b",
+  "commit": "fe8f3534078560150b2c3c9dcc5a46125765664f",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "1817fd32253139b522f4afc9e1aaacdb102120c144b181ca663bd311dc3ec0f1",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "fcc6877b26ded38d2d2fcde09e794c6cac651e82ffbd5c42b61338e5635b8ef9",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "sources-s0-r1",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows",
+        "sources",
+        "0",
+        "0.5",
+        "1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.097701270133257,
+      "artifact": "b5-sources-s0-r1.json",
+      "artifact_sha256": "8498dcbab8c1a844b366c9ec4cf5884486b01e96cc40a2a6ef9355e9380fd8c3",
+      "gpu_monitor": [
+        {
+          "seconds": 0.038331851130351424,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0638440630864352,
+          "processes": "262542, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows"
+        },
+        {
+          "seconds": 2.0975967720150948,
+          "processes": "262542, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_workflows"
+        }
+      ],
+      "timing_valid": true
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "binary": "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+  "binary_sha256": "c9f20dbe74c0bc9f6b5f656b52269cdaf28f48161a8f244d0fb92f0861eda902",
+  "commit": "35d47a7a0981648e45e7b9e4864f34678ae1173c",
+  "source_sha256": {
+    "crates/sonium-bem/src/core/solver/frequency_sweep.rs": "1817fd32253139b522f4afc9e1aaacdb102120c144b181ca663bd311dc3ec0f1",
+    "crates/sonium-bem/examples/cuda2_b5_workflows.rs": "d70740874e62bd7abdb24c2ae1b97e6c3d60ddaa5665ca52385271f25248d9cd",
+    "crates/sonium-bem/src/core/assembly/tbem.rs": "94f667e56307544a0d76d6e3a4e99ee6a20fb6540a0e483b656e25276aae4486",
+    "crates/sonium-bem/src/core/integration/singular.rs": "0e92f902b15916db08fccdaf23e27fc6e0ed0f4218f14b74b973796d6f9d6158",
+    "Cargo.lock": "e2ba2fb6d08a5f61fff05cf04ce404464d6c7a505736a403910ff18414fa0ec6"
+  },
+  "environment": {
+    "TMPDIR": "/home/pierre/tmp/cuda2-bem",
+    "TMP": "/home/pierre/tmp/cuda2-bem",
+    "TEMP": "/home/pierre/tmp/cuda2-bem",
+    "RAYON_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "affinity": "48-49"
+  },
+  "attempts": [
+    {
+      "case": "pipeline-s1-f10",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "pipeline",
+        "1",
+        "0.5",
+        "10"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.0884320619516075,
+      "artifact": "b5-pipeline-s1-f10.json",
+      "artifact_sha256": "e3cbcc6676cc33819323d2c83e3a96c3ec7f83e72d1221e42122bdb0783221e1",
+      "gpu_monitor": [
+        {
+          "seconds": 0.03647452709265053,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0622090541291982,
+          "processes": "279181, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.088250325061381,
+          "processes": "279181, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    },
+    {
+      "case": "pipeline-s2-f10",
+      "command": [
+        "taskset",
+        "-c",
+        "48-49",
+        "/home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows",
+        "pipeline",
+        "2",
+        "0.5",
+        "10"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 38.03471613698639,
+      "artifact": "b5-pipeline-s2-f10.json",
+      "artifact_sha256": "a563418aa327f5e7c61abae5eaf48162736e70b26b705da4c4d81fb20245ef56",
+      "gpu_monitor": [
+        {
+          "seconds": 0.040258452063426375,
+          "processes": ""
+        },
+        {
+          "seconds": 1.0666024161037058,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 2.0932578439824283,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 3.1204832610674202,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 4.146121029974893,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 5.17238919204101,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 6.200557695934549,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 7.226910924073309,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 8.254630349110812,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 9.280592919094488,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 10.305789306061342,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 11.332200997974724,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 12.35948468791321,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 13.386075624031946,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 14.412992743076757,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 15.441491204081103,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 16.466139083961025,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 17.495042676106095,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 18.524460142944008,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 19.551235231105238,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 20.57982620410621,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 21.609524578088894,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 22.636107745114714,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 23.662837037118152,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 24.706409777048975,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 25.735377687960863,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 26.761558710131794,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 27.789997526910156,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 28.81787406699732,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 29.845197458053008,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 30.872416895115748,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 31.900429313071072,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 32.927062128903344,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 33.95532787707634,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 34.98226420604624,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 36.00759332510643,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        },
+        {
+          "seconds": 37.03456930210814,
+          "processes": "415101, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows"
+        }
+      ],
+      "timing_valid": true
+    }
+  ],
+  "resumptions": [
+    {
+      "commit": "61732825174ff3885cf4147b977bd16eaa74e1c0",
+      "time": 1792966556.7351482,
+      "driver_sha256": "00a673591e819ab0ada3099bc00501d4965248e359fb35fae983f99a4f94cf99"
+    }
+  ]
+}

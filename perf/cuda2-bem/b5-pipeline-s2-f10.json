@@ -1,0 +1,91 @@
+{
+  "N": 320,
+  "backend": "native CUDA",
+  "basis": "constant discontinuous Tri3",
+  "dependency": "independent future numeric preparation only; no warm-start or recycled-subspace dependency reordered",
+  "dtype": "complex64 (two f64 components)",
+  "formulation": "direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)",
+  "frequency_count": 10,
+  "geometry_hash": "689664096c55da717013ddd717ec973f626e45a33e472c0063fafb9be27286cb",
+  "geometry_order": 1,
+  "kD_bounding_box_upper_bound": 1.7320508075688779,
+  "ka_start": 0.5,
+  "kh_summary": {
+    "max": 0.10690459212713652,
+    "median": 0.09544725215645616,
+    "min": 0.09491088511329271
+  },
+  "maximum_live_host_operators": 3,
+  "mode": "bounded_frequency_pipeline",
+  "mutable_device_solve_workspaces": 1,
+  "parameter_hash": "f17cfbc08ff2792576a27ee9add4324dfd9b1897d8feec8ff24a5e50b324794d",
+  "peak_host_bytes": 429252608,
+  "peak_host_bytes_scope": "whole process including all arms and independent reference storage; not isolated per arm",
+  "queue_capacity": 1,
+  "rows": [
+    {
+      "arm": "sequential_prepare_gpu_solve",
+      "certification_ms": 6198.134399999999,
+      "device_prepare_solve_download_ms": 368.222364,
+      "independent_residuals": [
+        5.398102107655998e-9,
+        5.401505215181148e-9,
+        5.405078657862332e-9,
+        5.40882361624864e-9,
+        5.412743907432002e-9,
+        5.416840507523826e-9,
+        5.42111629041483e-9,
+        5.42557298317905e-9,
+        5.4302120062037084e-9,
+        5.435035288857895e-9
+      ],
+      "iterations": [
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19
+      ],
+      "passed": true,
+      "total_ms": 21077.139544
+    },
+    {
+      "arm": "bounded_cpu_prepare_gpu_solve_pipeline",
+      "certification_ms": 7237.3508409999995,
+      "device_prepare_solve_download_ms": 489.626444,
+      "independent_residuals": [
+        5.398102107655998e-9,
+        5.401505215181148e-9,
+        5.405078657862332e-9,
+        5.40882361624864e-9,
+        5.412743907432002e-9,
+        5.416840507523826e-9,
+        5.42111629041483e-9,
+        5.42557298317905e-9,
+        5.4302120062037084e-9,
+        5.435035288857895e-9
+      ],
+      "iterations": [
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19
+      ],
+      "passed": true,
+      "total_ms": 16341.272382
+    }
+  ],
+  "task": "B5",
+  "timing_scope": "single bounded prototype, not controlled promotion; extra thread shares recorded two-core affinity"
+}

@@ -1,0 +1,178 @@
+{
+  "N": 80,
+  "backend": "CPU",
+  "basis": "constant discontinuous Tri3",
+  "dtype": "complex64 (two f64 components)",
+  "excluded_updates": "no arbitrary material law inferred; no Taylor coefficients promoted to production; adaptive route/rank changes certified against actual new operator",
+  "formulation": "direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)",
+  "geometry_hash": "1ee67c558d420f562d3e90f032f4020ba73b24debe4c8ef30d9fc0fec048c5c3",
+  "geometry_order": 1,
+  "impedance_law": "rigid, no admittance",
+  "included_dependence": "kernel, hypersingular terms, beta(k), pressure factor; fixed geometry and fixed boundary coefficients",
+  "kD_bounding_box_upper_bound": 2.7844286484674727,
+  "ka": 0.8037953148660005,
+  "kh_summary": {
+    "max": 0.3268949023887365,
+    "median": 0.3,
+    "min": 0.3
+  },
+  "mode": "derivative_trust_region",
+  "parameter_hash": "67faf1abd0005e268d4769a5eba13e2ed58572221124991eb6fd3a14233f3221",
+  "peak_host_bytes": 4988928,
+  "peak_host_bytes_scope": "whole process including all arms and independent reference storage; not isolated per arm",
+  "reference": "actual newly assembled full TBEM action, not Taylor action",
+  "rows": [
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        1.1367751072501484,
+        1.1323481499661368,
+        1.138736802320063,
+        1.1455504284008193
+      ],
+      "certification_ms": 473.159849,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        1.0118355376402132e-10,
+        1.0125763371147542e-10,
+        1.0116806357700764e-10,
+        1.0106798159590926e-10
+      ],
+      "relative_k_step": 0.00001,
+      "taylor_action_errors": [
+        1.0118355376402132e-10,
+        1.0125763371147542e-10,
+        1.0116806357700764e-10,
+        1.0106798159590926e-10
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        1.1815314895283762,
+        1.2064247368894807,
+        1.2026820673366085,
+        1.1779447934207465
+      ],
+      "certification_ms": 472.683162,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        1.011834763052563e-8,
+        1.0125770412007223e-8,
+        1.0116802442807624e-8,
+        1.0106787436225161e-8
+      ],
+      "relative_k_step": 0.0001,
+      "taylor_action_errors": [
+        1.011834763052563e-8,
+        1.0125770412007223e-8,
+        1.0116802442807624e-8,
+        1.0106787436225161e-8
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        0.0715078368296078,
+        0.07326398495567389,
+        0.07152309866547563,
+        0.06936541569283086
+      ],
+      "certification_ms": 474.49130099999996,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        1.011855372788673e-6,
+        1.012598959395559e-6,
+        1.0117005497731723e-6,
+        1.010697475027469e-6
+      ],
+      "relative_k_step": 0.001,
+      "taylor_action_errors": [
+        1.011855372788673e-6,
+        1.012598959395559e-6,
+        1.0117005497731723e-6,
+        1.010697475027469e-6
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.006769827279126513,
+        0.006932262035260841,
+        0.006766328120468158,
+        0.006564652846719255
+      ],
+      "certification_ms": 470.44052600000003,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        0.00010120625363668142,
+        0.00010128192289947305,
+        0.00010119046792845526,
+        0.00010108857876876271
+      ],
+      "relative_k_step": 0.01,
+      "taylor_action_errors": [
+        0.00010120625363668142,
+        0.00010128192289947305,
+        0.00010119046792845526,
+        0.00010108857876876271
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.0015097194743510167,
+        0.0015054123894507499,
+        0.0014878281750969396,
+        0.0014856547577531882
+      ],
+      "certification_ms": 470.58305700000005,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        0.002532510063049194,
+        0.002534551091490158,
+        0.002532081392613295,
+        0.002529355326507803
+      ],
+      "relative_k_step": 0.05,
+      "taylor_action_errors": [
+        0.002532510063049194,
+        0.002534551091490158,
+        0.002532081392613295,
+        0.002529355326507803
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.03912723496278976,
+        0.03908757795927228,
+        0.03913387891482377,
+        0.03917872155508177
+      ],
+      "certification_ms": 468.776841,
+      "lower_schedule_changed": true,
+      "omitted_material_law_taylor_errors": [
+        0.0406734569154724,
+        0.04071596260183708,
+        0.04066456141859419,
+        0.040609489309412654
+      ],
+      "relative_k_step": 0.2,
+      "taylor_action_errors": [
+        0.0406734569154724,
+        0.04071596260183708,
+        0.04066456141859419,
+        0.040609489309412654
+      ],
+      "upper_schedule_changed": false
+    }
+  ],
+  "setup_ms": 962.537369,
+  "task": "B5"
+}

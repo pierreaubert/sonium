@@ -1,0 +1,178 @@
+{
+  "N": 80,
+  "backend": "CPU",
+  "basis": "constant discontinuous Tri3",
+  "dtype": "complex64 (two f64 components)",
+  "excluded_updates": "no arbitrary material law inferred; no Taylor coefficients promoted to production; adaptive route/rank changes certified against actual new operator",
+  "formulation": "direct Burton-Miller, exp(-i omega t), outgoing exp(i k r)/(4 pi r)",
+  "geometry_hash": "1ee67c558d420f562d3e90f032f4020ba73b24debe4c8ef30d9fc0fec048c5c3",
+  "geometry_order": 1,
+  "impedance_law": "rigid, no admittance",
+  "included_dependence": "kernel, hypersingular terms, beta(k), pressure factor; fixed geometry and fixed boundary coefficients",
+  "kD_bounding_box_upper_bound": 6.928203230275511,
+  "ka": 2.0,
+  "kh_summary": {
+    "max": 0.8133784717151099,
+    "median": 0.7464586927830316,
+    "min": 0.7464586927830316
+  },
+  "mode": "derivative_trust_region",
+  "parameter_hash": "76e8f65369673b1a47cda8452ff93e103b19547d5d626e72aebe46047fdab080",
+  "peak_host_bytes": 4755456,
+  "peak_host_bytes_scope": "whole process including all arms and independent reference storage; not isolated per arm",
+  "reference": "actual newly assembled full TBEM action, not Taylor action",
+  "rows": [
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        9.082621383962895e-11,
+        9.116077529519287e-11,
+        8.692386075054706e-11,
+        9.174826426196112e-11
+      ],
+      "certification_ms": 469.27067999999997,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        1.0735129001866499e-10,
+        1.0764754240972794e-10,
+        1.0695799898924681e-10,
+        1.0670938067850225e-10
+      ],
+      "relative_k_step": 0.00001,
+      "taylor_action_errors": [
+        1.0735129001866499e-10,
+        1.0764754240972794e-10,
+        1.0695799898924681e-10,
+        1.0670938067850225e-10
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        9.426731904593092e-9,
+        9.368464460463633e-9,
+        9.302593899217471e-9,
+        9.317353617390217e-9
+      ],
+      "certification_ms": 467.83539,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        1.0735253002410875e-8,
+        1.0764894412647458e-8,
+        1.0695930744908833e-8,
+        1.0671055014685367e-8
+      ],
+      "relative_k_step": 0.0001,
+      "taylor_action_errors": [
+        1.0735253002410875e-8,
+        1.0764894412647458e-8,
+        1.0695930744908833e-8,
+        1.0671055014685367e-8
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": true,
+      "central_difference_errors": [
+        9.429811191013374e-7,
+        9.371767919461032e-7,
+        9.305352057168849e-7,
+        9.320163289440214e-7
+      ],
+      "certification_ms": 472.602228,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        1.0737013066232295e-6,
+        1.0766792646057014e-6,
+        1.0697757954349771e-6,
+        1.0672727324902075e-6
+      ],
+      "relative_k_step": 0.001,
+      "taylor_action_errors": [
+        1.0737013066232295e-6,
+        1.0766792646057014e-6,
+        1.0697757954349771e-6,
+        1.0672727324902075e-6
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.00009429767756025638,
+        0.00009371726737718769,
+        0.00009305338611694543,
+        0.00009320166513115992
+      ],
+      "certification_ms": 472.312166,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        0.00010754755915335975,
+        0.00010785938568654623,
+        0.00010716199568354458,
+        0.0001068959297192197
+      ],
+      "relative_k_step": 0.01,
+      "taylor_action_errors": [
+        0.00010754755915335975,
+        0.00010785938568654623,
+        0.00010716199568354458,
+        0.0001068959297192197
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.002357212080682229,
+        0.002342713966238195,
+        0.002326283101909176,
+        0.0023300902255152063
+      ],
+      "certification_ms": 469.820737,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        0.002709102976680641,
+        0.002718573954242624,
+        0.0027003954267815103,
+        0.002691849138149422
+      ],
+      "relative_k_step": 0.05,
+      "taylor_action_errors": [
+        0.002709102976680641,
+        0.002718573954242624,
+        0.0027003954267815103,
+        0.002691849138149422
+      ],
+      "upper_schedule_changed": false
+    },
+    {
+      "accepted_at_1e_minus_4": false,
+      "central_difference_errors": [
+        0.03766829113812907,
+        0.03743975157346796,
+        0.0372165393014542,
+        0.03730059630942087
+      ],
+      "certification_ms": 467.59938,
+      "lower_schedule_changed": false,
+      "omitted_material_law_taylor_errors": [
+        0.044696175081397664,
+        0.04497452162889042,
+        0.04465173506150641,
+        0.04437169769976779
+      ],
+      "relative_k_step": 0.2,
+      "taylor_action_errors": [
+        0.044696175081397664,
+        0.04497452162889042,
+        0.04465173506150641,
+        0.04437169769976779
+      ],
+      "upper_schedule_changed": false
+    }
+  ],
+  "setup_ms": 969.385877,
+  "task": "B5"
+}

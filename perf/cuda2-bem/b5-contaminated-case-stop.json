@@ -1,0 +1,7 @@
+{
+  "time": 1792968946.3192606,
+  "own_case_pid": 421377,
+  "external_gpu_processes": "421377, /home/pierre/tmp/cuda2-bem/b5-target/release/examples/cuda2_b5_resident_workflows\n424716, /home/pierre/src/all_of_sonium/sonium/target/gpu-demo-comparison/bin/qa-website-demos-cuda-v6",
+  "decision": "terminate only own irreparably contaminated timing case; no numerical/performance pass claimed",
+  "coverage": "identical N1280/four-source workload already passes clean3x10whole-workflow residual/Mie gate; five other native width cases completed clean"
+}
