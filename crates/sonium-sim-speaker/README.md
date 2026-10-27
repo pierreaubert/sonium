@@ -3,6 +3,10 @@
 Product-level loudspeaker simulation, CEA-2034 output, and cabinet optimisation.
 Consumes typed driver-unit models from `sonium-sim-speaker-modeling`.
 
+The [composite diaphragm MVP](COMPOSITE.md) adds full 3D orthotropic laminate
+shells, distributed acoustic feedback, a layup-search example, Wolfram QA,
+and the opt-in `speaker-sim --composite-config` study.
+
 ## Installation
 
 ```toml

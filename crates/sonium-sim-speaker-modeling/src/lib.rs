@@ -33,6 +33,7 @@ pub mod backend_evidence;
 pub mod cabinet_design;
 pub mod calibration;
 pub mod conventions;
+pub mod composite_diaphragm;
 pub mod coupled_objectives;
 pub mod distributed_radiation;
 pub mod driver_model;
