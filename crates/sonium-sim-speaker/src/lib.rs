@@ -7,6 +7,7 @@
 
 pub mod cea2034_output;
 pub mod coupling;
+pub mod composite;
 pub mod directivity_export;
 pub mod directivity_reference;
 pub use directivity_reference::{

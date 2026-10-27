@@ -42,6 +42,12 @@ enum SimulationBackend {
     Metal,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum CompositeDriver {
+    Woofer,
+    Tweeter,
+}
+
 #[derive(Debug, Parser)]
 #[command(
     name = "speaker-sim",
@@ -127,6 +133,27 @@ struct Cli {
     /// Print a bounded CPU execution contract as JSON and exit.
     #[arg(long)]
     execution_contract: bool,
+
+    /// Run the bounded linear 3D composite study using this diaphragm/motor JSON.
+    #[arg(long, group = "composite_mode", conflicts_with_all = ["export_composite_patch", "optimize", "opt_config", "export_mesh", "field_map", "export_directivity", "gallery"])]
+    composite_config: Option<PathBuf>,
+
+    /// Export local driver nodes, triangles, and clamped-rim DOFs for a composite config.
+    #[arg(long, group = "composite_mode", conflicts_with_all = ["composite_config", "optimize", "opt_config", "export_mesh", "field_map", "export_directivity", "gallery"])]
+    export_composite_patch: Option<PathBuf>,
+
+    /// Product driver region used by the composite study or patch export.
+    #[arg(
+        long,
+        value_enum,
+        default_value = "woofer",
+        requires = "composite_mode"
+    )]
+    composite_driver: CompositeDriver,
+
+    /// Composite-study terminal voltage in volts RMS.
+    #[arg(long, default_value_t = 1.0, requires = "composite_config")]
+    composite_voltage: f64,
 }
 
 fn invalid_data(message: impl Into<String>) -> std::io::Error {
@@ -405,9 +432,13 @@ fn main() {
 }
 
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
-    let output = cli.gallery.clone().unwrap_or_else(|| cli.output.clone());
     sonium_xem::runtime::install_global_rayon_pool(cli.threads, None)
         .map_err(|error| invalid_data(format!("failed to configure Rayon thread pool: {error}")))?;
+    run_with_pool(cli)
+}
+
+fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
+    let output = cli.gallery.clone().unwrap_or_else(|| cli.output.clone());
 
     if cli.execution_contract {
         if cli.backend != SimulationBackend::Cpu {
@@ -501,6 +532,66 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 ""
             },
         );
+    }
+
+    if cli.composite_config.is_some() || cli.export_composite_patch.is_some() {
+        use sonium_sim_speaker::composite::{CompositeDriverPatch, CompositeSpeakerStudy};
+        use sonium_sim_speaker_modeling::composite_diaphragm::CompositeDiaphragmConfig;
+        if cli.backend != SimulationBackend::Cpu {
+            return Err(invalid_data("composite diaphragm MVP supports the CPU backend").into());
+        }
+        let region = match cli.composite_driver {
+            CompositeDriver::Woofer => mesh_gen::MeshRegion::WooferAperture,
+            CompositeDriver::Tweeter => mesh_gen::MeshRegion::TweeterAperture,
+        };
+        let mesh = mesh_gen::try_generate_loudspeaker_mesh(&model).map_err(invalid_data)?;
+        if let Some(path) = &cli.export_composite_patch {
+            let patch = CompositeDriverPatch::extract(&mesh, region)?;
+            std::fs::write(path, serde_json::to_string_pretty(&patch)?)?;
+            return Ok(());
+        }
+        let path = cli
+            .composite_config
+            .as_ref()
+            .expect("composite mode has a config");
+        let config: CompositeDiaphragmConfig = serde_json::from_slice(&std::fs::read(path)?)?;
+        let study = CompositeSpeakerStudy::new(
+            &mesh,
+            region,
+            config.clone(),
+            model.simulation.speed_of_sound,
+            model.simulation.air_density,
+        )?;
+        let points = cea2034_output::generate_eval_points(model.baffle_center());
+        let samples = model
+            .simulation
+            .frequencies()
+            .iter()
+            .map(|&frequency| {
+                study.solve_frequency(
+                    frequency,
+                    num_complex::Complex64::new(cli.composite_voltage, 0.0),
+                    &points,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        std::fs::create_dir_all(&output)?;
+        std::fs::write(
+            output.join("composite_response.json"),
+            serde_json::to_string_pretty(&serde_json::json!({
+                "schema_version": 1,
+                "fidelity": "bounded linear 3D composite shell + exterior TBEM",
+                "phasor": "RMS exp(+i omega t)",
+                "driver": format!("{:?}", cli.composite_driver),
+                "voltage_rms_v": cli.composite_voltage,
+                "limitations": ["one active driver", "rigid remaining surface", "no rear cavity or nonlinear suspension/motor"],
+                "config": config,
+                "patch": CompositeDriverPatch::extract(&mesh, region)?,
+                "evaluation_points_m": points,
+                "samples": samples,
+            }))?,
+        )?;
+        return Ok(());
     }
 
     // --- Mesh-only mode ---
@@ -1090,6 +1181,140 @@ mod tests {
     use sonium_xem::io::validate_png_nonblank;
 
     #[test]
+    fn composite_modes_parse_and_reject_incompatible_studies() {
+        let cli = Cli::try_parse_from([
+            "speaker-sim",
+            "--model",
+            "speaker.json",
+            "--composite-config",
+            "carbon.json",
+            "--composite-driver",
+            "tweeter",
+        ])
+        .unwrap();
+        assert_eq!(cli.composite_driver, CompositeDriver::Tweeter);
+        assert!(cli.composite_config.is_some());
+        assert!(
+            Cli::try_parse_from([
+                "speaker-sim",
+                "--model",
+                "speaker.json",
+                "--composite-config",
+                "carbon.json",
+                "--optimize"
+            ])
+            .is_err()
+        );
+        assert!(
+            Cli::try_parse_from([
+                "speaker-sim",
+                "--model",
+                "speaker.json",
+                "--composite-config",
+                "carbon.json",
+                "--export-composite-patch",
+                "patch.json"
+            ])
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn composite_cli_exports_patch_and_solves_generated_product_geometry() {
+        use sonium_sim_speaker::composite::CompositeDriverPatch;
+        use sonium_sim_speaker_modeling::composite_diaphragm::{
+            CompositeDiaphragmConfig, DiaphragmPly,
+        };
+        let directory = tempfile::tempdir().unwrap();
+        let model_path = directory.path().join("speaker.mlg");
+        let source = include_str!("../examples/two_way_speaker.mlg")
+            .replace("const freq_start = 200.0", "const freq_start = 900.0")
+            .replace("const freq_end = 5000.0", "const freq_end = 1000.0")
+            .replace("const freq_points = 50", "const freq_points = 2")
+            .replace(
+                "const max_mesh_freq = 5000.0",
+                "const max_mesh_freq = 1000.0",
+            );
+        std::fs::write(&model_path, source).unwrap();
+        let patch_path = directory.path().join("patch.json");
+        run_with_pool(
+            Cli::try_parse_from([
+                "speaker-sim",
+                "--mlg",
+                model_path.to_str().unwrap(),
+                "--export-composite-patch",
+                patch_path.to_str().unwrap(),
+            ])
+            .unwrap(),
+        )
+        .unwrap();
+        let patch: CompositeDriverPatch =
+            serde_json::from_slice(&std::fs::read(patch_path).unwrap()).unwrap();
+        assert!(
+            patch
+                .product_node_groups
+                .iter()
+                .any(|group| group.len() > 1)
+        );
+        let mut force = vec![[0.0; 3]; patch.nodes.len()];
+        let active: Vec<_> = (0..patch.nodes.len())
+            .filter(|&i| (patch.nodes[i][0].hypot(patch.nodes[i][1] + 0.08) - 0.015).abs() < 1e-10)
+            .collect();
+        for &i in &active {
+            force[i][2] = 4.0 / active.len() as f64;
+        }
+        let config = CompositeDiaphragmConfig {
+            plies: vec![DiaphragmPly {
+                e1_pa: 135e9,
+                e2_pa: 9e9,
+                g12_pa: 5e9,
+                nu12: 0.28,
+                thickness_m: 0.0001,
+                angle_rad: 0.3,
+                density_kg_m3: 1600.0,
+            }],
+            reference_direction: [1.0, 0.0, 0.0],
+            loss_factor: 0.04,
+            fixed_dofs: patch.clamped_rim_dofs,
+            force_per_ampere: force,
+            coil_resistance_ohm: 6.0,
+            coil_inductance_h: 0.00005,
+        };
+        let config_path = directory.path().join("carbon.json");
+        std::fs::write(&config_path, serde_json::to_vec(&config).unwrap()).unwrap();
+        run_with_pool(
+            Cli::try_parse_from([
+                "speaker-sim",
+                "--mlg",
+                model_path.to_str().unwrap(),
+                "--composite-config",
+                config_path.to_str().unwrap(),
+                "--output",
+                directory.path().to_str().unwrap(),
+            ])
+            .unwrap(),
+        )
+        .unwrap();
+        let result: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(directory.path().join("composite_response.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(result["samples"].as_array().unwrap().len(), 2);
+        assert!(
+            result["samples"][0]["driver"]["radiation_power_w"]
+                .as_f64()
+                .unwrap()
+                > 0.0
+        );
+        assert!(
+            result["samples"][0]["exterior_relative_residual"]
+                .as_f64()
+                .unwrap()
+                < 1e-8
+        );
+    }
+
+    #[test]
     fn bare_optimize_remains_legacy() {
         let cli =
             Cli::try_parse_from(["speaker-sim", "--model", "speaker.json", "--optimize"]).unwrap();
@@ -1340,6 +1565,10 @@ mod tests {
             verbose: false,
             threads: 1,
             execution_contract: false,
+            composite_config: None,
+            export_composite_patch: None,
+            composite_driver: CompositeDriver::Woofer,
+            composite_voltage: 1.0,
             backend: SimulationBackend::Cpu,
         })
         .expect("built-in speaker gallery should regenerate");

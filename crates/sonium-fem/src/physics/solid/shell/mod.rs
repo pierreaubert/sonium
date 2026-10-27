@@ -6,6 +6,7 @@
 //! Used for loudspeaker cone, surround, and dust cap modeling.
 
 pub mod crash;
+pub mod composite;
 pub mod dkt;
 pub mod elastoplastic;
 mod element;
