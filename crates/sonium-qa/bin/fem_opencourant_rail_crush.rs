@@ -6,7 +6,8 @@
 //!
 //! This original solid-column leg remains elastic. The separate full hollow
 //! rail fixture adds plasticity,self-contact and sixty-percent stroke between
-//! grips; its construction alone does not establish folding or native parity.
+//! physical platens. Live native full/half-CFL histories must match full external
+//! displacement, reaction and plastic fields and demonstrate folding/self-contact.
 //!
 //! Missing references emit a structured optional skip, or fail when
 //! SONIUM_QA_REQUIRE_OPENCOURANT=1. External probe health is recorded separately; release
@@ -25,6 +26,9 @@ const NAME: &str = "rail_crush";
 
 #[path = "support/rail_full_fixture.rs"]
 pub mod rail_full_fixture;
+
+#[path = "support/plastic_parity.rs"]
+mod plastic_parity;
 
 /// Builds the rail crush case on the real `sonium_qa::rad` API.
 pub(crate) fn rail_crush_case() -> OpenCourantCase {
@@ -217,9 +221,30 @@ fn main() {
         }
     }
     std::fs::remove_dir_all(&work).ok();
-    sonium_qa::rad::gate::publish_and_exit(sonium_qa::rad::gate::reference_health_result(
-        CASE_ID,
-        &output.engine,
-        !failed,
-    ));
+    let result = (|| -> Result<sonium_qa::QaResult, Box<dyn std::error::Error>> {
+        let (full, surfaces, extra) = rail_full_fixture::full_platen_case(1)?;
+        let starter = sonium_qa::rad::contact_surface::write_explicit_solid_contact_starter(
+            &full, &surfaces, &extra,
+        )?;
+        plastic_parity::run(&full, &starter, CASE_ID, !failed, |work, scale, time| {
+            plastic_parity::engine::rail_plastic_history(
+                work,
+                &full,
+                &surfaces,
+                &extra,
+                scale,
+                1.0,
+                Some(time),
+            )
+        })
+    })()
+    .unwrap_or_else(|error| {
+        sonium_qa::QaResult::failed(CASE_ID, error.to_string())
+            .requested_backend("cpu+opencourant")
+            .actual_backend("not-completed")
+            .metric("external_reference_health_passed", f64::from(!failed))
+            .metric("native_parity_executed", 0.0)
+            .reference(&output.engine)
+    });
+    sonium_qa::rad::gate::publish_and_exit(result);
 }

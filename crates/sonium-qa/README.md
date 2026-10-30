@@ -31,6 +31,10 @@ engine. Complete per-case logs are saved in `target/qa-opencourant/`; set
 is built and tested explicitly, so compilation errors are reported as
 failures rather than being mistaken for unavailable Python libraries.
 
+The [OpenCourant coverage audit](miniqa-coverage.md) distinguishes vendor
+miniqa goldens, material replay, and native spatial parity. It also documents
+the full Scordelis-Lo, rail-crush, and necking-bar comparison gates.
+
 ## macOS Compute Evidence
 
 The release-evidence producer benchmarks preallocated f32 BLAS-1 (AXPY),

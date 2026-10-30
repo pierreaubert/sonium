@@ -23,6 +23,9 @@ use std::path::PathBuf;
 #[path = "support/scordelis_native.rs"]
 pub mod scordelis_native;
 
+#[path = "support/scordelis_parity.rs"]
+mod scordelis_parity;
+
 fn decks_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("decks/shell_scordelis_lo")
 }
@@ -146,9 +149,13 @@ fn main() {
         }
     }
     std::fs::remove_dir_all(&work).ok();
-    sonium_qa::rad::gate::publish_and_exit(sonium_qa::rad::gate::reference_health_result(
-        CASE_ID,
-        &output.engine,
-        !failed,
-    ));
+    let result = scordelis_parity::run(&case, CASE_ID, !failed).unwrap_or_else(|error| {
+        sonium_qa::QaResult::failed(CASE_ID, error.to_string())
+            .requested_backend("cpu+opencourant")
+            .actual_backend("not-completed")
+            .metric("external_reference_health_passed", f64::from(!failed))
+            .metric("native_parity_executed", 0.0)
+            .reference(&output.engine)
+    });
+    sonium_qa::rad::gate::publish_and_exit(result);
 }

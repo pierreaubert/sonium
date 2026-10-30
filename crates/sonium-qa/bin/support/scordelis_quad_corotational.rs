@@ -19,6 +19,30 @@ use sonium_fem::physics::solid::shell::{
 /// Rejects invalid options, geometry/mass/stability bounds and incomplete or
 /// nonfinite physical histories.
 pub fn probe(cells: usize, scale: f64) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let full_profile = match std::env::var("P2_SCORDELIS_NATIVE_FULL_PROFILE").as_deref() {
+        Ok("1") => true,
+        Ok("0") | Err(_) => false,
+        Ok(_) => return Err("P2_SCORDELIS_NATIVE_FULL_PROFILE must be0 or1".into()),
+    };
+    solve(cells, scale, full_profile)
+}
+
+/// Run the complete roof while retaining every nodal observation for parity.
+///
+/// # Errors
+/// Rejects invalid integration options or incomplete native trajectories.
+pub(crate) fn full_history(
+    cells: usize,
+    scale: f64,
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    solve(cells, scale, true)
+}
+
+fn solve(
+    cells: usize,
+    scale: f64,
+    full_profile: bool,
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     if !(4..=128).contains(&cells)
         || !cells.is_multiple_of(2)
         || !scale.is_finite()
@@ -118,11 +142,6 @@ pub fn probe(cells: usize, scale: f64) -> Result<serde_json::Value, Box<dyn std:
     let requested_dt = 0.4 * scale * critical;
     let form = CorotationalQuadShellForm::new(elements, dofs);
     let node = case.base.th_nodes[0] - 1;
-    let full_profile = match std::env::var("P2_SCORDELIS_NATIVE_FULL_PROFILE").as_deref() {
-        Ok("1") => true,
-        Ok("0") | Err(_) => false,
-        Ok(_) => return Err("P2_SCORDELIS_NATIVE_FULL_PROFILE must be0 or1".into()),
-    };
     // Observation indices never affect force evaluation,physical steps or mass.
     // The integrator already retains the full preceding state for force work.
     let observed = if full_profile {

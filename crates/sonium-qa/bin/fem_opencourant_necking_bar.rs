@@ -7,7 +7,8 @@
 //! The full necking bar has no closed form: this deck plus the Wolfram incremental reference
 //! and the Considere/Bridgman checks in `qa-fem-necking-bar` are separate validation
 //! legs. The shared complete plastic fixture adds explicit hardening and pulling
-//! beyond the elastic regime; its native parity and necking gate remain pending.
+//! beyond the elastic regime. Live native full/half-CFL histories must match the
+//! external displacement, reaction and plastic fields and demonstrate neck localization.
 //!
 //! Missing references emit a structured optional skip, or fail when
 //! SONIUM_QA_REQUIRE_OPENCOURANT=1. External probe health is recorded separately; release
@@ -26,6 +27,9 @@ const NAME: &str = "necking_bar";
 
 #[path = "support/necking_full_fixture.rs"]
 pub mod necking_full_fixture;
+
+#[path = "support/plastic_parity.rs"]
+mod plastic_parity;
 
 /// Builds the necking bar case on the real `sonium_qa::rad` API.
 pub(crate) fn necking_bar_case() -> OpenCourantCase {
@@ -176,9 +180,20 @@ fn main() {
         }
     }
     std::fs::remove_dir_all(&work).ok();
-    sonium_qa::rad::gate::publish_and_exit(sonium_qa::rad::gate::reference_health_result(
-        CASE_ID,
-        &output.engine,
-        !failed,
-    ));
+    let result = (|| -> Result<sonium_qa::QaResult, Box<dyn std::error::Error>> {
+        let full = necking_full_fixture::full_case(1)?;
+        let starter = sonium_qa::rad::write_extended_starter(&full);
+        plastic_parity::run(&full, &starter, CASE_ID, !failed, |work, scale, time| {
+            plastic_parity::engine::necking_plastic_history(work, scale, Some(time))
+        })
+    })()
+    .unwrap_or_else(|error| {
+        sonium_qa::QaResult::failed(CASE_ID, error.to_string())
+            .requested_backend("cpu+opencourant")
+            .actual_backend("not-completed")
+            .metric("external_reference_health_passed", f64::from(!failed))
+            .metric("native_parity_executed", 0.0)
+            .reference(&output.engine)
+    });
+    sonium_qa::rad::gate::publish_and_exit(result);
 }

@@ -1029,9 +1029,9 @@ fn check_c3_probes(deck: &str, history: &TimeHistory, probes: &[Probe]) -> Vec<S
     let mut failures = Vec::new();
     for (index, probe) in probes.iter().enumerate() {
         let transient = match sample_times {
-            Some((t_elastic, t_outer)) => Some(match index {
+            Some((t_bore, t_outer)) => Some(match index {
                 0 => history
-                    .value_at(&probe.channel, t_elastic)
+                    .value_at(&probe.channel, t_bore)
                     .map_err(|error| error.to_string()),
                 1 => history
                     .value_at(&probe.channel, t_outer)
@@ -2310,10 +2310,11 @@ fn history_holdmean(times: &[f64], values: &[f64], start: f64) -> Option<f64> {
 
 /// Transient sample times of the thick-cylinder engine leg.
 ///
-/// Mirrors `fem_opencourant_plasticity_thick_cylinder`: the bore probe
-/// reads where the raised cosine crosses 50 MPa on the loading leg,
-/// the outer probe one dilatational transit later. Constants are
-/// transcribed from that leg; the unit test pins both times.
+/// Mirrors `fem_opencourant_plasticity_thick_cylinder`: both probes read
+/// after the raised cosine crosses 50 MPa on the loading leg, retarded by
+/// the dynamic lag of their radius in dilatational wall transits (bore
+/// +0.5, outer +2). Constants are transcribed from that leg; the unit test
+/// pins both times.
 fn thick_cylinder_sample_times() -> (f64, f64) {
     const A_M: f64 = 0.05;
     const B_M: f64 = 0.10;
@@ -2328,7 +2329,8 @@ fn thick_cylinder_sample_times() -> (f64, f64) {
     let lame_lambda = E_PA * NU / ((1.0 + NU) * (1.0 - 2.0 * NU));
     let shear_mu = E_PA / (2.0 * (1.0 + NU));
     let c_dil = ((lame_lambda + 2.0 * shear_mu) / RHO).sqrt();
-    (t_elastic, t_elastic + (B_M - A_M) / c_dil)
+    let transit = (B_M - A_M) / c_dil;
+    (t_elastic + 0.5 * transit, t_elastic + 2.0 * transit)
 }
 
 /// Resolves a C3 probe channel to a native target.
@@ -5037,10 +5039,10 @@ where
             ProbeTarget::ElemStress { comp, elem } => center_stress(elem)[comp],
             ProbeTarget::ElemPlas { elem } => center_ep(elem),
         };
-        if let (Some((t_elastic, t_outer)), Some(values)) = (sample_times, probe_values.get(index))
+        if let (Some((t_bore, t_outer)), Some(values)) = (sample_times, probe_values.get(index))
         {
             let sampled = match index {
-                0 => history_lerp(&probe_times, values, t_elastic),
+                0 => history_lerp(&probe_times, values, t_bore),
                 1 => history_lerp(&probe_times, values, t_outer),
                 _ => history_holdmean(&probe_times, values, HOLD_START_S),
             };
@@ -6165,11 +6167,12 @@ mod tests {
     #[test]
     fn thick_cylinder_times_match_engine_leg() {
         // Transcribed from fem_opencourant_plasticity_thick_cylinder:
-        // 50 MPa crossing of the raised cosine plus one dilatational
-        // transit (8.5 us) for the outer probe.
-        let (t_elastic, t_outer) = thick_cylinder_sample_times();
-        assert!((t_elastic - 3.918_266e-4).abs() < 1.0e-10);
-        assert!((t_outer - t_elastic - 8.5e-6).abs() < 0.1e-6);
+        // 50 MPa crossing of the raised cosine (t = 3.918266e-4 s),
+        // retarded by the dynamic lag of each radius in dilatational
+        // wall transits (8.51 us): bore +0.5 transit, outer +2 transits.
+        let (t_bore, t_outer) = thick_cylinder_sample_times();
+        assert!((t_bore - 3.960_82e-4).abs() < 1.0e-9);
+        assert!((t_outer - t_bore - 1.277e-5).abs() < 0.1e-6);
     }
 
     // UNIT 4 (beam_warping): difference-probe coverage.

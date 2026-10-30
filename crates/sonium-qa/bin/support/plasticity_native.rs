@@ -14,14 +14,15 @@ use sha2::{Digest, Sha256};
 use sonium_qa::rad::{RadExtendedCase, TimeHistory};
 
 fn elastic_times() -> [f64; 2] {
+    // Mirrors the engine leg in `fem_opencourant_plasticity_thick_cylinder`:
+    // 50 MPa raised-cosine crossing, retarded by the dynamic lag of each
+    // radius in dilatational wall transits (bore +0.5, outer +2).
     let t = super::LOAD_TIME_S * (1.0 - 2.0 * super::ELASTIC_PROBE_PA / super::P_STAR_PA).acos()
         / std::f64::consts::PI;
     let lam = super::E_PA * super::NU / ((1.0 + super::NU) * (1.0 - 2.0 * super::NU));
     let mu = super::E_PA / (2.0 * (1.0 + super::NU));
-    [
-        t,
-        t + (super::B_M - super::A_M) / ((lam + 2.0 * mu) / super::RHO_KG_M3).sqrt(),
-    ]
+    let transit = (super::B_M - super::A_M) / ((lam + 2.0 * mu) / super::RHO_KG_M3).sqrt();
+    [t + 0.5 * transit, t + 2.0 * transit]
 }
 
 fn samples(
@@ -168,8 +169,8 @@ fn build_result(
         .metric("native_complete_plastic_histories",2.0).minimum("native_complete_plastic_histories",2.0)
         .metric("native_timestep_refinement_ratio",runs[1].steps as f64/(runs[0].steps as f64).max(1.0)).minimum("native_timestep_refinement_ratio",1.5)
         .reference(engine)
-        .dimension("Original 50/100 mm bore/outer radii, 10 mm height, 12x24x1 3D hex ring; E=200 GPa, nu=.3, rho=7800 kg/m3, 250 MPa perfect-plastic LAW36 yield")
-        .formulation("Same original starter/engine bytes; native full 3D finite-strain LAW36 brick dynamics, original z-locked caps and radial nodal pressure forces, 150 MPa raised-cosine loading/unloading and zero hold to 3 ms; native original and half-CFL bounds. Both sides use the original elastic crossing/transit times and exact same last 50 external time stamps for residual stress. Native c1=0, quadratic shock viscosity retained; observed energy balance and bore/outer plastic-zone checks.")
+        .dimension("Original 50/100 mm bore/outer radii, 10 mm height, 12x48x1 3D hex ring; E=200 GPa, nu=.3, rho=7800 kg/m3, 250 MPa perfect-plastic LAW36 yield")
+        .formulation("Same original starter/engine bytes; native full 3D finite-strain LAW36 brick dynamics, original z-locked caps and radial nodal pressure forces, 150 MPa raised-cosine loading/unloading and zero hold to 3 ms; native original and half-CFL bounds. Both sides use the original elastic crossing times retarded by the dynamic lag of each radius (bore +0.5, outer +2 dilatational wall transits) and exact same last 50 external time stamps for residual stress. Native c1=0, quadratic shock viscosity retained; observed energy balance and bore/outer plastic-zone checks.")
         .tolerance("All four native/external physical probes and bore plastic strain <=3%; timestep changes <=.3%; original analytical displacement/stress budgets retained; bore plastic strain >=5e-4, outer <=1e-9; full stop time <=1e-12 s, no erosion; native relative energy drift <=1%.");
     for (i, p) in case.base.probes.iter().enumerate() {
         for (suffix, value, bound) in [

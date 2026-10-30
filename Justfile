@@ -178,7 +178,7 @@ perf-solvers out='perf':
 
 # Full N-deck matrix (every C3-conformant deck dir), then publish.
 [group('perf')]
-perf-oc out='perf/oc':
+perf-oc out='perf/oc': (qa-deps "opencourant")
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
@@ -189,7 +189,7 @@ perf-oc out='perf/oc':
 # LAW1 elastic decks only (taylor_bar, hertz_sphere, necking_bar,
 # rail_crush), then publish.
 [group('perf')]
-perf-oc-elastic out='perf/oc':
+perf-oc-elastic out='perf/oc': (qa-deps "opencourant")
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
@@ -200,7 +200,7 @@ perf-oc-elastic out='perf/oc':
 # Plastic decks only (taylor_plastic, plasticity_thick_cylinder),
 # then publish.
 [group('perf')]
-perf-oc-plastic out='perf/oc':
+perf-oc-plastic out='perf/oc': (qa-deps "opencourant")
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
@@ -211,7 +211,7 @@ perf-oc-plastic out='perf/oc':
 # Single deck (all 8 cells), then publish. Example:
 # just perf-oc-deck plasticity_thick_cylinder
 [group('perf')]
-perf-oc-deck deck out='perf/oc':
+perf-oc-deck deck out='perf/oc': (qa-deps "opencourant")
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
@@ -577,25 +577,203 @@ fastmath-evidence:
     {{cargo}} run --release -p sonium-fastmath --bin fastmath_benchmark
 
 
+# --- QA external dependencies ---
+#
+# QA targets that shell out to external solvers fail obscurely (or skip
+# silently) when the selecting env var is unset or points at a broken
+# install. `qa-deps` is the dependency those targets run first: it checks
+# that each requested solver is set, resolves to an executable install,
+# and actually runs (starter/engine `-help`/`-version` smoke for
+# OpenCourant). Any missing or broken check exits nonzero with the exact
+# export to fix it, before any QA binary is built or run.
+#
+#   just qa-deps                      # all: opencourant, wolfram, petsc
+#   just qa-deps opencourant          # one check (what dependent recipes use)
+#   just qa-deps opencourant petsc
+#
+# OpenCourant prime example (this machine):
+#   export OPENCOURANT_EXE=~/src_3rdparties/OpenCourant/exec/engine_linux64_gf
+# The value may be the engine binary, its starter sibling, or the exec dir.
+
+# Check external QA solvers are set and working (opencourant|wolfram|petsc; no args = all).
+[group('qa')]
+qa-deps *deps:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    requested="{{deps}}"
+    if [ -z "$requested" ]; then requested="opencourant wolfram petsc"; fi
+    failed=""
+    smoke_dir="$(mktemp -d "${TMPDIR:-/tmp}/sonium-qa-deps.XXXXXX")"
+    trap 'rm -rf "$smoke_dir"' EXIT
+    run_smoke() {
+        # $1 exe, $2 arg, $3 outfile, $4 timeout secs; banner grep is caller's job.
+        if command -v timeout >/dev/null 2>&1; then
+            timeout "$4" "$1" "$2" >"$3" 2>&1
+        else
+            "$1" "$2" >"$3" 2>&1
+        fi
+    }
+    pick_exe() {
+        # $1 dir, $2 prefix (starter|engine); prefer the exact dp SMP name.
+        if [ -x "$1/$2_linux64_gf" ]; then echo "$1/$2_linux64_gf"; return 0; fi
+        local f
+        for f in "$1/$2"_*; do
+            if [ -f "$f" ]; then echo "$f"; return 0; fi
+        done
+        return 1
+    }
+    check_opencourant() {
+        local oc="${OPENCOURANT_EXE:-${RADISS_EXE:-}}"
+        if [ -z "$oc" ]; then
+            echo "qa-deps: MISSING opencourant - OPENCOURANT_EXE (or legacy RADISS_EXE) is not set." >&2
+            echo "  Needed by: just qa, qa-opencourant, qa-release-critical, perf-oc*." >&2
+            echo "  Without it the live-engine legs skip or fail deep in the run." >&2
+            if [ -x "$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" ]; then
+                echo "  A vendor install exists on this machine; fix with:" >&2
+                echo "    export OPENCOURANT_EXE=$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" >&2
+            else
+                echo "  Fix with: export OPENCOURANT_EXE=/path/to/OpenCourant/exec/engine_linux64_gf" >&2
+            fi
+            return 1
+        fi
+        oc="${oc/#\~/$HOME}"
+        local starter="" engine="" exec_dir=""
+        if [ -d "$oc" ]; then
+            exec_dir="$oc"
+            starter="$(pick_exe "$oc" starter || true)"
+            engine="$(pick_exe "$oc" engine || true)"
+            if [ -z "$starter" ] || [ -z "$engine" ]; then
+                echo "qa-deps: BROKEN opencourant - directory $oc holds no starter_*/engine_* pair." >&2
+                echo "  Point OPENCOURANT_EXE at the exec dir of a complete vendor install." >&2
+                return 1
+            fi
+        elif [ -f "$oc" ]; then
+            exec_dir="$(dirname "$oc")"
+            local base; base="$(basename "$oc")"
+            case "$base" in
+                starter*) starter="$oc"; engine="$exec_dir/${base/starter/engine}"; [ -f "$engine" ] || engine="$(pick_exe "$exec_dir" engine || true)" ;;
+                engine*)  engine="$oc"; starter="$exec_dir/${base/engine/starter}"; [ -f "$starter" ] || starter="$(pick_exe "$exec_dir" starter || true)" ;;
+                *)        starter="$oc"; engine="$oc" ;;
+            esac
+            if [ -z "$starter" ] || [ -z "$engine" ] || [ ! -f "$starter" ] || [ ! -f "$engine" ]; then
+                echo "qa-deps: BROKEN opencourant - cannot resolve a starter/engine pair from $oc." >&2
+                echo "  Expected the matching starter_*/engine_* sibling in $exec_dir." >&2
+                return 1
+            fi
+        else
+            echo "qa-deps: BROKEN opencourant - OPENCOURANT_EXE path does not exist: $oc" >&2
+            echo "  Fix with: export OPENCOURANT_EXE=$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" >&2
+            return 1
+        fi
+        if [ ! -x "$starter" ] || [ ! -x "$engine" ]; then
+            echo "qa-deps: BROKEN opencourant - starter/engine not executable: $starter / $engine" >&2
+            return 1
+        fi
+        # Vendor libs/config the starter needs, mirroring qa-opencourant.
+        local root; root="$(dirname "$exec_dir")"
+        if [ -d "$root/hm_cfg_files" ]; then export RAD_CFG_PATH="${RAD_CFG_PATH:-$root/hm_cfg_files}"; fi
+        local lib
+        for lib in "$root/extlib/hm_reader/linux64" "$root/extlib/h3d/lib/linux64"; do
+            if [ -d "$lib" ]; then export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
+        done
+        if command -v ldd >/dev/null 2>&1; then
+            local missing
+            missing="$(ldd "$engine" "$starter" 2>/dev/null | grep 'not found' || true)"
+            if [ -n "$missing" ]; then
+                echo "qa-deps: BROKEN opencourant - unresolved shared libraries:" >&2
+                echo "$missing" >&2
+                echo "  Expected them under $root/extlib (hm_reader/h3d); check the vendor install." >&2
+                return 1
+            fi
+        fi
+        if ! run_smoke "$engine" -version "$smoke_dir/engine.out" 15 || ! grep -qi 'radios' "$smoke_dir/engine.out"; then
+            echo "qa-deps: BROKEN opencourant - engine runs but '-version' failed: $engine" >&2
+            head -5 "$smoke_dir/engine.out" >&2
+            return 1
+        fi
+        if ! run_smoke "$starter" -help "$smoke_dir/starter.out" 15 || ! grep -qi 'radios' "$smoke_dir/starter.out"; then
+            echo "qa-deps: BROKEN opencourant - starter runs but '-help' failed: $starter" >&2
+            head -5 "$smoke_dir/starter.out" >&2
+            echo "  The starter needs LD_LIBRARY_PATH with $root/extlib/hm_reader/linux64 (set automatically here and in qa-opencourant)." >&2
+            return 1
+        fi
+        echo "qa-deps: OK opencourant - engine=$engine starter=$starter ($(grep -m1 '[A-Za-z]' "$smoke_dir/engine.out" | tr -s ' '))"
+        if [ -n "${OPENCOURANT_MINIQA:-}" ] && [ ! -d "${OPENCOURANT_MINIQA/#\~/$HOME}" ]; then
+            echo "qa-deps: BROKEN opencourant - OPENCOURANT_MINIQA is set but not a directory: $OPENCOURANT_MINIQA" >&2
+            return 1
+        fi
+        if [ -z "${OPENCOURANT_MINIQA:-}" ]; then
+            echo "qa-deps: note opencourant - OPENCOURANT_MINIQA unset; miniqa golden-harvest legs will skip (optional)."
+        fi
+        return 0
+    }
+    check_wolfram() {
+        local w="${WOLFRAMSCRIPT:-wolframscript}"
+        if ! command -v "$w" >/dev/null 2>&1 && [ ! -x "$w" ]; then
+            echo "qa-deps: MISSING wolfram - wolframscript not found (WOLFRAMSCRIPT='${WOLFRAMSCRIPT:-}')." >&2
+            echo "  Needed by: just qa-wolfram, qa-wolfram-manifest, qa-rust-wolfram, qa-goldens-audio." >&2
+            echo "  Fix with: export WOLFRAMSCRIPT=/path/to/wolframscript (or put it on PATH)." >&2
+            return 1
+        fi
+        if ! run_smoke "$w" -version "$smoke_dir/wolfram.out" 30 || [ ! -s "$smoke_dir/wolfram.out" ]; then
+            echo "qa-deps: BROKEN wolfram - '$w -version' failed:" >&2
+            head -5 "$smoke_dir/wolfram.out" >&2
+            return 1
+        fi
+        echo "qa-deps: OK wolfram - $(head -1 "$smoke_dir/wolfram.out") ($w)"
+        return 0
+    }
+    check_petsc() {
+        if ! command -v pkg-config >/dev/null 2>&1; then
+            echo "qa-deps: MISSING petsc - pkg-config not on PATH, so PETSc cannot be located." >&2
+            echo "  Needed by: just qa (qa-solvers-external-differential-reference), bench-petsc-run." >&2
+            return 1
+        fi
+        if ! pkg-config --exists PETSc 2>/dev/null; then
+            echo "qa-deps: MISSING petsc - 'pkg-config --exists PETSc' fails." >&2
+            echo "  Needed by: just qa (qa-solvers-external-differential-reference), bench-petsc-run." >&2
+            echo "  Fix: install the PETSc dev package, or export PKG_CONFIG_PATH=/path/to/petsc/lib/pkgconfig." >&2
+            return 1
+        fi
+        if ! command -v mpicc >/dev/null 2>&1; then
+            echo "qa-deps: MISSING petsc - mpicc not on PATH (needed to build the PETSc reference binary)." >&2
+            echo "  Fix: install an MPI dev package (e.g. libopenmpi-dev) and re-run." >&2
+            return 1
+        fi
+        echo "qa-deps: OK petsc - PETSc $(pkg-config --modversion PETSc) via pkg-config, mpicc present"
+        return 0
+    }
+    for dep in $requested; do
+        case "$dep" in
+            opencourant) check_opencourant || failed="$failed opencourant" ;;
+            wolfram)     check_wolfram     || failed="$failed wolfram" ;;
+            petsc)       check_petsc       || failed="$failed petsc" ;;
+            *) echo "qa-deps: unknown dependency '$dep' (valid: opencourant wolfram petsc)" >&2; failed="$failed $dep" ;;
+        esac
+    done
+    if [ -n "$failed" ]; then
+        echo "qa-deps: FAILED:$failed - fix the export(s) above and re-run. No QA target was started." >&2
+        exit 1
+    fi
+    echo "qa-deps: all requested checks passed ($requested)"
+
 [group('qa')]
 qa: qa-full
 
 # OpenCourant-parity QA subset (release): engine-free native/golden legs,
-# sonium-qa lib suites (default + funct-python), and the 15 live-engine legs
-# (they skip loudly when OPENCOURANT_EXE is unset). Fails on any FAILED leg
-# or suite; skips never fail. Needs TMPDIR on project scratch (defaulted).
+# sonium-qa lib suites (default + funct-python), and the 15 live-engine legs.
+# Requires a working OpenCourant install: the qa-deps dependency exits with
+# the exact OPENCOURANT_EXE export when it is unset or broken, before any
+# leg runs. Needs TMPDIR on project scratch (defaulted).
 [group('qa')]
-qa-opencourant:
+qa-opencourant: (qa-deps "opencourant")
     #!/usr/bin/env bash
     set -uo pipefail
     export TMPDIR="${TMPDIR:-$HOME/src/all_of_sonium/tmp}"
     mkdir -p "$TMPDIR"
     qa_log_dir="${SONIUM_QA_LOG_DIR:-$PWD/target/qa-opencourant}"
     mkdir -p "$qa_log_dir"
-    # Use the local installation when no explicit engine override is set.
-    if [ -z "${OPENCOURANT_EXE:-}${RADISS_EXE:-}" ] && [ -x "$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" ]; then
-        export OPENCOURANT_EXE="$HOME/src_3rdparties/OpenCourant/exec"
-    fi
+    # qa-deps already verified OPENCOURANT_EXE/RADISS_EXE resolves and runs.
     oc_exec="${OPENCOURANT_EXE:-${RADISS_EXE:-}}"
     if [ -n "$oc_exec" ]; then
         if [ ! -d "$oc_exec" ]; then oc_exec=$(dirname "$oc_exec"); fi
@@ -644,9 +822,6 @@ qa-opencourant:
             fail=$((fail+1)); failed_bins="$failed_bins $desc"
         fi
     }
-    if [ -z "${OPENCOURANT_EXE:-}${RADISS_EXE:-}" ]; then
-        echo "note: OPENCOURANT_EXE unset - the 15 engine legs will skip (exit 0)."
-    fi
     echo "== native/golden legs (engine-free) =="
     for b in qa-fem-explicit-taylor-plastic qa-fem-shell-explicit qa-fem-foam-native qa-fem-rupture-native qa-fem-sph qa-fem-ale; do
         run_bin "$b"
@@ -667,21 +842,19 @@ qa-opencourant:
 # Run the canonical Wolfram reproduction of the release QA manifest.
 # Set WOLFRAMSCRIPT when the executable is not on PATH.
 [group('qa')]
-qa-wolfram-manifest:
+qa-wolfram-manifest: (qa-deps "wolfram")
     #!/usr/bin/env bash
     set -euo pipefail
     wolfram="${WOLFRAMSCRIPT:-wolframscript}"
-    command -v "$wolfram" >/dev/null 2>&1 || { echo "WolframScript not found: $wolfram (set WOLFRAMSCRIPT)" >&2; exit 127; }
     WOLFRAMSCRIPT="$wolfram" {{cargo}} test -p sonium-qa --release --test wolfram_sonium_qa -- --nocapture
 
 # Run every Rust/Wolfram comparison integration test. Each test invokes its
 # matching .wls reference and checks the emitted JSON/numerical values.
 [group('qa')]
-qa-rust-wolfram:
+qa-rust-wolfram: (qa-deps "wolfram")
     #!/usr/bin/env bash
     set -euo pipefail
     wolfram="${WOLFRAMSCRIPT:-wolframscript}"
-    command -v "$wolfram" >/dev/null 2>&1 || { echo "WolframScript not found: $wolfram (set WOLFRAMSCRIPT)" >&2; exit 127; }
     for test_file in crates/sonium-qa/tests/wolfram_*.rs; do
         test_name="${test_file##*/}"
         test_name="${test_name%.rs}"
@@ -704,7 +877,7 @@ qa-wolfram: qa-wolfram-manifest qa-rust-wolfram
 # Regenerate the audio Wolfram goldens (validation-manifest-audio.toml).
 # Needs an activated engine: WOLFRAMSCRIPT=wolframscript just qa-goldens-audio.
 [group('qa')]
-qa-goldens-audio:
+qa-goldens-audio: (qa-deps "wolfram")
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p crates/sonium-qa/wolfram/goldens
@@ -763,7 +936,7 @@ review-index:
 # per-bin policy win). Heavies wanting more inner threads: run with e.g.
 # SONIUM_QA_THREADS=32 SONIUM_QA_PARALLELISM=4 just qa-release-critical.
 [group('qa')]
-qa-release-critical:
+qa-release-critical: (qa-deps "opencourant")
     #!/usr/bin/env python3
     import concurrent.futures
     import os
@@ -1457,46 +1630,149 @@ qa-solvers-facade-native-x86:
         sha256sum -c checksums.sha256)
 
 # Fast deterministic validation tier for CI and local pre-merge checks.
+# Cases run concurrently (they are independent processes), mirroring
+# qa-release-critical: SONIUM_QA_PARALLELISM sets concurrent cases
+# (default: cpus // SONIUM_QA_THREADS, clamped to 4..=64, so 32 on a
+# 128-thread box); SONIUM_QA_THREADS caps the Rayon/OpenBLAS pool inside
+# each case (default 4, caller env wins). Outer x inner ~= core count.
+# All cases always run; failures are summarised at the end, not fail-fast.
 [group('qa')]
 qa-smoke:
-    just _qa-run qa-compute-properties 120
-    just _qa-run qa-compute-operation-matrix 120
-    just _qa-run qa-compute-block-workspace 120
-    just _qa-run qa-compute-block-krylov-workspace 120
-    just _qa-run qa-compute-gmres-workspace 120
-    just _qa-run qa-compute-scheduler-contract 120
-    just _qa-run qa-compute-transfer-stats 120
-    just _qa-run qa-compute-nd-view-copy-contract 120
-    just _qa-run qa-fft-family-contracts 120
-    just _qa-run qa-compute-csr-prebake-contract 120
-    just _qa-run qa-xem-artifact-bundle 120
-    just _qa-run qa-xem-consumer-adapters 120
-    just _qa-run qa-compute-backend-parity 120
-    just _qa-run qa-compute-workloads 120
-    just _qa-run qa-compute-bem-adjoint 120
-    just _qa-run qa-compute-performance-contract 120
-    just _qa-run qa-compute-bem-kernel 120
-    just _qa-run qa-compute-blas 120
-    just _qa-run qa-fem-validation-matrix 120
-    just _qa-run qa-fem-element-contracts 120
-    just _qa-run qa-fem-operator-invariants 120
-    just _qa-run qa-fem-nonlinear-tangent 120
-    just _qa-run qa-structural-beam-balance 120
-    just _qa-run qa-structural-beam-modal 120
-    just _qa-run qa-pcfan-cfd-invariants 180
-    just _qa-run qa-mesher-box-quality 120
-    just _qa-run qa-mesher-pathological 120
-    just _qa-run qa-bem-basic 180
-    just _qa-run qa-fem-analytical-validation 240
-    just _qa-run qa-solvers-iterative 180
-    just _qa-run qa-solvers-optimization 180
-    just _qa-run qa-solvers-direct 120
-    just _qa-run qa-solvers-preconditioner-contracts 120
-    just _qa-run qa-solvers-robustness 120
-    just _qa-run qa-solvers-saddle-point-contract 120
-    just _qa-run qa-solvers-convergence-spectrum 120
-    {{cargo}} test -p sonium-fem basis::shape::tests::test_evaluate_shape_p2_tetrahedron_partition_of_unity -- --nocapture
-    {{cargo}} test -p sonium-fem spaces::h1::tests -- --nocapture
+    #!/usr/bin/env python3
+    import concurrent.futures
+    import os
+    import pathlib
+    import subprocess
+    import sys
+    import time
+
+    root = pathlib.Path("{{justfile_directory()}}")
+    cargo = "{{cargo}}"
+    cases = [
+        ("qa-compute-properties", 120),
+        ("qa-compute-operation-matrix", 120),
+        ("qa-compute-block-workspace", 120),
+        ("qa-compute-block-krylov-workspace", 120),
+        ("qa-compute-gmres-workspace", 120),
+        ("qa-compute-scheduler-contract", 120),
+        ("qa-compute-transfer-stats", 120),
+        ("qa-compute-nd-view-copy-contract", 120),
+        ("qa-fft-family-contracts", 120),
+        ("qa-compute-csr-prebake-contract", 120),
+        ("qa-xem-artifact-bundle", 120),
+        ("qa-xem-consumer-adapters", 120),
+        ("qa-compute-backend-parity", 120),
+        ("qa-compute-workloads", 120),
+        ("qa-compute-bem-adjoint", 120),
+        ("qa-compute-performance-contract", 120),
+        ("qa-compute-bem-kernel", 120),
+        ("qa-compute-blas", 120),
+        ("qa-fem-validation-matrix", 120),
+        ("qa-fem-element-contracts", 120),
+        ("qa-fem-operator-invariants", 120),
+        ("qa-fem-nonlinear-tangent", 120),
+        ("qa-structural-beam-balance", 120),
+        ("qa-structural-beam-modal", 120),
+        ("qa-pcfan-cfd-invariants", 180),
+        ("qa-mesher-box-quality", 120),
+        ("qa-mesher-pathological", 120),
+        ("qa-bem-basic", 180),
+        ("qa-fem-analytical-validation", 240),
+        ("qa-solvers-iterative", 180),
+        ("qa-solvers-optimization", 180),
+        ("qa-solvers-direct", 120),
+        ("qa-solvers-preconditioner-contracts", 120),
+        ("qa-solvers-robustness", 120),
+        ("qa-solvers-saddle-point-contract", 120),
+        ("qa-solvers-convergence-spectrum", 120),
+    ]
+    unit_tests = [
+        "basis::shape::tests::test_evaluate_shape_p2_tetrahedron_partition_of_unity",
+        "spaces::h1::tests",
+    ]
+    try:
+        inner_threads = int(os.environ.get("SONIUM_QA_THREADS", "4"))
+        parallelism = int(os.environ.get(
+            "SONIUM_QA_PARALLELISM",
+            str(max(4, min(64, (os.cpu_count() or 4) // max(1, inner_threads)))),
+        ))
+    except ValueError:
+        raise SystemExit("SONIUM_QA_PARALLELISM / SONIUM_QA_THREADS must be integers")
+    if parallelism < 1 or inner_threads < 1:
+        raise SystemExit("SONIUM_QA_PARALLELISM / SONIUM_QA_THREADS must be at least 1")
+
+    # Build every smoke binary (and the sonium-fem unit-test harness) in
+    # single cargo invocations first: cargo itself parallelises rustc
+    # across all cores, and _qa-run then execs the prebuilt binaries
+    # directly (SONIUM_QA_USE_PREBUILT) instead of each case paying a
+    # serial `cargo run` freshness check / build-lock wait.
+    build_cmd = [cargo, "build", "--release", "-p", "sonium-qa", "--features", "qa-binaries"]
+    for name, _timeout in cases:
+        build_cmd += ["--bin", name]
+    print(f"qa-smoke: building {len(cases)} binaries with one cargo invocation...", flush=True)
+    if subprocess.run(build_cmd, cwd=root).returncode:
+        print("qa-smoke: binary build failed", file=sys.stderr)
+        sys.exit(1)
+    test_build = [cargo, "test", "-p", "sonium-fem", "--lib", "--no-run"]
+    if subprocess.run(test_build, cwd=root).returncode:
+        print("qa-smoke: sonium-fem test build failed", file=sys.stderr)
+        sys.exit(1)
+
+    def run_case(name, timeout):
+        env = os.environ.copy()
+        env["SONIUM_QA_USE_PREBUILT"] = "1"
+        # setdefault: explicit caller RAYON_/OPENBLAS_ settings win.
+        env.setdefault("RAYON_NUM_THREADS", str(inner_threads))
+        env.setdefault("OPENBLAS_NUM_THREADS", str(inner_threads))
+        env.setdefault("OMP_NUM_THREADS", str(inner_threads))
+        result = subprocess.run(
+            ["just", "_qa-run", name, str(timeout)],
+            cwd=root, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+        )
+        return name, result.returncode, result.stdout
+
+    def run_unit_test(filter_name):
+        env = os.environ.copy()
+        env.setdefault("RAYON_NUM_THREADS", str(inner_threads))
+        env.setdefault("OPENBLAS_NUM_THREADS", str(inner_threads))
+        env.setdefault("OMP_NUM_THREADS", str(inner_threads))
+        result = subprocess.run(
+            [cargo, "test", "-p", "sonium-fem", filter_name, "--", "--nocapture"],
+            cwd=root, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+        )
+        return f"sonium-fem::{filter_name}", result.returncode, result.stdout
+
+    total = len(cases) + len(unit_tests)
+    print(
+        f"qa-smoke: {total} cases, parallelism={parallelism}, "
+        f"inner_threads={inner_threads}, cpus={os.cpu_count()}",
+        flush=True,
+    )
+    started = time.monotonic()
+    failures = []
+    done = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(parallelism, total)) as pool:
+        pending = {}
+        for name, timeout in cases:
+            pending[pool.submit(run_case, name, timeout)] = name
+        for filter_name in unit_tests:
+            pending[pool.submit(run_unit_test, filter_name)] = filter_name
+        for future in concurrent.futures.as_completed(pending):
+            name, returncode, output = future.result()
+            done += 1
+            print(output, end="", flush=True)
+            status = "PASS" if returncode == 0 else "FAIL"
+            print(f"qa-smoke [{done}/{total}] {status} {name}", flush=True)
+            if returncode:
+                failures.append(name)
+    elapsed = time.monotonic() - started
+    print(f"\nqa-smoke summary: {total - len(failures)} passed, {len(failures)} failed in {elapsed:.1f}s")
+    for name in failures:
+        print(f"  FAIL: {name}")
+    if failures:
+        sys.exit(1)
 
 # Unit tests embedded in QA executables. These are opt-in so source-contract
 # tests do not compile the 279-binary QA inventory.
@@ -1720,7 +1996,7 @@ qa-expensive:
 # Full standalone QA binary sweep. The manifest is the source of truth so new
 # BLR, room, speaker, pipeline, and solver targets cannot be silently omitted.
 [group('qa')]
-qa-full: _qa-run-all
+qa-full: (qa-deps "opencourant" "petsc") _qa-run-all
 
 [group('qa')]
 _qa-run-all:
@@ -1883,11 +2159,19 @@ _qa-run bin timeout_seconds="180" expected_case_id="":
     bin_name = "{{bin}}"
     timeout_seconds = int("{{timeout_seconds}}")
     expected_case_id = "{{expected_case_id}}"
-    cmd = [
-        "{{cargo}}", "run", "-p", "sonium-qa", "--release",
-        "--features", "qa-binaries", "--bin", bin_name,
-    ]
     env = os.environ.copy()
+    if env.get("SONIUM_QA_USE_PREBUILT") == "1":
+        # Caller already built the binary (qa-smoke builds all of them in
+        # one cargo invocation). Exec it directly: concurrent `cargo run`
+        # calls otherwise serialise on the package-cache lock and each pay
+        # a multi-second freshness check before the binary even starts.
+        exe = pathlib.Path(env.get("CARGO_TARGET_DIR", "target")) / "release" / bin_name
+        cmd = [str(exe)]
+    else:
+        cmd = [
+            "{{cargo}}", "run", "-p", "sonium-qa", "--release",
+            "--features", "qa-binaries", "--bin", bin_name,
+        ]
     env.setdefault("SONIUM_OUTPUT_DIR", os.path.join(tempfile.gettempdir(), "sonium-qa"))
     result_dir = pathlib.Path(env.get("SONIUM_QA_RESULT_DIR", os.path.join("target", "sonium-qa-results")))
     result_dir.mkdir(parents=True, exist_ok=True)
