@@ -5,8 +5,10 @@
 //!
 //! Used for loudspeaker cone, surround, and dust cap modeling.
 
+pub mod c0;
 pub mod crash;
 pub mod composite;
+pub mod curved_mitc4;
 pub mod dkt;
 pub mod elastoplastic;
 mod element;
@@ -29,3 +31,5 @@ pub use nonlinear_quad::CorotationalQuadShellForm;
 pub use revolution::*;
 pub use section::*;
 pub use thickness::*;
+
+pub mod global_plasticity;

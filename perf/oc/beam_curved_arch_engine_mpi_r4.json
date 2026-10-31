@@ -1,0 +1,27 @@
+{
+  "schema": "sonium.oc-bench/v1",
+  "hardware": {
+    "arch": "x86_64",
+    "model": "AMD Ryzen Threadripper PRO 3995WX 64-Cores",
+    "threads": "4"
+  },
+  "protocol": {
+    "repeats": 3,
+    "warmup": 1,
+    "correctness": "probe-tolerances"
+  },
+  "rows": [
+    {
+      "deck": "beam_curved_arch",
+      "side": "engine",
+      "flavor": "mpi",
+      "threads": 4,
+      "wall_s": 23.095032513,
+      "cycles": 278184,
+      "dof": 567,
+      "ns_per_dof_cycle": 146.42100099481186,
+      "peak_rss_bytes": 70254592,
+      "correctness_passed": true
+    }
+  ]
+}

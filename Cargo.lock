@@ -2672,6 +2672,7 @@ dependencies = [
  "directories",
  "ed25519-zebra",
  "env_logger",
+ "flate2",
  "half",
  "libc",
  "libloading 0.9.0",

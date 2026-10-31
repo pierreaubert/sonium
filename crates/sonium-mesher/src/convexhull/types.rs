@@ -1,6 +1,5 @@
 //! Core data types for 3D convex hull computation
 
-use super::EPSILON;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -79,8 +78,12 @@ impl Vertex {
 
     /// Normalize to unit length
     pub fn normalize(&self) -> Vertex {
+        // Any nonzero finite vector has a direction. An absolute
+        // magnitude threshold here silently returned the
+        // unnormalized vector for micrometre-scale geometry
+        // (cross products ~1e-12), corrupting face normals.
         let mag = self.magnitude();
-        if mag > EPSILON {
+        if mag > 0.0 && mag.is_finite() {
             self.scale(1.0 / mag)
         } else {
             *self
@@ -90,7 +93,7 @@ impl Vertex {
     /// Normalize to unit length, returning None for zero vector
     pub fn try_normalize(&self) -> Option<Vertex> {
         let mag = self.magnitude();
-        if mag > EPSILON {
+        if mag > 0.0 && mag.is_finite() {
             Some(self.scale(1.0 / mag))
         } else {
             None
@@ -224,16 +227,29 @@ impl ConvexHull3D {
 
     /// Compute the volume of the convex hull
     pub fn volume(&self) -> f64 {
+        if self.vertices.is_empty() || self.faces.is_empty() {
+            return 0.0;
+        }
+        // Divergence-theorem sum relative to the vertex centroid,
+        // not the origin: for a hull far from the origin the
+        // origin-based terms are huge and must cancel to a tiny
+        // volume, which destroys every significant digit (a
+        // micrometre cube at metre-scale offsets measured ~160x
+        // its true volume). The centroid-relative sum is
+        // translation invariant for a closed, consistently
+        // oriented face list.
+        let n = self.vertices.len() as f64;
+        let centroid = Vertex::new(
+            self.vertices.iter().map(|v| v.x).sum::<f64>() / n,
+            self.vertices.iter().map(|v| v.y).sum::<f64>() / n,
+            self.vertices.iter().map(|v| v.z).sum::<f64>() / n,
+        );
         let mut volume = 0.0;
-
         for face in &self.faces {
-            let v0 = &self.vertices[face.v0];
-            let v1 = &self.vertices[face.v1];
-            let v2 = &self.vertices[face.v2];
-
-            // Volume of tetrahedron formed by origin and face
-            let tetrahedron_volume = v0.dot(&v1.cross(v2)) / 6.0;
-            volume += tetrahedron_volume;
+            let v0 = self.vertices[face.v0].sub(&centroid);
+            let v1 = self.vertices[face.v1].sub(&centroid);
+            let v2 = self.vertices[face.v2].sub(&centroid);
+            volume += v0.dot(&v1.cross(&v2)) / 6.0;
         }
 
         volume.abs()

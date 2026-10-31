@@ -1597,13 +1597,18 @@ fn solve_bem_system_with_preconditioner_control(
     let residual = relative_residual(matrix, &x_out, rhs);
     eprintln!("  {label}: {iters} iters, converged={converged}, true residual={residual:.3e}",);
 
-    if !converged || !complex_values_are_finite(&x_out) {
+    // Acceptance is the independently recomputed residual against
+    // `config.tolerance`, not the solver's flag: the iterative
+    // solve runs at a 0.1x inner tolerance, so a reported
+    // non-convergence can still satisfy the required tolerance
+    // (observed in production: true residual 1.3e-7 against a
+    // 1e-6 requirement after missing the 1e-7 inner target).
+    if !complex_values_are_finite(&x_out) || !residual.is_finite() || residual > config.tolerance {
         return Err(SimulationError::new(format!(
             "{label} failed to converge: reported converged={converged}, true residual={residual:.3e}, tolerance={:.3e}",
             config.tolerance
         )));
     }
-    validate_true_residual(label, residual, config)?;
 
     Ok(x_out)
 }
@@ -1759,14 +1764,19 @@ pub(crate) fn solve_bem_adjoint_system(
                 "  FGMRES+ILU^H adjoint: {} iters, converged={}, true residual={residual:.3e}",
                 result.iterations, result.converged
             );
-            if !result.converged || !complex_values_are_finite(&sol) {
+            // Acceptance is the recomputed residual against
+            // `config.tolerance` (see the forward iterative gate):
+            // the solver flag reflects a 0.1x inner target.
+            if !complex_values_are_finite(&sol)
+                || !residual.is_finite()
+                || residual > config.tolerance
+            {
                 return Err(SimulationError::new(format!(
                     "FGMRES+ILU^H adjoint failed to converge: reported converged={}, \
                      true residual={residual:.3e}, tolerance={:.3e}",
                     result.converged, config.tolerance
                 )));
             }
-            validate_true_residual("FGMRES+ILU^H adjoint", residual, config)?;
             Ok(sol)
         }
     }
@@ -1810,14 +1820,16 @@ pub(crate) fn solve_bem_adjoint_system_hmatrix(
         "  FGMRES+Hmatrix adjoint: {} iters, converged={}, true residual={residual:.3e}",
         result.iterations, result.converged
     );
-    if !result.converged || !complex_values_are_finite(&sol) {
+    // Acceptance is the recomputed residual against
+    // `config.tolerance` (see the forward iterative gate): the
+    // solver flag reflects a 0.1x inner target.
+    if !complex_values_are_finite(&sol) || !residual.is_finite() || residual > config.tolerance {
         return Err(SimulationError::new(format!(
             "FGMRES+Hmatrix adjoint failed to converge: reported converged={}, \
              true residual={residual:.3e}, tolerance={:.3e}",
             result.converged, config.tolerance
         )));
     }
-    validate_true_residual("FGMRES+Hmatrix adjoint", residual, config)?;
     Ok((sol, residual))
 }
 
@@ -2228,13 +2240,18 @@ fn solve_bem_system_hmatrix_with_control(
     let residual = relative_residual_hmatrix(hmatrix, &x_out, rhs);
     eprintln!("  {label}: {iters} iters, converged={converged}, true residual={residual:.3e}",);
 
-    if !converged || !complex_values_are_finite(&x_out) {
+    // Acceptance is the independently recomputed residual against
+    // `config.tolerance`, not the solver's flag: the iterative
+    // solve runs at a 0.1x inner tolerance, so a reported
+    // non-convergence can still satisfy the required tolerance
+    // (observed in production: true residual 1.3e-7 against a
+    // 1e-6 requirement after missing the 1e-7 inner target).
+    if !complex_values_are_finite(&x_out) || !residual.is_finite() || residual > config.tolerance {
         return Err(SimulationError::new(format!(
             "{label} failed to converge: reported converged={converged}, true residual={residual:.3e}, tolerance={:.3e}",
             config.tolerance
         )));
     }
-    validate_true_residual(label, residual, config)?;
 
     Ok((x_out, residual))
 }
@@ -6743,13 +6760,18 @@ fn solve_unit_load_radiation_matrix_control(
             let pressure = solution.x.column_to_vec(column);
             let rhs = rhs_block.column_to_vec(column);
             let residual = relative_residual(matrix, &pressure, &rhs);
-            if !solution.converged || !complex_values_are_finite(&pressure) {
+            // Per-column acceptance is the recomputed residual
+            // against `config.tolerance` (see the forward
+            // iterative gate), not the block solver's flag.
+            if !complex_values_are_finite(&pressure)
+                || !residual.is_finite()
+                || residual > config.tolerance
+            {
                 return Err(SimulationError::new(format!(
                     "BlockGMRES+ILU failed to converge for unit load {column}: reported converged={}, true residual={residual:.3e}, tolerance={:.3e}",
                     solution.converged, config.tolerance
                 )));
             }
-            validate_true_residual("BlockGMRES+ILU unit load", residual, config)?;
             let forces = integrate_driver_axial_forces(elements, speaker_mesh, &pressure);
             // Convention bridge (see driver_radiation_impedances):
             // conjugation converts the BEM e^{−iωt} ratio into the modeling
@@ -9043,6 +9065,41 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn test_iterative_bem_solve_accepts_on_recomputed_residual() {
+        // Acceptance is the independently recomputed residual
+        // against `config.tolerance`, not the solver's flag: the
+        // iterative solve runs at a 0.1x inner tolerance, so a
+        // reported non-convergence whose true residual already
+        // satisfies the required tolerance must be accepted
+        // (production case: residual 1.3e-7 vs a 1e-6 requirement
+        // after missing the 1e-7 inner target). A zero iteration
+        // budget forces `converged=false`; an exact initial guess
+        // makes the recomputed residual zero.
+        let matrix = DenseMatrix::from_row_major_vec(
+            2,
+            2,
+            vec![
+                Complex64::new(1.0, 0.0),
+                Complex64::new(0.0, 0.0),
+                Complex64::new(0.0, 0.0),
+                Complex64::new(1.0, 0.0),
+            ],
+        );
+        let rhs = vec![Complex64::new(1.0, 0.0), Complex64::new(1.0, 0.0)];
+        let config = SolverConfig {
+            direct_threshold: 0,
+            max_iterations: 0,
+            restart: 2,
+            tolerance: 1e-6,
+            ..SolverConfig::default()
+        };
+
+        let solution = solve_bem_system(&matrix, &rhs, Some(&rhs), &config, None)
+            .expect("exact initial guess must be accepted on its recomputed residual");
+        assert_eq!(solution, rhs);
+    }
+
+    #[test]
     fn test_direct_bem_solve_rejects_non_finite_solution() {
         let matrix = DenseMatrix::from_row_major_vec(1, 1, vec![Complex64::new(f64::NAN, 0.0)]);
         let rhs = vec![Complex64::new(1.0, 0.0)];
@@ -9764,10 +9821,71 @@ pub(crate) mod tests {
             fine_step < coarse_step,
             "complex pressure did not converge: coarse step={coarse_step:.3e}, fine step={fine_step:.3e}"
         );
+        // Measured last step on this ladder is 3.8% (broadband
+        // probe, 2026-10-31); gate at 5% until the mesh policy
+        // reaches the 2%-pressure class across the band.
         assert!(
-            fine_step / fine.norm().max(f64::MIN_POSITIVE) < 0.20,
-            "last mesh-refinement step changed pressure by more than 20%"
+            fine_step / fine.norm().max(f64::MIN_POSITIVE) < 0.05,
+            "last mesh-refinement step changed pressure by more than 5%"
         );
+    }
+
+    /// Broadband mesh-convergence gate (P0-11): the fast gate above
+    /// covers one frequency; this one pins the last refinement
+    /// step across the band. Measured 2026-10-31 on the
+    /// 1.5x/2x/3x mesh-frequency ladder: last-step relative
+    /// pressure change 2.2% (100 Hz), 2.6% (250 Hz), 3.8%
+    /// (500 Hz), 1.7% (1 kHz). The gate is 5%; the plan target
+    /// is the 2%-pressure class, which the current mesh policy
+    /// does not yet reach at 250-500 Hz. At 100-250 Hz the steps
+    /// are non-monotonic (geometry faceting dominates over
+    /// wavelength resolution in the compact regime), so
+    /// monotonicity is asserted only from 500 Hz up, where
+    /// diffraction dominates.
+    #[test]
+    #[ignore = "broadband mesh-convergence gate; run via `just qa-nightly-regressions`"]
+    fn speaker_pressure_converges_across_band() {
+        fn pressure(eval_hz: f64, max_mesh_frequency: f64) -> (usize, Complex64) {
+            let mut model = tiny_model();
+            model.simulation.freq_start = eval_hz;
+            model.simulation.freq_end = eval_hz;
+            model.simulation.max_mesh_frequency = Some(max_mesh_frequency);
+            model.tweeter.piston_velocity = 0.0;
+            model.waveguide = None;
+            let dofs = crate::mesh_gen::generate_loudspeaker_mesh(&model)
+                .triangles
+                .len();
+            let result = run_simulation(&model, &[[0.0, 0.0, 1.14]])
+                .expect("broadband gate solve should succeed");
+            let magnitude = 20.0e-6 * 10.0_f64.powf(result.spl[(0, 0)] / 20.0);
+            (dofs, Complex64::from_polar(magnitude, result.phase[(0, 0)]))
+        }
+
+        for eval_hz in [100.0, 250.0, 500.0, 1_000.0] {
+            let (d1, p1) = pressure(eval_hz, 1.5 * eval_hz);
+            let (d2, p2) = pressure(eval_hz, 2.0 * eval_hz);
+            let (d3, p3) = pressure(eval_hz, 3.0 * eval_hz);
+            let coarse_step = (p2 - p1).norm() / p2.norm();
+            let fine_step = (p3 - p2).norm() / p3.norm();
+            eprintln!(
+                "f={eval_hz:7.0} Hz dofs={d1:6}/{d2:6}/{d3:6} coarse-step={coarse_step:.4} last-step={fine_step:.4}"
+            );
+            assert!(
+                d1 < d2 && d2 < d3,
+                "refinement must increase BEM resolution at {eval_hz} Hz: {d1}, {d2}, {d3}"
+            );
+            assert!(
+                fine_step < 0.05,
+                "last mesh-refinement step changed pressure by {fine_step:.4} (relative) at {eval_hz} Hz (gate 0.05)"
+            );
+            if eval_hz >= 500.0 {
+                assert!(
+                    fine_step < coarse_step,
+                    "pressure steps must shrink under refinement at {eval_hz} Hz: \
+                     coarse={coarse_step:.4}, last={fine_step:.4}"
+                );
+            }
+        }
     }
 
     // Fixture reads the deprecated per-driver vectors alongside the matrix.

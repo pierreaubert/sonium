@@ -3654,7 +3654,7 @@ impl Law66 {
 /// LAW66 shell (plane-stress) material point after `sigeps66c.F`.
 ///
 /// Ports the `IFLAG(1) == 0` radial-projection branch with no kinematic
-/// hardening (`FISOKIN = 0`), no rate scaling (`IRATE != 3`), a single
+/// hardening (`FISOKIN = 0`), a caller-supplied rate, a single
 /// modulus (`EC = 0`), and no nonlocal update (`INLOC = 0`): plane-stress
 /// elastic trial, tension/compression blended yield from the wrapped
 /// [`Law66`], radial return, and the `DEZZ` thickness increment. The
@@ -3724,6 +3724,28 @@ impl Law66Shell {
         deps_yy: f64,
         deps_xy: f64,
     ) -> (Law66ShellState, Law66ShellStep) {
+        self.step_at_rate(state, deps_xx, deps_yy, deps_xy, 0.0)
+    }
+
+    /// Advances plane stress with a caller-supplied nonnegative strain rate.
+    ///
+    /// Uses the same radial branch as [`Self::step`], evaluating both yield
+    /// and hardening at `rate`. The caller supplies the material's configured
+    /// rate measure; for unfiltered total shell strain rate this is the largest
+    /// absolute in-plane principal strain rate. Units follow the wrapped law.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `rate` is negative or nonfinite.
+    pub fn step_at_rate(
+        &self,
+        state: &Law66ShellState,
+        deps_xx: f64,
+        deps_yy: f64,
+        deps_xy: f64,
+        rate: f64,
+    ) -> (Law66ShellState, Law66ShellStep) {
+        assert!(rate.is_finite() && rate >= 0.0, "invalid shell strain rate");
         let e = self.law.youngs_modulus;
         let nu = self.law.poisson_ratio;
         let a11 = e / (1.0 - nu * nu);
@@ -3736,9 +3758,9 @@ impl Law66Shell {
         let p = -(sign_xx + sign_yy) / 3.0;
         let yld = self
             .law
-            .flow_stress(state.pla.max(0.0), 0.0, p)
+            .flow_stress(state.pla.max(0.0), rate, p)
             .max(1.0e-20);
-        let h = self.law.hardening_slope(state.pla.max(0.0), 0.0, p);
+        let h = self.law.hardening_slope(state.pla.max(0.0), rate, p);
         let svm = (sign_xx * sign_xx + sign_yy * sign_yy - sign_xx * sign_yy
             + 3.0 * sign_xy * sign_xy)
             .max(0.0)
@@ -4433,6 +4455,27 @@ mod tests {
             false,
             0.0,
         ))
+    }
+
+    #[test]
+    fn law66_shell_rate_table_changes_return_yield() {
+        let mut shell = law66_shell_flat(1.0);
+        let table = Table2D::new(
+            vec![0.0, 2.0],
+            vec![0.0, 10000.0],
+            vec![1.0, 1.0, 1.001, 1.001],
+        )
+        .unwrap();
+        shell.law.rate = Law66Rate::MultiTable {
+            tension: table.clone(),
+            compression: table,
+        };
+        let virgin = Law66ShellState::new();
+        let (slow, _) = shell.step(&virgin, -0.01, 0.0, 0.0);
+        let (fast, out) = shell.step_at_rate(&virgin, -0.01, 0.0, 0.0, 10000.0);
+        assert!((out.yld - 1.001).abs() < 1e-14);
+        assert!((fast.stress[0] / slow.stress[0] - 1.001).abs() < 1e-14);
+        assert!(fast.pla < slow.pla);
     }
 
     #[test]

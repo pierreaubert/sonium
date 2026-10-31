@@ -724,8 +724,7 @@ export { format: msh4 filename: "boundary-layer.msh" }
     assert!(geo.contains(".Ratio = 1.25;"));
     let geo_background = geo
         .lines()
-        .filter(|line| line.contains("FieldsList"))
-        .next_back()
+        .rfind(|line| line.contains("FieldsList"))
         .unwrap();
     assert!(
         geo_background.contains(','),
@@ -745,8 +744,7 @@ export { format: msh4 filename: "boundary-layer.msh" }
     assert!(python.contains("'Ratio', 1.25"));
     let python_background = python
         .lines()
-        .filter(|line| line.contains("'FieldsList'"))
-        .next_back()
+        .rfind(|line| line.contains("'FieldsList'"))
         .unwrap();
     assert!(
         python_background.contains(','),
@@ -1425,6 +1423,43 @@ fn dimensional_exponent_overflow_is_reported_as_a_compile_error() {
         matches!(error, meshlang_compiler::CompileError::TypeError { .. }),
         "unexpected error: {error:?}"
     );
+}
+
+#[test]
+fn unit_mismatch_through_let_alias_is_a_compile_error() {
+    // Regression: `let` bindings used to drop the initializer's
+    // dimension, so routing a dimensioned param through an alias
+    // silenced the unit checker entirely.
+    let source = r#"
+        param length = 1 m
+        param dur = 1 s
+        geometry test {
+            let alias = length
+            let bad = alias + dur
+        }
+    "#;
+
+    let error = meshlang_compiler::compile_to_geo(source, "unit-alias.mlg")
+        .expect_err("length + time through a let alias must not be accepted");
+    assert!(
+        matches!(error, meshlang_compiler::CompileError::TypeError { .. }),
+        "unexpected error: {error:?}"
+    );
+}
+
+#[test]
+fn compatible_units_through_let_alias_compile() {
+    let source = r#"
+        param length = 1 m
+        geometry test {
+            let alias = length
+            let doubled = alias + length
+            let area = alias * length
+        }
+    "#;
+
+    meshlang_compiler::compile_to_geo(source, "unit-alias-ok.mlg")
+        .expect("compatible dimensions through a let alias must compile");
 }
 
 #[test]

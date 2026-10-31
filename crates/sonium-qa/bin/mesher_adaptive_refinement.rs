@@ -9,7 +9,7 @@
 use sonium_mesher::mesh::generators::unit_square_triangles;
 use sonium_mesher::mesh::quality::{QualityThresholds, mesh_quality_report};
 use sonium_mesher::mesh::refinement::adaptive_refine;
-use sonium_mesher::mesh::validate::{check_manifold, check_orientation};
+use sonium_mesher::mesh::validate::{try_check_manifold, try_check_orientation};
 use sonium_qa::QaResult;
 use std::time::Instant;
 
@@ -133,8 +133,10 @@ fn run() -> Result<Metrics, String> {
             reject_invalid_elements: true,
         })
         .map_err(|error| format!("refined mesh failed quality gate: {error}"))?;
-    let inverted = check_orientation(&mesh);
-    let manifold = check_manifold(&mesh);
+    let inverted = try_check_orientation(&mesh)
+        .map_err(|error| format!("refined mesh failed orientation admission: {error}"))?;
+    let manifold = try_check_manifold(&mesh)
+        .map_err(|error| format!("refined mesh failed manifold admission: {error}"))?;
     if !inverted.is_empty() || !manifold.is_manifold() {
         return Err(format!(
             "refined mesh topology invalid: {} inverted, {} non-manifold faces",

@@ -23,9 +23,12 @@ pub mod funct;
 pub mod funct_deck;
 pub mod law_foams;
 pub mod law_metals;
+pub mod law2_solid;
+pub mod principal_foam;
 mod material;
 mod return_mapping;
 pub mod samp76_quadratic;
+pub mod soil;
 pub mod update;
 
 pub use crash::{

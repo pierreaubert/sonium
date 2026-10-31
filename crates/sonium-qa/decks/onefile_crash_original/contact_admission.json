@@ -1,0 +1,27 @@
+{
+  "verified": false,
+  "stage": "original starter contact admission, not native transient parity",
+  "starter_exit_code": 0,
+  "termination": "TERMINATION WITH WARNING",
+  "errors": 0,
+  "warnings": 6,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "files": {
+    "CRA2AV4_0000.rad": "e06a0b1fbd3e0ed26b62ece4c08e142a3c30f7fda0612d30ce696bcd36c62e22",
+    "qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+    "CRA2AV4_0000.out": "29926763ad9c03ac3572d4d9369da3cead5549af6219950db8f6ad21062ff629",
+    "starter.log": "5abdca6a0b07f063467b86dd89eb5a3fb484a2ba8e01914440150e8232d4e80e"
+  },
+  "resolved_gap": 1.5,
+  "initial_possible_impacts": 0,
+  "stiffness_factor": 1.0,
+  "normal_damping": 0.05,
+  "friction": 0.0,
+  "minimum_original_shell_edge": 10.0,
+  "native_pair_stiffness": 299032.5,
+  "source_locations": [
+    "starter/source/interfaces/inter3d1/i7sti3.F:565-640,1054-1067,1222-1224",
+    "engine/source/interfaces/int07/i7cor3.F:238-249",
+    "engine/source/interfaces/int07/i7for3.F:1075-1110"
+  ]
+}

@@ -5,11 +5,56 @@ use crate::mesh::{ElementType, Mesh};
 use std::sync::{Arc, RwLock};
 
 use super::traits::{
-    BasisTabulation, FieldType, FunctionSpace, SpaceValidationError, validate_function_space,
-    validate_mesh_connectivity,
+    BasisTabulation, FieldType, FunctionSpace, SpaceValidationError, TabulationError,
+    validate_function_space, validate_mesh_connectivity,
 };
 
-type TopologyCacheKey = (usize, usize, usize);
+type TopologyCacheKey = (usize, u64);
+
+/// Fingerprint the connectivity a [`MeshTopology`] is derived from.
+///
+/// The previous cache key was `(mesh pointer, node count, element
+/// count)`: mutating connectivity in place, or freeing a mesh and
+/// allocating a same-sized one at the same address, silently
+/// returned the previous mesh's edge/face topology and therefore
+/// wrong P2/P3 DOF maps. Mesh fields are public, so no generation
+/// counter can observe such mutations; only content can. This is
+/// an FxHash-style fold over the same index-bearing state the
+/// mesher fingerprints for its own caches (element types and node
+/// lists, boundary connectivity), costing a few ns per element --
+/// paid only on the P2/P3 paths that consume topology at all.
+fn connectivity_fingerprint(mesh: &Mesh) -> u64 {
+    const SEED: u64 = 0x51_7c_c1_b7_27_22_0a_95;
+    let mut hash = SEED;
+    let mut mix = |value: u64| {
+        hash = (hash.rotate_left(5) ^ value).wrapping_mul(SEED);
+    };
+    mix(mesh.nodes.len() as u64);
+    mix(mesh.elements.len() as u64);
+    for element in &mesh.elements {
+        mix(match element.element_type {
+            ElementType::Triangle => 0,
+            ElementType::Quadrilateral => 1,
+            ElementType::Tetrahedron => 2,
+            ElementType::Hexahedron => 3,
+        });
+        mix(element.nodes.len() as u64);
+        for &node in &element.nodes {
+            mix(node as u64);
+        }
+    }
+    mix(mesh.boundaries.len() as u64);
+    for boundary in &mesh.boundaries {
+        mix(boundary.nodes.len() as u64);
+        for &node in &boundary.nodes {
+            mix(node as u64);
+        }
+        mix(boundary.marker as i64 as u64);
+        mix(boundary.element_idx as u64);
+        mix(boundary.local_idx as u64);
+    }
+    hash
+}
 type TopologyCache =
     Arc<RwLock<Option<(TopologyCacheKey, Arc<crate::mesh::topology::MeshTopology>)>>>;
 
@@ -32,11 +77,7 @@ impl H1Space {
     }
 
     fn topology(&self, mesh: &Mesh) -> Arc<crate::mesh::topology::MeshTopology> {
-        let key = (
-            mesh as *const Mesh as usize,
-            mesh.num_nodes(),
-            mesh.num_elements(),
-        );
+        let key = (mesh as *const Mesh as usize, connectivity_fingerprint(mesh));
         if let Some((_, topology)) = self
             .topology_cache
             .read()
@@ -432,6 +473,181 @@ fn p3_hex_face_point(
     point
 }
 
+impl H1Space {
+    fn tabulate_fallible(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        let elem = mesh.elements.get(elem_idx).ok_or(TabulationError::Space(
+            SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element index out of bounds",
+            },
+        ))?;
+        if elem.nodes.iter().any(|&node| node >= mesh.nodes.len()) {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element references node outside mesh",
+            }));
+        }
+        let elem_type = elem.element_type;
+        self.assert_supported(elem_type);
+        let spatial_dim = elem_type.dimension();
+
+        // Evaluate reference-domain shape functions at the requested polynomial degree
+        let shape = evaluate_shape(elem_type, self.degree, xi, eta, zeta);
+        let n_dofs = shape.values.len();
+
+        // Select the isoparametric geometry basis from the mesh connectivity.
+        let geometry_degree = self.element_geometry_degree(elem);
+        let geom_shape = evaluate_shape(elem_type, geometry_degree, xi, eta, zeta);
+        let geometry_nodes = match geometry_degree {
+            PolynomialDegree::P1 => &elem.nodes[..elem_type.num_vertices()],
+            PolynomialDegree::P2 => &elem.nodes[..elem_type.num_nodes_p2()],
+            PolynomialDegree::P3 => &elem.nodes[..elem_type.num_nodes_p3()],
+        };
+
+        // Compute the geometry Jacobian and transform solution gradients
+        let (det_j, phys_grads, hessians, phys_coords) = match spatial_dim {
+            2 => {
+                let coords: Vec<[f64; 2]> = geometry_nodes
+                    .iter()
+                    .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y])
+                    .collect();
+                let jac =
+                    Jacobian::try_from_2d(&geom_shape.gradients, geom_shape.grad_dim, &coords)?;
+
+                let mut phys_grads = Vec::with_capacity(n_dofs * 2);
+                for g in shape.gradients.chunks(shape.grad_dim) {
+                    let mut pg = [0.0; 2];
+                    jac.transform_gradient_into(g, &mut pg);
+                    phys_grads.extend_from_slice(&pg);
+                }
+
+                // Physical coordinates via isoparametric geometry interpolation
+                let mut px = 0.0;
+                let mut py = 0.0;
+                for (i, &v) in geometry_nodes.iter().enumerate() {
+                    px += geom_shape.values[i] * mesh.nodes[v].x;
+                    py += geom_shape.values[i] * mesh.nodes[v].y;
+                }
+
+                let hessians = reference_hessians(elem_type, self.degree, xi, eta, zeta)
+                    .map(|h| {
+                        if geometry_degree == PolynomialDegree::P2 {
+                            let geometry_coordinates: Vec<f64> = coords
+                                .iter()
+                                .flat_map(|coordinate| coordinate.iter().copied())
+                                .collect();
+                            let geometry_reference_hessians =
+                                reference_hessians(elem_type, geometry_degree, xi, eta, zeta)
+                                    .unwrap_or_default();
+                            let geometry_hessians = combine_geometry_hessians(
+                                &geometry_reference_hessians,
+                                &geometry_coordinates,
+                                2,
+                            );
+                            transform_curved_hessians(
+                                &h,
+                                &shape.gradients,
+                                &geometry_hessians,
+                                &jac.inverse,
+                                2,
+                            )
+                        } else if geometry_degree == PolynomialDegree::P3 {
+                            // P3 geometry is admitted for first-derivative
+                            // assembly.  The higher-order geometric Hessian
+                            // contract is not yet available for this public
+                            // tabulation path, so do not return an affine
+                            // Hessian that would be physically incorrect on a
+                            // curved P3 map.
+                            Vec::new()
+                        } else {
+                            transform_hessians(&h, &jac.inverse, 2)
+                        }
+                    })
+                    .unwrap_or_default();
+
+                (jac.det.abs(), phys_grads, hessians, [px, py, 0.0])
+            }
+            3 => {
+                let coords: Vec<[f64; 3]> = geometry_nodes
+                    .iter()
+                    .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y, mesh.nodes[v].z])
+                    .collect();
+                let jac =
+                    Jacobian::try_from_3d(&geom_shape.gradients, geom_shape.grad_dim, &coords)?;
+
+                let mut phys_grads = Vec::with_capacity(n_dofs * 3);
+                for g in shape.gradients.chunks(shape.grad_dim) {
+                    let mut pg = [0.0; 3];
+                    jac.transform_gradient_into(g, &mut pg);
+                    phys_grads.extend_from_slice(&pg);
+                }
+
+                let mut px = 0.0;
+                let mut py = 0.0;
+                let mut pz = 0.0;
+                for (i, &v) in geometry_nodes.iter().enumerate() {
+                    px += geom_shape.values[i] * mesh.nodes[v].x;
+                    py += geom_shape.values[i] * mesh.nodes[v].y;
+                    pz += geom_shape.values[i] * mesh.nodes[v].z;
+                }
+
+                let hessians = reference_hessians(elem_type, self.degree, xi, eta, zeta)
+                    .map(|h| {
+                        if geometry_degree == PolynomialDegree::P2 {
+                            let geometry_coordinates: Vec<f64> = coords
+                                .iter()
+                                .flat_map(|coordinate| coordinate.iter().copied())
+                                .collect();
+                            let geometry_reference_hessians =
+                                reference_hessians(elem_type, geometry_degree, xi, eta, zeta)
+                                    .unwrap_or_default();
+                            let geometry_hessians = combine_geometry_hessians(
+                                &geometry_reference_hessians,
+                                &geometry_coordinates,
+                                3,
+                            );
+                            transform_curved_hessians(
+                                &h,
+                                &shape.gradients,
+                                &geometry_hessians,
+                                &jac.inverse,
+                                3,
+                            )
+                        } else if geometry_degree == PolynomialDegree::P3 {
+                            // See the 2-D branch above: curved P3 geometry
+                            // currently guarantees values and gradients, but
+                            // deliberately does not fabricate Hessians.
+                            Vec::new()
+                        } else {
+                            transform_hessians(&h, &jac.inverse, 3)
+                        }
+                    })
+                    .unwrap_or_default();
+
+                (jac.det.abs(), phys_grads, hessians, [px, py, pz])
+            }
+            _ => unreachable!("spatial dimension must be 2 or 3"),
+        };
+
+        Ok(BasisTabulation {
+            n_dofs,
+            spatial_dim,
+            values: shape.values,
+            derivatives: phys_grads,
+            hessians,
+            det_j,
+            physical_coords: phys_coords,
+        })
+    }
+}
+
 impl FunctionSpace for H1Space {
     fn field_type(&self) -> FieldType {
         FieldType::Scalar
@@ -747,156 +963,26 @@ impl FunctionSpace for H1Space {
         eta: f64,
         zeta: f64,
     ) -> BasisTabulation {
-        let elem = &mesh.elements[elem_idx];
-        let elem_type = elem.element_type;
-        self.assert_supported(elem_type);
-        let spatial_dim = elem_type.dimension();
+        self.tabulate_fallible(mesh, elem_idx, xi, eta, zeta)
+            .unwrap_or_else(|error| panic!("H1Space::tabulate rejected input: {error}"))
+    }
 
-        // Evaluate reference-domain shape functions at the requested polynomial degree
-        let shape = evaluate_shape(elem_type, self.degree, xi, eta, zeta);
-        let n_dofs = shape.values.len();
-
-        // Select the isoparametric geometry basis from the mesh connectivity.
-        let geometry_degree = self.element_geometry_degree(elem);
-        let geom_shape = evaluate_shape(elem_type, geometry_degree, xi, eta, zeta);
-        let geometry_nodes = match geometry_degree {
-            PolynomialDegree::P1 => &elem.nodes[..elem_type.num_vertices()],
-            PolynomialDegree::P2 => &elem.nodes[..elem_type.num_nodes_p2()],
-            PolynomialDegree::P3 => &elem.nodes[..elem_type.num_nodes_p3()],
-        };
-
-        // Compute the geometry Jacobian and transform solution gradients
-        let (det_j, phys_grads, hessians, phys_coords) = match spatial_dim {
-            2 => {
-                let coords: Vec<[f64; 2]> = geometry_nodes
-                    .iter()
-                    .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y])
-                    .collect();
-                let jac = Jacobian::from_2d(&geom_shape.gradients, geom_shape.grad_dim, &coords);
-
-                let mut phys_grads = Vec::with_capacity(n_dofs * 2);
-                for g in shape.gradients.chunks(shape.grad_dim) {
-                    let mut pg = [0.0; 2];
-                    jac.transform_gradient_into(g, &mut pg);
-                    phys_grads.extend_from_slice(&pg);
-                }
-
-                // Physical coordinates via isoparametric geometry interpolation
-                let mut px = 0.0;
-                let mut py = 0.0;
-                for (i, &v) in geometry_nodes.iter().enumerate() {
-                    px += geom_shape.values[i] * mesh.nodes[v].x;
-                    py += geom_shape.values[i] * mesh.nodes[v].y;
-                }
-
-                let hessians = reference_hessians(elem_type, self.degree, xi, eta, zeta)
-                    .map(|h| {
-                        if geometry_degree == PolynomialDegree::P2 {
-                            let geometry_coordinates: Vec<f64> = coords
-                                .iter()
-                                .flat_map(|coordinate| coordinate.iter().copied())
-                                .collect();
-                            let geometry_reference_hessians =
-                                reference_hessians(elem_type, geometry_degree, xi, eta, zeta)
-                                    .unwrap_or_default();
-                            let geometry_hessians = combine_geometry_hessians(
-                                &geometry_reference_hessians,
-                                &geometry_coordinates,
-                                2,
-                            );
-                            transform_curved_hessians(
-                                &h,
-                                &shape.gradients,
-                                &geometry_hessians,
-                                &jac.inverse,
-                                2,
-                            )
-                        } else if geometry_degree == PolynomialDegree::P3 {
-                            // P3 geometry is admitted for first-derivative
-                            // assembly.  The higher-order geometric Hessian
-                            // contract is not yet available for this public
-                            // tabulation path, so do not return an affine
-                            // Hessian that would be physically incorrect on a
-                            // curved P3 map.
-                            Vec::new()
-                        } else {
-                            transform_hessians(&h, &jac.inverse, 2)
-                        }
-                    })
-                    .unwrap_or_default();
-
-                (jac.det.abs(), phys_grads, hessians, [px, py, 0.0])
-            }
-            3 => {
-                let coords: Vec<[f64; 3]> = geometry_nodes
-                    .iter()
-                    .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y, mesh.nodes[v].z])
-                    .collect();
-                let jac = Jacobian::from_3d(&geom_shape.gradients, geom_shape.grad_dim, &coords);
-
-                let mut phys_grads = Vec::with_capacity(n_dofs * 3);
-                for g in shape.gradients.chunks(shape.grad_dim) {
-                    let mut pg = [0.0; 3];
-                    jac.transform_gradient_into(g, &mut pg);
-                    phys_grads.extend_from_slice(&pg);
-                }
-
-                let mut px = 0.0;
-                let mut py = 0.0;
-                let mut pz = 0.0;
-                for (i, &v) in geometry_nodes.iter().enumerate() {
-                    px += geom_shape.values[i] * mesh.nodes[v].x;
-                    py += geom_shape.values[i] * mesh.nodes[v].y;
-                    pz += geom_shape.values[i] * mesh.nodes[v].z;
-                }
-
-                let hessians = reference_hessians(elem_type, self.degree, xi, eta, zeta)
-                    .map(|h| {
-                        if geometry_degree == PolynomialDegree::P2 {
-                            let geometry_coordinates: Vec<f64> = coords
-                                .iter()
-                                .flat_map(|coordinate| coordinate.iter().copied())
-                                .collect();
-                            let geometry_reference_hessians =
-                                reference_hessians(elem_type, geometry_degree, xi, eta, zeta)
-                                    .unwrap_or_default();
-                            let geometry_hessians = combine_geometry_hessians(
-                                &geometry_reference_hessians,
-                                &geometry_coordinates,
-                                3,
-                            );
-                            transform_curved_hessians(
-                                &h,
-                                &shape.gradients,
-                                &geometry_hessians,
-                                &jac.inverse,
-                                3,
-                            )
-                        } else if geometry_degree == PolynomialDegree::P3 {
-                            // See the 2-D branch above: curved P3 geometry
-                            // currently guarantees values and gradients, but
-                            // deliberately does not fabricate Hessians.
-                            Vec::new()
-                        } else {
-                            transform_hessians(&h, &jac.inverse, 3)
-                        }
-                    })
-                    .unwrap_or_default();
-
-                (jac.det.abs(), phys_grads, hessians, [px, py, pz])
-            }
-            _ => unreachable!("spatial dimension must be 2 or 3"),
-        };
-
-        BasisTabulation {
-            n_dofs,
-            spatial_dim,
-            values: shape.values,
-            derivatives: phys_grads,
-            hessians,
-            det_j,
-            physical_coords: phys_coords,
-        }
+    fn try_tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        // Like H(curl)/H(div): no full `validate(mesh)` per call --
+        // that walk is O(elements) and would make assembly quadratic.
+        // Callers validate the space against the mesh once up front;
+        // the per-element admission and Jacobian checks in
+        // `tabulate_fallible` stay typed instead of panicking or
+        // silently absorbing an inverted/singular element through
+        // `det.abs()`.
+        self.tabulate_fallible(mesh, elem_idx, xi, eta, zeta)
     }
 
     fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {
@@ -1428,7 +1514,56 @@ impl FunctionSpace for VectorH1Space {
         eta: f64,
         zeta: f64,
     ) -> BasisTabulation {
-        let scalar_tab = self.scalar_space.tabulate(mesh, elem_idx, xi, eta, zeta);
+        self.try_tabulate(mesh, elem_idx, xi, eta, zeta)
+            .unwrap_or_else(|error| panic!("VectorH1Space::tabulate rejected input: {error}"))
+    }
+
+    fn try_tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        let scalar_tab = self
+            .scalar_space
+            .try_tabulate(mesh, elem_idx, xi, eta, zeta)?;
+        Ok(self.expand_scalar_tabulation(scalar_tab))
+    }
+
+    fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {
+        let scalar_dofs = self.scalar_space.boundary_dofs(mesh, boundary_marker);
+        let mut dofs = Vec::with_capacity(scalar_dofs.len() * self.components);
+        for &node in &scalar_dofs {
+            for c in 0..self.components {
+                dofs.push(node * self.components + c);
+            }
+        }
+        dofs
+    }
+
+    fn dof_coordinate(&self, mesh: &Mesh, dof: usize) -> Option<[f64; 3]> {
+        if dof >= self.num_global_dofs(mesh) {
+            return None;
+        }
+        self.scalar_space
+            .dof_coordinate(mesh, dof / self.components)
+    }
+
+    fn dof_coordinates(&self, mesh: &Mesh) -> Option<Vec<[f64; 3]>> {
+        Some(
+            self.scalar_space
+                .dof_coordinates(mesh)?
+                .into_iter()
+                .flat_map(|coordinate| std::iter::repeat_n(coordinate, self.components))
+                .collect(),
+        )
+    }
+}
+
+impl VectorH1Space {
+    fn expand_scalar_tabulation(&self, scalar_tab: BasisTabulation) -> BasisTabulation {
         let n_scalar = scalar_tab.n_dofs;
         let dim = scalar_tab.spatial_dim;
         let n_vector_dofs = n_scalar * self.components;
@@ -1474,35 +1609,6 @@ impl FunctionSpace for VectorH1Space {
             det_j: scalar_tab.det_j,
             physical_coords: scalar_tab.physical_coords,
         }
-    }
-
-    fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {
-        let scalar_dofs = self.scalar_space.boundary_dofs(mesh, boundary_marker);
-        let mut dofs = Vec::with_capacity(scalar_dofs.len() * self.components);
-        for &node in &scalar_dofs {
-            for c in 0..self.components {
-                dofs.push(node * self.components + c);
-            }
-        }
-        dofs
-    }
-
-    fn dof_coordinate(&self, mesh: &Mesh, dof: usize) -> Option<[f64; 3]> {
-        if dof >= self.num_global_dofs(mesh) {
-            return None;
-        }
-        self.scalar_space
-            .dof_coordinate(mesh, dof / self.components)
-    }
-
-    fn dof_coordinates(&self, mesh: &Mesh) -> Option<Vec<[f64; 3]>> {
-        Some(
-            self.scalar_space
-                .dof_coordinates(mesh)?
-                .into_iter()
-                .flat_map(|coordinate| std::iter::repeat_n(coordinate, self.components))
-                .collect(),
-        )
     }
 }
 
@@ -2211,5 +2317,84 @@ mod tests {
                 "boundary face-centre DOF {d} (marker {marker}) missing from boundary_dofs"
             );
         }
+    }
+
+    #[test]
+    fn topology_cache_observes_in_place_connectivity_mutation() {
+        // Regression: the topology cache key used to be
+        // (mesh pointer, node count, element count), so rewiring
+        // connectivity in place silently kept the old edge/face
+        // topology -- and with it the old P2 DOF maps.
+        let space = H1Space::new(PolynomialDegree::P2);
+        // Boundary-free fan mesh: four triangles around a centre
+        // node, so connectivity can be rewired in place without
+        // invalidating registered boundary faces.
+        let mut mesh = Mesh::new(2);
+        for (x, y) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.5, 0.5)] {
+            mesh.add_node(crate::mesh::Point::new_2d(x, y));
+        }
+        for nodes in [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]] {
+            mesh.add_element(ElementType::Triangle, nodes.to_vec());
+        }
+        let dofs_before = space.num_global_dofs(&mesh);
+        assert!(dofs_before > mesh.num_nodes());
+
+        // Rewire the first element to skip the centre node.
+        // Node/element counts and the mesh address are unchanged.
+        mesh.elements[0].nodes = vec![0, 1, 2];
+
+        let fresh = H1Space::new(PolynomialDegree::P2);
+        assert_eq!(
+            space.num_global_dofs(&mesh),
+            fresh.num_global_dofs(&mesh),
+            "cached topology must follow in-place connectivity mutation"
+        );
+        for elem_idx in 0..mesh.num_elements() {
+            assert_eq!(
+                space.local_to_global(&mesh, elem_idx),
+                fresh.local_to_global(&mesh, elem_idx),
+                "DOF map for element {elem_idx} must follow the mutation"
+            );
+        }
+    }
+
+    #[test]
+    fn try_tabulate_rejects_singular_element_with_typed_error() {
+        // Regression: H1 tabulation manufactured Inf gradients for
+        // singular elements (unchecked `1/det`), so assembly
+        // silently scattered Inf/NaN into the global matrix.
+        // (Element *orientation* is a mesh-level property checked
+        // by checked assembly; a lone tabulation cannot judge it,
+        // since uniformly mirrored meshes are legitimate.)
+        let mut mesh = unit_square_triangles(1);
+        mesh.elements[0].nodes[2] = mesh.elements[0].nodes[1];
+        let space = H1Space::new(PolynomialDegree::P1);
+        let error = space
+            .try_tabulate(&mesh, 0, 0.25, 0.25, 0.0)
+            .expect_err("collapsed element must be rejected");
+        assert!(
+            matches!(
+                error,
+                TabulationError::Piola(crate::spaces::contract::PiolaError::SingularJacobian)
+            ),
+            "unexpected error: {error:?}"
+        );
+    }
+
+    #[test]
+    fn try_tabulate_admits_micrometre_scale_element() {
+        // det ~ 1e-12 in 2-D at this scale; an absolute epsilon test
+        // would reject this perfectly conditioned element.
+        let mut mesh = unit_square_triangles(1);
+        for node in &mut mesh.nodes {
+            node.x *= 1.0e-6;
+            node.y *= 1.0e-6;
+        }
+        let space = H1Space::new(PolynomialDegree::P1);
+        let tabulation = space
+            .try_tabulate(&mesh, 0, 0.25, 0.25, 0.0)
+            .expect("micrometre-scale element must tabulate");
+        assert!(tabulation.det_j > 0.0 && tabulation.det_j.is_finite());
+        assert!(tabulation.derivatives.iter().all(|value| value.is_finite()));
     }
 }

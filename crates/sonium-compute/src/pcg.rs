@@ -51,10 +51,17 @@ impl<T: DeviceScalar> Default for PcgBackendConfig<T> {
 pub struct PcgBackendStatus<T: DeviceScalar = f64> {
     /// Iterations performed.
     pub iterations: usize,
-    /// Final relative residual `||r|| / ||b||` from the CG recurrence (the
-    /// same quantity the host solver reports; not independently recomputed).
+    /// Final relative residual `||b - A*x|| / ||b||`, independently
+    /// recomputed from the returned iterate before reporting. This
+    /// is the certified quantity, mirroring the backend GMRES
+    /// contract (`projected_residual` vs `final_residual` there).
     pub final_residual: T::Real,
-    /// Whether `final_residual` satisfies the configured tolerance.
+    /// Relative residual from the CG recurrence at exit. Diagnostic
+    /// only: recurrence drift (or a non-stationary operator) can
+    /// make it optimistic, so it never certifies convergence.
+    pub recurrence_residual: T::Real,
+    /// Whether the independently recomputed `final_residual` satisfies
+    /// the configured tolerance.
     pub converged: bool,
 }
 
@@ -79,6 +86,43 @@ impl From<crate::BackendError> for PcgBackendError {
     fn from(source: crate::BackendError) -> Self {
         Self::Backend { source }
     }
+}
+
+/// Recompute the true relative residual `||b - A*out|| / ||b||`.
+///
+/// Uses `q` for `A*out` and `scratch` for `b - A*out`. The norm
+/// goes through the backend's scaled `nrm2`, not `sqrt(dot)`, so
+/// the certified value does not inherit the dot product's
+/// overflow behaviour.
+#[allow(clippy::too_many_arguments)]
+fn true_relative_residual<B, A, T>(
+    backend: &B,
+    a: &A,
+    b: &B::Buffer<T>,
+    out: &B::Buffer<T>,
+    q: &mut crate::pool::Buffer<T, B>,
+    scratch: &mut crate::pool::Buffer<T, B>,
+    b_norm: T::Real,
+) -> Result<T::Real, PcgBackendError>
+where
+    B: Backend,
+    A: DeviceOperator<B, T> + ?Sized,
+    T: DeviceScalar,
+{
+    use num_traits::Float;
+    a.try_apply(backend, out, q.raw_mut())?;
+    backend.try_copy_d2d(b, scratch.raw_mut())?;
+    backend.try_axpy::<T>(T::zero() - T::one(), q.raw(), scratch.raw_mut())?;
+    let residual_norm = backend.try_nrm2_with_mode::<T>(ReductionMode::Fast, scratch.raw())?;
+    if !residual_norm.is_finite() {
+        return Err(PcgBackendError::Backend {
+            source: crate::BackendError::OperationFailed {
+                operation: "pcg",
+                reason: "final residual is non-finite".into(),
+            },
+        });
+    }
+    Ok(residual_norm / b_norm)
 }
 
 fn alloc_error(label: &'static str, error: crate::OomError) -> PcgBackendError {
@@ -257,7 +301,10 @@ where
         if initial_residual <= config.tolerance {
             return Ok(PcgBackendStatus {
                 iterations: 0,
+                // `r` here was formed as `b - A*out` above, so the
+                // recurrence and true residuals coincide by construction.
                 final_residual: initial_residual,
+                recurrence_residual: initial_residual,
                 converged: true,
             });
         }
@@ -292,10 +339,25 @@ where
         let rr = backend.try_dot_with_mode::<T>(ReductionMode::Fast, r.raw(), r.raw())?;
         let rel_residual = rr.magnitude().sqrt() / b_norm;
         if rel_residual < config.tolerance {
+            // The recurrence residual passed the screening test. Certify
+            // against the operator before claiming convergence: rounding
+            // can let the recurrence drift optimistically below the
+            // tolerance while the true residual is still above it. `z`
+            // is stale at this point (recomputed below), so it serves
+            // as scratch and ends up holding the true residual.
+            let true_residual = true_relative_residual(backend, a, b, out, q, z, b_norm)?;
+            // Report honestly and stop: the recurrence thinks the
+            // iterate is done, so further CG steps would be driven
+            // by a residual the operator does not agree with (drift
+            // or a non-stationary operator). Residual replacement
+            // would destroy conjugacy; callers that can act on a
+            // `converged: false` result (e.g. a session layer) get
+            // both residuals to decide with.
             return Ok(PcgBackendStatus {
                 iterations: iter + 1,
-                final_residual: rel_residual,
-                converged: true,
+                final_residual: true_residual,
+                recurrence_residual: rel_residual,
+                converged: true_residual <= config.tolerance,
             });
         }
 
@@ -307,11 +369,17 @@ where
         backend.try_axpy::<T>(T::one(), z.raw(), p.raw_mut())?;
     }
 
-    let r_norm = backend.try_nrm2_with_mode::<T>(ReductionMode::Fast, r.raw())?;
+    // Iteration budget exhausted: still certify what is being
+    // returned. The true residual can satisfy the tolerance even
+    // when the recurrence screening value did not (and vice versa).
+    let recurrence_residual =
+        backend.try_nrm2_with_mode::<T>(ReductionMode::Fast, r.raw())? / b_norm;
+    let true_residual = true_relative_residual(backend, a, b, out, q, z, b_norm)?;
     Ok(PcgBackendStatus {
         iterations: config.max_iterations,
-        final_residual: r_norm / b_norm,
-        converged: false,
+        final_residual: true_residual,
+        recurrence_residual,
+        converged: true_residual <= config.tolerance,
     })
 }
 
@@ -419,5 +487,56 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(err, PcgBackendError::InvalidArgument { .. }));
+    }
+
+    #[test]
+    fn final_residual_matches_independently_recomputed_residual() {
+        use crate::{DeviceCsr, IdentityDevicePreconditioner, MemoryPoolConfig};
+        let pool = MemoryPool::new(CpuBackend, MemoryPoolConfig::with_cap(1 << 20)).unwrap();
+        let backend = pool.backend();
+        let n = 16;
+        let (rows, columns, values) = fixture(n);
+        let a = DeviceCsr::try_from_host(backend, n, n, &rows, &columns, &values).unwrap();
+        let mut workspace = PcgBackendWorkspace::<_, f64>::new(n);
+        let mut rhs = pool.try_alloc(n).unwrap();
+        let mut out = pool.try_alloc(n).unwrap();
+        let rhs_host: Vec<f64> = (0..n).map(|i| 1.0 + i as f64).collect();
+        backend.try_copy_h2d(&rhs_host, rhs.raw_mut()).unwrap();
+        let status = pcg_backend_preconditioned(
+            backend,
+            &pool,
+            &mut workspace,
+            &a,
+            &IdentityDevicePreconditioner,
+            rhs.raw(),
+            None,
+            out.raw_mut(),
+            &PcgBackendConfig {
+                max_iterations: 100,
+                tolerance: 1e-12,
+            },
+        )
+        .unwrap();
+        assert!(status.converged);
+        // Independent recomputation on the host from the returned x.
+        let mut x_host = vec![0.0; n];
+        backend.try_copy_d2h(out.raw(), &mut x_host).unwrap();
+        let mut residual_sq = 0.0;
+        let mut rhs_sq = 0.0;
+        for i in 0..n {
+            let lo = if i > 0 { x_host[i - 1] } else { 0.0 };
+            let hi = if i + 1 < n { x_host[i + 1] } else { 0.0 };
+            let ax_i = 2.0 * x_host[i] - lo - hi;
+            residual_sq += (rhs_host[i] - ax_i).powi(2);
+            rhs_sq += rhs_host[i].powi(2);
+        }
+        let true_residual = residual_sq.sqrt() / rhs_sq.sqrt();
+        assert!(
+            (status.final_residual - true_residual).abs() <= 1e-12 * true_residual.max(1.0),
+            "certified {} vs independent {}",
+            status.final_residual,
+            true_residual
+        );
+        assert_eq!(status.converged, true_residual <= 1e-12);
     }
 }

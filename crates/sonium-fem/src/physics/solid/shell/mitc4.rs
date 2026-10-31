@@ -84,6 +84,20 @@ pub enum MembraneFormulation {
     Legacy,
 }
 
+/// Physical membrane, bending, and assumed-shear strains in element axes.
+///
+/// In-plane components use engineering ordering `(xx, yy, xy)`, with twice
+/// tensor shear in the third component. Drilling stabilization is excluded.
+#[derive(Debug, Clone, Copy)]
+pub struct QuadShellStrain {
+    /// Mid-surface membrane strain.
+    pub membrane: [f64; 3],
+    /// Curvature conjugate to the bending resultant.
+    pub curvature: [f64; 3],
+    /// MITC transverse engineering shear strains `(xz, yz)`.
+    pub shear: [f64; 2],
+}
+
 /// Flat-facet MITC4 quadrilateral shell element.
 #[derive(Debug, Clone)]
 pub struct QuadShellElement {
@@ -418,6 +432,90 @@ impl QuadShellElement {
             }
         }
         k_local
+    }
+
+    /// Recovers physical strains using the element's stiffness interpolation.
+    ///
+    /// `displacement_local` contains six local DOFs per corner. Natural
+    /// coordinates `xi` and `eta` lie in `[-1, 1]`. The membrane follows the
+    /// selected formulation; bending and assumed shear use the same rows as
+    /// stiffness assembly, allowing independent laminate stress recovery.
+    ///
+    /// # Panics
+    /// Panics for nonfinite DOFs, coordinates outside the element, or a
+    /// nonpositive local Jacobian determinant.
+    #[must_use]
+    pub fn strain_local(
+        &self,
+        displacement_local: &[f64; 24],
+        xi: f64,
+        eta: f64,
+    ) -> QuadShellStrain {
+        assert!(displacement_local.iter().all(|value| value.is_finite()));
+        assert!((-1.0..=1.0).contains(&xi) && (-1.0..=1.0).contains(&eta));
+        let (n, dxi, deta) = quad_shapes(xi, eta);
+        let jac = jacobian(&self.local_coords, &dxi, &deta);
+        let det = jac[0] * jac[3] - jac[1] * jac[2];
+        assert!(det.is_finite() && det > 0.0);
+        let dx: [f64; 4] = std::array::from_fn(|i| (jac[3] * dxi[i] - jac[2] * deta[i]) / det);
+        let dy: [f64; 4] = std::array::from_fn(|i| (-jac[1] * dxi[i] + jac[0] * deta[i]) / det);
+        let u = displacement_local;
+        let mut membrane = [0.0; 3];
+        match self.membrane {
+            MembraneFormulation::Legacy => {
+                for i in 0..4 {
+                    membrane[0] += dx[i] * u[6 * i];
+                    membrane[1] += dy[i] * u[6 * i + 1];
+                    membrane[2] += dy[i] * u[6 * i] + dx[i] * u[6 * i + 1];
+                }
+            }
+            MembraneFormulation::WarpAware => {
+                let (b, _, _) = covariant_membrane_b(
+                    &self.local_coords,
+                    &self.warp,
+                    xi,
+                    eta,
+                    &n,
+                    &dxi,
+                    &deta,
+                    &jac,
+                    det,
+                );
+                let positions = [0, 6, 12, 18, 1, 7, 13, 19, 2, 8, 14, 20, 5, 11, 17, 23];
+                for row in 0..3 {
+                    membrane[row] = positions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &dof)| b[16 * row + i] * u[dof])
+                        .sum();
+                }
+            }
+        }
+        let mut curvature = [0.0; 3];
+        for i in 0..4 {
+            curvature[0] += dx[i] * u[6 * i + 4];
+            curvature[1] -= dy[i] * u[6 * i + 3];
+            curvature[2] += dy[i] * u[6 * i + 4] - dx[i] * u[6 * i + 3];
+        }
+        let a = tying_row(&self.local_coords, 0.0, -1.0, true);
+        let c = tying_row(&self.local_coords, 0.0, 1.0, true);
+        let b = tying_row(&self.local_coords, 1.0, 0.0, false);
+        let d = tying_row(&self.local_coords, -1.0, 0.0, false);
+        let positions = [2, 8, 14, 20, 3, 9, 15, 21, 4, 10, 16, 22];
+        let mut covariant = [0.0; 2];
+        for (i, &dof) in positions.iter().enumerate() {
+            covariant[0] += 0.5 * ((1.0 - eta) * a[i] + (1.0 + eta) * c[i]) * u[dof];
+            covariant[1] += 0.5 * ((1.0 - xi) * d[i] + (1.0 + xi) * b[i]) * u[dof];
+        }
+        let shear = [
+            (jac[3] * covariant[0] - jac[2] * covariant[1]) / det,
+            (-jac[1] * covariant[0] + jac[0] * covariant[1]) / det,
+        ];
+        QuadShellStrain {
+            membrane,
+            curvature,
+            shear,
+        }
     }
 
     /// Full 24x24 element stiffness in global coordinates.
@@ -943,6 +1041,95 @@ mod tests {
             &p3,
             ShellSection::new(200e9, 0.3, 0.01, 7800.0),
         )
+    }
+
+    #[test]
+    fn recovered_strains_annihilate_all_rigid_modes() {
+        for formulation in [MembraneFormulation::Legacy, MembraneFormulation::WarpAware] {
+            let elem = unit_quad().with_membrane_formulation(formulation);
+            for axis in 0..6 {
+                let mut u = [0.0; 24];
+                for (node, &(x, y)) in elem.local_coords.iter().enumerate() {
+                    if axis < 3 {
+                        u[6 * node + axis] = 1.0;
+                    } else {
+                        u[6 * node + axis] = 1.0;
+                        match axis {
+                            3 => u[6 * node + 2] = y,
+                            4 => u[6 * node + 2] = -x,
+                            5 => {
+                                u[6 * node] = -y;
+                                u[6 * node + 1] = x;
+                            }
+                            _ => unreachable!(),
+                        }
+                    }
+                }
+                for (xi, eta) in [(0.0, 0.0), (0.37, -0.61), (-1.0, 1.0)] {
+                    let strain = elem.strain_local(&u, xi, eta);
+                    for value in strain
+                        .membrane
+                        .into_iter()
+                        .chain(strain.curvature)
+                        .chain(strain.shear)
+                    {
+                        assert!(value.abs() < 1e-12, "rigid mode {axis}: {strain:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn recovered_laminate_strain_energy_matches_stiffness() {
+        let elem = unit_quad();
+        // Symmetric displacement gradient has no drilling penalty. Nonzero
+        // curvature and shear exercise all physical blocks, including B.
+        let mut u = [0.0; 24];
+        for (node, &(x, y)) in elem.local_coords.iter().enumerate() {
+            u[6 * node] = 0.2 * x + 0.15 * y;
+            u[6 * node + 1] = 0.15 * x - 0.1 * y;
+            u[6 * node + 2] = 0.07 * x - 0.09 * y;
+            u[6 * node + 3] = 0.03 * y;
+            u[6 * node + 4] = 0.05 * x;
+        }
+        let a = [10.0, 2.0, 0.0, 2.0, 7.0, 0.0, 0.0, 0.0, 3.0];
+        let b = [0.2, 0.04, 0.0, 0.04, 0.1, 0.0, 0.0, 0.0, 0.05];
+        let d = [1.0, 0.1, 0.0, 0.1, 0.8, 0.0, 0.0, 0.0, 0.4];
+        let shear = 2.3;
+        let k = elem.stiffness_local_combined_general(&a, &b, &d, shear);
+        let matrix_energy: f64 = (0..24)
+            .map(|i| {
+                (0..24)
+                    .map(|j| 0.5 * u[i] * k[24 * i + j] * u[j])
+                    .sum::<f64>()
+            })
+            .sum();
+        let mut recovered_energy = 0.0;
+        for &(xi, wx) in &GAUSS_1D {
+            for &(eta, wy) in &GAUSS_1D {
+                let strain = elem.strain_local(&u, xi, eta);
+                for (actual, expected) in strain.membrane.into_iter().zip([0.2, -0.1, 0.3]) {
+                    assert!((actual - expected).abs() < 1e-12);
+                }
+                for (actual, expected) in strain.curvature.into_iter().zip([0.05, -0.03, 0.0]) {
+                    assert!((actual - expected).abs() < 1e-12);
+                }
+                let mut density = shear * strain.shear.iter().map(|v| v * v).sum::<f64>();
+                for i in 0..3 {
+                    for j in 0..3 {
+                        density += strain.membrane[i] * a[3 * i + j] * strain.membrane[j]
+                            + 2.0 * strain.membrane[i] * b[3 * i + j] * strain.curvature[j]
+                            + strain.curvature[i] * d[3 * i + j] * strain.curvature[j];
+                    }
+                }
+                recovered_energy += 0.5 * wx * wy * density;
+            }
+        }
+        assert!(
+            (matrix_energy - recovered_energy).abs() < 1e-12,
+            "matrix {matrix_energy}, recovered {recovered_energy}"
+        );
     }
 
     #[test]

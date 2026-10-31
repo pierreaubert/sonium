@@ -1,0 +1,158 @@
+//! Original targeted nodal added-mass control for the Python tube.
+//!
+//! The target is selected from translational nodal stiffness and original mass.
+//! Mass and rotary inertia then grow independently at the fixed target timestep.
+
+// Rust guideline compliant 2026-02-21
+use super::{Model, frame};
+
+/// Computes the original QEPH nodal timestep stiffness contributions.
+///
+/// # Errors
+/// Rejects invalid geometry or nonfinite stiffness.
+// CZCORC1 deliberately uses the decimal 0.7071, not sqrt(0.5).
+#[allow(clippy::approx_constant)]
+pub fn stiffness(local: [[f64; 3]; 4], area: f64) -> Result<[[f64; 2]; 4], String> {
+    super::qeph::Operators::area(local)?;
+    let d13: [f64; 2] = std::array::from_fn(|d| 0.5 * (local[0][d] - local[2][d]));
+    let d24: [f64; 2] = std::array::from_fn(|d| 0.5 * (local[1][d] - local[3][d]));
+    let norm = |a: [f64; 2]| a[0] * a[0] + a[1] * a[1];
+    let cross = |a: [f64; 3], b: [f64; 3]| a[0] * b[1] - a[1] * b[0];
+    let l13 = norm(d13);
+    let l24 = norm(d24);
+    let ll = l13.max(l24);
+    let hs = cross(local[1], local[3])
+        .abs()
+        .max(cross(local[0], local[2]).abs())
+        / area;
+    let r: [f64; 2] =
+        std::array::from_fn(|d| local[1][d] + local[2][d] - local[0][d] - local[3][d]);
+    let s: [f64; 2] =
+        std::array::from_fn(|d| local[2][d] + local[3][d] - local[0][d] - local[1][d]);
+    let a = norm(r).sqrt();
+    let b = norm(s).sqrt();
+    let fac1 = (0.25 * (a.max(b) / a.min(b) - 1.)).min(0.5) + 1.;
+    let aux = 3.413 * (4. * area / (a * b) - 0.7071).max(0.);
+    let faci = 2. * fac1 * (0.78 + 0.22 * aux.powi(3));
+    let length = area / (faci * (1.25 + hs) * ll).sqrt().max(1e-10);
+    let viscous = (1_f64 + 0.015 * 0.015).sqrt() - 0.015;
+    let effective = length * viscous;
+    let k = 0.5 * area * 3. * (210000. / (1. - 0.3 * 0.3)) / (effective * effective);
+    let kr = k * (9. + area) / 12.;
+    let result = std::array::from_fn(|i| {
+        let factor = if i % 2 == 0 {
+            (l24 / ll).sqrt()
+        } else {
+            (l13 / ll).sqrt()
+        };
+        [k * factor, kr * factor]
+    });
+    if result.iter().flatten().any(|v| !v.is_finite() || *v <= 0.) {
+        return Err("invalid QEPH nodal stiffness".into());
+    }
+    Ok(result)
+}
+/// Finds the unscaled squared target step for the requested global added mass.
+///
+/// # Errors
+/// Rejects mismatched arrays, invalid mass/stiffness, or an empty eligible set.
+pub fn target_squared(
+    mass: &[f64],
+    stiffness: &[f64],
+    total: f64,
+    fraction: f64,
+) -> Result<f64, String> {
+    if mass.len() != stiffness.len()
+        || !total.is_finite()
+        || total <= 0.
+        || !fraction.is_finite()
+        || fraction < 0.
+        || mass
+            .iter()
+            .chain(stiffness)
+            .any(|v| !v.is_finite() || *v < 0.)
+    {
+        return Err("invalid targeted mass input".into());
+    }
+    let mut order: Vec<_> = (0..mass.len())
+        .filter(|&i| mass[i] > 0. && stiffness[i] > 1e-20)
+        .collect();
+    order.sort_by(|&a, &b| (mass[a] / stiffness[a]).total_cmp(&(mass[b] / stiffness[b])));
+    if order.is_empty() {
+        return Err("no nodes eligible for targeted mass".into());
+    }
+    let mut m = 0.;
+    let mut k = 0.;
+    for &i in &order {
+        let ratio = mass[i] / stiffness[i];
+        if k > 0. && ratio * k - m > fraction * total {
+            return Ok(2. * (fraction * total + m) / k);
+        }
+        m += mass[i];
+        k += stiffness[i];
+    }
+    Ok(2. * (fraction * total + m) / k)
+}
+/// Applies the original monotone mass/inertia update and 1.00001 margin.
+pub fn augment(current: f64, stiffness: f64, target_squared: f64) -> f64 {
+    let required = 0.5 * stiffness * target_squared;
+    if current < required {
+        current.max(required * 1.00001)
+    } else {
+        current
+    }
+}
+/// Assembles initial stiffness and target from every original tube shell.
+///
+/// # Errors
+/// Rejects invalid model geometry or an invalid mass target.
+pub fn original(model: &Model) -> Result<(Vec<[f64; 2]>, f64), String> {
+    let count = model.nodes.keys().copied().max().unwrap_or(0) + 1;
+    let mut k = vec![[0.; 2]; count];
+    let mut mass = vec![0.; count];
+    for (&n, &m) in &model.nodal_mass {
+        mass[n] = m;
+    }
+    for nodes in model.shells.values() {
+        let f = frame::Frame::new(nodes.map(|n| model.nodes[&n]))?;
+        for (n, value) in nodes.iter().zip(stiffness(f.local, f.area)?) {
+            for d in 0..2 {
+                k[*n][d] += value[d];
+            }
+        }
+    }
+    let target = target_squared(
+        &mass,
+        &k.iter().map(|k| k[0]).collect::<Vec<_>>(),
+        model.total_mass,
+        0.05,
+    )?;
+    Ok((k, target))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn nonuniform_target_only_increases_limiting_nodes() {
+        let t = target_squared(&[1., 1.], &[4., 1.], 2., 0.25).unwrap();
+        assert_eq!(t, 0.75);
+        assert!((augment(1., 4., t) - 1.500015).abs() < 1e-14);
+        assert_eq!(augment(1., 1., t), 1.);
+        assert_eq!(augment(2., 4., t), 2.);
+    }
+    #[test]
+    fn original_initial_added_mass_matches_target_with_margin() {
+        let model = Model::original().unwrap();
+        let (k, t) = original(&model).unwrap();
+        let added: f64 = model
+            .nodal_mass
+            .iter()
+            .map(|(&n, &m)| augment(m, k[n][0], t) - m)
+            .sum();
+        let expected = model.total_mass * (1.05 * 1.00001 - 1.);
+        assert!((added - expected).abs() < 1e-15);
+        // Retained external first sample independently reports 2.939213e-5.
+        assert!((added - 2.939213e-5).abs() < 1e-11);
+        assert!(target_squared(&[], &[], 1., 0.05).is_err());
+    }
+}

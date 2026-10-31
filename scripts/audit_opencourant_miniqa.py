@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Inventory vendor miniqa decks and distinguish goldens from native evidence.
+
+Source mentions are navigation hints, never proof of a native solve. Reviewed
+coverage below records the scope of existing comparisons, not their runtime pass
+status. Every vendor data directory is retained, including disabled cases.
+"""
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+# Explicit scope review of the case-specific QA entry points. Generic harvest,
+# parser, restart and material tests do not establish full spatial deck parity.
+REVIEWED = {
+    "OPTIONS/NEW_BOX_V11/BOX_GRSHEL": ("spatial-parity-implemented", "bin/fem_opencourant_new_box_grshel.rs", "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested."),
+    "OPTIONS/NEW_BOX_V11/BOX_GRBRICK": ("spatial-parity-implemented", "bin/fem_opencourant_new_box_grbrick.rs", "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested."),
+    "ACCELEROMETRES": ("spatial-parity-implemented", "bin/fem_opencourant_accelerometers.rs", "Original 207-node, 160-shell LAW36 model, five thickness points, exceptional shell thickness, original rotary inertia, V4 frame, two rigid grips and 810 free spatial DOFs; full 0.02551-second trajectory. All 110 histories pass for both native timesteps against both independent external refinements, with native and external convergence, physical work and reference energy identities. Rigid-body histories retain accumulated impulses; accelerometer histories include the original startup impulse and causal fourth-order filter."),
+    "INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM": ("spatial-parity-implemented", "bin/fem_opencourant_type22_fluid.rs", "Original 71-node, nine-brick 3D Euler fluid domain, three rigid shells, eight void triangles and all constraints; complete 500-second TYPE22 moving cut-cell trajectory. All 120 physical histories pass against two independent fixed-step external refinements. Native and external convergence use union grids retaining every interpolation knot; geometry-driven native event refinement, physical work, region mass and distinct structural reaction-work accounting are checked."),
+    "REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42": ("spatial-parity-implemented", "bin/fem_opencourant_reference_ogden.rs", "Original 1331-node, 1000-solid LAW42 model with complete reference mesh, 1000-increment reference-state initialization, original Z constraints, selected stabilization and kinetic relaxation; full 1.01-second trajectory. All 22 physical histories pass against two independent external refinements, with native and external convergence, raw physical work and reference energy identities. Native event refinement uses only native energy history."),
+    "LOIS/FOAM/FOAM429/input_100/isolid_101": ("spatial-parity-implemented", "bin/fem_opencourant_foam429.rs", "Original 1341-node, 1000-solid LAW33 foam with ten collapsed bricks, two rigid platens, all original constraints, TYPE7 V227 contact and all-node gravity; full 0.61-second trajectory. All 428 physical histories pass against two timestep-only external refinements, with 428 native and 428 external convergence checks, independent physical work balance and reference energy identities. Earlier failing diagnostics remain retained."),
+    "INTERF/INT_7/fpenmax": ("original-constrained-parity-implemented", "bin/fem_opencourant_fpenmax.rs", "Original 40-node, 26-shell geometry with all 240 coordinates prescribed; native FPENMAX initial-overlap exclusion, assembled mass, exact constraint elimination and inertial work. All 52 physical histories pass at two independent external timestep refinements with dense output resolving the prescribed velocity reversal. Reference convergence and energy identities pass. Original coarse golden remains a failing diagnostic."),
+    "COQUES3N/ct3a": ("spatial-parity-implemented", "bin/fem_opencourant_c0_strip.rs", "Original 32-node, 40-triangle C0 shell with all boundary groups, capped plane-stress radial projection, five thickness layers, angle-weighted mass/inertia and full duration 2000. All 663 physical histories pass at two timestep-only external refinements, with native half-step, physical work and reference energy identities. Original coarse reference is preserved."),
+    "LOIS/LOI35/NewTests/Coques/test2": ("spatial-parity-implemented", "bin/fem_opencourant_viscoelastic_shell.rs", "Original four-node LAW35 shell with four free in-plane coordinates, Kelvin-state viscoelasticity, QBAT assumed shear, default membrane viscosity and full duration 4e-5. All 39 physical histories pass at two validated timestep-only refinements with no history decimation. Native physical work, half-step and independent quadrature-observation probe refinement are gated; original coarse reference remains a failing diagnostic."),
+    "LOIS/LOI66/test_shell": ("spatial-parity-implemented", "bin/fem_opencourant_law66_shells.rs", "Both original LAW66 shell membranes, original imposed motion and four free lateral nodal coordinates, rate-table plasticity and evolving thickness, full time 1.5. All 62 physical histories pass at original and half reference steps; native half-step, physical work balance and analytical constrained-yield checks. Observation-only leading geometric force-work defect retains the external energy diagnostic."),
+    "LOIS/LOI12/test1": ("spatial-parity-implemented", "bin/fem_opencourant_law12_axes.rs", "All three original orthotropic bricks, 24 prescribed axial and 48 free lateral DOFs, original default bulk viscosity and full 4-time-unit trajectory. All 73 physical histories pass at independently refined external timesteps with native half-step and physical work checks; constitutive observations exclude separately tracked viscosity dissipation. Original coarse reference remains a failing diagnostic."),
+    "LOIS/LOI14": ("spatial-parity-implemented", "bin/fem_opencourant_law14_axes.rs", "All three original orthotropic bricks, 24 prescribed axial and 48 free lateral DOFs, original default bulk viscosity and full 4-time-unit trajectory. All 73 physical histories pass at independently refined external timesteps with native half-step and physical work checks; constitutive observations exclude separately tracked viscosity dissipation. Original coarse reference remains a failing diagnostic."),
+    "LOIS/LOI21": ("spatial-parity-implemented", "bin/fem_opencourant_soil_brick.rs", "Original eight-node LAW21 brick with 8 prescribed axial and 16 free lateral DOFs, tabulated compaction and native Drucker-Prager return. All 66 physical histories pass at original and half external timesteps, with independent work, analytical energy and native half-step checks. Stress comparisons include a machine-roundoff tensor allowance; explicit corruption is rejected."),
+    "PROP/PROPSOL_ORTH_Istrain": ("original-constrained-parity-implemented", "bin/fem_opencourant_orthotropic_brick.rs", "Original fully prescribed 24-DOF brick with native 3D orthotropic compliance and finite logarithmic strain. All 22 physical global histories pass at original and independently halved reference timesteps; leading LAW12 work-staggering conversion is observation-only, with separate native physical-energy and half-step checks."),
+    "EOS/EOS_PUFF_2": ("original-constrained-parity-implemented", "bin/fem_opencourant_puff_expansion.rs", "Original fully prescribed eight-node copper expansion, with native coupled PUFF pressure, Johnson-Cook deviatoric return, temperature and nodal work. All 54 physical histories, full 1200 time units, half-step and energy checks; original unrefined reference."),
+    "RESSORT/kjoint2": ("spatial-parity-implemented", "bin/fem_opencourant_kinematic_joint.rs", "Both original rigid blocks with six free generalized DOFs, native bushing and corner-mass inertia, full 20.01 seconds and all 79 physical histories. Original automatic penalty is resolved before timestep refinement; work, impulse, rigid geometry and half-step gates checked."),
+    "OPTIONS/frame_or_skew/MOV/frame": ("spatial-parity-implemented", "bin/fem_opencourant_moving_frame.rs", "Full native finite rigid-body and independent ballistic motion; moving skew projection of all 70 physical histories. Validated timestep-only reference refinement resolves zero local acceleration; original reference retained."),
+    "OPTIONS/damp/damping_all_nodes/input_44": ("spatial-parity-implemented", "bin/fem_opencourant_damping_all_nodes.rs", "Both original ten-spring chains with assembled stiffness, lumped mass and alpha=40 damping on all nodes; all 472 physical histories, dissipated work and native half-step checked."),
+    "RESSORT/prop_type25/input_51": ("spatial-parity-implemented", "bin/fem_opencourant_spring_type25.rs", "Complete native spatial trajectory with radial shear hardening and bending; all histories and native half-step pass against independently refined external timestep. Original coarse reference retained; runtime proves only timestep/print controls changed."),
+    "RESSORT/prop_type32/ILOCK2": ("spatial-parity-implemented", "bin/fem_opencourant_spring_type32.rs", "Complete pretension/locking and free-vibration trajectory; all histories pass against two independently refined external timesteps. Runtime engine-diff checks allow only timestep/print changes; original coarse golden retained as diagnostic."),
+    "PROP/spring_beam_Hardening7/Type13/Hardening7": ("spatial-parity-implemented", "bin/fem_opencourant_spring_type13_hardening7.rs", "Complete original beam-spring with axial hysteresis, nonlinear shear, shear couples, free transverse and angular dynamics; all physical histories, independent native work balance and half-step study."),
+    "PROP/spring_beam_Hardening7/Type4/Hardening7": ("spatial-parity-implemented", "bin/fem_opencourant_spring_type4_hardening7.rs", "Complete original free transverse trajectory with finite-rotation axial H=7 hysteresis, original imposed X velocity, all physical histories, half-step and independent native work balance."),
+    "PROP/spring_beam_Hardening7/Type8/Hardening6": ("original-constrained-parity-implemented", "bin/fem_opencourant_spring_hardening6.rs", "Original full H=6 cyclic trajectory; native nonlinear unloading, original velocity input, all physical channels with explicit staggered velocity sampling, half-step and energy-residual checks."),
+    "RESSORT/prop_type8/ecrouissage": ("original-constrained-parity-implemented", "bin/fem_opencourant_spring_hardening.rs", "Complete original cyclic spring with five native H=0/1/2/4/5 modes, original prescribed velocities, all physical channels, energy-residual consistency and half-step study. Standard 1% numerical parity, not vendor replay tolerance."),
+    "RESSORT/couple": ("original-constrained-parity-implemented", "bin/fem_opencourant_spring_couple.rs", "Complete original two-node spring with all prescribed velocities, native coupled rupture and energy evolution; all physical history channels and half-step study. Standard 1% numerical parity, not vendor self-replay tolerance."),
+    "CRASH/crashsection/box1_42": ("spatial-parity-implemented", "bin/support/crash_box_golden.rs", "Original Q4 crash box impact history; execution status must be checked separately."),
+    "CRASH/crashtriangles": ("integrity-only", "bin/fem_crash_shells.rs", "Golden self-consistency only; the separate circular plate is a different fixture."),
+    "ALE2D/bar2_v41": ("reduced-native-model", "bin/fem_ale.rs", "Native impact slab invariants; default external replay is a golden round trip."),
+}
+MATERIAL = {
+    "LOIS/LOI2/BESH/input_44", "LOIS/LOI22/sol2223/version_100",
+    "LOIS/LOI27/B_POKE_9", "LOIS/LOI44/solides_8pt",
+    "LOIS/LOI62/cisaillement", "LOIS/LOI68/cisaillement/test1/input_51",
+}
+
+
+def scope(case):
+    if case in REVIEWED:
+        return REVIEWED[case]
+    if case.startswith("SOLIDES/"):
+        return "integrity-only", "bin/fem_axisym.rs", "SOLIDES golden presence/schema audit; no original native field solve."
+    if case in MATERIAL:
+        return "material-replay", "bin/fem_crash_laws.rs", "Constitutive replay driven by harvested kinematics; not independent full spatial evolution."
+    if case == "SPH/WavesCompression":
+        return "reduced-native-model", "bin/fem_sph.rs", "Native compression invariants; vendor-tolerance replay is external-series or golden round trip."
+    if case == "AIRBAG/jetting41b":
+        return "prescribed-kinematics-replay", "bin/fem_airbag.rs", "Native monitored-volume updates with prescribed bag kinematics; no coupled spatial bag evolution."
+    if case.startswith("FLUIDE_NEW/"):
+        return "postprocessing-replay", "bin/fem_caa.rs", "Acoustic radiation from harvested source histories; not original native flow evolution."
+    if case.startswith(("SUBMODEL/", "RESTART/")):
+        return "contract-replay", "bin/rad_submodel.rs", "Transform/split/restart contracts and harvested continuity; not independent original trajectories."
+    if case.startswith("RUPTURE/"):
+        return "material-replay", "bin/fem_rupture_native.rs", "Native coupled fracture along prescribed strain paths; no full original spatial fracture solve."
+    if case in {"LOIS/LOI50/test1/pid_6/input_44", "LOIS/LOI76/shell/test1/compression"}:
+        return "material-replay", "bin/fem_foam_native.rs", "Native constitutive evolution; separate generated foam spatial fixtures are not original miniqa parity."
+    if case.startswith("LOIS/LOI51/JWL/01-PG_degenerated/"):
+        return "material-replay", "bin/support/foam_material_golden.rs", "Native material-point replay from independently imposed volume; no spatial solve."
+    return "native-parity-not-established", "", "No full-deck parity claim assigned by this audit; source mentions need scope review."
+
+
+def audit(miniqa, qa):
+    sources = {str(p.relative_to(qa)): p.read_text() for p in (qa / "bin").rglob("*.rs")}
+    records = []
+    for data in sorted(miniqa.rglob("data")):
+        if not data.is_dir():
+            continue
+        case = data.parent.relative_to(miniqa).as_posix()
+        metadata = data / "test_files.json"
+        config = json.loads(metadata.read_text()) if metadata.exists() else {}
+        golden = qa / "goldens/miniqa" / (case + ".json")
+        doc = json.loads(golden.read_text()) if golden.exists() else {}
+        decks = sorted(p for p in data.iterdir() if p.is_file() and p.suffix.lower() in (".rad", ".d00", ".key", ".k"))
+        cards = set()
+        for deck in decks:
+            for line in deck.read_text(errors="replace").splitlines():
+                if line.startswith("/"):
+                    cards.add(line.strip().split()[0])
+        status, entry, note = scope(case)
+        records.append({
+            "case": case, "enabled": config.get("enabled"),
+            "metadata_present": metadata.exists(),
+            "golden_present": golden.exists(),
+            "golden_case_matches": doc.get("case") == case,
+            "golden_normal_termination": doc.get("meta", {}).get("normal_termination"),
+            "native_coverage": status, "reviewed_entry": entry, "scope": note,
+            "source_mentions": sorted(p for p, text in sources.items() if case in text),
+            "deck_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in decks},
+            "cards": sorted(cards),
+        })
+    if not records:
+        raise ValueError("miniqa root contains no data directories")
+    return records
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("miniqa", type=Path)
+    parser.add_argument("--qa", type=Path, default=Path(__file__).resolve().parents[1] / "crates/sonium-qa")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    records = audit(args.miniqa, args.qa)
+    revision = subprocess.run(["git", "-C", str(args.miniqa), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    result = {
+        "schema": "sonium-miniqa-coverage-v1", "vendor_revision": revision.stdout.strip() or None,
+        "scope": "Static source/fixture audit. Golden availability and source mentions are not numerical parity or runtime pass evidence. Unclassified cases remain explicitly unestablished.",
+        "case_count": len(records), "golden_count": sum(r["golden_present"] for r in records),
+        "coverage_counts": dict(sorted(Counter(r["native_coverage"] for r in records).items())),
+        "cases": records,
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in result.items() if k != "cases"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

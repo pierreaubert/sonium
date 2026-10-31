@@ -7,9 +7,10 @@
 //! with C1 Voigt increments `[f64; 6]`, so beam fibers, shell layers, and
 //! the explicit dynamics engine consume them without concrete coupling.
 //!
-//! Rate dependence enters only through the additive C1 provided methods
+//! Rate dependence enters through the additive C1 provided methods
 //! [`update_with_rate`](super::update::StressUpdateModel::update_with_rate)
-//! and [`is_rate_dependent`](super::update::StressUpdateModel::is_rate_dependent).
+//! and [`is_rate_dependent`](super::update::StressUpdateModel::is_rate_dependent),
+//! or the explicit-rate [`JohnsonCookMaterial::update_at_rate`] entry point.
 //! The plain `update` always returns the quasi-static response at the
 //! reference strain rate, which keeps single-element drivers and the
 //! quasi-static QA meaningful for every crash model.
@@ -445,8 +446,13 @@ impl JohnsonCookState {
 }
 
 impl JohnsonCookMaterial {
-    /// Trial update at an explicit strain rate estimate.
-    fn update_at_rate(
+    /// Trial update at a caller-supplied scalar strain rate.
+    ///
+    /// This leaves the history unchanged. It allows a solver to select its
+    /// rate convention explicitly, such as LAW4's largest absolute strain-rate
+    /// component, instead of the equivalent-increment convention used by
+    /// [`StressUpdateModel::update_with_rate`]. Strain and stress use C1 order.
+    pub fn update_at_rate(
         &self,
         state: &JohnsonCookState,
         d_eps: &[f64; 6],

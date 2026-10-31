@@ -194,7 +194,7 @@ impl<'a, B: Backend, T: DeviceScalar> DevicePcgSession<'a, B, T> {
                 self.candidate.raw_mut(),
                 config,
             )?;
-            (status.iterations, status.final_residual)
+            (status.iterations, status.recurrence_residual)
         };
         operator.try_apply(backend, self.candidate.raw(), self.residual.raw_mut())?;
         backend.try_axpy(-T::one(), rhs, self.residual.raw_mut())?;

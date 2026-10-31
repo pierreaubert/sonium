@@ -10,7 +10,7 @@ use sonium_mesher::mesh::tetrahedralize::{
     tetrahedralize_surface_with_facets_result,
 };
 use sonium_mesher::mesh::types::Point;
-use sonium_mesher::mesh::validate::{check_manifold, check_orientation};
+use sonium_mesher::mesh::validate::{try_check_manifold, try_check_orientation};
 use sonium_qa::QaResult;
 use std::time::Instant;
 
@@ -165,10 +165,14 @@ fn run() -> Result<Metrics, String> {
     ];
     let sliver = tetrahedralize_points_checked(&sliver_points, &config)
         .map_err(|error| format!("near-coplanar cloud unexpectedly failed: {error}"))?;
+    let sliver_inverted = try_check_orientation(&sliver.mesh)
+        .map_err(|error| format!("near-coplanar mesh failed orientation admission: {error}"))?;
+    let sliver_manifold = try_check_manifold(&sliver.mesh)
+        .map_err(|error| format!("near-coplanar mesh failed manifold admission: {error}"))?;
     if sliver.mesh.elements.is_empty()
         || !sliver.quality_min.is_finite()
-        || !check_orientation(&sliver.mesh).is_empty()
-        || !check_manifold(&sliver.mesh).is_manifold()
+        || !sliver_inverted.is_empty()
+        || !sliver_manifold.is_manifold()
     {
         return Err("near-coplanar cloud produced an invalid mesh".into());
     }

@@ -104,7 +104,20 @@ pub fn return_mapping_3d(
         // Linear laws have the closed-form multiplier below. Voce needs the
         // yield stress at the updated plastic strain, not a frozen old slope.
         let mut delta_gamma = f_trial / (3.0 * g + h_bar);
-        if matches!(material.hardening, HardeningLaw::VoceSaturation { .. }) {
+        if let HardeningLaw::CappedLinearIsotropic {
+            modulus,
+            maximum_stress,
+        } = material.hardening
+        {
+            // A step can cross the hardening/plateau corner. The linear trial
+            // multiplier then underestimates plastic flow. Solve the plateau
+            // branch exactly and use its zero slope in the consistent tangent.
+            let ep = state.equiv_plastic_strain + delta_gamma;
+            if material.yield_stress + modulus * ep >= maximum_stress {
+                delta_gamma = (q_trial - maximum_stress) / (3.0 * g);
+                h_bar = 0.0;
+            }
+        } else if matches!(material.hardening, HardeningLaw::VoceSaturation { .. }) {
             for _ in 0..20 {
                 let ep = state.equiv_plastic_strain + delta_gamma;
                 h_bar = material.isotropic_hardening_slope(ep) + h_kin;
@@ -474,6 +487,14 @@ mod tests {
     fn plastic_tangent_differentiates_stress_in_engineering_voigt_order() {
         for hardening in [
             HardeningLaw::Perfect,
+            HardeningLaw::CappedLinearIsotropic {
+                modulus: 1e9,
+                maximum_stress: 251e6,
+            },
+            HardeningLaw::CappedLinearIsotropic {
+                modulus: 1e9,
+                maximum_stress: 1e9,
+            },
             HardeningLaw::VoceSaturation { q: 300e6, b: 5.0 },
             HardeningLaw::LinearIsotropic { modulus: 1e9 },
             HardeningLaw::LinearKinematic { modulus: 2e9 },
@@ -515,6 +536,66 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn capped_linear_return_crosses_corner_and_unloads_elastically() {
+        // Original CT3A stress units. A proportional deviatoric path gives an
+        // independent closed-form plastic multiplier on either side of the cap.
+        let material = J2Material::new(
+            0.7173,
+            0.3,
+            0.00295,
+            HardeningLaw::CappedLinearIsotropic {
+                modulus: 0.00543,
+                maximum_stress: 0.00345,
+            },
+        );
+        let mut state = PlasticState::new_3d();
+        let g = material.shear_modulus();
+        let first = return_mapping_3d(&material, &state, &[0.01, -0.005, -0.005, 0.0, 0.0, 0.0]);
+        let expected = (3.0 * g * 0.01 - 0.00295) / (3.0 * g + 0.00543);
+        assert!((first.delta_equiv_plastic_strain - expected).abs() < 1e-14);
+        update_plastic_state(&mut state, &first, &material);
+        let before = state.equiv_plastic_strain;
+        let trial = von_mises_stress_from_slice(&state.stress) + 3.0 * g * 0.2;
+        let capped = return_mapping_3d(&material, &state, &[0.2, -0.1, -0.1, 0.0, 0.0, 0.0]);
+        assert!((capped.delta_equiv_plastic_strain - (trial - 0.00345) / (3.0 * g)).abs() < 1e-14);
+        assert!((von_mises_stress_from_slice(&capped.stress) - 0.00345).abs() < 1e-14);
+        assert!(before + capped.delta_equiv_plastic_strain > (0.00345 - 0.00295) / 0.00543);
+        update_plastic_state(&mut state, &capped, &material);
+        let unloading = return_mapping_3d(
+            &material,
+            &state,
+            &[-0.0001, 0.00005, 0.00005, 0.0, 0.0, 0.0],
+        );
+        assert!(!unloading.yielding);
+        assert_eq!(unloading.delta_equiv_plastic_strain, 0.0);
+        assert!(
+            (von_mises_stress_from_slice(&unloading.stress) - (0.00345 - 3.0 * g * 0.0001)).abs()
+                < 1e-14
+        );
+    }
+
+    #[test]
+    fn zero_hardening_does_not_activate_an_unreached_cap() {
+        let capped = J2Material::new(
+            200e9,
+            0.3,
+            250e6,
+            HardeningLaw::CappedLinearIsotropic {
+                modulus: 0.0,
+                maximum_stress: 500e6,
+            },
+        );
+        let perfect = J2Material::new(200e9, 0.3, 250e6, HardeningLaw::Perfect);
+        let state = PlasticState::new_3d();
+        let strain = [0.01, -0.005, -0.005, 0.0, 0.0, 0.0];
+        let a = return_mapping_3d(&capped, &state, &strain);
+        let b = return_mapping_3d(&perfect, &state, &strain);
+        assert_eq!(a.stress, b.stress);
+        assert_eq!(a.delta_equiv_plastic_strain, b.delta_equiv_plastic_strain);
+        assert_eq!(a.tangent, b.tangent);
     }
 
     #[test]

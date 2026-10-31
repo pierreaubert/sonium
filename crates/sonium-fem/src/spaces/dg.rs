@@ -10,7 +10,9 @@
 
 use crate::basis::{PolynomialDegree, evaluate_shape};
 use crate::mesh::{ElementType, Mesh};
-use crate::spaces::{BasisTabulation, FieldType, FunctionSpace};
+use crate::spaces::{
+    BasisTabulation, FieldType, FunctionSpace, SpaceValidationError, TabulationError,
+};
 
 /// Discontinuous Galerkin function space (P0 through P3-DG).
 ///
@@ -147,6 +149,18 @@ impl DGSpace {
 }
 
 impl FunctionSpace for DGSpace {
+    fn polynomial_degree(&self) -> usize {
+        // Without this override the trait default reports 1 at
+        // every order, so every degree-driven quadrature choice
+        // (cell rules in time-stepping, facet rules in DG
+        // assembly) silently under-integrates P2/P3 spaces.
+        if self.piecewise_constant {
+            0
+        } else {
+            self.degree.degree()
+        }
+    }
+
     fn num_components(&self) -> usize {
         1 // Scalar DG space
     }
@@ -177,7 +191,30 @@ impl FunctionSpace for DGSpace {
         eta: f64,
         zeta: f64,
     ) -> BasisTabulation {
-        let elem = &mesh.elements[elem_idx];
+        self.try_tabulate(mesh, elem_idx, xi, eta, zeta)
+            .unwrap_or_else(|error| panic!("DGSpace::tabulate rejected input: {error}"))
+    }
+
+    fn try_tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        let elem = mesh.elements.get(elem_idx).ok_or(TabulationError::Space(
+            SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element index out of bounds",
+            },
+        ))?;
+        if elem.nodes.iter().any(|&node| node >= mesh.nodes.len()) {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element references node outside mesh",
+            }));
+        }
         let elem_type = elem.element_type;
         self.assert_supported(elem_type);
         let vertices = elem.vertices();
@@ -201,13 +238,21 @@ impl FunctionSpace for DGSpace {
                 .iter()
                 .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y])
                 .collect();
-            crate::basis::Jacobian::from_2d(&geom_shape.gradients, geom_shape.grad_dim, &coords)
+            crate::basis::Jacobian::try_from_2d(
+                &geom_shape.gradients,
+                geom_shape.grad_dim,
+                &coords,
+            )?
         } else {
             let coords: Vec<[f64; 3]> = vertices
                 .iter()
                 .map(|&v| [mesh.nodes[v].x, mesh.nodes[v].y, mesh.nodes[v].z])
                 .collect();
-            crate::basis::Jacobian::from_3d(&geom_shape.gradients, geom_shape.grad_dim, &coords)
+            crate::basis::Jacobian::try_from_3d(
+                &geom_shape.gradients,
+                geom_shape.grad_dim,
+                &coords,
+            )?
         };
 
         // Physical gradients via inverse Jacobian: grad_phys = J^{-T} grad_ref
@@ -227,7 +272,7 @@ impl FunctionSpace for DGSpace {
             phys[2] += geom_shape.values[vi] * node.z;
         }
 
-        BasisTabulation {
+        Ok(BasisTabulation {
             n_dofs,
             spatial_dim: dim,
             values,
@@ -235,7 +280,7 @@ impl FunctionSpace for DGSpace {
             hessians: Vec::new(),
             det_j: jac.det.abs(),
             physical_coords: phys,
-        }
+        })
     }
 
     fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {

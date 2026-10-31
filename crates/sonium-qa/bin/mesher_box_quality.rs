@@ -1,7 +1,7 @@
 //! Structured mesher contract for a deterministic box tetrahedralization.
 
 use sonium_mesher::mesh::tetrahedralize::tetrahedralize_box_with_result;
-use sonium_mesher::mesh::validate::{check_manifold, check_orientation};
+use sonium_mesher::mesh::validate::{try_check_manifold, try_check_orientation};
 use sonium_mesher::partition::{PartitionOptions, build_element_graph, partition_mesh};
 use sonium_qa::QaResult;
 use std::time::Instant;
@@ -106,11 +106,13 @@ fn run() -> Result<MeshQaMetrics, String> {
     if result.mesh.nodes.is_empty() || result.mesh.elements.is_empty() {
         return Err("box tetrahedralization returned an empty mesh".into());
     }
-    let inverted = check_orientation(&result.mesh);
+    let inverted = try_check_orientation(&result.mesh)
+        .map_err(|error| format!("box mesh failed orientation admission: {error}"))?;
     if !inverted.is_empty() {
         return Err(format!("{} inverted elements", inverted.len()));
     }
-    let manifold = check_manifold(&result.mesh);
+    let manifold = try_check_manifold(&result.mesh)
+        .map_err(|error| format!("box mesh failed manifold admission: {error}"))?;
     if !manifold.is_manifold() {
         return Err(format!(
             "{} non-manifold faces",

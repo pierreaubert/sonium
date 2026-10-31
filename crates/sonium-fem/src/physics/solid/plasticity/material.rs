@@ -11,6 +11,15 @@ pub enum HardeningLaw {
         /// Hardening modulus H (Pa).
         modulus: f64,
     },
+    /// Linear isotropic hardening followed by a constant yield plateau.
+    /// `sigma_y(ep) = min(sigma_y0 + H * ep, maximum_stress)`.
+    /// The modulus must be nonnegative and the cap at least the initial yield.
+    CappedLinearIsotropic {
+        /// Hardening modulus H in the same stress units as the material.
+        modulus: f64,
+        /// Maximum yield stress, including the initial yield contribution.
+        maximum_stress: f64,
+    },
     /// Nonlinear isotropic (Voce/saturation) hardening:
     /// `sigma_y(ep) = sigma_y0 + Q * (1 - exp(-b * ep))`
     VoceSaturation {
@@ -94,6 +103,10 @@ impl J2Material {
         match self.hardening {
             HardeningLaw::Perfect => self.yield_stress,
             HardeningLaw::LinearIsotropic { modulus } => self.yield_stress + modulus * ep,
+            HardeningLaw::CappedLinearIsotropic {
+                modulus,
+                maximum_stress,
+            } => (self.yield_stress + modulus * ep).min(maximum_stress),
             HardeningLaw::VoceSaturation { q, b } => {
                 self.yield_stress + q * (1.0 - (-b * ep).exp())
             }
@@ -109,6 +122,16 @@ impl J2Material {
         match self.hardening {
             HardeningLaw::Perfect => 0.0,
             HardeningLaw::LinearIsotropic { modulus } => modulus,
+            HardeningLaw::CappedLinearIsotropic {
+                modulus,
+                maximum_stress,
+            } => {
+                if self.yield_stress + modulus * equiv_plastic_strain < maximum_stress {
+                    modulus
+                } else {
+                    0.0
+                }
+            }
             HardeningLaw::VoceSaturation { q, b } => q * b * (-b * equiv_plastic_strain).exp(),
             HardeningLaw::LinearKinematic { .. } => 0.0,
             HardeningLaw::Combined {

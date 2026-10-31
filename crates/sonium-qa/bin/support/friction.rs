@@ -1,0 +1,564 @@
+//! Full spatial dynamics diagnostic for INTERF/INT_7/friction.
+//!
+//! All twelve original nodes and three shells are retained. This development
+//! driver is not a parity gate: shell transport, wall integration and every
+//! history still require convergence against the original external fixture.
+
+// Rust guideline compliant 2026-02-21
+
+use sonium_fem::physics::solid::{
+    contact::{gap_penalty::GapContactDamping, quad_gap::quad_gap_response},
+    shell::{
+        crash::{DefShell, HourglassParams, Q4CrashGeom},
+        global_plasticity::{GlobalShellPlasticity, GlobalShellState},
+    },
+};
+
+pub const END: f64 = 0.001;
+const THICKNESS: f64 = 0.0045;
+const E: f64 = 210000003000.;
+const NU: f64 = 0.300000012;
+const RHO: f64 = 8000.;
+const REFERENCE: [[f64; 3]; 12] = [
+    [0., 0., 0.005],
+    [0.05, 0., 0.005],
+    [0.05, 0.05, 0.005],
+    [0., 0.05, 0.005],
+    [-10., 10., 0.],
+    [10., 10., 0.],
+    [10., -10., 0.],
+    [-10., -10., 0.],
+    [0., 0., 0.3],
+    [0.05, 0., 0.3],
+    [0.05, 0.05, 0.3],
+    [0., 0.05, 0.3],
+];
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Sample {
+    pub time: f64,
+    pub displacement: [[f64; 3]; 12],
+    pub velocity: [[f64; 6]; 12],
+    pub internal: [f64; 3],
+    pub hourglass: [f64; 3],
+    pub plastic_work: f64,
+    pub kinetic: [f64; 3],
+    pub rotation: [f64; 3],
+    pub momentum: [[f64; 3]; 3],
+    pub max_plastic_strain: [f64; 3],
+    pub shell_history: [[f64; 11]; 3],
+    pub external_work: f64,
+    pub contact_elastic: f64,
+    pub contact_damping: f64,
+    pub contact_friction: f64,
+    pub contact_geometric_work: f64,
+    pub contact_interpolation_work: f64,
+    pub wall_loss: f64,
+    pub wall_impulse: [f64; 3],
+    pub interface_impulse: [f64; 3],
+    pub interface_normal_impulse: [f64; 3],
+    pub interface_tangential_impulse: [f64; 3],
+    pub work_residual: f64,
+    /// Integrator residual after separately accounting for signed contact defects.
+    pub accounted_work_residual: f64,
+}
+
+fn local(g: &Q4CrashGeom, x: [f64; 3]) -> [f64; 3] {
+    [dot(g.ex, x), dot(g.ey, x), dot(g.ez, x)]
+}
+fn global(g: &Q4CrashGeom, x: [f64; 3]) -> [f64; 3] {
+    std::array::from_fn(|d| g.ex[d] * x[0] + g.ey[d] * x[1] + g.ez[d] * x[2])
+}
+fn dot(x: [f64; 3], y: [f64; 3]) -> f64 {
+    (0..3).map(|d| x[d] * y[d]).sum()
+}
+
+fn compensated_add(value: &mut f64, correction: &mut f64, increment: f64) {
+    let adjusted = increment - *correction;
+    let next = *value + adjusted;
+    *correction = (next - *value) - adjusted;
+    *value = next;
+}
+
+// CDEFO3's selected IHBE<=1 branch followed by CSTRA3's dt/area scaling.
+// This is the legacy explicit shell correction, not a generic finite-strain
+// update: retain its two diagonal velocity differences and mixed component.
+fn transverse_membrane_correction(g: &Q4CrashGeom, velocity: &[f64; 24], dt: f64) -> [f64; 3] {
+    let px1 = g.area * g.membrane_b[0];
+    let px2 = g.area * g.membrane_b[2];
+    let py1 = g.area * g.membrane_b[9];
+    let py2 = g.area * g.membrane_b[11];
+    let v13 = velocity[2] - velocity[14];
+    let v24 = velocity[8] - velocity[20];
+    let bounded = |x: f64| x.abs().max(1e-20).copysign(x);
+    let a = 0.25 * dt * (v13 - v24).powi(2) / bounded(py1 + py2);
+    let b = 0.25 * dt * (v13 + v24).powi(2) / bounded(px2 - px1);
+    [
+        (px2 - px1) * a * dt / g.area,
+        (py1 + py2) * b * dt / g.area,
+        ((py2 - py1) * a + (px1 + px2) * b) * dt / g.area,
+    ]
+}
+
+/// Integrate all original shell degrees of freedom through the full duration.
+///
+/// # Errors
+/// Rejects invalid steps, failed constitutive updates and nonfinite dynamics.
+/// The fixed-step kick/drift scheme must be refined before judging parity.
+pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
+    if !dt.is_finite() || dt <= 0. || !output_interval.is_finite() || output_interval < dt {
+        return Err("invalid friction integration intervals".into());
+    }
+    let steps = (END / dt).round() as usize;
+    let stride = (output_interval / dt).round() as usize;
+    if steps == 0
+        || (steps as f64 * dt - END).abs() > 1e-13
+        || (stride as f64 * dt - output_interval).abs() > 1e-13
+    {
+        return Err("friction steps must divide duration and output interval".into());
+    }
+    let material = GlobalShellPlasticity::new(
+        E,
+        NU,
+        THICKNESS,
+        0.00295000011,
+        0.0054299999,
+        1.,
+        0.00344999996,
+    )?;
+    let def = DefShell::explicit_defaults();
+    let damping = GapContactDamping {
+        normal_ratio: 0.05,
+        quadratic_ratio: 0.4,
+        tangential_ratio: 1.,
+        friction: 0.2,
+    };
+    let mut sections = [GlobalShellState::default(); 3];
+    let mut mass = [[0.; 6]; 12];
+    for part in 0..3 {
+        let g = Q4CrashGeom::from_corners_convected_v4(
+            std::array::from_fn(|n| REFERENCE[4 * part + n]),
+            THICKNESS,
+        )
+        .map_err(|e| e.to_string())?;
+        let m = g.lumped_masses(RHO);
+        for n in 0..4 {
+            for d in 0..6 {
+                mass[4 * part + n][d] =
+                    m[6 * n + d] + if d >= 3 { m[6 * n] * g.area / 9. } else { 0. };
+            }
+        }
+    }
+    let mut x = REFERENCE;
+    let mut v = [[0.; 6]; 12];
+    // Fine steps can move nodes by less than one spacing of their coordinates.
+    // Retain those increments instead of losing them at each kick or drift.
+    let mut x_correction = [[0.; 3]; 12];
+    let mut v_correction = [[0.; 6]; 12];
+    let mut internal = [0.; 3];
+    let mut membrane_energy = [0.; 3];
+    let mut bending_energy = [0.; 3];
+    let mut hourglass = [0.; 3];
+    let mut plastic_work = 0.;
+    let mut external_work = 0.;
+    let mut contact_damping = 0.;
+    let mut contact_friction = 0.;
+    let mut contact_geometric_work = 0.;
+    let mut contact_interpolation_work = 0.;
+    let mut wall_loss = 0.;
+    let mut wall_impulse = [0.; 3];
+    let mut interface_impulse = [0.; 3];
+    let mut interface_normal_impulse = [0.; 3];
+    let mut interface_tangential_impulse = [0.; 3];
+    let mut samples = Vec::new();
+    for step in 0..=steps {
+        let time = step as f64 * dt;
+        let mut force = [[0.; 6]; 12];
+        for part in 0..3 {
+            let g = Q4CrashGeom::from_corners_convected_v4(
+                std::array::from_fn(|n| x[4 * part + n]),
+                THICKNESS,
+            )
+            .map_err(|e| e.to_string())?;
+            let mut lv = [0.; 24];
+            let mut lu = [0.; 24];
+            for n in 0..4 {
+                for block in 0..2 {
+                    // A uniform translation is in the exact strain/hourglass
+                    // nullspace. Form differences before multiplying by B so
+                    // its large common velocity cannot seed spurious stress.
+                    // Director rotations must retain their absolute values
+                    // because the shear strain includes their mean.
+                    let a = local(
+                        &g,
+                        std::array::from_fn(|d| {
+                            v[4 * part + n][3 * block + d]
+                                - if block == 0 { v[4 * part][d] } else { 0. }
+                        }),
+                    );
+                    lv[6 * n + 3 * block..6 * n + 3 * block + 3].copy_from_slice(&a);
+                }
+                lu[6 * n..6 * n + 3].copy_from_slice(&local(
+                    &g,
+                    std::array::from_fn(|d| x[4 * part + n][d] - REFERENCE[4 * part + n][d]),
+                ));
+            }
+            let mut hg = HourglassParams::for_shell(
+                def.formulation,
+                RHO,
+                (E / RHO).sqrt(),
+                E / (2. * (1. + NU)),
+                g.area,
+                THICKNESS,
+                g.char_length,
+                false,
+            )
+            .map_err(|e| e.to_string())?;
+            // Original card explicitly specifies all three coefficients 1e-15.
+            // Constructor coefficients are .05; retain the supplied tiny scale.
+            hg.membrane_viscous *= 1e-15 / 0.05;
+            hg.bending_viscous *= 1e-15 / 0.05;
+            hg.transverse_viscous *= 1e-15 / 0.05;
+            hg.membrane_stiffness *= 1e-15 / 0.05;
+            hg.bending_stiffness *= 1e-15 / 0.05;
+            hg.transverse_stiffness *= 1e-15 / 0.05;
+            let mut membrane = [0.; 3];
+            let mut curvature = [0.; 3];
+            let mut shear_increment = [0.; 2];
+            for n in 0..4 {
+                for row in 0..3 {
+                    membrane[row] += dt
+                        * (g.membrane_b[8 * row + 2 * n] * lv[6 * n]
+                            + g.membrane_b[8 * row + 2 * n + 1] * lv[6 * n + 1]);
+                    for d in 0..3 {
+                        curvature[row] +=
+                            dt * g.bending_b[12 * row + 3 * n + d] * lv[6 * n + 2 + d];
+                    }
+                }
+                for row in 0..2 {
+                    for d in 0..3 {
+                        shear_increment[row] +=
+                            dt * g.shear_b[12 * row + 3 * n + d] * lv[6 * n + 2 + d];
+                    }
+                }
+            }
+            let correction = transverse_membrane_correction(&g, &lv, dt);
+            for d in 0..3 {
+                membrane[d] += correction[d];
+            }
+            let previous_section = sections[part];
+            let resultants =
+                material.update(&mut sections[part], membrane, curvature, shear_increment)?;
+            let mut local_force = [0.; 24];
+            for n in 0..4 {
+                for row in 0..3 {
+                    local_force[6 * n] +=
+                        g.area * g.membrane_b[8 * row + 2 * n] * resultants.membrane[row];
+                    local_force[6 * n + 1] +=
+                        g.area * g.membrane_b[8 * row + 2 * n + 1] * resultants.membrane[row];
+                    for d in 0..3 {
+                        local_force[6 * n + 2 + d] +=
+                            g.area * g.bending_b[12 * row + 3 * n + d] * resultants.bending[row];
+                    }
+                }
+                for row in 0..2 {
+                    for d in 0..3 {
+                        local_force[6 * n + 2 + d] +=
+                            g.area * g.shear_b[12 * row + 3 * n + d] * resultants.shear[row];
+                    }
+                }
+            }
+            let gamma = g.hg_vector(def.formulation);
+            for d in 0..5 {
+                let viscous = if d < 2 {
+                    hg.membrane_viscous
+                } else if d == 2 {
+                    hg.transverse_viscous
+                } else {
+                    hg.bending_viscous
+                };
+                let stiffness = if d < 2 {
+                    hg.membrane_stiffness
+                } else if d == 2 {
+                    hg.transverse_stiffness
+                } else {
+                    hg.bending_stiffness
+                };
+                let modal_v: f64 = (0..4).map(|n| gamma[n] * lv[6 * n + d]).sum();
+                let modal_u: f64 = (0..4).map(|n| gamma[n] * lu[6 * n + d]).sum();
+                let modal_force = viscous * modal_v + stiffness * modal_u;
+                hourglass[part] += modal_force * modal_v * dt;
+                for n in 0..4 {
+                    local_force[6 * n + d] += gamma[n] * modal_force;
+                }
+            }
+            let volume = g.area * THICKNESS;
+            membrane_energy[part] +=
+                volume * (sections[part].membrane_work - previous_section.membrane_work);
+            bending_energy[part] +=
+                volume * (sections[part].bending_work - previous_section.bending_work);
+            internal[part] = membrane_energy[part] + bending_energy[part];
+            plastic_work += volume * (sections[part].plastic_work - previous_section.plastic_work);
+            for n in 0..4 {
+                for block in 0..2 {
+                    let f = global(
+                        &g,
+                        std::array::from_fn(|d| local_force[6 * n + 3 * block + d]),
+                    );
+                    for d in 0..3 {
+                        force[4 * part + n][3 * block + d] -= f[d];
+                    }
+                }
+            }
+        }
+        let mut contact_elastic = 0.;
+        // Contact rates belong to the upcoming velocity update. Save them so
+        // the snapshot observes current potential and completed accumulated work.
+        let mut contact_work_rates = [[0.; 4]; 4];
+        let mut contact_forces = [[0.; 3]; 4];
+        let mut contact_normals = [[0.; 3]; 4];
+        for n in 0..4 {
+            if let Some(pair) = quad_gap_response(
+                std::array::from_fn(|i| x[4 + i]),
+                std::array::from_fn(|i| std::array::from_fn(|d| v[4 + i][d])),
+                x[n],
+                std::array::from_fn(|d| v[n][d]),
+                mass[n][0],
+                E * THICKNESS,
+                THICKNESS,
+                damping,
+            )? {
+                contact_elastic += pair.response.elastic.energy;
+                contact_work_rates[n] = [
+                    pair.response.normal_dissipation,
+                    pair.response.friction_dissipation,
+                    pair.geometric_power_defect,
+                    pair.interpolation_power_defect,
+                ];
+                contact_forces[n] = pair.secondary_force;
+                contact_normals[n] = pair.secondary_normal_force;
+                for d in 0..3 {
+                    force[n][d] += pair.secondary_force[d];
+                    for i in 0..4 {
+                        force[4 + i][d] += pair.master_forces[i][d];
+                    }
+                }
+            }
+        }
+        // The constitutive update above completes the preceding drift, including
+        // at END. Record its stress/work together with the current coordinates.
+        if step % stride == 0 || step == steps {
+            let mut kinetic = [0.; 3];
+            let mut rotation = [0.; 3];
+            let mut momentum = [[0.; 3]; 3];
+            for n in 0..12 {
+                for d in 0..6 {
+                    if d < 3 {
+                        kinetic[n / 4] += 0.5 * mass[n][d] * v[n][d] * v[n][d];
+                        momentum[n / 4][d] += mass[n][d] * v[n][d];
+                    } else {
+                        rotation[n / 4] += 0.5 * mass[n][d] * v[n][d] * v[n][d];
+                    }
+                }
+            }
+            let total = kinetic
+                .iter()
+                .chain(rotation.iter())
+                .chain(internal.iter())
+                .chain(hourglass.iter())
+                .sum::<f64>()
+                + contact_elastic
+                + contact_damping
+                + contact_friction
+                + wall_loss;
+            samples.push(Sample {
+                time,
+                displacement: std::array::from_fn(|n| {
+                    std::array::from_fn(|d| x[n][d] - REFERENCE[n][d])
+                }),
+                velocity: v,
+                internal,
+                hourglass,
+                plastic_work,
+                kinetic,
+                rotation,
+                momentum,
+                max_plastic_strain: sections.map(|s| s.plastic_strain),
+                shell_history: std::array::from_fn(|p| {
+                    let state = sections[p];
+                    [
+                        state.stress[0],
+                        state.stress[1],
+                        state.stress[2],
+                        state.normalized_moment[0],
+                        state.normalized_moment[1],
+                        state.normalized_moment[2],
+                        membrane_energy[p],
+                        bending_energy[p],
+                        1.,
+                        state.plastic_strain,
+                        state.plastic_strain,
+                    ]
+                }),
+                external_work,
+                contact_elastic,
+                contact_damping,
+                contact_friction,
+                contact_geometric_work,
+                contact_interpolation_work,
+                wall_loss,
+                wall_impulse,
+                interface_impulse,
+                interface_normal_impulse,
+                interface_tangential_impulse,
+                work_residual: total - external_work,
+                accounted_work_residual: total
+                    - external_work
+                    - contact_geometric_work
+                    - contact_interpolation_work,
+            });
+        }
+        if step == steps {
+            break;
+        }
+        for n in 0..4 {
+            contact_damping += contact_work_rates[n][0] * dt;
+            contact_friction += contact_work_rates[n][1] * dt;
+            contact_geometric_work += contact_work_rates[n][2] * dt;
+            contact_interpolation_work += contact_work_rates[n][3] * dt;
+            for d in 0..3 {
+                interface_impulse[d] += contact_forces[n][d] * dt;
+                interface_normal_impulse[d] += contact_normals[n][d] * dt;
+                interface_tangential_impulse[d] +=
+                    (contact_forces[n][d] - contact_normals[n][d]) * dt;
+            }
+        }
+        let load = [(time + 0.5 * dt) * 1e6, 0., -1000.];
+        for n in 0..12 {
+            let old = v[n];
+            for d in 0..6 {
+                if (4..8).contains(&n) && d < 3 {
+                    v[n][d] = 0.;
+                    continue;
+                }
+                let applied = if d < 3 && !(4..8).contains(&n) {
+                    load[d]
+                } else {
+                    0.
+                };
+                compensated_add(
+                    &mut v[n][d],
+                    &mut v_correction[n][d],
+                    dt * (force[n][d] + applied) / mass[n][d],
+                );
+                external_work += applied * 0.5 * (old[d] + v[n][d]) * dt;
+            }
+            // Only nodes initially on the positive side belong to this wall.
+            // Slide=2 uses a Coulomb-limited tangential impulse on contact.
+            if n >= 8 && x[n][2] + dt * v[n][2] < 0.2995 && v[n][2] < 0. {
+                let before = v[n];
+                let jn = -mass[n][2] * v[n][2];
+                let speed = v[n][0].hypot(v[n][1]);
+                let scale = if speed > 0. {
+                    (1. - 0.2 * jn / (mass[n][0] * speed)).max(0.)
+                } else {
+                    1.
+                };
+                v[n][0] *= scale;
+                v[n][1] *= scale;
+                v[n][2] = 0.;
+                // The wall projection replaces these values, including any
+                // sub-spacing remainder from their previous unconstrained state.
+                v_correction[n][..3].fill(0.);
+                for d in 0..3 {
+                    wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
+                    wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                }
+                x[n][2] = 0.2995;
+                x_correction[n][2] = 0.;
+            }
+            for d in 0..3 {
+                compensated_add(&mut x[n][d], &mut x_correction[n][d], dt * v[n][d]);
+            }
+        }
+        if !x
+            .iter()
+            .flatten()
+            .chain(v.iter().flatten())
+            .all(|a| a.is_finite())
+        {
+            return Err(format!("nonfinite friction dynamics at step {step}"));
+        }
+    }
+    Ok(samples)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transverse_correction_has_the_selected_shell_scaling() {
+        let g =
+            Q4CrashGeom::from_corners_convected_v4(REFERENCE[..4].try_into().unwrap(), THICKNESS)
+                .unwrap();
+        let mut velocity = [0.; 24];
+        for n in 0..4 {
+            velocity[6 * n + 2] = 2. * REFERENCE[n][0] + 3. * REFERENCE[n][1] + 7.;
+        }
+        let dt = 1e-6;
+        let correction = transverse_membrane_correction(&g, &velocity, dt);
+        // On a rectangle this legacy branch subtracts dt² times the squared
+        // transverse slopes, with no mixed term. Uniform translation cancels.
+        assert!((correction[0] / (-4. * dt * dt) - 1.).abs() < 1e-12);
+        assert!((correction[1] / (-9. * dt * dt) - 1.).abs() < 1e-12);
+        assert!(correction[2].abs() < 1e-25);
+        let refined = transverse_membrane_correction(&g, &velocity, dt / 2.);
+        assert!((refined[0] / correction[0] - 0.25).abs() < 1e-15);
+    }
+
+    #[test]
+    fn sub_spacing_motion_accumulates_without_coordinate_sticking() {
+        let mut position = 0.05;
+        let mut correction = 0.;
+        let increment = 1e-18;
+        assert_eq!(position + increment, position);
+        for _ in 0..100_000 {
+            compensated_add(&mut position, &mut correction, increment);
+        }
+        assert_eq!(position, 0.05 + 1e-13);
+        for _ in 0..100_000 {
+            compensated_add(&mut position, &mut correction, -increment);
+        }
+        assert_eq!(position, 0.05);
+    }
+
+    #[test]
+    fn original_shells_reproduce_free_flight_and_fixed_master() {
+        let samples = solve(1e-7, 1e-6).unwrap();
+        assert_eq!(samples.last().unwrap().time, END);
+        let early = &samples[100];
+        let t = early.time;
+        // Both loaded plates are still separated at 100 microseconds.
+        let expected_vx = 1e6 * t * t / (2. * 0.0225);
+        let expected_vz = -1000. * t / 0.0225;
+        let expected_x = 1e6 * t.powi(3) / (6. * 0.0225);
+        let expected_z = -1000. * t * t / (2. * 0.0225);
+        assert_eq!(early.internal, [0.; 3]);
+        assert_eq!(early.rotation, [0.; 3]);
+        for n in [0, 1, 2, 3, 8, 9, 10, 11] {
+            assert!((early.velocity[n][0] / expected_vx - 1.).abs() < 1e-9);
+            assert!((early.velocity[n][2] / expected_vz - 1.).abs() < 1e-9);
+            assert!((early.displacement[n][0] / expected_x - 1.).abs() < 0.002);
+            assert!((early.displacement[n][2] / expected_z - 1.).abs() < 0.002);
+        }
+        for sample in &samples {
+            for n in 4..8 {
+                assert_eq!(sample.displacement[n], [0.; 3]);
+                assert_eq!(&sample.velocity[n][..3], &[0.; 3]);
+            }
+        }
+        assert!(samples.last().unwrap().max_plastic_strain[0] > 0.);
+        assert!(solve(f64::NAN, 1e-6).is_err());
+    }
+}

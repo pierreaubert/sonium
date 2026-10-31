@@ -8,7 +8,7 @@ use sonium_mesher::mesh::generators::{compact_unused_nodes_checked, unit_square_
 use sonium_mesher::mesh::refinement::{
     coarsen_elements_checked, refine_elements_with_history_checked,
 };
-use sonium_mesher::mesh::validate::{check_manifold, check_orientation};
+use sonium_mesher::mesh::validate::{try_check_manifold, try_check_orientation};
 use sonium_qa::QaResult;
 use std::time::Instant;
 
@@ -81,7 +81,11 @@ fn run() -> Result<Metrics, String> {
             mesh.boundaries.len(),
         ));
     }
-    if !check_orientation(&mesh).is_empty() || !check_manifold(&mesh).is_manifold() {
+    let inverted = try_check_orientation(&mesh)
+        .map_err(|error| format!("coarsened mesh failed orientation admission: {error}"))?;
+    let manifold = try_check_manifold(&mesh)
+        .map_err(|error| format!("coarsened mesh failed manifold admission: {error}"))?;
+    if !inverted.is_empty() || !manifold.is_manifold() {
         return Err("coarsened mesh failed orientation/manifold checks".into());
     }
     let compaction = compact_unused_nodes_checked(&mut mesh)

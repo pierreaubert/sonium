@@ -113,7 +113,18 @@ impl fmt::Display for PiolaError {
 
 impl std::error::Error for PiolaError {}
 
-fn check_2x2(j: [[f64; 2]; 2]) -> Result<f64, PiolaError> {
+/// Relative singularity threshold on the Hadamard ratio
+/// `|det J| / prod(||J e_j||)`, which lies in `[0, 1]` and measures
+/// how parallel the mapped axes are, independent of element size.
+///
+/// An absolute `|det| <= EPSILON` test rejects every legitimate
+/// micrometre-scale element (det ~ 1e-18 in 3-D) while passing a
+/// badly skewed metre-scale one. The ratio is scale-free: it is 1
+/// for orthogonal axes at any size and only approaches 0 when the
+/// element actually collapses.
+pub(crate) const JACOBIAN_SINGULAR_RATIO: f64 = 1.0e-12;
+
+pub(crate) fn check_2x2(j: [[f64; 2]; 2]) -> Result<f64, PiolaError> {
     if !j.iter().flatten().all(|value| value.is_finite()) {
         return Err(PiolaError::NonFiniteJacobian);
     }
@@ -121,7 +132,8 @@ fn check_2x2(j: [[f64; 2]; 2]) -> Result<f64, PiolaError> {
     if !det.is_finite() {
         return Err(PiolaError::NonFiniteJacobian);
     }
-    if det.abs() <= f64::EPSILON {
+    let column_product = j[0][0].hypot(j[1][0]) * j[0][1].hypot(j[1][1]);
+    if column_product == 0.0 || det.abs() <= JACOBIAN_SINGULAR_RATIO * column_product {
         return Err(PiolaError::SingularJacobian);
     }
     Ok(det)
@@ -176,7 +188,7 @@ pub fn divergence_piola_2d(jacobian: [[f64; 2]; 2], reference: f64) -> Result<f6
     curl_piola_2d(jacobian, reference)
 }
 
-fn check_3x3(j: [[f64; 3]; 3]) -> Result<f64, PiolaError> {
+pub(crate) fn check_3x3(j: [[f64; 3]; 3]) -> Result<f64, PiolaError> {
     if !j.iter().flatten().all(|value| value.is_finite()) {
         return Err(PiolaError::NonFiniteJacobian);
     }
@@ -186,7 +198,10 @@ fn check_3x3(j: [[f64; 3]; 3]) -> Result<f64, PiolaError> {
     if !det.is_finite() {
         return Err(PiolaError::NonFiniteJacobian);
     }
-    if det.abs() <= f64::EPSILON {
+    let column_product = (0..3)
+        .map(|column| j[0][column].hypot(j[1][column]).hypot(j[2][column]))
+        .product::<f64>();
+    if column_product == 0.0 || det.abs() <= JACOBIAN_SINGULAR_RATIO * column_product {
         return Err(PiolaError::SingularJacobian);
     }
     Ok(det)
@@ -334,5 +349,27 @@ mod tests {
             ),
             Err(PiolaError::SingularJacobian)
         );
+    }
+
+    #[test]
+    fn singularity_check_is_scale_relative_not_absolute() {
+        // Micrometre-scale element: det = 5e-19 would fail any
+        // absolute `|det| <= EPSILON` test, but the axes are
+        // orthogonal, so the map is perfectly conditioned.
+        let micro = [[1.0e-6, 0.0, 0.0], [0.0, 1.0e-6, 0.0], [0.0, 0.0, 5.0e-7]];
+        let micro_det = check_3x3(micro).expect("micrometre element must be admitted");
+        assert!((micro_det / 5.0e-19 - 1.0).abs() < 1.0e-9);
+        assert!(covariant_piola_3d(micro, [1.0, 1.0, 1.0]).is_ok());
+
+        // Badly skewed metre-scale element: unit columns with a
+        // relative volume of 1e-13 are numerically parallel.
+        let skewed = [[1.0, 1.0], [1.0, 1.0 + 1.0e-13]];
+        assert_eq!(check_2x2(skewed), Err(PiolaError::SingularJacobian));
+
+        // High aspect ratio alone is not singularity: orthogonal
+        // axes of wildly different lengths keep a Hadamard ratio
+        // of one.
+        let needle = [[1.0, 0.0], [0.0, 1.0e-9]];
+        assert_eq!(check_2x2(needle), Ok(1.0e-9));
     }
 }

@@ -10,9 +10,7 @@ use super::cgs_orth::{
     FlatBasis, KrylovOpCounts, batched_dots_flat_into, batched_project_flat,
     fused_basis_update_flat,
 };
-use super::gmres_common::{
-    exact_relative_residual, exact_residual_check_due, givens_rotation, solve_upper_triangular,
-};
+use super::gmres_common::{exact_relative_residual, givens_rotation, solve_upper_triangular};
 use num_traits::{Float, FromPrimitive, One, ToPrimitive, Zero};
 use sonium_solvers_core::blas_helpers::vector_norm;
 use sonium_solvers_core::traits::{
@@ -658,6 +656,7 @@ where
     };
 
     let mut op_buf = vec![T::zero(); n];
+    let mut candidate = vec![T::zero(); n];
     let mut w = vec![T::zero(); n];
     let mut op_counts = KrylovOpCounts::default();
     let tol_threshold = T::Real::from_f64(1e-15).unwrap();
@@ -718,7 +717,7 @@ where
     let mut coeffs = Vec::with_capacity(alloc_m);
     let mut reorth_coeffs = Vec::with_capacity(alloc_m);
 
-    'outer: for _outer in 0..config.max_iterations {
+    for _outer in 0..config.max_iterations {
         // Compute preconditioned residual r = M⁻¹(b - Ax) into w
         operator.apply_into(&x, &mut op_buf);
         op_counts.spmv_count += 1;
@@ -786,6 +785,7 @@ where
         g[0] = T::from_real(beta);
 
         let mut inner_converged = false;
+        let mut breakdown_restart = false;
         let dgks_threshold = T::Real::from_f64(0.707).unwrap();
         let breakdown_tol = T::Real::from_f64(1e-20).unwrap();
         let abs_tol = T::Real::from_f64(1e-20).unwrap();
@@ -879,64 +879,47 @@ where
                 rel_residual < config.tolerance || (!inner_converged && abs_residual < abs_tol);
 
             if should_check && converged {
+                // The estimate above is the *preconditioned*
+                // residual, which can cross the tolerance long
+                // before the true residual does (with AMG on
+                // Poisson the two differ by ~100x). Verify a
+                // candidate iterate against the true residual
+                // WITHOUT committing it: the previous code updated
+                // `x`, rejected it on the true-residual check, and
+                // restarted -- discarding the whole Krylov basis
+                // every ~9 iterations, so GMRES+AMG stagnated for
+                // hundreds of iterations while FGMRES converged
+                // in 13. On rejection the Arnoldi cycle simply
+                // continues from the untouched basis.
                 let y = solve_upper_triangular(&h, &g, j + 1);
-                fused_basis_update_flat(&v, &y, &mut x);
+                candidate.clone_from(&x);
+                fused_basis_update_flat(&v, &y, &mut candidate);
                 op_counts.add_basis_update::<T>(y.len(), n);
 
-                if exact_residual_check_due(config.exact_residual_check_interval, total_iterations)
-                {
-                    let actual_residual = exact_relative_residual(
-                        operator,
-                        &x,
-                        b,
-                        &mut op_buf,
-                        true_b_norm,
-                        &mut op_counts,
-                    );
-                    if actual_residual >= config.tolerance && actual_residual >= abs_tol {
-                        restarts += 1;
-                        continue 'outer;
-                    }
-
+                let true_rel_residual = exact_relative_residual(
+                    operator,
+                    &candidate,
+                    b,
+                    &mut op_buf,
+                    true_b_norm,
+                    &mut op_counts,
+                );
+                if true_rel_residual < config.tolerance || true_rel_residual < abs_tol {
+                    x.clone_from(&candidate);
                     return GmresSolution {
                         x,
                         iterations: total_iterations,
                         restarts,
-                        residual: actual_residual,
+                        residual: true_rel_residual,
                         estimated_residual: rel_residual,
-                        backward_error: actual_residual,
+                        backward_error: true_rel_residual,
                         attainable_accuracy: AccuracyStatus::Attained,
                         converged: true,
                         status: SolverStatus::Converged,
                         op_counts,
                     };
                 }
-
-                let true_rel_residual = exact_relative_residual(
-                    operator,
-                    &x,
-                    b,
-                    &mut op_buf,
-                    true_b_norm,
-                    &mut op_counts,
-                );
-                if true_rel_residual >= config.tolerance && true_rel_residual >= abs_tol {
-                    restarts += 1;
-                    continue 'outer;
-                }
-
-                return GmresSolution {
-                    x,
-                    iterations: total_iterations,
-                    restarts,
-                    residual: true_rel_residual,
-                    estimated_residual: rel_residual,
-                    backward_error: true_rel_residual,
-                    attainable_accuracy: AccuracyStatus::Attained,
-                    converged: true,
-                    status: SolverStatus::Converged,
-                    op_counts,
-                };
+                // Candidate rejected: keep iterating in this cycle.
             }
 
             // Breakdown with unconverged residual — terminate early.
@@ -971,6 +954,21 @@ where
                     };
                 }
 
+                // A breakdown only says this Krylov subspace is
+                // invariant; in finite precision the committed
+                // iterate can still miss a tight tolerance even
+                // though it improved on the cycle start (the beam
+                // stiffness system stops at 5.5e-12 against a
+                // 1e-12 request). Restart from the improved
+                // iterate so a fresh cycle can polish the residual
+                // instead of declaring a terminal breakdown. Only
+                // a breakdown that fails to improve at all is a
+                // genuine terminal breakdown.
+                if actual_residual < true_rel_residual {
+                    breakdown_restart = true;
+                    break;
+                }
+
                 return GmresSolution {
                     x,
                     iterations: total_iterations,
@@ -984,6 +982,13 @@ where
                     op_counts,
                 };
             }
+        }
+
+        // The breakdown branch already committed its iterate; do not
+        // apply the end-of-cycle least-squares update a second time.
+        if breakdown_restart {
+            restarts += 1;
+            continue;
         }
 
         // End of restart cycle: solve least-squares and update x
@@ -1646,9 +1651,16 @@ mod tests {
 
         let a: CsrMatrix<f64> = CsrMatrix::identity(2);
         let b = [1.0, 1.0];
+        // One single-vector cycle cannot reach the true tolerance:
+        // the preconditioned estimate crosses it immediately, the
+        // candidate is rejected against the true residual, and the
+        // (now continuing, previously discarding) cycle ends
+        // unconverged. With restart = 2 the same system converges
+        // exactly inside one cycle -- that is the behaviour the
+        // candidate-verification fix restored.
         let config = GmresConfig {
             max_iterations: 1,
-            restart: 2,
+            restart: 1,
             tolerance: 1.0e-1,
             convergence_check_interval: 1,
             exact_residual_check_interval: 0,

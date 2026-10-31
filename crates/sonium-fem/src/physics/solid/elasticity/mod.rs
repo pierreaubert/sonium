@@ -21,6 +21,7 @@ mod forms;
 mod materials;
 pub mod torsion;
 pub mod viscoelastic_freq;
+pub mod viscoelastic_time;
 
 pub use forms::*;
 pub use materials::*;

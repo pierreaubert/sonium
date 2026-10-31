@@ -25,6 +25,7 @@
 //! ```
 // Rust guideline compliant 2026-02-21
 
+use super::foam_explicit::PointStep;
 use super::law_foams::jacobi_eigen_c1;
 use super::update::{StressUpdate, StressUpdateModel, voigt_equivalent_increment_c1};
 
@@ -150,6 +151,27 @@ impl FoamPlas33 {
         (stress, yielding, voigt_equivalent_increment_c1(&rejected))
     }
 
+    /// Evaluates an explicit trial without constructing an unused strain tangent.
+    ///
+    /// Returns the same stress, yield flag, and plastic increment as
+    /// [`StressUpdateModel::update`], without committing history. The explicit
+    /// force path needs no Newton matrix; active caps otherwise require twelve
+    /// additional eigensolves to differentiate the tangent. Invalid input has
+    /// the same NaN propagation contract as `update`; checked accepted steps
+    /// can continue to use [`Self::step`].
+    pub fn trial_explicit(
+        &self,
+        state: &FoamPlasState,
+        increment: &FoamPlasIncrement,
+    ) -> PointStep {
+        let (stress, yielding, delta_equiv_plastic_strain) = self.solve(state, increment);
+        PointStep {
+            stress,
+            yielding,
+            delta_equiv_plastic_strain,
+        }
+    }
+
     /// Advances and commits a valid material-frame increment.
     ///
     /// # Errors
@@ -226,6 +248,44 @@ mod tests {
     use super::*;
     fn law() -> FoamPlas33 {
         FoamPlas33::new(350e6, -177000.0, 677000.0, -3.34, 1e5, 0.1, 0.0).unwrap()
+    }
+
+    #[test]
+    fn explicit_trials_match_tangent_updates_on_rotating_load_and_unload_paths() {
+        let law = law();
+        let mut state = FoamPlasState::default();
+        let mut yielded = false;
+        for i in 0..64 {
+            let phase = i as f64 * 0.17;
+            let increment = FoamPlasIncrement {
+                strain: [
+                    0.003 * phase.cos(),
+                    -0.002 * phase.sin(),
+                    -0.001,
+                    0.004 * phase.sin(),
+                    0.002 * phase.cos(),
+                    -0.003 * phase.sin(),
+                ],
+                volume_ratio: 1. - 0.002 * i as f64,
+            };
+            let before = state.clone();
+            let fast = law.trial_explicit(&state, &increment);
+            let full = law.update(&state, &increment);
+            assert_eq!(fast.stress, full.stress);
+            assert_eq!(fast.yielding, full.yielding);
+            assert_eq!(
+                fast.delta_equiv_plastic_strain,
+                full.delta_equiv_plastic_strain
+            );
+            assert_eq!(state.stress, before.stress);
+            assert_eq!(
+                state.equivalent_plastic_strain,
+                before.equivalent_plastic_strain
+            );
+            yielded |= fast.yielding;
+            law.commit(&mut state, &full);
+        }
+        assert!(yielded);
     }
 
     #[test]

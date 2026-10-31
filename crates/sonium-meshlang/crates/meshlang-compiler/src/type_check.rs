@@ -876,12 +876,13 @@ impl TypeChecker {
                 self.check_statement(stmt);
 
                 let rt = self.infer_expr_type(&l.value);
+                let dimension = self.binding_dimension(&l.value, &rt);
                 let geometry_template = geometry_template_for_expr(&l.value, &self.geometry_ports);
                 let previous = self.env.bindings.insert(
                     l.name.name.clone(),
                     TypeInfo {
                         resolved_type: rt,
-                        dimension: None,
+                        dimension,
                         geometry_template,
                     },
                 );
@@ -1116,11 +1117,25 @@ impl TypeChecker {
     }
 
     fn type_info_for_binding(&self, expr: &Expr) -> TypeInfo {
+        let resolved_type = self.infer_expr_type(expr);
         TypeInfo {
-            resolved_type: self.infer_expr_type(expr),
-            dimension: None,
+            // A binding inherits its initializer's dimension. Dropping
+            // it here would let `let alias = length` launder metres
+            // into an undimensioned value and silence `alias + dur`.
+            dimension: self.binding_dimension(expr, &resolved_type),
+            resolved_type,
             geometry_template: geometry_template_for_expr(expr, &self.geometry_ports),
         }
+    }
+
+    /// Dimension carried by a new binding for `expr`: what unit
+    /// inference derives from the expression, falling back to the
+    /// dimension embedded in its resolved type.
+    fn binding_dimension(&self, expr: &Expr, resolved: &ResolvedType) -> Option<Dimension> {
+        self.infer_dimension(expr).or(match resolved {
+            ResolvedType::Dimensional(dimension) => Some(*dimension),
+            _ => None,
+        })
     }
 
     fn check_expr(&mut self, expr: &Expr) {
@@ -1685,7 +1700,12 @@ impl TypeChecker {
 
     fn infer_dimension(&self, expr: &Expr) -> Option<Dimension> {
         match expr {
-            Expr::Ident(id) => self.env.lookup(&id.name).and_then(|info| info.dimension),
+            Expr::Ident(id) => self.env.lookup(&id.name).and_then(|info| {
+                info.dimension.or(match info.resolved_type {
+                    ResolvedType::Dimensional(dimension) => Some(dimension),
+                    _ => None,
+                })
+            }),
             Expr::Binary(b) => {
                 let ld = self.infer_dimension(&b.left);
                 let rd = self.infer_dimension(&b.right);

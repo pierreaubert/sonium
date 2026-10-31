@@ -170,6 +170,40 @@ impl ScratchBuffers {
     }
 }
 
+/// Translate to the bounding-box centre and scale to unit extent.
+///
+/// Returns the transformed vertices plus `(centre, scale)` for
+/// potential inverse mapping. A degenerate (zero-extent) cloud is
+/// returned unscaled; the simplex search rejects it downstream.
+fn normalize_to_unit_frame(vertices: &[Vertex]) -> (Vec<Vertex>, (Vertex, f64)) {
+    let mut min = Vertex::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
+    let mut max = Vertex::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for vertex in vertices {
+        min.x = min.x.min(vertex.x);
+        min.y = min.y.min(vertex.y);
+        min.z = min.z.min(vertex.z);
+        max.x = max.x.max(vertex.x);
+        max.y = max.y.max(vertex.y);
+        max.z = max.z.max(vertex.z);
+    }
+    let centre = Vertex::new(
+        0.5 * (min.x + max.x),
+        0.5 * (min.y + max.y),
+        0.5 * (min.z + max.z),
+    );
+    let extent = (max.x - min.x).max(max.y - min.y).max(max.z - min.z);
+    let scale = if extent > 0.0 && extent.is_finite() {
+        1.0 / extent
+    } else {
+        1.0
+    };
+    let transformed = vertices
+        .iter()
+        .map(|vertex| vertex.sub(&centre).scale(scale))
+        .collect();
+    (transformed, (centre, scale))
+}
+
 /// Build a convex hull using the Quickhull algorithm.
 ///
 /// Deterministic: point-to-face assignment keeps input order (the parallel
@@ -184,14 +218,24 @@ pub fn quickhull_3d(vertices: &[Vertex]) -> Result<ConvexHull3D> {
     let relative_eps = compute_relative_epsilon(vertices);
 
     // Deduplicate points to handle duplicates
-    let unique_vertices = deduplicate_vertices(vertices, relative_eps);
+    let deduplicated_vertices = deduplicate_vertices(vertices, relative_eps);
 
-    if unique_vertices.len() < 4 {
+    if deduplicated_vertices.len() < 4 {
         return Err(ConvexHullError::InsufficientVertices);
     }
 
+    // Run the algorithm in a translated, unit-extent frame. Every
+    // tolerance below (visibility distance, normal degeneracy,
+    // simplex volume) is an absolute epsilon tuned for O(1)
+    // coordinates; without this normalization the same constants
+    // are meaningless at micrometre scale (all points "inside"
+    // every face) and below rounding noise at kilometre scale
+    // (spurious visible faces). Face indices are frame-invariant,
+    // and the returned hull carries the original coordinates.
+    let (unique_vertices, _frame) = normalize_to_unit_frame(&deduplicated_vertices);
+
     // Find initial simplex (tetrahedron)
-    let initial_simplex = find_initial_simplex(&unique_vertices, relative_eps)?;
+    let initial_simplex = find_initial_simplex(&unique_vertices, EPSILON)?;
 
     // Compute the centroid of the initial simplex - guaranteed to be inside the hull
     let simplex_centroid = Vertex {
@@ -388,7 +432,7 @@ pub fn quickhull_3d(vertices: &[Vertex]) -> Result<ConvexHull3D> {
     // Convert to final format
     let faces: Vec<Face> = hull_faces.iter().map(|f| f.to_face()).collect();
 
-    Ok(ConvexHull3D::new(unique_vertices.to_vec(), faces))
+    Ok(ConvexHull3D::new(deduplicated_vertices, faces))
 }
 
 /// Assign points to faces in parallel
@@ -798,6 +842,61 @@ mod tests {
         assert_eq!(first.num_faces(), 12);
         assert!((first.volume() - 1.0).abs() < 1e-12);
         assert!((first.surface_area() - 6.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn hull_is_invariant_under_scale_and_translation() {
+        // Regression: visibility and normal-degeneracy checks used
+        // absolute epsilons tuned for O(1) coordinates. At
+        // micrometre scale every point fell inside the tolerance
+        // band; far from the origin, dot-product rounding alone
+        // exceeded it. The algorithm now runs in a unit frame.
+        let corners = [
+            (0.0, 0.0, 0.0),
+            (1.0, 0.0, 0.0),
+            (1.0, 1.0, 0.0),
+            (0.0, 1.0, 0.0),
+            (0.0, 0.0, 1.0),
+            (1.0, 0.0, 1.0),
+            (1.0, 1.0, 1.0),
+            (0.0, 1.0, 1.0),
+            (0.5, 0.5, 0.5), // interior point: must not appear
+        ];
+        for (scale, offset) in [
+            (1.0e-6, (0.0, 0.0, 0.0)),
+            (1.0, (0.0, 0.0, 0.0)),
+            (1.0e6, (0.0, 0.0, 0.0)),
+            (1.0, (1.0e6, -2.0e6, 5.0e5)),
+            (1.0e-6, (3.0, -2.0, 1.0)),
+        ] {
+            let vertices: Vec<Vertex> = corners
+                .iter()
+                .map(|&(x, y, z)| {
+                    Vertex::new(
+                        offset.0 + scale * x,
+                        offset.1 + scale * y,
+                        offset.2 + scale * z,
+                    )
+                })
+                .collect();
+            let hull = quickhull_3d(&vertices)
+                .unwrap_or_else(|e| panic!("scale {scale} offset {offset:?}: {e}"));
+            assert_eq!(hull.num_faces(), 12, "scale {scale} offset {offset:?}");
+            let expected_volume = scale.powi(3);
+            assert!(
+                (hull.volume() - expected_volume).abs() < 1e-9 * expected_volume,
+                "scale {scale}: volume {} vs {expected_volume}",
+                hull.volume()
+            );
+            // Returned vertices must be the caller's coordinates,
+            // not the internal normalized frame.
+            assert!(
+                hull.vertices()
+                    .iter()
+                    .any(|v| v.distance(&vertices[6]) < 1e-12 * scale.max(1.0)),
+                "scale {scale}: hull vertices are not in caller coordinates"
+            );
+        }
     }
 
     #[test]

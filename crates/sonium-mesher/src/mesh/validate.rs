@@ -80,11 +80,25 @@ pub fn validate_mesh_admission(mesh: &Mesh) -> Result<(), MeshValidationError> {
 /// is the 2D cross product `< 0`. Quads/hexes report a negative Jacobian on
 /// **any** of their reference corners. The returned list is in element-index
 /// order with no duplicates.
+///
+/// Stale boundary/physical-group metadata (a normal mid-repair
+/// state) does not block the geometry report. Structurally
+/// invalid element connectivity does:
+///
+/// # Panics
+/// Panics when element connectivity itself is invalid, because an
+/// empty report would falsely claim no inverted elements -- the
+/// failure mode that let QA gates pass malformed meshes. Use
+/// [`try_check_orientation`] for admission-checked input.
 pub fn check_orientation(mesh: &Mesh) -> Vec<usize> {
     match try_check_orientation(mesh) {
         Ok(result) => result,
         Err(_) if has_valid_element_connectivity(mesh) => check_orientation_unchecked(mesh),
-        Err(_) => Vec::new(),
+        Err(error) => panic!(
+            "check_orientation cannot report on a structurally invalid mesh \
+             ({error}); returning an empty list would claim no inverted \
+             elements. Use try_check_orientation for admission-checked input"
+        ),
     }
 }
 
@@ -396,10 +410,17 @@ fn signed_tet_volume(
 /// for `O(N)` average behaviour, falling back to `O(N²)` only if many nodes
 /// collapse onto the same bucket.
 ///
-/// Swallows validation failures as an empty result; prefer
-/// [`try_find_duplicate_nodes`] for externally supplied meshes or tolerances.
+/// # Panics
+/// Panics when the mesh or tolerance fails validation -- an empty
+/// result would falsely claim there are no duplicate nodes. Use
+/// [`try_find_duplicate_nodes`] for externally supplied meshes
+/// or tolerances.
 pub fn find_duplicate_nodes(mesh: &Mesh, tol: f64) -> Vec<(usize, usize)> {
-    try_find_duplicate_nodes(mesh, tol).unwrap_or_default()
+    try_find_duplicate_nodes(mesh, tol).unwrap_or_else(|error| {
+        panic!(
+            "find_duplicate_nodes received invalid input ({error}); use try_find_duplicate_nodes"
+        )
+    })
 }
 
 /// Find duplicate nodes after validating mesh connectivity and tolerance.
@@ -493,7 +514,10 @@ fn find_duplicate_nodes_unchecked(mesh: &Mesh, tol: f64) -> Vec<(usize, usize)> 
 /// [`try_merge_duplicate_nodes`] when the caller must distinguish "nothing
 /// to merge" from "invalid mesh".
 pub fn merge_duplicate_nodes(mesh: &mut Mesh, tol: f64) -> usize {
-    let duplicates = find_duplicate_nodes(mesh, tol);
+    // This wrapper's own contract is best-effort (no-op on invalid
+    // input); keep that decision here instead of inheriting the
+    // fail-closed panic from the reporting entry point.
+    let duplicates = try_find_duplicate_nodes(mesh, tol).unwrap_or_default();
     if duplicates.is_empty() {
         return 0;
     }
@@ -558,7 +582,12 @@ pub fn try_merge_duplicate_nodes(mesh: &mut Mesh, tol: f64) -> Result<usize, Mes
 /// meshes — rather than zero, to catch numerically collapsed elements that
 /// will cause divide-by-zero in the FEM assembly.
 pub fn find_degenerate_elements(mesh: &Mesh, min_measure: f64) -> Vec<usize> {
-    try_find_degenerate_elements(mesh, min_measure).unwrap_or_default()
+    try_find_degenerate_elements(mesh, min_measure).unwrap_or_else(|error| {
+        panic!(
+            "find_degenerate_elements received invalid input ({error}); \
+             use try_find_degenerate_elements"
+        )
+    })
 }
 
 /// Find degenerate elements after validating connectivity and the measure
@@ -585,7 +614,10 @@ fn find_degenerate_elements_unchecked(mesh: &Mesh, min_measure: f64) -> Vec<usiz
 /// their `element_idx` field rebased onto the compacted element array.
 /// Returns the number of elements removed.
 pub fn remove_degenerate_elements(mesh: &mut Mesh, min_measure: f64) -> usize {
-    let degenerate = find_degenerate_elements(mesh, min_measure);
+    // Best-effort companion to `try_remove_degenerate_elements`:
+    // invalid input removes nothing, decided here rather than by
+    // the fail-closed reporting entry point.
+    let degenerate = try_find_degenerate_elements(mesh, min_measure).unwrap_or_default();
     if degenerate.is_empty() {
         return 0;
     }
@@ -659,11 +691,20 @@ impl ManifoldReport {
 /// Report each face's owning element count. A 2-manifold mesh has every
 /// face borrowed by exactly 1 (boundary) or 2 (interior) elements; any other
 /// count is recorded in [`ManifoldReport::non_manifold_faces`].
+///
+/// # Panics
+/// Panics when element connectivity itself is invalid: a default
+/// report has no non-manifold faces, so `is_manifold()` would
+/// falsely certify a malformed mesh. Use [`try_check_manifold`]
+/// for admission-checked input.
 pub fn check_manifold(mesh: &Mesh) -> ManifoldReport {
     match try_check_manifold(mesh) {
         Ok(result) => result,
         Err(_) if has_valid_element_connectivity(mesh) => check_manifold_unchecked(mesh),
-        Err(_) => ManifoldReport::default(),
+        Err(error) => panic!(
+            "check_manifold cannot report on a structurally invalid mesh \
+             ({error}); use try_check_manifold for admission-checked input"
+        ),
     }
 }
 
@@ -743,8 +784,19 @@ pub fn repair(mesh: &mut Mesh, opts: RepairOptions) -> RepairReport {
     if let Some(floor) = opts.min_measure {
         report.removed_elements = remove_degenerate_elements(mesh, floor);
     }
+    // `repair` is the best-effort entry point (`try_repair` is the
+    // admission-checked one), so on structurally invalid element
+    // connectivity the flip pass is skipped here instead of
+    // inheriting `check_orientation`'s fail-closed panic. With
+    // valid element connectivity both go through the same
+    // unchecked geometry report, stale boundaries included.
+    let orientation_report = if has_valid_element_connectivity(mesh) {
+        check_orientation_unchecked(mesh)
+    } else {
+        Vec::new()
+    };
     if opts.flip_inverted {
-        for idx in check_orientation(mesh).into_iter() {
+        for idx in orientation_report.into_iter() {
             let elem = &mut mesh.elements[idx];
             match elem.element_type {
                 ElementType::Triangle => {
@@ -760,7 +812,11 @@ pub fn repair(mesh: &mut Mesh, opts: RepairOptions) -> RepairReport {
                 }
             }
         }
-        report.remaining_inverted = check_orientation(mesh).len();
+        report.remaining_inverted = if has_valid_element_connectivity(mesh) {
+            check_orientation_unchecked(mesh).len()
+        } else {
+            0
+        };
     }
     // The flip pass mutates element connectivity directly.  Keep all derived
     // connectivity views coherent even when no node merge or element removal
@@ -768,7 +824,11 @@ pub fn repair(mesh: &mut Mesh, opts: RepairOptions) -> RepairReport {
     if report.flipped_elements > 0 {
         mesh.invalidate_caches();
     }
-    report.non_manifold_faces = check_manifold(mesh).non_manifold_faces.len();
+    report.non_manifold_faces = if has_valid_element_connectivity(mesh) {
+        check_manifold_unchecked(mesh).non_manifold_faces.len()
+    } else {
+        0
+    };
     report
 }
 
@@ -807,6 +867,40 @@ mod tests {
     };
     use crate::mesh::promote_to_p2;
     use crate::mesh::types::Point;
+
+    #[test]
+    #[should_panic(expected = "check_orientation cannot report on a structurally invalid mesh")]
+    fn check_orientation_fails_closed_on_invalid_connectivity() {
+        // Regression: the legacy report swallowed admission
+        // failure as "no inverted elements", so any gate of the
+        // form `check_orientation(&mesh).is_empty()` passed a
+        // structurally malformed mesh.
+        let mut mesh = unit_square_triangles(1);
+        mesh.elements[0].nodes[0] = 9_999;
+        let _ = check_orientation(&mesh);
+    }
+
+    #[test]
+    #[should_panic(expected = "check_manifold cannot report on a structurally invalid mesh")]
+    fn check_manifold_fails_closed_on_invalid_connectivity() {
+        let mut mesh = unit_square_triangles(1);
+        mesh.elements[0].nodes[0] = 9_999;
+        let _ = check_manifold(&mesh);
+    }
+
+    #[test]
+    #[should_panic(expected = "find_duplicate_nodes received invalid input")]
+    fn find_duplicate_nodes_fails_closed_on_invalid_tolerance() {
+        let mesh = unit_square_triangles(1);
+        let _ = find_duplicate_nodes(&mesh, 0.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "find_degenerate_elements received invalid input")]
+    fn find_degenerate_elements_fails_closed_on_invalid_measure() {
+        let mesh = unit_square_triangles(1);
+        let _ = find_degenerate_elements(&mesh, -1.0);
+    }
 
     #[test]
     fn well_oriented_triangle_mesh_passes() {
@@ -942,9 +1036,11 @@ mod tests {
             try_check_orientation(&mesh),
             Err(MeshValidationError::InvalidMesh { .. })
         ));
-        assert!(check_orientation(&mesh).is_empty());
         assert!(try_check_manifold(&mesh).is_err());
-        assert!(check_manifold(&mesh).non_manifold_faces.is_empty());
+        // The legacy infallible reports used to assert "empty"
+        // here; they now fail closed (see the should_panic
+        // regressions above), so malformed connectivity can no
+        // longer pass an `is_empty()`/`is_manifold()` gate.
     }
 
     #[test]

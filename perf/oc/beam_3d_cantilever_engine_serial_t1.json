@@ -16,10 +16,10 @@
       "side": "engine",
       "flavor": "serial",
       "threads": 1,
-      "wall_s": 20.067742412,
+      "wall_s": 19.573778577,
       "cycles": 274500,
       "dof": 297,
-      "ns_per_dof_cycle": 246.14993176451827,
+      "ns_per_dof_cycle": 240.09099589703962,
       "peak_rss_bytes": 38797312,
       "correctness_passed": true
     }

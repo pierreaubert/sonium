@@ -29,8 +29,16 @@ use super::triplet::TripletMatrix;
 /// - `mesh`: the computational mesh
 /// - `quad_order`: quadrature order for cell integrals
 ///
-/// Interior facets use midpoint quadrature (1-point). For higher accuracy
-/// on non-affine geometries, increase to multi-point facet quadrature.
+/// Interior facets are integrated with a Gauss rule whose
+/// exactness degree is `max(2 * space_degree, quad_order)`, so
+/// products of basis functions (penalty terms) and flux terms are
+/// integrated exactly on affine facets at every polynomial degree.
+/// The earlier single-point midpoint rule was exact only for
+/// degree-1 integrands, silently under-integrating every facet
+/// term of a P2+ (and most P1 flux) discretization. Facets that
+/// are neither segments nor triangles keep the legacy centroid
+/// rule; their `facet_area` is currently zero upstream, so they
+/// contribute nothing either way.
 pub fn assemble_dg<T, CF, FF, S>(
     cell_form: &CF,
     facet_form: &FF,
@@ -49,9 +57,10 @@ where
 
     // 2. Interior facet integrals
     let facets = build_interior_facets(mesh);
+    let facet_exactness = (2 * space.polynomial_degree()).max(quad_order).max(1);
 
     for facet in &facets {
-        assemble_single_facet(facet_form, space, mesh, facet, &mut global);
+        assemble_single_facet(facet_form, space, mesh, facet, facet_exactness, &mut global);
     }
 
     global
@@ -63,6 +72,7 @@ fn assemble_single_facet<T, FF, S>(
     space: &S,
     mesh: &Mesh,
     facet: &InteriorFacet,
+    facet_exactness: usize,
     global: &mut TripletMatrix<T>,
 ) where
     T: Copy + Default + std::ops::AddAssign + Send + Sync,
@@ -87,27 +97,26 @@ fn assemble_single_facet<T, FF, S>(
         LocalMatrix::zeros(n_max), // (minus, minus)
     ];
 
-    // Midpoint quadrature on the facet: evaluate basis at the facet centroid
-    // For edges (2D): midpoint of the edge
-    // For faces (3D): centroid of the triangle
-    let (xi_p, eta_p, zeta_p, xi_m, eta_m, zeta_m) = facet_centroid_reference_coords(mesh, facet);
+    for (point, weight) in facet_quadrature_points(mesh, facet, facet_exactness) {
+        let (xi_p, eta_p, zeta_p) =
+            physical_to_reference(mesh, facet.elem_plus, point[0], point[1], point[2]);
+        let (xi_m, eta_m, zeta_m) =
+            physical_to_reference(mesh, facet.elem_minus, point[0], point[1], point[2]);
 
-    let tab_plus = space.tabulate(mesh, facet.elem_plus, xi_p, eta_p, zeta_p);
-    let tab_minus = space.tabulate(mesh, facet.elem_minus, xi_m, eta_m, zeta_m);
+        let tab_plus = space.tabulate(mesh, facet.elem_plus, xi_p, eta_p, zeta_p);
+        let tab_minus = space.tabulate(mesh, facet.elem_minus, xi_m, eta_m, zeta_m);
 
-    // Single-point facet quadrature: weight = facet area
-    let weight = facet.area;
-
-    form.integrate_facet(
-        &tab_plus,
-        &tab_plus,
-        &tab_minus,
-        &tab_minus,
-        facet.normal,
-        h,
-        weight,
-        &mut block,
-    );
+        form.integrate_facet(
+            &tab_plus,
+            &tab_plus,
+            &tab_minus,
+            &tab_minus,
+            facet.normal,
+            h,
+            weight,
+            &mut block,
+        );
+    }
 
     // Scatter blocks to global matrix
     // Block (plus, plus)
@@ -140,32 +149,78 @@ fn assemble_single_facet<T, FF, S>(
     }
 }
 
-/// Compute reference-domain coordinates of the facet centroid for both elements.
+/// Physical-space quadrature points and weights for one facet.
 ///
-/// For a 2D mesh with triangular elements, the facet is an edge. Given the
-/// shared edge nodes, compute the reference coordinates of the edge midpoint
-/// in both the plus and minus elements.
-fn facet_centroid_reference_coords(
+/// - Segment facets (2 shared nodes): Gauss-Legendre with
+///   `degree/2 + 1` points, exact for polynomials of degree
+///   `>= exactness_degree` along the edge.
+/// - Triangle facets (3 shared nodes): the Dunavant/Duffy rules
+///   from [`crate::quadrature::gauss_triangle`] at the
+///   requested exactness degree, mapped through the affine facet
+///   parametrization (constant Jacobian ratio
+///   `facet.area / reference area`).
+/// - Anything else: the legacy single centroid point. These
+///   facets currently carry zero area from `facet_area`, so the
+///   fallback contributes nothing; it exists to keep the behaviour
+///   explicit rather than silently dropping the facet.
+fn facet_quadrature_points(
     mesh: &Mesh,
     facet: &InteriorFacet,
-) -> (f64, f64, f64, f64, f64, f64) {
-    // Physical centroid of the facet
-    let mut cx = 0.0;
-    let mut cy = 0.0;
-    let mut cz = 0.0;
-    let n = facet.shared_nodes.len() as f64;
-    for &node in &facet.shared_nodes {
-        let p = &mesh.nodes[node];
-        cx += p.x / n;
-        cy += p.y / n;
-        cz += p.z / n;
+    exactness_degree: usize,
+) -> Vec<([f64; 3], f64)> {
+    match facet.shared_nodes.as_slice() {
+        [a, b] => {
+            let pa = &mesh.nodes[*a];
+            let pb = &mesh.nodes[*b];
+            let n_points = exactness_degree / 2 + 1;
+            crate::quadrature::gauss_legendre_1d(n_points)
+                .into_iter()
+                .map(|point| {
+                    let t = 0.5 * (point.xi() + 1.0);
+                    (
+                        [
+                            pa.x + t * (pb.x - pa.x),
+                            pa.y + t * (pb.y - pa.y),
+                            pa.z + t * (pb.z - pa.z),
+                        ],
+                        facet.area * point.weight * 0.5,
+                    )
+                })
+                .collect()
+        }
+        [a, b, c] => {
+            let pa = &mesh.nodes[*a];
+            let pb = &mesh.nodes[*b];
+            let pc = &mesh.nodes[*c];
+            crate::quadrature::gauss_triangle(exactness_degree)
+                .into_iter()
+                .map(|point| {
+                    let (u, v) = (point.xi(), point.eta());
+                    (
+                        [
+                            pa.x + u * (pb.x - pa.x) + v * (pc.x - pa.x),
+                            pa.y + u * (pb.y - pa.y) + v * (pc.y - pa.y),
+                            pa.z + u * (pb.z - pa.z) + v * (pc.z - pa.z),
+                        ],
+                        // Reference-triangle weights sum to its area
+                        // 0.5; rescale onto the physical facet.
+                        facet.area * point.weight * 2.0,
+                    )
+                })
+                .collect()
+        }
+        _ => {
+            let mut centroid = [0.0; 3];
+            let n = facet.shared_nodes.len().max(1) as f64;
+            for &node in &facet.shared_nodes {
+                let p = &mesh.nodes[node];
+                centroid[0] += p.x / n;
+                centroid[1] += p.y / n;
+                centroid[2] += p.z / n;
+            }
+            vec![(centroid, facet.area)]
+        }
     }
-
-    // Map physical centroid to reference coords in each element
-    let (xi_p, eta_p, zeta_p) = physical_to_reference(mesh, facet.elem_plus, cx, cy, cz);
-    let (xi_m, eta_m, zeta_m) = physical_to_reference(mesh, facet.elem_minus, cx, cy, cz);
-
-    (xi_p, eta_p, zeta_p, xi_m, eta_m, zeta_m)
 }
 
 /// Map a physical point to reference coordinates in an element.
@@ -353,6 +408,172 @@ mod tests {
             "Penalty should add active facet entries: {} vs {}",
             pen_active,
             cell_active
+        );
+    }
+
+    struct ZeroCellForm;
+
+    impl crate::forms::BilinearForm<f64> for ZeroCellForm {
+        fn integrate_point(
+            &self,
+            _test: &BasisTabulation,
+            _trial: &BasisTabulation,
+            _weight: f64,
+            _local_matrix: &mut LocalMatrix<f64>,
+        ) {
+        }
+    }
+
+    #[test]
+    fn segment_facet_quadrature_integrates_monomials_exactly() {
+        use crate::mesh::unit_square_triangles;
+        use crate::spaces::dg::build_interior_facets;
+
+        let mesh = unit_square_triangles(2);
+        let facets = build_interior_facets(&mesh);
+        let facet = facets
+            .iter()
+            .find(|facet| facet.shared_nodes.len() == 2)
+            .expect("interior segment facet");
+        let pa = &mesh.nodes[facet.shared_nodes[0]];
+        let pb = &mesh.nodes[facet.shared_nodes[1]];
+        let length_sq = (pb.x - pa.x).powi(2) + (pb.y - pa.y).powi(2) + (pb.z - pa.z).powi(2);
+
+        // Exactness degree 5 must integrate t^k (k <= 5) along the
+        // edge exactly, where t in [0, 1] parametrizes the segment.
+        let points = facet_quadrature_points(&mesh, facet, 5);
+        assert!(points.len() >= 3, "expected multi-point Gauss rule");
+        for k in 0..=5 {
+            let numeric: f64 = points
+                .iter()
+                .map(|(point, weight)| {
+                    let t = ((point[0] - pa.x) * (pb.x - pa.x)
+                        + (point[1] - pa.y) * (pb.y - pa.y)
+                        + (point[2] - pa.z) * (pb.z - pa.z))
+                        / length_sq;
+                    weight * t.powi(k)
+                })
+                .sum();
+            let analytic = facet.area / (k as f64 + 1.0);
+            assert!(
+                (numeric - analytic).abs() < 1e-12 * analytic.max(1.0),
+                "monomial t^{k}: numeric {numeric} vs analytic {analytic}"
+            );
+        }
+    }
+
+    #[test]
+    fn triangle_facet_quadrature_integrates_quadratics_exactly() {
+        use crate::mesh::unit_cube_tetrahedra;
+        use crate::spaces::dg::build_interior_facets;
+
+        let mesh = unit_cube_tetrahedra(1);
+        let facets = build_interior_facets(&mesh);
+        let facet = facets
+            .iter()
+            .find(|facet| facet.shared_nodes.len() == 3)
+            .expect("interior triangle facet");
+        let xs: Vec<f64> = facet
+            .shared_nodes
+            .iter()
+            .map(|&node| mesh.nodes[node].x)
+            .collect();
+
+        let points = facet_quadrature_points(&mesh, facet, 4);
+        assert!(points.len() >= 6, "expected multi-point triangle rule");
+        let total_weight: f64 = points.iter().map(|(_, weight)| weight).sum();
+        assert!((total_weight - facet.area).abs() < 1e-12 * facet.area);
+
+        // ∫_T x^2 dA = A/12 * (Σ x_i^2 + (Σ x_i)^2) for a triangle.
+        let numeric: f64 = points
+            .iter()
+            .map(|(point, weight)| weight * point[0] * point[0])
+            .sum();
+        let analytic = facet.area / 12.0
+            * (xs.iter().map(|x| x * x).sum::<f64>() + xs.iter().sum::<f64>().powi(2));
+        assert!(
+            (numeric - analytic).abs() < 1e-12 * analytic.max(1.0),
+            "x^2 moment: numeric {numeric} vs analytic {analytic}"
+        );
+    }
+
+    #[test]
+    fn p2_penalty_energy_matches_overkill_quadrature() {
+        use crate::basis::PolynomialDegree;
+        use crate::mesh::unit_square_triangles;
+        use crate::spaces::dg::{DGSpace, build_interior_facets, element_diameter};
+
+        // Regression: the legacy 1-point facet rule under-integrates
+        // P2 penalty terms (integrand degree 4). The assembled
+        // penalty energy of a discontinuous quadratic field must
+        // match a 24-point overkill integration of the same jumps.
+        let mesh = unit_square_triangles(2);
+        let space = DGSpace::new(PolynomialDegree::P2);
+        let alpha = 3.0;
+
+        let assembled = assemble_dg(&ZeroCellForm, &PenaltyForm { alpha }, &space, &mesh, 1);
+        let csr = assembled.to_csr();
+        let n_dofs = space.num_global_dofs(&mesh);
+
+        // Arbitrary deterministic coefficients: the jump integrand
+        // is a degree-2p polynomial along each facet for *any*
+        // coefficient vector, which is exactly what the legacy
+        // 1-point rule could not integrate.
+        let u: Vec<f64> = (0..n_dofs)
+            .map(|dof| ((dof * 37 + 11) % 13) as f64 * 0.31 - 1.7)
+            .collect();
+
+        let mut energy = 0.0;
+        for i in 0..n_dofs {
+            let mut row_dot = 0.0;
+            for j in csr.row_ptrs[i]..csr.row_ptrs[i + 1] {
+                row_dot += csr.values[j] * u[csr.col_indices[j]];
+            }
+            energy += u[i] * row_dot;
+        }
+
+        // Overkill reference: alpha/h * sum_F int_F [[u]]^2 with a
+        // 24-point Gauss-Legendre rule per segment facet.
+        let overkill = crate::quadrature::gauss_legendre_1d(24);
+        let mut reference = 0.0;
+        for facet in build_interior_facets(&mesh) {
+            let h = 0.5
+                * (element_diameter(&mesh, facet.elem_plus)
+                    + element_diameter(&mesh, facet.elem_minus));
+            let pa = &mesh.nodes[facet.shared_nodes[0]];
+            let pb = &mesh.nodes[facet.shared_nodes[1]];
+            for point in &overkill {
+                let t = 0.5 * (point.xi() + 1.0);
+                let physical = [
+                    pa.x + t * (pb.x - pa.x),
+                    pa.y + t * (pb.y - pa.y),
+                    pa.z + t * (pb.z - pa.z),
+                ];
+                let value = |elem_idx: usize| -> f64 {
+                    let (xi, eta, zeta) = physical_to_reference(
+                        &mesh,
+                        elem_idx,
+                        physical[0],
+                        physical[1],
+                        physical[2],
+                    );
+                    let tab = space.tabulate(&mesh, elem_idx, xi, eta, zeta);
+                    space
+                        .local_to_global(&mesh, elem_idx)
+                        .iter()
+                        .enumerate()
+                        .map(|(local, &dof)| u[dof] * tab.value(local))
+                        .sum()
+                };
+                let jump = value(facet.elem_plus) - value(facet.elem_minus);
+                reference += alpha / h * (facet.area * point.weight * 0.5) * jump * jump;
+            }
+        }
+
+        assert!(reference > 0.0, "field must actually jump somewhere");
+        assert!(
+            (energy - reference).abs() < 1e-9 * reference,
+            "assembled penalty energy {energy} vs overkill {reference}"
         );
     }
 

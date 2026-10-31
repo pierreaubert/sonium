@@ -1052,6 +1052,114 @@ impl Q4CrashGeom {
         Self::from_frame(corners[0], [ex, ey, ez], local, warp, area, thickness)
     }
 
+    /// Builds geometry with the nonsymmetric V4 convected shell frame.
+    ///
+    /// The two covariant directions are sums of opposite edges. Local x is
+    /// proportional to `a * (b.b) + b cross (a cross b)`, local z is normal
+    /// to their plane, and local y completes the orthonormal frame. This is
+    /// the `/SHFRA/V4` convention; it differs from selecting edge 0-1 on
+    /// skewed and warped elements. Stress histories must use the same frame
+    /// convention throughout a simulation.
+    ///
+    /// # Errors
+    /// Rejects nonfinite coordinates, invalid thickness and degenerate frames.
+    pub fn from_corners_convected_v4(
+        corners: [[f64; 3]; 4],
+        thickness: f64,
+    ) -> Result<Self, CrashError> {
+        if !corners.iter().flatten().all(|x| x.is_finite())
+            || !thickness.is_finite()
+            || thickness <= 0.
+        {
+            return Err(CrashError::new("invalid convected shell geometry"));
+        }
+        let a = std::array::from_fn(|d| {
+            (corners[1][d] - corners[0][d]) + (corners[2][d] - corners[3][d])
+        });
+        let b = std::array::from_fn(|d| {
+            (corners[2][d] - corners[1][d]) + (corners[3][d] - corners[0][d])
+        });
+        let normal = cross3(&a, &b);
+        let nlen = norm3(&normal);
+        let transverse = cross3(&b, &normal);
+        let b2 = dot3(&b, &b);
+        let direction = std::array::from_fn(|d| a[d] * b2 + transverse[d]);
+        let xlen = norm3(&direction);
+        if !nlen.is_finite() || !xlen.is_finite() || nlen <= 0. || xlen <= 0. {
+            return Err(CrashError::new("degenerate convected shell frame"));
+        }
+        let ez = normal.map(|x| x / nlen);
+        let ex = direction.map(|x| x / xlen);
+        let ey = cross3(&ez, &ex);
+        let mut local = [(0., 0.); 4];
+        let mut warp = [0.; 4];
+        for (i, corner) in corners.iter().enumerate() {
+            let delta = sub3(corner, &corners[0]);
+            local[i] = (dot3(&delta, &ex), dot3(&delta, &ey));
+            warp[i] = dot3(&delta, &ez);
+        }
+        let area = 0.5
+            * ((local[2].0 - local[0].0) * (local[3].1 - local[1].1)
+                - (local[2].1 - local[0].1) * (local[3].0 - local[1].0))
+                .abs();
+        Self::from_frame(corners[0], [ex, ey, ez], local, warp, area, thickness)
+    }
+
+    /// Builds geometry with the symmetric V5 convected shell frame.
+    ///
+    /// Local x bisects the first covariant direction and the perpendicular
+    /// to the second. Unlike the V4 convention, both directions contribute
+    /// equal unit-length weight. This is the default convected frame for
+    /// the legacy Q4 shell formulation.
+    ///
+    /// # Errors
+    /// Rejects nonfinite coordinates, invalid thickness and degenerate frames.
+    pub fn from_corners_convected_v5(
+        corners: [[f64; 3]; 4],
+        thickness: f64,
+    ) -> Result<Self, CrashError> {
+        if !corners.iter().flatten().all(|x| x.is_finite())
+            || !thickness.is_finite()
+            || thickness <= 0.
+        {
+            return Err(CrashError::new("invalid convected shell geometry"));
+        }
+        let a = std::array::from_fn(|d| {
+            (corners[1][d] - corners[0][d]) + (corners[2][d] - corners[3][d])
+        });
+        let b = std::array::from_fn(|d| {
+            (corners[2][d] - corners[1][d]) + (corners[3][d] - corners[0][d])
+        });
+        let normal = cross3(&a, &b);
+        let nlen = norm3(&normal);
+        let alen = norm3(&a);
+        let blen = norm3(&b);
+        if !nlen.is_finite() || nlen <= 0. || !alen.is_finite() || !blen.is_finite() || blen <= 0. {
+            return Err(CrashError::new("degenerate convected shell frame"));
+        }
+        let ez = normal.map(|x| x / nlen);
+        let perpendicular = cross3(&b, &ez);
+        let direction = std::array::from_fn(|d| a[d] + perpendicular[d] * (alen / blen));
+        let xlen = norm3(&direction);
+        if !xlen.is_finite() || xlen <= 0. {
+            return Err(CrashError::new("degenerate convected shell bisector"));
+        }
+        let ex = direction.map(|x| x / xlen);
+        let ey = cross3(&ez, &ex);
+        let mut local = [(0., 0.); 4];
+        let mut warp = [0.; 4];
+        for (i, corner) in corners.iter().enumerate() {
+            let delta = sub3(corner, &corners[0]);
+            local[i] = (dot3(&delta, &ex), dot3(&delta, &ey));
+            warp[i] = dot3(&delta, &ez);
+        }
+        let area = 0.5
+            * ((local[2].0 - local[0].0) * (local[3].1 - local[1].1)
+                - (local[2].1 - local[0].1) * (local[3].0 - local[1].0))
+                .abs();
+        Self::from_frame(corners[0], [ex, ey, ez], local, warp, area, thickness)
+    }
+
     /// Assembles geometry from a local frame and plane coordinates.
     fn from_frame(
         origin: [f64; 3],
@@ -1174,10 +1282,153 @@ impl Q4CrashGeom {
         masses
     }
 
+    /// Assemble the physical one-point laminate stiffness in local coordinates.
+    ///
+    /// Uses the same center operators as [`q4_crash_forces`]. ABD matrices and
+    /// transverse shear stiffness are expressed in the geometry's local axes.
+    /// No drilling or hourglass stabilization is included: the caller must
+    /// supply the selected stabilization independently. The returned row-major
+    /// 24-by-24 matrix therefore retains the physical one-point null modes.
+    ///
+    /// # Panics
+    /// Panics for nonfinite section entries or nonpositive shear stiffness.
+    #[must_use]
+    pub fn laminate_stiffness(
+        &self,
+        abd: &super::super::composites::LaminateStiffness,
+        shear: f64,
+    ) -> Vec<f64> {
+        assert!(shear.is_finite() && shear > 0.0);
+        assert!(
+            abd.a
+                .iter()
+                .chain(&abd.b)
+                .chain(&abd.d)
+                .flatten()
+                .all(|v| v.is_finite())
+        );
+        let mut membrane = [[0.0; 24]; 3];
+        let mut bending = [[0.0; 24]; 3];
+        let mut transverse = [[0.0; 24]; 2];
+        for node in 0..4 {
+            for row in 0..3 {
+                for component in 0..2 {
+                    membrane[row][6 * node + component] =
+                        self.membrane_b[8 * row + 2 * node + component];
+                }
+                for component in 0..3 {
+                    bending[row][6 * node + 2 + component] =
+                        self.bending_b[12 * row + 3 * node + component];
+                }
+            }
+            for (row, values) in transverse.iter_mut().enumerate() {
+                for component in 0..3 {
+                    values[6 * node + 2 + component] =
+                        self.shear_b[12 * row + 3 * node + component];
+                }
+            }
+        }
+        let mut stiffness = vec![0.0; 24 * 24];
+        for i in 0..24 {
+            for j in 0..24 {
+                let mut value = 0.0;
+                for a in 0..3 {
+                    for b in 0..3 {
+                        value += membrane[a][i] * abd.a[a][b] * membrane[b][j]
+                            + membrane[a][i] * abd.b[a][b] * bending[b][j]
+                            + bending[a][i] * abd.b[b][a] * membrane[b][j]
+                            + bending[a][i] * abd.d[a][b] * bending[b][j];
+                    }
+                }
+                for row in &transverse {
+                    value += shear * row[i] * row[j];
+                }
+                stiffness[24 * i + j] = self.area * value;
+            }
+        }
+        stiffness
+    }
+
     /// Critical explicit step `L / c` in s ("Stability Time Step", p. 110).
     #[must_use]
     pub fn critical_step(&self, sound_speed: f64) -> f64 {
         self.char_length / sound_speed
+    }
+}
+
+/// Work-accounted elastic and quadratic-viscous one-point stabilization.
+///
+/// Translational modes use the geometry's orthogonalized vector. Rotational
+/// modes use the alternating corner pattern. Coefficients carry physical units
+/// consistent with the supplied coordinates, velocities and timestep.
+#[derive(Debug, Clone, Default)]
+pub struct QuadraticHourglass {
+    displacement: [f64; 3],
+}
+
+/// Forces and energies from a quadratic hourglass update.
+#[derive(Debug, Clone, Copy)]
+pub struct QuadraticHourglassResponse {
+    /// Internal nodal forces and moments in element-local coordinates.
+    pub forces: [f64; 24],
+    /// Current elastic modal energy (not an increment).
+    pub stored_energy: f64,
+    /// Nonnegative viscous work over this update.
+    pub dissipated_increment: f64,
+}
+
+impl QuadraticHourglass {
+    /// Advance modal displacement and evaluate elastic and quadratic-viscous forces.
+    ///
+    /// `stiffness` controls local x/y/z translational modes. `quadratic` controls
+    /// those three modes followed by rotations about local x/y. For modal speed
+    /// qdot, viscosity supplies `c*abs(qdot)*qdot`, with work `c*abs(qdot)^3*dt`.
+    ///
+    /// # Panics
+    /// Panics for nonfinite velocity, invalid timestep, or negative/nonfinite coefficients.
+    pub fn advance(
+        &mut self,
+        geometry: &Q4CrashGeom,
+        velocity: &[f64; 24],
+        dt: f64,
+        stiffness: [f64; 3],
+        quadratic: [f64; 5],
+    ) -> QuadraticHourglassResponse {
+        assert!(dt.is_finite() && dt > 0.0);
+        assert!(velocity.iter().all(|v| v.is_finite()));
+        assert!(
+            stiffness
+                .into_iter()
+                .chain(quadratic)
+                .all(|v| v.is_finite() && v >= 0.0)
+        );
+        let mut result = QuadraticHourglassResponse {
+            forces: [0.0; 24],
+            stored_energy: 0.0,
+            dissipated_increment: 0.0,
+        };
+        for (component, coefficient) in quadratic.into_iter().enumerate() {
+            let pattern = if component < 3 {
+                geometry.gamma
+            } else {
+                [1.0, -1.0, 1.0, -1.0]
+            };
+            let speed: f64 = (0..4)
+                .map(|node| pattern[node] * velocity[6 * node + component])
+                .sum();
+            let mut force = coefficient * speed.abs() * speed;
+            result.dissipated_increment += dt * coefficient * speed.abs().powi(3);
+            if component < 3 {
+                self.displacement[component] += dt * speed;
+                force += stiffness[component] * self.displacement[component];
+                result.stored_energy +=
+                    0.5 * stiffness[component] * self.displacement[component].powi(2);
+            }
+            for node in 0..4 {
+                result.forces[6 * node + component] = pattern[node] * force;
+            }
+        }
+        result
     }
 }
 
@@ -1673,6 +1924,94 @@ mod tests {
 
     fn elastic_j2() -> J2Material {
         J2Material::new(200.0e9, 0.3, 1.0e12, HardeningLaw::Perfect)
+    }
+
+    #[test]
+    fn quadratic_hourglass_annihilates_affine_fields_and_accounts_for_modal_work() {
+        let geometry = unit_square();
+        let mut state = QuadraticHourglass::default();
+        let mut velocity = [0.0; 24];
+        for (node, &(x, y)) in geometry.local.iter().enumerate() {
+            velocity[6 * node] = 1.0 + 2.0 * x - 3.0 * y;
+            velocity[6 * node + 2] = 0.2 * x + 0.3 * y;
+        }
+        let response = state.advance(&geometry, &velocity, 0.1, [2.0; 3], [3.0; 5]);
+        assert!(response.forces.iter().all(|f| f.abs() < 1e-12));
+        assert!(response.stored_energy < 1e-24);
+        assert!(response.dissipated_increment < 1e-24);
+        velocity = [0.0; 24];
+        for (node, sign) in [1.0, -1.0, 1.0, -1.0].into_iter().enumerate() {
+            velocity[6 * node] = sign;
+        }
+        let response = state.advance(&geometry, &velocity, 0.1, [2.0; 3], [3.0; 5]);
+        assert!((response.stored_energy - 0.16).abs() < 1e-12);
+        assert!((response.dissipated_increment - 19.2).abs() < 1e-12);
+        assert!((response.forces[0] - 48.8).abs() < 1e-12);
+        let resultant: f64 = (0..4).map(|node| response.forces[6 * node]).sum();
+        assert!(resultant.abs() < 1e-12);
+    }
+
+    #[test]
+    fn convected_v4_frame_matches_skewed_geometry_and_rigid_rotation() {
+        let corners = [[0., 0., 0.], [2., 0., 0.], [3., 1., 0.], [0., 1., 0.]];
+        let g = Q4CrashGeom::from_corners_convected_v4(corners, 0.1).unwrap();
+        let length = 45_f64.hypot(10.);
+        assert!((g.ex[0] - 45. / length).abs() < 1e-14);
+        assert!((g.ex[1] + 10. / length).abs() < 1e-14);
+        assert!((g.area - 2.5).abs() < 1e-14);
+        let warped = [[0., 0., -0.1], [2., 0., 0.2], [3., 1., -0.2], [0., 1., 0.1]];
+        let rotate = |p: [f64; 3]| [p[0], p[2], -p[1]];
+        let moved = warped.map(|p| {
+            let r = rotate(p);
+            [r[0] + 3., r[1] - 2., r[2] + 5.]
+        });
+        let a = Q4CrashGeom::from_corners_convected_v4(warped, 0.1).unwrap();
+        let b = Q4CrashGeom::from_corners_convected_v4(moved, 0.1).unwrap();
+        for (before, after) in [(a.ex, b.ex), (a.ey, b.ey), (a.ez, b.ez)] {
+            assert!((norm3(&before) - 1.).abs() < 1e-14);
+            for d in 0..3 {
+                assert!((rotate(before)[d] - after[d]).abs() < 1e-14);
+            }
+        }
+        assert!(dot3(&a.ex, &a.ey).abs() < 1e-14);
+        assert!(dot3(&a.ex, &a.ez).abs() < 1e-14);
+        assert!((a.area - b.area).abs() < 1e-14);
+        for i in 0..4 {
+            assert!((a.gamma[i] - b.gamma[i]).abs() < 1e-14);
+        }
+        assert!(Q4CrashGeom::from_corners_convected_v4([[0.; 3]; 4], 0.1).is_err());
+    }
+
+    #[test]
+    fn convected_v5_bisects_skew_and_preserves_rigid_motion() {
+        let corners = [[0., 0., 0.], [2., 0., 0.], [3., 1., 0.], [0., 1., 0.]];
+        let g = Q4CrashGeom::from_corners_convected_v5(corners, 0.1).unwrap();
+        let angle = -0.5 * 0.5_f64.atan();
+        assert!((g.ex[0] - angle.cos()).abs() < 1e-14);
+        assert!((g.ex[1] - angle.sin()).abs() < 1e-14);
+        assert!((g.area - 2.5).abs() < 1e-14);
+        let warped = [[0., 0., -0.1], [2., 0., 0.2], [3., 1., -0.2], [0., 1., 0.1]];
+        let rotate = |p: [f64; 3]| [p[0], p[2], -p[1]];
+        let moved = warped.map(|p| {
+            let r = rotate(p);
+            [r[0] + 3., r[1] - 2., r[2] + 5.]
+        });
+        let a = Q4CrashGeom::from_corners_convected_v5(warped, 0.1).unwrap();
+        let b = Q4CrashGeom::from_corners_convected_v5(moved, 0.1).unwrap();
+        for (before, after) in [(a.ex, b.ex), (a.ey, b.ey), (a.ez, b.ez)] {
+            assert!((norm3(&before) - 1.).abs() < 1e-14);
+            for d in 0..3 {
+                assert!((rotate(before)[d] - after[d]).abs() < 1e-14);
+            }
+        }
+        assert!(dot3(&a.ex, &a.ey).abs() < 1e-14);
+        assert!(dot3(&a.ex, &a.ez).abs() < 1e-14);
+        assert!((a.area - b.area).abs() < 1e-14);
+        for i in 0..4 {
+            assert!((a.gamma[i] - b.gamma[i]).abs() < 1e-14);
+        }
+        assert!(Q4CrashGeom::from_corners_convected_v5([[0.; 3]; 4], 0.1).is_err());
+        assert!(Q4CrashGeom::from_corners_convected_v5(corners, f64::NAN).is_err());
     }
 
     fn unit_square() -> Q4CrashGeom {

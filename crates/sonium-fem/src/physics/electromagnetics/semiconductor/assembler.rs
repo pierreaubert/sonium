@@ -20,6 +20,13 @@ use super::{
 pub type SemiconductorAssembler = PrebakedAssembler<3>;
 
 /// Build semiconductor drift-diffusion components without boundary contributions.
+///
+/// These are the plain Galerkin components (uniform field, no
+/// exponential fitting): suitable for analysis, not for biased
+/// device simulation, where they oscillate once the potential
+/// drop per element exceeds a few thermal voltages. For the
+/// production transport operator see
+/// [`assemble_scharfetter_gummel_transport`](super::assemble_scharfetter_gummel_transport).
 pub fn build_semiconductor_assembler(
     mesh: &Mesh,
     degree: PolynomialDegree,

@@ -73,6 +73,13 @@ impl Default for HcurlSpace {
 }
 
 impl FunctionSpace for HcurlSpace {
+    fn polynomial_degree(&self) -> usize {
+        // See DGSpace: the trait default (1) would understate
+        // second-order Nedelec spaces in every degree-driven
+        // quadrature choice.
+        self.order
+    }
+
     fn field_type(&self) -> FieldType {
         FieldType::Vector
     }

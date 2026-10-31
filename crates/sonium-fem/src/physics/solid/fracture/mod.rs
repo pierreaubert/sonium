@@ -26,6 +26,7 @@ pub mod coupled;
 pub mod deletion;
 pub mod ductile;
 pub mod fail_tab;
+pub mod johnson_explicit;
 mod forms;
 mod materials;
 mod split;

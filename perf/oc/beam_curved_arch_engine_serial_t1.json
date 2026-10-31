@@ -6,8 +6,8 @@
     "threads": "1"
   },
   "protocol": {
-    "repeats": 1,
-    "warmup": 0,
+    "repeats": 3,
+    "warmup": 1,
     "correctness": "probe-tolerances"
   },
   "rows": [
@@ -16,11 +16,11 @@
       "side": "engine",
       "flavor": "serial",
       "threads": 1,
-      "wall_s": 24.122584944,
+      "wall_s": 24.408927569,
       "cycles": 278184,
       "dof": 567,
-      "ns_per_dof_cycle": 152.93561644023208,
-      "peak_rss_bytes": 37748736,
+      "ns_per_dof_cycle": 154.75101002135747,
+      "peak_rss_bytes": 38797312,
       "correctness_passed": true
     }
   ]

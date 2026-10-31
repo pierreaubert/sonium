@@ -352,7 +352,10 @@ pub struct BemResult {
 /// Generate a room mesh for BEM simulation
 ///
 /// This creates a mesh of boundary elements on all room surfaces.
-/// The mesh density is controlled by elements_per_meter.
+/// The mesh density is controlled by elements_per_meter. Retained
+/// for tests and mesh-quality probes; production solves mesh
+/// through `sonium_bem::room_acoustics`.
+#[allow(dead_code)]
 pub fn generate_room_mesh(room: &RoomGeometry, elements_per_meter: usize) -> RoomMesh {
     let bem_room = to_bem_room_geometry(room);
     bem_room.generate_mesh(elements_per_meter)
@@ -549,183 +552,6 @@ pub fn greens_function(distance: f64, wavenumber: f64) -> Complex64 {
 }
 
 // ============================================================================
-// BEM Solvers
-// ============================================================================
-
-/// Solve for room acoustics at a single frequency using simplified BEM approach
-///
-/// **DEPRECATED**: Use `solve_bem()` instead, which provides real BEM solving
-/// with automatic solver selection.
-///
-/// This uses direct field calculation with Green's function summation (approximation only).
-/// For a full BEM solution with reflections, use `solve_bem()`.
-///
-/// # Arguments
-/// * `room` - Room geometry
-/// * `sources` - Sound sources in the room
-/// * `eval_point` - Point where pressure is evaluated
-/// * `frequency` - Frequency to solve (Hz)
-/// * `config` - BEM solver configuration
-///
-/// # Returns
-/// BEM result with complex pressure at the evaluation point
-#[deprecated(since = "0.2.0", note = "Use solve_bem() for real BEM solving")]
-#[allow(dead_code)]
-pub fn solve_bem_direct_field(
-    room: &RoomGeometry,
-    sources: &[Source],
-    eval_point: &Point3D,
-    frequency: f64,
-    config: &BemConfig,
-) -> Result<BemResult, String> {
-    // Generate room mesh (for element count reporting)
-    let mesh = generate_room_mesh(room, config.min_elements_per_meter);
-    let num_elements = mesh.elements.len();
-
-    // Create physics parameters
-    let speed_of_sound = 343.0; // Default, should come from config
-    let _density = 1.21; // Reserved for future boundary condition implementation
-    let k = 2.0 * PI * frequency / speed_of_sound;
-
-    // Calculate total pressure from all sources using Green's function
-    let mut total_pressure = Complex64::new(0.0, 0.0);
-
-    for source in sources {
-        // Calculate source amplitude towards evaluation point
-        let amp = source.amplitude_towards(eval_point, frequency);
-
-        // Distance from source to evaluation point
-        let dist = source.position.distance_to(eval_point);
-
-        // Free-field Green's function contribution
-        let greens = greens_function(dist, k);
-
-        // Add phase factor from source (delay and inversion)
-        total_pressure += greens * amp * source.phase_factor(frequency);
-    }
-
-    Ok(BemResult {
-        frequency,
-        pressure: total_pressure,
-        num_elements,
-        iterations: 0,
-        residual: 0.0,
-        converged: true,
-    })
-}
-
-/// Solve for room acoustics with scattering objects using direct field approximation
-///
-/// **DEPRECATED**: Use `solve_bem()` instead, which provides real BEM solving
-/// with automatic solver selection and proper scattering object handling.
-///
-/// This version includes scattering objects (furniture, equipment) that affect
-/// the acoustic field through additional boundary reflections (approximation only).
-///
-/// # Arguments
-/// * `room` - Room geometry
-/// * `sources` - Sound sources in the room
-/// * `scattering_objects` - Objects inside the room
-/// * `eval_point` - Point where pressure is evaluated
-/// * `frequency` - Frequency to solve (Hz)
-/// * `config` - BEM solver configuration
-///
-/// # Returns
-/// BEM result with complex pressure at the evaluation point
-#[deprecated(since = "0.2.0", note = "Use solve_bem() for real BEM solving")]
-#[allow(dead_code)]
-pub fn solve_bem_with_scattering(
-    room: &RoomGeometry,
-    sources: &[Source],
-    scattering_objects: &[crate::ScatteringObjectConfig],
-    eval_point: &Point3D,
-    frequency: f64,
-    config: &BemConfig,
-) -> Result<BemResult, String> {
-    use crate::scattering_objects::{
-        add_scattering_objects_to_mesh, estimate_scattering_element_count,
-    };
-
-    // Generate room mesh
-    let mut mesh = generate_room_mesh(room, config.min_elements_per_meter);
-
-    // Add scattering objects to the mesh
-    if !scattering_objects.is_empty() {
-        add_scattering_objects_to_mesh(&mut mesh, scattering_objects);
-    }
-
-    let num_elements = mesh.elements.len();
-    let scattering_elements = estimate_scattering_element_count(scattering_objects);
-
-    // Create physics parameters
-    let speed_of_sound = 343.0;
-    let k = 2.0 * PI * frequency / speed_of_sound;
-
-    // Calculate total pressure from all sources using Green's function
-    // This is a simplified approach - full BEM would solve the boundary integral equation
-    let mut total_pressure = Complex64::new(0.0, 0.0);
-
-    for source in sources {
-        // Calculate source amplitude towards evaluation point
-        let amp = source.amplitude_towards(eval_point, frequency);
-
-        // Distance from source to evaluation point
-        let dist = source.position.distance_to(eval_point);
-
-        // Free-field Green's function contribution
-        let greens = greens_function(dist, k);
-
-        // Add phase factor from source (delay and inversion)
-        total_pressure += greens * amp * source.phase_factor(frequency);
-    }
-
-    // Add simple scattering contribution from objects
-    // This is a first-order approximation treating each object as a secondary source
-    for obj in scattering_objects {
-        let obj_center: crate::Point3D = obj.center().into();
-
-        // For each source, calculate scattered contribution
-        for source in sources {
-            let amp = source.amplitude_towards(&obj_center, frequency);
-
-            // Distance from source to object
-            let dist_source_obj = source.position.distance_to(&obj_center);
-
-            // Distance from object to evaluation point
-            let dist_obj_eval = obj_center.distance_to(eval_point);
-
-            // Skip if either distance is very small (singularity)
-            if dist_source_obj < 0.01 || dist_obj_eval < 0.01 {
-                continue;
-            }
-
-            // Scattering coefficient based on material absorption
-            let material = obj.material();
-            let reflection = material.reflection_at_frequency_complex(frequency);
-
-            // Scattered contribution (simplified monopole scattering)
-            let phase_delay = k * (dist_source_obj + dist_obj_eval);
-            let scattered_amp = amp * 0.1; // Reduced amplitude for scattered field
-
-            let scattered = Complex64::new(phase_delay.cos(), phase_delay.sin())
-                * (scattered_amp * reflection)
-                / (4.0 * PI * dist_obj_eval);
-
-            total_pressure += scattered;
-        }
-    }
-
-    Ok(BemResult {
-        frequency,
-        pressure: total_pressure,
-        num_elements: num_elements + scattering_elements,
-        iterations: 0,
-        residual: 0.0,
-        converged: true,
-    })
-}
-
-// ============================================================================
 // Full BEM Solvers (using sonium-bem's room_acoustics::solver)
 // ============================================================================
 
@@ -869,8 +695,10 @@ fn fmm_translation_workspace_bytes(mesh: &RoomMesh, config: &FmmConfig) -> Resul
 /// - FMM + GMRES + ILU for medium problems (500-3000 elements)
 /// - FMM + GMRES + Hierarchical for large problems (> 3000 elements)
 ///
-/// This replaces the approximation functions `solve_bem_direct_field` and
-/// `solve_bem_with_scattering` with real BEM that properly models boundary reflections.
+/// Every result from this entry point comes from an actual boundary
+/// integral solve; `residual`/`converged` report that solve's real
+/// convergence state. There is no direct-field approximation
+/// fallback behind a `converged: true` flag.
 pub fn solve_bem(
     room: &RoomGeometry,
     sources: &[Source],

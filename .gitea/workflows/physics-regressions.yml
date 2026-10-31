@@ -7,12 +7,8 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "Justfile"
-      - "crates/sonium-bem/**"
-      - "crates/sonium-compute/**"
-      - "crates/sonium-fem/**"
-      - "crates/sonium-sim-room/**"
-      - "crates/sonium-solvers/**"
-      - "crates/sonium-wave/**"
+      - "crates/**"
+      - "scripts/**"
   push:
     branches:
       - main
@@ -21,23 +17,39 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "Justfile"
-      - "crates/sonium-bem/**"
-      - "crates/sonium-compute/**"
-      - "crates/sonium-fem/**"
-      - "crates/sonium-sim-room/**"
-      - "crates/sonium-solvers/**"
-      - "crates/sonium-wave/**"
+      - "crates/**"
+      - "scripts/**"
+  workflow_dispatch:
+  schedule:
+    # 02:17 UTC nightly; the deep jobs below are schedule-only.
+    - cron: "17 2 * * *"
 
 jobs:
   cpu-physics-required:
+    if: github.event_name != 'schedule'
     runs-on: macos-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Run Sonium core physics checks
+      - name: Ensure just is available
+        run: |
+          if ! command -v just >/dev/null 2>&1; then
+            brew install just
+          fi
+          just --version
+      - name: Validate QA manifest and result policy
+        run: |
+          just qa-manifest > "${RUNNER_TEMP}/sonium-qa-manifest.json"
+          just qa-policy-test
+      # The smoke tier is the repository's deterministic pre-merge gate:
+      # 36 QA binaries plus the two foundational FEM unit-test filters.
+      # Do not replace this with a hand-picked subset of unit tests.
+      - name: Run QA smoke gate
+        run: just qa-smoke
+      - name: Run BEM public-builder regression
         run: >-
-          cargo test -p sonium-bem public_builder_matches_explicit_and_dense_across_ka_transition &&
-          cargo test -p sonium-fem basis::shape::tests::test_evaluate_shape_p2_tetrahedron_partition_of_unity &&
-          cargo test -p sonium-fem spaces::h1::tests
+          cargo test -p sonium-bem
+          public_builder_matches_explicit_and_dense_across_ka_transition
       - name: Exercise room reference-comparison pipeline
         run: >-
           cargo run -p sonium-qa --release --features qa-binaries,legacy-sims
@@ -48,3 +60,26 @@ jobs:
           --max-freq 80
           --num-freqs 1
           --output-dir "${RUNNER_TEMP}/sonium-freefem-compare"
+
+  nightly-physics-deep:
+    if: github.event_name == 'schedule'
+    runs-on: [self-hosted, linux, x86_64, avx2, fma]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate QA manifest and result policy
+        run: |
+          just qa-manifest > "${RUNNER_TEMP}/sonium-qa-manifest.json"
+          just qa-policy-test
+      - name: Run full physics regression gate
+        run: |
+          if [ -z "${OPENCOURANT_EXE:-}" ] && [ -x "$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf" ]; then
+            export OPENCOURANT_EXE="$HOME/src_3rdparties/OpenCourant/exec/engine_linux64_gf"
+          fi
+          # qa-physics-gate reaches qa-release-critical, whose Just
+          # dependency runs the fail-closed OpenCourant check first.
+          just qa-physics-gate
+      - name: Run deep deterministic physics validation
+        run: just qa-deep
+      - name: Run ignored nightly regressions
+        run: just qa-nightly-regressions

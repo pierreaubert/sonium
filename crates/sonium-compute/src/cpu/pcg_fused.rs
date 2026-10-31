@@ -153,6 +153,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
             return Ok(PcgBackendStatus {
                 iterations: 0,
                 final_residual: zero,
+                recurrence_residual: zero,
                 converged: true,
             });
         }
@@ -181,6 +182,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
             return Ok(PcgBackendStatus {
                 iterations: 0,
                 final_residual: initial_residual,
+                recurrence_residual: initial_residual,
                 converged: true,
             });
         }
@@ -199,6 +201,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
             .as_mut_slice()
             .copy_from_slice(self.z.raw().as_slice());
         let mut rho = backend.try_dot_with_mode(self.mode, self.r.raw(), self.z.raw())?;
+        let mut recurrence_residual = initial_residual;
         for iteration in 0..config.max_iterations {
             operator.try_apply(backend, self.p.raw(), self.q.raw_mut())?;
             let pq = backend.try_dot_with_mode(self.mode, self.p.raw(), self.q.raw())?;
@@ -223,7 +226,8 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
             if !rho_new.is_finite() || !norm.is_finite() {
                 return Err(PcgBackendError::Breakdown { iteration });
             }
-            if norm / b_norm <= config.tolerance {
+            recurrence_residual = norm / b_norm;
+            if recurrence_residual <= config.tolerance {
                 return self.certify(
                     backend,
                     operator,
@@ -232,6 +236,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
                     b_norm,
                     iteration + 1,
                     config.tolerance,
+                    recurrence_residual,
                 );
             }
             if rho_new <= zero {
@@ -257,9 +262,11 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
             b_norm,
             config.max_iterations,
             config.tolerance,
+            recurrence_residual,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn certify<A: DeviceOperator<CpuBackend, T> + ?Sized>(
         &mut self,
         backend: &CpuBackend,
@@ -269,6 +276,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
         b_norm: T,
         iterations: usize,
         tolerance: T,
+        recurrence_residual: T,
     ) -> Result<PcgBackendStatus<T>, PcgBackendError> {
         operator.try_apply(backend, output, self.q.raw_mut())?;
         for ((q, b), ax) in self
@@ -290,6 +298,7 @@ impl<T: DeviceScalar<Real = T> + Float> CpuPcgJacobiWorkspace<T> {
         Ok(PcgBackendStatus {
             iterations,
             final_residual: residual,
+            recurrence_residual,
             converged: residual <= tolerance,
         })
     }

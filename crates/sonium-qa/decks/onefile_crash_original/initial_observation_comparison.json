@@ -1,0 +1,36 @@
+{
+  "verified": false,
+  "stage": "initial values only; original full histories pending",
+  "channels": {
+    "MASS": {
+      "native": 500927.98339541355,
+      "reference": 500928.0,
+      "difference": -0.016604586446192116
+    },
+    "KINETIC ENERGY": {
+      "native": 25000000.0,
+      "reference": 25000000.0,
+      "difference": 0.0
+    },
+    "X-MOMENTUM": {
+      "native": 5000000.0,
+      "reference": 5000000.0,
+      "difference": 0.0
+    },
+    "PID 1 MASS": {
+      "native": 236.47169770678994,
+      "reference": 236.4717,
+      "difference": -2.2932100591788185e-06
+    },
+    "PID 2 MASS": {
+      "native": 455.0399999999852,
+      "reference": 455.04,
+      "difference": -1.4836132322670892e-11
+    },
+    "PID 3 MASS": {
+      "native": 236.47169770678994,
+      "reference": 236.4717,
+      "difference": -2.2932100591788185e-06
+    }
+  }
+}

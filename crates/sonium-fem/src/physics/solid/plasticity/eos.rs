@@ -1,4 +1,4 @@
-//! Polynomial and JWL equations of state.
+//! Polynomial, JWL, and PUFF equations of state.
 //!
 //! Hydrodynamic pressure laws for explicit solids: the linear polynomial
 //! EOS (`/EOS/POLYNOMIAL`, Reference Guide pp.1267-1269, Eq. 841-842)
@@ -8,7 +8,7 @@
 //! below names its manual source. All quantities are SI (Pa, J/m^3,
 //! kg/m^3, m/s) unless noted.
 //!
-//! Both cards are plain parameter structs: construct them with a struct
+//! The polynomial and JWL cards are parameter structs: construct them with a struct
 //! literal or the card-example seeds ([`PolynomialEos::steel`],
 //! [`JwlEos::tnt`]). Energy arguments are internal energy per unit
 //! reference volume; the card `E0` fields only record the initial value.
@@ -219,6 +219,93 @@ impl JwlEos {
     }
 }
 
+/// PUFF pressure law for compressed solids and expanded vapor.
+///
+/// Energy is per unit EOS reference volume, whose density can differ from the
+/// initial mesh density. Parameters use any coherent system of units. Pressure
+/// is positive in compression. The three branches are compression, condensed
+/// expansion below sublimation energy, and vapor expansion above it.
+#[derive(Debug, Clone, Copy)]
+pub struct PuffEos {
+    /// Compression polynomial coefficients, in pressure units.
+    pub compression: [f64; 3],
+    /// Condensed-expansion polynomial coefficients, in pressure units.
+    pub expansion: [f64; 2],
+    /// Gruneisen coefficient at reference density.
+    pub gamma0: f64,
+    /// Sublimation energy per EOS reference volume; strictly positive.
+    pub sublimation_energy: f64,
+    /// Dilute-vapor limiting energy coefficient.
+    pub vapor_gamma: f64,
+    /// EOS reference density; strictly positive.
+    pub reference_density: f64,
+    /// Minimum pressure, including any tensile cutoff.
+    pub minimum_pressure: f64,
+}
+
+impl PuffEos {
+    /// Return the cold pressure and linear energy coefficient.
+    ///
+    /// Within each branch, pressure before clipping is `cold + coefficient*E`.
+    /// The energy selects the expansion branch; derivatives at the sublimation
+    /// transition are therefore one-sided. The returned coefficient is the
+    /// unclipped EOS coefficient, suitable for a Gruneisen temperature update.
+    ///
+    /// # Panics
+    /// Panics for nonpositive density, reference density, sublimation energy or
+    /// Gruneisen coefficient, or nonfinite state variables or coefficients.
+    pub fn coefficients(&self, density: f64, energy: f64) -> (f64, f64) {
+        assert!(density.is_finite() && density > 0.0 && energy.is_finite());
+        assert!(self.reference_density.is_finite() && self.reference_density > 0.0);
+        assert!(self.sublimation_energy.is_finite() && self.sublimation_energy > 0.0);
+        assert!(self.gamma0.is_finite() && self.gamma0 > 0.0);
+        assert!(
+            self.compression
+                .iter()
+                .chain(&self.expansion)
+                .all(|v| v.is_finite())
+        );
+        assert!(self.vapor_gamma.is_finite() && self.minimum_pressure.is_finite());
+        let eta = density / self.reference_density;
+        let mu = eta - 1.0;
+        let compression_fraction = mu / eta;
+        if mu >= 0.0 {
+            let [c1, c2, c3] = self.compression;
+            let cold = mu * (c1 + mu * (c2 + mu * c3));
+            (
+                cold * (1.0 - 0.5 * self.gamma0 * compression_fraction),
+                self.gamma0,
+            )
+        } else if energy < self.sublimation_energy {
+            let [t1, t2] = self.expansion;
+            let cold = mu * (t1 + mu * t2);
+            (
+                cold * (1.0 - 0.5 * self.gamma0 * compression_fraction),
+                self.gamma0,
+            )
+        } else {
+            let coefficient =
+                eta * (self.vapor_gamma + (self.gamma0 - self.vapor_gamma) * eta.sqrt());
+            let exponent = self.compression[0] * compression_fraction
+                / (self.gamma0 * self.sublimation_energy);
+            (
+                coefficient * self.sublimation_energy * exponent.exp_m1(),
+                coefficient,
+            )
+        }
+    }
+
+    /// Evaluate pressure at the supplied density and reference-volume energy.
+    ///
+    /// # Panics
+    /// Panics for the invalid state or parameters described by
+    /// [`Self::coefficients`].
+    pub fn pressure(&self, density: f64, energy: f64) -> f64 {
+        let (cold, coefficient) = self.coefficients(density, energy);
+        (cold + coefficient * energy).max(self.minimum_pressure)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{JwlEos, PolynomialEos};
@@ -276,5 +363,57 @@ mod tests {
         assert!((JwlEos::burn_fraction_time(1.03, 1.0, 0.01) - 2.0).abs() < 1e-12);
         // IBFRAC = 1 clips the volume branch at 1.
         assert!((tnt.burn_fraction(0.0, 0.0, 0.0, 0.01, 1) - 1.0).abs() < 1e-12);
+    }
+}
+
+#[cfg(test)]
+mod puff_tests {
+    use super::PuffEos;
+
+    fn copper() -> PuffEos {
+        PuffEos {
+            compression: [1.4238, 2.8476, 2.4916],
+            expansion: [0.0; 2],
+            gamma0: 1.97,
+            sublimation_energy: 0.12282,
+            vapor_gamma: 1.0,
+            reference_density: 8.93,
+            minimum_pressure: 0.0,
+        }
+    }
+
+    #[test]
+    #[should_panic]
+    fn puff_rejects_nonfinite_coefficients_before_pressure_clipping() {
+        let mut eos = copper();
+        eos.compression[0] = f64::NAN;
+        eos.pressure(15.75, 1.0);
+    }
+
+    #[test]
+    fn puff_branches_have_consistent_energy_derivatives() {
+        let eos = copper();
+        for (rho, e) in [(15.75, 1.08670253), (7.0, 0.05), (7.0, 0.3)] {
+            let (_, b) = eos.coefficients(rho, e);
+            let h = 1e-7;
+            let derivative = (eos.pressure(rho, e + h) - eos.pressure(rho, e - h)) / (2.0 * h);
+            assert!((derivative - b).abs() < 1e-8);
+        }
+        assert!((eos.pressure(15.75, 1.08670253) - 4.353384389019734).abs() < 1e-13);
+    }
+
+    #[test]
+    fn puff_reference_density_is_continuous_and_tension_is_clipped() {
+        let eos = copper();
+        for energy in [0.05, 0.3] {
+            let expected = eos.gamma0 * energy;
+            for factor in [1.0 - 1e-10, 1.0, 1.0 + 1e-10] {
+                assert!(
+                    (eos.pressure(eos.reference_density * factor, energy) - expected).abs() < 1e-8
+                );
+            }
+        }
+        assert!(eos.pressure(0.01, 0.13) < 1e-4);
+        assert_eq!(eos.pressure(7.0, -1.0), eos.minimum_pressure);
     }
 }

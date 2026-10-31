@@ -98,6 +98,21 @@ impl Funct1D {
         self.y[lo] + frac * (self.y[upper] - self.y[lo])
     }
 
+    /// Evaluates with linear extension of the first and last segments.
+    ///
+    /// Use for spring envelopes whose endpoint slopes continue outside the
+    /// tabulated range. The existing `eval` method remains clamped.
+    pub fn eval_extrapolated(&self, x: f64) -> f64 {
+        let last = self.x.len() - 1;
+        if x < self.x[0] {
+            self.y[0] + (x - self.x[0]) * self.slope(x)
+        } else if x > self.x[last] {
+            self.y[last] + (x - self.x[last]) * self.slope(x)
+        } else {
+            self.eval(x)
+        }
+    }
+
     /// Returns the segment slope at the input.
     ///
     /// Uses the adjacent segment at and beyond the ends so tangent

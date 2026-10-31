@@ -9,7 +9,7 @@ use crate::forms::{
 use crate::mesh::{ElementType, Mesh};
 use crate::parallelism::{ELEMENTS_PER_THREAD, collect_indexed, merge_element_triplets};
 use crate::quadrature::QuadratureRule;
-use crate::spaces::{FunctionSpace, SpaceValidationError};
+use crate::spaces::{FunctionSpace, SpaceValidationError, TabulationError};
 
 use super::triplet::TripletMatrix;
 
@@ -279,6 +279,42 @@ where
     merge_element_triplets(element_triplets, n_test, n_trial, total_entries)
 }
 
+/// Reject meshes whose element Jacobians are singular.
+///
+/// Topology validation (`FunctionSpace::validate`) cannot see
+/// geometry: a collapsed element has perfectly legal
+/// connectivity. Checked assembly therefore also tabulates one
+/// interior reference point per element through the typed
+/// `try_tabulate` path, turning a singular Jacobian into a typed
+/// [`SpaceValidationError`] instead of an Inf/NaN matrix or a
+/// tabulation panic inside a parallel worker. Affine elements are
+/// fully decided by one point; curved elements get the centroid
+/// sample as an admission check (the tabulators still reject any
+/// singular quadrature point encountered later).
+///
+/// Jacobian *sign* is not policed: scalar assembly measures with
+/// `|det J|` and transforms gradients with the signed inverse, so
+/// mirrored and even mixed-orientation meshes assemble correctly
+/// (a contract the tet/hex device-action tests rely on). Piola
+/// spaces carry their own orientation conventions.
+pub(crate) fn validate_element_jacobians<S: FunctionSpace>(
+    space: &S,
+    mesh: &Mesh,
+) -> Result<(), SpaceValidationError> {
+    for elem_idx in 0..mesh.num_elements() {
+        space
+            .try_tabulate(mesh, elem_idx, 0.25, 0.25, 0.25)
+            .map_err(|error| match error {
+                TabulationError::Space(space_error) => space_error,
+                TabulationError::Piola(_) => SpaceValidationError::InvalidMesh {
+                    element: elem_idx,
+                    reason: "singular element Jacobian",
+                },
+            })?;
+    }
+    Ok(())
+}
+
 /// Checked variant of [`assemble_bilinear`].
 ///
 /// The legacy function is intentionally infallible for hot inner loops. This
@@ -299,6 +335,8 @@ where
 {
     test_space.validate(mesh)?;
     trial_space.validate(mesh)?;
+    validate_element_jacobians(test_space, mesh)?;
+    validate_element_jacobians(trial_space, mesh)?;
     Ok(assemble_bilinear(
         form,
         test_space,
@@ -431,6 +469,7 @@ where
     S: FunctionSpace,
 {
     test_space.validate(mesh)?;
+    validate_element_jacobians(test_space, mesh)?;
     Ok(assemble_linear(form, test_space, mesh, quad_order))
 }
 
@@ -674,6 +713,87 @@ mod tests {
                 "Row {i} sum = {row_sum}, expected ~0"
             );
         }
+    }
+
+    #[test]
+    fn checked_assembly_rejects_singular_element() {
+        // A collapsed element has legal connectivity but a
+        // singular Jacobian. Checked assembly must refuse it with
+        // a typed error instead of scattering Inf/NaN entries
+        // from an unchecked `1/det`.
+        let mut mesh = unit_square_triangles(1);
+        // Collapse element 0 geometrically: move its third vertex
+        // onto the midpoint of the other two (distinct node ids,
+        // zero area), which topology validation cannot see.
+        let nodes = mesh.elements[0].nodes.clone();
+        let (ax, ay) = (mesh.nodes[nodes[0]].x, mesh.nodes[nodes[0]].y);
+        let (bx, by) = (mesh.nodes[nodes[1]].x, mesh.nodes[nodes[1]].y);
+        mesh.nodes[nodes[2]].x = 0.5 * (ax + bx);
+        mesh.nodes[nodes[2]].y = 0.5 * (ay + by);
+        let space = H1Space::new(PolynomialDegree::P1);
+
+        let error = assemble_bilinear_checked::<f64, _, _>(&MassForm, &space, &space, &mesh, 2)
+            .expect_err("singular element must be rejected by checked assembly");
+        assert_eq!(
+            error,
+            SpaceValidationError::InvalidMesh {
+                element: 0,
+                reason: "singular element Jacobian",
+            }
+        );
+        let source_form = SourceForm {
+            source_fn: |_, _, _| 1.0,
+        };
+        assert!(
+            assemble_linear_checked(&source_form, &space, &mesh, 2).is_err(),
+            "linear checked assembly must apply the same geometry gate"
+        );
+    }
+
+    #[test]
+    fn checked_assembly_mass_is_orientation_sign_invariant() {
+        // Scalar assembly measures with `|det J|` under a signed
+        // gradient transform, so flipping one element's node
+        // order (mixed orientation) must not change the mass
+        // matrix at all. This is the contract the tet/hex device
+        // actions already assert against checked assembly.
+        let space = H1Space::new(PolynomialDegree::P1);
+        let mesh = unit_square_triangles(2);
+        let reference = assemble_bilinear_checked::<f64, _, _>(&MassForm, &space, &space, &mesh, 2)
+            .expect("reference assembly")
+            .to_csr();
+
+        let mut flipped = unit_square_triangles(2);
+        flipped.elements[0].nodes.swap(0, 1);
+        let flipped_csr =
+            assemble_bilinear_checked::<f64, _, _>(&MassForm, &space, &space, &flipped, 2)
+                .expect("mixed-orientation assembly")
+                .to_csr();
+
+        assert_eq!(reference.row_ptrs, flipped_csr.row_ptrs);
+        assert_eq!(reference.col_indices, flipped_csr.col_indices);
+        for (expected, actual) in reference.values.iter().zip(&flipped_csr.values) {
+            assert!((expected - actual).abs() < 1e-14);
+        }
+    }
+
+    #[test]
+    fn checked_assembly_accepts_uniformly_mirrored_mesh() {
+        // Mirroring every node makes every determinant negative.
+        // That is a supported input (measures use `|det J|`); only
+        // *mixed* signs are corruption.
+        let mut mesh = unit_square_triangles(2);
+        for node in &mut mesh.nodes {
+            node.x = -node.x;
+        }
+        let space = H1Space::new(PolynomialDegree::P1);
+        let mass = assemble_bilinear_checked::<f64, _, _>(&MassForm, &space, &space, &mesh, 2)
+            .expect("uniformly mirrored mesh must assemble");
+        let total: f64 = mass.values.iter().sum();
+        assert!(
+            (total - 1.0).abs() < 1e-12,
+            "mirrored unit-square mass {total} must still integrate to area 1"
+        );
     }
 
     #[test]

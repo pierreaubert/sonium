@@ -436,6 +436,23 @@ impl BemProblem {
         self.physics
             .validate()
             .map_err(|error| BemError::InvalidParameters(error.to_string()))?;
+        if self.use_burton_miller && self.physics.tau < 0.0 {
+            // Every core Burton--Miller coupling in `PhysicsParams`
+            // returns beta = 0 for interior problems, so accepting
+            // this combination would silently assemble the plain
+            // (non-unique at fictitious eigenfrequencies) CBIE while
+            // the caller believes Burton--Miller is active. Refuse
+            // the ambiguity: interior callers either opt into the
+            // plain formulation explicitly or use the room-acoustics
+            // solver, which carries its own interior coupling.
+            return Err(BemError::InvalidParameters(
+                "Burton-Miller formulation is exterior-only in the core solver; \
+                 for an interior problem (tau < 0) set use_burton_miller = false \
+                 to run the plain CBIE formulation explicitly, or use the \
+                 room_acoustics solver for interior problems"
+                    .to_string(),
+            ));
+        }
         self.incident_field
             .validate()
             .map_err(|error| BemError::InvalidParameters(format!("incident field: {error}")))?;
@@ -9801,6 +9818,11 @@ mod tests {
         problem.physics.harmonic_factor = -1.0;
         problem.physics.pressure_factor = -problem.physics.density * problem.physics.omega;
         problem.physics.tau = -1.0;
+        // Interior domain: the core Burton-Miller coupling is
+        // exterior-only, so opt into the plain formulation
+        // explicitly. This test's subject is phasor/domain
+        // preservation through the sweep, not the formulation.
+        problem.use_burton_miller = false;
         problem
             .physics
             .validate()

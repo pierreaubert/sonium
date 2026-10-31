@@ -88,6 +88,8 @@ where
 {
     test_space.validate(mesh)?;
     trial_space.validate(mesh)?;
+    super::generic::validate_element_jacobians(test_space, mesh)?;
+    super::generic::validate_element_jacobians(trial_space, mesh)?;
     Ok(assemble_bilinear_two_spaces(
         form,
         test_space,
@@ -316,6 +318,8 @@ where
 {
     space_0.validate(mesh)?;
     space_1.validate(mesh)?;
+    super::generic::validate_element_jacobians(space_0, mesh)?;
+    super::generic::validate_element_jacobians(space_1, mesh)?;
     Ok(assemble_mixed(
         form_00, form_01, space_0, space_1, mesh, quad_order,
     ))
@@ -349,6 +353,8 @@ where
 {
     space_0.validate(mesh)?;
     space_1.validate(mesh)?;
+    super::generic::validate_element_jacobians(space_0, mesh)?;
+    super::generic::validate_element_jacobians(space_1, mesh)?;
 
     let n_dofs_0 = space_0.num_global_dofs(mesh);
     let n_dofs_1 = space_1.num_global_dofs(mesh);

@@ -6,8 +6,8 @@
     "threads": "1"
   },
   "protocol": {
-    "repeats": 1,
-    "warmup": 0,
+    "repeats": 3,
+    "warmup": 1,
     "correctness": "probe-tolerances"
   },
   "rows": [
@@ -16,11 +16,11 @@
       "side": "sonium",
       "flavor": "native",
       "threads": 1,
-      "wall_s": 23.056859883,
+      "wall_s": 23.311857341,
       "cycles": 261116,
       "dof": 567,
-      "ns_per_dof_cycle": 155.73406408763492,
-      "peak_rss_bytes": 4722688,
+      "ns_per_dof_cycle": 157.4564057537538,
+      "peak_rss_bytes": 4767744,
       "correctness_passed": false
     }
   ]

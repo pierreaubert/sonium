@@ -16,10 +16,10 @@
       "side": "engine",
       "flavor": "smp",
       "threads": 1,
-      "wall_s": 24.127915468,
+      "wall_s": 23.90032682,
       "cycles": 274486,
       "dof": 567,
-      "ns_per_dof_cycle": 155.03028497156674,
+      "ns_per_dof_cycle": 153.5679484094825,
       "peak_rss_bytes": 38797312,
       "correctness_passed": true
     }

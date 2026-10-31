@@ -1796,6 +1796,7 @@ qa-nightly-regressions:
     {{cargo}} test -p sonium-sim-speaker test_simulation_hmatrix_matches_dense_stabilized_operator -- --ignored
     {{cargo}} test -p sonium-sim-speaker product_structural_feedback_is_exchanged_and_retained -- --ignored
     {{cargo}} test -p sonium-sim-speaker typed_driver_is_back_loaded_and_reports_electrical_impedance -- --ignored
+    {{cargo}} test -p sonium-sim-speaker speaker_pressure_converges_across_band -- --ignored
     {{cargo}} test -p sonium-sim-speaker-modeling body_fitted_ported_product_monolithic_closes_port_pressure_continuity -- --ignored
     {{cargo}} test -p sonium-sim-speaker-modeling tiny_drive_matches_linear_lumped_model -- --ignored
     {{cargo}} test -p sonium-sim-speaker-modeling coupled_energy_ledger_is_aligned_finite_and_closes_interfaces -- --ignored

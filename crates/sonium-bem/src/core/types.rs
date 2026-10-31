@@ -311,6 +311,15 @@ impl PhysicsParams {
     /// non-uniqueness analytically, so no CHIEF interior collocation
     /// points are needed anywhere in this crate (zero CHIEF hits is
     /// expected, SIM-PERF-20261013.md section 2, gap 5).
+    ///
+    /// Returns zero for interior problems (`tau < 0`): the core
+    /// couplings are exterior-only, and `BemProblem::validate`
+    /// rejects `use_burton_miller` combined with an interior problem
+    /// so a zero coupling can never masquerade as an active
+    /// Burton-Miller formulation. The room-acoustics solver uses
+    /// its own interior coupling and does not come through here.
+    /// The same zero-for-interior rule applies to every
+    /// `burton_miller_beta_*` variant below.
     pub fn burton_miller_beta(&self) -> Complex64 {
         if self.tau > 0.0 {
             Complex64::new(0.0, self.harmonic_factor / self.wave_number)

@@ -26,7 +26,9 @@ mod hex_explicit;
 mod hex_gauss_plastic;
 mod hex_plastic;
 mod materials;
+pub mod tet_explicit_kinematics;
 mod tet_penta;
+pub mod tet_volume_smoothing;
 
 pub use eas::*;
 pub use fbar::*;

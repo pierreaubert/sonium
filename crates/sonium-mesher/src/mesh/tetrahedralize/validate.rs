@@ -17,7 +17,9 @@ use super::types::DelaunayDiagnostics;
 use super::types::RecoveredFacet;
 use super::types::TetrahedralizationInputDiagnostics;
 use crate::mesh::types::{ElementType, Mesh, Point};
-use crate::mesh::validate::{check_manifold, check_orientation, find_degenerate_elements};
+use crate::mesh::validate::{
+    try_check_manifold, try_check_orientation, try_find_degenerate_elements,
+};
 use std::collections::HashMap;
 
 pub(super) fn validate_point_cloud(points: &[Point]) -> Result<(), TetrahedralizationError> {
@@ -196,9 +198,17 @@ pub(super) fn validate_generated_mesh(mesh: &Mesh) -> MeshValidityDiagnostics {
         }
     }
     if diagnostics.invalid_node_references.is_empty() {
-        diagnostics.degenerate_elements = find_degenerate_elements(mesh, 0.0);
-        diagnostics.inverted_elements = check_orientation(mesh);
-        diagnostics.non_manifold_faces = check_manifold(mesh).non_manifold_faces;
+        // This function's job is to *diagnose* a possibly-invalid
+        // generated mesh, so it must not inherit the fail-closed
+        // panics of the reporting entry points. Node references
+        // are screened above; a failed admission check here leaves
+        // these lists empty rather than aborting the diagnosis.
+        diagnostics.degenerate_elements =
+            try_find_degenerate_elements(mesh, 0.0).unwrap_or_default();
+        diagnostics.inverted_elements = try_check_orientation(mesh).unwrap_or_default();
+        diagnostics.non_manifold_faces = try_check_manifold(mesh)
+            .unwrap_or_default()
+            .non_manifold_faces;
     }
     diagnostics
 }

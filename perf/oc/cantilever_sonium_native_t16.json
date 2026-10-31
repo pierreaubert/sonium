@@ -16,11 +16,11 @@
       "side": "sonium",
       "flavor": "native",
       "threads": 16,
-      "wall_s": 2.932988417,
+      "wall_s": 3.023465401,
       "cycles": 261116,
       "dof": 297,
-      "ns_per_dof_cycle": 37.81990332044331,
-      "peak_rss_bytes": 4571136,
+      "ns_per_dof_cycle": 38.98657372656285,
+      "peak_rss_bytes": 4653056,
       "correctness_passed": true
     }
   ]

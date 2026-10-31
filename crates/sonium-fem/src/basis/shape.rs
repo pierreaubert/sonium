@@ -5,6 +5,7 @@
 
 use super::lagrange::*;
 use crate::mesh::ElementType;
+use crate::spaces::contract::{PiolaError, check_2x2, check_3x3};
 
 use std::cell::UnsafeCell;
 use std::collections::HashMap;
@@ -353,8 +354,74 @@ pub struct Jacobian {
 }
 
 impl Jacobian {
+    /// Checked 2D Jacobian construction.
+    ///
+    /// Rejects non-finite entries and relatively singular maps
+    /// with a typed [`PiolaError`] instead of manufacturing `1/0`
+    /// inverses that assembly would scatter into the global matrix
+    /// as Inf/NaN. The determinant sign is deliberately *not*
+    /// policed here: a uniformly mirrored mesh (every determinant
+    /// negative) is a supported input whose measures use
+    /// `|det J|`.
+    ///
+    /// # Errors
+    /// Returns [`PiolaError::NonFiniteJacobian`] for non-finite
+    /// entries or determinant, and [`PiolaError::SingularJacobian`]
+    /// for collapsed (relatively singular) maps. Mixed signs are
+    /// likewise assembled correctly today (the device tet/hex
+    /// actions assert this against checked assembly), so no
+    /// sign-based rejection happens at any layer.
+    pub fn try_from_2d(
+        grad_ref: &[f64],
+        grad_dim: usize,
+        coords: &[[f64; 2]],
+    ) -> Result<Self, PiolaError> {
+        let jacobian = Self::from_2d(grad_ref, grad_dim, coords);
+        let matrix = [
+            [jacobian.matrix[0][0], jacobian.matrix[0][1]],
+            [jacobian.matrix[1][0], jacobian.matrix[1][1]],
+        ];
+        check_2x2(matrix)?;
+        Ok(jacobian)
+    }
+
+    /// Checked 3D Jacobian construction; see [`Self::try_from_2d`].
+    ///
+    /// # Errors
+    /// Same contract as [`Self::try_from_2d`].
+    pub fn try_from_3d(
+        grad_ref: &[f64],
+        grad_dim: usize,
+        coords: &[[f64; 3]],
+    ) -> Result<Self, PiolaError> {
+        let jacobian = Self::from_3d(grad_ref, grad_dim, coords);
+        let matrix = [
+            [
+                jacobian.matrix[0][0],
+                jacobian.matrix[0][1],
+                jacobian.matrix[0][2],
+            ],
+            [
+                jacobian.matrix[1][0],
+                jacobian.matrix[1][1],
+                jacobian.matrix[1][2],
+            ],
+            [
+                jacobian.matrix[2][0],
+                jacobian.matrix[2][1],
+                jacobian.matrix[2][2],
+            ],
+        ];
+        check_3x3(matrix)?;
+        Ok(jacobian)
+    }
+
     /// Compute 2D Jacobian from flat shape gradients and node coordinates.
     /// grad_ref: flat gradient array [g0_x, g0_y, g1_x, g1_y, ...], grad_dim=2.
+    ///
+    /// Unchecked: a singular map yields non-finite inverse entries.
+    /// Prefer [`Self::try_from_2d`] on any path that admits
+    /// user-supplied geometry.
     pub fn from_2d(grad_ref: &[f64], grad_dim: usize, coords: &[[f64; 2]]) -> Self {
         let mut j = [[0.0; 2]; 2];
 

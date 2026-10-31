@@ -4029,3 +4029,983 @@ bulk and multiplies by (2*nodal_volume)^THIRD, with shell ET/count added.
 ININTR1 then calls I25STSECND (i25stslav.F), replacing the initial unit STFNS
 slots from I25STI3 using those nodal stiffnesses. Those assembly/lookup steps,
 original shell gaps and face IDs remain required before contact integration.
+
+### TYPE25 assembled reference nodal stiffness
+
+Added `type25_stiffness::NodalContributions::stiffness`, matching ASSTIFI's
+volume-weighted bulk times (2*nodal_volume)^(1/3), with its EM30 denominator
+floor, prior other stiffness and optional arithmetic shell E*t average.
+THIRD is double ONE/THREE in constant_mod.F. Original tetrahedral material
+initialization now accumulates reference volume/4 and bulk*volume/4 and stores
+reference contact stiffness for all 220 solid nodes. Fixed shell obstacle
+nodes remain outside this solid map; no shell contribution is fabricated.
+The model uses original STFAC=1, consistent with I25STSECND, which replaces
+nonzero secondary slots by positive-STFAC times STIFINT (otherwise unit scale).
+
+The unchanged compiled ASSTIFI block matches twenty scalar probes, including
+zero volume, the denominator floor, and mixed solid/shell/other contributions.
+All 220 original solid-node values match the source calculation using the
+extracted reference-volume inputs. All twenty-one TYPE25 integration tests,
+workspace cargo check then clippy, and focused QA test-target clippy pass
+(session 92720). No new warnings from changed files. Coverage remains 25/49;
+full gap setup, original surface ordering, impact ownership, shell obstacles,
+constraints/motion and erosion-time topology remain incomplete. Both onefile
+jobs 21150 and 81993 were polled live in this turn.
+
+### TYPE25 original fixed shell obstacle inputs
+
+Added `FixedShellObstacles` to the original tetrahedral assembly: all 180 part-5
+planar quadrilaterals, 188 fixed nodes, reference areas, half-thickness 0.75,
+face stiffness E*t=315, nodal average stiffness 315 and rho*t*A/4 nodal masses.
+Total area is 5054 and total shell mass is 0.0598899; shell mass is retained
+separately from deformable solid mass 0.0405 for contact interpolation/damping.
+This is fixed-obstacle input assembly, not deformable shell force evolution.
+Half-thickness is not claimed as the final free-edge secondary nodal gap.
+
+`probe_opencourant_type25_fixed_shells.py` compiled unchanged CINMAS mass/E*t
+arithmetic for all 180 faces. Input planar areas are independently calculated
+with a two-triangle decomposition, while native setup uses crossed diagonals.
+The fixture includes all 188 accumulated nodal masses. Added a test comparing
+all original faces/nodes, scope, total area/mass and separation from solid nodes.
+
+Validation is pending: sessions 72973 and 19184 failed in concurrent unrelated
+sonium-compute edits before reaching QA. Initial failures had five missing
+PcgBackendStatus.recurrence_residual initializers; retry had three in cpu/pcg_fused.rs.
+Cargo check, clippy and focused QA test-target clippy were also attempted; they
+are not recorded passed. Do not modify those concurrent PCG changes to bypass
+validation. Re-run the TYPE25 integration target and required checks once the
+shared build compiles. Coverage remains 25/49; no full transient promoted.
+
+### Fixed-shell validation resumed
+
+The concurrent PCG initializer edits completed. Session 85989 successfully ran
+all twenty-two TYPE25 tests, workspace cargo check then clippy, and focused QA
+test-target clippy. This closes the temporary validation gap recorded above;
+fixed-shell input setup is component-tested, not full transient parity.
+
+### TYPE25 initial free-edge secondary gap tags
+
+Implemented `type25_gap::initial_secondary_gap_exclusions` for the I25BORD
+branch used by IGAP0=1 when ILEV differs from three. It accepts explicit
+four-slot starter segments and preserves source enumeration, including the
+repeated-node third edge for triangles, and source BORD/BOLD duplicate-run
+state (including the final-edge behavior). It is deliberately not a generic
+mesh-boundary extractor. Tagged secondary gaps become zero; main nodal gap
+initialization and interface segment composition remain separate.
+
+`probe_opencourant_type25_gap.py` compiles unchanged edge enumeration/tagging
+blocks linked to the actual MY_ORDERS C sorter. Seven cases cover triangles,
+quads, duplicates, three owners, a trailing singleton, all 180 original shell
+faces, and both orientations of that shell list. The single shell list tags
+14 nodes; the doubled list tags none. This is not a claim that either supplied
+list equals the final starter interface list. All twenty-three TYPE25 tests,
+workspace cargo check then clippy, and focused test-target clippy pass (10233).
+Coverage remains 25/49; no full transient promoted. Onefile jobs 21150 and
+81993 were polled live during this turn.
+
+### TYPE25 prescribed translation and fixed-obstacle constraints
+
+Original tetrahedral initialization now reads the extracted rigid master/slave
+sets, computes their physical lumped mass and moves master 170 to the source
+ICoG=1 center. HM_READ_RBODY maps deck ICoG=0 to 1; INIRBY weights the master
+and slaves by mass. The original massless master moves from (47.5,7.5,10) to
+approximately (46.66666666666669,7.638888888888892,9.722222222222227), with
+body mass 0.006075. Slave masses are retained without duplicating body mass.
+
+`enforce_original_motion(time)` applies the original curve scale -25/10:
+all 40 slaves and the master translate by -2.5*time in x, their other components
+remain fixed, and all 188 obstacle nodes are fixed. It updates positions and
+velocities at the caller's selected integration phase, rejecting invalid times
+or missing constrained state atomically. It does not advance free motion,
+assemble reactions or certify drive work. Startup remains explicit.
+
+The compiled unchanged INIRBY accumulation/normalization probe matches master
+center and body mass. Constraint tests cover times 0, .125, 1, 2.5 and 5,
+all nodes, the original 540 free translational DOFs, and failed projections.
+All twenty-four TYPE25 integration tests, workspace cargo check then clippy,
+and focused test-target clippy pass (94083). Coverage remains 25/49. Full
+contact ownership, gap setup, shell edge/corner geometry, erosion adjacency,
+and transient force/reaction/work integration remain required.
+
+### TYPE25 main-surface nodal gap initialization
+
+Added `type25_gap::initial_main_gaps` for ordinary GAPSCALE after the caller
+resolves maximum incident shell half-thicknesses. It clears every node on any
+solid main segment, then caps nodal gaps and scatters four-slot face gaps and
+their sorting maximum, matching I25INI_GAP_N. Shared solid/shell nodes are
+cleared globally before scattering. Thickness overrides and evolving-thickness
+branches are not claimed. Original fixed-shell input now stores its initialized
+main nodal gaps (0.75 in all four slots).
+
+Thirteen compiled unchanged source block probes cover scaling, capping, shared
+nodes and a supplied list of all 688 original solid boundary triangles plus
+180 fixed shell faces. They establish arithmetic on those explicit lists, not
+that the list equals final starter interface composition/order. All twenty-five
+TYPE25 integration tests, workspace cargo check then clippy, and focused QA
+test-target clippy pass (36666). Coverage remains 25/49; no full transient
+promoted. Both onefile sessions 21150 and 81993 were polled live this turn.
+
+### TYPE25 retained ALL-face table and erosion activation
+
+Tracing I25SURFI confirms interface 1 is ILEV=1 self contact; interface 2 is
+ILEV=2 with both surface node sets and membership flags, not a one-way list
+of solid secondary nodes. I25SORS sorts secondary nodes by user ID. I25SURFI
+canonicalizes segment connectivity for ordering/deduplication while retaining
+an original oriented copy. Exact starter segment IDs remain unverified.
+
+/SURF/PART/ALL retains internal faces: I25GAPM marks their averaged reference
+stiffness negative. I25NEIGH excludes IELEM_M(2)!=0 from initial neighbor
+pairing, so the existing exposed-face adjacency remains the appropriate
+initial geometry subset; stable full face slots were the missing part.
+The native original assembly now retains all 1784 distinct solid faces,
+including 1096 inactive internal faces. `solid_contact_faces()` publishes
+exposed faces through the existing eroding topology, preserving native slots,
+surviving-owner winding and the absolute stored stiffness on activation.
+CHECK_SURFACE_STATE performs that same absolute-value activation. The native
+connectivity-sorted slots are not claimed as verified starter segment IDs.
+
+A full-mesh test removes the original middle part, checks all 672 remaining
+exposed faces against persistent slots and reference stiffness, verifies newly
+activated internal faces, then erodes the remaining solids and checks that no
+contact faces survive. All twenty-six TYPE25 integration tests, workspace
+cargo check then clippy, and focused QA test-target clippy pass (60710).
+Coverage remains 25/49; source membership filtering, impact-owner selection,
+shell contact geometry and the full transient remain required. Onefile V4
+further coarse output reached step 1323200, time 13.232 of END20 in this turn;
+its session 21150 was confirmed live earlier in the turn.
+
+### TYPE25 original interface membership and bidirectional filtering
+
+Added `type25_membership::cross_surface_pair` for the ILEV=2 cross-surface
+predicate, with explicit neither/first/second/both membership. Original model
+initialization now builds interface 1's solid self-contact map (220 secondary
+nodes) and interface 2's bidirectional solid/shell map (408 secondary nodes).
+The latter admits solid nodes against shell faces and shell nodes against solid
+faces, rejecting same-surface pairs. Master node 170 is absent from both maps.
+All 1784 retained solid face slots are present; activity is still a separate
+filter. Shell identities use original shell element IDs shared by both sides,
+not an assertion about expanded starter segment count or numbering.
+
+Compiled unchanged starter I25S1S2 plus BITGET validates all sixteen membership
+combinations. Inspection of engine intsort/i25sto.F confirms the same predicate
+for local nodes. Full original-node tests verify both interface directions and
+self-contact behavior. All twenty-seven TYPE25 integration tests, workspace
+cargo check then clippy, and focused QA test-target clippy pass (43159).
+Coverage remains 25/49; membership permission is not geometric admission or
+winning-impact selection, and no full transient gate was promoted.
+
+### TYPE25 new-impact winning owner
+
+Added `type25_selection::NewImpactSelection` for already admitted positive
+candidates in the local I25DST3_22 branch. It chooses maximum penetration,
+then the larger global MSEGLO ID on exact ties. Equal penetration and equal
+global ID preserve the first candidate's local segment/subtriangle. Invalid
+inputs leave selection unchanged. This requires source-equivalent global IDs
+for tie fidelity; native face-slot IDs are still not claimed as those IDs.
+It does not replace geometry, two-sided selection, retained sliding, or
+secondary deletion-cycle eligibility.
+
+Ten compiled unchanged source update sequences cover all permutations of
+three competing faces, exact/global ties, first-candidate retention, one-ULP
+penetration differences and tiny positive penetrations. All twenty-eight
+TYPE25 integration tests, workspace cargo check then clippy, and focused QA
+test-target clippy pass (59239). The initial probe had a harness newline error,
+corrected before fixture generation; no failing fixture was retained.
+Coverage remains 25/49; no full transient promoted.
+
+Retained-contact follow-up located: I25DST3_21:817 checks the strict raw
+DIST < ONEP02*TIME_S(1) bound, then minimizes TIME_S(2), with larger positive
+MSEGLO ID on exact ties. ONEP02=ONE+TWO/EP02 in constant_mod.F. DIST is taken
+from DD, so preserve that source metric rather than assuming Euclidean units.
+I25DST3_22's side-choice branch also rejects equal front/back penetrations;
+reverse-side subtriangle permutation is [1,4,3,2]. These preceding geometry
+and retained-owner paths remain to be connected.
+
+### TYPE25 retained sliding owner reduction
+
+Implemented local I25DST3_21 retained-owner reduction in type25_selection.rs.
+The frozen retained DIST admits only strictly smaller than 1.02 times that
+metric; admitted candidates minimize TIME_S(2), initialized to source EP20,
+with larger positive global segment IDs on exact ties. Equal distance and
+ID preserve the first local index/subtriangle. Zero retained distance admits
+no replacement. Source DD is squared closest-point distance (lines 309/392),
+not its square root. Invalid inputs leave state unchanged.
+
+probe_opencourant_type25_sliding.py compiles the unchanged local source update
+with bounds checking. sliding_reference.json retains ten sequences, including
+six candidate permutations, exact cutoff and one-ULP neighbors, zero distance,
+equal global IDs, and EP20 sentinel ties. This fixture remains verified=false:
+geometry admission, source segment numbering, and complete transient parity
+are separate obligations. No gate or tolerance changed; coverage stays 25/49.
+Validation: all 29 TYPE25 integration tests passed; workspace cargo check
+passed. Clippy then failed on concurrent unrelated spaces/h1.rs edits
+(missing tabulate_fallible and p3_hex_face_point return-type errors). Retry
+48125 also failed compiling those edits; focused target clippy did not run.
+Logs: target/qa-activation-scratch/type25-sliding-{qa,check,clippy}.log and
+ type25-sliding-retry-check.log. No unrelated edits were changed to force a pass.
+Onefile V4 further run 21150 remains live, last observed coarse time14.907
+of END20; no completion or convergence claim.
+
+### TYPE25 original secondary gaps
+
+Connected secondary gaps to the original tetrahedral model's two interfaces.
+I25SURFI calls SH2SURF25 before I25STI3; ordinary shell types 3/7 gain a
+reverse segment [2,1,4,3]. The explicit gap input therefore contains 1784
+unique solid faces and, for interface 2, 360 oriented shell segments (2144
+segments total). This does not certify their source global IDs or solid
+orientation. Solid gap values are zero, so solid orientation-dependent edge
+tags cannot change these values; paired shell edges produce no exclusions.
+
+initial_shell_solid_secondary_gaps implements ordinary shell/solid ILEV1/2
+initialization: retain incident shell contributions only at nonsolid main
+nodes, scale, cap, then apply optional source I25BORD tags. Beam/spring inputs,
+IGAP5 overrides, and ILEV3 are explicitly outside this API. Main gaps remain
+separate because shared solid/shell nodes have different clearing rules.
+
+probe_opencourant_type25_secondary_gap.py compiles unchanged I25STI3 coating,
+scaling/capping, and exclusion blocks plus I25BORD with original MY_ORDERS.
+Eight setups include both original interfaces and shared-node/scale/cap/edge
+variants. Source output: interface1 has 220 zero gaps; interface2 has 220
+zero solid gaps and 188 shell gaps of 0.75. Fixture verified=false; no full
+transient certification or gate/tolerance change. Coverage remains 25/49.
+Validation 9029 completed successfully: all 30 TYPE25 integration tests,
+workspace cargo check then cargo clippy, and focused QA test-target clippy.
+This also closes the prior sliding-selector validation interruption: the
+concurrent H1 compile errors no longer occur. Logs are under
+ target/qa-activation-scratch/type25-secondary-gap-{qa,check,clippy,target}.log.
+
+### TYPE25 segment preparation
+
+Added type25_segments::prepare_segments for already classified ordinary
+solid (source types0/1) and shell (3/7) records. It reproduces I25SURFI's
+stable six-column order, first-five-column duplicate filter, retained input
+orientation and membership merge, then SH2SURF25's appended reverse sides
+and signed opposite-segment links. Coating and line types are rejected.
+Source node indices must be supplied; external deck IDs are not automatically
+source indices. Exact duplicate records preserve the first input orientation.
+
+probe_opencourant_type25_segments.py compiles unchanged canonicalization,
+filtering and shell expansion blocks, linked to original MY_ORDERS. Nine
+fixtures include all 2880 explicit original tetrahedron face records (1784
+filtered), those records plus180 physical shells (2144 after expansion),
+shared membership, reverse-oriented shells, triangle shells, type0/1
+distinction, stable ties in both input orders, and large32-bit node indices.
+Fixture verified=false: raw original face orientation and node renumbering
+are not yet certified. Original secondary-gap initialization now uses this
+preparation API; it no longer manually creates shell reverse sides.
+
+Next source boundary: CREATE_SURFACE_FROM_ELEMENT sorts oriented records
+by nodes plus element ID before I25SURFI. SOLID_SURFACE_BUFFER:232 builds
+faces using its six HEXA8 slot permutations and removes repeated nodes;
+T4 uses the source's degenerate-eight-node storage. That upstream mapping
+must be reproduced before asserting exact original global segment IDs.
+Coverage remains25/49; no gate/tolerance changes. Onefile21150 was polled
+and remains live, not restarted.
+Validation7826 passed: all31 TYPE25 integration tests, workspace cargo check
+then clippy, and focused QA test-target clippy. Logs:
+ target/qa-activation-scratch/type25-segments-{qa,check,clippy,target}.log.
+
+### TYPE25 raw tetrahedral surface orientation
+
+Added tetrahedron_surface_faces for original deck-order T4 nodes and positions.
+HM_READ_SOLID:277 expands [a,b,c,d] to [a,a,b,b,d,c,c,d], then swaps b/d
+slots when CHECKVOLUME_4N is negative. Its signed determinant is based at
+vertex4 and is opposite the conventional positive Tet4Geom orientation.
+SOLID_SURFACE_BUFFER's six brick face visits and duplicate removal yield
+four ordered triangle records. Degenerate/nonfinite input is rejected.
+
+probe_opencourant_type25_tetra_faces.py compiles unchanged reader expansion,
+volume calculation, and face extraction blocks. It retains all720 original
+T4 records plus two unit orientations. The original QA assembly now uses
+these source-oriented records for ErodingSurface and sorts the oriented
+records by connectivity/element before gap segment preparation. Its material
+connectivity stays positive-volume. Exact starter node/element index mapping
+and complete contact search remain outstanding; fixture verified=false.
+The first compile caught a local declaration placed in the shell initializer;
+it was moved to the tetrahedral initializer before rerunning validation.
+Validation:32 TYPE25 tests passed (1237), including exact722 source face
+sets and outward orientation. Workspace check/clippy passed; focused clippy
+hit a concurrent H1 cache tuple edit. Retry68854 then passed workspace check,
+clippy, and focused test-target clippy. No unrelated H1 changes were made.
+Coverage remains25/49; no gate promotion. Onefile21150 was confirmed live.
+
+### TYPE25 actual starter segment listing and physical-face table
+
+Ran the actual original tetra4 starter with only an added /IOFLAG IPRI5 card,
+copying the unchanged engine deck as well. Starter exits0 with0errors/0warnings.
+The two initialization passes print identical ordered prefixes: interface1
+1784 records, interface2 1964 records. I25SURFI prints local NRTM before the
+appended reverse shell tail; it does not print all2144 records. The extra180
+reverse sides remain covered by the separately compiled SH2SURF25 probe.
+probe_opencourant_type25_starter_segments.py retains pinned original/diagnostic
+input hashes, executable hash, listing hash, ordered prefix JSON, and raw
+listing gzip. This diagnostic changes verbosity only and runs no engine solve.
+
+Added ordered ContactSegment tables linking one-based interface IDs, source
+prepared connectivity/opposite-side links, membership, and stable physical
+ContactFace identities. I25NEIGH:127 initializes MSEGLO(I)=I. IDs remain
+stored independently of exposed-face iteration and will survive erosion.
+
+The first actual-listing comparison caught segment8 orientation reversed:
+[6,32,160,160] instead of [160,32,6,6]. Tracing the source identified SORT_SURF,
+called by lectur.F:3861, which stably sorts by element type/external element
+ID after surface construction. Applying that element-first order fixes the
+upstream duplicate-owner selection rather than altering the reference.
+The next test attempt was blocked compiling unrelated concurrent private
+gauss-module edits in assembly/dg.rs; those were left untouched.
+Independent validation while workspace compilation was interrupted: compiled
+the actual Rust contact preparation modules directly with rustc and fed all
+original raw tetrahedra/shells through face extraction, corrected element-first
+ordering, and prepare_segments. Every actual-starter printed row matched:
+1784/1784 interface1,1964/1964 interface2. Native total counts1784/2144.
+Scratch evidence: type25-starter-standalone.rs and
+ type25-starter-standalone-result.json. This bypass check does not substitute
+for compiling the QA support code or completing full transient parity.
+Final validation29110 passed: all33 TYPE25 integration tests (including
+actual-starter ordered prefixes and physical face/opposite-side mappings),
+workspace cargo check then clippy, and focused test-target clippy. The
+concurrent gauss visibility compile interruption is resolved. Source global
+segment IDs are now checked against the actual original setup for all printed
+records; reverse-side IDs follow separately validated SH2SURF25 append rules.
+Coverage remains25/49. No transient gate/tolerance changed. Onefile21150 live.
+
+### TYPE25 activation orientation
+
+Added orient_activated_solid_segment implementing GET_SEGMENT_NORMAL and
+GET_SEGMENT_ORIENTATION for newly activated solid segments. Uses the source
+f64 diagonal-cross normal (1e-20 norm floor), per-node segment centroid,
+sorted unique owner-node centroid, and deleted-associated-owner sign reversal.
+DDS>=0 swaps triangle slots1/2 only, or reverses all quad slots. Exact zero
+and degenerate normals deliberately retain the source reversal branch. Call
+once on activation, not on every search cycle. This is not yet connected to
+the model's deletion/neighbor-repair lifecycle.
+
+probe_opencourant_type25_activation_orientation.py compiles unchanged normal,
+centroid, and reversal blocks.108 cases include12 original tetrahedra's four
+faces under active/deleted owners, unit triangles, repeated storage nodes,
+quad/warped quad, coplanar centroid and degenerate-normal ties. Fixture remains
+verified=false. Validation51287 passed all34 TYPE25 integration tests,
+workspace cargo check then clippy, and focused test-target clippy.
+
+Next lifecycle linkage: INSOL3D (starter interfaces/inter3d1/insol3.F:245-370)
+selects IELEM_M(1) as the connected owner with greatest external element ID;
+this differs from SORT_SURF's first duplicate orientation. Both original
+owners are included by FLAG_ELEM_INTER25. IC>=2 returns before initial
+orientation correction (line421), retaining the printed internal-face winding.
+GET_SEGMENT_ORIENTATION later tests this stored associated owner's active
+state, not simply the surviving face's arbitrary cyclic winding.
+CHECK_SURFACE_STATE activates ABS(STFM) when one owner remains and zeros it
+on deactivation; GET_NEIGHBOUR_SURFACE also clears the four neighbor fields
+before orienting newly activated faces. Neighbor repair remains outstanding.
+Coverage25/49; no gate/tolerance changes.
+
+### TYPE25 original deletion-to-segment lifecycle
+
+Connected material failure erosion to erode_elements, updating both original
+interfaces' fixed segment tables. Each segment now stores immutable prepared
+connectivity plus current nodes/stiffness. The physical solid face owner lists
+are retained by stable slot; INSOL3D's largest external owner ID supplies the
+orientation test. A negative internal stiffness becomes its stored positive
+magnitude when one owner remains; zero owners deactivates the segment. IDs,
+reference magnitude and physical-face mapping persist. Shell segments are
+unchanged. Orientation runs only on the negative-to-positive transition.
+
+All changes are computed before committing the deleted set, cloned erosion
+topology, and segment updates. Invalid element IDs or missing activation
+geometry abort without partial contact updates. Repeated deletions are no-ops.
+Returned (interface,segment) activation/deactivation events are available for
+neighbor repair and retained-impact cleanup. Material assemble stores them in
+last_contact_erosion for that cycle. Neighbor repair/contact cleanup remain
+outstanding; callers must use erode_elements rather than mutating the public
+surface directly when advancing the contact lifecycle.
+
+Validation10364 passed35 TYPE25 tests, workspace cargo check then clippy,
+and focused QA test-target clippy. Tests delete either owner of an original
+internal face, compare every solid segment's activity with exposed topology,
+verify source slot swaps/outward normals, preserve all IDs/shells, delete all
+remaining719 elements, and verify repeat/unknown-ID behavior. An additional
+rollback test is being validated separately after this run.
+Coverage25/49; no full transient gate or tolerance changed.
+Final test3908 passed all36 TYPE25 tests, including missing-geometry rollback
+followed by successful retry. Onefile21150 remains live; last coarse output
+step1848800,time18.488/END20. No convergence or completion claim for that run.
+
+### TYPE25 local engine neighbor repair
+
+Added type25_neighbor_repair::repair_solid_neighbors, separate from the
+starter adjacency initializer. Clears links touching inactive/newly activated
+segments, preserves other reciprocal links, and handles free active solid
+edges in ascending global segment order. Candidates are active segments on
+the same undirected node edge with an unreserved edge slot; shells can be
+candidates but do not initiate requests. Engine geometry uses f64 diagonal
+normals and normalized normal-cross-requesting-edge tangents (1e-20 floor).
+The tangent dot product is maximized from -1.01; exact ties choose smaller
+global segment ID. Each selection reserves both directions immediately.
+GET_SEGMENT_CRITERIA's separate convexity scalar is computed but unused by
+the source update condition; no invented convexity filter is applied.
+
+Triangle source edge slots0/1/3 are preserved. Geometry/previous-link/ID
+validation occurs before returning a new adjacency, leaving inputs untouched
+on failure. This API is local to one interface; no distributed exchange claim.
+It is not yet connected to the original model's event/neighbor table.
+
+probe_opencourant_type25_neighbor_repair.py compiles the unchanged full
+GET_SEGMENT_NORMAL/GET_CONVEXITY_NORMALS/GET_SEGMENT_CRITERIA/GET_SEGMENT_EDGE
+modules with minimal type/constants stubs, and unchanged local winner and
+reciprocal reservation blocks from UPDATE_NEIGHBOUR_SEGMENT. Harness supplies
+active local candidates/old links. Nine configurations cover reordered IDs,
+shared-edge ties, preserved links, deletion, reset, shell candidates, degenerate
+normals, and all1784 original solid slots with initially free edges. The last
+case exercises engine repair, not starter initialization. Equal-ID edge request
+order is immaterial for distinct node edges: each reservation stays within its
+undirected edge bucket. Two initial harness extraction/newline compilation
+errors were corrected before fixture generation. Fixture verified=false;
+no full transient claim or gate/tolerance changes. Coverage25/49.
+Validation93631 passed37 tests/check/clippy; three new clippy style warnings
+were then cleaned up. Final94900 again passed all37 TYPE25 integration tests,
+workspace cargo check then clippy, and focused test-target clippy without
+warnings from the new repair module. Tests also verify reciprocal links,
+idempotence, missing-position errors and invalid activation indices.
+Onefile21150 confirmed live; not restarted.
+
+### TYPE25 stored solid adjacency and atomic erosion repair
+
+Both original interface tables now retain solid_neighbors in full segment
+index/source edge slots (triangle0/1/3). Startup uses the separate starter
+initializer over the688 positive solid faces in actual starter segment order,
+then maps neighbor and edge indices back into the1784/2144 segment tables.
+The source neighbor probe now includes this actual-starter exterior order in
+addition to the two previous explicit orders. Stored shell adjacency remains
+uninitialized; shell free-edge/corner geometry still requires its own path.
+
+Erode_elements builds a proposed segment snapshot, applies activation
+orientation/stiffness changes there, and calls local engine neighbor repair
+using the retained previous adjacency and exact activation indices. It commits
+segment nodes/stiffness, adjacency, deleted set, and exposed topology together
+only after all interfaces succeed. Retained-impact cleanup and normal/bisector
+refresh remain separate unfinished steps before transient contact search.
+
+New integration checks compare stored startup neighbors to the compiled
+starter oracle in actual segment order; delete an original tetrahedron and
+verify active reciprocal links on the same node edges, clearing of inactive
+links, preservation of unaffected reservations, and repeated-deletion stability.
+A missing fixed-shell coordinate forces a late second-interface repair failure
+and proves rollback of both interfaces and the erosion topology, followed by a
+successful retry. Initial test run34789 passed all39 TYPE25 tests; checks ongoing.
+Coverage25/49; no gate/tolerance changes.
+Validation34789 completed successfully: all39 tests, workspace cargo check
+then clippy, and focused test-target clippy. No warnings in the changed QA
+support/test files. Onefile21150 confirmed live, not restarted.
+
+### TYPE25 solid normal refresh from stored adjacency
+
+Added `refresh_solid_triangle_normals` and the original interface's
+`solid_normals` adapter. Results retain full segment-array indexing, with
+inactive and shell entries absent. Current oriented coordinates are rounded to
+REAL*4 before face differences; selected reciprocal neighbors contribute their
+face normal, retaining exact zero for opposing normals. Source I25NORMP's
+JRM=0 branch leaves an unpaired solid edge's face normal unchanged. Triangle
+edge columns remain 0/1/3. Invalid, nonreciprocal, inactive, or unsupported
+solid-to-shell links return errors rather than fabricating geometry.
+
+The original model tests exercise startup, deformation, and erosion using the
+stored adjacency. Synthetic checks cover unpaired edges, opposite normals,
+nonreciprocal links, inactive neighbors, and out-of-range indices. All41 TYPE25
+QA tests passed (96491). Workspace check/clippy and FEM contact tests pending
+completion below. This is an on-demand solid geometry API, not yet transient
+contact-force assembly; shell free-edge/corner geometry and retained-impact
+lifecycle remain unfinished. Coverage remains25/49. No gates or tolerances
+changed. Onefile21150 was confirmed live and left running.
+Validation completed: 96491 all41 TYPE25 QA tests; 5001 all105 FEM contact
+unit tests; 41581 workspace cargo check then clippy and focused QA-target
+clippy all exited0. No diagnostics in the changed normal/support/test files.
+Onefile further coarse reached step2000000/time19.999999999412015; the queued
+fine trajectory is running (observed step97800/time0.489), with no restart.
+
+### TYPE25 shell subtriangle normals and reverse sides
+
+Implemented I25NORMP's original REAL*4 shell face stage: coordinates round
+before the centroid sum, quadrilaterals have four independently normalized
+centroid subtriangles, and triangles fill columns0/1/3. The appended shell
+side is the source negation/permutation [0,3,2,1], not a recomputation with a
+different floating-point centroid order. Degenerate subtriangles retain the
+source zero normal; invalid coordinates and overflow fail explicitly.
+
+`probe_opencourant_type25_shell_normals.py` compiles unchanged face,
+front-column, and reverse-column source blocks. The unverified component
+fixture includes all180 original shell faces plus warped, large-offset,
+triangle, and degenerate cases (185 total), with source/block/model hashes.
+The native comparisons match every component exactly at f32 precision.
+`ContactMembership::shell_normals` maps original and reverse columns into
+full stable segment indices and checks reciprocal side identity/connectivity.
+An original-model test verifies all360 shell-side slots against the oracle,
+solid slots remaining zero, and missing-coordinate rejection.
+
+All43 TYPE25 QA tests passed (68479). Workspace check/clippy, focused target
+clippy and FEM contact tests are running in63653. These are unaveraged shell
+face normals; shell adjacency and free-edge/corner geometry are still missing,
+as are contact admission/assembly and the full transient. Coverage25/49,
+no gate or tolerance changes. Onefile21150 confirmed live, left running.
+Next adjacency entry point: starter/source/interfaces/inter3d1/i25neigh.F
+I25NEIGH_SEG_EN calls I25NEIGH_SEG_E, removes multi-neighbor alternatives,
+then I25NEIGH_SEG_OPP excludes symmetric shell segments and reserves the
+reverse edge reciprocally. Startup loops over all external solid and both
+shell sides in source order. Existing solid-only initializer must be extended
+with quadrilateral and shell-opposite rules before using shell face columns
+as contact bisectors; averaging all incident shell faces would not match this.
+Validation63653 completed with exit0: workspace cargo check then clippy,
+focused QA-target clippy, and all105 FEM contact tests passed. No diagnostics
+in changed normal/support/test files. The component remains uncertified for
+full original-deck transient parity.
+
+### TYPE25 mixed solid/shell startup adjacency
+
+Generalized the source-matched startup initializer to ordered noncoating
+triangles and quadrilaterals. The triangle API is retained as a compact-edge
+wrapper. General adjacency uses source slots0/1/3 for triangles and0/1/2/3
+for quadrilaterals, NORMA4N diagonal normals in f64, reversed shared edges,
+same-node/reverse-shell exclusion, triangle nonedge-node overlap rejection,
+source angular ranking and first-candidate ties, and immediate reciprocal
+reservation. The original nondegenerate-geometry validation remains explicit;
+coating-shell classes are outside this API.
+
+The new mixed-neighbor probe compiles the same nine unchanged source routines
+used by the triangle probe. Its five configurations cover the actual original
+1048 active mixed faces in source order, all360 shell sides, reversed mixed
+order, a mixed quad/triangle junction, and a lone shell with its reverse.
+All selected neighbor indices match exactly and every selected source edge
+is checked for reciprocity and reversed node direction.
+
+The original model now initializes all active solid and shell faces, maps
+selected indices into its full1784/2144 segment tables, and retains this as
+`segment_neighbors` through erosion repair. Integration compares all1048
+active rows against the source oracle, including shell free edges. The prior
+solid ordering/erosion/rollback tests continue to pass. Initial44 tests passed
+in75674; final integrated45 tests and workspace check passed in22799, with
+clippy and FEM tests pending. Shell free-edge/corner normals, impact lifecycle,
+contact assembly and full transient parity remain unfinished. Coverage25/49;
+no gate/tolerance changes. Onefile21150 confirmed live, not restarted.
+Validation22799 completed successfully: all45 TYPE25 QA tests, workspace cargo
+check then clippy, focused QA-target clippy, and all105 FEM contact tests.
+No diagnostics in changed neighbor/support/test files.
+Next shell-normal stage: engine i25norm.F around933 converts each FREE_BOUND
+edge normal to normalize((x2-x1) cross face_normal). Unlike face coordinates,
+the REAL*4 X12/Y12/Z12 temporaries receive differences evaluated from the
+original X array. Vertex free-edge slots then feed VTX_BISECTOR; this must
+precede ordinary selected-neighbor normal averaging.
+
+### TYPE25 free-boundary normals; correction to unpaired solid geometry
+
+Source tracing through I25FREE_BOUND and the earlier I25NORMP free-boundary
+loop corrected the earlier solid-refresh assumption: JRM=0 skips neighbor
+averaging, but free boundaries have already been converted to an outward
+in-plane normal. This applies to every active free segment, including solids,
+not only shells. The previous journal assertion that an unpaired solid edge
+retains its face normal is superseded. Closed-solid behavior is unchanged.
+
+Added `free_edge_normal`: compute endpoint differences in f64, round those
+differences to REAL*4, cross with the source face normal, and normalize with
+REM30. Rounding endpoints before subtraction is wrong; a large-offset probe
+specifically distinguishes these operations. Zero edge/normal cross products
+remain zero and nonfinite/overflow inputs fail explicitly. Solid refresh now
+uses this rule for absent neighbors. The original model's `shell_edge_normals`
+uses free-boundary conversion or selected reciprocal shell-neighbor averaging
+from the original unaveraged columns. Vertex corner slots and mixed
+solid-to-shell normal coupling are not supplied by this adapter.
+
+The unchanged source block probe covers all28 original shell free edges plus
+five precision/degeneracy cases, with source/block/input hashes and verified=false.
+All components match source f32 results exactly. Integration verifies all28
+free boundaries, perpendicularity to face normals, and reciprocal shared-edge
+normal equality. All47 TYPE25 tests passed in4459; workspace check/clippy,
+focused QA-target clippy and FEM contact tests are in progress. Coverage25/49,
+no tolerance or gate changes. Onefile21150 remains live without a restart.
+Next corner prerequisite is starter ADMSR (i25neigh.F around376-518): each
+segment initially owns separate vertex IDs (triangle slots3/4 alias), then
+neighbor-edge endpoints are joined and compacted. This is not simply global
+node numbering: reverse shell sides and disconnected vertex fans must stay
+separate. The IDEL_SOLID branch also joins retained solid alternatives and
+requires source inspection before porting the whole original interface map.
+Validation4459 completed with exit0: all47 TYPE25 QA tests, workspace cargo
+check then clippy, focused QA-target clippy, and all105 FEM contact tests.
+No diagnostics in changed normal/support/test files. Onefile further-fine
+observed at step253400/time1.267; no final convergence claim yet.
+
+### TYPE25 contact-vertex allocation, edge joins, and compaction
+
+Added `type25_vertices::contact_vertices` for the starter ADMSR stage. It
+allocates per-segment corners (triangle slots2/3 alias), processes selected
+edges and explicitly supplied retained alternatives in source order, performs
+the source shallow-root joins, then traverses roots and compacts IDs. Equal
+mesh node IDs alone never merge disconnected contact fans or reverse shell
+sides. The API validates selected reciprocity, reversed edge connectivity,
+and repeated-node slots. Callers still must construct MNEIGH_SOLID using the
+starter's actual solid-alternative rules; this API does not infer that list.
+
+The compiled source probe preserves the allocation/join/compaction block,
+removing only allocator cleanup calls. Eight fixtures include full mixed
+active surfaces, reversed order, shell sides, explicit alternative joins,
+and faces sharing only one node. The reversed-order case exposed a native
+bug: writing roots[high]=low when high==low could erase an existing parent
+chain. The source skips such writes; the native routine now does too. Initial
+run92378 failed that regression; final validation14215 is in progress.
+
+The original model now exposes a shell-local contact-vertex table with full
+segment indices for scatter. Its shell-only topology is independent of the
+retained solid alternatives because the original shell/solid node sets are
+disjoint. Numeric IDs are explicitly shell-local, not claimed to be the full
+starter ADMSR numbers. The full eroding-solid map, vertex boundary slots,
+corner geometry, and transient contact assembly remain unfinished.
+Coverage25/49; no gates or tolerances changed. Onefile21150 confirmed live.
+Final validation14215 completed with exit0: all49 TYPE25 component tests,
+workspace cargo check then clippy, focused QA-target clippy, and all105 FEM
+contact unit tests. No diagnostics in changed vertex/support/test files.
+The original shell subset has376 contact vertices across360 segment sides,
+matching the source probe and preserving opposite-side separation. Component
+test count49 is not case coverage; verified miniqa coverage remains25/49.
+
+### TYPE25 free-boundary contact-vertex slots
+
+Added `type25_boundaries::assemble_free_boundaries`: original ordered active
+free-edge traversal, source-precision free-edge normals, per-contact-vertex
+counts, and the two VTX_BISECTOR slots. Counting tests the original face normal,
+not the normalized edge result. Zero face normals contribute no slots; inactive
+faces are skipped; vertices with more than two contributions retain their
+count but have both slots zeroed, as required by the geometry fallback. This
+is a full local recomputation, before shared-edge averaging; distributed and
+incremental ACTNOR behavior are outside the API.
+
+The source probe compiles the unchanged counting, limit handling, cross-product,
+and slot assignment block with serial barriers/vectorization directives removed.
+Its six cases cover the complete original360 shell sides/376 contact vertices,
+triangles, zero normals, one zero edge, inactive faces, and a four-boundary
+junction. Provenance retains source/block/upstream fixture hashes and
+verified=false. `ContactMembership::shell_boundaries` now returns the shell
+contact mapping and these geometry arrays. Integration compares original
+corner counts/slots against the oracle and checks that all28 free-edge normals
+agree with the existing edge stage (56 endpoint contributions).
+
+Validation64673 is running. Coverage remains25/49. The full retained solid
+alternative setup, shell contact force geometry, admission/history lifecycle,
+and complete transient parity are still missing. No gate/tolerance changes.
+Onefile21150 confirmed live and left running.
+Follow-up source inspection found that VTX_BISECTOR slots not written in a
+cycle retain prior values. Added `update_free_boundaries` with explicit prior
+corner slots; initial `assemble_free_boundaries` supplies zeros. Counts reset,
+more-than-two cases clear both slots, and zero/one-contribution cases preserve
+unwritten slots. The probe now has10 cases, including nonzero prior slots for
+zero-normal, inactive, single-zero-edge and multi-boundary states. The first
+validation64673 passed all51 QA tests/check/clippy/105 FEM contact tests before
+this refinement; final stateful validation49294 is running. The original fixed
+shell adapter uses initial/full assembly because its boundary topology is fixed;
+future evolving-solid use must retain the update state explicitly.
+Final validation49294 completed with exit0: all51 TYPE25 component tests,
+workspace cargo check then clippy, focused QA-target clippy, and all105 FEM
+contact tests. No diagnostics in changed boundary/support/test files. Final
+source fixture includes10 initial/prior-state cases. Onefile further-fine
+observed at step399800/time1.999, still not a completed convergence result.
+
+### TYPE25 shell boundary shape correction
+
+Added `type25_shell_boundary::correct_shell_boundary`, porting the ISHARP1/2/3
+branch after free-edge/corner geometry resolution in I25DST3_3. It preserves
+signed BB/NNE semantics, secondary-gap subtraction, the strict 45-degree tests,
+1e-4 distance threshold, shifted radial normals and the distinct early-exit
+behavior: shape1 can zero penetration where shape2 retains the general-case
+result. Zero/nonunit supplied source normals remain valid. This routine does
+not choose a subtriangle, resolve a corner, change weights/DIST, or apply
+initial-penetration history.
+
+The unchanged source branch probe now has197 cases across shape modes,
+plane/boundary distances, gaps, exact/near threshold distances, and zero,
+rotated and nonunit boundary normals. Source and extracted-block hashes are
+retained; verified=false. Source DEFINTER (starter/source/interfaces/interf1/
+definter.F:296) confirms the default ISHARP is1; the TYPE25 reader can change1
+to2 for IGAP3, which is not the original IGAP1 setup.
+
+Validation27868 is running. Full shell general-case projection and corner
+selection must still be connected to this correction, followed by contact
+admission/history/force assembly and complete original transients. Verified
+miniqa coverage remains25/49, with no gate or tolerance changes.
+All52 TYPE25 component tests passed in27868; remaining build checks are queued
+behind the shared target lock. Next force-geometry stage is I25DST3_3's quad
+general case and boundary/corner selection (roughly lines160-685). Preserve
+its mixed precision: VTX_BISECTOR is REAL*4, so summing its two columns before
+assignment to NN1/NN2/NN3 differs from widening each operand first.
+Onefile21150 confirmed live; no restart or completed-convergence claim.
+Validation27868 completed with exit0: all52 TYPE25 component tests, workspace
+cargo check then clippy, focused QA-target clippy, and all105 FEM contact tests.
+No diagnostics in the changed shell-boundary module or QA test file. The197
+source branch comparisons passed within2e-14 absolute error; this is component
+validation only, not full original-deck parity.
+
+### TYPE25 quadrilateral general force geometry
+
+Added `type25_quad_geometry::quadrilateral_geometry`. Given one selected
+centroid subtriangle and source closest-point coordinates, it recomputes the
+f64 centroid/normal, interpolates and caps the main-plus-secondary gap,
+calculates inward/outward penetration and DIST, and distributes the centroid
+weight across all four nodes. Inward normal blending preserves the0.025
+centroid-weight band and45-degree bound, with the source exception for a free
+shell edge. Outward point-to-projection directions retain the0.001 distance
+threshold. Degenerate normals remain zero; invalid geometry and intermediate
+normal overflow fail explicitly. Plane projection, closest point, normal and
+depth are returned for the subsequent shell boundary/corner stage.
+
+The source probe retains unchanged initialization, normal, general-quad and
+weight blocks from I25DST3_3, using the I25COR3 centroid arithmetic. Its153
+cases cover all four centroid subtriangles, planar and warped quads, inward
+and outward positions, close distances, edge interpolation, free/shared edges,
+solid/shell classification, secondary gaps, zero bisectors and a degenerate
+face. Source/block hashes and verified=false are retained. The first harness
+run exposed a driver indexing mistake (Fortran DO leaves I past the last row);
+the driver now explicitly resets I/IT before the extracted weight block.
+
+Initial53 TYPE25 component tests passed in62895. Additional explicit
+intermediate-bisector overflow guards were added during the build sequence;
+final QA rerun and check/clippy/FEM tests are in progress. These general-case
+results still require boundary/corner corrections and transient assembly.
+Coverage25/49, no gate/tolerance changes. Onefile21150 confirmed live.
+Final QA rerun58233 passed all53 component tests after the overflow guards.
+Workspace check and both clippy invocations in62895 passed; FEM contact tests
+remain running. No diagnostics in the new quad geometry module or QA test.
+Validation62895 completed with exit0, including all105 FEM contact tests.
+All153 general-quad source comparisons passed within3e-14 absolute error;
+full original-deck transient parity remains unverified.
+
+### TYPE25 combined quadrilateral shell geometry and original sampling
+
+Added `type25_quad_boundary::quadrilateral_contact`, composing general quad
+geometry with the source shell free-edge/corner selection and ISHARP shape
+correction. Free edges take precedence. At a shared edge exactly one boundary
+endpoint enables corner selection; two boundary endpoints retain the general
+result. The implementation preserves strict P1/P2<GAPS branches, f32 corner
+sums before f64 normalization, and zero-corner centroid-to-vertex fallback.
+Normals/penetration are corrected while DIST and nodal weights remain from
+the general case. This is after projection, before history/force assembly.
+
+The combined source harness compiles unchanged initialization, face geometry,
+quad boundary selection, shape correction, and weight blocks. Its477 cases
+cover all153 general cases plus corner patterns, both endpoint choices, two
+boundary endpoints, zero/opposite/f32-sensitive corner normals and all three
+shape modes. Initial driver compilation missed EM20/EM04 declarations; those
+constants were added before generating the fixture. All54 initial component
+tests passed in53164, including the477 combined source comparisons.
+
+`TetraMaterialAssembly::sample_shell` now resolves an original shell segment
+and secondary node, checks activity/membership, reads oriented fixed-shell
+nodal gaps and secondary gap, obtains stored adjacency-derived edge/corner
+normals, and invokes the full post-projection quadrilateral geometry path.
+The caller supplies resolved subtriangle/closest-point coordinates and the
+maximum gap. Original ISHARP1 is used. The adapter intentionally does not
+admit impacts, choose shell sides, update history or assemble nodal forces;
+it recomputes geometry for diagnostic sampling, not an optimized transient
+search loop. The original-model test checks .75 gap, .65/.85 front/reverse
+penetration at a .1 signed offset, quarter weights, and invalid/excluded input.
+
+All55 TYPE25 component tests passed in64552; workspace check/clippy, focused
+QA-target clippy and FEM tests are running. Coverage remains25/49. Retained
+solid alternatives, new/retained impact search, and complete transient contact
+assembly remain unfinished. Gates/tolerances unchanged. Onefile21150 live.
+Validation64552 completed with exit0: all55 TYPE25 tests, workspace cargo
+check then clippy, focused QA-target clippy and all105 FEM contact tests.
+No diagnostics in changed quad-boundary/support/test files. The477 combined
+quad source comparisons passed within3e-14 absolute error. Full transient
+parity is still unverified.
+
+### TYPE25 quad projections and retained within-face selection
+
+Added `type25_quad_projection::project_quadrilateral`, reusing the validated
+triangle closest-point kernel for all four source centroid subtriangles and
+computing signed plane depths. Retained selection follows I25DST3_21: admit
+squared distances <=1.03*minimum, prefer the plane angular sector with LB/LC
+both nonnegative, otherwise minimize max(0,DD-BB²). Strict score improvement
+preserves the first subtriangle on ties; LD starts at EP20 and can yield no
+selection. Degenerate projection triangles fail explicitly, consistent with
+the existing projection API.
+
+The source probe compiles the unchanged I25DST3_21 initialization, four
+projections, gap/depth calculations and within-face selection before boundary
+condition filtering. Its231 cases cover planar, warped and skewed quads,
+inside/outside points, signed offsets, centroid ties and vertex ties. Every
+selected subtriangle agrees exactly; coordinates/distances/depths are checked
+within5e-14. The fixture remains verified=false with source/block hashes.
+
+`project_and_sample_shell` connects this retained-path projection to the
+original shell sampler. It supplies subtriangle and closest-point coordinates
+internally and returns both projection and force geometry. The existing
+original front/reverse test confirms agreement with the explicit centroid
+sample. This is not new-impact detection, inter-face admission/owner selection,
+or a history/force update; those distinctions remain required by I25DST3_22
+versus I25DST3_21.
+
+All56 TYPE25 component tests passed in28103; check/clippy and FEM tests are
+running. Coverage25/49, no gate/tolerance changes. Onefile21150 confirmed live.
+Validation28103 completed with exit0: all56 TYPE25 component tests, workspace
+cargo check then clippy, focused QA-target clippy and all105 FEM contact tests.
+No diagnostics in changed projection/support/test files. Full original-deck
+transient parity remains unverified.
+
+### TYPE25 new-impact front/back arbitration
+
+Implemented I25DST3_22 side arbitration in `type25_selection::select_impact_side`.
+Absent sides contribute zero penetration; exact positive ties reject both sides.
+A reverse winner uses its reverse segment handle, swaps closest-point coordinates,
+and remaps source subtriangles with [1, 4, 3, 2]. FAR passes through unchanged.
+This API consumes already admitted/corrected sides; it does not substitute retained
+projection for new-impact admission.
+
+`scripts/probe_opencourant_type25_sides.py` compiles the unchanged original
+arbitration block. The fixture records source/block hashes and 225 combinations
+of absent sides, all four subtriangles, zero penetration and positive ties.
+Every selected field matches exactly. Invalid native inputs are also rejected.
+The fixture remains verified=false: this is component evidence, not original-deck
+transient certification. Coverage remains 25/49 with no gate or tolerance changes.
+
+Validation session 88924: all 57 TYPE25 tests, workspace check then clippy, and
+focused QA clippy passed. FEM contact tests are running. Onefile session 21150
+remains live. New-impact gap/intersection admission and transient assembly remain
+outstanding.
+Session 88924 completed with exit 0; all 105 FEM contact tests also passed.
+No diagnostics reference the changed selection or QA test files.
+
+### TYPE25 quadrilateral new-impact admission
+
+Added `admit_quadrilateral` with original I25DST3_22 projection, gap
+interpolation/capping, signed-plane admission, contact-status suppression,
+stiffness filtering and per-side selected subtriangles. It accepts explicit
+front/reverse intersection results; it does not claim to perform the swept
+intersection search. DRAD and DGAPLOAD remain explicit, including negative
+gap increments. The shared within-face selection is identical to the retained
+path; the new admission logic is separate.
+
+`probe_opencourant_type25_admission.py` compiles the unchanged source
+initialization, projections, gap and subtriangle admission blocks, with supplied
+intersection results and serial local-secondary status. Its 444 cases cover
+planar/warped/skewed geometry, solid/shell status, negative contact status,
+intersection combinations, inactive stiffness, capped/nonuniform gaps, minimum
+radius, negative increments, and exact/adjacent representable gap boundaries.
+All admission flags and subtriangles match exactly; squared gaps agree within
+3e-14. Source/block hashes are retained and verified remains false.
+
+The original-deck `admit_shell` adapter obtains current coordinates, membership,
+stiffness and per-node gaps from the assembly. Its original shell regression
+checks front admission, negative-status suppression, intersection overrides,
+and rejection of a reverse input face or excluded secondary. It does not yet
+compute new-impact penetration/boundary corrections, arbitrate sides, update
+history or apply forces.
+
+All 58 TYPE25 tests passed before and after assembly integration. Validation
+sessions 13008 and 12472 are completing workspace check/clippy, focused clippy
+and FEM contact tests. Coverage remains 25/49; no parity gate or tolerance was
+changed. Onefile session 21150 was polled and remains live.
+Both validation sessions completed with exit 0: 58 integrated TYPE25 tests,
+workspace cargo check then clippy, focused QA clippy, and 105 FEM contact tests.
+Final clippy logs contain no diagnostics in the changed projection, assembly
+support or QA test files. Full original TYPE25 transient parity remains pending.
+
+### TYPE25 swept shell intersections
+
+Implemented `type25_intersection::shell_intersections` from INTERSECB_25.
+It handles triangles and centroid-split quadrilaterals, moving faces and moving
+secondaries, source signed-volume interpolation, the 1e-20 endpoint precedence,
+the 1e-30 barycentric denominator floor, and source 1e-4/0.025 tolerances.
+Coplanar/degenerate behavior is preserved rather than replaced by a different
+geometric intersection algorithm. INACTI=0 gap-shift preparation is not included;
+the original INACTI=5 case uses unshifted coordinates.
+
+The probe compiles the original complete INTERSECB_25 routine, substituting only
+double-precision declarations/constants for its source include/macros. It records
+528 planar, endpoint, tolerance, moving/warped, deterministic random, and collapsed
+geometry cases. The fixture keeps source/routine hashes and verified=false.
+
+Original assembly `sweep_and_admit_shell` reconstructs previous coordinates with
+current - DT1*velocity and supplies computed crossings to `admit_shell`. Its
+regression reconstructs a reverse crossing across an original fixed shell and
+checks the resulting admission. Source penetration, boundary/cone filtering,
+history and transient forces still remain to be connected.
+
+Initial validation 40279 caught an incorrect overflow-test expectation for
+coincident nodes at f64::MAX: this can remain finite in a triangle. The test now
+uses a noncollapsed geometry that actually overflows its cross product.
+Final validation 43897 is running. Onefile 21150 was polled and is still live.
+Coverage remains 25/49; no gate or tolerance changes.
+
+Next integration detail from I25DST3_22: initial penetration uses
+min(max(DRAD, interpolated_gap) + DGAPLOAD, max(DRAD, GAPMXL+DGAPLOAD)),
+whereas gap admission places DGAPLOAD inside the first max. Preserve this
+difference for nonzero increments. Boundary rejection uses FAR=3; cone rejection
+uses FAR=2, which can be bypassed by a real intersection. These differ from
+force-geometry boundary correction and must not be replaced with sample_shell.
+Validation 43897 completed with exit 0: all 528 source sweep cases match;
+59 TYPE25 tests and 105 FEM contact tests passed, as did workspace cargo check
+then clippy and focused QA clippy. No diagnostics reference the changed
+intersection, assembly support or QA test files. Full transient parity remains
+unverified.
+
+### TYPE25 new quadrilateral penetration and boundary/cone filters
+
+Implemented `type25_quad_impact::new_quadrilateral_impact` after source admission.
+It preserves front/reverse DGAPLOAD placement, signed-depth versus closest-point
+penetration, ICONT_R high-penetration exclusion (including the asymmetric source
+X0N product), free-edge and exclusive-corner boundary checks, zero-corner fallback,
+and signed cone tests. Boundary FAR=3 can be overwritten by a subsequent cone
+FAR=2 exactly as in the source. Intersection flags govern final FAR=2 rejection.
+
+The combined original-source probe executes initialization, projection,
+admission, penetration and quad boundary/cone blocks. It omits only unexecuted
+triangle branches. Its 956 cases include free/shared edges, zero/nonzero normals,
+single/both corner endpoints, f32 corner data, repeated intersections and negative
+gap increments. All subtriangles and FAR flags match exactly; penetration agrees
+within 5e-14. Source/block hashes are retained; verified remains false.
+
+Original-deck `new_shell_impact` now connects swept intersection detection,
+admission, these filters and front/reverse side arbitration. Reverse edge
+permutation [0,3,2,1] and corner permutation [1,0,3,2] match I25COR3. It uses
+stored current shell normals and contact vertex fans. The regression verifies a
+reverse crossing chooses the reverse segment with penetration 0.85 and that a
+negative-status gap-only candidate is suppressed. This still precedes global
+owner reduction, retained/deleted-impact handling and transient forces.
+
+Initial validation 39627 passed all 60 TYPE25 tests; integrated validation 23530
+also passed all 60 and is completing check/clippy/focused clippy/FEM tests.
+Onefile 21150 was polled and remains live. Coverage stays 25/49; no gate or
+tolerance changes.
+Validation 23530 completed with exit 0: 60 integrated TYPE25 tests, workspace
+cargo check then clippy, focused QA clippy, and 105 FEM contact tests passed.
+No final clippy diagnostics reference the new quad-impact module, assembly
+support or QA tests. Full transient parity remains unverified.
+
+### TYPE25 solid swept intersections and missed-crossing recovery
+
+Extended the shared intersection implementation with INTERSECA_25's front-only
+crossing criterion and conditional INTERSECV0_25 fallback. The fallback requires
+positive old volume and nonnegative current volume, tests the previous geometry
+directly (without interpolating it back through current coordinates), and uses
+1e-4 tolerance for triangles as well as quads. The primary triangle tolerance
+remains 0.025. Negative contact status disables only fallback. The returned
+repeated marker is source ICONT_R for later high-penetration exclusion.
+
+The probe compiles both original routines and the source conditional call
+sequence. The final fixture contains 1,128 cases, 47 admitted fallbacks and 148
+primary crossings across both status settings. Source/routine hashes are retained
+and verified=false. All result and marker flags agree exactly. Shell regression
+coverage remains active after sharing the projection arithmetic.
+
+The original `sweep_solid` adapter uses current source-oriented face nodes and
+current-minus-DT1-times-velocity old coordinates. It requires an active solid face,
+permitted secondary and nonincident connectivity. Its test exercises a real
+crossing, stationary penetrating fallback and negative-status suppression on an
+original tetrahedron face. This is not full solid admission, ownership or force
+assembly; neighboring/incident search exclusions still need complete integration.
+
+Initial validation 2958 matched all source rows but failed a coverage assertion
+requiring more than 20 fallback examples. Added explicit same-side/depth/boundary
+cases; solver logic did not change for this failure. Final validation 7930 passed
+all 62 TYPE25 tests and is completing workspace check/clippy, focused clippy and
+FEM contact tests. Onefile 21150 was confirmed live. Coverage remains 25/49.
+Validation 7930 completed with exit 0, including all 105 FEM contact tests.
+After combining equivalent branches flagged by clippy, validation 33345 also
+completed with exit 0: all 62 TYPE25 tests, workspace check then clippy, and
+focused QA clippy passed. Final clippy logs have no diagnostics in the changed
+intersection/support/test files. Full transient parity remains unverified.

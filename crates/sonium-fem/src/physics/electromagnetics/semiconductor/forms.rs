@@ -38,6 +38,18 @@ impl BilinearForm<f64> for CarrierDiffusionForm {
     }
 }
 
+/// Plain Galerkin drift term for a uniform electric field.
+///
+/// This centered discretization loses the discrete maximum
+/// principle once the mesh Peclet number exceeds O(1) -- a few
+/// thermal voltages of potential drop per element, i.e. any
+/// realistically biased device -- and then produces oscillating,
+/// negative carrier densities. It remains useful as a component
+/// for analysis and manufactured-solution work. For production
+/// transport under bias use
+/// [`assemble_scharfetter_gummel_transport`](super::assemble_scharfetter_gummel_transport),
+/// which is equilibrium-preserving and an M-matrix by
+/// construction.
 #[derive(Debug, Clone, Copy)]
 pub struct CarrierDriftForm {
     pub electric_field: [f64; 3],
