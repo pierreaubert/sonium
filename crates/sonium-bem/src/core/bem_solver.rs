@@ -737,12 +737,31 @@ impl BemProblem {
 
     /// Estimate mesh radius from bounding box
     fn mesh_radius(&self) -> f64 {
-        // Estimate radius from mesh nodes
+        // Measure from the bounding-box center, not the coordinate origin:
+        // `ka` is a characteristic-length ratio and must not change when
+        // the whole mesh is translated (the Burton-Miller coupling scale
+        // selected from `ka` would otherwise depend on absolute position).
+        if self.mesh.nodes.is_empty() {
+            return 0.0;
+        }
+        let mut min = [f64::INFINITY; 3];
+        let mut max = [f64::NEG_INFINITY; 3];
+        for node in &self.mesh.nodes {
+            for axis in 0..3 {
+                min[axis] = min[axis].min(node[axis]);
+                max[axis] = max[axis].max(node[axis]);
+            }
+        }
+        let center = [
+            0.5 * (min[0] + max[0]),
+            0.5 * (min[1] + max[1]),
+            0.5 * (min[2] + max[2]),
+        ];
         let mut max_r = 0.0f64;
-        for i in 0..self.mesh.nodes.len() {
-            let r = (self.mesh.nodes[i][0].powi(2)
-                + self.mesh.nodes[i][1].powi(2)
-                + self.mesh.nodes[i][2].powi(2))
+        for node in &self.mesh.nodes {
+            let r = ((node[0] - center[0]).powi(2)
+                + (node[1] - center[1]).powi(2)
+                + (node[2] - center[2]).powi(2))
             .sqrt();
             max_r = max_r.max(r);
         }
@@ -2601,6 +2620,29 @@ impl BemSolver {
                     .to_string(),
             ));
         }
+        // Below ka = 0.1 the production Burton-Miller coupling scale
+        // itself varies with wavenumber, while the analytic derivative
+        // assemblers below hold `beta_scale` fixed. Route that region
+        // through the centered production-solve stencils, which
+        // re-select the coupling at each perturbed wavenumber.
+        if problem.use_burton_miller
+            && PhysicsParams::optimal_beta_scale_varies_with_ka(problem.ka())
+        {
+            if compressed_derivative {
+                return self.solve_compressed_objective_gradient_finite_difference(
+                    problem,
+                    forward_rhs,
+                    objective_gradient,
+                    DenseObjectiveGradientParameter::Wavenumber,
+                );
+            }
+            return self.solve_dense_objective_gradient_finite_difference(
+                problem,
+                forward_rhs,
+                objective_gradient,
+                DenseObjectiveGradientParameter::Wavenumber,
+            );
+        }
 
         let forward = self
             .solve_rhs_many(problem, &[forward_rhs.to_vec()])?
@@ -3520,6 +3562,21 @@ impl BemSolver {
                 DenseObjectiveGradientParameter::SpeedOfSound,
             );
         }
+        // Same variable-coupling region as the wavenumber gradient:
+        // at fixed frequency, changing sound speed changes `ka`, so
+        // the fixed-`beta_scale` analytic speed assemblers are exact
+        // only above ka = 0.1. (The non-impedance compressed chain
+        // above already delegates to the wavenumber routing.)
+        let beta_scale_varies = problem.use_burton_miller
+            && PhysicsParams::optimal_beta_scale_varies_with_ka(problem.ka());
+        if beta_scale_varies && compressed_speed_derivative {
+            return self.solve_compressed_objective_gradient_finite_difference(
+                problem,
+                forward_rhs,
+                objective_gradient,
+                DenseObjectiveGradientParameter::SpeedOfSound,
+            );
+        }
         if compressed_speed_derivative {
             return self.solve_compressed_parameter_objective_gradient(
                 problem,
@@ -3530,7 +3587,8 @@ impl BemSolver {
         }
         if self.solver_method == SolverMethod::Direct
             && resolved_assembly == AssemblyMethod::Tbem
-            && (self.basis_order != BasisOrder::Constant
+            && (beta_scale_varies
+                || self.basis_order != BasisOrder::Constant
                 || self.basis_continuity != BasisContinuity::Discontinuous)
         {
             return self.solve_dense_objective_gradient_finite_difference(
@@ -7563,6 +7621,23 @@ mod tests {
     }
 
     #[test]
+    fn ka_is_invariant_under_global_mesh_translation() {
+        let problem = BemProblem::rigid_sphere_scattering_custom(0.1, 100.0, 343.0, 1.21, 4, 8);
+        let mut translated = problem.clone();
+        for node in &mut translated.mesh.nodes {
+            node[0] += 3.25;
+            node[1] -= 1.5;
+            node[2] += 0.75;
+        }
+        assert!(
+            (translated.ka() - problem.ka()).abs() <= 1.0e-12 * problem.ka(),
+            "ka must use a translation-invariant characteristic length: {} vs {}",
+            translated.ka(),
+            problem.ka()
+        );
+    }
+
+    #[test]
     fn hmatrix_diagonal_rejects_malformed_self_block_without_panicking() {
         let malformed = crate::core::assembly::hmatrix::HMatrix {
             num_dofs: 1,
@@ -8274,6 +8349,72 @@ mod tests {
         assert!(
             (analytic - finite_difference).abs() / scale < 2.0e-5,
             "wavenumber objective gradient mismatch: analytic={analytic:e}, finite_difference={finite_difference:e}"
+        );
+    }
+
+    #[test]
+    fn wavenumber_objective_gradient_matches_in_variable_beta_region() {
+        // ka ~= 0.05 for radius 0.1 at 27.3 Hz: the production
+        // Burton-Miller coupling scale varies with wavenumber here,
+        // so the gradient must include that variation (centered
+        // production-solve stencil) rather than the fixed-scale
+        // analytic assembler used above ka = 0.1.
+        let problem = BemProblem::rigid_sphere_scattering_custom(0.1, 27.3, 343.0, 1.21, 4, 8);
+        assert!(PhysicsParams::optimal_beta_scale_varies_with_ka(
+            problem.ka()
+        ));
+        let solver = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .with_solver_method(SolverMethod::Direct);
+        let elements = solver
+            .prepare_elements(&problem)
+            .expect("prepared elements");
+        let dimension = count_dofs(&elements);
+        let forward_rhs = (0..dimension)
+            .map(|index| Complex64::new(0.2 + index as f64 / 17.0, -0.1 + index as f64 / 23.0))
+            .collect::<Vec<_>>();
+        let objective_gradient = (0..dimension)
+            .map(|index| Complex64::new(0.3 - index as f64 / 19.0, 0.05 + index as f64 / 29.0))
+            .collect::<Vec<_>>();
+        let gradient = solver
+            .solve_wavenumber_objective_gradient(&problem, &forward_rhs, &objective_gradient)
+            .expect("low-ka wavenumber objective gradient");
+
+        let delta_k = 1.0e-4;
+        let at_wavenumber = |wave_number: f64| {
+            let mut candidate = problem.clone();
+            let mut physics = PhysicsParams::try_new(
+                wave_number * problem.physics.speed_of_sound / (2.0 * PI),
+                problem.physics.speed_of_sound,
+                problem.physics.density,
+                problem.physics.tau < 0.0,
+            )
+            .expect("finite perturbed physics");
+            physics.harmonic_factor = problem.physics.harmonic_factor;
+            physics.pressure_factor = physics.density * physics.omega * physics.harmonic_factor;
+            physics.validate().expect("validated perturbed physics");
+            candidate.physics = physics;
+            candidate
+        };
+        let objective = |candidate: &BemProblem| {
+            let solution = solver
+                .solve_rhs_many(candidate, &[forward_rhs.clone()])
+                .expect("finite perturbed solve")
+                .pop()
+                .expect("one perturbed solution");
+            objective_gradient
+                .iter()
+                .zip(solution.coefficients())
+                .map(|(gradient, coefficient)| (gradient.conj() * coefficient).re)
+                .sum::<f64>()
+        };
+        let finite_difference = (objective(&at_wavenumber(problem.physics.wave_number + delta_k))
+            - objective(&at_wavenumber(problem.physics.wave_number - delta_k)))
+            / (2.0 * delta_k);
+        let scale = gradient.abs().max(finite_difference.abs()).max(1.0);
+        assert!(
+            (gradient - finite_difference).abs() / scale < 5.0e-4,
+            "low-ka wavenumber objective gradient mismatch: gradient={gradient:e}, finite_difference={finite_difference:e}"
         );
     }
 

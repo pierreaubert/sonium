@@ -45,10 +45,22 @@ const DENSITY_KG_PER_M3: f64 = 1.21;
 /// Neumann (derivative zeros) and Dirichlet (value zeros) families.
 const INTERIOR_EIGENFREQUENCY_KA: [f64; 4] = [2.0816, PI, 3.342, 4.4934];
 
-/// Margins over the measured sweep (far <= 2.3e-2 including the
-/// high-`ka` discretization growth at 4.4934, surface <= 1.3e-2).
-const MAX_BURTON_MILLER_FAR_ERROR: f64 = 5.0e-2;
-const MAX_BURTON_MILLER_SURFACE_ERROR: f64 = 3.0e-2;
+/// Bounds over the measured sweep (Phase C1 dense re-measurement,
+/// 2026-10-31, `examples/bem_qualification_probe.rs`):
+/// far error <= 2.3e-2 (worst at ka = 4.4934, where it is the
+/// high-`ka` discretization growth shared by both formulations,
+/// not an eigenfrequency effect); surface error <= 1.13e-2 across
+/// the eigenfrequency samples. With the low-`ka` bounded coupling
+/// in `PhysicsParams::optimal_beta_scale`, the measured surface
+/// error at `ka ∈ {0.01, 0.02, 0.05, 0.1}` is
+/// {6.8e-4, 7.1e-4, 8.5e-4, 1.81e-3}; it was 1.35e-2 at
+/// `ka = 0.01` with the unbounded 0.2 i/k coupling. The tight
+/// bound covers the capped region `ka <= 0.05`; `ka = 0.1` is back
+/// on the validated 0.2 i/k scale and carries its own bound.
+const MAX_BURTON_MILLER_FAR_ERROR: f64 = 3.5e-2;
+const MAX_BURTON_MILLER_SURFACE_ERROR: f64 = 2.0e-2;
+const MAX_LOW_KA_SURFACE_ERROR: f64 = 1.5e-3;
+const MAX_KA_0_1_SURFACE_ERROR: f64 = 2.2e-3;
 const MAX_FORMULATION_SURFACE_GAP: f64 = 3.0e-2;
 
 fn solve_at(ka: f64, use_burton_miller: bool) -> BemSolution {
@@ -210,13 +222,16 @@ fn burton_miller_stays_mie_accurate_across_interior_eigenfrequencies() {
 
 /// Low-frequency end of the qualified envelope.
 ///
-/// The Burton-Miller coupling grows like `i/k` as `k` tends to
-/// zero, which is the classical low-frequency conditioning hazard
-/// for this formulation (the coupled operator becomes dominated
-/// by the hypersingular part while the physical solution tends to
-/// the incompressible limit). This sweep pins Mie accuracy at
-/// `ka` down to 0.01 so the low-frequency claim is measured
-/// instead of assumed from the mid-band behaviour.
+/// An unbounded Burton-Miller coupling grows like `i/k` as `k`
+/// tends to zero, which is the classical low-frequency
+/// conditioning hazard for this formulation (the coupled operator
+/// becomes dominated by the hypersingular part while the physical
+/// solution tends to the incompressible limit). The production
+/// coupling caps `|beta|` at the characteristic length for
+/// `ka <= 0.05` (blending back to 0.2 i/k by `ka = 0.1`); this
+/// sweep pins the resulting surface accuracy at
+/// `ka` down to 0.01 instead of assuming it from mid-band
+/// behaviour.
 #[test]
 fn burton_miller_stays_mie_accurate_at_low_ka() {
     for ka in [0.01_f64, 0.03, 0.1, 0.3] {
@@ -228,10 +243,17 @@ fn burton_miller_stays_mie_accurate_at_low_ka() {
             "ka={ka:.2}: Burton-Miller far-field Mie error {far_error:.3e} \
              exceeds {MAX_BURTON_MILLER_FAR_ERROR:.3e} at low ka"
         );
+        let surface_bound = if ka <= 0.05 {
+            MAX_LOW_KA_SURFACE_ERROR
+        } else if ka <= 0.1 {
+            MAX_KA_0_1_SURFACE_ERROR
+        } else {
+            MAX_BURTON_MILLER_SURFACE_ERROR
+        };
         assert!(
-            surface_error <= MAX_BURTON_MILLER_SURFACE_ERROR,
+            surface_error <= surface_bound,
             "ka={ka:.2}: Burton-Miller surface Mie error {surface_error:.3e} \
-             exceeds {MAX_BURTON_MILLER_SURFACE_ERROR:.3e} at low ka"
+             exceeds {surface_bound:.3e} at low ka"
         );
     }
 }

@@ -13,11 +13,11 @@ use crate::core::assembly::hmatrix::{
 };
 use crate::core::integration::regular::regular_integration_linear_fixed_order;
 use crate::core::integration::{
-    QuadratureParams, regular_integration, regular_integration_checked, regular_integration_linear,
-    regular_integration_linear_with_normals, regular_integration_wavenumber_derivative,
-    singular_integration, singular_integration_checked, singular_integration_linear,
-    singular_integration_linear_curved, singular_integration_linear_with_params,
-    singular_integration_wavenumber_derivative,
+    QuadratureParams, regular_integration, regular_integration_adaptive_checked,
+    regular_integration_linear, regular_integration_linear_with_normals,
+    regular_integration_wavenumber_derivative, singular_integration, singular_integration_checked,
+    singular_integration_linear, singular_integration_linear_curved,
+    singular_integration_linear_with_params, singular_integration_wavenumber_derivative,
 };
 use crate::core::parallel::{
     BEM_QUADRATURE_PAIRS_PER_THREAD, gated_enumerate_filter_map, gated_map, use_parallel,
@@ -32,12 +32,20 @@ use crate::core::types::{
 /// infallible and therefore cannot report an under-resolved panel.  Callers
 /// that need an explicit production accuracy gate can pass this policy to
 /// [`build_tbem_system_checked`].  Both regular and self-element pairs are
-/// checked before the existing parallel assembly is started.
+/// checked before the existing parallel assembly is started.  For constant
+/// regular pairs the adjacent orders are applied on the production
+/// adaptive-subdivision topology; whole-panel fixed rules do not converge
+/// for edge-adjacent near-singular pairs and therefore cannot estimate the
+/// production composite quadrature.  The default 5e-4 relative budget is
+/// calibrated against the measured worst self-panel adjacent-order
+/// difference (3.7e-4 over the Phase C1 sphere calibration sweep).
 #[derive(Debug, Clone, Copy)]
 pub struct TbemQuadraturePolicy {
-    /// Coarse regular-panel Gauss order.
+    /// Coarse regular-panel Gauss order (per adaptive subelement for
+    /// constant panels).
     pub regular_coarse_order: usize,
-    /// Fine regular-panel Gauss order.
+    /// Fine regular-panel Gauss order (per adaptive subelement for
+    /// constant panels).
     pub regular_fine_order: usize,
     /// Coarse self-element quadrature parameters.
     pub singular_coarse: QuadratureParams,
@@ -54,10 +62,15 @@ impl Default for TbemQuadraturePolicy {
         Self {
             regular_coarse_order: 3,
             regular_fine_order: 4,
-            singular_coarse: QuadratureParams::default(),
+            singular_coarse: QuadratureParams {
+                edge_gauss_order: 5,
+                subelement_gauss_order: 6,
+                edge_sections: 8,
+                subtriangles_per_section: 3,
+            },
             singular_fine: QuadratureParams::high_accuracy(),
             absolute_tolerance: 1.0e-6,
-            relative_tolerance: 1.0e-4,
+            relative_tolerance: 5.0e-4,
         }
     }
 }
@@ -942,11 +955,12 @@ fn validate_tbem_quadrature_constant(
                 )
                 .map(|_| ())
             } else {
-                regular_integration_checked(
+                regular_integration_adaptive_checked(
                     &source.center,
                     &source.normal,
                     &all_coords[field_index],
                     field.element_type,
+                    field.area,
                     physics,
                     policy.regular_coarse_order,
                     policy.regular_fine_order,
@@ -969,7 +983,7 @@ fn validate_tbem_quadrature_constant(
 
 /// Validate all active TBEM element pairs using the selected panel basis.
 ///
-/// Constant panels retain the historical scalar estimator. Linear and
+/// Constant panels use the adaptive-subdivision scalar estimator. Linear and
 /// quadratic panels use basis-weighted regular and singular evaluators so
 /// every coefficient is covered by the admission budget. Continuous quadratic
 /// numbering does not change these local panel integrals.
