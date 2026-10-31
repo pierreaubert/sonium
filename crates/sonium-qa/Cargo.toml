@@ -65,6 +65,7 @@ pyo3 = { workspace = true, optional = true }
 # Serialization
 serde = { workspace = true }
 serde_json = { workspace = true }
+flate2 = { workspace = true }
 toml = { workspace = true }
 sha2 = { workspace = true }
 
@@ -6044,4 +6045,154 @@ required-features = ["qa-binaries"]
 name = "qa-jlr-paper-tau-parabolic-inlet"
 path = "bin/jlr_paper_tau_parabolic_inlet.rs"
 test = false
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-couple"
+path = "bin/fem_opencourant_spring_couple.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-hardening"
+path = "bin/fem_opencourant_spring_hardening.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-hardening6"
+path = "bin/fem_opencourant_spring_hardening6.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-type4-hardening7"
+path = "bin/fem_opencourant_spring_type4_hardening7.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-type13-hardening7"
+path = "bin/fem_opencourant_spring_type13_hardening7.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-type32"
+path = "bin/fem_opencourant_spring_type32.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-spring-type25"
+path = "bin/fem_opencourant_spring_type25.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-damping-all-nodes"
+path = "bin/fem_opencourant_damping_all_nodes.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-moving-frame"
+path = "bin/fem_opencourant_moving_frame.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-damped-composite"
+path = "bin/fem_opencourant_damped_composite.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-kinematic-joint"
+path = "bin/fem_opencourant_kinematic_joint.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-puff-expansion"
+path = "bin/fem_opencourant_puff_expansion.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-orthotropic-brick"
+path = "bin/fem_opencourant_orthotropic_brick.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-soil-brick"
+path = "bin/fem_opencourant_soil_brick.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-law12-axes"
+path = "bin/fem_opencourant_law12_axes.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-law14-axes"
+path = "bin/fem_opencourant_law14_axes.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-law66-shells"
+path = "bin/fem_opencourant_law66_shells.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-viscoelastic-shell"
+path = "bin/fem_opencourant_viscoelastic_shell.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-c0-strip"
+path = "bin/fem_opencourant_c0_strip.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-fpenmax"
+path = "bin/fem_opencourant_fpenmax.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-tied-plates"
+path = "bin/fem_opencourant_tied_plates.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-foam429"
+path = "bin/fem_opencourant_foam429.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-rigid-solids"
+path = "bin/fem_opencourant_rigid_solids.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-reference-ogden"
+path = "bin/fem_opencourant_reference_ogden.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-type22-fluid"
+path = "bin/fem_opencourant_type22_fluid.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-accelerometers"
+path = "bin/fem_opencourant_accelerometers.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-imposed-geometry"
+path = "bin/fem_opencourant_imposed_geometry.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-law49-ale"
+path = "bin/fem_opencourant_law49_ale.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-new-box-grbrick"
+path = "bin/fem_opencourant_new_box_grbrick.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-new-box-grshel"
+path = "bin/fem_opencourant_new_box_grshel.rs"
 required-features = ["qa-binaries"]

@@ -1,16 +1,20 @@
 //! Native original-box dynamics shared by the QA gate and development probe.
 // Rust guideline compliant 2026-02-21
 use serde_json::Value;
-use sonium_fem::mesh::Point;
 use sonium_fem::physics::solid::plasticity::law_metals::{
     Law2, Law2Flow, Law2State, MaxRateEffect,
 };
-use sonium_fem::physics::solid::plasticity::update::{StressUpdate, StressUpdateModel};
+#[path = "shell_law2.rs"]
+mod shell_law2;
+use shell_law2::ExplicitShellLaw2 as BoxMaterial;
+use sonium_fem::physics::solid::shell::ShellSection;
 use sonium_fem::physics::solid::shell::crash::{
     DefShell, ElasticShearHook, HourglassParams, LayerStates, Q4CrashGeom, ShellResultants,
     q4_crash_forces,
 };
-use sonium_fem::physics::solid::shell::{QuadShellElement, ShellSection};
+#[path = "shell_geometry.rs"]
+mod shell_geometry;
+use shell_geometry::symmetric_geometry;
 
 /// Deck-selected original shell options, independent of process environment.
 #[derive(Clone, Copy)]
@@ -119,116 +123,6 @@ fn rotate_resultant(s: &mut [f64; 3], angle: f64) {
     let mut tensor = [s[0], s[1], 0., s[2], 0., 0.];
     rotate_inplane(&mut tensor, angle);
     *s = [tensor[0], tensor[1], tensor[3]];
-}
-// Symmetric convected frame bisects the two current covariant directions.
-// Geometry is still evaluated by the production Q4 center operator.
-fn symmetric_geometry(
-    corners: [[f64; 3]; 4],
-    section: ShellSection,
-) -> Result<Q4CrashGeom, String> {
-    let points = corners.map(|p| Point::new_3d(p[0], p[1], p[2]));
-    let mut quad = QuadShellElement::from_points_with_section(
-        [0, 1, 2, 3],
-        &points[0],
-        &points[1],
-        &points[2],
-        &points[3],
-        section,
-    );
-    let a = sub(add(corners[1], corners[2]), add(corners[0], corners[3]));
-    let b = sub(add(corners[2], corners[3]), add(corners[0], corners[1]));
-    let normalize = |v: [f64; 3]| -> Result<[f64; 3], String> {
-        let n = dot(v, v).sqrt();
-        if !n.is_finite() || n <= 0. {
-            return Err("degenerate convected frame".into());
-        }
-        Ok(v.map(|x| x / n))
-    };
-    let ez = normalize(cross(a, b))?;
-    let ex = normalize(add(normalize(a)?, cross(normalize(b)?, ez)))?;
-    let ey = cross(ez, ex);
-    quad.rotation = [
-        ex[0], ey[0], ez[0], ex[1], ey[1], ez[1], ex[2], ey[2], ez[2],
-    ];
-    for (n, p) in corners.iter().enumerate() {
-        let d = sub(*p, quad.origin);
-        quad.local_coords[n] = (dot(d, ex), dot(d, ey));
-        quad.warp[n] = dot(d, ez);
-    }
-    Q4CrashGeom::from_quad(&quad).map_err(|e| e.to_string())
-}
-// Experimental deck-selected plane-stress projection. Kept in the probe
-// until full response and independent material checks justify a public API.
-struct BoxMaterial {
-    law: Law2,
-    projection: bool,
-    shell_rate: Option<f64>,
-}
-impl std::ops::Deref for BoxMaterial {
-    type Target = Law2;
-    fn deref(&self) -> &Law2 {
-        &self.law
-    }
-}
-impl StressUpdateModel for BoxMaterial {
-    type State = Law2State;
-    type StrainIncrement = [f64; 6];
-    fn update(&self, state: &Law2State, d: &[f64; 6]) -> StressUpdate {
-        self.update_with_rate(state, d, 1.)
-    }
-    fn update_with_rate(&self, state: &Law2State, d: &[f64; 6], dt: f64) -> StressUpdate {
-        if !self.projection {
-            return self.law.update_with_rate(state, d, dt);
-        }
-        let e = self.youngs_modulus;
-        let nu = self.poisson_ratio;
-        let a = e / (1. - nu * nu);
-        let b = nu * a;
-        let g = self.shear_modulus();
-        let mut stress = state.stress;
-        stress[0] += a * d[0] + b * d[1];
-        stress[1] += b * d[0] + a * d[1];
-        stress[2] = 0.;
-        stress[3] += g * d[3];
-        let q = (stress[0].powi(2) + stress[1].powi(2) - stress[0] * stress[1]
-            + 3. * stress[3].powi(2))
-        .sqrt();
-        // The deck's unfiltered total-rate option uses the largest
-        // in-plane tensor increment; transverse shear stays elastic.
-        let rate = d[0].abs().max(d[1].abs()).max(0.5 * d[3].abs()) / dt;
-        let rate = self.shell_rate.unwrap_or(rate);
-        let yield_stress = self.flow_stress(state.equiv_plastic_strain, rate, state.temperature);
-        let yielding = q > yield_stress;
-        let dep = if yielding { (q - yield_stress) / e } else { 0. };
-        if yielding {
-            let factor = yield_stress / q;
-            for i in [0, 1, 3] {
-                stress[i] *= factor;
-            }
-        }
-        // This explicit projection has no implicit Newton tangent.
-        // The elastic plane-stress tangent is sufficient for the driver,
-        // which sees sigma_zz = 0 at every candidate increment.
-        let mut tangent = [0.; 36];
-        tangent[0] = a;
-        tangent[1] = b;
-        tangent[6] = b;
-        tangent[7] = a;
-        tangent[14] = e;
-        tangent[21] = g;
-        StressUpdate {
-            stress,
-            tangent,
-            delta_equiv_plastic_strain: dep,
-            yielding,
-        }
-    }
-    fn is_rate_dependent(&self) -> bool {
-        true
-    }
-    fn commit(&self, state: &mut Law2State, update: &StressUpdate) {
-        self.law.commit(state, update);
-    }
 }
 struct BoxModel {
     options: Options,

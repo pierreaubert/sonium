@@ -8,11 +8,12 @@
     "contract-replay": 6,
     "integrity-only": 8,
     "material-replay": 12,
-    "native-parity-not-established": 49,
+    "native-parity-not-established": 24,
+    "original-constrained-parity-implemented": 6,
     "postprocessing-replay": 2,
     "prescribed-kinematics-replay": 1,
     "reduced-native-model": 2,
-    "spatial-parity-implemented": 1
+    "spatial-parity-implemented": 20
   },
   "cases": [
     {
@@ -22,10 +23,14 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_accelerometers.rs",
+      "scope": "Original 207-node, 160-shell LAW36 model, five thickness points, exceptional shell thickness, original rotary inertia, V4 frame, two rigid grips and 810 free spatial DOFs; full 0.02551-second trajectory. All 110 histories pass for both native timesteps against both independent external refinements, with native and external convergence, physical work and reference energy identities. Rigid-body histories retain accumulated impulses; accelerometer histories include the original startup impulse and causal fourth-order filter.",
+      "source_mentions": [
+        "bin/fem_opencourant_accelerometers.rs",
+        "bin/support/accelerometer_dynamics.rs",
+        "bin/support/accelerometers.rs"
+      ],
       "deck_sha256": {
         "ACCELERO_0000.rad": "3fe4665454b18d4dcd93ab16bad14b13fbe609f2802dad4117442241bb281e2f",
         "ACCELERO_0001.rad": "6ce01c3e9bd77d97ec8fa19bfa94950d88ef05f8630a0bfad931925b0686f462"
@@ -413,10 +418,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_c0_strip.rs",
+      "scope": "Original 32-node, 40-triangle C0 shell with all boundary groups, capped plane-stress radial projection, five thickness layers, angle-weighted mass/inertia and full duration 2000. All 663 physical histories pass at two timestep-only external refinements, with native half-step, physical work and reference energy identities. Original coarse reference is preserved.",
+      "source_mentions": [
+        "bin/fem_opencourant_c0_strip.rs",
+        "bin/support/c0_strip.rs"
+      ],
       "deck_sha256": {
         "CT3AV4_0000.rad": "d7e32a8072cd312040e8cb4d0023020b11a9a52db1c8accd7203bb2942fae749",
         "CT3AV4_0001.rad": "c7bcebd3962bf875c8023cc7daa9ea192a86591706bd05b03c7b77ab4bd06a80"
@@ -589,10 +597,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_puff_expansion.rs",
+      "scope": "Original fully prescribed eight-node copper expansion, with native coupled PUFF pressure, Johnson-Cook deviatoric return, temperature and nodal work. All 54 physical histories, full 1200 time units, half-step and energy checks; original unrefined reference.",
+      "source_mentions": [
+        "bin/fem_opencourant_puff_expansion.rs"
+      ],
       "deck_sha256": {
         "EOSPUFFDET3DCU_0000.rad": "2bf734d98308817cea1b873c97b109b4bc7acee58715f91fa2784639a6ccf738",
         "EOSPUFFDET3DCU_0001.rad": "461a4e16b97dcfb628ee27c7698e3ca050304b77162b35aa02027101d38094b9"
@@ -788,7 +798,10 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_imposed_geometry.rs",
+        "bin/support/imposed_geometry.rs"
+      ],
       "deck_sha256": {
         "mapSimple_0000.rad": "ad841cab2870a1df0418df09dc35a6ee8aca732a682769aa513151c39b24b50d",
         "mapSimple_0001.rad": "e4f6873eb903ac7f059814d62130fd891b272398103564df05ed6ed804813f66"
@@ -835,7 +848,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_tied_plates.rs"
+      ],
       "deck_sha256": {
         "PLREG41B_0000.rad": "8f7fb77ce259af3211360235e085d912e7ddf58bc158769b2a740de6f6db920d",
         "PLREG41B_0001.rad": "a66412ecac1cec7c85d6126879a27d04126e489d9e7e879982351c080e1fe6bd"
@@ -901,10 +916,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_type22_fluid.rs",
+      "scope": "Original 71-node, nine-brick 3D Euler fluid domain, three rigid shells, eight void triangles and all constraints; complete 500-second TYPE22 moving cut-cell trajectory. All 120 physical histories pass against two independent fixed-step external refinements. Native and external convergence use union grids retaining every interpolation knot; geometry-driven native event refinement, physical work, region mass and distinct structural reaction-work accounting are checked.",
+      "source_mentions": [
+        "bin/fem_opencourant_type22_fluid.rs",
+        "bin/support/type22_fluid.rs"
+      ],
       "deck_sha256": {
         "9BRICKS_0000.rad": "752c31b866b1358435c5cb2bfb390d2991a772f84559e3090838d69644cdd875",
         "9BRICKS_0001.rad": "d0885dc57c0030ecd3a66d3962d94426d9a2d4309c7d10d23ed84011063d49ee"
@@ -1080,10 +1098,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_fpenmax.rs",
+      "scope": "Original 40-node, 26-shell geometry with all 240 coordinates prescribed; native FPENMAX initial-overlap exclusion, assembled mass, exact constraint elimination and inertial work. All 52 physical histories pass at two independent external timestep refinements with dense output resolving the prescribed velocity reversal. Reference convergence and energy identities pass. Original coarse golden remains a failing diagnostic.",
+      "source_mentions": [
+        "bin/fem_opencourant_fpenmax.rs",
+        "bin/support/fpenmax.rs"
+      ],
       "deck_sha256": {
         "model_0000.rad": "92126abd359bcd2ac507978e1009b1dbd375dd9a9e5c5f9f878726169134e93b",
         "model_0001.rad": "9b705d5eee732d846c0c49697b9fe35967c21793298ca609a879424d95db7d36"
@@ -1140,7 +1161,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/support/friction.rs"
+      ],
       "deck_sha256": {
         "FRICT41_0000.rad": "d981d52971a40e8a62781a0e642f1b49c25959524084ed78d70d3cd4064c62d0",
         "FRICT41_0001.rad": "1cabfb276d8a0f7aad5d79663b68b8f525cd14ebb09e11dd864439f65bf4af3a"
@@ -1650,11 +1673,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_foam429.rs",
+      "scope": "Original 1341-node, 1000-solid LAW33 foam with ten collapsed bricks, two rigid platens, all original constraints, TYPE7 V227 contact and all-node gravity; full 0.61-second trajectory. All 428 physical histories pass against two timestep-only external refinements, with 428 native and 428 external convergence checks, independent physical work balance and reference energy identities. Earlier failing diagnostics remain retained.",
       "source_mentions": [
-        "bin/fem_foam_laws.rs"
+        "bin/fem_foam_laws.rs",
+        "bin/fem_opencourant_foam429.rs",
+        "bin/support/foam429.rs"
       ],
       "deck_sha256": {
         "FOAM_V10_0000.rad": "56526699a96a42deb4a2ffe5b509a599ecfb4ccf85b250593c7d103ff53e469e",
@@ -1932,10 +1957,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_law12_axes.rs",
+      "scope": "All three original orthotropic bricks, 24 prescribed axial and 48 free lateral DOFs, original default bulk viscosity and full 4-time-unit trajectory. All 73 physical histories pass at independently refined external timesteps with native half-step and physical work checks; constitutive observations exclude separately tracked viscosity dissipation. Original coarse reference remains a failing diagnostic.",
+      "source_mentions": [
+        "bin/support/orthotropic_axes_gate.rs"
+      ],
       "deck_sha256": {
         "LOI12_0000.rad": "1871e75dd4ffb2f32c5e08ba30d741039f097f36ae84ebaa85ead7813dea4a05",
         "LOI12_0001.rad": "e94bbe7be0e7c873b54023c3c3421c93b865bd46b6cba7736ca483a8c6b5a818"
@@ -2015,7 +2042,10 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_rigid_solids.rs",
+        "bin/support/rigid_solids.rs"
+      ],
       "deck_sha256": {
         "MODELE_0000.rad": "b0c6e648276beec388b5e939b0db0173b76d59d447df083000b9c64c135837b3",
         "MODELE_0001.rad": "329dbf11cc7c1b3db183321927ad9fb4baf27b68972563a5361192a3df05749e"
@@ -2071,10 +2101,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_law14_axes.rs",
+      "scope": "All three original orthotropic bricks, 24 prescribed axial and 48 free lateral DOFs, original default bulk viscosity and full 4-time-unit trajectory. All 73 physical histories pass at independently refined external timesteps with native half-step and physical work checks; constitutive observations exclude separately tracked viscosity dissipation. Original coarse reference remains a failing diagnostic.",
+      "source_mentions": [
+        "bin/support/orthotropic_axes_gate.rs"
+      ],
       "deck_sha256": {
         "LOI14_0000.rad": "aaef52b5b3b91acea6ad56c7bba1711c272997f908f1b5c592e9fe481d054fd6",
         "LOI14_0001.rad": "52225617e3b12fbe812b65fbe756695f558b0ce546558ceb5aff6568d32d5ad0"
@@ -2222,10 +2254,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_soil_brick.rs",
+      "scope": "Original eight-node LAW21 brick with 8 prescribed axial and 16 free lateral DOFs, tabulated compaction and native Drucker-Prager return. All 66 physical histories pass at original and half external timesteps, with independent work, analytical energy and native half-step checks. Stress comparisons include a machine-roundoff tensor allowance; explicit corruption is rejected.",
+      "source_mentions": [
+        "bin/fem_opencourant_soil_brick.rs"
+      ],
       "deck_sha256": {
         "M21AV31_0000.rad": "0939a83c239ea0cf1831cfcaff2527f40dce90d12002ee1f3ba29bb21cd44381",
         "M21AV31_0001.rad": "93c4beb87232d54c6ce840e05acba0ee46ac9cc33919e26ade01ff159e7e9d76"
@@ -2489,10 +2523,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_viscoelastic_shell.rs",
+      "scope": "Original four-node LAW35 shell with four free in-plane coordinates, Kelvin-state viscoelasticity, QBAT assumed shear, default membrane viscosity and full duration 4e-5. All 39 physical histories pass at two validated timestep-only refinements with no history decimation. Native physical work, half-step and independent quadrature-observation probe refinement are gated; original coarse reference remains a failing diagnostic.",
+      "source_mentions": [
+        "bin/fem_opencourant_viscoelastic_shell.rs"
+      ],
       "deck_sha256": {
         "TEST5C_0000.rad": "3df5dd43348c939228aecd2d07ff9bde24c310ef04ce87dc976e7f1b533cff40",
         "TEST5C_0001.rad": "2564af7d02b0a64542ed08e748c10a4154e115d34fec60955c4092d494c25706"
@@ -2741,7 +2777,11 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_law49_ale.rs",
+        "bin/support/law49_ale.rs",
+        "bin/support/law49_dynamics.rs"
+      ],
       "deck_sha256": {
         "BAR2V41B_0000.rad": "4d090b6c4c11d9a1246223f1ca391afef0eb03c90d0129c02b31516ccc49a39e",
         "BAR2V41B_0001.rad": "b1c8de36479520263b5f86a1ea2ccc6f43b1706c1a1b8ec45f281a2bceec61d3"
@@ -3075,10 +3115,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_law66_shells.rs",
+      "scope": "Both original LAW66 shell membranes, original imposed motion and four free lateral nodal coordinates, rate-table plasticity and evolving thickness, full time 1.5. All 62 physical histories pass at original and half reference steps; native half-step, physical work balance and analytical constrained-yield checks. Observation-only leading geometric force-work defect retains the external energy diagnostic.",
+      "source_mentions": [
+        "bin/fem_opencourant_law66_shells.rs"
+      ],
       "deck_sha256": {
         "DEUXELC_0000.rad": "68a525582c41c5ea020009cd620b7df5f50ee8a9d2637a3a78c21c308be0f8c8",
         "DEUXELC_0001.rad": "2a32b22e1db5e0373953096c772981d6c8beffb2794f386baafaeb20a7898f92"
@@ -3297,10 +3339,14 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_new_box_grbrick.rs",
+      "scope": "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested.",
+      "source_mentions": [
+        "bin/support/new_box.rs",
+        "bin/support/new_box_gate.rs",
+        "bin/support/new_box_material.rs"
+      ],
       "deck_sha256": {
         "FOAM_GRBRICK_0000.rad": "1b9ebd372aeded065169ce80e6a5e95e892491252efaf6df2637af2a311a1691",
         "FOAM_GRBRICK_0001.rad": "9f747003742cb0d88d1be8c095b049234b48a9d76da3380e5c2cfe4850c034db"
@@ -3374,10 +3420,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_new_box_grshel.rs",
+      "scope": "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested.",
+      "source_mentions": [
+        "bin/support/new_box.rs",
+        "bin/support/new_box_gate.rs"
+      ],
       "deck_sha256": {
         "FOAM_GRSHEL_0000.rad": "052c5ecad76173d1ce97b5e052b01b29aad04dea436c338bb83508f1d26e5e80",
         "FOAM_GRSHEL_0001.rad": "034d372dba3a2ebf709ef1b4d9070cb097bda0ee2998466a4e4927dfcf05a6fe"
@@ -3450,10 +3499,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_damping_all_nodes.rs",
+      "scope": "Both original ten-spring chains with assembled stiffness, lumped mass and alpha=40 damping on all nodes; all 472 physical histories, dissipated work and native half-step checked.",
+      "source_mentions": [
+        "bin/fem_opencourant_damping_all_nodes.rs"
+      ],
       "deck_sha256": {
         "DAMPC_0000.rad": "7fe53accfd277eb0effe73a5acc85006bacf371685e4339c314d92d07adae574",
         "DAMPC_0001.rad": "499f3603dbc0109fe2d5d19fe2f4d7f25354c2b46b684b7895d842bb594bee04"
@@ -3520,7 +3571,10 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_damped_composite.rs",
+        "bin/support/damped_composite.rs"
+      ],
       "deck_sha256": {
         "FFO25SCB_0000.rad": "d3a36092354a6786f56330c37e8eb35223cbbaa806d27cf71f8558ee5ddde997",
         "FFO25SCB_0001.rad": "f7e786e7222d4a9497feaa38359d8ddf03ebff4782c10b41299b588c059ddf08"
@@ -3671,10 +3725,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_moving_frame.rs",
+      "scope": "Full native finite rigid-body and independent ballistic motion; moving skew projection of all 70 physical histories. Validated timestep-only reference refinement resolves zero local acceleration; original reference retained.",
+      "source_mentions": [
+        "bin/fem_opencourant_moving_frame.rs"
+      ],
       "deck_sha256": {
         "THFRAME_0000.rad": "93f5875d421c9ef72e5abad72b7eb3fb896b728514853d4eee29877c4e7d9197",
         "THFRAME_0001.rad": "5ecfbf9ae9ff8d4a0cd90c0b41b4e5ab4fa2014dd747e6547eba52acf73a3ff9"
@@ -3726,10 +3782,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_orthotropic_brick.rs",
+      "scope": "Original fully prescribed 24-DOF brick with native 3D orthotropic compliance and finite logarithmic strain. All 22 physical global histories pass at original and independently halved reference timesteps; leading LAW12 work-staggering conversion is observation-only, with separate native physical-energy and half-step checks.",
+      "source_mentions": [
+        "bin/fem_opencourant_orthotropic_brick.rs"
+      ],
       "deck_sha256": {
         "Test_traction_0000.rad": "d53cda756cffcfd26fd4d67b2c8724872fe1e76db98934621e36094cd7524c18",
         "Test_traction_0001.rad": "75b2023c1bc8a54a78f09c3a8c80d51ce9b78ebe8ddf3aca4321cde76c557214"
@@ -3782,10 +3840,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_type13_hardening7.rs",
+      "scope": "Complete original beam-spring with axial hysteresis, nonlinear shear, shear couples, free transverse and angular dynamics; all physical histories, independent native work balance and half-step study.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_type13_hardening7.rs"
+      ],
       "deck_sha256": {
         "R01CV3_0000.rad": "9683f911bcfc86f09103f8416d94185ae0ad211cb6b20f5be1aa4cbb69726f01",
         "R01CV3_0001.rad": "d18a3c8a1622c03fdc14e8a6c02868beae392ab1eef26505af0ac952a87dece4"
@@ -3831,10 +3891,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_type4_hardening7.rs",
+      "scope": "Complete original free transverse trajectory with finite-rotation axial H=7 hysteresis, original imposed X velocity, all physical histories, half-step and independent native work balance.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_type4_hardening7.rs"
+      ],
       "deck_sha256": {
         "R01CV3_0000.rad": "cd0b8b292373bf92fce40d6be2b0cda78dde21d12e46e1dbe5f62ecf3f66fbaa",
         "R01CV3_0001.rad": "5d46a520eefbd2e01fda9d5882da14267f2569b13e6a035e086b7ff056187141"
@@ -3888,10 +3950,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_hardening6.rs",
+      "scope": "Original full H=6 cyclic trajectory; native nonlinear unloading, original velocity input, all physical channels with explicit staggered velocity sampling, half-step and energy-residual checks.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_hardening6.rs"
+      ],
       "deck_sha256": {
         "R01CV3_0000.rad": "4c578fcdf8b3d969097015c7b227b4376f3d6cd8f5aa69c42094fc11cc8d11b2",
         "R01CV3_0001.rad": "31b3135fa8326fd65ccec1e3a577a7a964ab75230c161928be281bed7b7141a5"
@@ -3995,10 +4059,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_reference_ogden.rs",
+      "scope": "Original 1331-node, 1000-solid LAW42 model with complete reference mesh, 1000-increment reference-state initialization, original Z constraints, selected stabilization and kinetic relaxation; full 1.01-second trajectory. All 22 physical histories pass against two independent external refinements, with native and external convergence, raw physical work and reference energy identities. Native event refinement uses only native energy history.",
+      "source_mentions": [
+        "bin/fem_opencourant_reference_ogden.rs",
+        "bin/support/reference_ogden.rs"
+      ],
       "deck_sha256": {
         "FILE_0000.rad": "2c43a69c0d9bee640bdf13474cb58431593088bea966ab9f18eb45880d10b7da",
         "FILE_0001.rad": "8c7c472b4527f008f81e86d13cb462de30e3cb079d6e86247325d06df44fc3cd"
@@ -4045,10 +4112,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_couple.rs",
+      "scope": "Complete original two-node spring with all prescribed velocities, native coupled rupture and energy evolution; all physical history channels and half-step study. Standard 1% numerical parity, not vendor self-replay tolerance.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_couple.rs"
+      ],
       "deck_sha256": {
         "TYPE8M_0000.rad": "174a0c0e07509d422bcae0fffd43eadfef9c6c39f933aee3b60fc34a1379ae0b",
         "TYPE8M_0001.rad": "2b1e8500c9b47174369447f89ddc905b78d3f10c937d6973b4645b7f8407f10b"
@@ -4098,10 +4167,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_kinematic_joint.rs",
+      "scope": "Both original rigid blocks with six free generalized DOFs, native bushing and corner-mass inertia, full 20.01 seconds and all 79 physical histories. Original automatic penalty is resolved before timestep refinement; work, impulse, rigid geometry and half-step gates checked.",
+      "source_mentions": [
+        "bin/fem_opencourant_kinematic_joint.rs"
+      ],
       "deck_sha256": {
         "JOINT_0000.rad": "c198814041872b63d230641d5755d3d247e465cbd5c325512f671f59855b3291",
         "JOINT_0001.rad": "9f1e100fefb3b286a6781c3d63a8073a3ffe3625d62a52bc1f488de71855a88a"
@@ -4164,10 +4235,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_type25.rs",
+      "scope": "Complete native spatial trajectory with radial shear hardening and bending; all histories and native half-step pass against independently refined external timestep. Original coarse reference retained; runtime proves only timestep/print controls changed.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_type25.rs"
+      ],
       "deck_sha256": {
         "SPR250_0000.rad": "a491ba35124c782e7178b28663d63f899f789b05c0e22d47f55b99e03c74cb46",
         "SPR250_0001.rad": "f00b33a44d8c9968388082dc7b0207078932115286bc85d846a439ba193de032"
@@ -4220,10 +4293,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_type32.rs",
+      "scope": "Complete pretension/locking and free-vibration trajectory; all histories pass against two independently refined external timesteps. Runtime engine-diff checks allow only timestep/print changes; original coarse golden retained as diagnostic.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_type32.rs"
+      ],
       "deck_sha256": {
         "SPR_PRE_2FLAG_0000.rad": "41ef9e762331b5d746ab793a776bc34c4c1d92953d95b32d5ace21ee16bbc16f",
         "SPR_PRE_2FLAG_0001.rad": "36098f7ba00bf44955eec19213201e46c8dd8d2757530ca6b34ef81a3cd43855"
@@ -4279,10 +4354,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "original-constrained-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_spring_hardening.rs",
+      "scope": "Complete original cyclic spring with five native H=0/1/2/4/5 modes, original prescribed velocities, all physical channels, energy-residual consistency and half-step study. Standard 1% numerical parity, not vendor replay tolerance.",
+      "source_mentions": [
+        "bin/fem_opencourant_spring_hardening.rs"
+      ],
       "deck_sha256": {
         "TYPE8H1_0000.rad": "ec93a463ac001f16d00e0cc4733faecd15a71c3136cba2ed3fee7e225898ba61",
         "TYPE8H1_0001.rad": "3931dc87c5971357ce11be5d796e3881303f6ef67edf32e40b76971e23263841"
@@ -4647,7 +4724,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/support/twisted_beams.rs"
+      ],
       "deck_sha256": {
         "TWISBEAM_0000.rad": "744aedcce64eb815a24b104640911c551cd61d95effc718c37b4736ac95e1c2a",
         "TWISBEAM_0001.rad": "38b5e84fa8127dac953ec94cd10ccda3c3615f85bae619d0abdc77b58f838f3d"
