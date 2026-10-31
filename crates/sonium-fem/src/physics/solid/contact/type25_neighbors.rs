@@ -66,6 +66,29 @@ pub fn initial_segment_neighbors(
     faces: &[[usize; 4]],
     positions: &BTreeMap<usize, [f64; 3]>,
 ) -> Result<Vec<[super::type25_neighbor_repair::EdgeNeighbor; 4]>, &'static str> {
+    Ok(initial_segment_topology(faces, positions)?.neighbors)
+}
+
+/// Initial neighbors and faces requiring additional erosion-compatible vertex links.
+#[derive(Debug)]
+pub struct InitialSegmentTopology {
+    pub neighbors: Vec<[super::type25_neighbor_repair::EdgeNeighbor; 4]>,
+    /// Source N_VINT > 1, measured before angular reduction and symmetric reservation.
+    pub multiple_neighbors: Vec<bool>,
+}
+
+/// Builds neighbors while retaining source multi-candidate face flags.
+///
+/// Use the flags on exposed solid faces when constructing erosion-compatible
+/// contact vertices. Internal solid faces require those links independently.
+/// Input order and validation follow [`initial_segment_neighbors`].
+///
+/// # Errors
+/// Rejects invalid geometry, connectivity, and nonfinite angular selection.
+pub fn initial_segment_topology(
+    faces: &[[usize; 4]],
+    positions: &BTreeMap<usize, [f64; 3]>,
+) -> Result<InitialSegmentTopology, &'static str> {
     let mut normals = Vec::with_capacity(faces.len());
     let mut edges: BTreeMap<(usize, usize), Vec<(usize, usize)>> = BTreeMap::new();
     for (i, face) in faces.iter().enumerate() {
@@ -107,6 +130,7 @@ pub fn initial_segment_neighbors(
         }
     }
     let mut result = vec![[None; 4]; faces.len()];
+    let mut multiple_neighbors = vec![false; faces.len()];
     for (i, face) in faces.iter().enumerate() {
         for edge in 0..4 {
             if edge == 2 && face[2] == face[3] {
@@ -132,6 +156,7 @@ pub fn initial_segment_neighbors(
                                 .any(|n| *n != a && *n != b && faces[j].contains(n)))
                 })
                 .collect::<Vec<_>>();
+            multiple_neighbors[i] |= candidates.len() > 1;
             if candidates.is_empty() {
                 continue;
             }
@@ -196,5 +221,8 @@ pub fn initial_segment_neighbors(
             result[j][e] = Some((i, edge));
         }
     }
-    Ok(result)
+    Ok(InitialSegmentTopology {
+        neighbors: result,
+        multiple_neighbors,
+    })
 }

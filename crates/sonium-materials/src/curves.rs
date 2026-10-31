@@ -89,8 +89,13 @@ impl ComplexModulusCurve {
     /// Interpolate `E*` at `(frequency_hz, temperature_k)`.
     ///
     /// Picks the nearest temperature slice, then log-frequency linear
-    /// interpolation. Allocation-free. Returns
-    /// [`MaterialError::OutOfDomain`] outside the tabulated range.
+    /// interpolation. There is deliberately no interpolation across
+    /// temperature and no Kramers–Kronig/causal reconstruction:
+    /// temperature dependence is stepwise between tabulated slices,
+    /// so dense temperature sampling is the caller's responsibility
+    /// when `E*` varies rapidly with temperature. Allocation-free.
+    /// Returns [`MaterialError::OutOfDomain`] outside the tabulated
+    /// range.
     pub fn interpolate(
         &self,
         material_id: &str,
@@ -218,6 +223,14 @@ impl BhCurveData {
     }
 
     /// Field magnitude `H(B)` (piecewise-linear, `|B|` symmetric).
+    ///
+    /// Beyond the last tabulated point this extrapolates linearly
+    /// with the final segment's slope, without bound — the same
+    /// contract as `sonium_fem` `BhCurve`, whose Newton solves may
+    /// probe past saturation. Callers that must not extrapolate
+    /// should range-check `|B|` against the final point first;
+    /// tabulated data should extend into the saturated regime so
+    /// the final slope approximates the `1/µ0` asymptote.
     pub fn field_strength(&self, flux_density_t: f64) -> f64 {
         let b = flux_density_t.abs();
         let seg = self.segment(b);

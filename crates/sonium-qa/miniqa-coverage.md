@@ -5009,3 +5009,1280 @@ After combining equivalent branches flagged by clippy, validation 33345 also
 completed with exit 0: all 62 TYPE25 tests, workspace check then clippy, and
 focused QA clippy passed. Final clippy logs have no diagnostics in the changed
 intersection/support/test files. Full transient parity remains unverified.
+
+### TYPE25 triangular new-impact admission and filtering
+
+Added `new_triangle_impact` with source triangle projection, gap/stiffness/side
+admission, front/reverse penetration, repeated-intersection exclusion and all
+three edge/corner/cone tests. Triangle edge columns are source 0,1,3. The
+zero-corner fallback uses twice the selected vertex minus its other two vertices,
+not the quadrilateral centroid rule. Solid faces with a positive secondary shell
+gap correctly enter shell-style boundary filtering in this geometry API.
+
+The combined source probe executes the full original filtering loops with the
+triangle branch selected at runtime. All 956 cases match admission and FAR flags
+exactly; penetration agrees within 5e-14. Source/block hashes are retained and
+verified remains false. The existing quad and swept-intersection regressions also
+continue to pass.
+
+Original `new_solid_impact` connects source-oriented tetrahedron faces, current
+edge normals, swept intersections, source-zero solid main gaps, triangle filtering
+and positive-impact output for zero-secondary-gap solid self-contact. Its original
+face regression accepts a genuine crossing with penetration 0.1, then rejects
+the stationary penetrating case through ICONT_R's high-penetration cutoff.
+It explicitly rejects positive secondary shell gaps until solid contact-vertex
+boundary assembly is complete; the bidirectional original interface is therefore
+not claimed implemented. Global owner reduction, retained histories and transient
+assembly remain outstanding.
+
+Initial validation 13656 passed all 63 TYPE25 tests. Integrated validation 20920
+also passed all 63 and is completing workspace check/clippy, focused clippy and
+FEM contact tests. Onefile 21150 was polled and remains live. Coverage remains
+25/49, with no gate or tolerance changes.
+Validation 20920 completed with exit 0: 63 integrated TYPE25 tests, workspace
+cargo check then clippy, focused QA clippy and all 105 FEM contact tests passed.
+No diagnostics reference the new triangle-impact module, support adapter or QA
+regressions. Full original-deck transient parity remains unverified.
+
+### TYPE25 solid alternative neighbors and persistent full contact vertices
+
+Implemented starter MNEIGH_SOLID generation in `solid_vertex_alternatives`.
+Only initial two-owner internal solid faces request alternatives; incidence lists
+include all solid faces, including inactive internal faces. It preserves source
+node-incidence ordering, reversed-edge matching, same-segment/triangle-third-node
+exclusions, selected-neighbor reservations, and deduplication across the requesting
+face's edges. The supported input class is noncoating solid faces.
+
+The probe executes original I25NEIGH_SEG_E/ADD_ID/INTAB/SAME_SEG followed by the
+unchanged ADMSR construction block. Five cases include both full original
+interfaces, reserved/unreserved candidates and a quad sharing multiple edges.
+Both original interfaces have 5,948 alternative links. Full starter mapping gives
+778 vertices for 1,784 self-contact segments and 1,154 vertices for 2,144
+bidirectional segments. Every alternative sequence and compact vertex ID matches
+exactly. Source/mapping hashes are retained and verified=false.
+
+The original assembly now initializes and retains these full contact identities.
+A reference node-order table maps them into current segment orientation following
+erosion. The original-deck regression matches full source maps, deletes twenty
+tetrahedra, verifies activation occurred and checks that every surviving/current
+corner retains its physical node's initial contact identity. Shell-only diagnostic
+mapping remains available. Full stateful solid boundary-normal/corner assembly is
+the next dependency for positive-secondary-gap solid contact.
+
+Validation 20635 passed 64 TYPE25 tests. Integrated validation 73191 passed 65
+tests and is completing workspace check/clippy, focused clippy and FEM contact
+tests. Onefile 21150 was polled and remains live. Coverage remains 25/49, with
+no gate or tolerance changes.
+Validation 73191 completed with exit 0: all 65 TYPE25 tests, workspace cargo
+check then clippy, focused QA clippy and 105 FEM contact tests passed. No final
+clippy diagnostics reference the changed vertex/support/test files. Full original
+TYPE25 transient parity remains unverified.
+
+### TYPE25 full stateful boundary assembly and shell-secondary solid admission
+
+Added full-interface boundary inputs/snapshots from current solid and shell
+normals, current activity/adjacency, and persistent contact vertices mapped into
+current orientation. Each interface retains its previous corner slots.
+`refresh_contact_boundaries` computes both proposed updates before committing
+either, and must run once per contact geometry cycle. Search snapshots are
+read-only and do not advance corner history. Constructor initialization starts
+from zero slots, then assembles the original geometry.
+
+The original solid impact adapter now supplies actual counted corner slots and
+accepts shell secondaries with their 0.75 gap. A source-grounded geometry
+regression places a shell secondary 0.1 outside an original solid triangle and
+obtains penetration 0.65. This establishes candidate detection/filtering in that
+direction, not force geometry, global ownership or full transient parity.
+
+Captured full original-interface inputs for initial geometry, after deleting
+twenty tetrahedra, and after deleting all solids were replayed through the
+unchanged I25NORMP boundary-count/slot/edge block. All six cases match counts,
+f32 corner slots and f32 edge normals exactly. Input/source/block hashes are
+retained in `full_boundaries_reference.json`, verified=false. Normal generation,
+vertex construction and adjacency have their separate source probes; this replay
+verifies the boundary stage using those assembled inputs, not a full external
+erosion simulation. Permanent regressions compare the live assembled states to
+the source outputs and confirm unwritten slots persist after complete deletion.
+
+Rollback testing makes the first interface's proposed update differ, then removes
+a shell coordinate needed by the second interface; neither stored corner state
+changes on failure. Initial sessions 54911/19786 passed. Final session 64465
+completed with exit 0: 67 TYPE25 tests, workspace check then clippy, focused QA
+clippy and 105 FEM contact tests passed. No diagnostics reference changed support
+or test files. Onefile 21150 remains live. Coverage remains 25/49; no gate or
+tolerance changes.
+
+### TYPE25 triangular force geometry with secondary shell gaps
+
+Extended the common triangle geometry with secondary-gap and neighbor-aware
+normal blending while preserving the zero-secondary-gap solid_triangle API.
+Added `triangular_contact` for shell-style free-edge/corner selection and all
+three ISHARP correction modes. Free edges select the smallest signed distance
+strictly below the secondary gap, with first-on-tie ordering. A single corner
+is considered only when every edge has a neighbor. Zero-corner fallback uses
+twice the selected vertex minus the opposite edge endpoints; f32 corner sums
+are preserved before f64 normalization. Distance and shape weights retain
+their source meaning after normal/penetration correction.
+
+The original I25DST3_3 probe executes initialization, complete geometry and
+boundary-selection loops, shape correction and triangle weights. Its 512 cases
+cover secondary gaps, shell/solid flags, inward/outward points, neighbor masks,
+corner variants, and all shape modes. Normals, penetration, gap, distance and
+weights agree within 5e-14. Source/block hashes remain recorded with verified=false.
+
+Original `sample_solid` now uses current triangle normals, source-normalized
+third-edge force bisector, current full boundary state and actual secondary gap.
+The shell-secondary regression checks its normal, 0.75 gap, 0.65 penetration and
+unit-sum weights against the admitted original-face impact. Force/history
+assembly and full transient certification remain outstanding.
+
+Initial validation 61274 passed all 68 TYPE25 tests. Final validation 26320
+again passed all 68 plus workspace check/clippy and is completing focused clippy
+and FEM contact tests. Onefile 21150 was polled and remains live. Coverage stays
+25/49 with no gate or tolerance changes.
+Validation 26320 completed with exit 0: 68 TYPE25 tests, workspace check then
+clippy, focused QA clippy and 105 FEM contact tests passed. No diagnostics
+reference the changed geometry/boundary/support/test files. Full original-deck
+transient parity remains unverified.
+
+### TYPE25 interface-wide new-owner search with shared geometry
+
+Added `new_impact_owners` for already eligible new-contact secondaries. It builds
+one geometry snapshot per queried interface, evaluates active permitted
+nonincident front/solid candidates, resolves shell sides, and applies the
+source-tested NewImpactSelection reduction. Candidate coordinates and FAR flags
+remain attached to the selected owner. Geometry snapshots contain current solid
+and shell edge normals, full stateful boundary geometry and current vertex
+ordering. Individual candidate APIs now share the same cached implementation;
+shell candidate corner data now uses the full persistent vertex table.
+
+This is an exhaustive reference search, not the source accelerated broad phase.
+Queries must exclude retained contacts and deletion-cycle-ineligible secondaries;
+their state transition/search path still needs integration. The batch call does
+not advance boundary history or apply forces.
+
+All 220 original self-contact secondaries produce no new owner at rest.
+A controlled original-topology test makes two disjoint active faces coincide,
+checks the larger-ID winner at exact penetration tie, removes that face and
+checks replacement by the other, then removes both and checks no owner.
+Unknown secondary requests are rejected. Existing per-face original and source
+probe regressions continue to pass.
+
+Validation 64994 passed after caching refactor. Validation 81972 completed with
+exit 0: 70 TYPE25 tests, workspace cargo check then clippy, focused QA clippy,
+and 105 FEM contact tests passed. No diagnostics reference changed support or
+test files. Onefile 21150 was polled and remains live. Coverage remains 25/49;
+full original-deck transient parity and the full 49-case goal remain incomplete.
+
+### TYPE25 retained-candidate geometry and rejection
+
+Added `type25_retained::retained_candidate` for triangular and quadrilateral
+faces in their current orientation. It preserves source retained subtriangle
+selection, cylindrical gap interpolation, signed-depth penetration, common-axis
+constraint rejection, free-edge and exclusive-corner rejection, and the
+INGAP/KSLIDE-dependent cone checks. Boundary/cone rejection uses FAR=2 and always
+zeros penetration; swept intersections cannot override it. Reverse shell faces
+must be supplied in their own orientation. The kernel allocates no heap memory.
+
+The new probe executes unchanged I25DST3_21 geometry and rejection loops, with
+local-secondary constraint inputs and source/block hashes. Its 3,886 records
+cover triangles/quads, inactive stiffness, varying gaps, free/corner boundaries,
+previous-contact vertex flags, and constrained directions. Native subtriangle
+selection and FAR agree exactly; penetration, squared distance and projected
+coordinates agree within 5e-14. The fixture remains verified=false because this
+is component verification, not an original-deck transient parity gate.
+
+Callers must derive common blocked axes using source element/skew eligibility
+and supply KSLIDE from the previous contact's TYPE25 contact-vertex identities.
+This kernel does not perform global retained-owner reduction, advance secondary
+history, or assemble contact forces. Those lifecycle integrations and full
+original TYPE25 transient parity remain outstanding. Coverage stays 25/49.
+
+Validation 29796 completed with exit 0: 71 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference the new retained kernel or changed QA test. `git diff --check` passed.
+Onefile 21150 was polled and remains live. The 49-case goal remains incomplete.
+
+### TYPE25 retained-owner integration with original interface geometry
+
+Added original-tetra `sliding_owners`, using one current geometry snapshot per
+queried interface and the source-tested retained-candidate kernel and sliding
+reduction. Candidates use active permitted nonincident segments, including both
+shell orientations, current raw edge normals, persistent contact-vertex/corner
+state, and actual main/secondary gaps. KSLIDE is derived from frozen previous
+TYPE25 contact-vertex identities, not physical node IDs. The original BCS cards
+constrain only rigid master 170 and part-5 shell nodes: solid main nodes have no
+direct common ICODT constraints, while shell main faces bypass that source
+filter. This assumption is specific to the original deck.
+
+Queries carry the current retained owner's frozen squared-distance limit.
+The result preserves that owner when no candidate beats the strict source
+cutoff, and otherwise carries the selected handle plus replacement geometry.
+Unknown/invalid secondaries, contact-vertex IDs and deleted/invalid retained
+owners are rejected. Boundary and pair histories remain unchanged by the search.
+This remains an exhaustive reference search; source broad-phase and lifecycle
+cleanup/force integration are not yet connected.
+
+Original-topology regression checks exercise equal-distance larger-ID selection,
+a cutoff that preserves the retained owner, invalid requests and deleted-owner
+rejection. An isolated original shell pair verifies the reverse owner, its own
+orientation, 0.85 penetration, 0.1 signed depth, 0.01 squared distance and center
+coordinates. Initial validation 63027 passed both added tests. Coverage remains
+25/49; this integration does not certify either full TYPE25 transient gate.
+
+Validation 88665 completed with exit 0: all 73 TYPE25 tests, workspace cargo
+check then clippy, focused QA clippy, and 105 FEM contact tests passed. No
+clippy diagnostics reference the changed support/test files. `git diff --check`
+passed. Onefile 21150 remains live when polled. Full transient certification
+and the overall 49-case goal remain incomplete.
+
+### TYPE25 selected-pair history evaluation and physical nodal force assembly
+
+Added original-tetra `contact_forces` to connect selected solid/shell owners to
+force geometry, IGSTI=5 harmonic candidate stiffness, physical nodal masses and
+velocities, and the source-tested INACTI=5/IVIS2=1/IFQ=10 pair history kernel.
+The original damping 0.05, friction 0.2, and penetration tolerance 1e-10 remain
+unchanged. Shell force geometry now uses full persistent contact vertices and
+boundary corners, matching the search path rather than a shell-only mapping.
+
+The batch returns physical nodal forces, individual pair responses, elastic
+energy, normal dissipation rate and signed friction work. It preserves fixed
+shell and rigid-node forces for subsequent reaction/constraint processing.
+Duplicate interface/secondary selections are rejected. Proposed histories and
+force/diagnostic sums are checked before histories are committed, so failure
+late in a batch leaves all input histories unchanged. Cycle preparation,
+owner cleanup and constraint/motion integration remain caller responsibilities.
+
+The shell regression checks fresh-impact offset seeding, retained penetration
+with consistent displacement/velocity, analytical harmonic spring force and
+mass-dependent damping, quarter-weight fixed-obstacle reactions, force balance,
+energy, rollback on a duplicate selection after evaluation, deletion-cycle
+exclusion and fresh seeding after re-eligibility. An initial inconsistent test
+increased penetration with zero velocity; the source history rule correctly
+reduced stiffness to zero, and the test motion was corrected rather than
+changing the force rule. The solid regression checks friction direction and
+bound, dissipation, three-node scatter and the zero fourth triangle weight.
+
+Validation 74028 passed all 74 tests before the additional solid regression,
+plus workspace check/clippy, focused QA clippy and 105 FEM contact tests.
+Final validation includes the added solid regression. Coverage remains 25/49;
+no full transient gate or tolerance has been changed.
+
+Final validation 72584 completed with exit 0: 75 TYPE25 tests, workspace cargo
+check then clippy, focused QA clippy, and 105 FEM contact tests passed. No clippy
+diagnostics reference changed support/test files; `git diff --check` passed.
+Onefile 21150 remains live when polled. Lifecycle orchestration, constraint
+reactions/work, explicit free motion and original transient certification
+remain outstanding; the full 49-case goal is still active and incomplete.
+
+### TYPE25 previous-owner recheck before sliding search
+
+Tracing the cycle orchestration identified a distinct source prerequisite:
+I25DST3_1 rechecks the previous owner before I25DST3_21 considers replacement
+candidates. Added `previous_owner_geometry`, sharing projection/gap/boundary
+arithmetic with the retained-candidate kernel but applying unconditional cone
+checks, evaluating rejection diagnostics even at zero penetration, and omitting
+the later candidate pass's common-axis filter. The result carries the current
+squared distance even when penetration is rejected, and requests sliding when
+the selected subtriangle changes or the contact loses penetration/is rejected.
+Triangle rejection aggregates the source per-edge FAR slots.
+
+The probe executes the unchanged original I25DST3_1 local-secondary geometry and
+owner-status loops. All 9,420 active-face cases match native selected subtriangle,
+aggregate FAR and sliding-request flags exactly; penetration, squared distance
+and coordinates agree within 5e-14. Cases include both face shapes, all four
+previous quad subtriangles, zero-penetration boundaries, and the existing gap,
+free-edge, corner and cone matrix. Source/block hashes are recorded and the
+fixture remains verified=false: this is a component probe, not transient parity.
+
+The original tetra assembly exposes `previous_owner`, validates a surviving
+permitted owner, and uses current full interface geometry. It shares input
+construction with sliding search. The original shell regression checks 0.65
+front penetration and 0.01 squared distance without sliding, then changes the
+previous subtriangle and checks that sliding is requested. Callers must still
+perform deletion cleanup before this stage and feed its current distance into
+replacement reduction. Cycle orchestration and full transient parity remain
+unfinished; coverage stays 25/49.
+
+Follow-on source inspection of I25PREP_SLID_1 identified another required cycle
+transition: when leaving through rejected edges, ISLIDE receives only tagged
+contact vertices, with zero/empty slots elsewhere. The current retained query
+accepts four present IDs and has not yet represented sparse ISLIDE slots. Before
+cycle orchestration, expose per-edge/per-subtriangle rejection diagnostics from
+the previous-owner pass and represent optional sliding vertex identities. Do
+not infer that all previous-face vertices are always valid sliding flags.
+
+Validation 16279 completed with exit 0: 76 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference changed retained/support/test files; `git diff --check` passed. Onefile
+21150 remains live when polled. Coverage remains 25/49 and the full goal is not
+complete.
+
+### TYPE25 sparse sliding-vertex preparation
+
+Extended previous-owner diagnostics with all source quadrilateral sector FAR
+flags and triangle edge FAR flags, plus PENT after deselected sectors are cleared.
+Added `prepare_sliding_vertices` for I25PREP_SLID_1's local-secondary branch:
+no-sliding leaves every slot empty; edge rejection marks only the corresponding
+vertices; zero old-sector penetration without edge rejection marks the full
+face (three slots for triangles). The source's still-in-contact distance-limit
+assignment is retained without converting penetration to a squared value.
+
+Retained queries now use optional vertex identities, distinguishing an empty
+source ISLIDE slot from valid native contact-vertex ID zero. Input validation
+checks present IDs only, and KSLIDE tests membership of present IDs. The original
+assembly exposes `prepare_previous_owner`, deriving current vertex IDs from the
+same persistent interface mapping as search. Its centered-shell test checks
+empty slots when contact stays on the same sector and all four slots after an
+old-sector change; retained search also accepts an all-empty mask.
+
+The existing 9,420-case previous-owner probe now executes the source preparation
+branch after the source geometry/status loops and records all FAR/PENT slots,
+prepared vertex slots, and the frozen replacement-distance limit. The corpus
+includes 995 triangle cases marking exactly two vertices, 753 quad cases marking
+two, and 762 quad cases marking three. Preparation source and extracted-block
+hashes are recorded separately. An initial replay failed because output IDs
+reused the input boolean-mask JSON field; the output field is now distinctly
+named prepared_vertices and the external fixture was regenerated.
+
+This is still component/integration validation. Full cycle sequencing, cleanup,
+force and explicit-motion orchestration remain unconnected; coverage stays 25/49.
+
+Next integration requirement from I25PREP_SLID_2: replacement candidates are
+seeded through marked contact-vertex adjacency, exclude the current owner, and
+exclude its symmetric shell side even when that side shares a contact vertex.
+The existing sliding_owners method is explicitly an exhaustive reference
+reduction and has not applied this candidate-universe construction. Its isolated
+reverse-shell test verifies oriented geometry/reduction only, not permission to
+slide from a shell to its reverse. Implement this source candidate restriction
+before using sliding_owners in cycle orchestration or claiming transient parity.
+
+Validation 95463 completed with exit 0, including 105 FEM contact tests. Final
+validation 64520 after the all-slot penetration assertion passed all 76 TYPE25
+tests, workspace cargo check then clippy, and focused QA clippy. The 9,420 source
+records match every rejection/vertex slot exactly and every penetration/distance
+within 5e-14. No diagnostics reference changed retained/support/test files;
+`git diff --check` passed. Onefile 21150 remains live when polled. Coverage remains
+25/49, with candidate-universe and cycle integration still required.
+
+### TYPE25 marked-vertex sliding candidate restrictions
+
+Added `sliding_candidates` for source I25PREP_SLID_2's local candidate enumeration.
+It visits marked vertex slots in order and faces in local-table order, deduplicates
+faces, and excludes nonpositive stiffness, incident nodes, explicit membership
+removals, the current owner's global ID, and candidates whose decoded symmetric
+side is the current owner. Shared physical node coordinates do not replace
+contact-vertex adjacency. Native inputs use decoded optional opposite-side IDs;
+the original assembly decodes signed/offset prepared segment types.
+
+`sliding_owners` now uses this candidate set before geometry and distance
+reduction, replacing its earlier exhaustive universe. Tests that previously
+allowed disconnected coincident faces or a front-to-reverse shell switch now
+assert that the old owner is preserved with no replacement. A genuine original
+shared-edge test drives the previous-owner recheck and sparse preparation into
+sliding search, selects the adjacent face at penetration 0.1 / squared distance
+0.01, then removes the marked vertices and verifies no replacement. Its controlled
+active-face setup clears links to faces it deliberately deactivates.
+
+The new source probe executes the original local membership-exclusion branch
+with supplied adjacency and TAGMSR inputs. All 320 deterministic candidate
+sequences agree exactly, including ordering, repeated marks, empty marks,
+negative/zero stiffness, incidence, membership masks, global IDs distinct from
+local indices, and signed/offset opposite-side encodings. Source/block hashes
+are recorded with verified=false. Validation 78921 passed all 78 TYPE25 tests.
+Full cycle orchestration and original transient parity remain outstanding;
+coverage remains 25/49 and no full gate has been promoted.
+
+Validation 43684 completed with exit 0: workspace cargo check then clippy,
+focused QA clippy, and 105 FEM contact tests passed after the 78-test QA run.
+No diagnostics reference changed selection/support/test files; git diff --check
+passed. Onefile 21150 remains live when polled. The full 49-case goal remains
+active and incomplete.
+
+### TYPE25 local active-secondary contact-cycle orchestration
+
+Added `ContactCycleState` and `contact_cycle` to connect boundary refresh, owner
+cleanup, previous-owner geometry, sparse marked-vertex preparation, restricted
+sliding reduction, new-impact search, and selected-pair forces. Owners retain
+face-oriented coordinates/subtriangles for the next cycle. Starter-only negative
+ICONT flags are caller-initialized and cleared when an existing owner is present,
+as in I25OPTCD. Newly selected impacts evaluate as New and persist as positive
+owners for the next cycle, following I25MAINF's end-of-force sign normalization.
+
+Source ordering is preserved for local active secondaries: impacted-face deletion
+clears history and excludes new impact for this cycle; no prior owner restores
+eligibility on the next cycle. A retained owner that loses contact after search
+clears all force/offset history before forces, without participating in new search
+until the next cycle. Retained/sliding owners keep Existing classification. The
+boundary refresh, ownership and history updates commit together only after the
+force batch succeeds; failures restore both interfaces' previous boundary slots.
+Unrequested state remains untouched. Callers must supply every relevant active
+secondary, initialize starter flags/owners, and handle shooting-node removal.
+
+The controlled original-topology cycle test covers new impact/offset seeding,
+retained force, deletion exclusion despite an available new impact, next-cycle
+re-entry, and losing a retained owner while an unrelated face is already a valid
+new-impact candidate. The latter is only admitted on the following cycle.
+A late missing-velocity failure occurs after a demonstrably changed boundary
+refresh and verifies complete boundary/history/owner rollback. The shared-edge
+integration also runs through the cycle API and preserves Existing classification
+when the owner changes to the adjacent face. Validation 67097's QA stage passes
+all 79 TYPE25 tests. Initial validation 77519 passed the shorter cycle regression.
+
+The cycle runs on supplied positions/velocities; it does not advance free/rigid
+motion, initialize original starter contact state, remove shooting nodes, compute
+constraint work, or certify the original transient. Coverage remains 25/49.
+
+Validation 67097 completed with exit 0: 79 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference changed support/test files; git diff --check passed. Full transient
+certification and the overall 49-case goal remain incomplete.
+
+### TYPE25 INACTI=5 starter state handoff
+
+Source tracing resolved the original-mode finalization rule in I25PWR3: true
+positive PENE_OLD(5) overlaps retain their owner and offset; exact zero offsets
+clear the owner for engine tracking. INACTI=5 never sets negative ICONT flags
+(the source sets those only in INACTI=0/1 branches). Added StarterContact and
+initialize_contact_state for already resolved starter geometry/closest owners.
+It validates active permitted owners, shape/coordinates, unique secondaries and
+finite nonnegative offsets, retains positive offsets in CandidateHistory, and
+leaves initial force/stiffness slots zero. It does not discover initial overlaps
+or substitute engine new-impact search for source I25PEN3 selection.
+
+The new standalone probe executes the source finalization branch for eight
+zero/positive offsets from 1e-30 through 1e10. Native retention, exact offsets and
+absence of negative flags match. A controlled original geometry regression
+passes those states into the contact cycle: the first startup cycle classifies
+the owner as Existing, preserves its overlap offset with zero force and seeds
+stiffness; subsequent consistent penetration/velocity produces positive force.
+Duplicate and invalid offset inputs are rejected. QA stage 39240 passes all
+80 TYPE25 tests. Source/block hashes remain recorded with verified=false.
+
+Erosion eligibility research: CHECK_NODAL_STATE marks an inactive node's positive
+STFNS negative and sets NEWFRONT=-1. I25OPTCD accepts nonzero STFNS (including this
+negative marker); later exchange processing in send_cand.F zeros deactivated
+secondary stiffness. I25IRTLM's shooting-node branch clears owner state only
+when STFNS is zero, and differs from impacted-face deletion history cleanup.
+Do not eagerly drop all newly unsupported nodes inside erode_elements without
+preserving this phase ordering. The original nodal-tag construction and exact
+serial handoff phase still require verification before automatic integration.
+
+Original starter geometry discovery, shooting-node phase integration, free/rigid
+motion and full transient validation remain incomplete. Coverage stays 25/49.
+
+Validation 39240 completed with exit 0: 80 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference changed support/test files; git diff --check passed. The overall
+49-case goal and original TYPE25 transient certification remain incomplete.
+
+### Actual original tetra starter overlap state and native full startup cycle
+
+Added a fresh actual-starter probe of the SHA-checked original tetra4 deck with
+only IPRI=5 diagnostic output enabled. The original run terminates normally with
+zero errors, zero warnings, and no initial-overlap reports. Source I25PWR3 emits
+message 1164 for true nonzero offsets at IPRI>=5; INACTI=5 preserves those offsets
+and clears zero-offset owners. To validate observability, the probe also runs an
+otherwise identical control with shell thickness increased from 1.5 to 100.
+That control reports message 1164, message 1167 with 220 initial penetrations,
+and three warnings, with zero errors. It terminates with warnings as expected.
+The initial script incorrectly required normal termination for the control;
+this was corrected to require its warning termination and specific penetration
+reports rather than merely accepting arbitrary warnings.
+
+The retained metadata includes original/diagnostic deck, executable, source and
+listing hashes, with both compressed listings. This establishes empty ownership,
+zero penetration offsets and no negative ICONT flags for the original tetra
+startup specifically. It is not a generic replacement for I25PEN3 overlap search.
+
+Added initialize_original_contact_state, guarded against changes to rest positions,
+velocities, erosion, interface membership/gaps/segments/vertex topology, and shell
+gaps. Changed configurations are rejected and must use resolved starter geometry.
+The original-state test checks actual-starter evidence and rejects altered node
+positions, shell gaps and face activity. A full native first cycle over all 628
+interface-secondary entries finds zero owners, zero forces and zero elastic
+energy at rest. This completes the original tetra startup-state handoff, while
+shooting-node phase ordering and free/rigid transient integration remain pending.
+Coverage remains 25/49; the fixture remains verified=false for full parity.
+
+Validation 78203 completed with exit 0: 82 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference changed support/test files; git diff --check passed. Actual starter
+probe 31699 and native full startup probe 6018 also completed successfully.
+The original transient gates and overall 49-case objective remain incomplete.
+
+### TYPE25 shooting-secondary retirement handoff
+
+Traced CHECK_NODAL_STATE (positive STFNS becomes negative and NEWFRONT=-1),
+serial I25BUCE_CRIT (negative stiffness becomes zero), and I25IRTLM (zero
+secondary stiffness clears positive ownership without clearing force history).
+The serial path is explicit; retirement does not depend on MPI exchange code.
+Added a source-block probe with 12 active/inactive-tag, positive/negative/zero
+stiffness, and owned/unowned combinations, retaining source and block hashes in
+`decks/type25_original/shooting_reference.json` (verified=false for full parity).
+
+`finalize_shooting_secondaries` consumes already resolved physical shooting-node
+IDs, retires all their interface memberships, and clears ownership while leaving
+force history and starter flags unchanged. Unknown node IDs fail atomically;
+repeated retirement is harmless. Contact cycles skip finalized secondaries on
+subsequent cycles. The regression compares source ownership transitions across
+both original interfaces, verifies preserved nonzero history, atomic failure,
+and repeated force/search exclusion even when retired-node velocity is absent.
+This handoff does not yet derive TAGOFF3N tags or wire its phase into a complete
+transient integrator; direct geometry/force helper calls are not filtered by the
+cycle state's retirement set.
+
+Validation 88121 completed with exit 0: 83 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. Existing
+workspace warnings remain outside the changed files. Coverage remains 25/49;
+no full transient parity gate was promoted.
+
+### TYPE25 original nodal-tag resolution
+
+Added `finalize_original_shooting_nodes`, which derives element-supported nodes
+from the original tetra material state and fixed shells, then applies the
+verified retirement handoff across both interfaces. TAGOFF3N's solid branch
+requires abs(GBUF%OFF)=1 or 2: fading solids do not supply nodal support when
+this pass executes, even before zero activity. SMALLB3 stores fading OFF directly
+or as 1+OFF depending on the strain formulation; both fail that support test.
+Rigid membership is not an element-support exemption. Surviving shell elements
+continue supporting all 188 shell nodes. Explicit erode_elements deletions also
+remove support. Missing material state fails before changing contact state.
+
+New source-block probe `probe_opencourant_type25_nodal_tags.py` executes the
+TAGOFF3N solid and shell support branches with original connectivity and five
+activity scenarios. The retained fixture records source/model/block hashes and
+remains verified=false for full parity. Native/source shooting counts match:
+initial 0, first 20 tetrahedra deleted 4, all tetrahedra deleted 220, part 1 fading
+55, all tetrahedra fading 220. Tests include rigid slaves, shared-node support,
+repeated retirement and both interface memberships. Probe input expands T4 nodes
+into degenerate eight-slot solid connectivity without changing node support.
+
+Validation 58583 completed with exit 0: 84 TYPE25 tests, workspace cargo check
+then clippy, focused QA clippy, and 105 FEM contact tests passed. No diagnostics
+reference the changed support/test files. The actual IDEL7NOK nodal-tag scheduling
+and free/rigid transient integration remain pending; callers must invoke this
+entry point at the resolved source phase, not unconditionally every cycle.
+Coverage remains 25/49, with no full transient gate promoted. Existing further
+onefile run 21150 was polled and remains live.
+
+### TYPE25 nodal-tag scheduling and fading contact surfaces
+
+Resolved the source trigger in MMAIN (`materials/mat_share/mmain.F90`):
+IDEL7NOK becomes one only when OFF_OLD>0 and OFF==0, preserving an existing
+pending flag. Added a 12-case source-block scheduling fixture with source/block
+hashes. RESOL runs TAGOFF3N/CHECK_NODAL_STATE when that flag is set; TAGOFF3N's
+newly inactive-element list feeds FIND_SURFACE_INTER, including currently fading
+solids, not just the solid whose activity reached zero. The original T4 path in
+FIND_SURFACE_INTER explicitly uses four triangular faces for KIND_SOLID=4.
+
+Native material assembly now schedules that event on a zero transition and
+removes contact faces for all currently inactive/fading solids at that pass.
+Material fading remains independent and continues after contact-face removal.
+A later zero transition still schedules tags even if those contact faces were
+already removed. Successful explicit erode_elements calls also schedule tags.
+Contact-cycle entry resolves the pending nodal tags on a cloned state, skips
+retired secondaries, and consumes the event only after successful search/forces.
+Failures preserve the pending event, ownership/history, and boundary slots.
+
+The integrated regression first fades all solids without triggering cleanup,
+then takes one to zero: all 720 contact elements are removed while the other
+material states remain positive. An intentionally invalid force timestep fails
+after retirement preparation; retry then retires all 440 solid interface entries.
+Subsequent material/contact cycles preserve the retired state. Existing contact
+owner deletion and release regressions remain passing.
+
+Validation: 93052 passed all 85 TYPE25 tests; 44100 passed workspace cargo check,
+then clippy, focused QA clippy, and all 105 FEM contact tests. No diagnostics
+reference changed support/test files. Coverage remains 25/49. Full free/rigid
+motion, constraint work, stability control, and original transient comparison
+remain unfinished; no full parity gate has been promoted. Further onefile run
+21150 was polled successfully and remains live.
+
+### TYPE25 free motion and original constraint impulses
+
+Added `advance_original_motion`: physical nodal forces are divided by mass using
+ACCELE's reciprocal multiplication, velocities advance by DT12, and free-node
+positions advance by DT2 times the updated velocity. The intervals remain
+separate, matching VELOCITY and DEPLA; RESOL defines DT12=(DT1+DT2)/2. The
+original prescribed rigid translation and fixed-shell positions/velocities are
+imposed at the supplied end time. Eroded-node mass is retained. The massless
+rigid master has no physical inertia, and unconstrained zero-mass nodes fail.
+
+The returned MotionBalance reports per-node applied constraint impulses,
+pre/post kinetic energy, force impulse work, and constraint impulse work using
+mean pre/post velocity. Thus startup drive kinetic energy is explicitly included
+in the discrete balance. This diagnostic has NOT been identified with the
+external reported work/energy convention; no energy parity claim is made.
+Missing/nonfinite nodal data or overflow fails atomically before any motion
+updates. This method does not advance contact/material histories itself.
+
+`probe_opencourant_type25_motion.py` compiles source blocks from ACCELE, VELOCITY,
+and DEPLA. Six retained cases cover two masses and smaller/equal/larger DT12
+relative to DT2, with source/block hashes. Native free-node updates match to
+1e-14. Tests additionally verify original shell/slave constraint impulses and
+positions, discrete kinetic-work residual <1e-12, and rollback on missing
+velocity. Fixture remains verified=false for full parity.
+
+Validation 62215 passed all 86 TYPE25 tests. Validation 29332 passed workspace
+cargo check then clippy, focused QA clippy, and all 105 FEM contact tests.
+Existing unrelated workspace warnings remain; git diff --check passed. Coverage
+remains 25/49. Remaining work includes coupled transient sequencing/startup,
+stability control, external energy/reaction mapping, and full original-case
+refinement/parity. Further onefile run 21150 remains live after polling.
+
+### TYPE25 coupled original-mesh diagnostic runner
+
+Added OriginalTetraTransient and the `type25_transient_probe` example. The runner
+loads the original 720-tetra/180-shell model and verified empty startup contact
+state, requests all 628 interface secondaries, evaluates contact before material
+forces (RESOL ordering), sums physical forces, then advances constrained motion.
+It preserves the completed displacement interval for constitutive/contact force
+updates and the preceding DT12 for contact history, while motion uses the new
+half-sum interval. Startup skips a fictitious material increment at undeformed,
+zero-velocity rest; the positive contact interval placeholder is unused by the
+verified empty startup contacts. Original unrestricted GAPMAX uses source EP30.
+
+Evolution failures poison the runner because material histories may already have
+changed. Invalid step arguments fail before evolution. The regression verifies
+zero initial internal work, explicit startup kinetic work, free-node motion and
+positive internal work after the next material update, and refusal to resume a
+partially failed step even after repairing its missing mass. Diagnostics expose
+force_time separately from the end-of-step motion time to prevent accidental
+cross-phase comparison of material/contact outputs.
+
+Actual original-mesh startup runs completed: 17949 ran 16 steps at dt=1e-5;
+94480 ran 32 steps at dt=5e-6. Both ended at time 0.00016 without contacts or
+retired secondaries. Final free-node max speeds were 0.0325086246541 and
+0.0335705163330; kinetic energies 0.0189859393746 and 0.0189860446353. Material
+work was 0.000278191972063 and 0.000296233062872, evaluated at their respective
+preceding force times (0.00015 and 0.000155), not a same-time convergence gate.
+Outputs live in target/qa-activation-scratch/type25-transient-smoke{,-fine}.jsonl.
+These are short diagnostic runs, not full original-case external comparisons.
+The example marks every record verified=false; no gate uses it as a pass.
+
+Final validation 79668 passed 87 TYPE25 tests, workspace cargo check then clippy,
+and focused QA test/example clippy. Earlier validation 16963 also passed all 105
+FEM contact tests. A force_time dead-code diagnostic was resolved by asserting
+its startup/next-step values in the regression. Coverage remains 25/49. Stability
+control, efficient broadphase, full startup/external phase verification, energy
+mapping, and full-time original transient refinement/parity remain unfinished.
+Further onefile run 21150 was polled and remains live.
+
+### TYPE25 actual external startup history comparison
+
+Added `probe_opencourant_type25_startup_transient.py` to preserve the original
+starter geometry/material cards and append DX/DY/DZ/VX/VY/VZ histories for free
+node 13, rigid slave 14, and master 170. Engine diagnostics use /DTIX for initial
+and maximum timestep, /TFILE/1 for native double-precision history, and end time
+0.00021 so both runs contain the requested common 0.0002 sample despite floating
+endpoint accumulation. /DT is scale/minimum, NOT initial/maximum: the initial
+attempt using it stopped after one cycle and was discarded. Initial TH node
+syntax was also corrected to one node/skew pair per row. No original physics
+parameters were changed.
+
+The external converter crashed on native DP records. The script now decodes the
+exact diagnostic sequential-record schema and validates all record markers,
+header node IDs, variable IDs, scalar widths, per-sample lengths, sample count,
+and common endpoint before retaining results. This is deliberately not a generic
+T01 decoder. Runs produced 21 coarse and 41 fine external samples including zero,
+with dt=1e-5 and 5e-6. Successful combined run 47413 also generated 20/40 native
+steps and nodal diagnostics at matching times. The comparison script retains
+compressed native/external histories, hashes, and per-channel errors in
+`startup_transient_comparison*`; all artifacts remain verified=false.
+
+Actual results: constrained-node maximum absolute errors are 9.77e-15 coarse
+and 1.73e-14 fine. Both native and external free nodes remain stationary after
+the first displacement step. Beginning with the second step the free-node force
+response differs: coarse/fine normalized RMS errors for node 13 VX are
+0.0207214/0.0203994, VY 0.0770263/0.0758980, VZ 0.0771455/0.0760091. At time
+0.0002 VY is native -0.0105368232 vs external -0.0123686890 coarse, and native
+-0.0107960142 vs external -0.0126745684 fine. This persists under refinement;
+no parity claim is justified. Nearly equal initial differences in all three
+velocity components suggest an isotropic force contribution; pressure/bulk
+viscosity and source volume arguments need further tracing before any fix.
+
+Validation 54383 passed all 87 TYPE25 tests, workspace cargo check then clippy,
+and focused QA/example clippy. Existing workspace warnings remain unrelated.
+Coverage remains 25/49; this is new mismatch evidence, not a promoted gate.
+
+### TYPE25 startup mismatch resolved: rigid SFEM exclusion and source wave speed
+
+Extended the actual external startup probe with optional material histories for
+the four tetrahedra attached to node 13 (162, 163, 165, 168). The decoder validates
+the additional group and variable IDs, and honors the engine's reordered element
+IDs rather than assuming input order. SX/SY/SZ/shears, density, bulk viscosity and
+volume are retained. Material records at source time dt compare to native
+force_time=dt, whereas node motion at source time 2dt compares to native end time
+2dt; comparing both at end time incorrectly doubles the apparent initial stress.
+
+Evidence isolated the error: three elements matched initial stress exactly, but
+element 168 had a different smoothed volume. S4LAGSFEM explicitly skips rigid
+element groups via IPARG(8)=1. The native assembly had included 72 tetrahedra
+fully inside the original rigid body in its volume smoothing and constitutive
+loop. It now excludes those elements from both while preserving their mass and
+contact faces. Their material history stays inactive; they do not fail under
+artificial test deformations. This made element 168 stress match the external
+history. A remaining bulk-viscosity discrepancy came from M2LAW's ONEP333
+constant (=1.333), used in sqrt((ONEP333*G+BULK)/rho). Native code used exact
+4/3; it now preserves the source value for this parity assembly.
+
+Corrected actual startup runs (19687) at dt=1e-5 and 5e-6 reach time 0.0002.
+Normalized RMS node-13 velocity errors are now coarse VX=5.22e-12,
+VY=4.52e-11, VZ=4.50e-11; fine VX=3.80e-11, VY=2.95e-10,
+VZ=2.94e-10. Previously VY/VZ were approximately 7.6%. Retained corrected
+compressed histories and diagnostics are `startup_transient_corrected_comparison*`.
+The compact `material_startup_reference.json` retains actual first-increment
+material and second-step nodal evidence at both timesteps with provenance.
+Regression tests compare stress/bulk to 1e-12 and node velocity to 1e-10, and
+assert a rigid tetrahedron retains zero stress. Three earlier uniform/failure
+checks were corrected to expect 648 deformable and 72 untouched rigid elements;
+rigid surface retention is explicitly tested rather than assuming every face
+vanishes. No gate tolerance was changed.
+
+Validation 54025 passed all 88 TYPE25 tests, workspace cargo check then clippy,
+focused QA/example clippy, and 105 FEM contact tests. Decoder regression run
+54576 confirmed the original node-only mode still produces 21/41 valid samples.
+Coverage remains 25/49: this is verified short startup agreement, not full
+contact/erosion/transient parity. Longer-time refinement, stability control and
+external energy mapping remain required. Onefile run 21150 remains live.
+
+### TYPE25 extended elastic transient and centered energy output
+
+Parameterized the actual external probe's endpoint and coarse timestep (fine is
+half), keeping defaults compatible with retained startup references. The
+comparison now derives its endpoint from provenance and compares material energy
+at force_time. Extended original-mesh runs to time 0.02: external 93737 produced
+201/401 samples with dt=1e-4/5e-5; native 72044 completed 200/400 steps. Retained
+`transient_002_comparison*` contains compressed native/external histories and
+hashes. Node-13 velocity normalized RMS errors are coarse VX=8.84e-13,
+VY=2.09e-11, VZ=4.51e-11; fine VX=4.62e-12, VY=9.10e-11,
+VZ=2.03e-10. Force-time internal-energy normalized RMS errors are 1.79e-12
+and 8.83e-12. No contact pairs, plastic strain or failed elements occurred in
+these runs; this is extended elastic agreement, not evidence for later impact
+or erosion behavior.
+
+Traced the external kinetic-energy convention to ECRIT (DT05=DT1/2,
+V_centered=V+DT05*A) and RGBCOR's matching rigid-body convention. Added
+kinetic_at_force_time and force_time_kinetic diagnostics. Free nodes use current
+force/mass acceleration; original constant rigid translation and fixed shells
+have zero acceleration after startup, and physical slave masses count body
+inertia once. Stored post-motion kinetic energy remains a separate quantity.
+Actual first-increment kinetic values at both timesteps are now included in the
+material-startup regression. A separate 20-step startup run (22923) agrees with
+external centered kinetic energy to 1.42e-16 absolute and internal energy to
+1.17e-14; evidence is retained in centered_energy_comparison.json and its
+compressed native history. External work is still not equated with the native
+discrete constraint-work diagnostic.
+
+Validation 24238 passed all 88 TYPE25 tests, workspace cargo check then clippy,
+focused QA/example clippy, and all 105 FEM contact tests. git diff --check passed.
+Coverage remains 25/49. Full-time contact/plasticity/erosion validation, runtime
+improvements, automatic stability control and external work mapping are pending.
+
+### TYPE25 material-channel comparison and nonlinear reference extension
+
+Extended the diagnostic comparison to all six stress components and bulk
+viscosity for elements 162, 163, 165 and 168, aligned at force_time rather than
+the post-motion timestamp. Binary search replaces repeated full-history scans;
+strict timestamps and complete fixed-step native histories are required. The
+retained 0.02 report now includes these 28 channels at both timesteps. Worst
+normalized RMS material errors are 3.54e-10 (coarse) and 1.79e-9 (fine), both
+element 168 SXZ. Motion and energy comparison results are unchanged.
+
+External run 72452 completed to time 0.2 with 2001/4001 samples at dt=1e-4/5e-5
+in target/qa-activation-scratch/type25-transient-02. Global contact energy first
+exceeds 1e-15 at 0.0945/0.09445; plastic work first exceeds 1e-15 at 0.1405 for
+both timesteps. These are external diagnostic onsets, not native agreement.
+The release native probe took 29.15 seconds for 100 steps. Native coarse/fine
+runs 53368/20875 are underway on the same interval; their results remain pending.
+No search culling or numerical algorithm changes were made in this step.
+
+Validation: regenerated the retained 0.02 comparison from both complete native
+and external histories; workspace cargo check then cargo clippy passed (35088).
+Coverage remains 25/49; this material-channel evidence covers only the elastic
+interval, not contact, plasticity, failure or full-time parity.
+
+### TYPE25 prescribed-motion external work convention
+
+Mapped original prescribed-translation work to FIXVEL source output timing.
+FIXVEL lines 339-340 add the previous saved contribution; lines 374-376 compute
+DW=m*(v_new+v_old)*(a_imposed-a_free)/4; lines 831-834 add DT1*DW and save
+DT2*DW. For the original constant rigid translation and stationary constraints,
+the native discrete impulse work equals 2*DT12*DW. The runner now tracks the
+carry and emits force_time_external_work separately from constraint_work.
+Nonfinite accumulated work poisons evolution through the existing failure path.
+The comparison script maps this new field to global history WFEXT (index 8).
+
+Added actual-engine first-three-step work values at both timesteps to the
+existing startup regression, validating the startup and carried contributions.
+Native run 26855 completed 20 steps at dt=1e-5; external work agrees with the
+actual original reference to max absolute 7.39e-15. Retained
+external_work_comparison.json and compressed native history include source and
+reference hashes. Independently applying the same timing to existing 0.02
+discrete-work histories gives max absolute errors 6.53e-13/3.25e-12, but those
+older native histories do not contain the newly emitted field.
+
+Validation 93297 passed all 88 TYPE25 tests, workspace cargo check then clippy,
+and focused QA/example clippy; git diff --check passed. Native nonlinear runs
+53368/20875 and onefile run 21150 remain live. The nonlinear runs use the earlier
+executable and do not emit the new work field. Coverage remains 25/49: external
+work startup mapping is verified, while nonlinear and full-time parity remain
+unproven.
+
+The continuing coarse run reached first contact: native force_time 0.0944,
+motion output time 0.0945, matching the first nonzero external contact-energy
+output at 0.0945. Subsequent evolution diverges: force-time internal-work error
+is about -7.18e-8 at motion time 0.0947, growing to -2.26e-6 at 0.0950.
+Node-13 velocity error first exceeds 1e-8 at motion time 0.0965 and VX error
+reaches +0.05285 by 0.1042. Retained first_contact_divergence.json, the first
+1042 native rows and complete coarse external history (compressed) preserve
+this evidence. This narrows the next investigation to force/history evolution
+immediately after contact onset; it does not establish contact parity. Both
+longer native processes remain running and must not be restarted merely for
+additional diagnostic fields.
+
+### TYPE25 first-impact force mismatch resolved in external-kinematics replay
+
+Added configurable node IDs to the external history probe, validating the actual
+node order, header counts and record widths. Actual runs 87365 retained all 409
+nodal histories through 0.095 at dt=1e-4/5e-5. New type25_force_replay diagnostic
+prescribes those positions and velocities, replays material from startup, and
+starts contact search at 0.094 before the first impact. It compares assembled
+free-node forces with mass times the external half-step velocity increment.
+This isolates force setup from accumulating trajectory error; it is explicitly
+not an independent native transient or a parity gate.
+
+The mismatch was confined to fixed shell secondaries loading solid faces.
+I25GAPM (starter i25sti3.F lines 881-887) computes main stiffness using VOLINT
+on HM_READ_SOLID's T4 collapsed brick [a,a,b,b,d,c,c,d], not the physical
+tetrahedral volume. VOLINT's center Jacobian gives 3/2 physical volume.
+The native original-deck setup now uses that contact-only volume while retaining
+physical mass and constitutive volume. Main segments 217/1347 change stiffness
+from 175 to 116.6666667; harmonic stiffness with shell secondary 315 changes
+from 112.5 to 85.1351351. An extracted actual Fortran VOLINT probe validates
+three geometries, retained in tetra_contact_volume_reference.json, and the
+original-face regression checks both impacted segments.
+
+Coarse replay max nodal-force error falls from 0.0327614 to 7.37e-11; fine from
+0.0354828 to 3.64e-10. Material work under prescribed external kinematics agrees
+to 5.33e-12/2.66e-11. contact_force_replay_comparison.json and compressed before,
+corrected and full external histories retain the evidence and hashes. Contact
+energy totals are not equated with elastic storage alone.
+
+Validation 38508 passed all 89 TYPE25 tests, workspace cargo check then clippy,
+and focused QA plus both example clippy checks. git diff --check passed. Release
+build 3875 completed. New independent corrected coarse/fine trajectories are
+running to 0.2; the old coarse run 53368 completed, and the old fine run 20875
+continues as diagnostic evidence. Coverage remains 25/49 pending independent
+nonlinear, refinement and full-time validation.
+Corrected trajectory handles are 53638 (coarse) and 26812 (fine). Default
+three-node, node-only decoder regression 37175 also completed with 21/41
+validated samples after making node selection configurable.
+
+### TYPE25 contact-energy history mapped to actual engine output
+
+The prescribed-kinematics replay already matched elastic contact energy and
+accumulated friction work, but integrating the instantaneous viscous dissipation
+rate did not reproduce source damping work. I25FOR3 lines 692-699 integrate
+(previous_half_force + current_half_force)*VN*DT1 and retain current_half_force
+in PENE_OLD(3). This signed work differs from instantaneous positive dissipation.
+PairHistory now retains that half-force, skips updates at zero penetration, and
+clears it on no prior owner or deletion according to I25IRTLM. Force calculation
+is unchanged. Existing actual-source history fixtures now also verify slot 3;
+a loading/unloading regression checks signed work and no-owner reset.
+
+ContactForces exposes normal_source_work; the coupled runner accumulates source
+friction and damping work separately and emits force-time elastic/friction/
+damping channels. The comparison maps them to external global indices 12/13/14.
+Coarse/fine actual-kinematics replays match total contact energy within
+2.77e-17/1.08e-16 absolute. Individual damping errors are 2.17e-19 at both
+timesteps. contact_energy_replay_comparison.json and compressed replay outputs
+retain hashes of the already retained full external histories. This remains a
+force/energy replay under external kinematics, not independent transient parity.
+
+Validation 19489 passed 89 TYPE25 tests, workspace cargo check then clippy,
+focused QA/example clippy and 106 FEM contact tests. A final QA/clippy run 68178
+checks the startup zero-contact-work assertions added to eliminate dead-field
+warnings. Corrected independent trajectories 53638/26812 remain running with
+the earlier executable, so they do not emit the new contact-energy fields.
+Coverage remains 25/49; first-impact replay agreement does not establish later
+plasticity, erosion, refinement or full-time parity.
+Final run 68178 passed all 89 TYPE25 tests and focused QA/example clippy.
+
+### TYPE25 later release/re-entry investigation and force-geometry reuse
+
+Corrected independent coarse trajectory agrees through first contact: through
+0.0986, node-13 VX max absolute error is 1.16e-11. Later internal-work error
+first exceeds 1e-8 at 0.1074, and VX exceeds 1e-8 at 0.1104. These remain
+diagnostic thresholds, not revised parity criteria.
+
+Contact force evaluation now caches the immutable geometry snapshot once per
+requested interface, reusing identical normals, boundaries and vertex IDs for
+each selected pair. Public sampling wrappers still build their own snapshots.
+The complete coarse force replay output is byte-for-byte identical before/after
+(23585/91978). End-to-end timing 4.77s versus 4.70s is too small a difference
+to claim a meaningful runtime improvement. Validation 2053 passed 89 TYPE25
+tests, workspace cargo check then clippy, and focused QA/both-example clippy;
+git diff --check passed.
+
+Actual full-node reference extension 16884 completed through 0.11 with
+1101/2201 samples. Force replays 11690/11935 completed 160/320 contact steps
+after replaying material from startup. First force mismatch above 1e-7 occurs
+at 0.1070 coarse and 0.1069 fine; peak force errors through the window are
+0.0123383/0.0644951. At the first coarse mismatch, native has no selected pair
+touching affected solid nodes 123/31. Previously selected contacts involving
+these nodes and shell secondary 687 have been released; they are admitted
+again later (123/687 at 0.1078). This directs the next investigation to
+release/re-entry and boundary admission rather than changing material laws.
+contact_later_replay_comparison.json, compressed full replay results, and
+external full-node windows from 0.106 to 0.1081 retain evidence and full-input
+hashes. Full external input remains reproducible with the probe script and
+in target/qa-activation-scratch/type25-contact-allnodes-011.
+
+Independent trajectories 53638/26812 and original onefile run 21150 remain
+active. Coverage remains 25/49; no later contact or full transient gate is
+promoted from these diagnostics.
+
+### TYPE25 reaction evidence and completed 0.2 trajectories
+
+The reaction-enabled external probe 44741 completed 1101/2201 samples through
+0.11. REACX/REACY/REACZ are cumulative reaction impulses in this engine's
+history: fixed-node contact force is minus their increment divided by dt.
+The decoder validates variable IDs 620/621/622 and nine values per node.
+The original six-field default probe still passes (21/41 samples, run 30883).
+
+compare_type25_reactions.py reconstructs the native contact force on fixed
+node 687 from all selected pairs, including main-node contributions. It
+identifies the first residual above 1e-7 at 0.1070 coarse / 0.1069 fine.
+At the first coarse mismatch, native minus external is
+[8.0890149e-5, -8.1623228e-5, 1.7018279e-4]. The opposite free-node residual
+is distributed between nodes 123 and 31. This establishes secondary 687 as
+the source of the missing force; it does not establish the missing face owner.
+contact_reaction_comparison.json retains full residual histories, input hashes,
+and compressed external windows. type25_contact_inspect examines admission,
+retained projection and sliding for faces incident to edge 31–123.
+
+Correction to an exploratory hypothesis: IEDGE=1000 explicitly disables edge
+contact in hm_read_inter_type25.F (IPARI(58)=0). The exploratory IEDGE=0 run
+43033 enables reader defaults, so it is not a no-edge control and is not parity
+evidence. Its scratch directory and metadata now state default-edges-control.
+No edge-setting modification remains in the probe script or original case.
+
+Corrected independent coarse/fine runs 53638/26812 completed 2000/4000 steps
+through 0.2. transient_02_corrected_comparison.json and compressed inputs retain
+the full comparison. Node-13 VX normalized RMS error is 0.000272651 coarse
+and 0.0200706 fine; VZ is 0.000838553 / 0.106584. Refinement therefore does
+not establish convergence to the external trajectory. These executables predate
+the new contact-energy output fields. They remain diagnostic, verified:false,
+and do not establish full END=5 plasticity/erosion parity.
+
+Validation 94736 passed 89 TYPE25 tests, workspace cargo check then clippy,
+and focused Clippy for all three diagnostic examples. Existing workspace
+warnings remain. git diff --check passed. Coverage remains 25/49, with
+release/re-entry owner selection unresolved. Onefile run 21150 remains active.
+
+### TYPE25 initial owner ruled out; isolated engine trace build
+
+The contact-inspection example now accepts an optional start/end window and
+rejects invalid bounds. At first admission (coarse 0.0945), face 220 penetration
+is 0.00040820355096704564 versus 0.00040808580736451106 for faces 240/242;
+face 237 is not admitted. I25DST3_22 selects greatest penetration, breaking
+exact ties by greater global ID. Thus initial selection is not an exact tie,
+and changing native tie-breaking is unsupported. Compressed initial inspection
+is retained in initial_owner_inspection.jsonl.gz.
+
+Prepared an isolated copy of engine commit
+33e685176cccf0c539a3ce07aa2096985a284e2a in scratch, adding only QA687_PRE output
+for interface 2/node 687 at 0.105..0.109 before I25MAINF's release logic. It
+prints time, IRTLM(1:4), TIME_S(1:2), and PENE_OLD(1:5). The reproducible
+prepare_type25_engine_trace.py refuses existing destinations; reproduction
+74637 produced an identical instrumented Fortran file. Vendor source is intact.
+Pinned external libraries downloaded successfully with manifest SHA-256
+verification (38151). Engine compilation 99785 is active; its output has not
+yet been used as parity evidence. It must first reproduce the original external
+trajectory before its ownership trace is relied on.
+
+Validation 90690 passed 89 TYPE25 tests, workspace cargo check then clippy and
+inspection-example Clippy. Python preparation compiles and its reproduction
+check passed. Coverage remains 25/49. Onefile refinement 21150 remains live.
+Build 99785 terminated at an upstream cpp_python_funct.cpp compile error in
+Python-disabled mode (my_real undeclared in stubs). Reconfigured the same
+build with standard Python support enabled, with no source workaround; the
+preparation script now documents that configuration. Replacement build 55157
+is the job to poll.
+
+### TYPE25 engine trace identifies native topology mismatch
+
+Instrumented build 55157 completed. Probe 26320 reproduced every decoded
+history sample exactly against installed-engine reactions at both timesteps:
+1101 coarse / 2201 fine samples, all 409 nodes, material and global channels.
+engine_owner_trace.json retains executable/reference hashes and 40/80 ownership
+records. At coarse 0.1066, external owner changes from 220 to 237 (IRTLM=237,
+1,237,1), retaining the initial penetration offset. Native instead releases
+owner 220. The external then releases 237 at 0.1073 and re-enters 220 at 0.1078.
+
+A logging-only extension outputs ADMSR for faces 220/237 and ISLIDE. Build
+94854 and probe 51764 completed, again with exactly identical decoded histories
+at both timesteps (comparison 56147). engine_vertex_trace.json retains both
+traces. External face 220 uses one-based IDs [115,111,117,117]; face 237 uses
+[115,117,116,116]. They share edge IDs 115/117. Native currently uses zero-based
+[169,163,171,171] and [185,186,187,187], disconnecting that sliding path.
+Thus the extracted vertex fixture's constructed inputs do not reproduce actual
+starter topology, despite agreement with the extracted local routine. Next work
+must correct original topology construction and its fixture inputs; arbitrarily
+expanding sliding adjacency is unsupported. i25neigh.F differs from the pinned
+engine-era source only in copyright text, ruling out that source-version change.
+
+The probe supports --engine with the actual executable hash in provenance.
+Override regression 34908 gives identical 21/41 decoded startup samples and
+executable hashes to the default path; binary history checksums differ due to
+header metadata. No Rust changes this turn. Python syntax checks and
+ git diff --check pass. Coverage remains 25/49; these are external diagnostics,
+not a passing native gate. Onefile 21150 was polled and remains running.
+
+### TYPE25 exposed-junction vertex fix
+
+The original starter marks ITAG_S not only for two-owner internal faces but
+also for exposed solid faces with N_VINT > 1 before angular neighbor reduction
+(i25neigh.F lines 238-240). Native initialization previously discarded that
+multi-candidate information and requested alternatives only for internal faces.
+initial_segment_topology now returns both the unchanged selected neighbors and
+the multi-candidate flags. Original initialization includes marked exposed
+solid faces when constructing MNEIGH_SOLID alternatives and contact vertices.
+
+Instrumented topology build 13029 / probe 93345 captured all 1784/2144 original
+faces. Both startup histories equal the installed-engine decoded samples, and
+coarse/fine topology dumps agree. engine_topology_reference.json retains the
+actual zero-based maps and executable hash. All selected neighbors already
+matched; the corrected native maps now match every external vertex ID as well:
+352 vertices for interface 1 and 728 for interface 2. The existing erosion
+identity regression now uses this actual topology fixture. The older extracted
+solid_vertices fixture remains a local-kernel test with constructed inputs;
+its probe documentation explicitly excludes claims of full initialization.
+
+Boundary capture was moved before comparison without removing comparisons.
+The old boundary fixture failed as expected with the corrected vertex counts.
+Captured corrected inputs were fed through the extracted external boundary
+routine, and all six geometry/erosion stages independently matched native
+before retaining the regenerated full_boundaries_reference.json. No expected
+force/energy tolerance was changed.
+
+Validation 31021 passed 89 TYPE25 QA tests, workspace cargo check then clippy,
+106 FEM contact tests, and focused QA/example Clippy. Actual original topology
+regression 32619 passed; release diagnostic build 91913 completed.
+Coarse force replay 8214 completed all 160 contact steps through 0.1099 with
+max force error 8.52309e-11, resolving the previous 0.1070 mismatch. Fine replay
+56400 is still running. Independent corrected-topology trajectories to 0.2
+are running as 17495 (coarse) and 46639 (fine); they include contact-energy
+outputs. Coverage stays 25/49 pending independent/full-time validation.
+Fine replay 56400 completed all 320 contact steps. Max force errors are
+8.52309e-11 coarse / 4.22394e-10 fine (previously 0.0123383 / 0.0644951).
+Total contact-energy errors are 2.22e-16 / 5.20e-16. Coarse owner sequence is
+220 at 0.0945, 237 at 0.1066, released at 0.1073, then 220 at 0.1078, matching
+the instrumented engine trace. Fine transitions to 237 at 0.1064 and back to
+220 at 0.10885. contact_topology_replay_comparison.json and compressed full
+replays retain hashes and metrics; verified:false because kinematics remain
+externally prescribed. Independent trajectories 17495/46639 continue.
+
+### TYPE25 broad phase and later reference extension
+
+The original new-contact search now applies I25OPTCD's axis-wise bounding-box
+rejection before detailed geometry. It caches position/velocity extrema and
+main gaps per interface/segment. Each axis margin is max(gap sum,
+1.01*maximum relative axis speed*previous_dt,1e-8). Original DRAD and DGAPLOAD
+are zero; fixed-shell main gaps are uniform half thickness. Existing owner
+selection, retained sliding and detailed force geometry are unchanged.
+
+Validation 65048 passed all 89 TYPE25 tests, workspace cargo check then clippy,
+and focused QA/example Clippy. Release build 46809 completed. Complete 0.11
+replays 92076/22951 are byte-identical to the pre-broad-phase corrected-topology
+outputs at both timesteps (160/320 contact steps). Elapsed times are 9.90/19.52s;
+no controlled pre-change timing was taken, so these alone do not quantify a
+speedup. broadphase_replay_comparison.json retains hashes and timings.
+
+External all-409-node reaction/material extension 30607 completed through 0.2
+with 2001/4001 samples. Scratch type25-contact-allnodes-02 retains decoded
+histories and provenance. Pre-broad-phase later replays 24351/95754 and bounded
+later replays 5534/15513 are running for comparison. Original independent
+corrected-topology runs 17495/46639 remain live; independent bounded runs
+84275/42760 are additional comparison runs, not restarts. Their shared output
+prefixes match exactly so far. Onefile 21150 also remains live.
+Coverage remains 25/49; no replay promotes full original-deck parity.
+Later bounded replays 5534/15513 completed all 1060/2120 contact samples through
+0.1999/0.19995. Force error maxima are 1.57233e-10 / 7.72284e-10, contact-energy
+errors 2.00e-15 / 2.44e-15, and internal-work errors 4.25e-11 / 2.06e-10.
+contact_02_replay_comparison.json and compressed replay outputs retain evidence.
+
+Independent bounded coarse 84275 completed 2000 steps to 0.2. Full comparison
+transient_02_topology_coarse_comparison.json retains all 18 nodal, 28 material,
+and six energy channels plus compressed input histories. Max nodal absolute
+error is 3.74311e-10, material max error 3.64123e-12, and maximum energy error
+2.10223e-11. This is independent short-window agreement, not original END=5
+parity. compare_type25_startup_transient.py now accepts --cases to explicitly
+compare a completed subset; default still compares both timesteps. Fine run
+42760 remains live. Original END=5 reference probe 39926 and independent
+coarse 50000-step run 65076 have started; output is in type25-transient-full
+and type25-native-full-coarse.jsonl respectively. No earlier live runs were
+restarted or stopped. Goal remains active and coverage remains 25/49.
+
+### TYPE25 independent fine agreement and full reference completion
+
+Fine independent 42760 completed all 4000 steps to 0.2. The combined
+transient_02_topology_comparison.json retains both independent comparisons and
+compressed inputs. Max nodal errors are 3.74311e-10 / 1.61241e-9; energy errors
+2.10223e-11 / 1.01440e-10; material errors 3.64123e-12 / 1.80301e-11.
+These establish only the short window, not the full gate.
+
+Full coarse external 39926 terminated normally after 50001 cycles, but the
+initial decoder filtered its final time 5.000000000001686 against END+1e-12.
+The maximum accumulated grid error was 4.01634e-12. The decoder now validates
+all samples against an explicit floating-point accumulation bound
+max(1e-12,8*steps*ulp(END)), required to stay below dt/4, with exact expected
+sample count. This is time-index validation only; it neither interpolates nor
+relaxes any physical-field comparison. The comparator uses the same bound.
+--decode-only checks deck text and recorded executable/deck hashes, validates
+normal termination, and decodes an existing run without executing it again.
+--cases selects coarse/fine explicitly; defaults remain both.
+
+Decode 87501 recovered all 50001 coarse samples without rerunning the engine.
+Fine external 97073 completed normally and decoded all 100001 samples. Default
+startup decode regression retains 21/41 samples. Python syntax checks and
+ git diff --check pass. Full references are in type25-transient-full.
+Native full coarse 65076 and fine 35748 remain running. A coarse prefix check
+through 0.5105 shows max nodal error 3.74311e-10 and internal-work error
+1.21581e-10, including plastic strain above 0.027. Full END=5 and erosion are
+still unverified. Coarse extended 0.2 force replay without the bounding filter
+24351 completed and is byte-identical to the bounded replay. Fine comparison
+95754 and onefile 21150 were polled live. Coverage remains 25/49.
+
+### TYPE25 full-duration endpoint fix and retained-geometry reuse
+
+Review found native step's strict next_time > 5 check would reject the coarse
+final step due to accumulated clock roundoff. It now accepts only a bounded
+endpoint discrepancy (scaled floating-point accumulation, capped below a
+quarter dt), snaps that final timestamp to 5, and leaves the physical interval
+unchanged. A regression checks positive/negative clock error and rejection of
+an extra step or a genuine overshoot. Earlier in-range timestamps are unchanged.
+
+Retained-owner and sliding searches now reuse one immutable geometry snapshot
+per interface within a cycle, instead of rebuilding all face normals and
+boundary/vertex tables for each retained secondary. Public diagnostic wrappers
+still construct snapshots themselves. Complete 0.2 coarse/fine replays
+5116/77585 are byte-identical to the previous bounded-search outputs; retained_cache_replay_comparison.json retains hashes and measured runtimes
+46.62/93.57 seconds. Validation 66974 passed 90 QA tests, workspace cargo check
+then clippy and focused QA/example Clippy. Release build 16354 completed and
+ git diff --check passed.
+
+Full native runs with corrected endpoint handling are 3955 (coarse) and 57454
+(fine), writing type25-native-full-cached-{coarse,fine}.jsonl. Earlier full
+runs 65076/35748 remain available as comparison runs; their coarse endpoint
+handling is known to be invalid and cannot establish complete END=5 parity.
+A previous-executable coarse prefix check through 0.8969 still showed max
+nodal error 3.74311e-10, with zero failed material elements at that point.
+
+External full-time refinement comparison full_external_refinement.json shows
+node-13 DX/VX normalized RMS differences 0.06086/0.06158 between dt=1e-4 and
+5e-5, while DY/DZ are 0.001292/0.01120. No pass criterion was applied and this
+does not prove timestep convergence. Additional external reference run 33476
+is underway at dt=2.5e-5/1.25e-5 through END=5 in type25-transient-full-refined.
+Coverage remains 25/49; native full-time, erosion and refinement checks remain.
+
+### Python tube source energy trace and further TYPE25 references
+
+PYTHON/FUNCT_PYTHON remains 51/52 native physical histories passing; NO NAME
+(total energy residual) remains unresolved. Added optional --python-tube-energy
+logging to prepare_type25_engine_trace.py: HIST2 logs TT, ENINT, ENCIN, ENROT,
+WFEXT and SUM(PARTSAV(8,1:NPART)) for NUMELC=1000, with no physics edits.
+The isolated engine build completed (32644). The starter requires -python;
+the engine must be launched without that starter-only switch. The corrected
+coarse run 90968 completed normally at 7501 cycles. After th_to_csv conversion,
+collect_python_tube_energy_trace.py verified exact equality of all 53 stored
+channels at all 150 time samples before saving source_energy_trace_coarse.json.
+The artifact retains executable, input, CSV, log and reference hashes and is
+explicitly not a native parity result. At the last output time 0.0014902,
+source viscous work is 6.71743777056e-6 and total residual -3.11319428477e-5.
+A corresponding dt=1e-9 run is active as 54392 in
+ target/qa-activation-scratch/python-tube-energy-trace-ultrafine;
+its result still needs normal-termination, conversion and exact-history checks.
+The remaining energy discrepancy has not been attributed conclusively to
+viscous work versus mass-growth/prescribed-motion accounting. No correction
+was introduced based on the numerical coincidence with rigid mass injection.
+
+Further external TYPE25 references 33476 completed normally and decoded END=5
+at dt=2.5e-5/1.25e-5 (200001/400001 samples). Added a streaming full-history
+refinement comparator so these nearly 1.4 GB inputs need not be loaded together.
+It validates every expected coarse/fine timestamp, identical physical fields,
+finite values and exact sample counts, then records trapezoidal RMS diagnostics
+without a pass criterion. Comparison 74912 writes full_external_further_refinement.json.
+Earlier unbounded fine 0.2 replay 95754 also completed: its SHA256 matches the
+bounded replay exactly (0251c0e901be0b84c9fc89d758ff111790550a808d26113340a30c7df800a512).
+Full corrected native TYPE25 runs 3955/57454 and onefile run 21150 remain live.
+Python syntax checks passed; no Rust implementation changed in this increment.
+Coverage remains 25/49.
+
+Further refinement comparison 74912 completed: node-13 relative L2 differences
+(trapezoidal norm, not the previous peak-normalized metric) are DX 0.01607,
+DY 0.09884, DZ 0.07689, VX 0.11045, VY 0.11716 and VZ 0.08962.
+These runs do not establish 1% full-history timestep convergence. The source
+energy collector also rejected a deliberately altered NO NAME reference value;
+all unchanged channels were validated exactly. git diff --check passed.
+
+### Python tube condensed rigid mass scaling
+
+An additional RGBODFP source trace (74827, original coarse timestep) completed
+normally and reproduced all 53 stored external channels exactly. It shows the
+50 slave masses/inertias remain unchanged, while DTNODA scales the condensed
+primary mass and scalar inertia. The previous native implementation independently
+scaled slave masses and rotary inertias, then summed their energies. Added
+rigid_stiffness condensation using RGBODFP's full squared lever arm, condensed
+target selection, primary mass/inertia updates, and primary energy/momentum
+reporting. Free-node mass updates remain independent. The original prescribed
+motion is about Z; the reported primary rotary inertia is for that axis.
+No empirical energy correction was introduced.
+
+source_rigid_mass_trace_coarse.json retains the exact-history validation and
+six source mass/inertia snapshots. New regression checks initial scaled primary
+mass 1.5427784924658785e-5 and inertia 2.4728317339167874e-2 and ensures stiffness
+redistribution among rigid slaves cannot spuriously change condensed scaling.
+All 66 tube tests passed (44062), followed by workspace cargo check, workspace
+Clippy, focused example Clippy and release build (41898), with existing unrelated
+warnings. Python syntax and git diff --check also pass.
+
+Native condensed admission 7247 completed all 7500 steps through END=.0015,
+retained as native_condensed_admission.json.gz. Full refined native runs are
+85441 (dt=2e-8) and 23600 (dt=1e-8), writing python-tube-condensed-{coarse,fine}.json
+in target/qa-activation-scratch. Their comparison remains pending. The ultrafine
+source energy trace 54392 remains live; its original executable has been preserved
+as target/qa-activation-scratch/python-tube-energy-engine-v1 for final provenance
+validation, since the instrumented build now includes additional logging.
+Rigid-trace executable v2 is likewise preserved as python-tube-rigid-engine-v2.
+A further source-only diagnostic logs kinetic energy immediately before/after
+DTNODA (single-thread original tube only); build 37419 is underway and the
+python-tube-mass-work-trace run directory is prepared but not executed yet.
+
+TYPE25 corrected native coarse agrees with external nodal histories through
+3.8899, with max error 7.87523e-10, including first material failure at 1.8394.
+The diagnostic transient_erosion_prefix_comparison.json remains verified=false;
+this is an independent transient prefix, not complete END=5/refinement parity.
+Full native sessions 3955/57454 and onefile 21150 remain live. Coverage is still 25/49.
+
+Mass-work diagnostic build 37419 and original coarse run 68050 completed.
+All 53 reference histories remained exactly identical after conversion.
+source_mass_work_trace_coarse.json retains 142 DTNODA energy-increment events:
+summed source kinetic injection 3.561916126835e-6, upper primary 2.655927974607e-7,
+lower primary zero. Native condensed dt=2e-7 reports total 3.310118512802e-6
+and upper primary 2.436099663244e-7. Translational added mass agrees to the
+reference's printed precision (2.943537e-5 final). This isolates an actual
+mass/inertia update-history discrepancy rather than just an energy-label issue;
+its cause is not yet proved.
+
+Relevant next source checks: CZFORC3 calls CNCOEF3B then CNDT3. CNCOEF3B
+(engine/source/elements/sh3n/coquedk/cncoef3.F) selects evolving THK when
+ITHK>0 (original Ithick=1), sets VOLG=THK0*AREA and THK02=THK0^2. CNDT3
+(engine/source/elements/sh3n/coquedk/cndt3.F) sets STI=.5*VOL0*A1/ALDT^2,
+STIR=STI*(THK02+AREA)/12. Native stiffness currently hardcodes thickness 3.
+Final native thickness ranges 2.99998510..2.99998838. This is a candidate
+source discrepancy requiring a coupled per-element stiffness trace; no
+thickness correction has yet been applied and its energy effect is unproven.
+The newly added condensed-mass native refinement runs remain active.

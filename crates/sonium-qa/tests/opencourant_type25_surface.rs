@@ -447,6 +447,7 @@ fn secondary_history_matches_source_retention_deletion_and_reentry_sequences() {
             },
             current_friction: std::array::from_fn(|i| number(7 + i)),
             previous_friction: std::array::from_fn(|i| number(10 + i)),
+            half_damping_force: number(2),
         });
         for (mode, expected) in record["modes"]
             .as_array()
@@ -475,7 +476,8 @@ fn secondary_history_matches_source_retention_deletion_and_reentry_sequences() {
                 h.previous_friction[1],
                 h.previous_friction[2],
             ];
-            // PENE_OLD slots 3/4 are search data, not force-kernel history.
+            assert_eq!(h.half_damping_force, expected[2].as_f64().unwrap());
+            // PENE_OLD slot 4 is not represented in this nonadhesive force kernel.
             for (actual, index) in slots.iter().zip([0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
                 assert_eq!(*actual, expected[index].as_f64().unwrap());
             }
@@ -510,7 +512,11 @@ fn original_tetra_material_assembly_preserves_rest_and_uniform_pressure_balance(
     }
     let force = model.assemble(1e-4, 1e-4).unwrap();
     let stress = (70. / 3.) * (1. - 1. / 1.001_f64.powi(3));
-    for s in &model.states {
+    assert_eq!(
+        model.states.iter().filter(|s| s.stress == [0.; 6]).count(),
+        72
+    );
+    for s in model.states.iter().filter(|s| s.stress != [0.; 6]) {
         for value in &s.stress[..3] {
             assert!((value - stress).abs() < 1e-12);
         }
@@ -529,7 +535,22 @@ fn original_tetra_failure_fades_then_removes_material_and_contact_faces() {
         *v = [10. * model.position[&n][1], 0., 0.];
     }
     model.assemble(0.1, 0.1).unwrap();
-    assert!(model.states.iter().all(|s| s.failure.activity() == 0.8));
+    assert_eq!(
+        model
+            .states
+            .iter()
+            .filter(|s| s.failure.activity() == 0.8)
+            .count(),
+        648
+    );
+    assert_eq!(
+        model
+            .states
+            .iter()
+            .filter(|s| s.failure.activity() == 1.)
+            .count(),
+        72
+    );
     assert_eq!(model.surface.exposed_faces().count(), 688);
     // Compression during fading must not reactivate artificial viscosity.
     for p in model.position.values_mut() {
@@ -544,8 +565,28 @@ fn original_tetra_failure_fades_then_removes_material_and_contact_faces() {
         model.assemble(0.1, 0.1 + f64::from(cycle) * 0.1).unwrap();
         assert!(model.states.iter().all(|s| s.bulk_pressure == 0.));
     }
-    assert!(model.states.iter().all(|s| s.failure.activity() == 0.));
-    assert_eq!(model.surface.exposed_faces().count(), 0);
+    assert_eq!(
+        model
+            .states
+            .iter()
+            .filter(|s| s.failure.activity() == 0.)
+            .count(),
+        648
+    );
+    assert_eq!(
+        model
+            .states
+            .iter()
+            .filter(|s| s.failure.activity() == 1.)
+            .count(),
+        72
+    );
+    assert!(model.surface.exposed_faces().count() > 0);
+    assert!(model.surface.exposed_faces().all(|face| {
+        face.nodes
+            .iter()
+            .all(|node| model.prescribed_translation.slaves.contains(node))
+    }));
     assert!(
         model
             .assemble(0.1, 1.3)
@@ -572,8 +613,16 @@ fn original_tetra_compression_has_bulk_pressure_and_positive_viscous_work() {
     let pressure = (2.7e-6 / jacobian)
         * rate
         * length
-        * (1.21 * rate * length + 0.05 * (70. / 2.7e-6_f64).sqrt());
-    for s in &model.states {
+        * (1.21 * rate * length + 0.05 * ((1.333 * 35. + 70. / 3.) / 2.7e-6_f64).sqrt());
+    assert_eq!(
+        model
+            .states
+            .iter()
+            .filter(|s| s.bulk_pressure == 0.)
+            .count(),
+        72
+    );
+    for s in model.states.iter().filter(|s| s.bulk_pressure != 0.) {
         assert!((s.bulk_pressure - pressure).abs() < 1e-12);
         assert!(s.viscous_work > 0.);
         assert!(s.internal_work >= s.viscous_work);
@@ -3286,6 +3335,13 @@ fn original_solid_sweep_connects_current_motion_and_contact_status() {
             repeated: false
         }
     );
+    let impact = assembly
+        .new_solid_impact(1, global, secondary, 10., 1., true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(impact.local_segment, global);
+    assert_eq!(impact.subtriangle, 1);
+    assert!((impact.penetration - 0.1).abs() < 1e-12);
     assembly.velocity.insert(secondary, [0.; 3]);
     assert_eq!(
         assembly
@@ -3305,6 +3361,13 @@ fn original_solid_sweep_connects_current_motion_and_contact_status() {
             repeated: false
         }
     );
+    // The repeated-intersection high-penetration cutoff rejects this stationary point.
+    assert!(
+        assembly
+            .new_solid_impact(1, global, secondary, 10., 1., false)
+            .unwrap()
+            .is_none()
+    );
     assert!(
         assembly
             .sweep_solid(1, global, nodes[0], 1., false)
@@ -3315,4 +3378,2116 @@ fn original_solid_sweep_connects_current_motion_and_contact_status() {
             .sweep_solid(1, global, secondary, -1., false)
             .is_err()
     );
+}
+
+#[test]
+fn new_triangle_admission_penetration_and_filters_match_source() {
+    use sonium_fem::physics::solid::contact::{
+        type25_quad_impact::ImpactBoundary,
+        type25_triangle_impact::{TriangleImpactInput, new_triangle_impact},
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/triangle_impact_reference.json"
+    ))
+    .unwrap();
+    for (index, row) in fixture["records"].as_array().unwrap().iter().enumerate() {
+        let input = TriangleImpactInput {
+            vertices: serde_json::from_value(serde_json::json!(
+                row["vertices"].as_array().unwrap()[..3]
+            ))
+            .unwrap(),
+            point: serde_json::from_value(row["point"].clone()).unwrap(),
+            nodal_gaps: serde_json::from_value(serde_json::json!(
+                row["nodal_gaps"].as_array().unwrap()[..3]
+            ))
+            .unwrap(),
+            secondary_gap: row["secondary_gap"].as_f64().unwrap(),
+            maximum_gap: row["maximum_gap"].as_f64().unwrap(),
+            minimum_radius: row["minimum_radius"].as_f64().unwrap(),
+            gap_increment: row["gap_increment"].as_f64().unwrap(),
+            shell: row["shell"].as_bool().unwrap(),
+            positive_stiffness: row["positive_stiffness"].as_bool().unwrap(),
+            negative_contact_status: row["negative_contact_status"].as_bool().unwrap(),
+            intersections: serde_json::from_value(row["intersections"].clone()).unwrap(),
+        };
+        let boundaries: [ImpactBoundary; 2] = std::array::from_fn(|side| {
+            let b = &row["boundaries"][side];
+            ImpactBoundary {
+                neighbors: serde_json::from_value(b["neighbors"].clone()).unwrap(),
+                normals: serde_json::from_value(b["normals"].clone()).unwrap(),
+                corners: serde_json::from_value(b["corners"].clone()).unwrap(),
+            }
+        });
+        let actual = new_triangle_impact(
+            input,
+            boundaries,
+            row["repeated_intersection"].as_bool().unwrap(),
+        )
+        .unwrap();
+        let subtriangles: [Option<usize>; 2] =
+            serde_json::from_value(row["subtriangles"].clone()).unwrap();
+        let far: [u8; 2] = serde_json::from_value(row["far"].clone()).unwrap();
+        let penetration: [f64; 2] = serde_json::from_value(row["penetration"].clone()).unwrap();
+        assert_eq!(
+            actual.admitted,
+            subtriangles.map(|x| x.is_some()),
+            "case {index}"
+        );
+        assert_eq!(actual.far, far, "case {index}: {input:?}");
+        for side in 0..2 {
+            assert!(
+                (actual.penetration[side] - penetration[side]).abs() < 5e-14,
+                "case {index}: actual {actual:?}, expected {penetration:?}"
+            );
+        }
+        let mut invalid = boundaries;
+        invalid[0].normals[0][0] = f64::NAN;
+        assert!(new_triangle_impact(input, invalid, false).is_err());
+    }
+}
+
+#[test]
+fn solid_vertex_alternatives_and_full_maps_match_starter() {
+    use sonium_fem::physics::solid::contact::type25_vertices::{
+        contact_vertices, solid_vertex_alternatives,
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/solid_vertices_reference.json"
+    ))
+    .unwrap();
+    for row in fixture["records"].as_array().unwrap() {
+        let faces: Vec<[usize; 4]> = serde_json::from_value(row["faces"].clone()).unwrap();
+        let solid: Vec<bool> = serde_json::from_value(row["solid"].clone()).unwrap();
+        let internal: Vec<bool> = serde_json::from_value(row["internal"].clone()).unwrap();
+        let links: Vec<[Option<usize>; 4]> =
+            serde_json::from_value(row["neighbors"].clone()).unwrap();
+        let neighbors: Vec<_> = links
+            .iter()
+            .enumerate()
+            .map(|(i, ns)| {
+                std::array::from_fn(|edge| {
+                    ns[edge].map(|j| {
+                        let reverse = (0..4)
+                            .find(|&e| {
+                                !(e == 2 && faces[j][2] == faces[j][3])
+                                    && faces[i][edge] == faces[j][(e + 1) % 4]
+                                    && faces[i][(edge + 1) % 4] == faces[j][e]
+                            })
+                            .unwrap();
+                        (j, reverse)
+                    })
+                })
+            })
+            .collect();
+        let actual = solid_vertex_alternatives(&faces, &solid, &internal, &neighbors).unwrap();
+        let expected: Vec<[Vec<usize>; 4]> =
+            serde_json::from_value(row["expected_alternatives"].clone()).unwrap();
+        assert_eq!(actual, expected, "{}", row["label"]);
+        let vertices = contact_vertices(&faces, &neighbors, &actual).unwrap();
+        let expected: Vec<[usize; 4]> =
+            serde_json::from_value(row["expected_vertices"].clone()).unwrap();
+        assert_eq!(
+            vertices.count,
+            row["expected_count"].as_u64().unwrap() as usize
+        );
+        assert_eq!(vertices.segments, expected, "{}", row["label"]);
+    }
+}
+
+#[test]
+fn original_full_contact_vertices_persist_through_erosion() {
+    use std::collections::BTreeMap;
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/engine_topology_reference.json"
+    ))
+    .unwrap();
+    let mut mappings = Vec::new();
+    let mut originals = Vec::new();
+    for (i, interface) in assembly.contact_interfaces.iter().enumerate() {
+        let rows = fixture["interfaces"][(i + 1).to_string()]
+            .as_array()
+            .unwrap();
+        let expected: Vec<[usize; 4]> = rows
+            .iter()
+            .map(|row| serde_json::from_value(row["vertices"].clone()).unwrap())
+            .collect();
+        assert_eq!(interface.contact_vertices.segments, expected);
+        assert_eq!(
+            interface.contact_vertices.count,
+            expected.iter().flatten().max().unwrap() + 1
+        );
+        for (index, row) in rows.iter().enumerate() {
+            let expected: [Option<usize>; 4] =
+                serde_json::from_value(row["neighbors"].clone()).unwrap();
+            assert_eq!(
+                interface.segment_neighbors[index].map(|n| n.map(|(face, _)| face)),
+                expected
+            );
+        }
+        originals.push(interface.contact_vertices.clone());
+        mappings.push(
+            interface
+                .segments
+                .iter()
+                .enumerate()
+                .map(|(j, s)| {
+                    s.nodes
+                        .into_iter()
+                        .zip(interface.contact_vertex_ids(j).unwrap())
+                        .collect::<BTreeMap<_, _>>()
+                })
+                .collect::<Vec<_>>(),
+        );
+    }
+    let model: serde_json::Value =
+        serde_json::from_str(include_str!("../decks/type25_original/tetra4/model.json")).unwrap();
+    let ids: Vec<_> = model["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "TETRA4")
+        .take(20)
+        .map(|e| e["id"].as_u64().unwrap() as usize)
+        .collect();
+    let update = assembly.erode_elements(&ids).unwrap();
+    assert!(!update.activated.is_empty());
+    for (i, interface) in assembly.contact_interfaces.iter().enumerate() {
+        assert_eq!(interface.contact_vertices, originals[i]);
+        for (j, segment) in interface.segments.iter().enumerate() {
+            let mapped = interface.contact_vertex_ids(j).unwrap();
+            for (k, node) in segment.nodes.iter().enumerate() {
+                assert_eq!(mapped[k], mappings[i][j][node]);
+            }
+        }
+    }
+}
+
+#[test]
+fn original_full_boundary_states_follow_geometry_and_erosion() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let model: serde_json::Value =
+        serde_json::from_str(include_str!("../decks/type25_original/tetra4/model.json")).unwrap();
+    let ids: Vec<_> = model["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "TETRA4")
+        .map(|e| e["id"].as_u64().unwrap() as usize)
+        .collect();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/full_boundaries_reference.json"
+    ))
+    .unwrap();
+    let mut records = Vec::new();
+    for stage in 0..3 {
+        if stage == 1 {
+            assembly.erode_elements(&ids[..20]).unwrap();
+        }
+        if stage == 2 {
+            assembly.erode_elements(&ids).unwrap();
+        }
+        for interface in &assembly.contact_interfaces {
+            let faces = interface.boundary_faces(&assembly.position).unwrap();
+            let state = interface.boundary_snapshot(&assembly.position).unwrap();
+            if interface.id == 1 && stage == 0 {
+                assert!(state.counts.iter().all(|&v| v == 0));
+            }
+            if interface.id == 1 && stage == 2 {
+                assert!(state.counts.iter().all(|&v| v == 0));
+                assert_eq!(state.corners, interface.boundary_corners);
+            }
+            records.push(serde_json::json!({
+                "label":format!("stage_{stage}_interface_{}",interface.id),
+                "positions":assembly.position,
+                "faces":faces.iter().map(|f|f.nodes).collect::<Vec<_>>(),
+                "vertices":faces.iter().map(|f|f.vertices).collect::<Vec<_>>(),
+                "vertex_count":interface.contact_vertices.count,
+                "free_edges":faces.iter().map(|f|f.free_edges).collect::<Vec<_>>(),
+                "active":faces.iter().map(|f|f.active).collect::<Vec<_>>(),
+                "normals":faces.iter().map(|f|f.normals).collect::<Vec<_>>(),
+                "previous_corners":interface.boundary_corners,
+                "native_counts":state.counts,"native_corners":state.corners,"native_edges":state.edges,
+            }));
+        }
+        assembly.refresh_contact_boundaries().unwrap();
+    }
+    if let Ok(path) = std::env::var("TYPE25_BOUNDARY_CAPTURE") {
+        std::fs::write(
+            path,
+            serde_json::to_vec_pretty(&serde_json::json!({"records":&records})).unwrap(),
+        )
+        .unwrap();
+    }
+    for (actual, expected) in records.iter().zip(reference["records"].as_array().unwrap()) {
+        let counts: Vec<usize> =
+            serde_json::from_value(expected["expected_counts"].clone()).unwrap();
+        let actual_counts: Vec<usize> =
+            serde_json::from_value(actual["native_counts"].clone()).unwrap();
+        let corners: Vec<[[f32; 3]; 2]> =
+            serde_json::from_value(expected["expected_corners"].clone()).unwrap();
+        let actual_corners: Vec<[[f32; 3]; 2]> =
+            serde_json::from_value(actual["native_corners"].clone()).unwrap();
+        let edges: Vec<[[f32; 3]; 4]> =
+            serde_json::from_value(expected["expected_edges"].clone()).unwrap();
+        let actual_edges: Vec<[[f32; 3]; 4]> =
+            serde_json::from_value(actual["native_edges"].clone()).unwrap();
+        assert_eq!(actual_counts, counts, "{}", expected["label"]);
+        assert_eq!(actual_corners, corners, "{}", expected["label"]);
+        assert_eq!(actual_edges, edges, "{}", expected["label"]);
+    }
+    // Ensure interface one's proposed refresh would actually change its state.
+    assembly.contact_interfaces[0].segments[0].stiffness = 1.;
+    assembly.contact_interfaces[0]
+        .boundary_corners
+        .fill([[123.; 3]; 2]);
+    assert_ne!(
+        assembly.contact_interfaces[0]
+            .boundary_snapshot(&assembly.position)
+            .unwrap()
+            .corners,
+        assembly.contact_interfaces[0].boundary_corners
+    );
+    // A failure in interface two cannot commit a partially refreshed interface one.
+    let previous: Vec<_> = assembly
+        .contact_interfaces
+        .iter()
+        .map(|i| i.boundary_corners.clone())
+        .collect();
+    let node = assembly.fixed_shells.faces[0].nodes[0];
+    let position = assembly.position.remove(&node).unwrap();
+    assert!(assembly.refresh_contact_boundaries().is_err());
+    for (i, old) in assembly.contact_interfaces.iter().zip(previous) {
+        assert_eq!(i.boundary_corners, old);
+    }
+    assembly.position.insert(node, position);
+}
+
+#[test]
+fn original_shell_secondary_can_contact_a_solid_face() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let segment = assembly.contact_interfaces[1]
+        .segments
+        .iter()
+        .find(|s| matches!(s.face, tetra_material::ContactFace::SolidSlot(_)) && s.stiffness > 0.)
+        .unwrap();
+    let global = segment.global_segment;
+    let p = segment.nodes.map(|n| assembly.position[&n]);
+    let a: [f64; 3] = std::array::from_fn(|k| p[0][k] - p[2][k]);
+    let b: [f64; 3] = std::array::from_fn(|k| p[1][k] - p[2][k]);
+    let normal = [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ];
+    let length = normal.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let normal = normal.map(|x| x / length);
+    let secondary = assembly.fixed_shells.faces[0].nodes[0];
+    assembly.position.insert(
+        secondary,
+        std::array::from_fn(|k| (p[0][k] + p[1][k] + p[2][k]) / 3. + 0.1 * normal[k]),
+    );
+    assembly.refresh_contact_boundaries().unwrap();
+    let impact = assembly
+        .new_solid_impact(2, global, secondary, 10., 0., false)
+        .unwrap()
+        .unwrap();
+    assert!((impact.penetration - 0.65).abs() < 1e-12);
+    let geometry = assembly
+        .sample_solid(2, global, secondary, impact.coordinates, 10.)
+        .unwrap();
+    assert!((geometry.gap - 0.75).abs() < 1e-14);
+    assert!((geometry.penetration - impact.penetration).abs() < 1e-12);
+    assert!((geometry.weights.iter().sum::<f64>() - 1.).abs() < 1e-14);
+    for (actual, expected) in geometry.normal.iter().zip(normal) {
+        assert!((actual - expected).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn triangle_force_boundary_geometry_matches_source() {
+    use sonium_fem::physics::solid::contact::{
+        type25_geometry::SolidTriangleInput,
+        type25_triangle_boundary::{TriangleBoundaryInput, triangular_contact},
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/triangle_boundary_reference.json"
+    ))
+    .unwrap();
+    for (i, row) in fixture["records"].as_array().unwrap().iter().enumerate() {
+        let bisector: [f64; 3] = serde_json::from_value(row["bisector"].clone()).unwrap();
+        let actual = triangular_contact(TriangleBoundaryInput {
+            geometry: SolidTriangleInput {
+                vertices: serde_json::from_value(serde_json::json!(
+                    row["vertices"].as_array().unwrap()[..3]
+                ))
+                .unwrap(),
+                secondary: serde_json::from_value(row["secondary"].clone()).unwrap(),
+                projected_coordinates: serde_json::from_value(row["coordinates"].clone()).unwrap(),
+                nodal_gaps: serde_json::from_value(serde_json::json!(
+                    row["nodal_gaps"].as_array().unwrap()[..3]
+                ))
+                .unwrap(),
+                maximum_gap: row["maximum_gap"].as_f64().unwrap(),
+                edge_bisectors: [bisector; 3],
+            },
+            secondary_gap: row["secondary_gap"].as_f64().unwrap(),
+            shell: row["shell"].as_bool().unwrap(),
+            neighbors: serde_json::from_value(row["neighbors"].clone()).unwrap(),
+            corners: serde_json::from_value(serde_json::json!(
+                row["corners"].as_array().unwrap()[..3]
+            ))
+            .unwrap(),
+            shape: row["shape"].as_u64().unwrap() as u8,
+        })
+        .unwrap();
+        let expected = &row["expected"];
+        for (actual, expected) in actual
+            .normal
+            .iter()
+            .zip(expected["normal"].as_array().unwrap())
+        {
+            assert!(
+                (actual - expected.as_f64().unwrap()).abs() < 5e-14,
+                "normal case {i}: {row}"
+            );
+        }
+        for (value, key) in [
+            (actual.penetration, "penetration"),
+            (actual.gap, "gap"),
+            (actual.distance, "distance"),
+        ] {
+            assert!(
+                (value - expected[key].as_f64().unwrap()).abs() < 5e-14,
+                "{key} case {i}: {value} vs {}",
+                expected[key]
+            );
+        }
+        for (actual, expected) in actual
+            .weights
+            .iter()
+            .zip(expected["weights"].as_array().unwrap())
+        {
+            assert!(
+                (actual - expected.as_f64().unwrap()).abs() < 5e-14,
+                "weights case {i}"
+            );
+        }
+    }
+}
+
+#[test]
+fn original_rest_self_contact_has_no_new_owners() {
+    let assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let queries: Vec<_> = assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .map(|&secondary_node| tetra_material::NewImpactQuery {
+            interface_id: 1,
+            secondary_node,
+            maximum_gap: 1e30,
+            previous_dt: 0.,
+            negative_contact_status: false,
+        })
+        .collect();
+    assert_eq!(queries.len(), 220);
+    assert!(
+        assembly
+            .new_impact_owners(&queries)
+            .unwrap()
+            .iter()
+            .all(|v| v.is_none())
+    );
+}
+
+#[test]
+fn original_owner_search_resolves_ties_and_deleted_faces() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let first = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0.)
+        .unwrap();
+    let first_nodes = assembly.contact_interfaces[0].segments[first].nodes;
+    let second = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && s.nodes.iter().all(|n| !first_nodes.contains(n)))
+        .unwrap();
+    let second_nodes = assembly.contact_interfaces[0].segments[second].nodes;
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[0]
+        .segment_neighbors
+        .fill([None; 4]);
+    for nodes in [first_nodes, second_nodes] {
+        for (node, point) in nodes[..3]
+            .iter()
+            .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        {
+            assembly.position.insert(*node, point);
+            assembly.velocity.insert(*node, [0.; 3]);
+        }
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    let query = tetra_material::NewImpactQuery {
+        interface_id: 1,
+        secondary_node: secondary,
+        maximum_gap: 1e30,
+        previous_dt: 1.,
+        negative_contact_status: true,
+    };
+    let winner = assembly.new_impact_owners(&[query]).unwrap()[0].unwrap();
+    let high = first.max(second);
+    let low = first.min(second);
+    assert_eq!(winner.local_segment, high + 1);
+    assert!((winner.penetration - 0.1).abs() < 1e-14);
+    assembly.contact_interfaces[0].segments[high].stiffness = 0.;
+    assert_eq!(
+        assembly.new_impact_owners(&[query]).unwrap()[0]
+            .unwrap()
+            .local_segment,
+        low + 1
+    );
+    assembly.contact_interfaces[0].segments[low].stiffness = 0.;
+    assert!(assembly.new_impact_owners(&[query]).unwrap()[0].is_none());
+    assert!(
+        assembly
+            .new_impact_owners(&[tetra_material::NewImpactQuery {
+                secondary_node: assembly.prescribed_translation.master,
+                ..query
+            }])
+            .is_err()
+    );
+}
+
+#[test]
+fn retained_candidate_geometry_and_filters_match_source() {
+    use sonium_fem::physics::solid::contact::{
+        type25_quad_impact::ImpactBoundary,
+        type25_retained::{RetainedInput, retained_candidate},
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/retained_reference.json"
+    ))
+    .unwrap();
+    let mut accepted = [0; 2];
+    let mut rejected = [0; 2];
+    for (index, row) in fixture["records"].as_array().unwrap().iter().enumerate() {
+        let b = &row["boundary"];
+        let input = RetainedInput {
+            vertices: serde_json::from_value(row["vertices"].clone()).unwrap(),
+            point: serde_json::from_value(row["point"].clone()).unwrap(),
+            triangle: row["triangle"].as_bool().unwrap(),
+            nodal_gaps: serde_json::from_value(row["nodal_gaps"].clone()).unwrap(),
+            secondary_gap: row["secondary_gap"].as_f64().unwrap(),
+            maximum_gap: row["maximum_gap"].as_f64().unwrap(),
+            minimum_radius: row["minimum_radius"].as_f64().unwrap(),
+            gap_increment: row["gap_increment"].as_f64().unwrap(),
+            shell_contact: row["shell_contact"].as_bool().unwrap(),
+            positive_stiffness: row["positive_stiffness"].as_bool().unwrap(),
+            sliding_vertices: serde_json::from_value(row["sliding_vertices"].clone()).unwrap(),
+            blocked_axes: serde_json::from_value(row["blocked_axes"].clone()).unwrap(),
+            boundary: ImpactBoundary {
+                neighbors: serde_json::from_value(b["neighbors"].clone()).unwrap(),
+                normals: serde_json::from_value(b["normals"].clone()).unwrap(),
+                corners: serde_json::from_value(b["corners"].clone()).unwrap(),
+            },
+        };
+        let result = retained_candidate(input).unwrap();
+        let selected: Option<usize> = serde_json::from_value(row["subtriangle"].clone()).unwrap();
+        assert_eq!(result.map(|x| x.subtriangle), selected, "case {index}");
+        if let Some(actual) = result {
+            assert_eq!(
+                u64::from(actual.far),
+                row["far"].as_u64().unwrap(),
+                "case {index}: {input:?}"
+            );
+            let coordinates: [f64; 2] = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            for (a, b) in [
+                (actual.penetration, row["penetration"].as_f64().unwrap()),
+                (
+                    actual.projection.squared_distance,
+                    row["squared_distance"].as_f64().unwrap(),
+                ),
+                (actual.projection.closest_coordinates[0], coordinates[0]),
+                (actual.projection.closest_coordinates[1], coordinates[1]),
+            ] {
+                assert!((a - b).abs() < 5e-14, "case {index}: {a} != {b}, {input:?}");
+            }
+            if actual.penetration > 0. {
+                accepted[usize::from(input.triangle)] += 1;
+            }
+            if actual.far == 2 {
+                rejected[usize::from(input.triangle)] += 1;
+            }
+        }
+        assert!(
+            retained_candidate(RetainedInput {
+                gap_increment: f64::NAN,
+                ..input
+            })
+            .is_err()
+        );
+    }
+    assert!(accepted.iter().all(|&n| n > 100), "{accepted:?}");
+    assert!(rejected.iter().all(|&n| n > 10), "{rejected:?}");
+}
+
+#[test]
+fn original_sliding_search_rejects_disconnected_faces_and_invalid_owner() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let first = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0.)
+        .unwrap();
+    let first_nodes = assembly.contact_interfaces[0].segments[first].nodes;
+    let second = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && s.nodes.iter().all(|n| !first_nodes.contains(n)))
+        .unwrap();
+    let second_nodes = assembly.contact_interfaces[0].segments[second].nodes;
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[0]
+        .segment_neighbors
+        .fill([None; 4]);
+    for nodes in [first_nodes, second_nodes] {
+        for (node, point) in nodes[..3]
+            .iter()
+            .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        {
+            assembly.position.insert(*node, point);
+            assembly.velocity.insert(*node, [0.; 3]);
+        }
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    use sonium_fem::physics::solid::contact::type25_selection::SlidingCandidate;
+    let query = tetra_material::RetainedQuery {
+        interface_id: 1,
+        secondary_node: secondary,
+        maximum_gap: 1e30,
+        retained: SlidingCandidate {
+            global_segment: first + 1,
+            local_segment: first + 1,
+            subtriangle: 1,
+            distance_squared: 0.01,
+        },
+        previous_vertices: assembly.contact_interfaces[0]
+            .contact_vertex_ids(first)
+            .unwrap()
+            .map(Some),
+    };
+    let result = assembly.sliding_owners(&[query]).unwrap()[0];
+    assert_eq!(result.selected, query.retained);
+    assert!(result.replacement.is_none());
+    assert!((result.selected.distance_squared - 0.01).abs() < 1e-14);
+    let tight = tetra_material::RetainedQuery {
+        previous_vertices: [None; 4],
+        retained: SlidingCandidate {
+            distance_squared: 0.009,
+            ..query.retained
+        },
+        ..query
+    };
+    let result = assembly.sliding_owners(&[tight]).unwrap()[0];
+    assert_eq!(result.selected, tight.retained);
+    assert!(result.replacement.is_none());
+    let invalid = tetra_material::RetainedQuery {
+        previous_vertices: [Some(usize::MAX); 4],
+        ..query
+    };
+    assert!(assembly.sliding_owners(&[invalid]).is_err());
+    let invalid = tetra_material::RetainedQuery {
+        secondary_node: assembly.prescribed_translation.master,
+        ..query
+    };
+    assert!(assembly.sliding_owners(&[invalid]).is_err());
+    assembly.contact_interfaces[0].segments[first].stiffness = 0.;
+    assert!(assembly.sliding_owners(&[query]).is_err());
+}
+
+#[test]
+fn original_sliding_search_excludes_opposite_shell_owner() {
+    use sonium_fem::physics::solid::contact::type25_quad_geometry::{
+        QuadGeometryInput, quadrilateral_geometry,
+    };
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let segment = assembly.contact_interfaces[1]
+        .segments
+        .iter()
+        .find(|s| s.prepared.segment_type > 0)
+        .unwrap();
+    let front = segment.global_segment;
+    let reverse = segment.prepared.segment_type as usize;
+    let points = segment.nodes.map(|n| assembly.position[&n]);
+    let center: [f64; 3] =
+        std::array::from_fn(|k| 0.25 * (points[0][k] + points[1][k] + points[2][k] + points[3][k]));
+    let probe = quadrilateral_geometry(QuadGeometryInput {
+        vertices: points,
+        secondary: center,
+        subtriangle: 0,
+        projected_coordinates: [0., 0.],
+        nodal_gaps: [0.75; 4],
+        secondary_gap: 0.,
+        maximum_gap: 10.,
+        shell: true,
+        has_neighbor: false,
+        edge_bisector: [0.; 3],
+    })
+    .unwrap();
+    let secondary = *assembly.solid_contact_stiffness.keys().next().unwrap();
+    let point = std::array::from_fn(|k| center[k] + 0.1 * probe.face_normal[k]);
+    assembly.position.insert(secondary, point);
+    use sonium_fem::physics::solid::contact::type25_selection::SlidingCandidate;
+    for segment in &mut assembly.contact_interfaces[1].segments {
+        if segment.global_segment != front && segment.global_segment != reverse {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[1]
+        .segment_neighbors
+        .fill([None; 4]);
+    let query = tetra_material::RetainedQuery {
+        interface_id: 2,
+        secondary_node: secondary,
+        maximum_gap: 10.,
+        retained: SlidingCandidate {
+            global_segment: front,
+            local_segment: front,
+            subtriangle: 1,
+            distance_squared: 0.02,
+        },
+        previous_vertices: assembly.contact_interfaces[1]
+            .contact_vertex_ids(front - 1)
+            .unwrap()
+            .map(Some),
+    };
+    let previous = assembly.previous_owner(query).unwrap();
+    assert!(!previous.requires_sliding);
+    let candidate = previous.candidate.unwrap();
+    assert!((candidate.projection.squared_distance - 0.01).abs() < 1e-12);
+    assert!((candidate.penetration - 0.65).abs() < 1e-12);
+    let changed = assembly
+        .previous_owner(tetra_material::RetainedQuery {
+            retained: SlidingCandidate {
+                subtriangle: 2,
+                ..query.retained
+            },
+            ..query
+        })
+        .unwrap();
+    assert!(changed.requires_sliding);
+    assert_eq!(changed.candidate.unwrap().subtriangle, 0);
+    let prepared = assembly.prepare_previous_owner(query).unwrap();
+    assert_eq!(prepared.vertices, [None; 4]);
+    assert!((prepared.distance_squared - 0.01).abs() < 1e-12);
+    let prepared = assembly
+        .prepare_previous_owner(tetra_material::RetainedQuery {
+            retained: SlidingCandidate {
+                subtriangle: 2,
+                ..query.retained
+            },
+            ..query
+        })
+        .unwrap();
+    assert_eq!(prepared.vertices, query.previous_vertices);
+    let result = assembly.sliding_owners(&[query]).unwrap()[0];
+    assert_eq!(result.selected, query.retained);
+    assert!(result.replacement.is_none());
+}
+
+#[test]
+fn original_contact_forces_use_history_and_scatter_fixed_shell_reactions() {
+    use sonium_fem::physics::solid::contact::type25_quad_geometry::{
+        QuadGeometryInput, quadrilateral_geometry,
+    };
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let segment = assembly.contact_interfaces[1]
+        .segments
+        .iter()
+        .find(|s| s.prepared.segment_type > 0)
+        .unwrap();
+    let reverse = segment.prepared.segment_type as usize;
+    let points = segment.nodes.map(|n| assembly.position[&n]);
+    let center: [f64; 3] =
+        std::array::from_fn(|k| 0.25 * (points[0][k] + points[1][k] + points[2][k] + points[3][k]));
+    let probe = quadrilateral_geometry(QuadGeometryInput {
+        vertices: points,
+        secondary: center,
+        subtriangle: 0,
+        projected_coordinates: [0., 0.],
+        nodal_gaps: [0.75; 4],
+        secondary_gap: 0.,
+        maximum_gap: 10.,
+        shell: true,
+        has_neighbor: false,
+        edge_bisector: [0.; 3],
+    })
+    .unwrap();
+    let secondary = *assembly.solid_contact_stiffness.keys().next().unwrap();
+    let point = std::array::from_fn(|k| center[k] + 0.1 * probe.face_normal[k]);
+    assembly.position.insert(secondary, point);
+    use sonium_fem::physics::solid::contact::{
+        type25_normal::ImpactKind, type25_pair::PreviousImpact,
+    };
+    let mut histories = std::collections::BTreeMap::new();
+    let sample = tetra_material::ShellSample {
+        interface_id: 2,
+        global_segment: reverse,
+        secondary_node: secondary,
+        subtriangle: 0,
+        projected_coordinates: [0., 0.],
+        maximum_gap: 10.,
+    };
+    let mut selected = tetra_material::SelectedContact {
+        sample,
+        impact: ImpactKind::New,
+    };
+    let step = tetra_material::ContactStep {
+        dt: 0.001,
+        velocity_dt: 0.001,
+        startup: false,
+    };
+    let initial = assembly
+        .contact_forces(&[selected], step, &mut histories)
+        .unwrap();
+    assert!(initial.nodal.values().flatten().all(|&x| x == 0.));
+    assert!(
+        (histories[&(2, secondary)]
+            .history()
+            .normal
+            .penetration_offset
+            - 0.85)
+            .abs()
+            < 1e-12
+    );
+    histories
+        .get_mut(&(2, secondary))
+        .unwrap()
+        .prepare_cycle(PreviousImpact::Retained);
+    selected.impact = ImpactKind::Existing;
+    assembly.position.insert(
+        secondary,
+        std::array::from_fn(|k| point[k] + 0.005 * probe.face_normal[k]),
+    );
+    assembly
+        .velocity
+        .insert(secondary, probe.face_normal.map(|x| 5. * x));
+    let result = assembly
+        .contact_forces(&[selected], step, &mut histories)
+        .unwrap();
+    let main_stiffness = assembly.contact_interfaces[1].segments[reverse - 1].stiffness;
+    let secondary_stiffness = assembly.solid_contact_stiffness[&secondary];
+    let stiffness = main_stiffness * secondary_stiffness / (main_stiffness + secondary_stiffness);
+    let main_mass: f64 = assembly.contact_interfaces[1].segments[reverse - 1]
+        .nodes
+        .iter()
+        .map(|n| 0.25 * assembly.fixed_shells.nodal_mass[n])
+        .sum();
+    let secondary_mass = assembly.mass[&secondary];
+    let damping =
+        0.05 * (stiffness * main_mass * secondary_mass / (main_mass + secondary_mass)).sqrt();
+    let normal = probe.face_normal.map(|x| -x);
+    let force = result.nodal[&secondary];
+    let magnitude: f64 = (0..3).map(|k| force[k] * normal[k]).sum();
+    assert!(
+        (magnitude - (0.5 * stiffness * 0.005 + 5. * damping)).abs() < 1e-10,
+        "{magnitude}"
+    );
+    assert!((result.elastic_energy - 0.25 * stiffness * 0.005_f64.powi(2)).abs() < 1e-11);
+    for k in 0..3 {
+        assert!(result.nodal.values().map(|f| f[k]).sum::<f64>().abs() < 1e-12);
+    }
+    assert!((result.normal_dissipation_rate - 25. * damping).abs() < 1e-11);
+    assert_eq!(result.nodal.len(), 5);
+    for node in assembly.contact_interfaces[1].segments[reverse - 1].nodes {
+        assert!(assembly.fixed_shells.nodal_mass.contains_key(&node));
+        for k in 0..3 {
+            assert!((result.nodal[&node][k] + 0.25 * force[k]).abs() < 1e-12);
+        }
+    }
+    let saved = histories.clone();
+    assert!(
+        assembly
+            .contact_forces(&[selected, selected], step, &mut histories)
+            .is_err()
+    );
+    assert_eq!(histories, saved);
+    histories
+        .get_mut(&(2, secondary))
+        .unwrap()
+        .prepare_cycle(PreviousImpact::Deleted);
+    let saved = histories.clone();
+    assert!(
+        assembly
+            .contact_forces(&[selected], step, &mut histories)
+            .is_err()
+    );
+    assert_eq!(histories, saved);
+    histories
+        .get_mut(&(2, secondary))
+        .unwrap()
+        .prepare_cycle(PreviousImpact::None);
+    selected.impact = ImpactKind::New;
+    let restarted = assembly
+        .contact_forces(&[selected], step, &mut histories)
+        .unwrap();
+    assert!(restarted.nodal.values().flatten().all(|&x| x == 0.));
+}
+
+#[test]
+fn original_solid_contact_scatter_handles_triangle_alias_and_friction() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let first = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0.)
+        .unwrap();
+    let first_nodes = assembly.contact_interfaces[0].segments[first].nodes;
+    let second = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && s.nodes.iter().all(|n| !first_nodes.contains(n)))
+        .unwrap();
+    let second_nodes = assembly.contact_interfaces[0].segments[second].nodes;
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[0]
+        .segment_neighbors
+        .fill([None; 4]);
+    for nodes in [first_nodes, second_nodes] {
+        for (node, point) in nodes[..3]
+            .iter()
+            .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        {
+            assembly.position.insert(*node, point);
+            assembly.velocity.insert(*node, [0.; 3]);
+        }
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    use sonium_fem::physics::solid::contact::{
+        type25_normal::ImpactKind, type25_pair::PreviousImpact,
+    };
+    let side = assembly
+        .new_solid_impact(1, first + 1, secondary, 10., 1., true)
+        .unwrap()
+        .unwrap();
+    let mut selected = tetra_material::SelectedContact {
+        sample: tetra_material::ShellSample {
+            interface_id: 1,
+            global_segment: first + 1,
+            secondary_node: secondary,
+            subtriangle: 0,
+            projected_coordinates: side.coordinates,
+            maximum_gap: 10.,
+        },
+        impact: ImpactKind::New,
+    };
+    let step = tetra_material::ContactStep {
+        dt: 0.001,
+        velocity_dt: 0.001,
+        startup: false,
+    };
+    let mut histories = std::collections::BTreeMap::new();
+    assembly
+        .contact_forces(&[selected], step, &mut histories)
+        .unwrap();
+    histories
+        .get_mut(&(1, secondary))
+        .unwrap()
+        .prepare_cycle(PreviousImpact::Retained);
+    selected.impact = ImpactKind::Existing;
+    assembly.position.insert(secondary, [0.2, 0.2, -0.11]);
+    assembly.velocity.insert(secondary, [1., 0., -10.]);
+    let result = assembly
+        .contact_forces(&[selected], step, &mut histories)
+        .unwrap();
+    assert_eq!(result.nodal.len(), 4);
+    assert!(result.nodal[&secondary][0] < 0.);
+    assert!(result.nodal[&secondary][2] > 0.);
+    for k in 0..3 {
+        assert!(result.nodal.values().map(|f| f[k]).sum::<f64>().abs() < 1e-12);
+    }
+    let force = result.nodal[&secondary];
+    let normal_force = force[2];
+    assert!(force[0].abs() <= 0.2 * normal_force + 1e-12);
+    assert!(result.normal_dissipation_rate > 0.);
+    assert!(result.friction_source_work > 0.);
+    assert_eq!(result.pairs[0].main_force[3], [0.; 3]);
+    let geometry = assembly
+        .sample_solid(1, first + 1, secondary, side.coordinates, 10.)
+        .unwrap();
+    for (k, node) in first_nodes[..3].iter().enumerate() {
+        for d in 0..3 {
+            assert!((result.nodal[node][d] + geometry.weights[k] * force[d]).abs() < 1e-12);
+        }
+    }
+}
+
+#[test]
+fn previous_owner_geometry_and_sliding_flags_match_source() {
+    use sonium_fem::physics::solid::contact::{
+        type25_quad_impact::ImpactBoundary,
+        type25_retained::{RetainedInput, prepare_sliding_vertices, previous_owner_geometry},
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/previous_owner_reference.json"
+    ))
+    .unwrap();
+    let mut accepted = [0; 2];
+    let mut rejected = [0; 2];
+    for (index, row) in fixture["records"].as_array().unwrap().iter().enumerate() {
+        let b = &row["boundary"];
+        let input = RetainedInput {
+            vertices: serde_json::from_value(row["vertices"].clone()).unwrap(),
+            point: serde_json::from_value(row["point"].clone()).unwrap(),
+            triangle: row["triangle"].as_bool().unwrap(),
+            nodal_gaps: serde_json::from_value(row["nodal_gaps"].clone()).unwrap(),
+            secondary_gap: row["secondary_gap"].as_f64().unwrap(),
+            maximum_gap: row["maximum_gap"].as_f64().unwrap(),
+            minimum_radius: row["minimum_radius"].as_f64().unwrap(),
+            gap_increment: row["gap_increment"].as_f64().unwrap(),
+            shell_contact: row["shell_contact"].as_bool().unwrap(),
+            positive_stiffness: row["positive_stiffness"].as_bool().unwrap(),
+            sliding_vertices: serde_json::from_value(row["sliding_vertices"].clone()).unwrap(),
+            blocked_axes: serde_json::from_value(row["blocked_axes"].clone()).unwrap(),
+            boundary: ImpactBoundary {
+                neighbors: serde_json::from_value(b["neighbors"].clone()).unwrap(),
+                normals: serde_json::from_value(b["normals"].clone()).unwrap(),
+                corners: serde_json::from_value(b["corners"].clone()).unwrap(),
+            },
+        };
+        let previous = row["previous_subtriangle"].as_u64().unwrap() as usize;
+        let state = previous_owner_geometry(input, previous).unwrap();
+        assert_eq!(
+            state.requires_sliding,
+            row["requires_sliding"].as_bool().unwrap(),
+            "case {index}"
+        );
+        let flags: [u8; 4] = serde_json::from_value(row["rejection_flags"].clone()).unwrap();
+        assert_eq!(state.rejection_flags, flags, "case {index}");
+        let penetrations: [f64; 4] = serde_json::from_value(row["penetrations"].clone()).unwrap();
+        for (actual, expected) in state.penetrations.iter().zip(penetrations) {
+            assert!((actual - expected).abs() < 5e-14, "case {index}");
+        }
+
+        let vertices = if input.triangle {
+            [10, 21, 32, 32]
+        } else {
+            [10, 21, 32, 43]
+        };
+        let prepared = prepare_sliding_vertices(state, input.triangle, previous, vertices).unwrap();
+        let expected: [Option<usize>; 4] =
+            serde_json::from_value(row["prepared_vertices"].clone()).unwrap();
+        assert_eq!(prepared.vertices, expected, "case {index}");
+        assert!(
+            (prepared.distance_squared - row["sliding_distance"].as_f64().unwrap()).abs() < 5e-14,
+            "case {index}"
+        );
+        let result = state.candidate;
+        let selected: Option<usize> = serde_json::from_value(row["subtriangle"].clone()).unwrap();
+        assert_eq!(result.map(|x| x.subtriangle), selected, "case {index}");
+        if let Some(actual) = result {
+            assert_eq!(
+                u64::from(actual.far),
+                row["far"].as_u64().unwrap(),
+                "case {index}: {input:?}"
+            );
+            let coordinates: [f64; 2] = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            for (a, b) in [
+                (actual.penetration, row["penetration"].as_f64().unwrap()),
+                (
+                    actual.projection.squared_distance,
+                    row["squared_distance"].as_f64().unwrap(),
+                ),
+                (actual.projection.closest_coordinates[0], coordinates[0]),
+                (actual.projection.closest_coordinates[1], coordinates[1]),
+            ] {
+                assert!((a - b).abs() < 5e-14, "case {index}: {a} != {b}, {input:?}");
+            }
+            if actual.penetration > 0. {
+                accepted[usize::from(input.triangle)] += 1;
+            }
+            if actual.far == 2 {
+                rejected[usize::from(input.triangle)] += 1;
+            }
+        }
+        assert!(previous_owner_geometry(input, 4).is_err());
+    }
+    assert!(accepted.iter().all(|&n| n > 100), "{accepted:?}");
+    assert!(rejected.iter().all(|&n| n > 10), "{rejected:?}");
+}
+
+#[test]
+fn original_sliding_search_crosses_a_marked_shared_edge() {
+    use sonium_fem::physics::solid::contact::type25_selection::SlidingCandidate;
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let interface = &assembly.contact_interfaces[0];
+    let first = (0..interface.segments.len())
+        .find(|&i| {
+            interface.segments[i].stiffness > 0. && interface.segment_neighbors[i][0].is_some()
+        })
+        .unwrap();
+    let first_nodes = interface.segments[first].nodes;
+    // Locate the reverse edge by connectivity rather than assuming neighbor handle layout.
+    let first_ids = interface.contact_vertex_ids(first).unwrap();
+    let second = interface.segment_neighbors[first][0].unwrap().0;
+    let second_nodes = interface.segments[second].nodes;
+    let other = *second_nodes
+        .iter()
+        .find(|n| !first_nodes.contains(n))
+        .unwrap();
+    let secondary = *interface
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    for (i, neighbors) in assembly.contact_interfaces[0]
+        .segment_neighbors
+        .iter_mut()
+        .enumerate()
+    {
+        for neighbor in neighbors {
+            if (i != first && i != second)
+                || neighbor.is_some_and(|(j, _)| j != first && j != second)
+            {
+                *neighbor = None;
+            }
+        }
+    }
+    for (node, point) in first_nodes[..3]
+        .iter()
+        .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    {
+        assembly.position.insert(*node, point);
+    }
+    assembly.position.insert(other, [0., -1., 0.]);
+    assembly.position.insert(secondary, [0.2, -0.2, -0.1]);
+    let mut query = tetra_material::RetainedQuery {
+        interface_id: 1,
+        secondary_node: secondary,
+        maximum_gap: 10.,
+        retained: SlidingCandidate {
+            global_segment: first + 1,
+            local_segment: first + 1,
+            subtriangle: 1,
+            distance_squared: 1.,
+        },
+        previous_vertices: [None; 4],
+    };
+    let previous = assembly.previous_owner(query).unwrap();
+    assert!(previous.requires_sliding);
+    let preparation = assembly.prepare_previous_owner(query).unwrap();
+    assert_eq!(
+        preparation.vertices,
+        [Some(first_ids[0]), Some(first_ids[1]), None, None]
+    );
+    query.previous_vertices = preparation.vertices;
+    query.retained.distance_squared = preparation.distance_squared;
+    let selected = assembly.sliding_owners(&[query]).unwrap()[0];
+    assert_eq!(selected.selected.local_segment, second + 1);
+    assert!((selected.replacement.unwrap().penetration - 0.1).abs() < 1e-12);
+    assert!((selected.selected.distance_squared - 0.01).abs() < 1e-12);
+    query.previous_vertices = [None; 4];
+    let selected = assembly.sliding_owners(&[query]).unwrap()[0];
+    assert_eq!(selected.selected, query.retained);
+    assert!(selected.replacement.is_none());
+    for segment in &mut assembly.contact_interfaces[1].segments {
+        segment.stiffness = 0.;
+    }
+    assembly.contact_interfaces[1]
+        .segment_neighbors
+        .fill([None; 4]);
+    let mut state = tetra_material::ContactCycleState::default();
+    state.owners.insert(
+        (1, secondary),
+        tetra_material::ShellSample {
+            interface_id: 1,
+            secondary_node: secondary,
+            global_segment: first + 1,
+            subtriangle: 0,
+            projected_coordinates: [0.6, 0.2],
+            maximum_gap: 10.,
+        },
+    );
+    let result = assembly
+        .contact_cycle(
+            &[tetra_material::ContactCycleQuery {
+                interface_id: 1,
+                secondary_node: secondary,
+                maximum_gap: 10.,
+            }],
+            tetra_material::ContactStep {
+                dt: 0.001,
+                velocity_dt: 0.001,
+                startup: false,
+            },
+            0.001,
+            &mut state,
+        )
+        .unwrap();
+    assert_eq!(state.owners[&(1, secondary)].global_segment, second + 1);
+    assert_eq!(result.selected.len(), 1);
+    assert_eq!(
+        result.selected[0].impact,
+        sonium_fem::physics::solid::contact::type25_normal::ImpactKind::Existing
+    );
+    assert!(result.released.is_empty() && result.deleted.is_empty());
+}
+
+#[test]
+fn sliding_candidate_sequences_match_source_filters_and_order() {
+    use sonium_fem::physics::solid::contact::type25_selection::{SlidingFace, sliding_candidates};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/sliding_candidates_reference.json"
+    ))
+    .unwrap();
+    let mut nonempty = 0;
+    for (index, row) in fixture["records"].as_array().unwrap().iter().enumerate() {
+        let faces: Vec<_> = row["faces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| SlidingFace {
+                global_segment: f["global_segment"].as_u64().unwrap() as usize,
+                nodes: serde_json::from_value(f["nodes"].clone()).unwrap(),
+                vertices: serde_json::from_value(f["vertices"].clone()).unwrap(),
+                stiffness: f["stiffness"].as_f64().unwrap(),
+                opposite: serde_json::from_value(f["opposite"].clone()).unwrap(),
+                excluded: f["excluded"].as_bool().unwrap(),
+            })
+            .collect();
+        let count = row["vertex_count"].as_u64().unwrap() as usize;
+        let marked = serde_json::from_value(row["marked"].clone()).unwrap();
+        let owner = row["owner"].as_u64().unwrap() as usize;
+        let secondary = row["secondary_node"].as_u64().unwrap() as usize;
+        let expected: Vec<usize> = serde_json::from_value(row["candidates"].clone()).unwrap();
+        let actual = sliding_candidates(&faces, count, marked, owner, secondary).unwrap();
+        assert_eq!(actual, expected, "case {index}");
+        nonempty += usize::from(!actual.is_empty());
+        assert!(sliding_candidates(&faces, count, [Some(count); 4], owner, secondary).is_err());
+        assert!(sliding_candidates(&faces, count, marked, faces.len(), secondary).is_err());
+    }
+    assert!(nonempty > 100);
+}
+
+#[test]
+fn original_contact_cycle_seeds_retains_deletes_and_reenters_atomically() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let first = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0.)
+        .unwrap();
+    let first_nodes = assembly.contact_interfaces[0].segments[first].nodes;
+    let second = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && s.nodes.iter().all(|n| !first_nodes.contains(n)))
+        .unwrap();
+    let second_nodes = assembly.contact_interfaces[0].segments[second].nodes;
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[0]
+        .segment_neighbors
+        .fill([None; 4]);
+    for nodes in [first_nodes, second_nodes] {
+        for (node, point) in nodes[..3]
+            .iter()
+            .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        {
+            assembly.position.insert(*node, point);
+            assembly.velocity.insert(*node, [0.; 3]);
+        }
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    use sonium_fem::physics::solid::contact::type25_normal::ImpactKind;
+    // Isolate this controlled contact geometry from the unused cross interface.
+    for segment in &mut assembly.contact_interfaces[1].segments {
+        segment.stiffness = 0.;
+    }
+    assembly.contact_interfaces[1]
+        .segment_neighbors
+        .fill([None; 4]);
+    let mut state = tetra_material::ContactCycleState::default();
+    state.negative_initial_contacts.insert((1, secondary));
+    let query = tetra_material::ContactCycleQuery {
+        interface_id: 1,
+        secondary_node: secondary,
+        maximum_gap: 10.,
+    };
+    let step = tetra_material::ContactStep {
+        dt: 0.001,
+        velocity_dt: 0.001,
+        startup: false,
+    };
+    let first_cycle = assembly
+        .contact_cycle(&[query], step, 1., &mut state)
+        .unwrap();
+    assert_eq!(first_cycle.selected.len(), 1);
+    assert_eq!(first_cycle.selected[0].impact, ImpactKind::New);
+    assert_eq!(
+        state.owners[&(1, secondary)].global_segment,
+        first.max(second) + 1
+    );
+    assert!(
+        first_cycle
+            .forces
+            .nodal
+            .values()
+            .flatten()
+            .all(|&x| x == 0.)
+    );
+    assembly.position.insert(secondary, [0.2, 0.2, -0.11]);
+    assembly.velocity.insert(secondary, [0., 0., -10.]);
+    let retained = assembly
+        .contact_cycle(&[query], step, 0.001, &mut state)
+        .unwrap();
+    assert_eq!(retained.selected[0].impact, ImpactKind::Existing);
+    assert!(retained.forces.nodal[&secondary][2] > 0.);
+    assert!(!state.negative_initial_contacts.contains(&(1, secondary)));
+    let owner = state.owners[&(1, secondary)].global_segment - 1;
+    let deleted_stiffness = assembly.contact_interfaces[0].segments[owner].stiffness;
+    assembly.contact_interfaces[0].segments[owner].stiffness = 0.;
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    let deleted = assembly
+        .contact_cycle(&[query], step, 1., &mut state)
+        .unwrap();
+    assert_eq!(deleted.deleted, vec![(1, secondary)]);
+    assert!(deleted.selected.is_empty() && deleted.forces.nodal.is_empty());
+    assert!(!state.owners.contains_key(&(1, secondary)));
+    assert!(!state.histories[&(1, secondary)].eligible());
+    let reentered = assembly
+        .contact_cycle(&[query], step, 1., &mut state)
+        .unwrap();
+    assert_eq!(reentered.selected.len(), 1);
+    assert_eq!(reentered.selected[0].impact, ImpactKind::New);
+    assert_eq!(
+        state.owners[&(1, secondary)].global_segment,
+        first.min(second) + 1
+    );
+    assert!(state.histories[&(1, secondary)].eligible());
+    assert!(reentered.forces.nodal.values().flatten().all(|&x| x == 0.));
+    // Leaving the lower face must not admit an unrelated new face in this cycle.
+    assembly.contact_interfaces[0].segments[owner].stiffness = deleted_stiffness;
+    for node in assembly.contact_interfaces[0].segments[owner].nodes[..3].iter() {
+        assembly.position.get_mut(node).unwrap()[2] = 0.2;
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, 0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    assert!(
+        assembly
+            .new_solid_impact(1, owner + 1, secondary, 10., 1., false)
+            .unwrap()
+            .is_some()
+    );
+    let lost = assembly
+        .contact_cycle(&[query], step, 1., &mut state)
+        .unwrap();
+    assert_eq!(lost.released, vec![(1, secondary)]);
+    assert!(lost.selected.is_empty());
+    assert!(!state.owners.contains_key(&(1, secondary)));
+    assert_eq!(
+        *state.histories[&(1, secondary)].history(),
+        Default::default()
+    );
+    let next = assembly
+        .contact_cycle(&[query], step, 1., &mut state)
+        .unwrap();
+    assert_eq!(next.selected.len(), 1);
+    assert_eq!(next.selected[0].impact, ImpactKind::New);
+    assert_eq!(state.owners[&(1, secondary)].global_segment, owner + 1);
+    // Fail after boundary refresh and history rollover: every mutation must roll back.
+    let boundary = assembly.contact_interfaces[0]
+        .boundary_snapshot(&assembly.position)
+        .unwrap();
+    let vertex = boundary.counts.iter().position(|&n| n != 0).unwrap();
+    assembly.contact_interfaces[0].boundary_corners[vertex][0][0] = 123.;
+    let saved_boundaries = assembly
+        .contact_interfaces
+        .each_ref()
+        .map(|i| i.boundary_corners.clone());
+    assert_ne!(
+        assembly.contact_interfaces[0]
+            .boundary_snapshot(&assembly.position)
+            .unwrap()
+            .corners,
+        saved_boundaries[0]
+    );
+    let saved = state.clone();
+    assembly.velocity.remove(&secondary);
+    assert!(
+        assembly
+            .contact_cycle(&[query], step, 1., &mut state)
+            .is_err()
+    );
+    assert_eq!(state, saved);
+    for (interface, boundary) in assembly.contact_interfaces.iter().zip(saved_boundaries) {
+        assert_eq!(interface.boundary_corners, boundary);
+    }
+}
+
+#[test]
+fn original_starter_state_matches_finalization_and_seeds_startup_force_history() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let first = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0.)
+        .unwrap();
+    let first_nodes = assembly.contact_interfaces[0].segments[first].nodes;
+    let second = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && s.nodes.iter().all(|n| !first_nodes.contains(n)))
+        .unwrap();
+    let second_nodes = assembly.contact_interfaces[0].segments[second].nodes;
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .find(|n| !first_nodes.contains(n) && !second_nodes.contains(n))
+        .unwrap();
+    for (i, segment) in assembly.contact_interfaces[0]
+        .segments
+        .iter_mut()
+        .enumerate()
+    {
+        if i != first && i != second {
+            segment.stiffness = 0.;
+        }
+    }
+    assembly.contact_interfaces[0]
+        .segment_neighbors
+        .fill([None; 4]);
+    for nodes in [first_nodes, second_nodes] {
+        for (node, point) in nodes[..3]
+            .iter()
+            .zip([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        {
+            assembly.position.insert(*node, point);
+            assembly.velocity.insert(*node, [0.; 3]);
+        }
+    }
+    assembly.position.insert(secondary, [0.2, 0.2, -0.1]);
+    assembly.velocity.insert(secondary, [0., 0., -0.2]);
+    use sonium_fem::physics::solid::contact::type25_normal::ImpactKind;
+    for segment in &mut assembly.contact_interfaces[1].segments {
+        segment.stiffness = 0.;
+    }
+    assembly.contact_interfaces[1]
+        .segment_neighbors
+        .fill([None; 4]);
+    let sample = tetra_material::ShellSample {
+        interface_id: 1,
+        secondary_node: secondary,
+        global_segment: first + 1,
+        subtriangle: 0,
+        projected_coordinates: [0.6, 0.2],
+        maximum_gap: 10.,
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/starter_state_reference.json"
+    ))
+    .unwrap();
+    for row in fixture["records"].as_array().unwrap() {
+        let contact = tetra_material::StarterContact {
+            sample,
+            penetration_offset: row["offset"].as_f64().unwrap(),
+        };
+        let state = assembly.initialize_contact_state(&[contact]).unwrap();
+        let retained = row["owner"][0].as_i64().unwrap() != 0;
+        assert_eq!(state.owners.contains_key(&(1, secondary)), retained);
+        assert_eq!(
+            !state.negative_initial_contacts.is_empty(),
+            row["negative_status"].as_bool().unwrap()
+        );
+        if retained {
+            assert_eq!(
+                state.histories[&(1, secondary)]
+                    .history()
+                    .normal
+                    .penetration_offset,
+                row["retained_offset"].as_f64().unwrap()
+            );
+            assert_eq!(
+                state.histories[&(1, secondary)]
+                    .history()
+                    .normal
+                    .current
+                    .stiffness,
+                0.
+            );
+        } else {
+            assert!(state.histories.is_empty());
+        }
+    }
+    let contact = tetra_material::StarterContact {
+        sample,
+        penetration_offset: 0.1,
+    };
+    assert!(
+        assembly
+            .initialize_contact_state(&[contact, contact])
+            .is_err()
+    );
+    assert!(
+        assembly
+            .initialize_contact_state(&[tetra_material::StarterContact {
+                penetration_offset: -0.1,
+                ..contact
+            }])
+            .is_err()
+    );
+    let mut state = assembly.initialize_contact_state(&[contact]).unwrap();
+    let query = tetra_material::ContactCycleQuery {
+        interface_id: 1,
+        secondary_node: secondary,
+        maximum_gap: 10.,
+    };
+    let first_step = tetra_material::ContactStep {
+        dt: 0.001,
+        velocity_dt: 0.001,
+        startup: true,
+    };
+    let initial = assembly
+        .contact_cycle(&[query], first_step, 0., &mut state)
+        .unwrap();
+    assert_eq!(initial.selected.len(), 1);
+    assert_eq!(initial.selected[0].impact, ImpactKind::Existing);
+    assert!(
+        initial
+            .forces
+            .nodal
+            .values()
+            .flatten()
+            .all(|&x| x.abs() < 1e-12)
+    );
+    assert!(
+        state.histories[&(1, secondary)]
+            .history()
+            .normal
+            .current
+            .stiffness
+            > 0.
+    );
+    assembly.position.insert(secondary, [0.2, 0.2, -0.105]);
+    assembly.velocity.insert(secondary, [0., 0., -5.]);
+    let next = assembly
+        .contact_cycle(
+            &[query],
+            tetra_material::ContactStep {
+                startup: false,
+                ..first_step
+            },
+            0.001,
+            &mut state,
+        )
+        .unwrap();
+    assert!(next.forces.nodal[&secondary][2] > 0.);
+}
+
+#[test]
+fn original_startup_state_matches_actual_starter_and_rejects_changed_geometry() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/original_startup_reference.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        reference["original_deck_sha256"],
+        "d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0"
+    );
+    assert_eq!(reference["results"]["original"]["errors"], 0);
+    assert_eq!(reference["results"]["original"]["warnings"], 0);
+    assert_eq!(
+        reference["results"]["overlap_control"]["initial_overlap_reports"],
+        serde_json::json!([220])
+    );
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let state = assembly.initialize_original_contact_state().unwrap();
+    assert_eq!(state, tetra_material::ContactCycleState::default());
+    let node = *assembly.solid_contact_stiffness.keys().next().unwrap();
+    let original = assembly.position[&node];
+    assembly.position.get_mut(&node).unwrap()[0] += 0.01;
+    assert!(assembly.initialize_original_contact_state().is_err());
+    assembly.position.insert(node, original);
+    let gap = assembly.fixed_shells.faces[0].main_nodal_gaps;
+    assembly.fixed_shells.faces[0].main_nodal_gaps = [50.; 4];
+    assert!(assembly.initialize_original_contact_state().is_err());
+    assembly.fixed_shells.faces[0].main_nodal_gaps = gap;
+    assembly.contact_interfaces[0].segments[0].stiffness = 0.;
+    assert!(assembly.initialize_original_contact_state().is_err());
+}
+
+#[test]
+fn original_first_contact_cycle_starts_without_forces() {
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let mut state = assembly.initialize_original_contact_state().unwrap();
+    let queries: Vec<_> = assembly
+        .contact_interfaces
+        .iter()
+        .flat_map(|interface| {
+            interface
+                .secondary
+                .keys()
+                .map(|&node| tetra_material::ContactCycleQuery {
+                    interface_id: interface.id,
+                    secondary_node: node,
+                    maximum_gap: 1e30,
+                })
+        })
+        .collect();
+    assert_eq!(queries.len(), 628);
+    let output = assembly
+        .contact_cycle(
+            &queries,
+            tetra_material::ContactStep {
+                dt: 1e-4,
+                velocity_dt: 1e-4,
+                startup: true,
+            },
+            0.,
+            &mut state,
+        )
+        .unwrap();
+    assert!(state.owners.is_empty());
+    assert!(output.forces.nodal.values().flatten().all(|&x| x == 0.));
+    assert_eq!(output.forces.elastic_energy, 0.);
+    assert!(output.released.is_empty() && output.deleted.is_empty());
+    assert!(state.negative_initial_contacts.is_empty());
+}
+
+#[test]
+fn shooting_secondaries_clear_owners_preserve_history_and_cannot_reimpact() {
+    use sonium_fem::physics::solid::contact::type25_pair::{PairHistory, SecondaryHistory};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/shooting_reference.json"
+    ))
+    .unwrap();
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let secondary = *assembly.contact_interfaces[0]
+        .secondary
+        .keys()
+        .next()
+        .unwrap();
+    let segment = assembly.contact_interfaces[0]
+        .segments
+        .iter()
+        .position(|s| s.stiffness > 0. && !s.nodes.contains(&secondary))
+        .unwrap();
+    let mut history = PairHistory {
+        previous_friction: [1., 2., 3.],
+        current_friction: [4., 5., 6.],
+        ..PairHistory::default()
+    };
+    history.normal.penetration_offset = 0.125;
+    history.normal.current.stiffness = 123.;
+    history.normal.previous.stiffness = 456.;
+    let history = SecondaryHistory::new(history);
+    for row in fixture["records"].as_array().unwrap() {
+        // This API consumes finalized shooting tags. Signed stiffness stages
+        // are source evidence, not an implicit native TAGOFF3N implementation.
+        let retired = row["finalized"].as_f64().unwrap() == 0.;
+        let mut state = tetra_material::ContactCycleState::default();
+        for interface_id in [1, 2] {
+            let key = (interface_id, secondary);
+            state.histories.insert(key, history);
+            state.negative_initial_contacts.insert(key);
+            if row["owner"].as_i64().unwrap() > 0 {
+                state.owners.insert(
+                    key,
+                    tetra_material::ShellSample {
+                        interface_id,
+                        secondary_node: secondary,
+                        global_segment: segment + 1,
+                        subtriangle: 0,
+                        projected_coordinates: [0.6, 0.2],
+                        maximum_gap: 10.,
+                    },
+                );
+            }
+        }
+        let before = state.clone();
+        assert!(
+            assembly
+                .finalize_shooting_secondaries(&[secondary, usize::MAX], &mut state)
+                .is_err()
+        );
+        assert_eq!(state, before);
+        if retired {
+            assembly
+                .finalize_shooting_secondaries(&[secondary, secondary], &mut state)
+                .unwrap();
+        }
+        for interface_id in [1, 2] {
+            let key = (interface_id, secondary);
+            assert_eq!(
+                state.owners.contains_key(&key),
+                row["final_owner"][0].as_i64().unwrap() > 0
+            );
+            assert_eq!(state.histories[&key], history);
+        }
+        assert_eq!(
+            state.negative_initial_contacts,
+            before.negative_initial_contacts
+        );
+        if retired {
+            let saved = state.clone();
+            let queries: Vec<_> = [1, 2]
+                .map(|interface_id| tetra_material::ContactCycleQuery {
+                    interface_id,
+                    secondary_node: secondary,
+                    maximum_gap: 10.,
+                })
+                .into();
+            // Missing dynamic data would fail an admitted pair. Retired nodes
+            // must skip both retained/new search and force evaluation repeatedly.
+            let velocity = assembly.velocity.remove(&secondary).unwrap();
+            for _ in 0..2 {
+                let output = assembly
+                    .contact_cycle(
+                        &queries,
+                        tetra_material::ContactStep {
+                            dt: 1e-4,
+                            velocity_dt: 1e-4,
+                            startup: false,
+                        },
+                        1e-4,
+                        &mut state,
+                    )
+                    .unwrap();
+                assert!(output.selected.is_empty() && output.forces.pairs.is_empty());
+                assert!(output.deleted.is_empty() && output.released.is_empty());
+                assert_eq!(state, saved);
+            }
+            assembly.velocity.insert(secondary, velocity);
+        }
+    }
+}
+
+#[test]
+fn original_shooting_tags_match_source_through_deletion_and_fading() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/nodal_tags_reference.json"
+    ))
+    .unwrap();
+    let model: serde_json::Value =
+        serde_json::from_str(include_str!("../decks/type25_original/tetra4/model.json")).unwrap();
+    let ids: Vec<_> = model["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "TETRA4")
+        .map(|e| e["id"].as_u64().unwrap() as usize)
+        .collect();
+    let failure =
+        JohnsonExplicitFailure::new(JohnsonCookDamage::new(0.1, 0.1, -0.1, 0., 0., 1e-20), 0.)
+            .unwrap();
+    for row in fixture["records"].as_array().unwrap() {
+        let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+        let mut removed = Vec::new();
+        for (i, value) in row["activity"].as_array().unwrap().iter().enumerate() {
+            let activity = value.as_f64().unwrap();
+            if activity == 0. {
+                removed.push(ids[i]);
+            } else if activity < 1. {
+                failure
+                    .advance(
+                        &mut assembly.states[i].failure,
+                        [1., 0., 0., 0., 0., 0.],
+                        1.,
+                        0.,
+                        0.,
+                        0.,
+                    )
+                    .unwrap();
+                assert_eq!(assembly.states[i].failure.activity(), activity);
+            }
+        }
+        assembly.erode_elements(&removed).unwrap();
+        let mut state = tetra_material::ContactCycleState::default();
+        let shooting = assembly
+            .finalize_original_shooting_nodes(&mut state)
+            .unwrap();
+        assert_eq!(
+            serde_json::json!(shooting),
+            row["shooting"],
+            "{}",
+            row["name"]
+        );
+        assert_eq!(state.shooting_secondaries.len(), 2 * shooting.len());
+        // Rigid slaves are not exempt from loss of element support, while
+        // fixed shell nodes retain their independent shell support.
+        if row["name"] == "all_deleted" || row["name"] == "all_fading" {
+            assert!(
+                assembly
+                    .prescribed_translation
+                    .slaves
+                    .iter()
+                    .all(|n| shooting.contains(n))
+            );
+            assert_eq!(shooting.len(), 220);
+        }
+        let saved = state.clone();
+        assert_eq!(
+            assembly
+                .finalize_original_shooting_nodes(&mut state)
+                .unwrap(),
+            shooting
+        );
+        assert_eq!(state, saved);
+    }
+}
+
+#[test]
+fn material_deletion_schedules_fading_contact_cleanup_and_retries_failed_cycle() {
+    let source: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/tag_schedule_reference.json"
+    ))
+    .unwrap();
+    for row in source["records"].as_array().unwrap() {
+        let scheduled = row["pending"] == 1
+            || (row["old"].as_f64().unwrap() > 0. && row["new"].as_f64().unwrap() == 0.);
+        assert_eq!(scheduled, row["scheduled"] == 1);
+    }
+    let failure =
+        JohnsonExplicitFailure::new(JohnsonCookDamage::new(0.1, 0.1, -0.1, 0., 0., 1e-20), 0.)
+            .unwrap();
+    let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let mut state = assembly.initialize_original_contact_state().unwrap();
+    let step = tetra_material::ContactStep {
+        dt: 1e-5,
+        velocity_dt: 1e-5,
+        startup: false,
+    };
+    for material in &mut assembly.states {
+        failure
+            .advance(
+                &mut material.failure,
+                [1., 0., 0., 0., 0., 0.],
+                1.,
+                0.,
+                0.,
+                0.,
+            )
+            .unwrap();
+    }
+    assembly.assemble(step.dt, 0.).unwrap();
+    assembly
+        .contact_cycle(&[], step, step.dt, &mut state)
+        .unwrap();
+    assert!(state.shooting_secondaries.is_empty());
+    assert_eq!(assembly.last_contact_erosion.removed_elements, 0);
+    // One zero transition schedules a pass that also removes contact faces
+    // belonging to every still-fading element, without deleting their material.
+    while assembly.states[0].failure.activity() >= f64::from(0.1_f32) {
+        failure
+            .advance(&mut assembly.states[0].failure, [0.; 6], 0., 0., 0., 0.)
+            .unwrap();
+    }
+    assembly.assemble(step.dt, 0.).unwrap();
+    assert_eq!(assembly.states[0].failure.activity(), 0.);
+    assert!(assembly.states[1].failure.activity() > 0.);
+    assert_eq!(assembly.last_contact_erosion.removed_elements, 720);
+    assert!(assembly.solid_contact_faces().is_empty());
+    let before = state.clone();
+    assert!(
+        assembly
+            .contact_cycle(
+                &[],
+                tetra_material::ContactStep { dt: 0., ..step },
+                step.dt,
+                &mut state
+            )
+            .is_err()
+    );
+    assert_eq!(state, before);
+    assembly
+        .contact_cycle(&[], step, step.dt, &mut state)
+        .unwrap();
+    assert_eq!(state.shooting_secondaries.len(), 440);
+    let before = state.clone();
+    assembly.assemble(step.dt, 0.).unwrap();
+    assert_eq!(assembly.last_contact_erosion.removed_elements, 0);
+    assembly
+        .contact_cycle(&[], step, step.dt, &mut state)
+        .unwrap();
+    assert_eq!(state, before);
+}
+
+#[test]
+fn original_motion_matches_source_free_update_and_balances_constraint_impulses() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/motion_reference.json"
+    ))
+    .unwrap();
+    for row in fixture["records"].as_array().unwrap() {
+        let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
+        let free = *assembly
+            .solid_contact_stiffness
+            .keys()
+            .find(|n| !assembly.prescribed_translation.slaves.contains(n))
+            .unwrap();
+        let slave = assembly.prescribed_translation.slaves[0];
+        let shell = *assembly.fixed_shells.nodal_mass.keys().next().unwrap();
+        let vector =
+            |name: &str| std::array::from_fn::<_, 3, _>(|d| row[name][d].as_f64().unwrap());
+        assembly.position.insert(free, vector("position"));
+        assembly.velocity.insert(free, vector("velocity"));
+        assembly.mass.insert(free, row["mass"].as_f64().unwrap());
+        let forces = std::collections::BTreeMap::from([
+            (free, vector("force")),
+            (slave, [2., -3., 4.]),
+            (shell, [-5., 6., -7.]),
+        ]);
+        let dt = row["dt2"].as_f64().unwrap();
+        let velocity_dt = row["dt12"].as_f64().unwrap();
+        let initial_slave = assembly.position[&slave];
+        let initial_shell = assembly.position[&shell];
+        let balance = assembly
+            .advance_original_motion(&forces, dt, velocity_dt, dt)
+            .unwrap();
+        for d in 0..3 {
+            assert!((assembly.position[&free][d] - vector("new_position")[d]).abs() < 1e-14);
+            assert!((assembly.velocity[&free][d] - vector("new_velocity")[d]).abs() < 1e-14);
+            assert_eq!(
+                balance.constraint_impulses[&shell][d],
+                -velocity_dt * forces[&shell][d]
+            );
+            let target_velocity = if d == 0 { -2.5 } else { 0. };
+            assert_eq!(
+                balance.constraint_impulses[&slave][d],
+                assembly.mass[&slave] * target_velocity - velocity_dt * forces[&slave][d]
+            );
+            assert_eq!(
+                assembly.position[&slave][d],
+                initial_slave[d] + dt * target_velocity
+            );
+        }
+        assert_eq!(assembly.position[&shell], initial_shell);
+        assert!(!balance.constraint_impulses.contains_key(&free));
+        let residual = balance.kinetic_after
+            - balance.kinetic_before
+            - balance.force_work
+            - balance.constraint_work;
+        assert!(residual.abs() < 1e-12, "{residual}");
+        assert!(balance.constraint_work > 0.); // Includes prescribed startup kinetic energy.
+        let old_position = assembly.position.clone();
+        assembly.velocity.remove(&free);
+        let old_velocity = assembly.velocity.clone();
+        assert!(
+            assembly
+                .advance_original_motion(&forces, dt, velocity_dt, 2. * dt)
+                .is_err()
+        );
+        assert_eq!(assembly.position, old_position);
+        assert_eq!(assembly.velocity, old_velocity);
+    }
+}
+
+#[test]
+fn original_coupled_transient_moves_free_nodes_and_poisoned_runs_cannot_resume() {
+    let mut simulation = tetra_material::OriginalTetraTransient::new().unwrap();
+    assert!(simulation.step(0.).is_err());
+    assert_eq!(simulation.time, 0.);
+    let first = simulation.step(1e-5).unwrap();
+    assert_eq!(first.force_time, 0.);
+    assert!(first.contact.selected.is_empty());
+    assert_eq!(first.internal_work, 0.);
+    assert!((first.motion.kinetic_after - first.motion.constraint_work).abs() < 1e-14);
+    let initial_free: Vec<_> = simulation
+        .assembly
+        .solid_contact_stiffness
+        .keys()
+        .filter(|node| {
+            !simulation
+                .assembly
+                .prescribed_translation
+                .slaves
+                .contains(node)
+        })
+        .map(|&node| (node, simulation.assembly.position[&node]))
+        .collect();
+    let second = simulation.step(1e-5).unwrap();
+    assert_eq!(second.force_time, 1e-5);
+    assert!(second.internal_work > 0.);
+    assert!(
+        initial_free
+            .iter()
+            .any(|(node, position)| simulation.assembly.position[node] != *position)
+    );
+    assert_eq!(simulation.time, 2e-5);
+    // A late motion failure follows successful contact/material mutation.
+    // Restoring the missing value must not allow reuse of that partial step.
+    let node = initial_free[0].0;
+    let mass = simulation.assembly.mass.remove(&node).unwrap();
+    assert!(simulation.step(1e-5).is_err());
+    simulation.assembly.mass.insert(node, mass);
+    assert!(simulation.step(1e-5).unwrap_err().contains("cannot resume"));
+    assert_eq!(simulation.time, 2e-5);
+}
+
+#[test]
+fn original_tetra_main_stiffness_uses_starter_collapsed_brick_volume() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/tetra_contact_volume_reference.json"
+    ))
+    .unwrap();
+    // The original impacted faces have area 12.5 and physical owner volume
+    // 125/6. Actual VOLINT on that T4's collapsed brick returns 31.25.
+    let case = &fixture["cases"][1];
+    assert!((case["physical_volume"].as_f64().unwrap() - 125. / 6.).abs() < 1e-12);
+    let volume = case["contact_volume"].as_f64().unwrap();
+    let expected = (70. / 3.) * 12.5 * 12.5 / volume;
+    let model = tetra_material::TetraMaterialAssembly::original().unwrap();
+    let interface = model.contact_interfaces.iter().find(|i| i.id == 2).unwrap();
+    for segment in [217, 1347] {
+        assert!((interface.segments[segment - 1].stiffness - expected).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn original_startup_material_and_motion_match_actual_engine_after_rigid_exclusion() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../decks/type25_original/material_startup_reference.json"
+    ))
+    .unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let dt = case["dt"].as_f64().unwrap();
+        let mut simulation = tetra_material::OriginalTetraTransient::new().unwrap();
+        let startup = simulation.step(dt).unwrap();
+        let expected_work = &case["force_time_external_work_first_three"];
+        assert!(
+            (startup.force_time_external_work - expected_work[0].as_f64().unwrap()).abs() < 1e-12
+        );
+        let output = simulation.step(dt).unwrap();
+        assert!(
+            (output.force_time_external_work - expected_work[1].as_f64().unwrap()).abs() < 1e-12
+        );
+        assert_eq!(output.force_time, dt);
+        assert_eq!(output.contact_friction_work, 0.);
+        assert_eq!(output.contact_damping_work, 0.);
+        assert!(
+            (output.force_time_kinetic - case["force_time_kinetic"].as_f64().unwrap()).abs()
+                < 1e-12
+        );
+        for id in [162, 163, 165, 168] {
+            let state = simulation.assembly.material_state(id).unwrap();
+            let expected = &case["material"][id.to_string()];
+            for (d, name) in ["SX", "SY", "SZ", "SXY", "SYZ", "SXZ"]
+                .into_iter()
+                .enumerate()
+            {
+                assert!(
+                    (state.stress[d] - expected[name].as_f64().unwrap()).abs() < 1e-12,
+                    "element {id} {name}"
+                );
+            }
+            assert!(
+                (state.bulk_pressure - expected["BULK"].as_f64().unwrap()).abs() < 1e-12,
+                "element {id} bulk"
+            );
+        }
+        for node in [13, 14, 170] {
+            for (d, name) in ["VX", "VY", "VZ"].into_iter().enumerate() {
+                assert!(
+                    (simulation.assembly.velocity[&node][d]
+                        - case["nodes"][node.to_string()][name].as_f64().unwrap())
+                    .abs()
+                        < 1e-10,
+                    "node {node} {name}"
+                );
+            }
+        }
+        // Fully rigid tetrahedra retain mass/contact presence but never enter
+        // the deformable constitutive loop or its volume-smoothing support.
+        assert_eq!(
+            simulation.assembly.material_state(174).unwrap().stress,
+            [0.; 6]
+        );
+        let third = simulation.step(dt).unwrap();
+        assert!(
+            (third.force_time_external_work - expected_work[2].as_f64().unwrap()).abs() < 1e-12
+        );
+    }
+}
+
+#[test]
+fn original_transient_accepts_endpoint_clock_roundoff_but_not_an_extra_step() {
+    for roundoff in [-5e-12, 2e-12] {
+        let mut simulation = tetra_material::OriginalTetraTransient::new().unwrap();
+        simulation.time = 5. - 1e-4 + roundoff;
+        simulation.step(1e-4).unwrap();
+        assert_eq!(simulation.time, 5.);
+        assert!(simulation.step(1e-4).is_err());
+        assert_eq!(simulation.time, 5.);
+    }
+    let mut simulation = tetra_material::OriginalTetraTransient::new().unwrap();
+    simulation.time = 5. - 1e-4;
+    assert!(simulation.step(2e-4).is_err());
+    assert_eq!(simulation.time, 5. - 1e-4);
 }

@@ -53,6 +53,15 @@ fn normalize(a: [f64; 3]) -> [f64; 3] {
 /// Rejects nonfinite inputs, invalid projected coordinates, negative gaps,
 /// degenerate faces, nonunit nonzero normals, and overflow.
 pub fn solid_triangle(input: SolidTriangleInput) -> Result<TriangleGeometry, &'static str> {
+    triangle_geometry(input, 0., false, [true; 3])
+}
+
+pub(crate) fn triangle_geometry(
+    input: SolidTriangleInput,
+    secondary_gap: f64,
+    shell: bool,
+    neighbors: [bool; 3],
+) -> Result<TriangleGeometry, &'static str> {
     let [b, c] = input.projected_coordinates;
     let a = 1. - b - c;
     if input
@@ -62,6 +71,8 @@ pub fn solid_triangle(input: SolidTriangleInput) -> Result<TriangleGeometry, &'s
         .chain(&input.secondary)
         .chain(input.edge_bisectors.iter().flatten())
         .any(|v| !v.is_finite())
+        || !secondary_gap.is_finite()
+        || secondary_gap < 0.
         || [a, b, c].iter().any(|v| !v.is_finite() || *v < 0.)
         || input
             .nodal_gaps
@@ -83,7 +94,10 @@ pub fn solid_triangle(input: SolidTriangleInput) -> Result<TriangleGeometry, &'s
         return Err("degenerate TYPE25 solid triangle");
     }
     let face = normalize(cross);
-    let gap = (a * input.nodal_gaps[2] + b * input.nodal_gaps[0] + c * input.nodal_gaps[1])
+    let gap = (secondary_gap
+        + a * input.nodal_gaps[2]
+        + b * input.nodal_gaps[0]
+        + c * input.nodal_gaps[1])
         .min(input.maximum_gap);
     let depth = dot(sub(input.vertices[2], input.secondary), face);
     let (normal, distance, penetration) = if depth <= 0. {
@@ -100,10 +114,14 @@ pub fn solid_triangle(input: SolidTriangleInput) -> Result<TriangleGeometry, &'s
         (normal, distance, (gap - distance).max(0.))
     } else {
         let mut normal = face;
-        if a < 0.025 || b < 0.025 || c < 0.025 {
-            let (ax, bx, cx, s) = if a < 0.025 {
+        let shell_contact = shell || secondary_gap > 0.;
+        let eligible = [a, b, c].map(|x| x < 0.025);
+        let eligible =
+            std::array::from_fn::<_, 3, _>(|i| eligible[i] && (neighbors[i] || !shell_contact));
+        if eligible.iter().any(|&v| v) {
+            let (ax, bx, cx, s) = if eligible[0] {
                 (0., b / (b + c), c / (b + c), a / 0.025)
-            } else if b < 0.025 {
+            } else if eligible[1] {
                 (a / (a + c), 0., c / (a + c), b / 0.025)
             } else {
                 (a / (a + b), b / (a + b), 0., c / 0.025)

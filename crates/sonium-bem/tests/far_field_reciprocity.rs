@@ -10,7 +10,12 @@ const RADIUS_M: f64 = 0.2;
 const SPEED_OF_SOUND_M_PER_S: f64 = 343.0;
 const DENSITY_KG_PER_M3: f64 = 1.21;
 const KA: f64 = 0.5;
-const MAX_RECIPROCITY_RELATIVE_ERROR: f64 = 2.0e-2;
+// Reciprocity is an exact symmetry identity; the Phase C1
+// campaign measured 0 for the dense sphere paths and <= 6.4e-6
+// for compressed backends (see sphere_reciprocity_passivity.rs).
+// Bound matches that evidence with >15x margin over the worst
+// backend instead of the historical 2%-of-anything allowance.
+const MAX_RECIPROCITY_RELATIVE_ERROR: f64 = 1.0e-4;
 
 fn frequency_hz() -> f64 {
     KA * SPEED_OF_SOUND_M_PER_S / (2.0 * std::f64::consts::PI * RADIUS_M)

@@ -37,6 +37,8 @@ pub struct PairResponse {
     pub main_force: [[f64; 3]; 4],
     pub elastic_energy: f64,
     pub normal_dissipation_rate: f64,
+    /// Signed source work using previous/current half viscous-force history.
+    pub normal_source_work: f64,
     /// Signed friction work in the source convention, not pure dissipation.
     pub friction_source_work: f64,
 }
@@ -47,6 +49,8 @@ pub struct PairHistory {
     pub normal: CandidateHistory,
     pub previous_friction: [f64; 3],
     pub current_friction: [f64; 3],
+    /// PENE_OLD(3): half the most recently evaluated signed viscous force.
+    pub half_damping_force: f64,
 }
 
 /// Disposition of the preceding local impact at the start of a cycle.
@@ -101,14 +105,14 @@ impl SecondaryHistory {
     ///
     /// I25IRTLM clears all force history and the penetration offset on deletion.
     /// The following cycle has no preceding positive impact and becomes eligible
-    /// again. With no positive impact, the source leaves the force slots and
-    /// initial-penetration offset unchanged; a new impact resets its own offset.
+    /// again. With no positive impact, the source clears viscous-work history,
+    /// preserving friction, stiffness and offset; a new impact resets its offset.
     pub fn prepare_cycle(&mut self, previous: PreviousImpact) {
         self.eligible = previous != PreviousImpact::Deleted;
         match previous {
             PreviousImpact::Retained => self.history.advance_retained(),
             PreviousImpact::Deleted => self.history = PairHistory::default(),
-            PreviousImpact::None => {}
+            PreviousImpact::None => self.history.half_damping_force = 0.,
         }
     }
 
@@ -145,6 +149,7 @@ impl PairHistory {
     /// and overflow. Failure leaves both normal and friction history unchanged.
     pub fn evaluate(&mut self, input: PairInput) -> Result<PairResponse, &'static str> {
         if input.weights.iter().any(|v| !v.is_finite())
+            || !self.half_damping_force.is_finite()
             || (input.weights.iter().sum::<f64>() - 1.).abs() > 1e-10
             || input.main_mass.iter().any(|v| !v.is_finite() || *v < 0.)
             || input
@@ -181,6 +186,19 @@ impl PairHistory {
             input.impact,
         )?;
         let shifted = (input.geometric_penetration - next.normal.penetration_offset).max(0.);
+        // I25FOR3 retains PENE_OLD(3) across positive retained impacts, skips
+        // zero penetration, and weights both half forces with current VN*DT1.
+        let normal_source_work = if shifted > 0. {
+            let half_force = 0.5 * normal.damping_coefficient * normal_velocity;
+            let work = (next.half_damping_force + half_force) * normal_velocity * input.dt;
+            next.half_damping_force = half_force;
+            work
+        } else {
+            0.
+        };
+        if !normal_source_work.is_finite() || !next.half_damping_force.is_finite() {
+            return Err("TYPE25 normal work overflow");
+        }
         let friction = evaluate_friction(
             FrictionInput {
                 penetration: shifted,
@@ -212,6 +230,7 @@ impl PairHistory {
             main_force,
             elastic_energy: normal.elastic_energy,
             normal_dissipation_rate: normal.dissipation_rate,
+            normal_source_work,
             friction_source_work: friction.source_work,
         })
     }
@@ -345,5 +364,24 @@ mod tests {
             .unwrap();
         assert_eq!(zero, PairResponse::default());
         assert_eq!(history.current_friction, [0.; 3]);
+    }
+
+    #[test]
+    fn damping_work_can_be_signed_during_unloading_and_resets_without_owner() {
+        let mut secondary = SecondaryHistory::default();
+        let mut i = input();
+        i.main_velocity = [[0.; 3]; 4];
+        i.secondary_velocity = [0., 0., -1.];
+        let loading = secondary.evaluate(i).unwrap();
+        assert!(loading.normal_source_work > 0.);
+        secondary.prepare_cycle(PreviousImpact::Retained);
+        i.secondary_velocity[2] = 0.5;
+        let unloading = secondary.evaluate(i).unwrap();
+        assert!(unloading.normal_source_work < 0.);
+        assert!(unloading.normal_dissipation_rate > 0.);
+        secondary.prepare_cycle(PreviousImpact::None);
+        assert_eq!(secondary.history().half_damping_force, 0.);
+        let fresh = secondary.evaluate(i).unwrap();
+        assert!(fresh.normal_source_work > 0.);
     }
 }

@@ -233,6 +233,13 @@ pub struct AccuracyReport {
     pub max_d_cos_relative_error: f64,
     pub near_root_samples: usize,
     pub slow_path_calls: u64,
+    /// Samples where exactly one of the fast/reference sine values was
+    /// non-finite. Any nonzero count is a correctness failure that the
+    /// finite-only error statistics cannot represent; the paired
+    /// `*_error_eps` maxima are `u64::MAX` for such samples.
+    pub sin_non_finite_mismatches: usize,
+    /// Cosine counterpart of [`Self::sin_non_finite_mismatches`].
+    pub cos_non_finite_mismatches: usize,
 }
 
 /// Escape a short internal string for embedding in [`AccuracyReport::to_json`].
@@ -259,7 +266,7 @@ impl AccuracyReport {
     /// serialization dependency in the hot-path crate.
     pub fn to_json(&self) -> String {
         format!(
-            "{{\"schema\":\"sonium.fastmath.accuracy.v2\",\"architecture\":\"{}\",\"compiler\":\"{}\",\"target_features\":\"{}\",\"runtime_features\":\"{}\",\"dispatch\":\"{}\",\"samples\":{},\"max_sin_error_eps\":{},\"max_cos_error_eps\":{},\"p95_sin_error_eps\":{},\"p95_cos_error_eps\":{},\"max_sin_result_ulp\":{},\"max_cos_result_ulp\":{},\"p95_sin_result_ulp\":{},\"p95_cos_result_ulp\":{},\"result_ulp_root_floor\":{:.1e},\"sin_result_ulp_samples\":{},\"cos_result_ulp_samples\":{},\"max_sin_abs_error\":{:.17e},\"max_cos_abs_error\":{:.17e},\"max_sin_relative_error\":{:.17e},\"max_cos_relative_error\":{:.17e},\"max_d_sin_abs_error\":{:.17e},\"max_d_cos_abs_error\":{:.17e},\"max_d_sin_relative_error\":{:.17e},\"max_d_cos_relative_error\":{:.17e},\"near_root_samples\":{},\"slow_path_calls\":{}}}",
+            "{{\"schema\":\"sonium.fastmath.accuracy.v2\",\"architecture\":\"{}\",\"compiler\":\"{}\",\"target_features\":\"{}\",\"runtime_features\":\"{}\",\"dispatch\":\"{}\",\"samples\":{},\"max_sin_error_eps\":{},\"max_cos_error_eps\":{},\"p95_sin_error_eps\":{},\"p95_cos_error_eps\":{},\"max_sin_result_ulp\":{},\"max_cos_result_ulp\":{},\"p95_sin_result_ulp\":{},\"p95_cos_result_ulp\":{},\"result_ulp_root_floor\":{:.1e},\"sin_result_ulp_samples\":{},\"cos_result_ulp_samples\":{},\"max_sin_abs_error\":{:.17e},\"max_cos_abs_error\":{:.17e},\"max_sin_relative_error\":{:.17e},\"max_cos_relative_error\":{:.17e},\"max_d_sin_abs_error\":{:.17e},\"max_d_cos_abs_error\":{:.17e},\"max_d_sin_relative_error\":{:.17e},\"max_d_cos_relative_error\":{:.17e},\"near_root_samples\":{},\"slow_path_calls\":{},\"sin_non_finite_mismatches\":{},\"cos_non_finite_mismatches\":{}}}",
             escape_json_str(self.architecture),
             escape_json_str(self.compiler),
             escape_json_str(self.target_features),
@@ -287,6 +294,8 @@ impl AccuracyReport {
             self.max_d_cos_relative_error,
             self.near_root_samples,
             self.slow_path_calls,
+            self.sin_non_finite_mismatches,
+            self.cos_non_finite_mismatches,
         )
     }
 }
@@ -316,6 +325,8 @@ pub fn accuracy_report(input: &[f64]) -> AccuracyReport {
     let mut max_d_cos_relative_error = 0.0_f64;
     let mut near_root_samples = 0;
     let mut slow_path_calls = 0;
+    let mut sin_non_finite_mismatches = 0usize;
+    let mut cos_non_finite_mismatches = 0usize;
     for (index, &x) in input.iter().enumerate() {
         if x != 0.0 && (!x.is_finite() || x.abs() > scalar::CODY_WAITE_LIMIT) {
             slow_path_calls += 1;
@@ -323,6 +334,12 @@ pub fn accuracy_report(input: &[f64]) -> AccuracyReport {
         let sin = sins[index];
         let cos = coss[index];
         let (sin_ref, cos_ref) = x.sin_cos();
+        if sin.is_finite() != sin_ref.is_finite() {
+            sin_non_finite_mismatches += 1;
+        }
+        if cos.is_finite() != cos_ref.is_finite() {
+            cos_non_finite_mismatches += 1;
+        }
         sin_error_eps.push(error_in_eps_at_one(sin, sin_ref));
         cos_error_eps.push(error_in_eps_at_one(cos, cos_ref));
         if let Some(distance) = result_ulp_distance(sin, sin_ref) {
@@ -402,6 +419,8 @@ pub fn accuracy_report(input: &[f64]) -> AccuracyReport {
         max_d_cos_relative_error,
         near_root_samples,
         slow_path_calls,
+        sin_non_finite_mismatches,
+        cos_non_finite_mismatches,
     }
 }
 
@@ -781,7 +800,10 @@ const RESULT_ULP_ROOT_FLOOR: f64 = 1.0e-12;
 
 /// Absolute error rounded to units of `EPSILON` at magnitude one.
 fn error_in_eps_at_one(a: f64, b: f64) -> u64 {
-    if a.is_nan() || b.is_nan() {
+    // Both NaN is agreement (NaN input); exactly one side non-finite
+    // is a maximal error, never zero — otherwise a NaN regression in
+    // the fast path would report perfect accuracy.
+    if a.is_nan() && b.is_nan() {
         return 0;
     }
     if !a.is_finite() || !b.is_finite() {
@@ -968,6 +990,18 @@ mod tests {
     fn error_in_eps_at_one_is_scaled_absolute_error() {
         assert_eq!(error_in_eps_at_one(1.0 + 2.0 * f64::EPSILON, 1.0), 2);
         assert_eq!(error_in_eps_at_one(0.0, f64::EPSILON), 1);
+    }
+
+    #[test]
+    fn error_in_eps_at_one_never_masks_non_finite_mismatch() {
+        // A NaN (or infinite) fast-path value against a finite
+        // reference is a maximal error; reporting zero here would
+        // let a NaN regression pass an accuracy gate. NaN-vs-NaN
+        // (NaN input) remains agreement.
+        assert_eq!(error_in_eps_at_one(f64::NAN, 0.5), u64::MAX);
+        assert_eq!(error_in_eps_at_one(0.5, f64::NAN), u64::MAX);
+        assert_eq!(error_in_eps_at_one(f64::INFINITY, 0.5), u64::MAX);
+        assert_eq!(error_in_eps_at_one(f64::NAN, f64::NAN), 0);
     }
 
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]

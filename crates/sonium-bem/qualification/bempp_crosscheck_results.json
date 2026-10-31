@@ -1,0 +1,61 @@
+{
+  "case": "rigid sphere scattering, Burton-Miller, constant panels",
+  "bempp_cl_version": "0.4.2",
+  "formulation_check_surface_rel_l2_vs_mie_at_ka_0.5_and_pi": {
+    "1.0": [
+      0.0011606643088976612,
+      0.02895964993853467
+    ],
+    "-1.0": [
+      0.0011571698929577177,
+      0.028688624608696464
+    ],
+    "0.0": [
+      0.001159549388535847,
+      0.02867996143049394
+    ]
+  },
+  "chosen_eta_sign": -1.0,
+  "rows": [
+    {
+      "ka": 0.5,
+      "surface_delta_sonium_vs_bempp_rel_l2": 0.004313033802444901,
+      "eval_delta_sonium_vs_bempp_rel_l2": 6.285249578401569e-05,
+      "surface_err_sonium_vs_mie_rel_l2": 0.004326160112318523,
+      "surface_err_bempp_vs_mie_rel_l2": 0.0011571698929577177,
+      "eval_err_sonium_vs_mie_rel_l2": 0.00024735944794708915,
+      "eval_err_bempp_vs_mie_rel_l2": 0.00029017547011221553,
+      "max_eval_delta_sonium_vs_bempp": 8.218752983790343e-05
+    },
+    {
+      "ka": 1.0,
+      "surface_delta_sonium_vs_bempp_rel_l2": 0.009193645367375962,
+      "eval_delta_sonium_vs_bempp_rel_l2": 0.00023136660475266496,
+      "surface_err_sonium_vs_mie_rel_l2": 0.009797385857135472,
+      "surface_err_bempp_vs_mie_rel_l2": 0.004561082071872056,
+      "eval_err_sonium_vs_mie_rel_l2": 0.0004786248146063204,
+      "eval_err_bempp_vs_mie_rel_l2": 0.0006059683561192925,
+      "max_eval_delta_sonium_vs_bempp": 0.00033455707368490814
+    },
+    {
+      "ka": 3.141592653589793,
+      "surface_delta_sonium_vs_bempp_rel_l2": 0.04125962949015029,
+      "eval_delta_sonium_vs_bempp_rel_l2": 0.0010937874078404118,
+      "surface_err_sonium_vs_mie_rel_l2": 0.03184773159106069,
+      "surface_err_bempp_vs_mie_rel_l2": 0.028688624608696464,
+      "eval_err_sonium_vs_mie_rel_l2": 0.0022063723324229853,
+      "eval_err_bempp_vs_mie_rel_l2": 0.0021883789828620825,
+      "max_eval_delta_sonium_vs_bempp": 0.0019504359761566648
+    },
+    {
+      "ka": 4.4934,
+      "surface_delta_sonium_vs_bempp_rel_l2": 0.07786694013145253,
+      "eval_delta_sonium_vs_bempp_rel_l2": 0.0013931979524122336,
+      "surface_err_sonium_vs_mie_rel_l2": 0.04387810945513669,
+      "surface_err_bempp_vs_mie_rel_l2": 0.054903585981432836,
+      "eval_err_sonium_vs_mie_rel_l2": 0.01542842524381721,
+      "eval_err_bempp_vs_mie_rel_l2": 0.015947673777286477,
+      "max_eval_delta_sonium_vs_bempp": 0.002326108375707388
+    }
+  ]
+}

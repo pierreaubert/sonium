@@ -75,6 +75,8 @@ pub mod type25_shell_boundary;
 pub mod type25_stiffness;
 pub mod type25_surface;
 pub mod type25_triangle_impact;
+pub mod type25_retained;
+pub mod type25_triangle_boundary;
 pub mod type25_vertices;
 
 pub use augmented_lagrangian::{ContactConfig, ContactManager, ContactResult};

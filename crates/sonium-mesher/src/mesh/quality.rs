@@ -115,6 +115,9 @@ pub fn mean_ratio(mesh: &Mesh, elem: &Element) -> f64 {
 
 fn triangle_mean_ratio(v: &[Point]) -> f64 {
     // q = 4·√3·A / (e0² + e1² + e2²), maps equilateral → 1.
+    // The area must use the full 3D cross product: triangles are
+    // also surface elements embedded in 3D, and an XY-projected
+    // area collapses to zero for triangles outside the XY plane.
     let e0 = edge_sq(&v[0], &v[1]);
     let e1 = edge_sq(&v[1], &v[2]);
     let e2 = edge_sq(&v[2], &v[0]);
@@ -124,9 +127,14 @@ fn triangle_mean_ratio(v: &[Point]) -> f64 {
     }
     let ax = v[1].x - v[0].x;
     let ay = v[1].y - v[0].y;
+    let az = v[1].z - v[0].z;
     let bx = v[2].x - v[0].x;
     let by = v[2].y - v[0].y;
-    let area = 0.5 * (ax * by - ay * bx).abs();
+    let bz = v[2].z - v[0].z;
+    let cx = ay * bz - az * by;
+    let cy = az * bx - ax * bz;
+    let cz = ax * by - ay * bx;
+    let area = 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
     let q = 4.0 * (3.0_f64).sqrt() * area / s;
     q.clamp(0.0, 1.0)
 }
@@ -249,12 +257,19 @@ fn dihedral_extremes(mesh: &Mesh, elem: &Element) -> (f64, f64) {
 
     for i in 0..faces.len() {
         for j in (i + 1)..faces.len() {
-            let shared: Vec<usize> = faces[i]
-                .iter()
-                .filter(|x| faces[j].contains(x))
-                .copied()
-                .collect();
-            if shared.len() < 2 {
+            // First two shared vertices in face-i order, without
+            // allocating a Vec per face pair on this hot path.
+            let mut shared = [0usize; 2];
+            let mut shared_count = 0usize;
+            for &vertex in &faces[i] {
+                if faces[j].contains(&vertex) {
+                    if shared_count < 2 {
+                        shared[shared_count] = vertex;
+                    }
+                    shared_count += 1;
+                }
+            }
+            if shared_count < 2 {
                 continue;
             }
             // Treat any two shared vertices as the edge direction; for our
@@ -644,6 +659,20 @@ mod tests {
         let mesh = regular_tet();
         let q = mean_ratio(&mesh, &mesh.elements[0]);
         assert!((q - 1.0).abs() < 1e-6, "expected q≈1, got {q}");
+    }
+
+    #[test]
+    fn equilateral_triangle_scores_one_in_any_plane() {
+        // Regression: the triangle area used only the XY projection,
+        // so an equilateral triangle in the XZ plane (a perfectly
+        // regular 3D surface element) scored 0 instead of 1.
+        let mut mesh = Mesh::new(3);
+        mesh.add_node(Point::new_3d(0.0, 0.0, 0.0));
+        mesh.add_node(Point::new_3d(1.0, 0.0, 0.0));
+        mesh.add_node(Point::new_3d(0.5, 0.0, 3.0_f64.sqrt() / 2.0));
+        mesh.add_element(ElementType::Triangle, vec![0, 1, 2]);
+        let q = mean_ratio(&mesh, &mesh.elements[0]);
+        assert!((q - 1.0).abs() < 1e-6, "expected q≈1 in XZ plane, got {q}");
     }
 
     #[test]

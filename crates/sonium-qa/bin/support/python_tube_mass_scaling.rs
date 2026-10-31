@@ -102,6 +102,26 @@ pub fn augment(current: f64, stiffness: f64, target_squared: f64) -> f64 {
         current
     }
 }
+
+/// Condenses translational and rotary timestep stiffness onto the two rigid primaries.
+pub(super) fn rigid_stiffness(
+    model: &Model,
+    position: &[[f64; 3]],
+    nodal: &[[f64; 2]],
+) -> [[f64; 2]; 2] {
+    std::array::from_fn(|body| {
+        let center = position[1053 + body];
+        let mut result = [0.; 2];
+        for &n in &model.groups[&(body + 1)] {
+            // RGBODFP uses the full squared distance for its scalar rotational
+            // timestep stiffness, before DTNODA augments the primary inertia.
+            let r2: f64 = (0..3).map(|d| (position[n][d] - center[d]).powi(2)).sum();
+            result[0] += nodal[n][0];
+            result[1] += nodal[n][1] + r2 * nodal[n][0];
+        }
+        result
+    })
+}
 /// Assembles initial stiffness and target from every original tube shell.
 ///
 /// # Errors
@@ -121,17 +141,55 @@ pub fn original(model: &Model) -> Result<(Vec<[f64; 2]>, f64), String> {
             }
         }
     }
-    let target = target_squared(
-        &mass,
-        &k.iter().map(|k| k[0]).collect::<Vec<_>>(),
-        model.total_mass,
-        0.05,
-    )?;
+    let mut target_stiffness: Vec<_> = k.iter().map(|k| k[0]).collect();
+    // Rigid slaves do not participate independently in DTNODA. Their masses
+    // and stiffnesses have already been condensed onto each primary.
+    for body in 0..2 {
+        let primary = 1053 + body;
+        mass[primary] = model.rigid_mass[body];
+        for &n in &model.groups[&(body + 1)] {
+            target_stiffness[primary] += target_stiffness[n];
+            target_stiffness[n] = 0.;
+            mass[n] = 0.;
+        }
+    }
+    let target = target_squared(&mass, &target_stiffness, model.total_mass, 0.05)?;
     Ok((k, target))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn condensed_primary_matches_original_engine_mass_and_rotary_inertia() {
+        let model = Model::original().unwrap();
+        let (k, t) = original(&model).unwrap();
+        let mut position = vec![[0.; 3]; k.len()];
+        for (&n, &p) in &model.nodes {
+            position[n] = p;
+        }
+        let condensed = rigid_stiffness(&model, &position, &k);
+        // RGBODFP trace at the first scaled cycle of the original external run.
+        for body in 0..2 {
+            let mass = augment(model.rigid_mass[body], condensed[body][0], t);
+            let inertia = augment(model.rigid_inertia[body][2][2], condensed[body][1], t);
+            assert!((mass - 1.5427784924658785e-5).abs() < 1e-17);
+            assert!((inertia - 2.4728317339167874e-2).abs() < 1e-14);
+        }
+        // Redistribution inside a rigid ring must not change the primary's
+        // translational scaling; independently scaling slaves would do so.
+        let nodes: Vec<_> = model.groups[&1].iter().copied().collect();
+        let mut redistributed = k.clone();
+        let transfer = redistributed[nodes[0]][0] * 0.5;
+        redistributed[nodes[0]][0] -= transfer;
+        redistributed[nodes[1]][0] += transfer;
+        let changed = rigid_stiffness(&model, &position, &redistributed);
+        assert!((changed[0][0] / condensed[0][0] - 1.).abs() < 1e-14);
+        let independently_scaled: f64 = nodes
+            .iter()
+            .map(|&n| augment(model.nodal_mass[&n], redistributed[n][0], t))
+            .sum();
+        assert!(independently_scaled > augment(model.rigid_mass[0], changed[0][0], t));
+    }
     #[test]
     fn nonuniform_target_only_increases_limiting_nodes() {
         let t = target_squared(&[1., 1.], &[4., 1.], 2., 0.25).unwrap();

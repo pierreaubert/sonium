@@ -17,6 +17,7 @@ pub struct Sample {
     pub added_mass: f64,
     pub mass_injection_energy: f64,
     pub rigid_mass_injection_energy: f64,
+    pub rigid_mass_inertia: [[f64; 2]; 2],
     pub kinetic: f64,
     pub rotation_energy: f64,
     pub internal: f64,
@@ -76,7 +77,8 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
         .collect::<Result<_, _>>()?;
     let (initial_stiffness, target_squared) = mass_scaling::original(model)?;
     let mut masses = vec![[0.; 2]; count];
-    for (&n, &m) in &model.nodal_mass {
+    for &n in &model.free_nodes {
+        let m = model.nodal_mass[&n];
         masses[n] = [
             mass_scaling::augment(m, initial_stiffness[n][0], target_squared),
             mass_scaling::augment(
@@ -86,14 +88,32 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
             ),
         ];
     }
+    let initial_rigid_stiffness =
+        mass_scaling::rigid_stiffness(model, &position, &initial_stiffness);
+    let mut rigid_mass_inertia: [[f64; 2]; 2] = std::array::from_fn(|body| {
+        [
+            mass_scaling::augment(
+                model.rigid_mass[body],
+                initial_rigid_stiffness[body][0],
+                target_squared,
+            ),
+            mass_scaling::augment(
+                model.rigid_inertia[body][2][2],
+                initial_rigid_stiffness[body][1],
+                target_squared,
+            ),
+        ]
+    });
     let mut mass_injection_energy = 0.;
     let mut rigid_mass_injection_energy = 0.;
     let mut rigid_impulse = [[0.; 6]; 2];
     let mut work = 0.;
     let mut last_rigid_ke = 0.;
-    let initial_mass = masses.iter().map(|m| m[0]).sum::<f64>();
+    let initial_mass = masses.iter().map(|m| m[0]).sum::<f64>()
+        + rigid_mass_inertia.iter().map(|m| m[0]).sum::<f64>();
     let mut history = vec![Sample {
         mass: initial_mass,
+        rigid_mass_inertia,
         added_mass: initial_mass - model.total_mass,
         ..Sample::default()
     }];
@@ -168,32 +188,33 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
             }
         }
         let mut rigid_injection_step = 0.;
-        for &n in model.nodal_mass.keys() {
+        for &n in &model.free_nodes {
             let old = masses[n];
             for d in 0..2 {
                 masses[n][d] = mass_scaling::augment(masses[n][d], stiffness[n][d], target_squared);
             }
-            if boundary.position.contains_key(&n) {
-                // A changing numerical mass adds kinetic energy even at fixed
-                // prescribed velocity. FIXVEL's force-times-velocity work
-                // excludes this source, so keep it out of rigid inertial work.
-                rigid_injection_step += 0.5
-                    * (masses[n][0] - old[0])
-                    * middle.velocity[&n].iter().map(|v| v * v).sum::<f64>()
-                    + 0.5
-                        * (masses[n][1] - old[1])
-                        * middle.angular_velocity[&n]
-                            .iter()
-                            .map(|v| v * v)
-                            .sum::<f64>();
-            } else {
-                mass_injection_energy += 0.5
-                    * (masses[n][0] - old[0])
-                    * velocity[n][..3].iter().map(|v| v * v).sum::<f64>()
+            mass_injection_energy +=
+                0.5 * (masses[n][0] - old[0]) * velocity[n][..3].iter().map(|v| v * v).sum::<f64>()
                     + 0.5
                         * (masses[n][1] - old[1])
                         * velocity[n][3..].iter().map(|v| v * v).sum::<f64>();
+        }
+        let rigid_stiffness = mass_scaling::rigid_stiffness(model, &position, &stiffness);
+        for body in 0..2 {
+            let old = rigid_mass_inertia[body];
+            for d in 0..2 {
+                rigid_mass_inertia[body][d] =
+                    mass_scaling::augment(old[d], rigid_stiffness[body][d], target_squared);
             }
+            let primary = 1053 + body;
+            // FIXVEL's force-times-velocity work excludes energy introduced
+            // by growing the condensed primary mass and rotary inertia.
+            rigid_injection_step += 0.5
+                * (rigid_mass_inertia[body][0] - old[0])
+                * middle.velocity[&primary].iter().map(|v| v * v).sum::<f64>()
+                + 0.5
+                    * (rigid_mass_inertia[body][1] - old[1])
+                    * middle.angular_velocity[&primary][2].powi(2);
         }
         for &n in &model.free_nodes {
             for d in 0..6 {
@@ -234,17 +255,8 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
             }
         }
         let motion = super::motion(time)?;
-        let ring_mass = model.groups[&1].iter().map(|&n| masses[n][0]).sum::<f64>();
-        let ring_inertia = model.groups[&1]
-            .iter()
-            .map(|&n| {
-                let r2 = (position[n][0] - model.rigid_center[0][0]).powi(2)
-                    + (position[n][1] - model.rigid_center[0][1]).powi(2);
-                masses[n][0] * r2 + masses[n][1]
-            })
-            .sum::<f64>();
-        let rigid_translation = 0.5 * ring_mass * motion.velocity * motion.velocity;
-        let rigid_rotation = 0.5 * ring_inertia * motion.angular_velocity * motion.angular_velocity;
+        let rigid_translation = 0.5 * rigid_mass_inertia[0][0] * motion.velocity.powi(2);
+        let rigid_rotation = 0.5 * rigid_mass_inertia[0][1] * motion.angular_velocity.powi(2);
         let rigid_ke = rigid_translation + rigid_rotation;
         work += rigid_ke - last_rigid_ke - rigid_injection_step;
         mass_injection_energy += rigid_injection_step;
@@ -274,16 +286,19 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
                 .map(|s| s.stabilization.damping_work)
                 .sum::<f64>();
             let mut momentum = [0.; 3];
-            for &n in model.nodal_mass.keys() {
-                let v = boundary
-                    .velocity
-                    .get(&n)
-                    .copied()
-                    .unwrap_or_else(|| std::array::from_fn(|d| velocity[n][d]));
+            for &n in &model.free_nodes {
                 for d in 0..3 {
-                    momentum[d] += masses[n][0] * v[d];
+                    momentum[d] += masses[n][0] * velocity[n][d];
                 }
             }
+            for body in 0..2 {
+                for d in 0..3 {
+                    momentum[d] +=
+                        rigid_mass_inertia[body][0] * boundary.velocity[&(1053 + body)][d];
+                }
+            }
+            let mass = masses.iter().map(|m| m[0]).sum::<f64>()
+                + rigid_mass_inertia.iter().map(|m| m[0]).sum::<f64>();
             history.push(Sample {
                 time,
                 momentum,
@@ -295,8 +310,9 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
                     })
                 }),
                 primary_velocity: std::array::from_fn(|i| boundary.velocity[&(1053 + i)]),
-                mass: masses.iter().map(|m| m[0]).sum(),
-                added_mass: masses.iter().map(|m| m[0]).sum::<f64>() - model.total_mass,
+                mass,
+                added_mass: mass - model.total_mass,
+                rigid_mass_inertia,
                 mass_injection_energy,
                 rigid_mass_injection_energy,
                 kinetic,

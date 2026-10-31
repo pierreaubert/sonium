@@ -5,7 +5,7 @@ use super::mode::Mode;
 use std::f64::consts::PI;
 
 #[cfg(test)]
-pub(super) const MAX_GATING_BLOCKS: usize = 100;
+pub(super) const GATING_BLOCKS_INITIAL_CAPACITY: usize = 100;
 
 #[test]
 fn silence_returns_neg_inf() {
@@ -115,20 +115,24 @@ fn gating_block_count_and_energy() {
 }
 
 #[test]
-fn gating_blocks_overflow_oldest_dropped() {
-    // Issue #1: when gating_blocks exceeds MAX_GATING_BLOCKS the oldest
-    // block must be dropped.  With the old Vec::remove(0) this was O(n);
-    // with VecDeque::pop_front() it is O(1).
+fn gating_blocks_retain_whole_program_beyond_initial_capacity() {
+    // Integrated loudness is a whole-program gated mean: blocks
+    // past the initial capacity must be retained, not dropped.
+    // Program: 2 s loud sine, then 12 s far below the -70 LUFS
+    // absolute gate. With the old drop-oldest cap (>100 blocks in
+    // tests) every above-gate block was evicted and the result
+    // collapsed to -inf; retained, it stays finite and reflects
+    // the loud passage.
     let sr = 48000;
-    // Need > MAX_GATING_BLOCKS sub-blocks.  Each sub-block is 100 ms,
-    // so 101 blocks = 10.1 s → 48000 * 10.1 ≈ 484800 frames.
-    let duration_s = 11;
-    let num_frames = sr * duration_s;
+    let loud_frames = sr * 2;
+    let quiet_frames = sr * 12;
+    let num_frames = loud_frames + quiet_frames;
     let mut samples = vec![0.0f32; num_frames * 2];
 
     for i in 0..num_frames {
         let t = i as f64 / sr as f64;
-        let s = (2.0 * PI * 440.0 * t).sin() as f32 * 0.5;
+        let amplitude = if i < loud_frames { 0.5 } else { 1.0e-5 };
+        let s = (2.0 * PI * 440.0 * t).sin() as f32 * amplitude;
         samples[i * 2] = s;
         samples[i * 2 + 1] = s;
     }
@@ -136,17 +140,21 @@ fn gating_blocks_overflow_oldest_dropped() {
     let mut meter = EbuR128::new(2, sr as u32, Mode::I).unwrap();
     meter.add_frames_f32(&samples).unwrap();
 
-    // Gating must still produce a valid result after overflow.
+    assert!(
+        meter.gating_blocks.len() > GATING_BLOCKS_INITIAL_CAPACITY,
+        "test program must exceed the initial capacity, got {} blocks",
+        meter.gating_blocks.len()
+    );
     let lufs = meter.loudness_global().unwrap();
     assert!(
-        lufs > -30.0 && lufs < 5.0,
-        "global loudness should be reasonable after overflow, got {lufs}"
+        lufs.is_finite() && lufs > -30.0 && lufs < 5.0,
+        "whole-program loudness must retain the loud passage, got {lufs}"
     );
 
     let result = meter.gating_block_count_and_energy();
     assert!(
         result.is_some(),
-        "gating_block_count_and_energy should work after overflow"
+        "gating_block_count_and_energy should work beyond initial capacity"
     );
 }
 

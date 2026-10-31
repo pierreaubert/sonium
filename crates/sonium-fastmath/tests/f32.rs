@@ -19,15 +19,42 @@ fn f32_scalar_matches_platform_pair() {
     }
 }
 
+fn f32_ulp_distance(a: f32, b: f32) -> u32 {
+    let ordered = |value: f32| {
+        let bits = value.to_bits();
+        if bits >> 31 == 0 {
+            bits | (1 << 31)
+        } else {
+            !bits
+        }
+    };
+    ordered(a).abs_diff(ordered(b))
+}
+
 #[test]
 fn f32_slice_matches_scalar_for_simd_widths_and_tail() {
+    // The slice API may dispatch to SIMD f32 kernels while the
+    // scalar entry point is the f64 kernel rounded once to f32,
+    // so bitwise equality is dispatch-dependent and must not be
+    // asserted. The contract is agreement within a few f32 ULPs
+    // (SIMD kernel error plus one final rounding).
     let input: Vec<f32> = (0..37).map(|i| -17.0 + i as f32 * 0.91).collect();
     let mut sins = vec![0.0; input.len()];
     let mut coss = vec![0.0; input.len()];
     sincos_f32_slice(&input, &mut sins, &mut coss);
     for i in 0..input.len() {
         let (sin, cos) = sincos_f32(input[i]);
-        assert_eq!(sins[i], sin);
-        assert_eq!(coss[i], cos);
+        assert!(
+            f32_ulp_distance(sins[i], sin) <= 4,
+            "sin slice/scalar ULP distance at {}: {} vs {sin}",
+            input[i],
+            sins[i]
+        );
+        assert!(
+            f32_ulp_distance(coss[i], cos) <= 4,
+            "cos slice/scalar ULP distance at {}: {} vs {cos}",
+            input[i],
+            coss[i]
+        );
     }
 }

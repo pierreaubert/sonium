@@ -323,7 +323,33 @@ impl RoomMesh {
                         self.nodes[*n2],
                         self.nodes[*n3],
                     );
-                    first.is_finite() && second.is_finite() && first > 0.0 && second > 0.0
+                    // Unsigned fan areas alone admit bow-tie
+                    // (self-intersecting) quads: both fan triangles
+                    // have positive area even when the boundary
+                    // crosses itself. Require both fan triangles to
+                    // share the quad's Newell-normal orientation,
+                    // which a bow-tie violates on one fan.
+                    let p = [
+                        self.nodes[*n0],
+                        self.nodes[*n1],
+                        self.nodes[*n2],
+                        self.nodes[*n3],
+                    ];
+                    let mut newell = Point3D::zero();
+                    for i in 0..4 {
+                        let c = p[i].cross(&p[(i + 1) % 4]);
+                        newell.x += c.x;
+                        newell.y += c.y;
+                        newell.z += c.z;
+                    }
+                    let signed_first = (p[1] - p[0]).cross(&(p[2] - p[0])).dot(&newell);
+                    let signed_second = (p[2] - p[0]).cross(&(p[3] - p[0])).dot(&newell);
+                    first.is_finite()
+                        && second.is_finite()
+                        && first > 0.0
+                        && second > 0.0
+                        && signed_first > 0.0
+                        && signed_second > 0.0
                 }
                 _ => unreachable!("surface arity is checked above"),
             };
@@ -585,6 +611,39 @@ mod tests {
             overflow_area.validate(),
             Err(GeometryValidationError::DegenerateElement { element: 0 })
         ));
+    }
+
+    #[test]
+    fn checked_geometry_rejects_bow_tie_quad() {
+        // Crossing order (0,0)->(1,1)->(1,0)->(0,1): both fan
+        // triangles have positive unsigned area, so an area-only
+        // check admits this self-intersecting element.
+        let bow_tie = RoomMesh {
+            nodes: vec![
+                Point3D::new(0.0, 0.0, 0.0),
+                Point3D::new(1.0, 1.0, 0.0),
+                Point3D::new(1.0, 0.0, 0.0),
+                Point3D::new(0.0, 1.0, 0.0),
+            ],
+            elements: vec![SurfaceElement::quad(0, 1, 2, 3)],
+        };
+        assert!(matches!(
+            bow_tie.validate(),
+            Err(GeometryValidationError::DegenerateElement { element: 0 })
+        ));
+
+        // The same four corners in boundary order remain valid,
+        // including a warped (non-planar) variant.
+        let ordered = RoomMesh {
+            nodes: vec![
+                Point3D::new(0.0, 0.0, 0.0),
+                Point3D::new(1.0, 0.0, 0.0),
+                Point3D::new(1.0, 1.0, 0.25),
+                Point3D::new(0.0, 1.0, 0.0),
+            ],
+            elements: vec![SurfaceElement::quad(0, 1, 2, 3)],
+        };
+        assert!(ordered.validate().is_ok());
     }
 
     #[test]

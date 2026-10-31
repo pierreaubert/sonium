@@ -1,5 +1,5 @@
 #[cfg(not(test))]
-use super::consts::MAX_GATING_BLOCKS;
+use super::consts::GATING_BLOCKS_INITIAL_CAPACITY;
 use super::consts::TRUE_PEAK_FIR_REFERENCE_SAMPLE_RATE;
 use super::kweight_filter::KWeightFilter;
 use super::misc::channel_weight;
@@ -8,7 +8,7 @@ use super::misc::loudness_to_energy;
 use super::mode::Mode;
 use super::sub_block_ring::SubBlockRing;
 #[cfg(test)]
-use super::tests::MAX_GATING_BLOCKS;
+use super::tests::GATING_BLOCKS_INITIAL_CAPACITY;
 use super::true_peak_detector::TruePeakDetector;
 use std::collections::VecDeque;
 
@@ -89,9 +89,10 @@ impl EbuR128 {
             momentary_ring: SubBlockRing::new(4), // 4 × 100ms = 400ms
             shortterm_ring: SubBlockRing::new(30), // 30 × 100ms = 3s
             gating_blocks: if mode.has(Mode::I) {
-                // Prepare the complete rolling window so push_back never grows
-                // storage on the audio thread, including after ten minutes.
-                VecDeque::with_capacity(MAX_GATING_BLOCKS)
+                // Preallocate one hour of whole-program gating blocks so
+                // push_back does not grow storage on the audio thread for
+                // typical programs; longer programs grow amortized.
+                VecDeque::with_capacity(GATING_BLOCKS_INITIAL_CAPACITY)
             } else {
                 VecDeque::new()
             },
@@ -170,13 +171,13 @@ impl EbuR128 {
             && self.momentary_ring.is_full()
             && let Some(mean_energy) = self.momentary_ring.mean()
         {
-            // Cap at ~1 hour of blocks (36000 at 10 blocks/sec) to prevent
-            // unbounded memory growth during long playback sessions.
-            // When full, drop the oldest block (approximation acceptable for
-            // integrated loudness which is already a long-term average).
-            if self.gating_blocks.len() >= MAX_GATING_BLOCKS {
-                self.gating_blocks.pop_front();
-            }
+            // Integrated loudness is a whole-program gated mean
+            // (BS.1770): every block must be retained, however long
+            // the program runs. Dropping the oldest blocks past a
+            // cap silently redefines the measurand to a trailing
+            // window (and can drop every above-gate block of an
+            // early loud passage). Storage is one f64 per 100 ms
+            // block (~288 KB/hour).
             self.gating_blocks.push_back(mean_energy);
         }
 

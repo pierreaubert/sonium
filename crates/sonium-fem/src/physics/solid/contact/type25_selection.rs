@@ -195,3 +195,78 @@ impl SlidingSelection {
         Ok(replace)
     }
 }
+
+/// Topology and eligibility of a face in the source sliding-candidate table.
+#[derive(Debug, Clone, Copy)]
+pub struct SlidingFace {
+    pub global_segment: usize,
+    pub nodes: [usize; 4],
+    pub vertices: [usize; 4],
+    pub stiffness: f64,
+    /// Zero-based symmetric-side index, after decoding source MSEGTYP.
+    pub opposite: Option<usize>,
+    /// Source removal/membership exclusions for this secondary.
+    pub excluded: bool,
+}
+
+/// Enumerates permitted sliding replacements through marked contact vertices.
+///
+/// Marked slots are visited in order, followed by source-local face order at
+/// each vertex. Each result occurs once. The current owner, its symmetric side,
+/// inactive faces, incident faces and explicit membership exclusions are omitted.
+/// Mesh-node coincidence alone does not establish contact-vertex adjacency.
+///
+/// # Errors
+/// Rejects invalid IDs, owner/vertex/opposite indices, or nonfinite stiffness.
+pub fn sliding_candidates(
+    faces: &[SlidingFace],
+    vertex_count: usize,
+    marked: [Option<usize>; 4],
+    owner: usize,
+    secondary_node: usize,
+) -> Result<Vec<usize>, &'static str> {
+    if owner >= faces.len()
+        || secondary_node == 0
+        || marked.iter().flatten().any(|&v| v >= vertex_count)
+        || faces.iter().any(|f| {
+            f.global_segment == 0
+                || f.global_segment > i32::MAX as usize
+                || f.nodes.contains(&0)
+                || f.vertices.iter().any(|&v| v >= vertex_count)
+                || !f.stiffness.is_finite()
+                || f.opposite.is_some_and(|i| i >= faces.len())
+        })
+    {
+        return Err("invalid TYPE25 sliding candidate topology");
+    }
+    let mut adjacency = vec![Vec::new(); vertex_count];
+    for (i, face) in faces.iter().enumerate() {
+        for (corner, &v) in face.vertices.iter().enumerate() {
+            if !face.vertices[..corner].contains(&v) {
+                adjacency[v].push(i);
+            }
+        }
+    }
+    let mut seen = vec![false; faces.len()];
+    let mut result = Vec::new();
+    let owner_global = faces[owner].global_segment;
+    for vertex in marked.into_iter().flatten() {
+        for &i in &adjacency[vertex] {
+            let face = faces[i];
+            if seen[i]
+                || face.stiffness <= 0.
+                || face.excluded
+                || face.global_segment == owner_global
+                || face
+                    .opposite
+                    .is_some_and(|j| faces[j].global_segment == owner_global)
+                || face.nodes.contains(&secondary_node)
+            {
+                continue;
+            }
+            seen[i] = true;
+            result.push(i);
+        }
+    }
+    Ok(result)
+}

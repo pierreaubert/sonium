@@ -1589,6 +1589,191 @@ fn get_element_coords(elem: &Element, nodes: &[[f64; 3]]) -> DenseMatrix<f64> {
 /// Integrate element contribution using Gauss quadrature
 ///
 /// This matches the NC_IntegrationTBEM function from NumCalc.
+/// Distance/element-size ratio below which field-evaluation
+/// quadrature is refined by reference-element subdivision.
+///
+/// The fixed rules used by the leaf integrators below are accurate
+/// for well-separated evaluation points (measured relative error
+/// below 1e-5 at distance/size >= 2) but degrade rapidly for
+/// near-surface points (2e-1 at 0.1, order 1 at 0.01), because the
+/// Green-function kernel is then sharply peaked over the panel.
+/// Subdividing the reference element until every subelement is
+/// well-separated restores composite-quadrature convergence; the
+/// threshold mirrors the quasi-singular assembly thresholds in
+/// `integration::regular` (2.0/3.0). Measured in
+/// `tests/qualification_envelope.rs`.
+const NEAR_FIELD_SUBDIVISION_RATIO: f64 = 2.0;
+
+/// Maximum reference-element subdivision depth for near-field
+/// evaluation. Depth 10 reduces the subelement size by 2^10, which
+/// covers evaluation distances down to roughly 1e-3 element sizes;
+/// points closer than that (including on-element limits) keep the
+/// deepest composite rule instead of recursing without bound.
+const NEAR_FIELD_MAX_SUBDIVISION_DEPTH: usize = 10;
+
+fn element_node_position(elem_coords: &DenseMatrix<f64>, node: usize) -> [f64; 3] {
+    [
+        elem_coords[[node, 0]],
+        elem_coords[[node, 1]],
+        elem_coords[[node, 2]],
+    ]
+}
+
+fn point_distance(a: &[f64; 3], b: &[f64; 3]) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
+/// Whether a (sub)element with the given physical corners needs
+/// further subdivision for evaluation at `x`.
+fn near_field_needs_subdivision(x: &[f64; 3], corners: &[[f64; 3]], depth: usize) -> bool {
+    if depth >= NEAR_FIELD_MAX_SUBDIVISION_DEPTH || corners.is_empty() {
+        return false;
+    }
+    let mut size = 0.0_f64;
+    let mut distance = f64::INFINITY;
+    let mut centroid = [0.0_f64; 3];
+    for corner in corners {
+        distance = distance.min(point_distance(x, corner));
+        for axis in 0..3 {
+            centroid[axis] += corner[axis] / corners.len() as f64;
+        }
+    }
+    distance = distance.min(point_distance(x, &centroid));
+    for (index, corner) in corners.iter().enumerate() {
+        let next = &corners[(index + 1) % corners.len()];
+        size = size.max(point_distance(corner, next));
+    }
+    size > 0.0 && distance < NEAR_FIELD_SUBDIVISION_RATIO * size
+}
+
+/// Composite triangle quadrature for field evaluation: the base rule
+/// mapped onto adaptively subdivided reference subtriangles.
+/// Weights are scaled by the subtriangle/reference area ratio
+/// (`4^-depth`), preserving the base rule's weight convention.
+fn near_field_triangle_points(
+    x: &[f64; 3],
+    elem_coords: &DenseMatrix<f64>,
+    base_rule: &[(f64, f64, f64)],
+) -> Vec<(f64, f64, f64)> {
+    let nodes = [
+        element_node_position(elem_coords, 0),
+        element_node_position(elem_coords, 1),
+        element_node_position(elem_coords, 2),
+    ];
+    let physical = |reference: &[f64; 2]| -> [f64; 3] {
+        let weights = [
+            1.0 - reference[0] - reference[1],
+            reference[0],
+            reference[1],
+        ];
+        let mut point = [0.0_f64; 3];
+        for (node, weight) in nodes.iter().zip(weights.iter()) {
+            for axis in 0..3 {
+                point[axis] += weight * node[axis];
+            }
+        }
+        point
+    };
+    let mut points = Vec::new();
+    let mut stack: Vec<([[f64; 2]; 3], usize)> = vec![([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], 0)];
+    while let Some((triangle, depth)) = stack.pop() {
+        let corners = [
+            physical(&triangle[0]),
+            physical(&triangle[1]),
+            physical(&triangle[2]),
+        ];
+        if near_field_needs_subdivision(x, &corners, depth) {
+            let mid = |a: [f64; 2], b: [f64; 2]| [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+            let m01 = mid(triangle[0], triangle[1]);
+            let m12 = mid(triangle[1], triangle[2]);
+            let m20 = mid(triangle[2], triangle[0]);
+            stack.push(([triangle[0], m01, m20], depth + 1));
+            stack.push(([m01, triangle[1], m12], depth + 1));
+            stack.push(([m20, m12, triangle[2]], depth + 1));
+            stack.push(([m01, m12, m20], depth + 1));
+            continue;
+        }
+        let weight_scale = 0.25_f64.powi(depth as i32);
+        for &(u, v, weight) in base_rule {
+            let barycentric = [1.0 - u - v, u, v];
+            let reference = [
+                barycentric[0] * triangle[0][0]
+                    + barycentric[1] * triangle[1][0]
+                    + barycentric[2] * triangle[2][0],
+                barycentric[0] * triangle[0][1]
+                    + barycentric[1] * triangle[1][1]
+                    + barycentric[2] * triangle[2][1],
+            ];
+            points.push((reference[0], reference[1], weight * weight_scale));
+        }
+    }
+    points
+}
+
+/// Composite quadrilateral quadrature for field evaluation: the base
+/// rule on `[-1, 1]^2` mapped onto adaptively subdivided reference
+/// sub-squares, with weights scaled by `4^-depth`.
+fn near_field_quad_points(
+    x: &[f64; 3],
+    elem_coords: &DenseMatrix<f64>,
+    base_rule: &[(f64, f64, f64)],
+) -> Vec<(f64, f64, f64)> {
+    let nodes = [
+        element_node_position(elem_coords, 0),
+        element_node_position(elem_coords, 1),
+        element_node_position(elem_coords, 2),
+        element_node_position(elem_coords, 3),
+    ];
+    let physical = |s: f64, t: f64| -> [f64; 3] {
+        let weights = [
+            0.25 * (1.0 - s) * (1.0 - t),
+            0.25 * (1.0 + s) * (1.0 - t),
+            0.25 * (1.0 + s) * (1.0 + t),
+            0.25 * (1.0 - s) * (1.0 + t),
+        ];
+        let mut point = [0.0_f64; 3];
+        for (node, weight) in nodes.iter().zip(weights.iter()) {
+            for axis in 0..3 {
+                point[axis] += weight * node[axis];
+            }
+        }
+        point
+    };
+    let mut points = Vec::new();
+    // Stack entries are (s_low, s_high, t_low, t_high, depth).
+    let mut stack: Vec<(f64, f64, f64, f64, usize)> = vec![(-1.0, 1.0, -1.0, 1.0, 0)];
+    while let Some((s_low, s_high, t_low, t_high, depth)) = stack.pop() {
+        let corners = [
+            physical(s_low, t_low),
+            physical(s_high, t_low),
+            physical(s_high, t_high),
+            physical(s_low, t_high),
+        ];
+        if near_field_needs_subdivision(x, &corners, depth) {
+            let s_mid = 0.5 * (s_low + s_high);
+            let t_mid = 0.5 * (t_low + t_high);
+            stack.push((s_low, s_mid, t_low, t_mid, depth + 1));
+            stack.push((s_mid, s_high, t_low, t_mid, depth + 1));
+            stack.push((s_mid, s_high, t_mid, t_high, depth + 1));
+            stack.push((s_low, s_mid, t_mid, t_high, depth + 1));
+            continue;
+        }
+        let weight_scale = 0.25_f64.powi(depth as i32);
+        let s_center = 0.5 * (s_low + s_high);
+        let t_center = 0.5 * (t_low + t_high);
+        let s_half = 0.5 * (s_high - s_low);
+        let t_half = 0.5 * (t_high - t_low);
+        for &(u, v, weight) in base_rule {
+            points.push((
+                s_center + u * s_half,
+                t_center + v * t_half,
+                weight * weight_scale,
+            ));
+        }
+    }
+    points
+}
+
 fn integrate_element_field(
     x: &[f64],
     elem_coords: &DenseMatrix<f64>,
@@ -1604,9 +1789,15 @@ fn integrate_element_field(
 
     match elem_type {
         ElementType::Tri3 => {
-            // Use order 3 quadrature (7-point for triangles)
+            // Use order 3 quadrature (7-point for triangles),
+            // refined by reference subdivision near the panel.
             let gauss_order = 3;
-            let quad_points = triangle_quadrature(gauss_order);
+            let eval_point = [x[0], x[1], x[2]];
+            let quad_points = near_field_triangle_points(
+                &eval_point,
+                elem_coords,
+                &triangle_quadrature(gauss_order),
+            );
 
             for (xi, eta, weight) in quad_points {
                 // Triangle shape functions: N0 = 1-xi-eta, N1 = xi, N2 = eta
@@ -1631,13 +1822,16 @@ fn integrate_element_field(
             }
         }
         ElementType::Quad4 => {
-            // Use 2x2 Gauss quadrature for quads (4 points)
-            // Gauss points on [-1,1]: ±1/√3 ≈ ±0.577350269
+            // Use 2x2 Gauss quadrature for quads (4 points),
+            // refined by reference subdivision near the panel.
+            // Gauss points on [-1,1]: ±1/√3 ≈ ±0.577350269; each
+            // point has weight 1.0 for 2x2 Gauss on [-1,1]².
             let g = 0.5773502691896257_f64;
-            let gauss_pts = [(-g, -g), (g, -g), (g, g), (-g, g)];
-            let weight = 1.0; // Each point has weight 1.0 for 2x2 Gauss on [-1,1]²
+            let base_rule = [(-g, -g, 1.0), (g, -g, 1.0), (g, g, 1.0), (-g, g, 1.0)];
+            let eval_point = [x[0], x[1], x[2]];
+            let gauss_pts = near_field_quad_points(&eval_point, elem_coords, &base_rule);
 
-            for (xi, eta) in gauss_pts {
+            for (xi, eta, weight) in gauss_pts {
                 // Bilinear quad shape functions on [-1,1]²
                 let shape_fn = [
                     0.25 * (1.0 - xi) * (1.0 - eta),
@@ -1699,7 +1893,9 @@ fn integrate_element_field_gradient(
 
     match elem_type {
         ElementType::Tri3 => {
-            for (xi, eta, weight) in triangle_quadrature(3) {
+            for (xi, eta, weight) in
+                near_field_triangle_points(x, elem_coords, &triangle_quadrature(3))
+            {
                 let shape_fn = [1.0 - xi - eta, xi, eta];
                 let shape_ds = [-1.0, 1.0, 0.0];
                 let shape_dt = [-1.0, 0.0, 1.0];
@@ -1720,7 +1916,8 @@ fn integrate_element_field_gradient(
         }
         ElementType::Quad4 => {
             let g = 0.5773502691896257_f64;
-            for (xi, eta) in [(-g, -g), (g, -g), (g, g), (-g, g)] {
+            let base_rule = [(-g, -g, 1.0), (g, -g, 1.0), (g, g, 1.0), (-g, g, 1.0)];
+            for (xi, eta, weight) in near_field_quad_points(x, elem_coords, &base_rule) {
                 let shape_fn = [
                     0.25 * (1.0 - xi) * (1.0 - eta),
                     0.25 * (1.0 + xi) * (1.0 - eta),
@@ -1745,7 +1942,7 @@ fn integrate_element_field_gradient(
                     &shape_fn,
                     &shape_ds,
                     &shape_dt,
-                    1.0,
+                    weight,
                     p_surf,
                     v_surf,
                     wavruim,
@@ -1809,7 +2006,9 @@ fn integrate_element_field_discontinuous_gradient(
             } else {
                 3
             };
-            for (xi, eta, weight) in triangle_quadrature(gauss_order) {
+            for (xi, eta, weight) in
+                near_field_triangle_points(x, elem_coords, &triangle_quadrature(gauss_order))
+            {
                 let shape_fn = [1.0 - xi - eta, xi, eta];
                 let shape_ds = [-1.0, 1.0, 0.0];
                 let shape_dt = [-1.0, 0.0, 1.0];
@@ -1818,7 +2017,8 @@ fn integrate_element_field_discontinuous_gradient(
         }
         ElementType::Quad4 => {
             let g = 0.5773502691896257_f64;
-            for (xi, eta) in [(-g, -g), (g, -g), (g, g), (-g, g)] {
+            let base_rule = [(-g, -g, 1.0), (g, -g, 1.0), (g, g, 1.0), (-g, g, 1.0)];
+            for (xi, eta, weight) in near_field_quad_points(x, elem_coords, &base_rule) {
                 let shape_fn = [
                     0.25 * (1.0 - xi) * (1.0 - eta),
                     0.25 * (1.0 + xi) * (1.0 - eta),
@@ -1837,7 +2037,7 @@ fn integrate_element_field_discontinuous_gradient(
                     0.25 * (1.0 + xi),
                     0.25 * (1.0 - xi),
                 ];
-                integrate(xi, eta, &shape_fn, &shape_ds, &shape_dt, 1.0);
+                integrate(xi, eta, &shape_fn, &shape_ds, &shape_dt, weight);
             }
         }
     }
@@ -1871,7 +2071,12 @@ fn integrate_element_field_discontinuous(
             } else {
                 3
             };
-            let quad_points = triangle_quadrature(gauss_order);
+            let eval_point = [x[0], x[1], x[2]];
+            let quad_points = near_field_triangle_points(
+                &eval_point,
+                elem_coords,
+                &triangle_quadrature(gauss_order),
+            );
 
             for (xi, eta, weight) in quad_points {
                 let shape_fn = [1.0 - xi - eta, xi, eta];
@@ -1918,7 +2123,9 @@ fn integrate_element_field_discontinuous(
             } else {
                 2
             };
-            let gauss_pts = quad_quadrature(gauss_order);
+            let eval_point = [x[0], x[1], x[2]];
+            let gauss_pts =
+                near_field_quad_points(&eval_point, elem_coords, &quad_quadrature(gauss_order));
 
             for (xi, eta, weight) in gauss_pts {
                 let shape_fn = [

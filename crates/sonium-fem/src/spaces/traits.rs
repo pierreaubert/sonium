@@ -229,8 +229,15 @@ pub trait FunctionSpace: Send + Sync {
     fn field_type(&self) -> FieldType;
 
     /// Number of components per evaluation point.
-    /// - Scalar (H1): 1
-    /// - Vector (H(curl), vector H1): `spatial_dim`
+    /// - Scalar (H1, DG): 1
+    /// - Vector H1: its configured component count (usually the
+    ///   spatial dimension)
+    /// - H(curl)/H(div): these spaces are dimension-agnostic (one
+    ///   instance serves 2-D and 3-D meshes) and report the ambient
+    ///   dimension 3. Do not stride tabulations or DOFs by this
+    ///   value for edge/face spaces — the per-mesh width is
+    ///   [`BasisTabulation::spatial_dim`], and their DOFs are not
+    ///   component-interleaved.
     fn num_components(&self) -> usize;
 
     /// Total number of global DOFs across the entire mesh.

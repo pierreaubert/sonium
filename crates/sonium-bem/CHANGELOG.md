@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Added
+
+- Phase C1 qualification campaign: `tests/qualification_envelope.rs`
+  pins dense Burton–Miller sweeps through the sphere interior
+  eigenfrequencies (no error spike), the plain formulation's
+  `sigma_min` collapse at the Dirichlet eigenfrequencies with
+  Burton–Miller flat (low-`ka` cond₂ = 679 at `ka = 0.01`), the
+  cube fictitious-frequency spike of the plain formulation
+  (QoI error 1.3e-1/1.6e-1 vs 1.4e-2/3.2e-2 Burton–Miller), thin-gap
+  pair quadrature vs overkill composite quadrature (≤ 8.4e-7 to
+  `gap/h = 0.01`), and near-surface field evaluation. Qualified
+  regime published in the README; measurements regenerate with
+  `examples/bem_qualification_probe.rs`. External cross-check
+  against Bempp-cl 0.4.2 (identical mesh/BCs, QoI deltas at
+  discretization level at `ka ∈ {0.5, 1, π, 4.4934}`) in
+  `qualification/`.
+- Mie/reciprocity tolerances in `sphere_reciprocity_passivity`,
+  `far_field_reciprocity` and `fictitious_frequency_sweep`
+  tightened to measured values with documented margins (e.g.
+  reciprocity 2e-2 → 1e-4, measured 0–6.4e-6; field pattern
+  15%/25% → 5%/10%, measured 2.7%/4.9%).
+
+### Fixed
+
+- Near-surface field evaluation (`postprocess/pressure.rs`) used a
+  fixed 7-point/2×2 rule per panel with no near-singular treatment:
+  measured evaluator error 3.0e-2 at distance/`h` = 0.25, 2.1e-1 at
+  0.1 and 4.3 at 0.01 (a two-sphere gap-midpoint pressure read
+  0.50 instead of 1.43). All four field integrators (constant,
+  gradient, discontinuous, discontinuous-gradient) now subdivide
+  the reference element until distance/size ≥ 2 (depth cap 10);
+  measured error ≤ 3.6e-7 down to distance/`h` = 0.01, far-field
+  values unchanged.
+
 ### Changed
 
 - The continuous quadratic Quad4 transmission Mie convergence sweep

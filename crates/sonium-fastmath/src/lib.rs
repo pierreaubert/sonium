@@ -53,6 +53,20 @@
 //! against `f64::sin_cos` (uniform sweep, quadrant boundary, large
 //! argument, special inputs).
 //!
+//! ## Reproducibility across ISAs
+//!
+//! Slice APIs dispatch per architecture (AVX2/AVX-512/NEON/wasm
+//! SIMD/scalar), and the kernels do not agree bit-for-bit across
+//! ISAs — only within the ULP envelope below. Bitwise-identical
+//! output across machines is therefore *not* part of the slice
+//! contract, and tests must not assert exact equality between a
+//! slice result and a scalar result. Callers that need bitwise
+//! reproducibility should use the scalar entry points
+//! (`sincos_with_profile` / `sincos_f32`, both backed by the single
+//! f64 Cody–Waite kernel on every target) or
+//! `AccuracyProfile::Reference` (platform libm) where libm itself
+//! is the reference.
+//!
 //! ## Published accuracy contract
 //!
 //! | Domain | Contract |

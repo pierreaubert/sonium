@@ -18,12 +18,32 @@ const RADIUS_M: f64 = 0.2;
 const SPEED_OF_SOUND_M_PER_S: f64 = 343.0;
 const DENSITY_KG_PER_M3: f64 = 1.21;
 const KA: f64 = 0.5;
-const MAX_RECIPROCITY_RELATIVE_ERROR: f64 = 2.0e-2;
-const MAX_SCATTERED_POWER_RELATIVE_ERROR: f64 = 8.0e-2;
-const MAX_FIELD_PATTERN_L2_RELATIVE_ERROR: f64 = 1.5e-1;
-const MAX_FIELD_PATTERN_POINTWISE_RELATIVE_ERROR: f64 = 2.5e-1;
-const MAX_HMATRIX_BACKSCATTER_RELATIVE_ERROR: f64 = 2.0e-5;
-const MAX_MATRIX_BACKEND_PARITY_RELATIVE_ERROR: f64 = 1.0e-4;
+// Tolerances tightened to measured values in the Phase C1
+// qualification campaign (2026-10-31; probe:
+// `examples/bem_qualification_probe.rs`, envelope in the crate
+// README). Each bound is the measured worst case on this fixed
+// mesh/ka with a stated margin; they are discretization-error
+// budgets for the subdivision-2 constant-panel sphere, not
+// aspirational accuracies.
+//
+// Reciprocity is an exact symmetry identity: measured 0 for the
+// dense paths and <= 6.4e-6 for SLFMM (compression noise), so the
+// bound sits ~15x above the worst backend, far below any
+// discretization scale.
+const MAX_RECIPROCITY_RELATIVE_ERROR: f64 = 1.0e-4;
+// Measured 5.4e-2 at ka=0.5 for every backend. Consistent with
+// the field-pattern amplitude error below (power is quadratic in
+// amplitude: 2 * 2.7e-2 ~= 5.4e-2); margin 1.3x.
+const MAX_SCATTERED_POWER_RELATIVE_ERROR: f64 = 7.0e-2;
+// Measured 2.7e-2 (L2) and 4.9e-2 (pointwise) at ka=0.5; margins
+// 1.8x and 2x over the constant-panel discretization error.
+const MAX_FIELD_PATTERN_L2_RELATIVE_ERROR: f64 = 5.0e-2;
+const MAX_FIELD_PATTERN_POINTWISE_RELATIVE_ERROR: f64 = 1.0e-1;
+// Measured 1.4e-10 at ka=0.5 (<= 7.7e-10 across the sweep);
+// margin >13x over H-matrix compression noise at this size.
+const MAX_HMATRIX_BACKSCATTER_RELATIVE_ERROR: f64 = 1.0e-8;
+// Measured worst backend parity 2.3e-5 (SLFMM); margin 2.2x.
+const MAX_MATRIX_BACKEND_PARITY_RELATIVE_ERROR: f64 = 5.0e-5;
 
 fn frequency_hz() -> f64 {
     frequency_hz_for_ka(KA)
@@ -604,9 +624,13 @@ pub fn bem_sphere_backend_formulation_matrix_v1() {
 #[cfg_attr(test, test)]
 fn bem_sphere_frequency_sweep_matches_mie_v1() {
     const SWEEP_KA: [f64; 5] = [0.25, 0.375, 0.5, 0.625, 0.75];
-    const MAX_SWEEP_POWER_RELATIVE_ERROR: f64 = 1.2e-1;
-    const MAX_SWEEP_BACKEND_RELATIVE_ERROR: f64 = 5.0e-4;
-    const MAX_SWEEP_FMM_BACKEND_RELATIVE_ERROR: f64 = 5.0e-4;
+    // Measured sweep worst cases (Phase C1, 2026-10-31): power
+    // error 6.0e-2 at ka=0.25 falling to 4.7e-2 at ka=0.75;
+    // H-matrix backscatter parity <= 7.7e-10; SLFMM parity
+    // <= 3.7e-5. Margins 1.25x / 13x / 2.7x respectively.
+    const MAX_SWEEP_POWER_RELATIVE_ERROR: f64 = 7.5e-2;
+    const MAX_SWEEP_BACKEND_RELATIVE_ERROR: f64 = 1.0e-8;
+    const MAX_SWEEP_FMM_BACKEND_RELATIVE_ERROR: f64 = 1.0e-4;
 
     let frequencies: Vec<f64> = SWEEP_KA.into_iter().map(frequency_hz_for_ka).collect();
     let incident_field = IncidentField::plane_wave([0.0, 0.0, 1.0], 1.0);

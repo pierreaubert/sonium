@@ -449,6 +449,8 @@ impl SourceConfig {
                 "must not be empty",
             ));
         }
+        self.crossover
+            .validate(&format!("sources[{index}].crossover"))?;
         self.to_source()
             .map(|_| ())
             .map_err(|reason| invalid(format!("sources[{index}].directivity"), reason))
@@ -611,6 +613,50 @@ pub enum CrossoverConfig {
 }
 
 impl CrossoverConfig {
+    /// Validate cutoff frequencies and filter order.
+    ///
+    /// Cutoffs must be finite and positive (a zero or negative cutoff
+    /// makes every Butterworth ratio degenerate), a band-pass must
+    /// satisfy `low_cutoff < high_cutoff`, and the order must be at
+    /// least 1: order 0 is not a filter — the magnitude formula
+    /// degenerates to a flat `1/sqrt(2)` while the complex
+    /// multiplier's empty pole product gives 1.
+    pub fn validate(&self, field: &str) -> Result<(), ConfigValidationError> {
+        let check_order = |order: u32| -> Result<(), ConfigValidationError> {
+            if order == 0 {
+                Err(invalid(
+                    format!("{field}.order"),
+                    "filter order must be at least 1",
+                ))
+            } else {
+                Ok(())
+            }
+        };
+        match self {
+            CrossoverConfig::FullRange => Ok(()),
+            CrossoverConfig::Lowpass { cutoff_freq, order }
+            | CrossoverConfig::Highpass { cutoff_freq, order } => {
+                finite_positive(&format!("{field}.cutoff_freq"), *cutoff_freq)?;
+                check_order(*order)
+            }
+            CrossoverConfig::Bandpass {
+                low_cutoff,
+                high_cutoff,
+                order,
+            } => {
+                finite_positive(&format!("{field}.low_cutoff"), *low_cutoff)?;
+                finite_positive(&format!("{field}.high_cutoff"), *high_cutoff)?;
+                if low_cutoff >= high_cutoff {
+                    return Err(invalid(
+                        field,
+                        "bandpass low_cutoff must be below high_cutoff",
+                    ));
+                }
+                check_order(*order)
+            }
+        }
+    }
+
     /// Convert to CrossoverFilter
     pub fn to_filter(&self) -> CrossoverFilter {
         match self {
@@ -1673,6 +1719,55 @@ mod tests {
                 .expect("fixture is JSON");
         config.boundaries.floor = SurfaceConfig::Absorption { coefficient: 5.0 };
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn crossover_validation_rejects_degenerate_cutoffs_and_order() {
+        assert!(CrossoverConfig::FullRange.validate("xover").is_ok());
+        assert!(
+            CrossoverConfig::Lowpass {
+                cutoff_freq: 1_000.0,
+                order: 2
+            }
+            .validate("xover")
+            .is_ok()
+        );
+        for bad in [
+            CrossoverConfig::Lowpass {
+                cutoff_freq: 0.0,
+                order: 2,
+            },
+            CrossoverConfig::Lowpass {
+                cutoff_freq: -100.0,
+                order: 2,
+            },
+            CrossoverConfig::Highpass {
+                cutoff_freq: f64::NAN,
+                order: 2,
+            },
+            CrossoverConfig::Lowpass {
+                cutoff_freq: 1_000.0,
+                order: 0,
+            },
+            CrossoverConfig::Bandpass {
+                low_cutoff: 2_000.0,
+                high_cutoff: 1_000.0,
+                order: 2,
+            },
+            CrossoverConfig::Bandpass {
+                low_cutoff: 1_000.0,
+                high_cutoff: 1_000.0,
+                order: 2,
+            },
+        ] {
+            assert!(
+                matches!(
+                    bad.validate("sources[0].crossover"),
+                    Err(ConfigValidationError::InvalidField { .. })
+                ),
+                "expected rejection for {bad:?}"
+            );
+        }
     }
 
     #[test]

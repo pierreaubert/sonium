@@ -45,10 +45,16 @@ const DENSITY_KG_PER_M3: f64 = 1.21;
 /// Neumann (derivative zeros) and Dirichlet (value zeros) families.
 const INTERIOR_EIGENFREQUENCY_KA: [f64; 4] = [2.0816, PI, 3.342, 4.4934];
 
-/// Margins over the measured sweep (far <= 2.3e-2 including the
-/// high-`ka` discretization growth at 4.4934, surface <= 1.3e-2).
-const MAX_BURTON_MILLER_FAR_ERROR: f64 = 5.0e-2;
-const MAX_BURTON_MILLER_SURFACE_ERROR: f64 = 3.0e-2;
+/// Bounds over the measured sweep (Phase C1 dense re-measurement,
+/// 2026-10-31, `examples/bem_qualification_probe.rs`):
+/// far error <= 2.3e-2 (worst at ka = 4.4934, where it is the
+/// high-`ka` discretization growth shared by both formulations,
+/// not an eigenfrequency effect); surface error <= 1.35e-2 (worst
+/// at ka = 0.01 in the low-`ka` test, from the `i/k` coupling;
+/// <= 1.13e-2 across the eigenfrequency samples). Bounds keep
+/// >= 1.5x margin over those measured worst cases.
+const MAX_BURTON_MILLER_FAR_ERROR: f64 = 3.5e-2;
+const MAX_BURTON_MILLER_SURFACE_ERROR: f64 = 2.0e-2;
 const MAX_FORMULATION_SURFACE_GAP: f64 = 3.0e-2;
 
 fn solve_at(ka: f64, use_burton_miller: bool) -> BemSolution {

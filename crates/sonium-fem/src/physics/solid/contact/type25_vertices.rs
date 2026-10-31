@@ -120,3 +120,103 @@ pub fn contact_vertices(
     }
     Ok(ContactVertices { count, segments })
 }
+
+/// Builds starter MNEIGH_SOLID alternatives for marked noncoating solid faces.
+///
+/// All source faces, including initially inactive internal faces, must be present
+/// in source order. Mark internal faces and exposed faces whose initial neighbor
+/// search had multiple candidates (source ITAG_S / N_VINT > 1);
+/// all solid faces may be candidates. Selected neighbors already occupy their
+/// reverse edge and cannot be added. Candidate order follows node-incidence
+/// insertion order, with deduplication across a requesting face's four edges.
+/// This table is prepared once for contact-vertex identities, not rebuilt from
+/// the currently exposed surface after erosion.
+///
+/// # Errors
+/// Rejects invalid connectivity, mask sizes, non-solid marked faces, and
+/// inconsistent selected neighbor links.
+pub fn solid_vertex_alternatives(
+    faces: &[[usize; 4]],
+    solid: &[bool],
+    marked: &[bool],
+    neighbors: &[[EdgeNeighbor; 4]],
+) -> Result<Vec<[Vec<usize>; 4]>, &'static str> {
+    use std::collections::{BTreeMap, BTreeSet};
+    if faces.len() != solid.len() || faces.len() != marked.len() || faces.len() != neighbors.len() {
+        return Err("TYPE25 solid alternatives length mismatch");
+    }
+    let mut incidence: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, face) in faces.iter().enumerate() {
+        if face.contains(&0)
+            || face[0] == face[1]
+            || face[0] == face[2]
+            || face[1] == face[2]
+            || (face[3] != face[2] && (face[3] == face[0] || face[3] == face[1]))
+            || (marked[i] && !solid[i])
+        {
+            return Err("invalid TYPE25 solid alternative face");
+        }
+        for edge in 0..4 {
+            if let Some((j, e)) = neighbors[i][edge] {
+                let other = faces.get(j).ok_or("invalid TYPE25 alternative neighbor")?;
+                if j == i
+                    || e >= 4
+                    || (edge == 2 && face[2] == face[3])
+                    || (e == 2 && other[2] == other[3])
+                    || face[edge] != other[(e + 1) % 4]
+                    || face[(edge + 1) % 4] != other[e]
+                    || neighbors[j][e] != Some((i, edge))
+                {
+                    return Err("inconsistent TYPE25 alternative neighbor");
+                }
+            }
+        }
+        if solid[i] {
+            for &node in &face[..if face[2] == face[3] { 3 } else { 4 }] {
+                incidence.entry(node).or_default().push(i);
+            }
+        }
+    }
+    let mut result: Vec<[Vec<usize>; 4]> = (0..faces.len())
+        .map(|_| std::array::from_fn(|_| Vec::new()))
+        .collect();
+    for (i, face) in faces.iter().enumerate() {
+        if !marked[i] {
+            continue;
+        }
+        let mut seen = BTreeSet::new();
+        for edge in 0..4 {
+            let a = face[edge];
+            let b = face[(edge + 1) % 4];
+            if a == b {
+                continue;
+            }
+            for &j in &incidence[&b] {
+                let other = faces[j];
+                if i == j || !other.contains(&a) || other.iter().all(|node| face.contains(node)) {
+                    continue;
+                }
+                let reverse = (0..4).find(|&e| {
+                    !(e == 2 && other[2] == other[3]) && other[e] == b && other[(e + 1) % 4] == a
+                });
+                let Some(reverse) = reverse else {
+                    continue;
+                };
+                if neighbors[j][reverse].is_some() {
+                    continue;
+                }
+                if (face[2] == face[3] || other[2] == other[3])
+                    && face
+                        .iter()
+                        .any(|&node| node != a && node != b && other.contains(&node))
+                {
+                    continue;
+                }
+                if seen.insert(j) {
+                    result[i][edge].push(j);
+                }
+            }
+        }
+    }
+    Ok(result)
+}
