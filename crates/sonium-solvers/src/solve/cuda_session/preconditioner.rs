@@ -25,6 +25,22 @@ where
     pub(super) fn is_prepared(&self) -> bool {
         matches!(self, Self::Prepared(_))
     }
+
+    /// Typed setup residency (Phase B4): every variant applies on
+    /// the device, but construction differs — AMG hierarchy
+    /// building, ILU factorization, Chebyshev spectral estimation,
+    /// Schwarz partitioning, and Jacobi diagonal extraction all run
+    /// on the host over the canonical host CSR before upload.
+    pub(super) fn setup_residency(&self) -> super::Residency {
+        match self {
+            Self::Identity(_) | Self::Prepared(_) => super::Residency::DeviceResident,
+            Self::Jacobi(_)
+            | Self::Amg(_)
+            | Self::Chebyshev(_)
+            | Self::Ilu(_)
+            | Self::Schwarz(_) => super::Residency::HostSetupDeviceApply,
+        }
+    }
 }
 
 fn amg_config(solver: LinearSolverType) -> AmgConfig {

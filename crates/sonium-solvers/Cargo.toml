@@ -151,6 +151,10 @@ required-features = ["metal"]
 name = "amg_cuda_probe_tmp"
 required-features = ["cuda"]
 
+[[example]]
+name = "phase_b_resident_session"
+required-features = ["cuda"]
+
 [[bench]]
 name = "selection_evidence_bench"
 harness = false

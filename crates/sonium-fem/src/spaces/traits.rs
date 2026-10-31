@@ -249,6 +249,22 @@ pub trait FunctionSpace: Send + Sync {
     /// Map element-local DOF indices to global DOF indices.
     fn local_to_global(&self, mesh: &Mesh, elem_idx: usize) -> Vec<usize>;
 
+    /// Map every element's local DOFs to global DOFs in one pass.
+    ///
+    /// The default folds [`Self::local_to_global`] over all elements.
+    /// Spaces whose per-element map derives from a whole-mesh table
+    /// (H(curl)/H(div) edge/face topology) override this to build that
+    /// table once: calling `local_to_global` per element rebuilt the
+    /// global topology per element and made assembly O(N^2) in the
+    /// element count (Phase B1). Assembly and validation call this
+    /// bulk form; the per-element form remains for single-element
+    /// queries.
+    fn local_to_global_all(&self, mesh: &Mesh) -> Vec<Vec<usize>> {
+        (0..mesh.num_elements())
+            .map(|elem_idx| self.local_to_global(mesh, elem_idx))
+            .collect()
+    }
+
     /// Check the global DOF numbering contract for every mesh element.
     ///
     /// This is intentionally opt-in so legacy assembly remains allocation-free,
@@ -380,8 +396,11 @@ pub(crate) fn validate_function_space<S: FunctionSpace + ?Sized>(
         }
     }
     let num_global_dofs = space.num_global_dofs(mesh);
+    // Bulk map: one whole-mesh topology build for H(curl)/H(div)
+    // instead of one rebuild per element (Phase B1).
+    let all_dofs = space.local_to_global_all(mesh);
     for (element, mesh_element) in mesh.elements.iter().enumerate() {
-        let dofs = space.local_to_global(mesh, element);
+        let dofs = &all_dofs[element];
         let expected = space.num_local_dofs(mesh_element.element_type);
         if dofs.len() != expected {
             return Err(SpaceValidationError::LocalDofCount {
@@ -398,7 +417,7 @@ pub(crate) fn validate_function_space<S: FunctionSpace + ?Sized>(
             });
         }
         let mut seen = std::collections::HashSet::with_capacity(dofs.len());
-        for &dof in &dofs {
+        for &dof in dofs {
             if !seen.insert(dof) {
                 return Err(SpaceValidationError::DuplicateLocalDof { element, dof });
             }

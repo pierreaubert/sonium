@@ -15,6 +15,8 @@ p.add_argument('--python-tube-rigid-mass', action='store_true',
                help='Log rigid-body mass and inertia near startup and the last tube output.')
 p.add_argument('--python-tube-mass-work', action='store_true',
                help='Log kinetic energy introduced by nodal mass scaling (one thread only).')
+p.add_argument('--python-tube-stiffness', action='store_true',
+               help='Log element timestep stiffness and nodal positions at matching times.')
 a = p.parse_args()
 commit = '33e685176cccf0c539a3ce07aa2096985a284e2a'
 a.destination.mkdir(parents=True, exist_ok=False)
@@ -110,6 +112,40 @@ if a.python_tube_mass_work:
         assert resolve_source.count(anchor) == 1
         resolve_source = resolve_source.replace(anchor, replacement)
     resolve_path.write_text(resolve_source)
+if a.python_tube_stiffness:
+    stiffness_path = a.destination / 'engine/source/elements/sh3n/coquedk/cndt3.F'
+    stiffness_source = stiffness_path.read_text()
+    stiffness_anchor = ('                   STIR(I) = STI(I) * (THK02(I)+AREA(I)) *ONE_OVER_12\n'
+                        '     .                       +  STI(I)*ZOFFSET(I)*ZOFFSET(I)\n')
+    stiffness_trace = """                   IF(NUMELC==1000.AND.(TT<=2D-7.OR.
+     .               (TT>=0.00149D0.AND.TT<=0.0014902D0))) THEN
+                     WRITE(*,*) 'QA_TUBE_STIFFNESS',TT,NGL(I),
+     .                 STI(I),STIR(I),AREA(I),THK0(I),THK02(I),
+     .                 VOL0(I),A1(I),ALDT(I),VISCMX(I),ALPE(I)
+                   ENDIF
+"""
+    assert stiffness_source.count(stiffness_anchor) == 1
+    stiffness_path.write_text(stiffness_source.replace(
+        stiffness_anchor, stiffness_anchor + stiffness_trace))
+    resolve_path = a.destination / 'engine/source/engine/resol.F'
+    resolve_source = resolve_path.read_text()
+    declaration_anchor = '              SAVE IMSCH, I2MSCH, ISMSCH\n'
+    node_anchor = '                CALL DTNODA(\n'
+    node_trace = """                IF(NUMELC==1000.AND.NTHREAD==1.AND.
+     .            (TT<=2D-7.OR.
+     .            (TT>=0.00149D0.AND.TT<=0.0014902D0))) THEN
+                  DO QA_TUBE_NODE=1,NUMNOD
+                    WRITE(*,*) 'QA_TUBE_NODE',TT,
+     .                NODES%ITAB(QA_TUBE_NODE),
+     .                NODES%X(1:3,QA_TUBE_NODE)
+                  ENDDO
+                ENDIF
+"""
+    assert resolve_source.count(declaration_anchor) == 1
+    assert resolve_source.count(node_anchor) == 1
+    resolve_source = resolve_source.replace(
+        declaration_anchor, '              INTEGER QA_TUBE_NODE\n' + declaration_anchor)
+    resolve_path.write_text(resolve_source.replace(node_anchor, node_trace + node_anchor))
 (a.destination / 'diagnostic-provenance.json').write_text(json.dumps(dict(
     verified=False, source_commit=commit,
     modification='Only logging node 687 history, startup topology and selected tube diagnostics; no physics edits.',
@@ -117,4 +153,5 @@ if a.python_tube_mass_work:
     python_tube_energy_trace=a.python_tube_energy,
     python_tube_rigid_mass_trace=a.python_tube_rigid_mass,
     python_tube_mass_work_trace=a.python_tube_mass_work,
+    python_tube_stiffness_trace=a.python_tube_stiffness,
     build='cd engine && ./build_script.sh -arch=linux64_gf -prec=dp -nt=8'), indent=2) + '\n')

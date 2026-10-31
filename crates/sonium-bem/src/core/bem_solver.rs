@@ -295,10 +295,12 @@ pub enum BemPreconditioner {
 ///   parity (`qa-bem-fmm-solver-validation`); treat as preview-quality.
 /// - **`Auto`** picks `Tbem` for `N < AUTO_TBEM_DOF_LIMIT` (1280 by
 ///   default, the first measured size at which `Hmatrix` strictly beats
-///   `Tbem`) and `Hmatrix` at and above the threshold. With `Mlfmm` now
-///   PASS-quality at all measured `kD`, a future revision may add a
-///   secondary `Tbem`-vs-`Mlfmm` crossover measurement and route the
-///   high-DOF tail into `Mlfmm` instead.
+///   `Tbem`), `Hmatrix` up to `AUTO_MLFMM_DOF_LIMIT`, and `Mlfmm` at
+///   and above it (Phase B2; see that constant for the crossover
+///   measurement — at 5,120 DOFs / `kD = 10` the H-matrix path ran
+///   out of memory while MLFMM completed). `BemSolver::default()`
+///   selects `Auto`, so the dense path is unreachable by default at
+///   and above 1,280 DOFs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AssemblyMethod {
     /// Traditional BEM with O(N^2) dense matrix
@@ -314,8 +316,9 @@ pub enum AssemblyMethod {
     DirectionalMlfmm,
     /// H-matrix with Adaptive Cross Approximation (ACA)
     Hmatrix,
-    /// Pick `Tbem` or `Hmatrix` based on problem size — see
-    /// `AUTO_TBEM_DOF_LIMIT` and `AssemblyMethod::resolve`.
+    /// Pick `Tbem`, `Hmatrix`, or `Mlfmm` based on problem size —
+    /// see `AUTO_TBEM_DOF_LIMIT`, `AUTO_MLFMM_DOF_LIMIT`, and
+    /// `AssemblyMethod::resolve`.
     Auto,
 }
 
@@ -324,6 +327,23 @@ pub enum AssemblyMethod {
 /// run, `CROSSOVER_HEAVY=1`) — the smallest measured DOF count at which
 /// `Hmatrix` strictly beats `Tbem` on assembly + 10 matvecs.
 pub const AUTO_TBEM_DOF_LIMIT: usize = 1280;
+
+/// DOF threshold at and above which `AssemblyMethod::Auto` uses
+/// `Mlfmm` instead of `Hmatrix` (Phase B2).
+///
+/// Measured with `examples/phase_b_auto_crossover.rs` (rigid sphere,
+/// `kD = 10`, constant panels, GMRES to 1e-6, release build,
+/// 2026-10-31): at 1,280 DOFs the two paths are at parity (26.0 s
+/// H-matrix vs 25.7 s MLFMM end-to-end, solutions agreeing to
+/// 1.1e-6 relative L2); at 5,120 DOFs the H-matrix path did not
+/// finish — it was killed after reaching 237 GiB RSS — while MLFMM
+/// completed in 6.5 min at 10.7 GiB RSS. The crossover is therefore
+/// set at the smallest measured size where MLFMM is the only
+/// feasible compressed path. The true crossover is wavenumber-
+/// dependent (ACA ranks grow with `kD`); `resolve` has no wavenumber
+/// input, so callers with extreme `kD` should still select a method
+/// explicitly.
+pub const AUTO_MLFMM_DOF_LIMIT: usize = 5120;
 
 impl AssemblyMethod {
     /// Resolve `Auto` to a concrete method for the given DOF count. Other
@@ -334,8 +354,10 @@ impl AssemblyMethod {
             AssemblyMethod::Auto => {
                 if num_dofs < AUTO_TBEM_DOF_LIMIT {
                     AssemblyMethod::Tbem
-                } else {
+                } else if num_dofs < AUTO_MLFMM_DOF_LIMIT {
                     AssemblyMethod::Hmatrix
+                } else {
+                    AssemblyMethod::Mlfmm
                 }
             }
             other => other,
@@ -902,8 +924,24 @@ pub struct BemSolver {
 impl Default for BemSolver {
     fn default() -> Self {
         Self {
-            solver_method: SolverMethod::Direct,
-            assembly_method: AssemblyMethod::Tbem,
+            // Phase B2: compressed-by-default pairing (`Gmres` +
+            // `Auto`, the former `scalable_single_node` opt-in).
+            // `Auto` resolves to dense TBEM only below
+            // `AUTO_TBEM_DOF_LIMIT`, where the measured crossover
+            // shows dense is genuinely faster; at and above the limit
+            // the default path is H-matrix / MLFMM and the
+            // O(N^2)/O(N^3) dense path requires an explicit `Tbem`.
+            // The solver half must move with the assembly half:
+            // compressed operators have no direct factorization
+            // (`Direct` on an H-matrix is `NotImplemented`), so an
+            // `Auto` default under a `Direct` default would break
+            // every default solve above the threshold instead of
+            // making it scalable. GMRES solutions remain gated by
+            // the exact-residual checks in the solve paths; callers
+            // who need LU semantics select `Direct` + `Tbem`
+            // explicitly.
+            solver_method: SolverMethod::Gmres,
+            assembly_method: AssemblyMethod::Auto,
             max_iterations: 1000,
             tolerance: 1e-8,
             verbose: false,
@@ -1896,12 +1934,14 @@ impl BemSolver {
         self
     }
 
-    /// Opt into the scalable single-node defaults used for larger problems.
+    /// The scalable single-node configuration used for larger problems.
     ///
-    /// The crate default remains dense/direct because the always-on Mie
-    /// accuracy gate is still the Stage-1 floor. This constructor makes the
-    /// H-matrix/GMRES route explicit until its end-to-end solve accuracy is
-    /// promoted to the same tier as dense TBEM.
+    /// Since Phase B2 this pairing (`Gmres` + `Auto`) is also the
+    /// crate default; the constructor remains as an explicit,
+    /// self-documenting way to request it. Accuracy promotion of the
+    /// compressed route is tracked by the Phase C1 qualification
+    /// campaign; every compressed solve here remains gated by exact
+    /// residual checks.
     pub fn scalable_single_node() -> Self {
         Self::default()
             .with_solver_method(SolverMethod::Gmres)
@@ -8131,7 +8171,8 @@ mod tests {
 
     #[test]
     fn test_assembly_method_auto_resolve() {
-        // Tbem at the threshold and below; Hmatrix above.
+        // Tbem below the dense limit; Hmatrix up to the MLFMM limit;
+        // Mlfmm at and above it (Phase B2 measured tail).
         assert_eq!(
             AssemblyMethod::Auto.resolve(0),
             AssemblyMethod::Tbem,
@@ -8147,6 +8188,26 @@ mod tests {
             AssemblyMethod::Hmatrix,
             "Auto should pick Hmatrix at the threshold (Hmatrix wins at 1280 DOFs empirically)"
         );
+        assert_eq!(
+            AssemblyMethod::Auto.resolve(AUTO_MLFMM_DOF_LIMIT - 1),
+            AssemblyMethod::Hmatrix,
+            "Auto should pick Hmatrix one DOF below the MLFMM threshold"
+        );
+        assert_eq!(
+            AssemblyMethod::Auto.resolve(AUTO_MLFMM_DOF_LIMIT),
+            AssemblyMethod::Mlfmm,
+            "Auto should pick Mlfmm at the measured crossover (H-matrix ran out of memory at 5120 DOFs)"
+        );
+        assert_eq!(
+            AssemblyMethod::Auto.resolve(1_000_000),
+            AssemblyMethod::Mlfmm,
+            "Auto must never fall back to dense in the high-DOF tail"
+        );
+        // The default solver is the compressed-by-default pairing:
+        // dense TBEM is unreachable by default above the limit.
+        let default_solver = BemSolver::default();
+        assert_eq!(default_solver.assembly_method, AssemblyMethod::Auto);
+        assert_eq!(default_solver.solver_method, SolverMethod::Gmres);
         // Concrete variants pass through unchanged.
         for method in [
             AssemblyMethod::Tbem,
@@ -8190,7 +8251,13 @@ mod tests {
             IncidentField::plane_wave_z(),
             IncidentField::plane_wave_neg_z(),
         ];
-        let solver = BemSolver::new();
+        // Dense/direct is this test's subject; pin it explicitly now
+        // that the Phase B2 default pairing is Gmres + Auto (whose
+        // iterative tolerance cannot meet the 1e-10 batch equality
+        // asserted below).
+        let solver = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .with_solver_method(SolverMethod::Direct);
         let batch = solver
             .solve_many(&problem, &incident_fields)
             .expect("dense multi-RHS solve");
@@ -8777,7 +8844,13 @@ mod tests {
     #[test]
     fn source_position_objective_gradient_rejects_unsupported_inputs() {
         let problem = BemProblem::rigid_sphere_scattering_custom(0.1, 100.0, 343.0, 1.21, 4, 8);
-        let solver = BemSolver::new();
+        // The rejection below is the dense/direct path's contract;
+        // pin it explicitly (the Phase B2 default is Gmres + Auto,
+        // whose compressed derivative path accepts point sources —
+        // exercised by the second leg of this test).
+        let solver = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .with_solver_method(SolverMethod::Direct);
         let elements = solver
             .prepare_elements(&problem)
             .expect("prepared elements");
@@ -9769,7 +9842,12 @@ mod tests {
             IncidentField::plane_wave_z(),
             IncidentField::plane_wave_neg_z(),
         ];
-        let solver = BemSolver::new();
+        // Pin dense/direct: the 1e-10 batch-vs-scalar equality below
+        // is an exact-algebra assertion, not an iterative-tolerance
+        // one (the Phase B2 default pairing is Gmres + Auto).
+        let solver = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Tbem)
+            .with_solver_method(SolverMethod::Direct);
 
         let batch = solver
             .solve_frequency_sweep_many(&problem, &frequencies, &incident_fields)
@@ -9925,7 +10003,11 @@ mod tests {
     #[test]
     fn test_compressed_multi_rhs_rejects_non_gmres_without_fallback() {
         let problem = BemProblem::rigid_sphere_scattering_custom(0.1, 100.0, 343.0, 1.21, 4, 8);
-        let solver = BemSolver::new().with_assembly_method(AssemblyMethod::Hmatrix);
+        // Non-GMRES must be explicit since Phase B2 made Gmres the
+        // default solver method.
+        let solver = BemSolver::new()
+            .with_assembly_method(AssemblyMethod::Hmatrix)
+            .with_solver_method(SolverMethod::Direct);
         let error = solver
             .solve_many(
                 &problem,

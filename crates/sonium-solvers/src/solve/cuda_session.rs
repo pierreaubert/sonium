@@ -13,6 +13,51 @@ use preconditioner::SessionPreconditioner;
 #[doc(inline)]
 pub use update::CudaLinearUpdateStatus;
 
+/// Where one piece of retained solve state lives and how it got there.
+///
+/// Phase B4: GPU performance claims must be typed, not prose. A
+/// session whose preconditioner was *built* on the host but *applies*
+/// on the device is a legitimate resident design — but it must say
+/// so in its own result type instead of letting end-to-end timings
+/// silently include (or exclude) host setup work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Residency {
+    /// Constructed and applied on device; no host staging.
+    DeviceResident,
+    /// Setup ran on the host once (per session or numeric update);
+    /// application is device-resident across solves.
+    HostSetupDeviceApply,
+    /// Work stages through the host on every solve.
+    HostStagedPerSolve,
+}
+
+/// Typed residency/staging report for a [`CudaLinearSolveSession`].
+///
+/// Reported per solve via [`CudaLinearSolveStatus::residency`] and
+/// available any time via
+/// [`CudaLinearSolveSession::residency_report`]. Setup residency is
+/// a property of the selected strategy (AMG hierarchy construction,
+/// ILU factorization, Chebyshev spectral estimation, and Schwarz
+/// partitioning are host work in this implementation; their
+/// application is resident). It never changes across solves of one
+/// session, but it travels with each result so a downstream perf
+/// record cannot quote a device time without its staging terms.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CudaResidencyReport {
+    /// The system operator (persistent device CSR).
+    pub operator: Residency,
+    /// Preconditioner construction/refresh.
+    pub preconditioner_setup: Residency,
+    /// Preconditioner application inside the Krylov loop.
+    pub preconditioner_apply: Residency,
+    /// Krylov basis/workspace vectors.
+    pub krylov_workspace: Residency,
+    /// True when no component stages through the host per solve.
+    /// Host *setup* (once per session/update) still counts as
+    /// resident execution; it is reported separately above.
+    pub fully_resident_per_solve: bool,
+}
+
 /// Certified device result without downloading the solution vector.
 #[derive(Debug, Clone, Copy)]
 pub struct CudaLinearSolveStatus {
@@ -20,6 +65,15 @@ pub struct CudaLinearSolveStatus {
     pub iterations: usize,
     /// Recomputed relative residual, or absolute residual for a zero RHS.
     pub residual: f64,
+    /// Typed residency/staging terms for this solve (Phase B4).
+    pub residency: CudaResidencyReport,
+    /// Bulk RHS bytes uploaded by this call (0 for device solves;
+    /// small Krylov control transfers still occur and are not
+    /// counted as bulk staging).
+    pub rhs_upload_bytes: usize,
+    /// Bulk solution bytes downloaded by this call (always 0 for
+    /// `solve_device`, which publishes device-resident output).
+    pub solution_download_bytes: usize,
 }
 
 enum KrylovSession<'a, T: DeviceScalar> {
@@ -352,11 +406,33 @@ where
         self.run(Some(rhs), initial)
     }
 
+    /// Typed residency/staging terms for this session (Phase B4).
+    ///
+    /// The operator is a persistent device CSR, the Krylov
+    /// workspace is retained on device, and every preconditioner
+    /// variant applies on device; only preconditioner *setup* may
+    /// be host work, per the selected strategy. Nothing in this
+    /// session stages bulk work through the host per solve — the
+    /// honest cost split is therefore "host setup once (typed
+    /// here), resident execution per solve", and end-to-end timings
+    /// must include `try_new`/`try_update_matrix` setup when
+    /// quoting a first-solve number.
+    pub fn residency_report(&self) -> CudaResidencyReport {
+        CudaResidencyReport {
+            operator: Residency::DeviceResident,
+            preconditioner_setup: self.preconditioner.setup_residency(),
+            preconditioner_apply: Residency::DeviceResident,
+            krylov_workspace: Residency::DeviceResident,
+            fully_resident_per_solve: true,
+        }
+    }
+
     fn run(
         &mut self,
         rhs: Option<&CudaBuffer<T>>,
         initial: DeviceInitialGuess,
     ) -> Result<CudaLinearSolveStatus, LinearSolveError> {
+        let rhs_was_device_resident = rhs.is_some();
         self.published = false;
         let previous = std::mem::replace(&mut self.warm_start_available, false);
         if !self.numeric_ready {
@@ -439,9 +515,21 @@ where
         }
         self.published = true;
         self.warm_start_available = true;
+        // Bulk transfer accounting: device solves (caller-supplied
+        // device RHS) move no bulk vectors; the host path uploads
+        // the RHS before this call and downloads the solution after.
+        let bulk_vector_bytes = self.host_matrix.num_rows * std::mem::size_of::<T>();
+        let (rhs_upload_bytes, solution_download_bytes) = if rhs_was_device_resident {
+            (0, 0)
+        } else {
+            (bulk_vector_bytes, bulk_vector_bytes)
+        };
         Ok(CudaLinearSolveStatus {
             iterations,
             residual,
+            residency: self.residency_report(),
+            rhs_upload_bytes,
+            solution_download_bytes,
         })
     }
 

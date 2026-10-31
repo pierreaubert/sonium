@@ -8309,6 +8309,38 @@ pub fn build_cluster_tree(
     levels
 }
 
+/// Refresh the wavenumber-dependent expansion parameters of an
+/// existing cluster tree for a new frequency (Phase B2 sweep reuse).
+///
+/// The tree geometry (subdivision, element assignment, radii) and the
+/// near/far interaction lists stay as built. Interaction lists are
+/// classified with `k * distance > MIN_WAVELENGTH_SEPARATION`, so a
+/// tree built at the sweep's *minimum* wavenumber classifies a
+/// superset of cluster pairs as near-field at every higher
+/// wavenumber: reusing it can only replace far-field approximation
+/// by exact dense near-field work, never the reverse. Expansion
+/// order, by contrast, must grow with `k * root_radius`, so sweeps
+/// call this per frequency on their reused tree. The formula and the
+/// all-levels-share-root-quadrature rule are exactly those of
+/// [`build_cluster_tree`].
+pub fn refresh_cluster_expansion_parameters(levels: &mut [ClusterLevel], physics: &PhysicsParams) {
+    let Some(root) = levels.first() else {
+        return;
+    };
+    let kr = physics.wave_number * root.max_radius;
+    // Same tabulated-Gauss-Legendre cap as `build_cluster_tree` (GL32).
+    let expansion_terms = ((kr + 6.0 * kr.ln().max(1.0)) as usize).clamp(4, 28);
+    let theta_points = expansion_terms;
+    // phi = 2p + 2: Nyquist for azimuthal modes 0..p, plus even
+    // alignment (see the root-level note in `build_cluster_tree`).
+    let phi_points = 2 * expansion_terms + 2;
+    for level in levels.iter_mut() {
+        level.expansion_terms = expansion_terms;
+        level.theta_points = theta_points;
+        level.phi_points = phi_points;
+    }
+}
+
 fn compute_bounding_box(elements: &[Element]) -> ([f64; 3], [f64; 3]) {
     let mut min_coords = [f64::MAX, f64::MAX, f64::MAX];
     let mut max_coords = [f64::MIN, f64::MIN, f64::MIN];

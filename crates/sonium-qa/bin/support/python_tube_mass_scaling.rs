@@ -12,7 +12,10 @@ use super::{Model, frame};
 /// Rejects invalid geometry or nonfinite stiffness.
 // CZCORC1 deliberately uses the decimal 0.7071, not sqrt(0.5).
 #[allow(clippy::approx_constant)]
-pub fn stiffness(local: [[f64; 3]; 4], area: f64) -> Result<[[f64; 2]; 4], String> {
+pub fn stiffness(local: [[f64; 3]; 4], area: f64, thickness: f64) -> Result<[[f64; 2]; 4], String> {
+    if !thickness.is_finite() || thickness <= 0. {
+        return Err("invalid QEPH timestep thickness".into());
+    }
     super::qeph::Operators::area(local)?;
     let d13: [f64; 2] = std::array::from_fn(|d| 0.5 * (local[0][d] - local[2][d]));
     let d24: [f64; 2] = std::array::from_fn(|d| 0.5 * (local[1][d] - local[3][d]));
@@ -37,8 +40,10 @@ pub fn stiffness(local: [[f64; 3]; 4], area: f64) -> Result<[[f64; 2]; 4], Strin
     let length = area / (faci * (1.25 + hs) * ll).sqrt().max(1e-10);
     let viscous = (1_f64 + 0.015 * 0.015).sqrt() - 0.015;
     let effective = length * viscous;
-    let k = 0.5 * area * 3. * (210000. / (1. - 0.3 * 0.3)) / (effective * effective);
-    let kr = k * (9. + area) / 12.;
+    // CNCOEF3B and CNDT3 use the pre-update section thickness for both
+    // volume and rotary stiffness when the original Ithick=1 is active.
+    let k = 0.5 * area * thickness * (210000. / (1. - 0.3 * 0.3)) / (effective * effective);
+    let kr = k * (thickness * thickness + area) / 12.;
     let result = std::array::from_fn(|i| {
         let factor = if i % 2 == 0 {
             (l24 / ll).sqrt()
@@ -135,7 +140,8 @@ pub fn original(model: &Model) -> Result<(Vec<[f64; 2]>, f64), String> {
     }
     for nodes in model.shells.values() {
         let f = frame::Frame::new(nodes.map(|n| model.nodes[&n]))?;
-        for (n, value) in nodes.iter().zip(stiffness(f.local, f.area)?) {
+        // The original shell card starts at thickness 3.
+        for (n, value) in nodes.iter().zip(stiffness(f.local, f.area, 3.)?) {
             for d in 0..2 {
                 k[*n][d] += value[d];
             }
@@ -159,6 +165,45 @@ pub fn original(model: &Model) -> Result<(Vec<[f64; 2]>, f64), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn deformed_original_mesh_stiffness_matches_engine_with_evolving_thickness() {
+        let reference: serde_json::Value = serde_json::from_str(include_str!(
+            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/source_stiffness_state.json"
+        ))
+        .unwrap();
+        let model = Model::original().unwrap();
+        let positions = reference["positions"].as_object().unwrap();
+        let elements = reference["elements"].as_object().unwrap();
+        assert_eq!(positions.len(), model.nodes.len());
+        assert_eq!(elements.len(), model.shells.len());
+        let mut frozen_thickness_error = 0_f64;
+        for (&id, nodes) in &model.shells {
+            let frame =
+                frame::Frame::new(nodes.map(|n| {
+                    std::array::from_fn(|d| positions[&n.to_string()][d].as_f64().unwrap())
+                }))
+                .unwrap();
+            let expected = elements[&id.to_string()].as_array().unwrap();
+            let thickness = expected[3].as_f64().unwrap();
+            assert!(thickness < 3.);
+            let actual = stiffness(frame.local, frame.area, thickness).unwrap();
+            let frozen = stiffness(frame.local, frame.area, 3.).unwrap();
+            for component in 0..2 {
+                // CNDT3 records the element stiffness before CUPDTN3 applies
+                // diagonal factors; at least one diagonal factor equals one.
+                let peak = actual.iter().map(|k| k[component]).fold(0_f64, f64::max);
+                let reference = expected[component].as_f64().unwrap();
+                assert!(
+                    (peak / reference - 1.).abs() < 1e-10,
+                    "element {id} component {component}: {peak} vs {reference}, area {} vs {}", frame.area, expected[2]
+                );
+                let frozen_peak = frozen.iter().map(|k| k[component]).fold(0_f64, f64::max);
+                frozen_thickness_error =
+                    frozen_thickness_error.max((frozen_peak / reference - 1.).abs());
+            }
+        }
+        assert!(frozen_thickness_error > 1e-6);
+    }
     #[test]
     fn condensed_primary_matches_original_engine_mass_and_rotary_inertia() {
         let model = Model::original().unwrap();

@@ -302,6 +302,9 @@ Target: `blas3_compare`.
 
 ### `gemm_bf16`
 
+> **Invalid arm — do not quote as bf16 performance** (Phase B5): `sonium_bf16` widens to f32 and routes through `sgemm`/scalar fallback; these rows measure conversion + fallback. See [INVALID_ARMS.md](INVALID_ARMS.md).
+
+
 Target: `blas3_compare`.
 
 | shape | `sonium_bf16` | `sonium_f32_baseline` |

@@ -28,7 +28,10 @@ fn system() -> SlfmmSystem {
 
 #[test]
 fn all_near_direct_solve_remains_available() {
+    // Direct is explicit: the Phase B2 default solver pairing is
+    // Gmres + Auto, and this file pins the Direct contract.
     let result = BemSolver::new()
+        .with_solver_method(SolverMethod::Direct)
         .solve_fmm_system(system(), &[Complex64::new(1.0, 0.0)])
         .expect("complete all-near solve");
     assert_eq!(result, [Complex64::new(0.5, 0.0)]);
@@ -45,6 +48,7 @@ fn direct_solve_rejects_far_actions_instead_of_certifying_the_near_matrix() {
         diagonal: vec![Complex64::new(5.0, 0.0)],
     });
     let error = BemSolver::new()
+        .with_solver_method(SolverMethod::Direct)
         .solve_fmm_system(system, &[Complex64::new(1.0, 0.0)])
         .expect_err("a near-only inverse must not masquerade as a full solve");
     assert!(matches!(error, BemError::NotImplemented(_)));

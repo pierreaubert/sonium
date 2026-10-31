@@ -39,10 +39,15 @@ where
     let n_trial = trial_space.num_global_dofs(mesh);
     let mut global = TripletMatrix::new(n_test, n_trial);
 
+    // Bulk DOF maps (Phase B1): one whole-mesh topology build per
+    // space instead of one per element — mixed H(div) couplings were
+    // quadratic here exactly as in generic assembly.
+    let test_all = test_space.local_to_global_all(mesh);
+    let trial_all = trial_space.local_to_global_all(mesh);
     for elem_idx in 0..mesh.num_elements() {
         let elem = &mesh.elements[elem_idx];
-        let test_dofs = test_space.local_to_global(mesh, elem_idx);
-        let trial_dofs = trial_space.local_to_global(mesh, elem_idx);
+        let test_dofs = &test_all[elem_idx];
+        let trial_dofs = &trial_all[elem_idx];
         let n_t = test_dofs.len();
         let n_r = trial_dofs.len();
 
@@ -125,9 +130,12 @@ where
     let n_trial = trial_space.num_global_dofs(mesh);
     let mut global = TripletMatrix::new(n_test, n_trial);
 
+    // Bulk DOF maps (Phase B1), as in `assemble_bilinear_two_spaces`.
+    let test_all = test_space.local_to_global_all(mesh);
+    let trial_all = trial_space.local_to_global_all(mesh);
     for (element_index, element) in mesh.elements.iter().enumerate() {
-        let test_dofs = test_space.local_to_global(mesh, element_index);
-        let trial_dofs = trial_space.local_to_global(mesh, element_index);
+        let test_dofs = &test_all[element_index];
+        let trial_dofs = &trial_all[element_index];
         let n_test_local = test_dofs.len();
         let n_trial_local = trial_dofs.len();
         let quadrature = QuadratureRule::new(element.element_type, quad_order);

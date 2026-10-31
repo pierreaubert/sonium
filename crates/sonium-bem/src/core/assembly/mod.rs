@@ -90,7 +90,8 @@ pub use mlfmm::{
     build_directional_mlfmm_wavenumber_derivative_with_basis_checked,
     build_mlfmm_system_stabilized, build_mlfmm_system_stabilized_checked,
     build_mlfmm_system_stabilized_with_basis_checked, build_mlfmm_wavenumber_derivative,
-    build_mlfmm_wavenumber_derivative_with_basis_checked, validate_mlfmm_constant_panel_layout,
+    build_mlfmm_wavenumber_derivative_with_basis_checked, refresh_cluster_expansion_parameters,
+    validate_mlfmm_constant_panel_layout,
 };
 pub use slfmm::{
     SlfmmAssemblyError, SlfmmNearFieldError, SlfmmRowActionError, SlfmmSystem,

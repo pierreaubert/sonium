@@ -3,6 +3,9 @@
 //! Applies a C2 [`ClockSkew`] to bring one drifted microphone channel onto
 //! the stimulus clock. Deterministic DSP only — pure over sample slices.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
+
 use crate::dsp::capture_tdoa::ClockSkew;
 
 /// Polyphase table resolution: phases per sample interval.
@@ -33,11 +36,50 @@ fn bessel_i0(x: f64) -> f64 {
     sum
 }
 
+/// Bound on cached prototype tables. Real captures use one skew per
+/// channel, so a handful of distinct ratios covers production use;
+/// the bound only guards against pathological ratio churn.
+const PROTOTYPE_CACHE_CAPACITY: usize = 8;
+
+/// Process-wide cache of prototype tables by exact ratio bits.
+///
+/// Building the 1025×129 Kaiser-windowed table costs ~132k Bessel
+/// evaluations; the table depends only on `ratio`, and capture
+/// sessions resample many blocks/channels at the same skew, so
+/// rebuilding it per call dominated short-block resampling
+/// (Phase B5). Tables are immutable after construction.
+fn prototype_cache() -> &'static Mutex<HashMap<u64, Arc<Vec<Vec<f64>>>>> {
+    static CACHE: OnceLock<Mutex<HashMap<u64, Arc<Vec<Vec<f64>>>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Cached [`build_prototype_table`]: same table, shared across calls
+/// with a bit-identical ratio.
+fn prototype_table(ratio: f64) -> Arc<Vec<Vec<f64>>> {
+    let key = ratio.to_bits();
+    let cache = prototype_cache();
+    if let Some(table) = cache
+        .lock()
+        .expect("resample prototype cache poisoned")
+        .get(&key)
+    {
+        return Arc::clone(table);
+    }
+    // Build outside the lock: construction is the expensive part, and
+    // a duplicate build under a race is harmless (identical output).
+    let table = Arc::new(build_prototype_table(ratio));
+    let mut guard = cache.lock().expect("resample prototype cache poisoned");
+    if guard.len() >= PROTOTYPE_CACHE_CAPACITY && !guard.contains_key(&key) {
+        guard.clear();
+    }
+    Arc::clone(guard.entry(key).or_insert(table))
+}
+
 /// Polyphase table: `table[phase][tap]`, taps symmetric around centre so
 /// the group delay is constant and compensated by construction (the tap
 /// window is centred on the exact fractional read position — see
 /// [`resample_to_common_clock`]).
-fn prototype_table(ratio: f64) -> Vec<Vec<f64>> {
+fn build_prototype_table(ratio: f64) -> Vec<Vec<f64>> {
     // Leave a transition band below both clocks' Nyquist limits.
     let cutoff = 0.94 / ratio.max(1.0);
     // Exact integer centre; tap t reads `base - (t - CENTER)`.
@@ -349,6 +391,18 @@ mod quality_regression {
             assert!(rms < maximum_error, "frequency {frequency}: rms {rms}");
         }
     }
+    #[test]
+    fn prototype_table_is_cached_by_exact_ratio() {
+        // Phase B5: repeated calls at one skew share one table build;
+        // the cached table is bit-identical to a fresh build.
+        let first = prototype_table(1.000_05);
+        let second = prototype_table(1.000_05);
+        assert!(Arc::ptr_eq(&first, &second), "same ratio must hit cache");
+        assert_eq!(*first, build_prototype_table(1.000_05));
+        let other = prototype_table(0.999_95);
+        assert!(!Arc::ptr_eq(&first, &other), "distinct ratios differ");
+    }
+
     #[test]
     fn invalid_sample_data_and_extreme_offsets_are_refused() {
         let skew = ClockSkew {

@@ -17,6 +17,7 @@ use std::time::Instant;
 use crate::core::assembly::hmatrix::{
     HMatrix, apply_tbem_stabilized_exact, build_hmatrix_stabilized,
 };
+use crate::core::assembly::mlfmm::refresh_cluster_expansion_parameters;
 use crate::core::assembly::tbem::{build_tbem_rhs_stabilized, build_tbem_system_stabilized};
 use crate::core::assembly::{
     build_cluster_tree, build_directional_mlfmm_system_stabilized_checked,
@@ -28,7 +29,7 @@ use crate::core::incident::IncidentField;
 use crate::core::mesh::octree::Octree;
 use crate::core::mesh::relative_frequency_delta;
 use crate::core::solver::fmm_interface::{MlfmmOperator, SlfmmOperator};
-use crate::core::types::{BoundaryCondition, Cluster, Element, PhysicsParams};
+use crate::core::types::{BoundaryCondition, Cluster, ClusterLevel, Element, PhysicsParams};
 use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::iterative::{
     GcroDrConfig, GcroDrSubspace, GmresConfig, GmresSolution, gcro_dr, gmres_with_guess,
@@ -44,6 +45,14 @@ pub use cuda::{
     CudaFrequencySweepPoint, CudaFrequencySweepResult, frequency_sweep_cuda_tbem_jacobi,
     frequency_sweep_cuda_tbem_jacobi_device,
 };
+
+/// Widest max/min frequency ratio for which one MLFMM cluster tree,
+/// built at the minimum wavenumber, is reused across a sweep
+/// (Phase B2). At the minimum wavenumber the near/far lists hold the
+/// largest near-field superset; beyond this ratio that superset
+/// costs more dense near-field work than rebuilding the tree saves,
+/// so wide sweeps rebuild per frequency.
+const MLFMM_SWEEP_REUSE_MAX_FREQUENCY_RATIO: f64 = 8.0;
 
 // ============================================================================
 // Configuration
@@ -660,8 +669,6 @@ pub fn frequency_sweep_with_physics_and_admittances(
     // These arrays and flat geometric interaction lists depend only on the
     // borrowed geometry. Their lifetime is one invocation, so subsequent calls
     // with changed nodes, DOFs or boundary metadata cannot reuse stale state.
-    // MLFMM levels are intentionally rebuilt: their orders and wavelength
-    // admission depend on each frequency.
     let n_dofs = elements
         .iter()
         .filter(|e| !e.property.is_evaluation())
@@ -673,6 +680,43 @@ pub fn frequency_sweep_with_physics_and_admittances(
             AssemblyMethod::Hmatrix | AssemblyMethod::Slfmm
         ))
     .then(|| build_octree_clusters(elements));
+    // Phase B2: MLFMM tree reuse across the sweep. The tree is built
+    // once at the minimum sweep wavenumber, whose interaction lists
+    // classify a superset of cluster pairs as near-field at every
+    // higher wavenumber (conservative: exact dense work in place of
+    // far-field approximation, never the reverse); each frequency
+    // then refreshes only the expansion parameters on a clone. The
+    // ratio gate keeps that near-field superset from degenerating
+    // into a dense operator on very wide sweeps; beyond it, levels
+    // are rebuilt per frequency as before.
+    let mlfmm_levels = (num_freqs > 1
+        && matches!(
+            assembly_method.resolve(n_dofs),
+            AssemblyMethod::Mlfmm | AssemblyMethod::DirectionalMlfmm
+        ))
+    .then(|| {
+        let (min_frequency, max_frequency) = config
+            .frequencies
+            .iter()
+            .copied()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), f| {
+                (min.min(f), max.max(f))
+            });
+        if !(min_frequency.is_finite() && min_frequency > 0.0)
+            || max_frequency / min_frequency > MLFMM_SWEEP_REUSE_MAX_FREQUENCY_RATIO
+        {
+            return None;
+        }
+        let min_physics = PhysicsParams::try_new(
+            min_frequency,
+            physics_template.speed_of_sound,
+            physics_template.density,
+            physics_template.tau < 0.0,
+        )
+        .ok()?;
+        Some(build_cluster_tree(elements, 32, &min_physics))
+    })
+    .flatten();
     let geometry_elements = if num_freqs == 0 { &[][..] } else { elements };
     let centers: Vec<_> = geometry_elements.iter().map(|e| e.center).collect();
     let normals: Vec<_> = geometry_elements.iter().map(|e| e.normal).collect();
@@ -720,6 +764,7 @@ pub fn frequency_sweep_with_physics_and_admittances(
             assembly_method,
             config.beta_scale,
             geometric_clusters.as_deref(),
+            mlfmm_levels.as_deref(),
             // ACA's local stopping estimate is not a global action bound. Use
             // one percent of the independent action budget, capped by the old
             // 1e-4 setting; the full TBEM gate below remains authoritative.
@@ -942,6 +987,7 @@ fn assemble_at_frequency<'a>(
     assembly_method: AssemblyMethod,
     beta_scale: f64,
     geometric_clusters: Option<&[Cluster]>,
+    mlfmm_levels: Option<&[ClusterLevel]>,
     hmatrix_aca_tolerance: f64,
 ) -> Result<SweepSystem<'a>, BemError> {
     let n_dofs = elements
@@ -1028,7 +1074,16 @@ fn assemble_at_frequency<'a>(
         }
         AssemblyMethod::Mlfmm | AssemblyMethod::DirectionalMlfmm => {
             let sign = default_sweep_sign(elements, physics);
-            let cluster_levels = build_cluster_tree(elements, 32, physics);
+            // Phase B2: reuse the sweep-level tree (built at the
+            // minimum wavenumber) when supplied; refresh only the
+            // expansion parameters for this frequency. Refreshing a
+            // freshly built tree is a no-op by construction (same
+            // formula), so both paths share this code.
+            let mut cluster_levels = match mlfmm_levels {
+                Some(levels) => levels.to_vec(),
+                None => build_cluster_tree(elements, 32, physics),
+            };
+            refresh_cluster_expansion_parameters(&mut cluster_levels, physics);
             if cluster_levels.is_empty() {
                 return Err(BemError::InvalidParameters(
                     "MLFMM frequency sweep has no cluster levels".into(),
@@ -1258,6 +1313,7 @@ mod tests {
                 AssemblyMethod::Hmatrix,
                 4.0,
                 Some(&clusters),
+                None,
                 1e-10,
             )
             .unwrap();
@@ -1669,6 +1725,7 @@ mod tests {
             AssemblyMethod::Tbem,
             4.0,
             None,
+            None,
             1e-4,
         );
         assert!(result.is_ok());
@@ -1926,7 +1983,7 @@ mod tests {
 
         for method in [AssemblyMethod::Slfmm, AssemblyMethod::Mlfmm] {
             let result =
-                assemble_at_frequency(&elements, &nodes, &physics, method, 4.0, None, 1e-4);
+                assemble_at_frequency(&elements, &nodes, &physics, method, 4.0, None, None, 1e-4);
             assert!(result.is_ok(), "{method:?} assembly failed");
             assert!(matches!(
                 result.unwrap(),
@@ -1953,6 +2010,70 @@ mod tests {
                 1.21,
             );
             assert!(sweep.is_ok(), "{method:?} frequency sweep failed");
+        }
+    }
+
+    #[test]
+    fn mlfmm_sweep_with_reused_tree_matches_fresh_trees() {
+        // Phase B2: a multi-frequency MLFMM sweep reuses one cluster
+        // tree (built at the minimum wavenumber, expansion parameters
+        // refreshed per frequency); three single-frequency sweeps
+        // build fresh trees. On this two-element mesh every pair is
+        // near-field in both classifications, so the operators are
+        // identical and the certified solutions must agree tightly.
+        let (elements, nodes) = make_sweep_test_elements();
+        let frequencies = vec![300.0, 500.0, 800.0];
+        let make_config = |frequencies: Vec<f64>| FrequencySweepConfig {
+            frequencies,
+            tolerance: 1e-8,
+            max_iterations: 100,
+            recycle_solution: false,
+            gmres_restart: 20,
+            beta_scale: 4.0,
+            recycle_subspace_size: 0,
+            max_recycle_relative_frequency_delta: 0.1,
+        };
+        let reused = frequency_sweep(
+            &elements,
+            &nodes,
+            &IncidentField::plane_wave_z(),
+            &make_config(frequencies.clone()),
+            AssemblyMethod::Mlfmm,
+            343.0,
+            1.21,
+        )
+        .expect("reused-tree MLFMM sweep failed");
+        assert_eq!(reused.solutions.len(), frequencies.len());
+        for (idx, &frequency) in frequencies.iter().enumerate() {
+            let fresh = frequency_sweep(
+                &elements,
+                &nodes,
+                &IncidentField::plane_wave_z(),
+                &make_config(vec![frequency]),
+                AssemblyMethod::Mlfmm,
+                343.0,
+                1.21,
+            )
+            .expect("fresh-tree MLFMM sweep failed");
+            let (reused_solution, fresh_solution) = (&reused.solutions[idx], &fresh.solutions[0]);
+            assert_eq!(reused_solution.len(), fresh_solution.len());
+            let diff = reused_solution
+                .iter()
+                .zip(fresh_solution.iter())
+                .map(|(a, b)| (*a - *b).norm_sqr())
+                .sum::<f64>()
+                .sqrt();
+            let scale = fresh_solution
+                .iter()
+                .map(|v| v.norm_sqr())
+                .sum::<f64>()
+                .sqrt()
+                .max(1e-30);
+            assert!(
+                diff / scale < 1e-6,
+                "frequency {frequency}: reused vs fresh MLFMM solutions differ by {:.3e}",
+                diff / scale
+            );
         }
     }
 }

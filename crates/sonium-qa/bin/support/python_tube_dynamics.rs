@@ -153,6 +153,7 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
                 let frame = frame::Frame::new(nodes.map(|n| position[n]))?;
                 let global = std::array::from_fn(|d| velocity[nodes[d / 6]][d % 6]);
                 let local = frame.local_dofs(global);
+                let thickness = state.section.thickness;
                 let nodal = state
                     .advance(
                         &material,
@@ -169,7 +170,7 @@ pub fn run(model: &Model, dt: f64, end: f64) -> Result<Run, String> {
                 let stiffness = if state.section.deleted_at.is_some() {
                     [[0.; 2]; 4]
                 } else {
-                    mass_scaling::stiffness(frame.local, frame.area)?
+                    mass_scaling::stiffness(frame.local, frame.area, thickness)?
                 };
                 Ok((frame.global_dofs(nodal), stiffness))
             })

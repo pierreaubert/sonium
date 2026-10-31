@@ -29,8 +29,9 @@ use super::traits::{
 ///
 /// Per-point tabulation needs no global mesh topology (edge signs are
 /// computed locally; see [`local_edge_signs`]). `local_to_global` and
-/// `num_global_dofs` still build the global edge/face tables, so hoist
-/// those calls out of quadrature loops.
+/// `num_global_dofs` still build the global edge/face tables per call;
+/// whole-mesh callers must use `local_to_global_all`, which builds the
+/// tables once (Phase B1).
 #[derive(Debug, Clone)]
 pub struct HcurlSpace {
     /// Nedelec element order (1 or 2).
@@ -63,6 +64,83 @@ impl HcurlSpace {
     /// Second-order Nédélec (order 2): 8 DOFs per triangle, 20 per tet.
     pub fn order2() -> Self {
         Self { order: 2 }
+    }
+
+    // Phase B1: topology-parameterized cores. The per-element trait
+    // methods build the whole-mesh topology once per call for
+    // compatibility with single-element queries; bulk assembly calls
+    // `local_to_global_all`, which builds it once for every element.
+    fn num_global_dofs_with_topo(
+        &self,
+        mesh: &Mesh,
+        topo: &crate::mesh::topology::MeshTopology,
+    ) -> usize {
+        let n_edges = topo.num_edges();
+        match self.order {
+            1 => n_edges,
+            2 => {
+                // Two moments per edge, two element-interior DOFs per
+                // triangle, and two shared face DOFs per tetrahedral face.
+                let n_triangle_interior = mesh
+                    .elements
+                    .iter()
+                    .filter(|element| element.element_type == ElementType::Triangle)
+                    .count()
+                    * 2;
+                n_edges * 2 + n_triangle_interior + topo.num_faces() * 2
+            }
+            _ => n_edges, // fallback to order 1
+        }
+    }
+
+    fn local_to_global_with_topo(
+        &self,
+        mesh: &Mesh,
+        topo: &crate::mesh::topology::MeshTopology,
+        elem_idx: usize,
+        // Running count of triangles before `elem_idx`, precomputed by
+        // bulk callers so the order-2 triangle-interior offset stays
+        // O(1) per element instead of rescanning the prefix.
+        triangles_before: usize,
+        total_triangles: usize,
+    ) -> Vec<usize> {
+        let edge_indices = topo.element_edge_indices(elem_idx);
+        match self.order {
+            1 => edge_indices.to_vec(),
+            2 => {
+                let n_edges_global = topo.num_edges();
+                let mut dofs =
+                    Vec::with_capacity(self.num_local_dofs(mesh.elements[elem_idx].element_type));
+                // 2 DOFs per edge: global_edge_idx * 2, global_edge_idx * 2 + 1
+                for &edge_idx in edge_indices {
+                    dofs.push(edge_idx * 2);
+                    dofs.push(edge_idx * 2 + 1);
+                }
+                let triangle_interior_offset = n_edges_global * 2 + topo.num_faces() * 2;
+                match mesh.elements[elem_idx].element_type {
+                    ElementType::Triangle => {
+                        // Triangle bubbles are element-local. Index them by
+                        // the number of preceding triangles, not the raw
+                        // element index, so mixed-dimensional meshes cannot
+                        // collide with another element's interior DOFs.
+                        for k in 0..2 {
+                            dofs.push(triangle_interior_offset + triangles_before * 2 + k);
+                        }
+                    }
+                    ElementType::Tetrahedron => {
+                        // Tetrahedral face bubbles are shared globally.
+                        let face_offset = n_edges_global * 2 + total_triangles * 2;
+                        for &face_idx in topo.element_face_indices(elem_idx) {
+                            dofs.push(face_offset + face_idx * 2);
+                            dofs.push(face_offset + face_idx * 2 + 1);
+                        }
+                    }
+                    _ => {}
+                }
+                dofs
+            }
+            _ => edge_indices.to_vec(),
+        }
     }
 }
 
@@ -142,22 +220,7 @@ impl FunctionSpace for HcurlSpace {
 
     fn num_global_dofs(&self, mesh: &Mesh) -> usize {
         let topo = crate::mesh::topology::MeshTopology::build(mesh);
-        let n_edges = topo.num_edges();
-        match self.order {
-            1 => n_edges,
-            2 => {
-                // Two moments per edge, two element-interior DOFs per
-                // triangle, and two shared face DOFs per tetrahedral face.
-                let n_triangle_interior = mesh
-                    .elements
-                    .iter()
-                    .filter(|element| element.element_type == ElementType::Triangle)
-                    .count()
-                    * 2;
-                n_edges * 2 + n_triangle_interior + topo.num_faces() * 2
-            }
-            _ => n_edges, // fallback to order 1
-        }
+        self.num_global_dofs_with_topo(mesh, &topo)
     }
 
     fn num_local_dofs(&self, elem_type: ElementType) -> usize {
@@ -174,53 +237,41 @@ impl FunctionSpace for HcurlSpace {
 
     fn local_to_global(&self, mesh: &Mesh, elem_idx: usize) -> Vec<usize> {
         let topo = crate::mesh::topology::MeshTopology::build(mesh);
-        let edge_indices = topo.element_edge_indices(elem_idx);
-        match self.order {
-            1 => edge_indices.to_vec(),
-            2 => {
-                let n_edges_global = topo.num_edges();
-                let mut dofs =
-                    Vec::with_capacity(self.num_local_dofs(mesh.elements[elem_idx].element_type));
-                // 2 DOFs per edge: global_edge_idx * 2, global_edge_idx * 2 + 1
-                for &edge_idx in edge_indices {
-                    dofs.push(edge_idx * 2);
-                    dofs.push(edge_idx * 2 + 1);
-                }
-                let triangle_interior_offset = n_edges_global * 2 + topo.num_faces() * 2;
-                match mesh.elements[elem_idx].element_type {
-                    ElementType::Triangle => {
-                        // Triangle bubbles are element-local. Index them by
-                        // the number of preceding triangles, not the raw
-                        // element index, so mixed-dimensional meshes cannot
-                        // collide with another element's interior DOFs.
-                        let triangle_index = mesh.elements[..elem_idx]
-                            .iter()
-                            .filter(|element| element.element_type == ElementType::Triangle)
-                            .count();
-                        for k in 0..2 {
-                            dofs.push(triangle_interior_offset + triangle_index * 2 + k);
-                        }
-                    }
-                    ElementType::Tetrahedron => {
-                        // Tetrahedral face bubbles are shared globally.
-                        let face_offset = n_edges_global * 2
-                            + mesh
-                                .elements
-                                .iter()
-                                .filter(|element| element.element_type == ElementType::Triangle)
-                                .count()
-                                * 2;
-                        for &face_idx in topo.element_face_indices(elem_idx) {
-                            dofs.push(face_offset + face_idx * 2);
-                            dofs.push(face_offset + face_idx * 2 + 1);
-                        }
-                    }
-                    _ => {}
-                }
-                dofs
+        let triangles_before = mesh.elements[..elem_idx]
+            .iter()
+            .filter(|element| element.element_type == ElementType::Triangle)
+            .count();
+        let total_triangles = mesh
+            .elements
+            .iter()
+            .filter(|element| element.element_type == ElementType::Triangle)
+            .count();
+        self.local_to_global_with_topo(mesh, &topo, elem_idx, triangles_before, total_triangles)
+    }
+
+    fn local_to_global_all(&self, mesh: &Mesh) -> Vec<Vec<usize>> {
+        // Phase B1: one topology build for the whole mesh.
+        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+        let total_triangles = mesh
+            .elements
+            .iter()
+            .filter(|element| element.element_type == ElementType::Triangle)
+            .count();
+        let mut triangles_before = 0usize;
+        let mut all = Vec::with_capacity(mesh.num_elements());
+        for (elem_idx, element) in mesh.elements.iter().enumerate() {
+            all.push(self.local_to_global_with_topo(
+                mesh,
+                &topo,
+                elem_idx,
+                triangles_before,
+                total_triangles,
+            ));
+            if element.element_type == ElementType::Triangle {
+                triangles_before += 1;
             }
-            _ => edge_indices.to_vec(),
         }
+        all
     }
 
     fn tabulate(
@@ -324,7 +375,10 @@ impl FunctionSpace for HcurlSpace {
                     };
                 let n_dofs = ref_vals_vec.len();
 
-                // Covariant Piola: N_phys = J^{-T} N_ref
+                // Covariant Piola: N_phys = J^{-T} N_ref. The map (and
+                // its Jacobian singularity check) is hoisted out of the
+                // component loop: once per basis function, not per
+                // component (Phase B1).
                 let mut values = vec![0.0; n_dofs * 2];
                 for (e, ref_val) in ref_vals_vec.iter().enumerate() {
                     // Edge DOFs get sign from topology; interior DOFs get +1
@@ -333,8 +387,8 @@ impl FunctionSpace for HcurlSpace {
                     } else {
                         1.0
                     };
+                    let mapped = covariant_piola_2d(jacobian, *ref_val)?;
                     for i in 0..2 {
-                        let mapped = covariant_piola_2d(jacobian, *ref_val)?;
                         values[e * 2 + i] = s * mapped[i];
                     }
                 }
@@ -396,7 +450,8 @@ impl FunctionSpace for HcurlSpace {
                 };
                 let n_dofs = ref_vals.len();
 
-                // Covariant Piola: N_phys = J^{-T} N_ref
+                // Covariant Piola: N_phys = J^{-T} N_ref, hoisted out
+                // of the component loop (Phase B1).
                 let mut values = vec![0.0; n_dofs * 3];
                 for (e, ref_val) in ref_vals.iter().enumerate() {
                     let s = if self.order == 1 {
@@ -404,13 +459,14 @@ impl FunctionSpace for HcurlSpace {
                     } else {
                         1.0
                     };
+                    let mapped = covariant_piola_3d(jacobian, *ref_val)?;
                     for i in 0..3 {
-                        let mapped = covariant_piola_3d(jacobian, *ref_val)?;
                         values[e * 3 + i] = s * mapped[i];
                     }
                 }
 
-                // Curl Piola: curl_phys = (1/|J|) J curl_ref
+                // Curl Piola: curl_phys = (1/|J|) J curl_ref, hoisted
+                // out of the component loop (Phase B1).
                 let det = jac.det.abs();
                 let mut derivatives = vec![0.0; n_dofs * 3];
                 for (e, ref_curl) in ref_curls.iter().enumerate() {
@@ -419,8 +475,8 @@ impl FunctionSpace for HcurlSpace {
                     } else {
                         1.0
                     };
+                    let mapped = curl_piola_3d(jacobian, *ref_curl)?;
                     for i in 0..3 {
-                        let mapped = curl_piola_3d(jacobian, *ref_curl)?;
                         derivatives[e * 3 + i] = s * mapped[i];
                     }
                 }

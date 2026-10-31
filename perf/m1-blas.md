@@ -113,6 +113,9 @@ Median of criterion samples; gap = sonium ÷ accelerate (1.00× is parity).
 
 ### `gemm_bf16`
 
+> **Invalid arm — do not quote as bf16 performance** (Phase B5): `sonium_bf16` widens to f32 and routes through `sgemm`/scalar fallback; these rows measure conversion + fallback. See [INVALID_ARMS.md](INVALID_ARMS.md).
+
+
 | shape | sonium | accelerate | gap |
 |---|---|---|---|
 | 64x64x64 | — | — | — |

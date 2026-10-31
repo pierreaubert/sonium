@@ -32,8 +32,8 @@ pub mod axisymmetric_linear;
 pub mod backend_evidence;
 pub mod cabinet_design;
 pub mod calibration;
-pub mod conventions;
 pub mod composite_diaphragm;
+pub mod conventions;
 pub mod coupled_objectives;
 pub mod distributed_radiation;
 pub mod driver_model;
@@ -152,8 +152,10 @@ pub use product_acoustic_mesh::{
     build_sealed_product_interior_mesh,
 };
 pub use product_design::{
-    CrossoverBranch, CrossoverKind, CrossoverNetwork, InterfaceReferenceEvidence,
-    MonolithicEvidenceGate, MonolithicProductReferenceEvidence,
+    BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR,
+    BROADBAND_GATE_MAX_FREQUENCY_HZ, BROADBAND_GATE_MIN_FREQUENCY_COUNT,
+    BROADBAND_GATE_MIN_FREQUENCY_HZ, CrossoverBranch, CrossoverKind, CrossoverNetwork,
+    InterfaceReferenceEvidence, MonolithicEvidenceGate, MonolithicProductReferenceEvidence,
     PRODUCT_DESIGN_ARTIFACT_SCHEMA_VERSION, PRODUCT_INDEPENDENT_VALIDATION_SCHEMA_VERSION,
     PRODUCT_MESH_CONVERGENCE_SCHEMA_VERSION, PRODUCT_REFERENCE_ARTIFACT_SCHEMA_VERSION,
     PRODUCT_STRUCTURAL_EVIDENCE_SCHEMA_VERSION, PRODUCT_THERMAL_EVIDENCE_SCHEMA_VERSION,
