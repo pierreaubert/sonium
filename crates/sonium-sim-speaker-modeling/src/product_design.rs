@@ -1384,7 +1384,32 @@ pub struct MonolithicEvidenceGate {
     /// Maximum independently measured complex-response relative error.
     #[serde(default = "default_max_independent_validation_error")]
     pub max_independent_validation_error: f64,
+    /// Require broadband mesh-convergence coverage (Phase B6): a
+    /// retained three-level ladder at every frequency in
+    /// [`BROADBAND_GATE_FREQUENCIES_HZ`] with adjacent-level
+    /// observable error at most
+    /// [`BROADBAND_GATE_MAX_ADJACENT_ERROR`]. A ladder at a single
+    /// low frequency (the historical 500 Hz check) says nothing
+    /// about the 2–16 kHz band where wavelengths approach mesh and
+    /// driver feature sizes, so broadband promotion must opt in
+    /// explicitly; legacy gates keep this false.
+    #[serde(default)]
+    pub require_broadband_mesh_convergence: bool,
 }
+
+/// Lowest frequency of the broadband mesh-convergence gate (Phase B6).
+pub const BROADBAND_GATE_MIN_FREQUENCY_HZ: f64 = 200.0;
+/// Highest frequency of the broadband mesh-convergence gate (Phase B6).
+pub const BROADBAND_GATE_MAX_FREQUENCY_HZ: f64 = 16_000.0;
+/// Minimum number of gated frequencies across the band (Phase B6).
+pub const BROADBAND_GATE_MIN_FREQUENCY_COUNT: usize = 6;
+/// Maximum adjacent-level observable error accepted at every gated
+/// frequency (Phase B6): 2%.
+pub const BROADBAND_GATE_MAX_ADJACENT_ERROR: f64 = 0.02;
+/// The gated frequency grid: seven approximately octave-spaced
+/// points spanning 200 Hz–16 kHz.
+pub const BROADBAND_GATE_FREQUENCIES_HZ: [f64; 7] =
+    [200.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0];
 
 fn default_max_independent_validation_error() -> f64 {
     5.0e-2
@@ -1428,6 +1453,7 @@ impl Default for MonolithicEvidenceGate {
             require_mesh_convergence_ladder: false,
             require_independent_validation: false,
             max_independent_validation_error: default_max_independent_validation_error(),
+            require_broadband_mesh_convergence: false,
         }
     }
 }
@@ -1516,6 +1542,21 @@ impl MonolithicEvidenceGate {
         Self {
             require_port_flow_promotion: true,
             require_mesh_convergence_ladder: true,
+            ..Self::default()
+        }
+    }
+
+    /// Require broadband mesh-convergence evidence (Phase B6): a
+    /// retained ladder at every frequency in
+    /// [`BROADBAND_GATE_FREQUENCIES_HZ`] (200 Hz–16 kHz) with
+    /// adjacent-level observable error at most
+    /// [`BROADBAND_GATE_MAX_ADJACENT_ERROR`], on top of the
+    /// per-frequency ladder requirement. This replaces any
+    /// single-frequency convergence claim for promotion decisions.
+    pub fn strict_broadband_product() -> Self {
+        Self {
+            require_mesh_convergence_ladder: true,
+            require_broadband_mesh_convergence: true,
             ..Self::default()
         }
     }
@@ -2668,6 +2709,40 @@ impl ProductReferenceSweep {
                     return Err(ProductDesignError::InvalidReferenceEvidence(
                         "strict product-scale mesh convergence exceeds promotion gate".into(),
                     ));
+                }
+            }
+        }
+        if gate.require_broadband_mesh_convergence {
+            // Phase B6: broadband coverage is a property of the
+            // whole sweep, not of any single point. Every gated
+            // frequency needs both a sweep point and a retained
+            // ladder within the 2% adjacent-level bound; a sweep
+            // that only proves convergence at 500 Hz cannot promote
+            // a design whose errors live at 2–16 kHz.
+            for required_frequency in BROADBAND_GATE_FREQUENCIES_HZ {
+                if !self
+                    .points
+                    .iter()
+                    .any(|point| point.frequency_hz == required_frequency)
+                {
+                    return Err(ProductDesignError::InvalidReferenceEvidence(format!(
+                        "broadband mesh-convergence gate requires a sweep point at {required_frequency} Hz"
+                    )));
+                }
+                let ladder = self
+                    .mesh_convergence
+                    .iter()
+                    .find(|ladder| ladder.frequency_hz == required_frequency)
+                    .ok_or_else(|| {
+                        ProductDesignError::InvalidReferenceEvidence(format!(
+                            "broadband mesh-convergence gate requires a retained mesh ladder at {required_frequency} Hz"
+                        ))
+                    })?;
+                if ladder.maximum_adjacent_observable_error > BROADBAND_GATE_MAX_ADJACENT_ERROR {
+                    return Err(ProductDesignError::InvalidReferenceEvidence(format!(
+                        "broadband mesh-convergence gate exceeded at {required_frequency} Hz: adjacent-level error {:.4} > {:.4}",
+                        ladder.maximum_adjacent_observable_error, BROADBAND_GATE_MAX_ADJACENT_ERROR
+                    )));
                 }
             }
         }
@@ -6301,6 +6376,109 @@ mod tests {
             sweep.validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_product_scale()),
             Err(ProductDesignError::InvalidReferenceEvidence(message))
                 if message.contains("differs from its retained finest")
+        ));
+    }
+
+    fn broadband_ladder_at(frequency_hz: f64, scales: [f64; 3]) -> ProductMeshConvergenceEvidence {
+        ProductMeshConvergenceEvidence::from_levels(vec![
+            ProductMeshConvergenceLevel {
+                label: "coarse".into(),
+                characteristic_size_m: 0.004,
+                point: retained_mesh_level_point(frequency_hz, 100, 200, "mesh-coarse", scales[0]),
+            },
+            ProductMeshConvergenceLevel {
+                label: "medium".into(),
+                characteristic_size_m: 0.003,
+                point: retained_mesh_level_point(frequency_hz, 180, 360, "mesh-medium", scales[1]),
+            },
+            ProductMeshConvergenceLevel {
+                label: "fine".into(),
+                characteristic_size_m: 0.002,
+                point: retained_mesh_level_point(frequency_hz, 300, 600, "mesh-fine", scales[2]),
+            },
+        ])
+        .expect("broadband synthetic ladder")
+    }
+
+    fn broadband_sweep(scales: [f64; 3]) -> ProductReferenceSweep {
+        let ladders: Vec<_> = BROADBAND_GATE_FREQUENCIES_HZ
+            .iter()
+            .map(|&frequency| broadband_ladder_at(frequency, scales))
+            .collect();
+        let points: Vec<_> = ladders
+            .iter()
+            .map(|ladder| ladder.finest_point().expect("fine point").clone())
+            .collect();
+        ProductReferenceSweep {
+            speed_of_sound_m_per_s: 343.0,
+            density_kg_per_m3: 1.204,
+            interior_dofs: 300,
+            aperture_elements: 12,
+            points,
+            driver_count: 1,
+            provenance: ArtifactProvenance::native_golden(),
+            rom_promotion: None,
+            mesh_convergence: ladders,
+        }
+    }
+
+    #[test]
+    fn broadband_gate_requires_full_band_ladders_within_two_percent() {
+        // The gated grid itself must satisfy the Phase B6 contract.
+        assert!(BROADBAND_GATE_FREQUENCIES_HZ.len() >= BROADBAND_GATE_MIN_FREQUENCY_COUNT);
+        assert_eq!(
+            BROADBAND_GATE_FREQUENCIES_HZ[0],
+            BROADBAND_GATE_MIN_FREQUENCY_HZ
+        );
+        assert_eq!(
+            *BROADBAND_GATE_FREQUENCIES_HZ.last().expect("grid"),
+            BROADBAND_GATE_MAX_FREQUENCY_HZ
+        );
+        assert_eq!(BROADBAND_GATE_MAX_ADJACENT_ERROR, 0.02);
+
+        // Converged ladders (sub-1% adjacent steps) at every gated
+        // frequency promote under the broadband gate.
+        let sweep = broadband_sweep([1.0, 1.005, 1.008]);
+        sweep
+            .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
+            .expect("broadband-converged sweep should promote");
+
+        // The same sweep truncated to a single low frequency — the
+        // historical single-point claim — must not promote.
+        let mut single_frequency = sweep.clone();
+        single_frequency
+            .points
+            .retain(|point| point.frequency_hz == 500.0);
+        single_frequency
+            .mesh_convergence
+            .retain(|ladder| ladder.frequency_hz == 500.0);
+        assert!(matches!(
+            single_frequency.validate_monolithic_product_evidence(
+                MonolithicEvidenceGate::strict_broadband_product()
+            ),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("broadband mesh-convergence gate requires a sweep point")
+        ));
+
+        // A 5%-step ladder at the top of the band fails the 2% bound
+        // even when the generic ladder budget is relaxed to 10%, so
+        // the broadband check is the one that fires.
+        let mut coarse_top_band = broadband_sweep([1.0, 1.005, 1.008]);
+        let top = BROADBAND_GATE_FREQUENCIES_HZ.len() - 1;
+        coarse_top_band.mesh_convergence[top] =
+            broadband_ladder_at(BROADBAND_GATE_FREQUENCIES_HZ[top], [1.0, 1.05, 1.10]);
+        coarse_top_band.points[top] = coarse_top_band.mesh_convergence[top]
+            .finest_point()
+            .expect("fine point")
+            .clone();
+        let gate = MonolithicEvidenceGate {
+            max_mesh_convergence_error: 0.10,
+            ..MonolithicEvidenceGate::strict_broadband_product()
+        };
+        assert!(matches!(
+            coarse_top_band.validate_monolithic_product_evidence(gate),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("broadband mesh-convergence gate exceeded at 16000 Hz")
         ));
     }
 

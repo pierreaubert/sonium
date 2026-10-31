@@ -230,7 +230,10 @@ pub mod acoustics;
 pub mod room_modes;
 
 // Re-export BEM types for external use
-pub use bem_solver::{BemAssemblyMethod, BemConfig, BemResult, BemSolverMethod, FmmConfig};
+pub use bem_solver::{
+    BemAssemblyMethod, BemConfig, BemResult, BemSolverMethod, DEFAULT_MAX_DENSE_BEM_ELEMENTS,
+    FmmConfig, max_dense_bem_elements,
+};
 pub use scattering_objects::{BoxObject, CylinderObject, ScatteringObjectConfig, SphereObject};
 
 // Re-export WASM utilities

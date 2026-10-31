@@ -97,25 +97,16 @@ impl HdivSpace {
             }
         }
     }
-}
 
-impl Default for HdivSpace {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl FunctionSpace for HdivSpace {
-    fn field_type(&self) -> FieldType {
-        FieldType::Vector
-    }
-
-    fn num_components(&self) -> usize {
-        3
-    }
-
-    fn num_global_dofs(&self, mesh: &Mesh) -> usize {
-        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+    // Phase B1: topology-parameterized cores, shared by the
+    // per-element trait methods (one topology build per call, for
+    // single-element queries) and `local_to_global_all` (one build
+    // for the whole mesh).
+    fn num_global_dofs_with_topo(
+        &self,
+        mesh: &Mesh,
+        topo: &crate::mesh::topology::MeshTopology,
+    ) -> usize {
         match self.order {
             HdivOrder::Rt0 => {
                 if mesh.dimension == 2 {
@@ -155,21 +146,16 @@ impl FunctionSpace for HdivSpace {
         }
     }
 
-    fn num_local_dofs(&self, elem_type: ElementType) -> usize {
-        match (self.order, elem_type) {
-            (HdivOrder::Rt0, ElementType::Triangle) => 3,
-            (HdivOrder::Rt0, ElementType::Quadrilateral) => 4,
-            (HdivOrder::Rt0, ElementType::Tetrahedron) => 4,
-            (HdivOrder::Rt0, ElementType::Hexahedron) => 6,
-            (HdivOrder::Rt1, ElementType::Triangle) => 8,
-            (HdivOrder::Rt1, ElementType::Quadrilateral) => 12,
-            (HdivOrder::Rt1, ElementType::Tetrahedron) => 15,
-            (HdivOrder::Rt1, ElementType::Hexahedron) => 36,
-        }
-    }
-
-    fn local_to_global(&self, mesh: &Mesh, elem_idx: usize) -> Vec<usize> {
-        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+    fn local_to_global_with_topo(
+        &self,
+        mesh: &Mesh,
+        topo: &crate::mesh::topology::MeshTopology,
+        face_offsets: &[usize],
+        // Cell DOFs owned by elements before `elem_idx` (cumulative
+        // `cell_mode_count`), precomputed by bulk callers.
+        cell_offset: usize,
+        elem_idx: usize,
+    ) -> Vec<usize> {
         if !self.supports_element(mesh.elements[elem_idx].element_type) {
             return Vec::new();
         }
@@ -184,16 +170,6 @@ impl FunctionSpace for HdivSpace {
             HdivOrder::Rt1 => {
                 if mesh.dimension == 2 {
                     let edge_dofs = 2 * topo.num_edges();
-                    let cell_offset = mesh
-                        .elements
-                        .iter()
-                        .take(elem_idx)
-                        .map(|element| match element.element_type {
-                            ElementType::Triangle => 2,
-                            ElementType::Quadrilateral => 4,
-                            _ => 0,
-                        })
-                        .sum::<usize>();
                     let local_cell_dofs = self.num_local_dofs(mesh.elements[elem_idx].element_type)
                         - 2 * topo.element_edge_indices(elem_idx).len();
                     let mut dofs = Vec::with_capacity(
@@ -208,14 +184,7 @@ impl FunctionSpace for HdivSpace {
                     );
                     dofs
                 } else {
-                    let face_offsets = face_dof_offsets(&topo);
                     let face_dofs = face_offsets.last().copied().unwrap_or(0);
-                    let cell_offset = mesh
-                        .elements
-                        .iter()
-                        .take(elem_idx)
-                        .map(|element| cell_mode_count(element.element_type))
-                        .sum::<usize>();
                     let faces = topo.element_face_indices(elem_idx);
                     let local_face_modes = faces
                         .iter()
@@ -235,62 +204,19 @@ impl FunctionSpace for HdivSpace {
             }
         }
     }
-
-    fn validate(&self, mesh: &Mesh) -> Result<(), SpaceValidationError> {
-        for (element, mesh_element) in mesh.elements.iter().enumerate() {
-            let expected_vertices = mesh_element.element_type.num_vertices();
-            if mesh_element.nodes.len() < expected_vertices {
-                return Err(SpaceValidationError::InvalidMesh {
-                    element,
-                    reason: "element has too few node indices",
-                });
-            }
-            if mesh_element
-                .nodes
-                .iter()
-                .any(|&node| node >= mesh.nodes.len())
-            {
-                return Err(SpaceValidationError::InvalidMesh {
-                    element,
-                    reason: "element references a node outside the mesh",
-                });
-            }
-            if mesh_element.try_polynomial_order().is_err() {
-                return Err(SpaceValidationError::InvalidMesh {
-                    element,
-                    reason: "element node count is neither a supported P1 nor P2 layout",
-                });
-            }
-            if !self.supports_element(mesh_element.element_type) {
-                return Err(SpaceValidationError::UnsupportedElement {
-                    element,
-                    element_type: mesh_element.element_type,
-                    order: self.order.polynomial_degree(),
-                });
-            }
-        }
-        validate_function_space(self, mesh)
-    }
-
-    fn tabulate(
+    /// Tabulate with an optional caller-prepared mesh topology.
+    ///
+    /// `prepared_topo` must have been built from the same mesh
+    /// (the [`PreparedHdivSpace`] contract); when `None`, 3-D
+    /// tabulation builds the topology for this call.
+    fn tabulate_with_topology(
         &self,
         mesh: &Mesh,
         elem_idx: usize,
         xi: f64,
         eta: f64,
         zeta: f64,
-    ) -> BasisTabulation {
-        self.try_tabulate(mesh, elem_idx, xi, eta, zeta)
-            .unwrap_or_else(|error| panic!("HdivSpace::tabulate rejected input: {error}"))
-    }
-
-    fn try_tabulate(
-        &self,
-        mesh: &Mesh,
-        elem_idx: usize,
-        xi: f64,
-        eta: f64,
-        zeta: f64,
+        prepared_topo: Option<&crate::mesh::topology::MeshTopology>,
     ) -> Result<BasisTabulation, TabulationError> {
         if mesh
             .nodes
@@ -299,16 +225,67 @@ impl FunctionSpace for HdivSpace {
         {
             return Err(TabulationError::Piola(PiolaError::NonFiniteJacobian));
         }
-        self.validate(mesh)?;
-        let elem = &mesh.elements[elem_idx];
+        // Phase B1: no full `self.validate(mesh)` per quadrature point.
+        // Validation walks every element and (via the DOF maps) the
+        // whole-mesh topology, so running it here made multi-element
+        // H(div) assembly quadratic (the same defect Phase A removed
+        // from H(curl) tabulation). Callers validate once up front;
+        // only cheap per-element admission checks stay per call, with
+        // the same typed errors as full validation.
+        let elem = mesh.elements.get(elem_idx).ok_or(TabulationError::Space(
+            SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element index out of bounds",
+            },
+        ))?;
         let elem_type = elem.element_type;
+        if elem.nodes.len() < elem_type.num_vertices() {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element has too few node indices",
+            }));
+        }
+        if elem.nodes.iter().any(|&node| node >= mesh.nodes.len()) {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element references a node outside the mesh",
+            }));
+        }
+        if elem.try_polynomial_order().is_err() {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "element node count is neither a supported P1 nor P2 layout",
+            }));
+        }
+        if !self.supports_element(elem_type) {
+            return Err(TabulationError::Space(
+                SpaceValidationError::UnsupportedElement {
+                    element: elem_idx,
+                    element_type: elem_type,
+                    order: self.order.polynomial_degree(),
+                },
+            ));
+        }
         let spatial_dim = elem_type.dimension();
-        let topo = crate::mesh::topology::MeshTopology::build(mesh);
-        // In 2D, H(div) DOFs live on edges; in 3D, on faces.
-        let signs = if spatial_dim == 2 {
-            topo.element_edge_signs(elem_idx)
+        // In 2D, H(div) DOFs live on edges whose signs are locally
+        // replicable (`local_edge_signs`), so 2-D tabulation builds no
+        // topology. In 3D, face signs (and RT1 hex face axes) are
+        // defined against the topology's first-occurrence face, so
+        // 3-D tabulation still builds it; removing that needs a
+        // locally-replicable canonical face normal in `MeshTopology`
+        // (Phase A mesher surface, left untouched here).
+        let mut topo = None;
+        let local_signs;
+        let signs: &[i8] = if spatial_dim == 2 {
+            local_signs = local_edge_signs(&elem.edges());
+            &local_signs
+        } else if let Some(prepared) = prepared_topo {
+            prepared.element_face_signs(elem_idx)
         } else {
-            topo.element_face_signs(elem_idx)
+            topo = Some(crate::mesh::topology::MeshTopology::build(mesh));
+            topo.as_ref()
+                .expect("3-D topology just built")
+                .element_face_signs(elem_idx)
         };
         // Use the full isoparametric geometry for explicit P2/Q2 elements;
         // retain the legacy affine vertex-only path otherwise.
@@ -439,7 +416,13 @@ impl FunctionSpace for HdivSpace {
                         (values.to_vec(), divs.to_vec())
                     }
                     (HdivOrder::Rt1, ElementType::Hexahedron) => {
-                        let face_axes = hexahedron_face_axes(mesh, &topo, elem_idx);
+                        let face_axes = hexahedron_face_axes(
+                            mesh,
+                            prepared_topo
+                                .or(topo.as_ref())
+                                .expect("3-D topology built above"),
+                            elem_idx,
+                        );
                         let (values, divs) =
                             raviart_thomas::rt1_hexahedron_oriented(xi, eta, zeta, face_axes);
                         (values.to_vec(), divs.to_vec())
@@ -499,6 +482,313 @@ impl FunctionSpace for HdivSpace {
             }
             _ => unreachable!(),
         }
+    }
+}
+
+/// Edge orientation signs for one element from global node ids alone:
+/// `+1` when the element-local edge runs low-to-high, `-1` otherwise.
+///
+/// This is exactly the `(min, max, sign)` rule `MeshTopology` stores
+/// (see `prep_one` in `sonium-mesher`), replicated locally so 2-D
+/// H(div) tabulation needs no whole-mesh topology build per
+/// quadrature point (Phase B1, mirroring H(curl)'s `local_edge_signs`).
+/// 3-D face signs are defined against the first-occurrence face
+/// normal and cannot be replicated locally; 3-D tabulation still
+/// goes through the topology.
+fn local_edge_signs(edges: &[(usize, usize)]) -> Vec<i8> {
+    edges
+        .iter()
+        .map(|&(a, b)| if a < b { 1 } else { -1 })
+        .collect()
+}
+
+impl Default for HdivSpace {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// [`HdivSpace`] with a mesh topology prepared once (Phase B1).
+///
+/// 3-D H(div) face signs are defined against the topology's
+/// first-occurrence face normal and cannot be replicated locally,
+/// so plain [`HdivSpace::try_tabulate`] rebuilds the whole-mesh
+/// topology per point in 3-D. This wrapper builds it once in
+/// [`HdivSpace::prepared`] and reuses it for tabulation and DOF
+/// maps, making whole-mesh 3-D H(div) assembly linear instead of
+/// quadratic.
+///
+/// Contract (the same class as
+/// [`crate::assembly::ElementScatter`]): the wrapper is bound to
+/// the mesh allocation it was prepared from, whose connectivity
+/// must not change while the wrapper is in use. Calls with a
+/// different mesh are detected by pointer/size identity:
+/// `try_tabulate` returns a typed error and the infallible queries
+/// fall back to the unprepared per-call path.
+#[derive(Debug, Clone)]
+pub struct PreparedHdivSpace {
+    inner: HdivSpace,
+    topo: std::sync::Arc<crate::mesh::topology::MeshTopology>,
+    face_offsets: Vec<usize>,
+    mesh_ptr: usize,
+    mesh_elements: usize,
+    mesh_nodes: usize,
+}
+
+impl HdivSpace {
+    /// Bind this space to a prebuilt topology for `mesh` (see
+    /// [`PreparedHdivSpace`] for the contract).
+    pub fn prepared(self, mesh: &Mesh) -> PreparedHdivSpace {
+        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+        let face_offsets = face_dof_offsets(&topo);
+        PreparedHdivSpace {
+            inner: self,
+            topo: std::sync::Arc::new(topo),
+            face_offsets,
+            mesh_ptr: mesh as *const Mesh as usize,
+            mesh_elements: mesh.num_elements(),
+            mesh_nodes: mesh.nodes.len(),
+        }
+    }
+}
+
+impl PreparedHdivSpace {
+    /// The wrapped space.
+    pub fn inner(&self) -> HdivSpace {
+        self.inner
+    }
+
+    fn prepared_for(&self, mesh: &Mesh) -> bool {
+        self.mesh_ptr == mesh as *const Mesh as usize
+            && self.mesh_elements == mesh.num_elements()
+            && self.mesh_nodes == mesh.nodes.len()
+    }
+
+    fn cell_offset(&self, mesh: &Mesh, elem_idx: usize) -> usize {
+        mesh.elements
+            .iter()
+            .take(elem_idx)
+            .map(|element| cell_mode_count(element.element_type))
+            .sum()
+    }
+}
+
+impl FunctionSpace for PreparedHdivSpace {
+    fn field_type(&self) -> FieldType {
+        self.inner.field_type()
+    }
+
+    fn num_components(&self) -> usize {
+        self.inner.num_components()
+    }
+
+    fn num_global_dofs(&self, mesh: &Mesh) -> usize {
+        if self.prepared_for(mesh) {
+            self.inner.num_global_dofs_with_topo(mesh, &self.topo)
+        } else {
+            self.inner.num_global_dofs(mesh)
+        }
+    }
+
+    fn local_to_global(&self, mesh: &Mesh, elem_idx: usize) -> Vec<usize> {
+        if self.prepared_for(mesh) {
+            let cell_offset = self.cell_offset(mesh, elem_idx);
+            self.inner.local_to_global_with_topo(
+                mesh,
+                &self.topo,
+                &self.face_offsets,
+                cell_offset,
+                elem_idx,
+            )
+        } else {
+            self.inner.local_to_global(mesh, elem_idx)
+        }
+    }
+
+    fn local_to_global_all(&self, mesh: &Mesh) -> Vec<Vec<usize>> {
+        if !self.prepared_for(mesh) {
+            return self.inner.local_to_global_all(mesh);
+        }
+        let mut cell_offset = 0usize;
+        let mut all = Vec::with_capacity(mesh.num_elements());
+        for (elem_idx, element) in mesh.elements.iter().enumerate() {
+            all.push(self.inner.local_to_global_with_topo(
+                mesh,
+                &self.topo,
+                &self.face_offsets,
+                cell_offset,
+                elem_idx,
+            ));
+            cell_offset += cell_mode_count(element.element_type);
+        }
+        all
+    }
+
+    fn num_local_dofs(&self, elem_type: ElementType) -> usize {
+        self.inner.num_local_dofs(elem_type)
+    }
+
+    fn validate(&self, mesh: &Mesh) -> Result<(), SpaceValidationError> {
+        // Validation goes through this wrapper's bulk maps, so the
+        // prepared topology is reused there too.
+        validate_function_space(self, mesh)
+    }
+
+    fn tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> BasisTabulation {
+        self.try_tabulate(mesh, elem_idx, xi, eta, zeta)
+            .unwrap_or_else(|error| panic!("PreparedHdivSpace::tabulate rejected input: {error}"))
+    }
+
+    fn try_tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        if !self.prepared_for(mesh) {
+            return Err(TabulationError::Space(SpaceValidationError::InvalidMesh {
+                element: elem_idx,
+                reason: "prepared H(div) topology belongs to a different mesh",
+            }));
+        }
+        self.inner
+            .tabulate_with_topology(mesh, elem_idx, xi, eta, zeta, Some(&self.topo))
+    }
+
+    fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {
+        self.inner.boundary_dofs(mesh, boundary_marker)
+    }
+
+    fn polynomial_degree(&self) -> usize {
+        self.inner.polynomial_degree()
+    }
+}
+
+impl FunctionSpace for HdivSpace {
+    fn field_type(&self) -> FieldType {
+        FieldType::Vector
+    }
+
+    fn num_components(&self) -> usize {
+        3
+    }
+
+    fn num_global_dofs(&self, mesh: &Mesh) -> usize {
+        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+        self.num_global_dofs_with_topo(mesh, &topo)
+    }
+
+    fn num_local_dofs(&self, elem_type: ElementType) -> usize {
+        match (self.order, elem_type) {
+            (HdivOrder::Rt0, ElementType::Triangle) => 3,
+            (HdivOrder::Rt0, ElementType::Quadrilateral) => 4,
+            (HdivOrder::Rt0, ElementType::Tetrahedron) => 4,
+            (HdivOrder::Rt0, ElementType::Hexahedron) => 6,
+            (HdivOrder::Rt1, ElementType::Triangle) => 8,
+            (HdivOrder::Rt1, ElementType::Quadrilateral) => 12,
+            (HdivOrder::Rt1, ElementType::Tetrahedron) => 15,
+            (HdivOrder::Rt1, ElementType::Hexahedron) => 36,
+        }
+    }
+
+    fn local_to_global(&self, mesh: &Mesh, elem_idx: usize) -> Vec<usize> {
+        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+        let face_offsets = face_dof_offsets(&topo);
+        let cell_offset = mesh
+            .elements
+            .iter()
+            .take(elem_idx)
+            .map(|element| cell_mode_count(element.element_type))
+            .sum::<usize>();
+        self.local_to_global_with_topo(mesh, &topo, &face_offsets, cell_offset, elem_idx)
+    }
+
+    fn local_to_global_all(&self, mesh: &Mesh) -> Vec<Vec<usize>> {
+        // Phase B1: one topology build (and one face-offset table) for
+        // the whole mesh; cell offsets accumulate in O(1) per element.
+        let topo = crate::mesh::topology::MeshTopology::build(mesh);
+        let face_offsets = face_dof_offsets(&topo);
+        let mut cell_offset = 0usize;
+        let mut all = Vec::with_capacity(mesh.num_elements());
+        for (elem_idx, element) in mesh.elements.iter().enumerate() {
+            all.push(self.local_to_global_with_topo(
+                mesh,
+                &topo,
+                &face_offsets,
+                cell_offset,
+                elem_idx,
+            ));
+            cell_offset += cell_mode_count(element.element_type);
+        }
+        all
+    }
+
+    fn validate(&self, mesh: &Mesh) -> Result<(), SpaceValidationError> {
+        for (element, mesh_element) in mesh.elements.iter().enumerate() {
+            let expected_vertices = mesh_element.element_type.num_vertices();
+            if mesh_element.nodes.len() < expected_vertices {
+                return Err(SpaceValidationError::InvalidMesh {
+                    element,
+                    reason: "element has too few node indices",
+                });
+            }
+            if mesh_element
+                .nodes
+                .iter()
+                .any(|&node| node >= mesh.nodes.len())
+            {
+                return Err(SpaceValidationError::InvalidMesh {
+                    element,
+                    reason: "element references a node outside the mesh",
+                });
+            }
+            if mesh_element.try_polynomial_order().is_err() {
+                return Err(SpaceValidationError::InvalidMesh {
+                    element,
+                    reason: "element node count is neither a supported P1 nor P2 layout",
+                });
+            }
+            if !self.supports_element(mesh_element.element_type) {
+                return Err(SpaceValidationError::UnsupportedElement {
+                    element,
+                    element_type: mesh_element.element_type,
+                    order: self.order.polynomial_degree(),
+                });
+            }
+        }
+        validate_function_space(self, mesh)
+    }
+
+    fn tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> BasisTabulation {
+        self.try_tabulate(mesh, elem_idx, xi, eta, zeta)
+            .unwrap_or_else(|error| panic!("HdivSpace::tabulate rejected input: {error}"))
+    }
+
+    fn try_tabulate(
+        &self,
+        mesh: &Mesh,
+        elem_idx: usize,
+        xi: f64,
+        eta: f64,
+        zeta: f64,
+    ) -> Result<BasisTabulation, TabulationError> {
+        self.tabulate_with_topology(mesh, elem_idx, xi, eta, zeta, None)
     }
 
     fn boundary_dofs(&self, mesh: &Mesh, boundary_marker: i32) -> Vec<usize> {

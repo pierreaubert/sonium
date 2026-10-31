@@ -123,6 +123,31 @@ where
             .solve_device(device_rhs.raw(), DeviceInitialGuess::Zero)
             .unwrap();
         assert!(status.residual <= tolerance);
+        // Phase B4: every device-solve outcome carries typed
+        // residency/staging terms. Execution is fully resident per
+        // solve; only preconditioner setup may be host work.
+        assert_eq!(status.rhs_upload_bytes, 0, "{solver:?}");
+        assert_eq!(status.solution_download_bytes, 0, "{solver:?}");
+        assert_eq!(
+            status.residency,
+            session.residency_report(),
+            "status residency must match the session report"
+        );
+        assert_eq!(status.residency.operator, Residency::DeviceResident);
+        assert_eq!(
+            status.residency.preconditioner_apply,
+            Residency::DeviceResident
+        );
+        assert_eq!(status.residency.krylov_workspace, Residency::DeviceResident);
+        assert!(status.residency.fully_resident_per_solve);
+        let expected_setup = match solver {
+            LinearSolverType::Gmres | LinearSolverType::Cg => Residency::DeviceResident,
+            _ => Residency::HostSetupDeviceApply,
+        };
+        assert_eq!(
+            status.residency.preconditioner_setup, expected_setup,
+            "{solver:?} setup residency"
+        );
         let device_stats = backend.runtime_stats_since(before);
         assert_eq!(device_stats.allocation_operations, 0, "{solver:?}");
         // The same zero-start host solve differs only by the explicit RHS and

@@ -14,31 +14,36 @@ use crate::spaces::{FunctionSpace, SpaceValidationError, TabulationError};
 use super::triplet::TripletMatrix;
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Process-wide cache of quadrature rules keyed by `(ElementType, order)`.
 ///
 /// Rules are tiny, immutable after construction, and `Clone`, so a single
 /// global table is cheaper and sound: no `thread_local` lifetime laundering,
 /// no `UnsafeCell` aliasing risk under rayon worker churn.
-static QUAD_CACHE: OnceLock<Mutex<HashMap<(ElementType, usize), QuadratureRule>>> = OnceLock::new();
+type QuadRuleCache = Mutex<HashMap<(ElementType, usize), Arc<QuadratureRule>>>;
 
-fn quad_cache() -> &'static Mutex<HashMap<(ElementType, usize), QuadratureRule>> {
+static QUAD_CACHE: OnceLock<QuadRuleCache> = OnceLock::new();
+
+fn quad_cache() -> &'static QuadRuleCache {
     QUAD_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// Get a cached QuadratureRule for the given element type and order.
 /// Avoids repeated allocation of the same quadrature rule for all elements of the same type.
 ///
-/// Returns an owned clone; the cached entry is only held under the lock
-/// while cloning, so callers never alias cache storage.
-fn cached_quadrature_rule(elem_type: ElementType, quad_order: usize) -> QuadratureRule {
+/// Returns a shared `Arc`; the cached entry is only held under the lock
+/// while bumping the refcount, so per-element assembly no longer pays a
+/// rule clone (points/weights vectors) under a mutex for every element
+/// (Phase B1).
+fn cached_quadrature_rule(elem_type: ElementType, quad_order: usize) -> Arc<QuadratureRule> {
     let cache = quad_cache();
     let mut guard = cache.lock().expect("quadrature rule cache poisoned");
-    guard
-        .entry((elem_type, quad_order))
-        .or_insert_with(|| QuadratureRule::new(elem_type, quad_order))
-        .clone()
+    Arc::clone(
+        guard
+            .entry((elem_type, quad_order))
+            .or_insert_with(|| Arc::new(QuadratureRule::new(elem_type, quad_order))),
+    )
 }
 
 /// Assemble a bilinear form into a [`TripletMatrix`].
@@ -69,10 +74,31 @@ where
     let n_trial = trial_space.num_global_dofs(mesh);
     let n_elems = mesh.num_elements();
 
+    // Bulk DOF maps: one whole-mesh topology build per space instead
+    // of one per element (Phase B1). When test and trial are the same
+    // space object the trial maps alias the test maps.
+    let test_all = test_space.local_to_global_all(mesh);
+    let trial_all;
+    let trial_maps: &[Vec<usize>] = if std::ptr::eq(test_space, trial_space) {
+        &test_all
+    } else {
+        trial_all = trial_space.local_to_global_all(mesh);
+        &trial_all
+    };
+
     // Collect per-element triplets (rayon above the machine-adaptive gate,
     // serial for small meshes)
     let element_triplets: Vec<_> = collect_indexed(n_elems, ELEMENTS_PER_THREAD, |elem_idx| {
-        assemble_element_bilinear(form, test_space, trial_space, mesh, elem_idx, quad_order)
+        assemble_element_bilinear_with_dofs(
+            form,
+            test_space,
+            trial_space,
+            mesh,
+            elem_idx,
+            quad_order,
+            &test_all[elem_idx],
+            &trial_maps[elem_idx],
+        )
     });
 
     // Merge into global triplet matrix
@@ -111,37 +137,79 @@ impl ElementScatter {
         let n_cols = trial_space.num_global_dofs(mesh);
         let n_elems = mesh.num_elements();
 
-        let mut element_dofs: Vec<(Vec<usize>, Vec<usize>)> = Vec::with_capacity(n_elems);
-        let mut pairs: Vec<(usize, usize)> = Vec::new();
-        for elem_idx in 0..n_elems {
-            let test_dofs = test_space.local_to_global(mesh, elem_idx);
-            let trial_dofs = trial_space.local_to_global(mesh, elem_idx);
-            for &row in &test_dofs {
-                for &col in &trial_dofs {
-                    pairs.push((row, col));
-                }
-            }
-            element_dofs.push((test_dofs, trial_dofs));
-        }
-        pairs.sort_unstable();
-        pairs.dedup();
+        // Bulk DOF maps (Phase B1): one topology build per space.
+        let test_all = test_space.local_to_global_all(mesh);
+        let trial_all;
+        let trial_maps: &[Vec<usize>] = if std::ptr::eq(test_space, trial_space) {
+            &test_all
+        } else {
+            trial_all = trial_space.local_to_global_all(mesh);
+            &trial_all
+        };
 
+        // Two-pass CSR construction (Phase B1), replacing the global
+        // (row, col) pair sort + dedup:
+        //   pass 1 (count): entries per row including duplicates,
+        //     prefix-summed into segment offsets;
+        //   pass 2 (fill): scatter every element entry into its row
+        //     segment, sort + dedup each (short) segment, then compact
+        //     the segments in place into the final `row_ptrs`.
+        // Total work is O(entries + sum over rows of seg log seg)
+        // instead of a global O(entries log entries) sort.
         let mut row_ptrs = vec![0usize; n_rows + 1];
-        let mut col_indices = Vec::with_capacity(pairs.len());
-        for &(row, col) in &pairs {
-            row_ptrs[row + 1] += 1;
-            col_indices.push(col);
+        for (test_dofs, trial_dofs) in test_all.iter().zip(trial_maps.iter()) {
+            for &row in test_dofs {
+                row_ptrs[row + 1] += trial_dofs.len();
+            }
         }
         for row in 0..n_rows {
             row_ptrs[row + 1] += row_ptrs[row];
         }
-        debug_assert_eq!(col_indices.len(), pairs.len());
+        let mut col_indices = vec![0usize; row_ptrs[n_rows]];
+        let mut cursors = row_ptrs[..n_rows].to_vec();
+        for (test_dofs, trial_dofs) in test_all.iter().zip(trial_maps.iter()) {
+            for &row in test_dofs {
+                for &col in trial_dofs {
+                    col_indices[cursors[row]] = col;
+                    cursors[row] += 1;
+                }
+            }
+        }
+        // Sort + dedup each segment at its segment head, recording the
+        // unique count, then compact segments toward the front (each
+        // destination offset is <= its source offset, so the forward
+        // in-place copy cannot overwrite unread data).
+        let dup_row_ptrs = std::mem::take(&mut row_ptrs);
+        row_ptrs = vec![0usize; n_rows + 1];
+        for row in 0..n_rows {
+            let segment = &mut col_indices[dup_row_ptrs[row]..dup_row_ptrs[row + 1]];
+            segment.sort_unstable();
+            // Compact the sorted run to its unique head in place.
+            let mut unique = 0usize;
+            for read in 0..segment.len() {
+                if read == 0 || segment[read] != segment[read - 1] {
+                    segment[unique] = segment[read];
+                    unique += 1;
+                }
+            }
+            row_ptrs[row + 1] = row_ptrs[row] + unique;
+            let (dest, src) = (row_ptrs[row], dup_row_ptrs[row]);
+            if dest != src {
+                col_indices.copy_within(src..src + unique, dest);
+            }
+        }
+        col_indices.truncate(row_ptrs[n_rows]);
 
         // Map each element's local entries to CSR positions by binary
         // search inside the row's column range (columns are sorted).
-        let mut positions = Vec::with_capacity(pairs.len() * 2);
+        let total_local_entries: usize = test_all
+            .iter()
+            .zip(trial_maps.iter())
+            .map(|(test_dofs, trial_dofs)| test_dofs.len() * trial_dofs.len())
+            .sum();
+        let mut positions = Vec::with_capacity(total_local_entries);
         let mut element_offsets = Vec::with_capacity(n_elems + 1);
-        for (test_dofs, trial_dofs) in &element_dofs {
+        for (test_dofs, trial_dofs) in test_all.iter().zip(trial_maps.iter()) {
             element_offsets.push(positions.len());
             for &row in test_dofs {
                 let row_range = row_ptrs[row]..row_ptrs[row + 1];
@@ -224,16 +292,40 @@ impl ElementScatter {
         );
         out.values.fill(T::default());
 
-        let element_triplets: Vec<_> =
+        // Bulk DOF maps (Phase B1): one topology build per space.
+        let test_all = test_space.local_to_global_all(mesh);
+        let trial_all;
+        let trial_maps: &[Vec<usize>] = if std::ptr::eq(test_space, trial_space) {
+            &test_all
+        } else {
+            trial_all = trial_space.local_to_global_all(mesh);
+            &trial_all
+        };
+        // Phase B3: scatter local matrices straight into CSR
+        // positions; no per-element triplet buffers on this
+        // repeated-assembly path. Positions were built in the same
+        // (test, trial) nested order the local matrix is read here.
+        let element_matrices: Vec<_> =
             collect_indexed(mesh.num_elements(), ELEMENTS_PER_THREAD, |elem_idx| {
-                assemble_element_bilinear(form, test_space, trial_space, mesh, elem_idx, quad_order)
+                assemble_element_local_matrix(
+                    form,
+                    test_space,
+                    trial_space,
+                    mesh,
+                    elem_idx,
+                    quad_order,
+                    test_all[elem_idx].len(),
+                    trial_maps[elem_idx].len(),
+                )
             });
-        for (elem_idx, triplets) in element_triplets.iter().enumerate() {
+        for (elem_idx, local_mat) in element_matrices.iter().enumerate() {
             let slice =
                 &self.positions[self.element_offsets[elem_idx]..self.element_offsets[elem_idx + 1]];
-            debug_assert_eq!(slice.len(), triplets.len());
-            for (&position, &(_, _, value)) in slice.iter().zip(triplets.iter()) {
-                out.values[position] += value;
+            let n_trial = trial_maps[elem_idx].len();
+            debug_assert_eq!(slice.len(), test_all[elem_idx].len() * n_trial);
+            for (flat, &position) in slice.iter().enumerate() {
+                let (i, j) = (flat / n_trial, flat % n_trial);
+                out.values[position] += local_mat.get(i, j);
             }
         }
     }
@@ -263,15 +355,26 @@ where
     );
     let n_test = test_space.num_global_dofs(mesh);
     let n_trial = trial_space.num_global_dofs(mesh);
+    // Bulk DOF maps (Phase B1): one topology build per space.
+    let test_all = test_space.local_to_global_all(mesh);
+    let trial_all;
+    let trial_maps: &[Vec<usize>] = if std::ptr::eq(test_space, trial_space) {
+        &test_all
+    } else {
+        trial_all = trial_space.local_to_global_all(mesh);
+        &trial_all
+    };
     let element_triplets: Vec<_> =
         collect_indexed(mesh.num_elements(), ELEMENTS_PER_THREAD, |elem_idx| {
-            assemble_element_bilinear(
+            assemble_element_bilinear_with_dofs(
                 &forms[elem_idx],
                 test_space,
                 trial_space,
                 mesh,
                 elem_idx,
                 quad_order,
+                &test_all[elem_idx],
+                &trial_maps[elem_idx],
             )
         });
 
@@ -347,6 +450,11 @@ where
 }
 
 /// Assemble a single element's contribution to a bilinear form.
+///
+/// Single-element entry point (region assembly); whole-mesh callers go
+/// through [`assemble_bilinear`], which supplies precomputed bulk DOF
+/// maps to [`assemble_element_bilinear_with_dofs`] instead of asking
+/// each space for its per-element map (Phase B1).
 pub(super) fn assemble_element_bilinear<T, F, S>(
     form: &F,
     test_space: &S,
@@ -360,26 +468,60 @@ where
     F: BilinearForm<T>,
     S: FunctionSpace,
 {
-    let elem = &mesh.elements[elem_idx];
-    let elem_type = elem.element_type;
-
     let test_dofs = test_space.local_to_global(mesh, elem_idx);
-    let trial_dofs = trial_space.local_to_global(mesh, elem_idx);
-    let n_test = test_dofs.len();
-    let n_trial = trial_dofs.len();
+    let trial_dofs;
+    let trial_map: &[usize] = if std::ptr::eq(test_space, trial_space) {
+        &test_dofs
+    } else {
+        trial_dofs = trial_space.local_to_global(mesh, elem_idx);
+        &trial_dofs
+    };
+    assemble_element_bilinear_with_dofs(
+        form,
+        test_space,
+        trial_space,
+        mesh,
+        elem_idx,
+        quad_order,
+        &test_dofs,
+        trial_map,
+    )
+}
 
-    let quad = cached_quadrature_rule(elem_type, quad_order);
-    let mut local_mat = LocalMatrix::zeros(n_test.max(n_trial));
-
-    for qp in quad.iter() {
-        let test_tab = test_space.tabulate(mesh, elem_idx, qp.xi(), qp.eta(), qp.zeta());
-        let trial_tab = trial_space.tabulate(mesh, elem_idx, qp.xi(), qp.eta(), qp.zeta());
-
-        form.integrate_point(&test_tab, &trial_tab, qp.weight, &mut local_mat);
-    }
+/// Assemble one element with caller-supplied test/trial DOF maps.
+///
+/// When test and trial are the same space object, each quadrature
+/// point is tabulated once and the tabulation serves both sides of
+/// the form; the old code tabulated twice per point in every
+/// Galerkin assembly (Phase B1).
+pub(super) fn assemble_element_bilinear_with_dofs<T, F, S>(
+    form: &F,
+    test_space: &S,
+    trial_space: &S,
+    mesh: &Mesh,
+    elem_idx: usize,
+    quad_order: usize,
+    test_dofs: &[usize],
+    trial_dofs: &[usize],
+) -> Vec<(usize, usize, T)>
+where
+    T: Copy + Default + std::ops::AddAssign,
+    F: BilinearForm<T>,
+    S: FunctionSpace,
+{
+    let local_mat = assemble_element_local_matrix(
+        form,
+        test_space,
+        trial_space,
+        mesh,
+        elem_idx,
+        quad_order,
+        test_dofs.len(),
+        trial_dofs.len(),
+    );
 
     // Scatter to global triplets
-    let mut triplets = Vec::with_capacity(n_test * n_trial);
+    let mut triplets = Vec::with_capacity(test_dofs.len() * trial_dofs.len());
     for (i, &test_dof) in test_dofs.iter().enumerate() {
         for (j, &trial_dof) in trial_dofs.iter().enumerate() {
             let val = local_mat.get(i, j);
@@ -388,6 +530,46 @@ where
     }
 
     triplets
+}
+
+/// Integrate one element into its local matrix (no global scatter).
+///
+/// Shared by the triplet path and by [`ElementScatter::assemble_into`],
+/// which scatters local values straight into CSR positions without
+/// materializing per-element triplet buffers (Phase B3 workspace
+/// reduction on the repeated-assembly path).
+pub(super) fn assemble_element_local_matrix<T, F, S>(
+    form: &F,
+    test_space: &S,
+    trial_space: &S,
+    mesh: &Mesh,
+    elem_idx: usize,
+    quad_order: usize,
+    n_test: usize,
+    n_trial: usize,
+) -> LocalMatrix<T>
+where
+    T: Copy + Default + std::ops::AddAssign,
+    F: BilinearForm<T>,
+    S: FunctionSpace,
+{
+    let elem = &mesh.elements[elem_idx];
+    let elem_type = elem.element_type;
+
+    let quad = cached_quadrature_rule(elem_type, quad_order);
+    let mut local_mat = LocalMatrix::zeros(n_test.max(n_trial));
+
+    let same_space = std::ptr::eq(test_space, trial_space);
+    for qp in quad.iter() {
+        let test_tab = test_space.tabulate(mesh, elem_idx, qp.xi(), qp.eta(), qp.zeta());
+        if same_space {
+            form.integrate_point(&test_tab, &test_tab, qp.weight, &mut local_mat);
+        } else {
+            let trial_tab = trial_space.tabulate(mesh, elem_idx, qp.xi(), qp.eta(), qp.zeta());
+            form.integrate_point(&test_tab, &trial_tab, qp.weight, &mut local_mat);
+        }
+    }
+    local_mat
 }
 
 /// Assemble a linear form into a global vector.
@@ -402,10 +584,20 @@ where
     let n_dofs = test_space.num_global_dofs(mesh);
     let n_elems = mesh.num_elements();
 
+    // Bulk DOF maps (Phase B1): one topology build for the space.
+    let test_all = test_space.local_to_global_all(mesh);
+
     // Collect per-element contributions (rayon above the machine-adaptive
     // gate, serial for small meshes)
     let element_contribs: Vec<_> = collect_indexed(n_elems, ELEMENTS_PER_THREAD, |elem_idx| {
-        assemble_element_linear(form, test_space, mesh, elem_idx, quad_order)
+        assemble_element_linear_with_dofs(
+            form,
+            test_space,
+            mesh,
+            elem_idx,
+            quad_order,
+            &test_all[elem_idx],
+        )
     });
 
     // Scatter into global vector
@@ -437,9 +629,18 @@ where
         "one linear form is required for every mesh element"
     );
     let n_dofs = test_space.num_global_dofs(mesh);
+    // Bulk DOF maps (Phase B1): one topology build for the space.
+    let test_all = test_space.local_to_global_all(mesh);
     let element_contribs: Vec<_> =
         collect_indexed(mesh.num_elements(), ELEMENTS_PER_THREAD, |elem_idx| {
-            assemble_element_linear(&forms[elem_idx], test_space, mesh, elem_idx, quad_order)
+            assemble_element_linear_with_dofs(
+                &forms[elem_idx],
+                test_space,
+                mesh,
+                elem_idx,
+                quad_order,
+                &test_all[elem_idx],
+            )
         });
 
     let mut global = vec![T::default(); n_dofs];
@@ -474,6 +675,10 @@ where
 }
 
 /// Assemble a single element's contribution to a linear form.
+///
+/// Single-element entry point (region assembly); whole-mesh callers
+/// supply bulk DOF maps to [`assemble_element_linear_with_dofs`]
+/// (Phase B1).
 pub(super) fn assemble_element_linear<T, F, S>(
     form: &F,
     test_space: &S,
@@ -486,10 +691,27 @@ where
     F: LinearForm<T>,
     S: FunctionSpace,
 {
+    let test_dofs = test_space.local_to_global(mesh, elem_idx);
+    assemble_element_linear_with_dofs(form, test_space, mesh, elem_idx, quad_order, &test_dofs)
+}
+
+/// Assemble one linear-form element with a caller-supplied DOF map.
+pub(super) fn assemble_element_linear_with_dofs<T, F, S>(
+    form: &F,
+    test_space: &S,
+    mesh: &Mesh,
+    elem_idx: usize,
+    quad_order: usize,
+    test_dofs: &[usize],
+) -> Vec<(usize, T)>
+where
+    T: Copy + Default + std::ops::AddAssign,
+    F: LinearForm<T>,
+    S: FunctionSpace,
+{
     let elem = &mesh.elements[elem_idx];
     let elem_type = elem.element_type;
 
-    let test_dofs = test_space.local_to_global(mesh, elem_idx);
     let n_test = test_dofs.len();
 
     let quad = cached_quadrature_rule(elem_type, quad_order);

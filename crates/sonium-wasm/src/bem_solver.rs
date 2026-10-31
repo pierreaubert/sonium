@@ -258,7 +258,16 @@ pub struct BemConfig {
     /// Minimum elements per meter (for low frequencies)
     #[serde(default = "default_min_elements_per_meter")]
     pub min_elements_per_meter: usize,
-    /// Maximum total elements (to limit computation time)
+    /// Maximum total elements the mesh generator may produce.
+    ///
+    /// This is a mesh-generation sanity ceiling, not a promise that
+    /// every count below it can be *solved* densely: the direct
+    /// (dense) path is additionally capped by
+    /// [`max_dense_bem_elements`] under the browser workspace budget
+    /// (Phase B2) — at the default 256 MiB budget that cap is
+    /// [`DEFAULT_MAX_DENSE_BEM_ELEMENTS`], far below this field's
+    /// default. Larger meshes must select an iterative/FMM solver
+    /// method, whose admission is governed by the byte budget.
     #[serde(default = "default_max_elements")]
     pub max_elements: usize,
     /// FMM configuration
@@ -293,6 +302,39 @@ fn default_min_elements_per_meter() -> usize {
 }
 fn default_max_elements() -> usize {
     10000
+}
+
+/// Dense-path element cap under the default browser workspace budget
+/// (256 MiB, `MAX_ESTIMATED_WORKING_SET_BYTES`).
+///
+/// This is the single honest dense number (Phase B2): the previous
+/// configuration advertised 10,000 elements, but a dense 10k×10k
+/// complex operator alone is 1.6 GB, so every dense request above
+/// roughly this cap was already rejected later by workspace
+/// admission with a less actionable message.
+pub const DEFAULT_MAX_DENSE_BEM_ELEMENTS: usize = 2_340;
+
+/// Largest dense-BEM element count whose planned workspace fits
+/// `limit_bytes`.
+///
+/// The planned dense workspace (see `solve_bem_with_budget`) is
+/// dominated by three concurrent dense-operator-sized allocations
+/// (operator, factorization/copy, assembly workspace):
+/// `3 * (16 n^2 + 88 n) + 2048 n = 48 n^2 + 2312 n` bytes, plus
+/// mesh/source terms that are small next to the quadratic term.
+/// This cap is a planning bound with an actionable error;
+/// `BemWorkspaceBudget::reserve` on the exact estimate remains the
+/// authoritative admission check.
+pub fn max_dense_bem_elements(limit_bytes: usize) -> usize {
+    // Solve 48 n^2 + 2312 n <= limit for n (positive root, floored).
+    let limit = limit_bytes as f64;
+    let discriminant = 2312.0_f64.mul_add(2312.0, 4.0 * 48.0 * limit);
+    let root = (-2312.0 + discriminant.sqrt()) / (2.0 * 48.0);
+    if root.is_finite() && root > 0.0 {
+        root.floor() as usize
+    } else {
+        0
+    }
 }
 fn default_use_adaptive_mesh() -> bool {
     true
@@ -789,6 +831,23 @@ pub(crate) fn solve_bem_with_budget(
     } else {
         sonium_bem::core::bem_solver::AssemblyMethod::Slfmm
     };
+    // Phase B2: single honest dense cap. A dense request above the
+    // budget-derived element cap could never survive workspace
+    // admission; reject it here with the actionable alternative
+    // instead of advertising `max_elements` counts the dense path
+    // cannot run. The exact byte admission below stays authoritative.
+    if matches!(method, sonium_bem::core::bem_solver::AssemblyMethod::Tbem) {
+        let dense_cap = max_dense_bem_elements(budget.limit);
+        if planned_elements > dense_cap {
+            return Err(format!(
+                "BEM workspace admission rejected: dense BEM with {planned_elements} \
+                 elements exceeds the {dense_cap}-element dense limit of the \
+                 {}-byte workspace budget; select an iterative/FMM solver method \
+                 or reduce the element count",
+                budget.limit
+            ));
+        }
+    }
     let operator =
         sonium_bem::core::admission::BemResourceRequest::new(method, planned_elements, 1, 1)
             .estimate()
@@ -1210,6 +1269,27 @@ mod tests {
             ..coarse
         };
         assert!(fmm_translation_workspace_bytes(&mesh, &invalid).is_err());
+    }
+
+    #[test]
+    fn dense_element_cap_matches_default_budget() {
+        // Phase B2: the advertised dense cap is the largest count
+        // whose dominant planned workspace (48 n^2 + 2312 n) fits the
+        // budget; the next count must not fit.
+        let limit = crate::validation::MAX_ESTIMATED_WORKING_SET_BYTES as usize;
+        let cap = max_dense_bem_elements(limit);
+        assert_eq!(cap, DEFAULT_MAX_DENSE_BEM_ELEMENTS);
+        let planned = |n: usize| 48 * n * n + 2312 * n;
+        assert!(planned(cap) <= limit, "cap {cap} must fit the budget");
+        assert!(
+            planned(cap + 1) > limit,
+            "cap + 1 must exceed the budget (cap is maximal)"
+        );
+        // The historical 10,000-element advertisement never fit dense.
+        assert!(cap < 10_000);
+        // Larger native budgets honestly admit larger dense problems.
+        assert!(max_dense_bem_elements(1024 * 1024 * 1024) > cap);
+        assert_eq!(max_dense_bem_elements(0), 0);
     }
 
     #[test]

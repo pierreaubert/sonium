@@ -1,5 +1,13 @@
 # Per-platform performance records
 
+> **Before quoting any number from this directory**, check
+> [INVALID_ARMS.md](INVALID_ARMS.md): several historical arms are
+> invalid or misleading (bf16 widening, ns-scale no-op rows,
+> thread-mismatched comparisons, dirty-worktree provenance) and
+> must not be cited. Phase B scaling/crossover measurements with
+> full provenance are in
+> [phase-b-scaling-2026-10-31.md](phase-b-scaling-2026-10-31.md).
+
 One committed markdown file per (platform, workload cell):
 
 | | dense BLAS | dense LAPACK | sparse matrix | dense solvers | sparse solvers + precond |

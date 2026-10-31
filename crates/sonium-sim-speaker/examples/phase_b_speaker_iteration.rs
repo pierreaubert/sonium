@@ -1,0 +1,92 @@
+//! Phase B6 probe: one speaker design iteration, dense vs compressed.
+//!
+//! Runs the bundled two-way model at a single frequency under the
+//! default solver strategy (dense LU / dense iterative below the
+//! H-matrix threshold) and under a forced H-matrix strategy, and
+//! reports wall time, peak RSS, and field agreement. This is the
+//! speaker-specific crossover evidence for the strategy thresholds:
+//! the BEM-crate crossover was measured at ACA tolerance 1e-6,
+//! while the speaker loop uses 1e-8, so its thresholds must be
+//! justified on this assembly path, not transplanted.
+//!
+//! Run optimised:
+//! `cargo run --release -p sonium-sim-speaker --example phase_b_speaker_iteration`
+
+// Rust guideline compliant 2026-02-21
+use std::time::Instant;
+
+use sonium_sim_speaker::SolverConfig;
+use sonium_sim_speaker::mlg_loader::load_model;
+use sonium_sim_speaker::simulation::try_run_simulation_with_config;
+
+fn process_peak_rss_kib() -> Option<usize> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let frequency: f64 = std::env::args()
+        .nth(1)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(1_000.0);
+    let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
+    model.simulation.freq_start = frequency;
+    model.simulation.freq_end = frequency;
+    model.simulation.freq_points = 1;
+    model.simulation.max_mesh_frequency = Some(frequency);
+    let front = model.baffle_center()[2];
+    let points: Vec<[f64; 3]> = (-3..=3)
+        .map(|angle| {
+            let angle = (angle as f64 * 15.0).to_radians();
+            [angle.sin(), 0.0, front + angle.cos()]
+        })
+        .collect();
+
+    let start = Instant::now();
+    let reference = try_run_simulation_with_config(&model, &points, &SolverConfig::default())?;
+    let dense_s = start.elapsed().as_secs_f64();
+    println!(
+        "default strategy:  {dense_s:.2}s  frequencies={} peak_rss_kib={:?}",
+        reference.frequencies.len(),
+        process_peak_rss_kib()
+    );
+
+    // Force the compressed strategy at every size: direct LU for
+    // nothing, H-matrix above one DOF.
+    let compressed = SolverConfig {
+        direct_threshold: 0,
+        hmatrix_threshold: 1,
+        ..SolverConfig::default()
+    };
+    let start = Instant::now();
+    let result = try_run_simulation_with_config(&model, &points, &compressed)?;
+    let hmatrix_s = start.elapsed().as_secs_f64();
+
+    let scale = reference
+        .complex_pressure
+        .as_slice()
+        .iter()
+        .map(|p| p.norm())
+        .fold(0.0_f64, f64::max);
+    let max_relative_error = result
+        .complex_pressure
+        .as_slice()
+        .iter()
+        .zip(reference.complex_pressure.as_slice())
+        .map(|(p, r)| (p - r).norm() / r.norm().max(scale * 1e-6).max(1e-30))
+        .fold(0.0, f64::max);
+    println!(
+        "forced H-matrix:   {hmatrix_s:.2}s  max_relative_field_error={max_relative_error:.3e} peak_rss_kib={:?}",
+        process_peak_rss_kib()
+    );
+    println!("ratio hmatrix/default: {:.3}", hmatrix_s / dense_s);
+    Ok(())
+}

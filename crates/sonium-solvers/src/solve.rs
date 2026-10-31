@@ -38,11 +38,21 @@ use std::any::TypeId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use thiserror::Error;
 
+mod lagged;
+#[doc(inline)]
+pub use lagged::{
+    LaggedAmgSession, LaggedSolveOutcome, LaggedSolveStats, PreconditionerAction,
+    PreconditionerReusePolicy,
+};
+
 #[cfg(feature = "cuda")]
 mod cuda_session;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
-pub use cuda_session::{CudaLinearSolveSession, CudaLinearSolveStatus, CudaLinearUpdateStatus};
+pub use cuda_session::{
+    CudaLinearSolveSession, CudaLinearSolveStatus, CudaLinearUpdateStatus, CudaResidencyReport,
+    Residency,
+};
 
 #[cfg(all(test, feature = "cuda"))]
 mod cuda_pcg_tests;
