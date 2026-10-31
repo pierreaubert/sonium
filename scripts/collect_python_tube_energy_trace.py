@@ -61,7 +61,10 @@ def collect(run, reference, engine):
             raise ValueError('Trace timestamps differ from the validated CSV')
     extra = {}
     for key, marker, width in [('rigid_history', 'QA_TUBE_RIGID ', 15),
-                               ('mass_work_history', 'QA_TUBE_MASS_WORK ', 4)]:
+                               ('mass_work_history', 'QA_TUBE_MASS_WORK ', 4),
+                               ('stiffness_history', 'QA_TUBE_STIFFNESS ', 12),
+                               ('node_history', 'QA_TUBE_NODE ', 5),
+                               ('length_history', 'QA_TUBE_LENGTH ', 15)]:
         extra[key] = [list(map(float, line.split()[1:]))
                       for line in log.read_text().splitlines()
                       if line.strip().startswith(marker)]
@@ -94,7 +97,24 @@ if __name__ == '__main__':
     parser.add_argument('reference', type=Path)
     parser.add_argument('engine', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--stiffness-state', action='store_true',
+                        help='Retain the final matching node/stiffness snapshot for component tests')
     args = parser.parse_args()
     result = collect(args.run, args.reference, args.engine)
+    sample_count = len(result['history'])
+    if args.stiffness_state:
+        time = max(row[0] for row in result['stiffness_history'])
+        nodes = [row for row in result['node_history'] if row[0] == time]
+        elements = [row for row in result['stiffness_history'] if row[0] == time]
+        positions = {str(int(row[1])): row[2:] for row in nodes}
+        stiffness = {str(int(row[1])): row[2:] for row in elements}
+        if len(nodes) != 1052 or len(positions) != 1052 or len(elements) != 1000 or len(stiffness) != 1000:
+            raise ValueError('Incomplete or duplicate full spatial stiffness snapshot')
+        result = {k: v for k, v in result.items() if k.endswith('sha256') or k in
+                  ['verified', 'scope', 'source_commit', 'all_53_reference_channels_identical']}
+        result.update(time=time, positions=positions, elements=stiffness,
+                      fields=['stiffness', 'rotary_stiffness', 'area', 'thickness',
+                              'thickness_squared', 'volume', 'elastic_modulus_factor',
+                              'effective_length', 'viscous_factor', 'alpe'])
     args.output.write_text(json.dumps(result, indent=2) + '\n')
-    print(f"Validated all 53 channels at {len(result['history'])} output times")
+    print(f"Validated all 53 channels at {sample_count} output times")

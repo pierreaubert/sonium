@@ -3399,6 +3399,11 @@ impl TetraMaterialAssembly {
             .collect();
         for (i, nodes) in self.connectivity.iter().enumerate() {
             if activity[i] == 0. {
+                // M2LAW multiplies stored stresses by the incoming OFF value.
+                // Clear them on the first inactive cycle, after the final
+                // fading-cycle forces/work have already been integrated.
+                self.states[i].stress = [0.; 6];
+                self.states[i].bulk_pressure = 0.;
                 geometries.push(None);
                 current.push(f64::NAN);
                 continue;

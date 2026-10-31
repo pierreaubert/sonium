@@ -587,6 +587,11 @@ fn original_tetra_failure_fades_then_removes_material_and_contact_faces() {
             .iter()
             .all(|node| model.prescribed_translation.slaves.contains(node))
     }));
+    let work: Vec<_> = model
+        .states
+        .iter()
+        .map(|state| state.internal_work)
+        .collect();
     assert!(
         model
             .assemble(0.1, 1.3)
@@ -595,6 +600,12 @@ fn original_tetra_failure_fades_then_removes_material_and_contact_faces() {
             .flatten()
             .all(|f| *f == 0.)
     );
+    // The original full transient reports zero stress after deletion, while
+    // retaining the work accumulated before that element became inactive.
+    for (state, work) in model.states.iter().zip(work) {
+        assert_eq!(state.stress, [0.; 6]);
+        assert_eq!(state.internal_work, work);
+    }
 }
 
 #[test]

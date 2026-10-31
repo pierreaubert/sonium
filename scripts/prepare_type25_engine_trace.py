@@ -99,10 +99,13 @@ if a.python_tube_mass_work:
      .              SUM(NODES%VR(1:3,NUMNOD-1:NUMNOD)**2,DIM=1))
                 ENDIF
 """
-    mass_after = mass_energy.replace('QA_K_BEFORE', 'QA_K_AFTER') + """                IF(NUMELC==1000.AND.NTHREAD==1.AND.
-     .            ANY(QA_K_AFTER/=QA_K_BEFORE)) THEN
-                  WRITE(*,*) 'QA_TUBE_MASS_WORK',TT,
-     .              QA_K_AFTER-QA_K_BEFORE
+    # Fortran does not guarantee short-circuit evaluation of .AND.; keep
+    # uninitialized diagnostic arrays out of the expression for other cases.
+    mass_after = mass_energy.replace('QA_K_BEFORE', 'QA_K_AFTER') + """                IF(NUMELC==1000.AND.NTHREAD==1) THEN
+                  IF(ANY(QA_K_AFTER/=QA_K_BEFORE)) THEN
+                    WRITE(*,*) 'QA_TUBE_MASS_WORK',TT,
+     .                QA_K_AFTER-QA_K_BEFORE
+                  ENDIF
                 ENDIF
 """
     for anchor, replacement in [
@@ -127,6 +130,17 @@ if a.python_tube_stiffness:
     assert stiffness_source.count(stiffness_anchor) == 1
     stiffness_path.write_text(stiffness_source.replace(
         stiffness_anchor, stiffness_anchor + stiffness_trace))
+    length_path = a.destination / 'engine/source/elements/shell/coquez/czcorc.F'
+    length_source = length_path.read_text()
+    length_anchor = '          LL(I) = AREA(I)/S1\n'
+    length_trace = """          IF(TT>=0.00149D0.AND.TT<=0.0014902D0) THEN
+            WRITE(*,*) 'QA_TUBE_LENGTH',TT,I,LL(I),L13(I),
+     .        L24(I),HS(I),FACI,C1,C2,XL2(I),YL2(I),
+     .        XL3(I),YL3(I),XL4(I),YL4(I)
+          ENDIF
+"""
+    assert length_source.count(length_anchor) == 1
+    length_path.write_text(length_source.replace(length_anchor, length_anchor + length_trace))
     resolve_path = a.destination / 'engine/source/engine/resol.F'
     resolve_source = resolve_path.read_text()
     declaration_anchor = '              SAVE IMSCH, I2MSCH, ISMSCH\n'

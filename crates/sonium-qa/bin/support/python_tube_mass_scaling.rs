@@ -35,8 +35,10 @@ pub fn stiffness(local: [[f64; 3]; 4], area: f64, thickness: f64) -> Result<[[f6
     let a = norm(r).sqrt();
     let b = norm(s).sqrt();
     let fac1 = (0.25 * (a.max(b) / a.min(b) - 1.)).min(0.5) + 1.;
-    let aux = 3.413 * (4. * area / (a * b) - 0.7071).max(0.);
-    let faci = 2. * fac1 * (0.78 + 0.22 * aux.powi(3));
+    // These unsuffixed Fortran literals are rounded to default REAL (f32)
+    // before promotion, even in the pinned double-precision engine build.
+    let aux = f64::from(3.413_f32) * (4. * area / (a * b) - f64::from(0.7071_f32)).max(0.);
+    let faci = 2. * fac1 * (f64::from(0.78_f32) + f64::from(0.22_f32) * aux.powi(3));
     let length = area / (faci * (1.25 + hs) * ll).sqrt().max(1e-10);
     let viscous = (1_f64 + 0.015 * 0.015).sqrt() - 0.015;
     let effective = length * viscous;
@@ -195,7 +197,9 @@ mod tests {
                 let reference = expected[component].as_f64().unwrap();
                 assert!(
                     (peak / reference - 1.).abs() < 1e-10,
-                    "element {id} component {component}: {peak} vs {reference}, area {} vs {}", frame.area, expected[2]
+                    "element {id} component {component}: {peak} vs {reference}, area {} vs {}",
+                    frame.area,
+                    expected[2]
                 );
                 let frozen_peak = frozen.iter().map(|k| k[component]).fold(0_f64, f64::max);
                 frozen_thickness_error =

@@ -33,16 +33,26 @@ def native_history(path, dt):
     return [r["time"] for r in rows], [channels(r) for r in rows], hashlib.sha256(raw).hexdigest()
 
 
-def diagnose(native_paths, reference_paths, jobs_path):
+def refinement_pair(timesteps, label):
+    if (len(timesteps) != 2
+            or any(not math.isfinite(dt) or dt <= 0. for dt in timesteps)
+            or timesteps[0] != 2. * timesteps[1]):
+        raise ValueError(f"{label}: expected a positive factor-two timestep refinement")
+    return list(timesteps)
+
+
+def diagnose(native_paths, reference_paths, jobs_path, native_timesteps=None):
+    if len(native_paths) != 2 or len(reference_paths) != 2:
+        raise ValueError("two native and two external histories are required")
     jobs = read(jobs_path)
     if [j["level"] for j in jobs] != ["coarse", "fine"]:
         raise ValueError("reference provenance order mismatch")
-    timesteps = [j["dt"] for j in jobs]
-    if any(not math.isfinite(dt) or dt <= 0. for dt in timesteps) or timesteps[0] != 2. * timesteps[1]:
-        raise ValueError("expected a positive factor-two timestep refinement")
+    timesteps = refinement_pair([j["dt"] for j in jobs], "external")
+    native_timesteps = refinement_pair(
+        timesteps if native_timesteps is None else native_timesteps, "native")
     if any(j["original_sha256"] != "e06a0b1fbd3e0ed26b62ece4c08e142a3c30f7fda0612d30ce696bcd36c62e22" for j in jobs):
         raise ValueError("original onefile deck provenance changed")
-    native = [native_history(p, dt) for p, dt in zip(native_paths, timesteps)]
+    native = [native_history(p, dt) for p, dt in zip(native_paths, native_timesteps)]
     references = [read(p) for p in reference_paths]
     names = set(native[0][1][0])
     if len(names) != 111 or any(set(row) != names for _, rows, _ in native for row in rows):
@@ -76,6 +86,7 @@ def diagnose(native_paths, reference_paths, jobs_path):
         "verified": False, "stage": "full-history diagnostic; independent physical-work gate remains required",
         "mapped_channels": 111, "passing": sum(r["passes"] for r in result.values()),
         "timesteps": timesteps,
+        "native_timesteps": native_timesteps,
         "native_sha256": [n[2] for n in native],
         "reference_sha256": [hashlib.sha256(p.read_bytes()).hexdigest() for p in reference_paths],
         "channels": result,
@@ -87,8 +98,10 @@ if __name__ == "__main__":
     parser.add_argument("--native", nargs=2, type=Path, required=True)
     parser.add_argument("--reference", nargs=2, type=Path, required=True)
     parser.add_argument("--jobs", type=Path, required=True)
+    parser.add_argument("--native-dt", nargs=2, type=float,
+                        help="Independent coarse/fine native timesteps; defaults to external timesteps.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    report = diagnose(args.native, args.reference, args.jobs)
+    report = diagnose(args.native, args.reference, args.jobs, args.native_dt)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(f"{report['passing']}/111 channels pass history checks; physical-work gate remains pending.")

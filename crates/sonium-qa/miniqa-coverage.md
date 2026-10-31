@@ -6286,3 +6286,316 @@ Final native thickness ranges 2.99998510..2.99998838. This is a candidate
 source discrepancy requiring a coupled per-element stiffness trace; no
 thickness correction has yet been applied and its energy effect is unproven.
 The newly added condensed-mass native refinement runs remain active.
+
+### Tube evolving-thickness timestep stiffness and literal precision
+
+Added source CNDT3 stiffness and same-time RESOL nodal-coordinate diagnostics.
+Build/run 62222/47009 completed; all 53 reference channels at 150 times remained
+exactly identical. source_stiffness_state.json retains all 1052 nodes and all
+1000 element stiffnesses at t=.0014902, with source input/executable/log hashes.
+The collector's --stiffness-state option reproduces this fixture. The executable
+for that trace is preserved as python-tube-stiffness-state-engine-v5.
+
+Native timestep stiffness now receives the pre-update section thickness, as
+CNCOEF3B/CNDT3 do for original Ithick=1, instead of hardcoding 3. A strict
+all-element source regression initially exposed an additional 4.9e-8 relative
+coefficient discrepancy. The CZCORC length trace (98787/47682) showed matching
+area, projected diagonals and lengths C1/C2, but differing FACI. Cause: source
+3.413, .7071, .78 and .22 are default-REAL Fortran literals rounded as f32 before
+promotion. Explicit f64::from(f32 literals) reproduces the coefficient; this is
+source precision semantics, not fitted data or tolerance relaxation. The final
+regression passes translational and rotary stiffness for all 1000 deformed
+elements at 1e-10 relative tolerance and confirms frozen thickness fails.
+
+All 67 tube tests pass (75406); workspace cargo check then clippy, focused tube
+example Clippy and release build pass (14004), with unrelated existing warnings.
+Native thickness admission 76874 completed all 7500 steps. Its kinetic mass
+injection 3.561928840479e-6 matches source 3.561916126835e-6 within 1.2714e-11;
+source primary injection also matches closely. native_thickness_admission.json.gz
+and mass_injection_comparison.json retain the evidence. Refined native runs
+72100 (2e-8) and 6573 (1e-8) are active in python-tube-thickness-{coarse,fine}.json.
+Earlier condensed-only coarse 85441 completed and is retained; fine 23600 was
+last polled live. These are previous-implementation comparisons, not final gates.
+
+Ultrafine source energy run 54392 completed normally. Its converter output
+exactly matches all 53 stored ultrafine-coarse channels. Retained
+source_energy_trace_ultrafine.json uses preserved python-tube-energy-engine-v1
+for the executable hash. No tube coverage promotion has occurred; the permanent
+gate still uses earlier reference/native controls and must be moved to proven
+converged controls only after the current diagnostics pass.
+
+### TYPE25 complete coarse motion and post-deletion stress
+
+Corrected-endpoint full coarse 3955 completed all 50000 steps through END=5.
+Comparison 16538 retained transient_full_coarse_comparison.json and compressed
+native/external inputs: max nodal difference 1.12405e-9, max energy difference
+1.36654e-6 (max peak-normalized RMS 4.30443e-9). Material stresses differed after
+erosion because native inactive elements retained their final fading stress,
+while source M2LAW multiplies stored stress by incoming OFF=0 on the next cycle.
+At source force times 1.8394 (168), 1.8496 (163), 1.8555 (165), and 1.8595 (162),
+external stress becomes zero while the old native value remains frozen.
+
+Native assembly now clears stress/bulk pressure at the first inactive cycle,
+after last active forces/work were integrated. The regression requires zero
+post-deletion stress/forces and unchanged accumulated internal work. All 90
+TYPE25 tests, workspace check then clippy, focused test/example Clippy passed
+(62201), and release build 28477 passed. New full native corrected-report runs
+are 8862/25237 at dt=1e-4/5e-5, writing type25-native-full-stress-{coarse,fine}.jsonl.
+Previous fine 57454 remains live as trajectory comparison evidence. Full updated
+stress histories and timestep convergence remain unverified. Coverage stays 25/49.
+Python syntax checks and git diff --check pass.
+
+### Diagnostic mass-work guard validation
+
+The trace preparation script now nests the array comparison inside the original
+NUMELC=1000 / NTHREAD=1 guard. Fortran does not guarantee short-circuit `.AND.`
+evaluation, so the previous combined condition could inspect uninitialized
+QA_K arrays for other models. This changes diagnostic logging only. Fresh pinned
+source preparation (61297), Python syntax validation, and a standalone generated
+Fortran block check with signaling-NaN initialization and invalid-operation traps
+pass: the non-tube branch avoids the arrays and the tube branch emits its record.
+Workspace cargo check followed by cargo clippy and git diff --check pass.
+Existing running executables were not replaced. Tube 72100/6573, TYPE25
+8862/25237, and onefile 21150 remain live; corrected TYPE25 coarse/fine have
+reached approximately .694/.345 of END=5. Coverage remains 25/49.
+
+### Original TYPE25 hexahedral native initialization
+
+Added support/type25_hexa_model.rs with all 120 original bricks, 180 obstacle
+shells, nodal lumped mass, 540 independent solid translation coordinates,
+40 rigid slaves, massless master 170 and all 188 fixed obstacle nodes.
+Native geometry gives volume 15000 and total model mass .1003899. The rigid
+mass and mass center are computed from the original element contributions.
+This reuses centroid geometry only: the case selects ISOLID=14, and no
+ISOLID=1 force operator has been substituted for its pending physical
+stabilization/constitutive transient implementation.
+Three tests cover the original mass/partition, affine velocity reproduction
+on every brick, and rejection of missing/repeated/inverted connectivity and
+incomplete constraints. Tests, workspace cargo check then clippy, and focused
+test Clippy pass (98609), with existing unrelated warnings. Coverage stays 25/49.
+
+The completed tied-plate balance reference pair was re-audited: its gate fails
+on spring channels ~6/~7 (fine-reference parity budgets 1.16630/1.16628;
+external convergence 1.00874/1.00877). Their extrema grow from roughly 1e-11
+on the initial references to 2.54e-8 at the smallest timestep, suggesting
+accumulated roundoff rather than evidence that further refinement must help.
+The native compensated trajectory remains unchanged; no tolerance was relaxed.
+
+Tube coarse 72100 completed and is retained as native_thickness_coarse.json.gz.
+All 52 channels pass against ultrafine-fine; 51/52 pass against ultrafine-coarse,
+with NO NAME budgets .477595 and 1.285286 respectively. The hashed diagnostic
+native_thickness_coarse_diagnostic.json is explicitly verified=false. Fine
+6573 remains live, so neither native convergence nor complete parity is proved.
+Onefile further fine 21150 completed; complete-history comparison 98387 is
+running against the retained further external pair. TYPE25 8862/25237 remain live.
+
+### Onefile further pair: complete parity, two native convergence failures
+
+Comparison 98387 completed for independent V4 native dt=1e-5/5e-6 through
+END=20. All 111 channels pass all four native/external parity comparisons,
+and all 111 external temporal checks pass. Native temporal checks pass
+109/111; PID1 ZMOM is 2.227279 and PID3 ZMOM is 5.818545 times the unchanged
+0.1% budget. Their external temporal budgets are .236469/.624336. Thus the
+combined result is 109/111 and is not full certification; physical-work
+certification also remains separate. The complete histories are retained as
+native_v4_further_{coarse,fine}.jsonl.gz, with raw hashes recorded in
+native_v4_further_pair_diagnostic.json. No channel or budget was removed.
+
+Further native runs 48449/52679 use dt=2.5e-6/1.25e-6, END=20 and output .001.
+They use the preserved onefile-work-native executable, which includes the
+independent moving/stationary work diagnostics. Initial metadata was validated;
+executable hash and job details are in target/qa-activation-scratch/
+onefile-v4-ultrafine-native-jobs.json. These are new refinements, not restarts.
+The comparison script now accepts --native-dt independently of the external
+pair, validating each positive factor-two pair and retaining all four cross
+comparisons plus both temporal checks. Both timestep pairs are recorded.
+Seven onefile comparison/energy tests pass, as do workspace check then clippy.
+Real-history equivalence check 21661 is running on the already completed pair.
+
+Further pinned engine inspection corrects an implementation assumption for
+hexa8: forint.F dispatches JHBE=14 to S8ZFORC3 (HA8); HEPH is JHBE=24.
+The selected solid uses eight-point integration (NPT=222), with the assumed
+strain derivatives in solide8z. The existing centroid initialization remains
+geometry-only; neither generic H8 forces nor HEPH stabilization has been
+claimed as the missing HA8 native leg. Coverage remains 25/49.
+
+### Native HA8 local assumed-strain operator
+
+Added support/type25_ha8.rs for the ICP=0, nu=0 local HA8 operator. Normal
+terms retain all four geometry-corrected trilinear modes; xy/xz/yz shear
+select modes (1,2)/(1,3)/(2,3), respectively. The eight quadrature points retain
+the source's r-fastest ordering. Internal resisting force uses the exact
+transpose of the strain operator, preserving discrete virtual work. This is
+a local component only: corotational frame evolution, finite-step strain
+correction, constitutive/failure histories, and contact remain to be coupled.
+
+scripts/probe_type25_ha8_operator.py compiles the pinned S8ZDERIM3 routine
+(commit 33e685176cccf0c539a3ce07aa2096985a284e2a) in isolation with its
+nonphysical include environment specialized to MVSIZ=1 and explicit mode.
+The routine's executable arithmetic is retained. The fixture
+hexa8/ha8_operator_reference.json records source/wrapper/executable hashes,
+compiler identity, inputs, and all 1152 derivative coefficients at eight
+points of a regular and a warped brick. Native coefficients match within
+1e-14 absolute. The fixture remains verified=false for full parity.
+
+Nine focused tests pass: compiled-source coefficients, warped affine field,
+rigid rotation, elimination of parasitic bending shear, force/strain virtual
+work, force resultant, invalid geometry, original mass/constraints, and all
+960 integration points across the original 120 bricks. Workspace check then
+clippy and focused test Clippy pass (93896); Python syntax and diff checks pass.
+No FEM library code or release tolerance was changed. Coverage remains 25/49.
+
+Onefile comparator equivalence run 21661 completed: all 666 per-history budgets
+and both raw native hashes exactly match the previous diagnostic when native
+timesteps are supplied explicitly. Tube fine 6573, TYPE25 8862/25237 and new
+onefile refinements 48449/52679 were re-polled and remain live.
+
+### HA8 finite-step kinematics and convected frame
+
+Added unsymmetric assumed velocity-gradient evaluation and the large-displacement
+JCVT!=0, ISCAU=0 strain increment: symmetric displacement gradient minus half
+its transpose-product. This is S8ZDEFO3's quadratic correction, expressed in
+engineering Voigt order. Tests recover exact current-configuration strain for
+finite affine stretches and zero strain for a finite .6-radian rigid rotation;
+nonfinite/invalid increments are rejected.
+
+Added support/type25_ha8_frame.rs following SREPISO3/SORTHO3: normalized
+eta/zeta/xi centroid directions, three fixed symmetric cross-product iterations,
+final orthogonalization, and the SRCOOR3 JHBE=14 output permutation. Tests cover
+axis order, skew-cell orthonormality, rotation covariance, vector round trips,
+and invalid geometry. This frame has source-inspection and analytical evidence;
+a compiled frame oracle and coupled constitutive transient remain pending.
+All 15 focused tests, workspace check then clippy, and focused test Clippy pass
+(31310). No full-case promotion; coverage stays 25/49.
+
+### Corrected tube native pair completed
+
+Fine native 6573 completed 150000 steps at dt=1e-8 through END=.0015; retained
+as native_thickness_fine.json.gz. Full pair diagnostic is
+native_thickness_pair_diagnostic.json. Established RMS checks pass 51/52 combined:
+NO NAME parity budgets are [[1.285286,.477595],[1.456250,.646277]], with native
+rows and external dt1e-9/5e-10 columns. Its native temporal budget .378443 and
+external temporal budget .822606 both pass. Independent native work errors are
+4.40370e-10/2.20566e-10. Every other physical channel passes all checks.
+Thus both native runs pass all 52 against the finer external reference, while
+the coarse external energy history remains too far from the native limit.
+No tolerance or energy formula was changed.
+
+A further original external dt=2.5e-10 run is active in session 40781 under
+ target/qa-activation-scratch/python-tube-energy-refined-fine. Original starter
+SHA was checked; only TFILE spacing and appended DTIX controls differ, retaining
+the original 5% target mass control and END=.0015. Job metadata records the
+engine hash. After completion, compare it with existing dt5e-10 and the completed
+native pair before modifying permanent gate controls or coverage.
+
+### Compiled HA8 frame oracle and processed property admission
+
+Added scripts/probe_type25_ha8_frame.py, compiling pinned SREPISO3/SORTHO3
+without changing their executable arithmetic. Its wrapper preserves the exact
+SRCOOR3 JHBE=14 output permutation. ha8_frame_reference.json records inputs,
+source/wrapper/executable hashes and compiler for all 120 original bricks plus
+regular, skewed and rotated skewed cells. Native axes match all 1107 components
+within 1e-14. All 16 focused tests, workspace check then clippy, focused test
+Clippy, Python syntax and diff checks pass (21255/2493).
+
+Running the original hexa8 starter revealed the selected automatic branches:
+property 1 resolves ICPRE=-1 to 2 and ISMSTR=-1 to 2, with JCVT=2 and NPT=222.
+Retained processed_properties.json includes original starter/output/executable
+hashes. The source S8ZFORC3 ICP=2 branch calls S8ZSIGP3 and selects
+nu_eff=nu+(.5-nu)*ep/(q/E+ep), zero factor before plastic strain begins.
+Thus the zero-Poisson HA8 derivative fixture/operator is only the original
+elastic limit, not the complete plastic HA8 formulation. Before constitutive
+coupling, implement and source-check the effective-Poisson normal cross terms
+from S8ZDERIM3. For JCVT!=0, old stresses are extracted by CSMALL3 without the
+SROTA3 global-spin update; JCVT=2 additionally maps strain/stress through the
+material-frame G basis (SZORDEF3/SROTO3). These frame semantics still need to be
+resolved for the original isotropic material before a coupled transient claim.
+Coverage remains 25/49. External tube 40781 and TYPE25/onefile refinements were
+re-polled live; no process was restarted.
+
+### Adaptive HA8 assumed-strain coupling
+
+Extended type25_ha8.rs with effective_poisson matching S8ZSIGP3's plastic
+fraction ep/(q/E+ep), and points_with_poisson for the ICP=2 assumed normal
+cross terms. The operator accepts the limiting .5 coefficient, preserves all
+six shear couplings, and uses the same full operator for force transpose and
+normal strain evaluation. Source coefficients BXY/BXZ/BYX/BYZ/BZX/BZY are now
+included in the compiled fixture, at effective nu=0,.15,.49,.5 on regular and
+warped cells. All 7680 source derivative coefficients match within 1e-14.
+Tests additionally cover hydrostatic-offset invariance, elastic/plastic limits,
+invalid inputs, affine completeness, and virtual work with nu=.49.
+All 18 focused tests, workspace check then clippy, focused test Clippy, Python
+syntax and diff checks pass (97176/66984). Constitutive/failure coupling and
+volume-work bookkeeping remain pending; no transient claim is made.
+
+### TYPE25 full corrected coarse history comparison
+
+Corrected native coarse 8862 completed all 50000 steps through END=5.
+Comparison 65105 retained transient_full_stress_coarse_comparison.json and
+compressed complete inputs. Maximum material-history absolute difference is
+4.54414e-12 (previously .0507409 from stale deleted stresses), with maximum
+peak-normalized material RMS 4.47866e-12. Maximum nodal difference remains
+1.12405e-9; maximum energy difference 1.36654e-6, and maximum normalized energy
+RMS 4.30443e-9. This confirms the post-deletion reporting fix across the full
+coarse trajectory. Corrected fine 25237 remains active, and external timestep
+convergence remains unresolved; verified coverage stays 25/49.
+
+### HA8 assumed-volume and specific-energy correction
+
+Added Point::kinematics, keeping the finite-step strain increment separate from
+S8ZDEFO3's pre-quadratic assumed-volume increment DSV. The original active
+large-displacement branch scales stored volume and response volume by 1-DSV,
+and specific energy by its reciprocal. The source's excessive-volume-change
+safeguard leaves volume unchanged while preserving DSV for the density update.
+Invalid activity and singular/nonfinite corrections are rejected.
+
+The new probe_type25_ha8_kinematics.py compiles pinned S8ZDEFO3 with explicit
+original-case flags (ICP=2, ISMSTR=2, JCVT=2, ISMDISP=0, ISCAU=0, IRESP=1).
+The retained ha8_kinematics_reference.json contains 128 records: all 64 regular
+and warped adaptive operators at activity 1 and .4. Native strain increments
+and DSV match within 1e-14, and stored volume, response volume, and specific
+energy within 1e-13. Tests also verify the volume-energy product and vanishing
+assumed correction for affine motion. This fixture remains verified:false:
+it validates a component, not the full hexahedral transient.
+
+Validation: all 20 focused tests passed (2003); workspace cargo check then
+cargo clippy and focused test Clippy passed (24202), with existing dependency
+warnings. Python syntax compilation passed. The compiled oracle completed in
+92941. Coverage remains 25/49; material-frame transport, density/material and
+failure coupling, and full hexahedral assembly remain pending. External tube
+40781, corrected tetra fine 25237, and onefile refinements 48449/52679 were
+confirmed live without restarting them.
+
+### HA8 active density stage and isotropic material-frame resolution
+
+Inspected pinned S8ZFORC3/STORTH3/SZORDEF3/SROTO3V: JCVT=2 calls STORTH3,
+whose isotropic ISORTH!=1 branch sets G to identity. Thus the original
+isotropic LAW2 material uses element-local strain/stress directly; there is
+no additional material-axis rotation to implement for this deck. The outer
+convected frame remains necessary for nodal velocities and force projection.
+
+Added VolumeState/VolumeUpdate in type25_ha8.rs for the active Lagrangian
+ISMSTR=2 density stage. The assumed-volume scale updates persistent reference
+volume; density is rho0*corrected_reference/current_geometric_volume and the
+volume increment uses the incoming density. Energy is converted from energy
+per stored reference volume to integrated energy before material work. The
+inverse energy scaling from S8ZDEFO3 preserves that energy during this stage.
+The API explicitly excludes deleted/small-strain-switch branches and requires
+equal stored and response reference volumes; those branches are not silently
+modeled as active points.
+
+New probe_type25_ha8_density.py compiles the complete pinned SRHO3 body with
+scalar constants and inactive ALE/contact module stubs. No executable SRHO3
+arithmetic is changed; unexpected message/abort branches fail the probe.
+Retained ha8_density_reference.json covers 108 combinations of reference size,
+previous density, current compression/expansion, correction scale and IRESP
+0/1. Native density, volume increment, reference/response volume and integrated
+energy match all records within 1e-13; IRESP=1 compression matches within
+1e-14. The fixture remains verified:false, component evidence only.
+
+All 21 focused tests passed (54474). Workspace cargo check then cargo clippy,
+focused Clippy (43044), Python syntax and diff checks passed with existing
+dependency warnings. Updated the stale processed_properties native_remaining
+text to reflect component progress. Coverage stays 25/49. Full eight-point
+material/failure evolution and assembly/contact remain pending. Tube 40781,
+tetra fine 25237, and onefile 48449/52679 were re-polled live, not restarted.
