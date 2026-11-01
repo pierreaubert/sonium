@@ -6,6 +6,18 @@ solve. Results are published in the crate README ("Qualified
 regime"); the executable bounds live in
 `../tests/qualification_envelope.rs`.
 
+The Mie references these comparisons rely on are themselves
+certified against an independent Wolfram arbitrary-precision
+golden in `sonium-wave` (`fixtures/mie_golden.wls` →
+`fixtures/mie-golden-wolfram-v1.json`, replayed by
+`crates/sonium-wave/tests/wolfram_mie_golden.rs`): rigid/soft/
+impedance coefficients and probe pressures at `ka ∈ [0.01, 10]`,
+transmission traces, and the cavity radial solution agree to
+7.3e-11 scaled at the golden truncation. In particular the
+`ka = 8` far-field reference is Wolfram-certified, which
+attributes the documented subdivision-4 far-field error there to
+BEM discretization, not to the reference series.
+
 ## Files
 
 - `crosscheck_case.json` — identical mesh/BC case for both codes:
