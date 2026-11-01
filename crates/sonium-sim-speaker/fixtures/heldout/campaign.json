@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "campaign_id": "heldout-2026-10",
+  "required_held_out_speakers": 3,
+  "required_held_out_rooms": 1,
+  "datasets": [
+    {
+      "dataset_id": "asr-mechano23",
+      "kind": "speaker",
+      "role": "held_out",
+      "geometry_id": "mechano23",
+      "source": "Audio Science Review Klippel NFS measurement of the XMechanik Mechano23 DIY loudspeaker (ASR review thread 54066; spinorama dataset 'XMechanik Mechano23 DIY', origin asr)",
+      "licence": "CC BY-NC-SA 4.0, (c) Audio Science Review LLC; see ../tierb/mechano23/LICENSE.txt",
+      "measured_files": [
+        {
+          "path": "../tierb/mechano23/SPL Horizontal.txt",
+          "sha256": "43f897849b9db73f10cfd5257f05b7be58abe501705b4679fdbf8f1cc5010017"
+        },
+        {
+          "path": "../tierb/mechano23/SPL Vertical.txt",
+          "sha256": "88f5f3a29fe08cf7ab225fde2ed0fe3e24aa6906d62fea4a991a415cbc8204cd"
+        }
+      ]
+    },
+    {
+      "dataset_id": "asr-c-note",
+      "kind": "speaker",
+      "role": "held_out",
+      "geometry_id": "c-note",
+      "source": "Audio Science Review Klippel NFS measurement of the Parts Express DIY C-Note loudspeaker kit (ASR review thread 12693, 2020-04-19; spinorama dataset 'Part Express DIY C-Note', origin asr)",
+      "licence": "CC BY-NC-SA 4.0, (c) Audio Science Review LLC; see c-note/LICENSE.txt",
+      "measured_files": [
+        {
+          "path": "c-note/SPL Horizontal.txt",
+          "sha256": "acb81a2bfa9dc0f725b32f98c3fab19fa07facbeb2e932e5bc06854d27f5c8a5"
+        },
+        {
+          "path": "c-note/SPL Vertical.txt",
+          "sha256": "2517ebe08934d812cf5a4eb2e027dd278f7a6a69a7192b7e5cd2c0017bd1e7f5"
+        },
+        {
+          "path": "c-note/CEA2034.txt",
+          "sha256": "c21025c1a98df66b918e0af05ee9194da08daee4a9ce08e1ce02b119c089cbba"
+        }
+      ],
+      "model_input_sha256": "db6776e16bf8ef39c7a7637f87e6391ec8b04c57ecd0f2645581405b9298d211"
+    },
+    {
+      "dataset_id": "asr-carmody-s2000",
+      "kind": "speaker",
+      "role": "held_out",
+      "geometry_id": "carmody-s2000",
+      "source": "Audio Science Review Klippel NFS measurement of the Carmody S2000 DIY speaker kit (ASR review thread 17507; spinorama dataset 'Carmody S2000 DIY Speaker Kit', origin asr)",
+      "licence": "CC BY-NC-SA 4.0, (c) Audio Science Review LLC; see carmody-s2000/LICENSE.txt",
+      "measured_files": [
+        {
+          "path": "carmody-s2000/SPL Horizontal.txt",
+          "sha256": "54fbecc8ed3f133e2754084eb51bd4da72e23651f38d08ee762de2bf12f34f6a"
+        },
+        {
+          "path": "carmody-s2000/SPL Vertical.txt",
+          "sha256": "cadc7bc3c22b0bb2be738e2e7e61132e8c50eb2d601cb629d46d4e5c5a718bfd"
+        },
+        {
+          "path": "carmody-s2000/CEA2034.txt",
+          "sha256": "562acf27b06c216aa7ef9ef92c47fc708cc5a2e11acb46b419af05ecd22496c8"
+        }
+      ]
+    },
+    {
+      "dataset_id": "genelec-8340a-badroom",
+      "kind": "room",
+      "role": "held_out",
+      "geometry_id": "genelec-8340a-badroom",
+      "source": "Author REW measurements 2026-10-09 (SOTF autoeq data_tests 2.0_gen8340a_p1_badroom): Genelec 8340A pair at 4 m in a 10x6x2.5 m room, 4 microphone positions per channel; case.json records the nominal-geometry reconstruction and every modelling assumption (exact speaker/mic coordinates were not recorded)",
+      "licence": "Author's own measurement data, redistributed with the Sonium tree",
+      "measured_files": [
+        {
+          "path": "genelec-8340a-badroom/left_m1.csv",
+          "sha256": "04bce5f10d6d0ad3222c7e899ac2308c8ddd05a17c3207325b5e456d17e66325"
+        },
+        {
+          "path": "genelec-8340a-badroom/left_m2.csv",
+          "sha256": "e661dc7b49b823e6f1a9f57cb40b2e4d8fbb66465b708071abafcb4201eaa888"
+        },
+        {
+          "path": "genelec-8340a-badroom/left_m3.csv",
+          "sha256": "6f9bade77fae5d75db2666b1235f9e4b0754d54b49cf0984c1d97793824df846"
+        },
+        {
+          "path": "genelec-8340a-badroom/left_m4.csv",
+          "sha256": "5da9d55adf4eb41d18ffd987ae570cd0036e39e664d0205bd1f57fb54bf27c69"
+        },
+        {
+          "path": "genelec-8340a-badroom/right_m1.csv",
+          "sha256": "d695069f16ef35270e21fb42441cabbf50c00032c006d06b580740edb298574d"
+        },
+        {
+          "path": "genelec-8340a-badroom/right_m2.csv",
+          "sha256": "b9119c859ebc24f048d7b1e894db73817016af5b5217765c6e2afe3dac2b6050"
+        },
+        {
+          "path": "genelec-8340a-badroom/right_m3.csv",
+          "sha256": "77aef7272419e343c15f9f1d2610c84fcb0c8f592ff256aea4a8efa9403ca5dc"
+        },
+        {
+          "path": "genelec-8340a-badroom/right_m4.csv",
+          "sha256": "45952e0cd3cdfcc0b19b594ccbfee9dfc383851f84c274e7e903ba321aaf9eb2"
+        },
+        {
+          "path": "genelec-8340a-badroom/recordings.json",
+          "sha256": "985be3f88b20e4f0a0e3cdbf632c16f4ed9a78902a20201f1f4d93f3d1a095cc"
+        },
+        {
+          "path": "genelec-8340a-badroom/case.json",
+          "sha256": "b7196cb339dfdb19cf64c3f113d8ceb41aa03da18cde92e536ab2d38b4b80b26"
+        }
+      ],
+      "model_input_sha256": "786607cc9ca86558cc9e9cd1301e460be11ec93b1d54a26ed975d2cf6cd1532d"
+    }
+  ],
+  "model_freeze": {
+    "model_input_sha256": "c10b3f7c87a981f310f7d429010e9a3a5e8b957c585f22372ae8450d2e59f2e8",
+    "tuned_on_dataset_ids": [],
+    "freeze_note": "Campaign-level freeze binds the Mechano23 model (mechano23_tierb descriptor, as before). As of this revision each further dataset carries its own per-dataset frozen model hash: the C-Note first-principles kit model (cnote_tierb descriptor; published manual/datasheet parameters only, tweeter motor derived from the sibling ND25FA-4 datasheet), and the Genelec badroom FEM case (room_held_out_case descriptor; nominal symmetric geometry, Sabine resistive walls and one level scalar calibrated on the L_M1 transfer only, which is excluded from the held-out bundle). No parameter of any model was tuned on any held-out dataset in this manifest. Carmody S2000 still has no model and counts as missing evidence."
+  },
+  "acceptance": {
+    "max_p90_abs_db": 3.0,
+    "band_range_hz": [
+      100.0,
+      4000.0
+    ]
+  }
+}

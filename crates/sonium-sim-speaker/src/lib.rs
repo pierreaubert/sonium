@@ -6,8 +6,8 @@
 //! cabinet parameters for flat response and smooth radiation.
 
 pub mod cea2034_output;
-pub mod coupling;
 pub mod composite;
+pub mod coupling;
 pub mod directivity_export;
 pub mod directivity_reference;
 pub use directivity_reference::{
@@ -16,6 +16,7 @@ pub use directivity_reference::{
     DirectivityReferenceTolerances, correlate_directivity_reference,
 };
 pub mod distortion;
+pub mod held_out_validation;
 pub mod measurement_reference;
 pub mod mesh_gen;
 pub mod mlg_loader;
@@ -27,6 +28,7 @@ pub mod product_metrics;
 pub mod optimization;
 pub mod power_compression;
 pub mod simulation;
+pub mod spinorama_ingest;
 pub mod spline;
 
 pub use simulation::{

@@ -1,0 +1,6 @@
+{
+  "description": "Single production mesh from the Tier B configuration (surface mesh sized at lambda/8 for 4 kHz, H-matrix BEM, all 17 frequencies converged with true residuals <= 1e-7). No mesh-refinement study was run for this cabinet, so no last-step QoI change exists; this record documents that absence rather than claiming convergence.",
+  "dofs": 6494,
+  "qoi_change_last_step_fraction": null,
+  "tolerance_fraction": null
+}

@@ -4,6 +4,14 @@
 
 ### Added
 
+- Held-out measured validation campaigns (`held_out_validation`):
+  calibration/held-out dataset split, SHA-256-frozen model input
+  with attested predictions, ISO 266 third-octave dB error budgets
+  (bias + |ΔdB| percentiles, magnitude budgets never pass alone —
+  the complex six-observable gate still decides). Klippel NFS
+  spinorama ingest (`spinorama_ingest`, exact text grammar
+  including thousands separators) and the `fixtures/heldout/`
+  campaign; Tier B/C fixture protocol updates.
 - `speaker-product-worker` binary: executes Workbench Product
   Radiation jobs through the shared job store (rigid-piston cabinet
   BEM with lumped driver velocity, CEA-2034 result document).

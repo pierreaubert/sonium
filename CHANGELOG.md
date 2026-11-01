@@ -3,6 +3,25 @@
 All notable changes to the OpenCourant-parity crates (`sonium-qa`,
 `sonium-fem`, `sonium-compute`, `sonium-bench`). Dates are UTC.
 
+## 2026-10-31 — Phase C2: held-out speaker validation
+
+Patch bumps: `sonium-sim-speaker` 0.2.1,
+`sonium-sim-speaker-modeling` 0.7.1.
+
+- Held-out measured validation campaigns for the speaker product
+  spine: calibration/held-out dataset split, SHA-256-frozen model
+  input with per-prediction attestation, dB error budgets as
+  bias + |ΔdB| percentiles per ISO 266 third-octave band (fail
+  closed on missing evidence). Klippel NFS spinorama ingest
+  (`spinorama_ingest`) with the held-out fixture campaign under
+  `fixtures/heldout/`.
+- Thiele–Small extraction from measured free-air / added-mass
+  impedance sweeps (Tier C characterization), with lumped-model
+  fit residuals so a bad extraction is visible, never silently
+  trusted.
+- Tier B/C fixture protocol updates and a room held-out case
+  example in sonium-sim-room.
+
 ## 2026-10-17 — Coordinated minor release
 
 Bumps: every crate in the `sonium` workspace received a minor version bump (patch reset to zero). Crate changelogs were released or introduced to match, and crates that had no `README.md` gained one. No API break is implied by the coordinated bump itself; per-crate entries carry the substantive notes.

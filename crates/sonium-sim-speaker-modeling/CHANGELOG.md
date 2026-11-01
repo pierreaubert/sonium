@@ -4,6 +4,11 @@
 
 ### Added
 
+- Thiele–Small extraction (`ts_extraction`) from measured free-air
+  and added-mass impedance sweeps (peak/bandwidth method,
+  log-frequency interpolation), with lumped-impedance fit
+  residuals — the Tier C characterization step of the sim-speaker
+  fixture protocol.
 - Speaker workflow migration into the unified Workbench: the UI
   project document gained a speaker section (lumped driver,
   enclosure, drive, product settings), and the job runner now

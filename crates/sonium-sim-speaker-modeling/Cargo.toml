@@ -1,6 +1,6 @@
 [package]
 name = "sonium-sim-speaker-modeling"
-version = "0.7.0"
+version = "0.7.1"
 edition = { workspace = true }
 authors = { workspace = true }
 description = "COMSOL-style electrovibroacoustic speaker-driver modeling examples on top of Sonium FEM"

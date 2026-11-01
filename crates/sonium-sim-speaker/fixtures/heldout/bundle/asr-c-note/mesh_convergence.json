@@ -1,0 +1,6 @@
+{
+  "description": "Single production mesh (surface mesh sized at lambda/8 for 4 kHz, H-matrix BEM, 17 frequencies; exact uncompressed TBEM residuals at 1e-7 level on the slowest lanes). No mesh-refinement study was run for this cabinet, so no last-step QoI change exists; this record documents that absence rather than claiming convergence.",
+  "dofs": 6240,
+  "qoi_change_last_step_fraction": null,
+  "tolerance_fraction": null
+}
