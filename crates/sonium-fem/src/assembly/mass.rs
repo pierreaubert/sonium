@@ -83,7 +83,7 @@ fn element_mass_triangle(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = m_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -130,7 +130,7 @@ fn element_mass_quad(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = m_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -183,7 +183,7 @@ fn element_mass_tet(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = m_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -236,7 +236,7 @@ fn element_mass_hex(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = m_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -750,6 +750,34 @@ mod tests {
             (total - 1.0).abs() < 1e-10,
             "Total lumped mass {} should be 1.0",
             total
+        );
+    }
+
+    #[test]
+    fn test_lumped_mass_at_micrometre_scale() {
+        // Regression: the legacy element kernels dropped mass
+        // entries below an absolute 1e-15 threshold, which
+        // silently zeroed every nodal volume on micrometre-scale
+        // meshes (element areas ~1e-16 and below in SI units) --
+        // exactly the semiconductor-device regime. Assembly must
+        // be scale-free: a mesh scaled by 1e-6 has lumped masses
+        // scaled by 1e-12 in 2D, all strictly positive. The
+        // 20x20 grid gives 50 nm elements, whose local mass
+        // entries (~1e-16) sit below the old threshold.
+        let mut mesh = unit_square_triangles(20);
+        for node in &mut mesh.nodes {
+            node.x *= 1.0e-6;
+            node.y *= 1.0e-6;
+        }
+        let lumped = assemble_lumped_mass(&mesh, PolynomialDegree::P1);
+        assert_eq!(lumped.len(), mesh.num_nodes());
+        for (i, &m) in lumped.iter().enumerate() {
+            assert!(m > 0.0, "nodal volume {i} is {m:e} at micrometre scale");
+        }
+        let total: f64 = lumped.iter().sum();
+        assert!(
+            (total / 1.0e-12 - 1.0).abs() < 1e-9,
+            "Total lumped mass {total:e} should be the scaled area 1e-12",
         );
     }
 

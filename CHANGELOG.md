@@ -89,6 +89,21 @@ Patch bumps: `sonium-mesher` 0.2.2, `sonium-sim-speaker` 0.2.2.
   text balloons with a provenance sidecar. `speaker-sim` gains
   the `--enclosure-stl`/`--export-clf` flag family; CI smoke
   test covers STL/STEP → solve → CLF end to end.
+## 2026-10-31 — Phase C4: coupled drift–diffusion device driver
+
+Patch bump: `sonium-fem` 0.7.3.
+
+- Coupled steady Poisson/drift–diffusion semiconductor driver
+  (`semiconductor::solve_drift_diffusion`): Scharfetter–Gummel
+  transport in Slotboom variables, Gummel iteration (default)
+  and full-Newton coupling with analytic SG Jacobians, midgap
+  SRH recombination, ohmic contacts, residual-certified
+  convergence. Validated on a short-base pn diode against the
+  analytic Shockley I–V law (~1% forward, mesh-convergent).
+- Scale-free legacy P1 mass/stiffness assembly: the absolute
+  1e-15 entry threshold silently zeroed micrometre-scale
+  meshes; nonzero entries are now always kept. `bernoulli_function`
+  uses `exp_m1` (no cancellation near zero).
 
 ## 2026-10-17 — Coordinated minor release
 

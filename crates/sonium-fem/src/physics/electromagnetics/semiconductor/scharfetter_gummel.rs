@@ -36,11 +36,12 @@
 //!   or SUPG discretization in this crate has that property.
 //!
 //! Scope: P1 triangles/tetrahedra and a *given* nodal potential.
-//! The coupled Poisson/drift-diffusion (Gummel or full Newton)
-//! driver that would iterate this operator against Poisson's
-//! equation does not exist yet; neither does the Slotboom
-//! exponentially fitted mass lumping for transients. Do not
-//! market the module as a TCAD solver until those land.
+//! The coupled Poisson/drift-diffusion driver that iterates
+//! this operator against Poisson's equation lives in
+//! [`super::solve_drift_diffusion`] (Gummel and full-Newton
+//! strategies, Slotboom scaling, pn-diode I-V validated
+//! against the analytic Shockley law). Still missing: the
+//! Slotboom exponentially fitted mass lumping for transients.
 
 use crate::basis::PolynomialDegree;
 use crate::mesh::{ElementType, Mesh};
@@ -64,15 +65,83 @@ fn reference_measure(element_type: ElementType) -> f64 {
     }
 }
 
+/// P1 element stiffness weights `a_ij = int grad(phi_i) .
+/// grad(phi_j)` plus the element's global DOFs. Shared by the
+/// transport assembly and [`edge_transmissibilities`] so the
+/// two can never drift apart.
+fn element_stiffness_weights(
+    space: &H1Space,
+    mesh: &Mesh,
+    elem_idx: usize,
+) -> (Vec<usize>, Vec<Vec<f64>>) {
+    let elem = &mesh.elements[elem_idx];
+    let measure_ref = reference_measure(elem.element_type);
+    // P1 gradients are elementwise constant; any interior
+    // reference point tabulates the exact element map.
+    let tab = space.tabulate(mesh, elem_idx, 0.25, 0.25, 0.25);
+    let measure = tab.det_j * measure_ref;
+    let dofs = space.local_to_global(mesh, elem_idx);
+    let n_local = tab.n_dofs;
+    let mut stiffness = vec![vec![0.0; n_local]; n_local];
+    for i in 0..n_local {
+        for j in 0..n_local {
+            let grad_dot: f64 = (0..tab.spatial_dim)
+                .map(|d| tab.grad(i, d) * tab.grad(j, d))
+                .sum();
+            stiffness[i][j] = grad_dot * measure;
+        }
+    }
+    (dofs, stiffness)
+}
+
+/// Aggregated geometric edge transmissibilities
+/// `w_ij = -sum_elem a_ij^elem` for every node pair `(i, j)`,
+/// `i < j`, sharing an element. Multiplying by a carrier
+/// diffusivity gives exactly the edge weights
+/// [`assemble_scharfetter_gummel_transport`] distributes over
+/// its triplets; exposed for coupled Newton assembly, which
+/// needs the potential-independent weights (and their
+/// Bernoulli derivatives) edge by edge.
+///
+/// # Panics
+/// Panics if any element is not a triangle/tetrahedron.
+pub(crate) fn edge_transmissibilities(mesh: &Mesh) -> Vec<(usize, usize, f64)> {
+    let space = H1Space::new(PolynomialDegree::P1);
+    let mut aggregated: std::collections::HashMap<(usize, usize), f64> =
+        std::collections::HashMap::new();
+    for elem_idx in 0..mesh.num_elements() {
+        let (dofs, stiffness) = element_stiffness_weights(&space, mesh, elem_idx);
+        for i in 0..dofs.len() {
+            for j in (i + 1)..dofs.len() {
+                let w_ij = -stiffness[i][j];
+                if w_ij == 0.0 {
+                    continue;
+                }
+                let key = (dofs[i].min(dofs[j]), dofs[i].max(dofs[j]));
+                *aggregated.entry(key).or_insert(0.0) += w_ij;
+            }
+        }
+    }
+    let mut edges: Vec<(usize, usize, f64)> = aggregated
+        .into_iter()
+        .filter(|(_, w)| *w != 0.0)
+        .map(|((i, j), w)| (i, j, w))
+        .collect();
+    edges.sort_unstable_by_key(|&(i, j, _)| (i, j));
+    edges
+}
+
 /// Assemble the Scharfetter-Gummel carrier-transport operator.
 ///
 /// `nodal_potential` is the electrostatic potential `psi` in
 /// volts at every mesh node (length `mesh.num_nodes()`). The
 /// returned sparse matrix `L` is the discrete
-/// `-div( D * (grad n - s * n * grad psi / Vt) )` operator up to
-/// the carrier charge, i.e. rows sum to zero, off-diagonals are
-/// non-positive on Delaunay-quality meshes (M-matrix), and the
-/// equilibrium density `exp(-s * psi / Vt)` is in its null space.
+/// `-div( D * (grad n + s * n * grad psi / Vt) )` operator up to
+/// the carrier charge, i.e. column sums vanish (discrete
+/// conservation: every edge flux leaves one node and enters
+/// its neighbour), off-diagonals are non-positive on
+/// Delaunay-quality meshes (M-matrix), and the equilibrium
+/// density `exp(-s * psi / Vt)` is in its null space.
 ///
 /// # Panics
 /// Panics if `nodal_potential` does not have one entry per node,
@@ -102,24 +171,8 @@ pub fn assemble_scharfetter_gummel_transport(
 
     for elem_idx in 0..mesh.num_elements() {
         let elem = &mesh.elements[elem_idx];
-        let measure_ref = reference_measure(elem.element_type);
-        // P1 gradients are elementwise constant; any interior
-        // reference point tabulates the exact element map.
-        let tab = space.tabulate(mesh, elem_idx, 0.25, 0.25, 0.25);
-        let measure = tab.det_j * measure_ref;
-        let dofs = space.local_to_global(mesh, elem_idx);
-        let n_local = tab.n_dofs;
-
-        // Element stiffness weights a_ij = int grad(phi_i).grad(phi_j).
-        let mut stiffness = vec![vec![0.0; n_local]; n_local];
-        for i in 0..n_local {
-            for j in 0..n_local {
-                let grad_dot: f64 = (0..tab.spatial_dim)
-                    .map(|d| tab.grad(i, d) * tab.grad(j, d))
-                    .sum();
-                stiffness[i][j] = grad_dot * measure;
-            }
-        }
+        let (dofs, stiffness) = element_stiffness_weights(&space, mesh, elem_idx);
+        let n_local = dofs.len();
 
         for i in 0..n_local {
             for j in 0..n_local {

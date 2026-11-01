@@ -16,8 +16,37 @@
 - 3-D H(div) tabulation computes face signs locally from the
   canonical ascending-node face normal; no `MeshTopology` build
   (RT1 hexahedron face axes still read the stored ordering).
+- Coupled steady Poisson/drift–diffusion semiconductor driver
+  (`semiconductor::solve_drift_diffusion`, Phase C4 of the 2026-10-31
+  plan): Scharfetter–Gummel transport solved in Slotboom variables
+  with iterative-refined direct solves, Gummel iteration with a
+  quasi-Fermi-frozen Poisson Newton inner loop and adaptive bias
+  continuation, midgap SRH recombination, ohmic contacts, and
+  convergence certified by recomputed scaled residuals (typed
+  `NotConverged` errors carry the final residuals). Validated on a
+  short-base pn diode against the analytic Shockley I–V law
+  (~1% forward agreement, mesh-convergent; reverse saturation
+  documented as f64-conditioning-limited). `PHYSICS.md` updated to
+  match; the SG operator doc's drift-term sign and row/column-sum
+  statements are corrected to match the assembled operator.
+- Full-Newton coupling strategy for the drift–diffusion driver
+  (`CouplingStrategy::Newton`): coupled `(ψ, φn, φp)` Newton with
+  analytic Scharfetter–Gummel Jacobians (Bernoulli derivatives via
+  the new `bernoulli_derivative`), Gummel warm-start per bias stage,
+  step limiting, merit backtracking, and row-equilibrated solves.
+  Jacobian pinned against finite differences; both strategies land
+  on the same validated pn-diode I–V.
 
 ### Fixed
+
+- Legacy P1 mass and stiffness element kernels (`assemble_mass`,
+  `assemble_lumped_mass`, `assemble_stiffness`) dropped entries below
+  an absolute `1e-15` threshold, silently zeroing nodal volumes (and,
+  at extreme scales, stiffness) on micrometre-scale meshes. Entries
+  are now kept whenever nonzero (scale-free assembly), with
+  micrometre/extreme-scale regression tests. `bernoulli_function`
+  now uses `exp_m1` instead of `exp - 1` to avoid cancellation near
+  zero argument.
 
 - Corotational shell force restored to the classic frame-rotation
   transform; the (dq/du)^T energy-gradient projection double-counted

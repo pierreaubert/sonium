@@ -99,7 +99,7 @@ fn element_stiffness_triangle(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = k_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -160,7 +160,7 @@ fn element_stiffness_quad(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = k_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -230,7 +230,7 @@ fn element_stiffness_tet(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = k_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -300,7 +300,7 @@ fn element_stiffness_hex(
         for j in 0..n_nodes {
             let gj = nodes[j];
             let val = k_local[i * n_nodes + j];
-            if val.abs() > 1e-15 {
+            if val != 0.0 {
                 output.push((gi, gj, val));
             }
         }
@@ -415,7 +415,7 @@ pub fn assemble_stiffness(mesh: &Mesh, degree: PolynomialDegree) -> StiffnessMat
 #[allow(clippy::needless_range_loop)]
 mod tests {
     use super::*;
-    use crate::mesh::unit_square_triangles;
+    use crate::mesh::{unit_cube_tetrahedra, unit_square_triangles};
 
     #[test]
     fn test_stiffness_assembly_triangle() {
@@ -424,6 +424,56 @@ mod tests {
 
         assert_eq!(stiffness.dim, mesh.num_nodes());
         assert!(stiffness.nnz() > 0);
+    }
+
+    #[test]
+    fn test_stiffness_at_extreme_scale() {
+        // Regression (same defect as the lumped-mass kernels):
+        // element contributions below an absolute 1e-15
+        // threshold were dropped. In 3D, stiffness entries
+        // scale with element size, so a sufficiently small mesh
+        // assembled to the zero matrix. Assembly must be
+        // scale-free: scaling coordinates by `s` scales 3D
+        // stiffness entries by `s`.
+        let scale = 1.0e-15;
+        let mut mesh = unit_cube_tetrahedra(2);
+        for node in &mut mesh.nodes {
+            node.x *= scale;
+            node.y *= scale;
+            node.z *= scale;
+        }
+        let stiffness = assemble_stiffness(&mesh, PolynomialDegree::P1);
+        assert!(stiffness.nnz() > 0, "stiffness vanished at extreme scale");
+        let reference = assemble_stiffness(&unit_cube_tetrahedra(2), PolynomialDegree::P1);
+        assert_eq!(stiffness.nnz(), reference.nnz());
+        let mut scaled: Vec<(usize, usize, f64)> = (0..stiffness.nnz())
+            .map(|k| {
+                (
+                    stiffness.rows[k],
+                    stiffness.cols[k],
+                    stiffness.values[k] / scale,
+                )
+            })
+            .collect();
+        let mut unit: Vec<(usize, usize, f64)> = (0..reference.nnz())
+            .map(|k| (reference.rows[k], reference.cols[k], reference.values[k]))
+            .collect();
+        let key = |a: &(usize, usize, f64), b: &(usize, usize, f64)| {
+            (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2))
+        };
+        scaled.sort_by(key);
+        unit.sort_by(key);
+        for (a, b) in scaled.iter().zip(&unit) {
+            assert_eq!((a.0, a.1), (b.0, b.1));
+            assert!(
+                (a.2 - b.2).abs() <= 1.0e-9 * b.2.abs().max(1.0),
+                "entry ({}, {}): scaled {} vs unit {}",
+                a.0,
+                a.1,
+                a.2,
+                b.2,
+            );
+        }
     }
 
     #[test]
