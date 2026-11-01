@@ -343,6 +343,12 @@ pub struct Sample {
     pub imposed_work: f64,
     /// Accumulated wall impulse on the ball nodes.
     pub wall_impulse: [f64; 3],
+    /// Active TYPE7 pair count per interface at this sample.
+    pub active_pairs: [usize; 2],
+    /// Sum of secondary force magnitudes per interface.
+    pub pair_force_sum: [f64; 2],
+    /// PREC-deactivated secondary count per interface.
+    pub deactivated_count: [usize; 2],
 }
 
 impl Sample {
@@ -590,6 +596,11 @@ fn solve_with(
     let mut wall_loss = 0.;
     let mut imposed_work = 0.;
     let mut wall_impulse = [0.; 3];
+    // i7for3.F PREC deactivation: a secondary whose remaining gap
+    // fraction (GAP-PENE)/GAP falls below PREC=1e-10 (double
+    // precision) is permanently removed from that interface
+    // (STFN=-|STFN|, zero force from that cycle on).
+    let mut deactivated = vec![vec![false; nn]; model.interfaces.len()];
     let normal = model.wall_normal();
     let damping = GapContactDamping {
         normal_ratio: 0.05,
@@ -814,6 +825,8 @@ fn solve_with(
         let mut step_damping = 0.;
         let mut step_geometric = 0.;
         let mut step_interpolation = 0.;
+        let mut active_pairs = [0usize; 2];
+        let mut pair_force_sum = [0f64; 2];
         for (ii, interface) in model.interfaces.iter().enumerate() {
             if !contact_enabled {
                 continue;
@@ -822,6 +835,9 @@ fn solve_with(
                 .filter(|&si| model.shells[si].part == interface.master_part)
                 .collect();
             for &secondary in &interface.secondary {
+                if deactivated[ii][secondary] {
+                    continue;
+                }
                 // Vendor TYPE7 applies every candidate pair inside the
                 // gap, not only the deepest (mean possible impacts per
                 // node is a search statistic, not a force selection).
@@ -830,19 +846,12 @@ fn solve_with(
                     if shell.nodes.contains(&secondary) {
                         continue;
                     }
-                    // FLAGREMNODE: on the self interface, segments
-                    // sharing a node with the secondary's own shells
-                    // are not candidates (element size < gap here).
-                    if interface.master_part == 0
-                        && shell
-                            .nodes
-                            .iter()
-                            .any(|&n| model.shells.iter().any(|own| {
-                                own.nodes.contains(&secondary) && own.nodes.contains(&n)
-                            }))
-                    {
-                        continue;
-                    }
+                    // No neighboring-segment exclusion: the vendor
+                    // starter prints FLAGREMNODE: NOT CONSIDER
+                    // NEIGHBORING for this deck (IPARI(63)=1), so the
+                    // engine keeps every segment except the secondary's
+                    // own (i7tri.F NN/=N1..N4). The earlier ring
+                    // exclusion here had no vendor counterpart.
                     let center = std::array::from_fn(|d| {
                         shell.nodes.iter().map(|&n| x[n][d]).sum::<f64>() / 4.
                     });
@@ -856,7 +865,7 @@ fn solve_with(
                         continue;
                     }
                     let gap = interface_gap[ii];
-                    if let Some(pair) = quad_gap_response(
+                    let evaluated = quad_gap_response(
                         shell.nodes.map(|n| x[n]),
                         shell
                             .nodes
@@ -867,7 +876,27 @@ fn solve_with(
                         YOUNG * THICKNESS,
                         gap,
                         damping,
-                    )? {
+                    );
+                    // Complete gap closure is the vendor PREC removal
+                    // event, not a solver failure (i7for3.F:936-970).
+                    let evaluated = match evaluated {
+                        Err(e)
+                            if e.contains("complete gap closure")
+                                || e.contains("exceeds finite-gap domain") =>
+                        {
+                            deactivated[ii][secondary] = true;
+                            break;
+                        }
+                        other => other?,
+                    };
+                    if let Some(pair) = evaluated {
+                        // PREC removal: zero force from this cycle on.
+                        if (gap - pair.overlap) / gap < 1e-10 {
+                            deactivated[ii][secondary] = true;
+                            break;
+                        }
+                        active_pairs[ii] += 1;
+                        pair_force_sum[ii] += dot(pair.secondary_force, pair.secondary_force).sqrt();
                         contact_elastic += pair.response.elastic.energy;
                         step_damping += pair.response.normal_dissipation * dt;
                         step_geometric += pair.geometric_power_defect * dt;
@@ -906,6 +935,11 @@ fn solve_with(
                 wall_loss,
                 imposed_work,
                 wall_impulse,
+                active_pairs,
+                pair_force_sum,
+                deactivated_count: std::array::from_fn(|ii| {
+                    deactivated[ii].iter().filter(|d| **d).count()
+                }),
             };
             // Count each node once, under its (unique) part.
             let mut seen = vec![false; nn];
@@ -940,44 +974,46 @@ fn solve_with(
                 }
             }
         }
-        // Moving frictionless wall projection (next-step position).
+        // Moving frictionless plane wall, rgwalp.F ITIED=0 branch
+        // (deck Slide=0, fric=0, Diameter=0): predictive candidate
+        // test on the end-of-step velocity, DP=DP0+vn_rel*DT2 with
+        // TOL=2*DT1*|vn_rel| (constant wall velocity makes the
+        // VN-VNOLD term zero), then V := V - DV*n + DP0DT*n with
+        // DP0DT=-min(DP0,0)/DT2 and no position reset - penetration
+        // is recovered through the velocity over the next step.
+        // Setting the normal velocity here also removes the normal
+        // acceleration contribution, as A := A - DA*n does there.
+        // Diameter=0 leaves the finite-plane test non-binding for
+        // the centered ball, so the plane is treated as infinite.
         let wall_origin = std::array::from_fn(|d| {
-            model.reference[model.wall_master][d] + model.wall_velocity[d] * (time + dt)
+            model.reference[model.wall_master][d] + model.wall_velocity[d] * time
         });
-        let wall_vn = dot(model.wall_velocity, normal);
         let wall_secondary: &[usize] = if wall_enabled { &model.wall_secondary } else { &[] };
-        let mut projected = vec![false; nn];
         for &n in wall_secondary {
-            let predicted = std::array::from_fn(|d| x[n][d] + dt * v[n][d]);
-            let gap = dot(sub3(predicted, wall_origin), normal);
-            if gap < 0. {
+            let dp0 = dot(sub3(x[n], wall_origin), normal);
+            let vn_rel = dot(
+                sub3([v[n][0], v[n][1], v[n][2]], model.wall_velocity),
+                normal,
+            );
+            let dp = dp0 + vn_rel * dt;
+            let tol = 2. * dt * vn_rel.abs();
+            if dp <= 0. && dp0 > -tol && !(vn_rel > 0. && dp0 > 0.) {
                 let before = [v[n][0], v[n][1], v[n][2]];
-                let vn = dot(before, normal);
-                if vn < wall_vn {
-                    for d in 0..3 {
-                        v[n][d] += (wall_vn - vn) * normal[d];
-                    }
-                    v_correction[n][..3].fill(0.);
-                    for d in 0..3 {
-                        wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
-                        wall_loss +=
-                            0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
-                    }
-                }
+                let dp0dt = -dp0.min(0.) / dt;
                 for d in 0..3 {
-                    x[n][d] = predicted[d] - gap * normal[d];
+                    v[n][d] += (dp0dt - vn_rel) * normal[d];
                 }
-                x_correction[n].fill(0.);
-                projected[n] = true;
+                v_correction[n][..3].fill(0.);
+                for d in 0..3 {
+                    wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
+                    wall_loss +=
+                        0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                }
             }
         }
         // Drift.
         for n in 0..nn {
             if fixed.contains(&n) || wall_nodes.contains(&n) {
-                continue;
-            }
-            // Wall-projected nodes already hold their next position.
-            if projected[n] {
                 continue;
             }
             for d in 0..3 {
@@ -1063,6 +1099,12 @@ mod tests {
             assert!(last.channel(name, &model).is_some_and(|v| v.is_finite()), "{name}");
         }
         assert!(last.channel("unexpected", &model).is_none());
+        // Both interfaces activate, and no secondary is PREC-removed
+        // (the vendor coarse engine log shows zero DE-ACTIVATED
+        // warnings for this deck).
+        assert!(samples.iter().any(|s| s.active_pairs[0] > 0));
+        assert!(samples.iter().any(|s| s.active_pairs[1] > 0));
+        assert_eq!(last.deactivated_count, [0, 0]);
         // The moving wall must have delivered momentum to the ball.
         // The retained vendor pair ends at XMOM=1.434, YMOM=-0.136:
         // the ball rebounds in Y, so only the X sign is asserted here.

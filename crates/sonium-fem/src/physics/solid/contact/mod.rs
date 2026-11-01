@@ -53,6 +53,7 @@ pub mod moving_wall;
 pub mod quad_gap;
 pub mod spot_tie;
 pub mod tiebreak;
+pub mod type7_idel;
 pub mod type25_boundaries;
 pub mod type25_friction;
 pub mod type25_gap;

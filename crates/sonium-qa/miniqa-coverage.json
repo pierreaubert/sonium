@@ -1514,7 +1514,10 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/fem_opencourant_int357.rs",
+        "bin/support/int357.rs"
+      ],
       "deck_sha256": {
         "INT357_0000.rad": "bb4496a8465c1504086f2fbacbc2c24d8e079edaab7996b50327359032b10d5a",
         "INT357_0001.rad": "80dbcb19d497dc8bba02f6c0630de565838817455ce848fa226621097188d666"

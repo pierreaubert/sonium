@@ -7141,3 +7141,54 @@ Performance: the gate's two native branches (6.4M + 12.8M
 steps of a 72-DOF fixture) run in 29 s wall threaded; no
 vendor engine wall-time was recorded for this case, so no
 speedup is claimed.
+
+### IDEL7=2 (IDEL8): IDEL kernel landed, gate blocked on branch-sensitive substrate (2026-11-01)
+
+The named flag is dynamically inert in this deck, as scoped: the
+/RBODY bricks carry OFF=-1, which TAGOFF3N counts as supporting
+(ABS(OFF)==1 solids, ABS(OFF)>=1 shells), and the PLAS_JOHNS shells
+have no failure path, so Idel=2 never shoots a segment or a
+secondary. Inacti=1 is likewise inert: an exact point-to-triangle
+probe over both interfaces finds minimum initial secondary-to-master
+distances 1.830 (Inter1, node 79) and 1.750 (Inter2, node 41), both
+outside Gapmin=1.5, with zero secondaries inside the gap.
+
+What landed:
+
+- The vendor IDEL shooting logic is now a source-faithful native
+  kernel (`physics::solid::contact::type7_idel`): TAGOFF3N OFF
+  predicates per element family, CHECK_SURFACE_STATE segment
+  shooting (Idel=2 shoots on any connected failure, Idel=1 keeps a
+  segment while an active connected element contains every corner,
+  degenerate N3==N4 segments count three corners per
+  CHECK_ACTIVE_ELEM_EDGE), and CHECK_NODAL_STATE secondary shooting
+  by STFNS negation. Seven unit tests cover the starter Idel clamp,
+  the RBODY OFF=-1 inertness of this very deck, and the hypothetical
+  OFF=0 brick failure that would shoot under Idel=2 but survive
+  under Idel=1 while a live neighbour contains the face.
+- A refined vendor pair is retained under
+  `goldens/miniqa-refined/INTERF/INT_7/idel7=2/` (original engine
+  unchanged, 1307 cycles; half engine with /DT and /DT/*/CST|DEL
+  scales halved 0.9 to 0.45, timestep only, 2713 cycles; both
+  NORMAL TERMINATION, provenance alongside). The original level
+  reproduces the retained 2026-10-10 golden exactly (union-grid
+  budgets 0.0 on all 71 channels, identical cycle block).
+
+Why there is no gate yet: the vendor pair itself is branch-sensitive
+over the whole trajectory. At the 1% union-grid budget, 34 of 71
+channels (33 of 70 excluding TIME STEP) fail original-vs-half, with
+budgets to 255 (Interfaces 1 Contact 1 ~2), 89/88 on the tangential
+impulse components, 80 PLASTIC WORK, 44 HOURGLASS ENERGY, 10.5
+INTERNAL ENERGY and 4.1 KINETIC ENERGY; even the prefix t<=0.001
+already has 32/70 channels over budget, so neither a friction-style
+certified set (native within vendor scatter at bounded peak error)
+nor a tetra-style gated prefix exists here. The vendor energy ERROR
+is -23.8% original and -26.0% half. Only cycle-exact discrete parity
+at the vendor timestep sequence could gate this case, which needs
+the full native driver (358 Ishell=3/Ish3n=2 LAW2 shells at NPT=3,
+FiniteRigidBody backplate, two frictional TYPE7 interfaces incl.
+eight degenerate tri masters) bit-tracking vendor evaluation order
+- the same open TYPE7 pair-geometry fidelity problem that keeps
+small_boule unpromoted (42/64 budgets, KE 42). No tolerance was
+relaxed; the case stays unpromoted until that substrate lands.
+Coverage unchanged.

@@ -13,9 +13,23 @@
 //! * Ringing residuals (8): TYPE7-stack internal/rotation energy family
 //!   and TYPE5 small-shell membrane stresses. The vendor pair misses
 //!   its own 1% temporal budget on exactly these (1.02-2.77); they are
-//!   certified with native parity within a bounded multiple of the
-//!   vendor temporal scatter, native peak within 5% of the vendor mean
-//!   peak, and bounded native peak self-convergence.
+//!   certified as in the FRICT41 friction gate (parity within the
+//!   vendor temporal scatter, peak within 5% of the vendor mean peak,
+//!   native peak self-convergence 1%). CURRENT STATUS: this family
+//!   FAILS. Measured at the gate levels: worst parity ratio 3.54,
+//!   worst peak self-convergence 7.35%. A third vendor refinement
+//!   (sixteenth, retained in provenance) and native refinements to
+//!   4.88e-12 show why: the residuals are discrete-branch interference
+//!   quantities. The vendor internal-energy branch self-converges
+//!   (eighth-to-sixteenth temporal 0.77) and the native branch
+//!   self-converges (temporal 0.013 between 9.77e-12 and 4.88e-12),
+//!   but the converged branches sit 2.75 budgets apart (5.12 from the
+//!   coarsest vendor level, against a vendor three-level ensemble
+//!   diameter of 2.77), while the shell-102
+//!   stress vendor scatter even grows at the finer pair (3.58-4.38).
+//!   No vendor-self-scatter bound certifies the family today; the
+//!   friction-pattern bounds are kept unchanged so the gate reports
+//!   the gap instead of absorbing it into a fitted multiple.
 //! * Vanishing TYPE3 small-shell membrane stresses (3): all four
 //!   secondaries receive identical penalty/friction forces, so the
 //!   shell stress vanishes by symmetry (vendor peaks within 1.4% of
@@ -89,12 +103,15 @@ const CERTIFIED_VANISHING: [&str; 3] = [
 ];
 /// Dominant small-shell stress scale for the vanishing family.
 const DOMINANT_STRESS: &str = "TH Shell selection 173 ~2";
-/// Ringing parity bound as a multiple of the vendor temporal budget.
-const RINGING_RATIO_LIMIT: f64 = 4.0;
+/// Ringing parity bound as a multiple of the vendor temporal budget
+/// (FRICT41 friction-gate pattern: native parity within the vendor
+/// pair's own temporal scatter).
+const RINGING_RATIO_LIMIT: f64 = 1.0;
 /// Ringing/frictional peak tolerance against the vendor mean peak.
 const PEAK_ERROR_LIMIT: f64 = 0.05;
-/// Native peak self-convergence between the two finest steps.
-const RINGING_PEAK_CONVERGENCE_LIMIT: f64 = 0.08;
+/// Native peak self-convergence between the two finest steps
+/// (FRICT41 friction-gate pattern).
+const RINGING_PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
 /// Scaled-peak self-convergence for the frictional ledger (the scaled
 /// peaks of the two native levels agree to 4e-5 measured).
 const FRICTIONAL_PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
@@ -520,7 +537,7 @@ fn compare(
         ))
         .dimension("9 Q4 shells (36 nodes, 216 DOF) in three independent stacks: TYPE3 (fixed main), TYPE5, TYPE7 plus Slide=2 plane rigid wall; 334 physical histories, END=0.001")
         .formulation("native fixed-step explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-ported TYPE3/TYPE5 penalty and anchored Coulomb friction (i3cst3/i3dis3/i3for3/i5for3/i3fri3), TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing, vanishing-stress and frictional-ledger certification and ledger audit")
-        .tolerance("finest-step (7.8125e-11) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 1.02-2.77) certified at parity <=4x vendor temporal, peak error <=5%, native peak convergence <=8%; 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
+        .tolerance("finest-step (7.8125e-11) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 1.02-2.77) certified at parity <= vendor temporal budget, peak error <=5%, native peak convergence <=1% (currently failing: worst ratio 3.54, worst peak convergence 7.35% - converged discrete-branch separation, see module docs); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
     result = result
         .metric("channels", names.len() as f64)
         .metric("failing_channels", failing as f64)
