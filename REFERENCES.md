@@ -178,6 +178,15 @@ underlying algorithm.
 
 ## BEM / boundary integrals (sonium-bem)
 
+- **Mie, G.** (1908) **(canonical)**.
+  "Beiträge zur Optik trüber Medien, speziell kolloidaler
+  Metallösungen." *Ann. Phys.* 330(3), 377–445. (Exact sphere
+  scattering series; acoustic rigid/soft/impedance and
+  penetrable-sphere reference solutions.)
+  `crates/sonium-wave/` (sphere references, Wolfram-certified
+  golden `fixtures/mie_golden.wls`),
+  `crates/sonium-bem/qualification/`,
+  `crates/sonium-bem/tests/qualification_envelope.rs`
 - **Burton, A. J., & Miller, G. F.** (1971) **(canonical)**.
   "The application of integral equation methods to the numerical solution of some
   exterior boundary-value problems." *Proc. R. Soc. London A* 323. (Burton-Miller
@@ -426,6 +435,12 @@ underlying algorithm.
   `crates/sonium-fem/src/physics/stokes/navier_stokes.rs`
 - **MUMPS-BLR** — Block Low-Rank multifrontal ordering pattern reference.
   `crates/sonium-solvers/src/direct/multifrontal_blr/front.rs`
+- **Bempp-cl** (Betcke, Śmigaj, et al.) — Galerkin BEM cross-check
+  code for the Phase C1 qualification envelope (identical
+  mesh/BCs, QoI deltas at discretization level; run externally,
+  results recorded as JSON).
+  `crates/sonium-bem/qualification/` (`bempp_*.py`,
+  `bempp_*_results.json`)
 
 ---
 

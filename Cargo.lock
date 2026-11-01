@@ -2463,7 +2463,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-bem"
-version = "0.5.1"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-wave"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "approx",
  "criterion",
