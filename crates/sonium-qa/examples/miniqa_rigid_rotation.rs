@@ -1,8 +1,10 @@
 //! Diagnose ordered translation/rotation constraints in the complete ROTA fixture.
 //!
-//! This is deliberately not a verified parity gate: the accelerometer impulse
-//! diverges under timestep refinement. The discrete constraint ordering must be
-//! distinguished from convergent physical motion before promoting this case.
+//! Diagnostic companion to the permanent gate
+//! `qa-fem-opencourant-rigid-rotation`, which certifies discrete-branch
+//! parity at the original and halved steps. The accelerometer impulse
+//! diverges under timestep refinement by construction of the ordered
+//! constraints, so neither tool claims convergent physical motion.
 // Rust guideline compliant 2026-02-21
 use sonium_qa::rad::oc_golden::Golden;
 

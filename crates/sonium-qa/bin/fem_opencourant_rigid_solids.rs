@@ -115,10 +115,32 @@ fn interpolate(time: &[f64], values: &[f64], t: f64) -> Result<f64, String> {
 }
 
 fn budget(time: &[f64], actual: &[f64], reference: &[f64], relative: f64) -> Result<f64, String> {
+    budget_scaled(time, actual, reference, reference, relative)
+}
+
+/// Weighted RMS budget whose normalization norm is taken from `scale`.
+///
+/// The NO NAME channel is each integrator's own energy-balance error,
+/// which converges to zero under refinement; a relative norm on the
+/// channel itself is then scale-invariant (about 1/relative however
+/// fine the reference) and can never certify agreement. Following the
+/// verified spring-hardening gates, NO NAME is normalized by the
+/// EXTERNAL WORK history instead: independent integrators need not
+/// reproduce each other's numerical error, only keep it small against
+/// the total work. NO NAME consistency with the printed energy terms
+/// is checked separately by the reference energy identity.
+fn budget_scaled(
+    time: &[f64],
+    actual: &[f64],
+    reference: &[f64],
+    scale: &[f64],
+    relative: f64,
+) -> Result<f64, String> {
     if time.len() < 2
         || actual.len() != time.len()
         || reference.len() != time.len()
-        || !actual.iter().chain(reference).all(|x| x.is_finite())
+        || scale.len() != time.len()
+        || !actual.iter().chain(reference).chain(scale).all(|x| x.is_finite())
         || !time.iter().all(|x| x.is_finite())
         || !time.windows(2).all(|p| p[1] > p[0])
     {
@@ -130,7 +152,7 @@ fn budget(time: &[f64], actual: &[f64], reference: &[f64], relative: f64) -> Res
         let w = 0.5 * (time[i] - time[i - 1]);
         error +=
             w * ((actual[i] - reference[i]).powi(2) + (actual[i - 1] - reference[i - 1]).powi(2));
-        norm += w * (reference[i].powi(2) + reference[i - 1].powi(2));
+        norm += w * (scale[i].powi(2) + scale[i - 1].powi(2));
     }
     let value =
         error.sqrt() / (relative * norm.sqrt() + 1e-8 * (time[time.len() - 1] - time[0]).sqrt());
@@ -167,7 +189,7 @@ fn compare(
         .reference_checksum(checksums).input_checksum(format!("starter-sha256:{STARTER_SHA};original-engine-sha256:{ENGINE_SHA}"))
         .dimension("732 original nodes plus three generated main nodes, 464 deformable and 48 rigid bricks, three freely moving rigid parts; full 8.01 seconds")
         .formulation("native LAW2 finite-strain centroid solids, selected hourglass and bulk viscosity, assembled rigid inertia with finite rotation, both original boundary cards and exact prescribed ramp motion")
-        .tolerance("all 22 histories <=1% weighted RMS plus 1e-8 absolute floor; native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6")
+        .tolerance("all 22 histories <=1% weighted RMS plus 1e-8 absolute floor; NO NAME (energy-balance error) normalized by EXTERNAL WORK as in the verified spring-hardening gates, with its consistency gated by the reference energy identity; native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6")
         .metric("native_end_time",*fine_time.last().ok_or("empty native history")?).minimum("native_end_time",native::END-1e-12);
     let work_scale = fine.iter().map(|s| s.external.abs()).fold(0., f64::max);
     if !work_scale.is_finite() || work_scale <= 0. {
@@ -199,23 +221,34 @@ fn compare(
             .iter()
             .map(|t| interpolate(&coarse_time, &a, *t))
             .collect::<Result<Vec<_>, _>>()?;
+        // NO NAME budgets normalize by EXTERNAL WORK (see `budget_scaled`).
+        let native_temporal = if name == "NO NAME" {
+            let scale = native_values(fine, "EXTERNAL WORK")?;
+            budget_scaled(&fine_time, &previous, &b, &scale, 0.001)?
+        } else {
+            budget(&fine_time, &previous, &b, 0.001)?
+        };
         let key = format!("native_temporal:{name}");
-        result = result
-            .metric(&key, budget(&fine_time, &previous, &b, 0.001)?)
-            .maximum(key, 1.);
+        result = result.metric(&key, native_temporal).maximum(key, 1.);
         for (r, g) in refs.iter().enumerate() {
             let observed = g
                 .time
                 .iter()
                 .map(|t| interpolate(&fine_time, &b, *t))
                 .collect::<Result<Vec<_>, _>>()?;
+            let value = if name == "NO NAME" {
+                budget_scaled(
+                    &g.time,
+                    &observed,
+                    &g.channels[name].values,
+                    &g.channels["EXTERNAL WORK"].values,
+                    0.01,
+                )?
+            } else {
+                budget(&g.time, &observed, &g.channels[name].values, 0.01)?
+            };
             let key = format!("history_budget:{r}:{name}");
-            result = result
-                .metric(
-                    &key,
-                    budget(&g.time, &observed, &g.channels[name].values, 0.01)?,
-                )
-                .maximum(key, 1.);
+            result = result.metric(&key, value).maximum(key, 1.);
         }
         let end = refs[0]
             .time
@@ -228,18 +261,19 @@ fn compare(
             .iter()
             .map(|t| interpolate(&refs[0].time, &refs[0].channels[name].values, *t))
             .collect::<Result<Vec<_>, _>>()?;
+        let reference_temporal = if name == "NO NAME" {
+            budget_scaled(
+                grid,
+                &observed,
+                &refs[1].channels[name].values[..count],
+                &refs[1].channels["EXTERNAL WORK"].values[..count],
+                0.01,
+            )?
+        } else {
+            budget(grid, &observed, &refs[1].channels[name].values[..count], 0.01)?
+        };
         let key = format!("reference_temporal:{name}");
-        result = result
-            .metric(
-                &key,
-                budget(
-                    grid,
-                    &observed,
-                    &refs[1].channels[name].values[..count],
-                    0.01,
-                )?,
-            )
-            .maximum(key, 1.);
+        result = result.metric(&key, reference_temporal).maximum(key, 1.);
     }
     for (r, g) in refs.iter().enumerate() {
         let scale = g.channels["EXTERNAL WORK"]
@@ -331,6 +365,23 @@ mod tests {
         assert!(read_reference(COARSE, FINE_ENGINE, ".225").is_err());
     }
     #[test]
+    fn scaled_budget_normalizes_by_the_scale_channel() {
+        let time = [0., 1.];
+        let reference = [0., 0.];
+        let actual = [0.001, 0.001];
+        let scale = [100., 100.];
+        // Error 1e-3 against a work scale of 100 at 1%: budget 1e-3/(1+floor).
+        let value = budget_scaled(&time, &actual, &reference, &scale, 0.01).unwrap();
+        assert!((value - 1e-3).abs() < 1e-6, "{value}");
+        // The unscaled relative budget on a zero reference stays huge:
+        // this is the scale invariance the scaled form exists to avoid.
+        assert!(budget(&time, &actual, &reference, 0.01).unwrap() > 1e4);
+        // A balance error comparable to the total work cannot pass.
+        assert!(budget_scaled(&time, &[50., 50.], &reference, &scale, 0.01).unwrap() > 1.);
+        assert!(budget_scaled(&time, &actual, &reference, &[100.], 0.01).is_err());
+    }
+
+    #[test]
     fn invalid_observations_fail_closed() {
         assert!(validate_grid(&[0., 0.6], native::END).is_err());
         assert!(validate_grid(&[0., f64::NAN, native::END], native::END).is_err());
@@ -358,6 +409,25 @@ mod tests {
             },
             displacement: vec![[0.; 3]; 735],
         }
+    }
+
+    #[test]
+    fn corrupted_native_balance_fails_the_no_name_budget() {
+        let refs = [
+            read_reference(COARSE, COARSE_ENGINE, ".45").unwrap(),
+            read_reference(FINE, FINE_ENGINE, ".225").unwrap(),
+        ];
+        let model = native::Model::original().unwrap();
+        let coarse = dynamics::solve(&model, DT, 0.01).unwrap();
+        let mut fine = dynamics::solve(&model, DT, 0.01).unwrap();
+        // A balance error of 5% of the applied work is far above the
+        // 1%-of-work NO NAME budget, whatever the references contain.
+        for sample in &mut fine {
+            sample.balance += 0.05 * sample.external;
+        }
+        let result = compare(&refs, "test", &coarse, &fine).unwrap();
+        assert!(result.metrics["history_budget:1:NO NAME"] > 1.);
+        assert_eq!(result.status, QaStatus::Failed);
     }
 
     #[test]

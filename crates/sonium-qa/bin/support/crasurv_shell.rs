@@ -38,6 +38,112 @@ pub struct Sample {
     pub layer_damage: [[[f64; 2]; 2]; 3],
     pub viscous_stress: [f64; 3],
 }
+
+impl Sample {
+    /// Original history channel value, or `None` for an unmapped name.
+    ///
+    /// Used by the `qa-fem-opencourant-crasurv-shell` gate; the
+    /// diagnostic example retains its own historical mapping copy.
+    #[must_use]
+    #[allow(dead_code)]
+    pub fn channel(&self, name: &str) -> Option<f64> {
+        let momentum = |a: usize| {
+            (0..4)
+                .map(|n| MASS / 4.0 * self.velocity[6 * n + a])
+                .sum::<f64>()
+        };
+        let energy: f64 = self.internal.iter().sum();
+        let hg: f64 = self.hourglass.iter().sum();
+        if let Some(rest) = name.strip_prefix("th_nodes ") {
+            let (n, a) = rest.split_once(" ~")?;
+            let n = n.parse::<usize>().ok()?.checked_div(10)?.checked_sub(1)?;
+            let a = a.parse::<usize>().ok()?.checked_sub(1)?;
+            if n >= 4 || a >= 6 {
+                return None;
+            }
+            return Some(if a < 3 {
+                self.displacement[6 * n + a]
+            } else {
+                self.velocity[6 * n + a - 3]
+            });
+        }
+        if let Some(rest) = name.strip_prefix("th_Shell ") {
+            let (n, a) = rest.split_once(" ~")?;
+            let n = n.parse::<usize>().ok()?.checked_sub(100)?;
+            let a = a.parse::<usize>().ok()?.checked_sub(1)?;
+            if n >= 3 || a >= 11 {
+                return None;
+            }
+            let angles = [[45.0, -45.0], [0.0, 0.0], [90.0, 90.0]][n];
+            let stresses = std::array::from_fn::<_, 2, _>(|p| {
+                from_ply(self.layer_stress[n][p], angles[p])
+            });
+            return Some(match a {
+                0..=2 => 0.5 * (stresses[0][a] + stresses[1][a]) + self.viscous_stress[a],
+                3..=5 => (stresses[1][a - 3] - stresses[0][a - 3]) / 8.0,
+                6 => self.membrane_work[n],
+                7 => self.bending_work[n],
+                8 => {
+                    if self.layer_work[n].iter().any(|w| *w >= 13.0) {
+                        0.0
+                    } else {
+                        1.0
+                    }
+                }
+                9 => self.layer_work[n].into_iter().fold(f64::INFINITY, f64::min),
+                _ => self.layer_work[n].into_iter().fold(0.0, f64::max),
+            });
+        }
+        if let Some(rest) = name.strip_prefix("Part number 60 ") {
+            let (field, n) = rest.split_once(" ~")?;
+            let n = n.parse::<usize>().ok()?.checked_sub(1)?;
+            if n >= 3 {
+                return None;
+            }
+            return match field {
+                "IE" => Some(self.internal[n]),
+                "KE" => Some(self.kinetic / 3.0),
+                "MASS" => Some(MASS / 3.0),
+                "HE" => Some(self.hourglass[n]),
+                "HEAT" => Some(0.0),
+                "ERODED" => Some(if self.layer_work[n].iter().any(|w| *w >= 13.0) {
+                    MASS / 3.0
+                } else {
+                    0.0
+                }),
+                "XMOM" => Some(momentum(0) / 3.0),
+                "YMOM" => Some(momentum(1) / 3.0),
+                "ZMOM" => Some(momentum(2) / 3.0),
+                _ => None,
+            };
+        }
+        Some(match name {
+            "MASS" => MASS,
+            "INTERNAL ENERGY" => energy,
+            "KINETIC ENERGY" => self.kinetic,
+            "ROTATION ENERGY" => self.rotation,
+            "EXTERNAL WORK" => self.external_work,
+            "PLASTIC WORK" => self.observed_plastic,
+            "HOURGLASS ENERGY" => hg,
+            "NO NAME" => energy + hg + self.kinetic + self.rotation - self.external_work,
+            "X-MOMENTUM" => momentum(0),
+            "Y-MOMENTUM" => momentum(1),
+            "Z-MOMENTUM" => momentum(2),
+            "ADDED MASS"
+            | "CONTACT ENERGY"
+            | "DAMPING CONTACT ENERGY"
+            | "ELASTIC CONTACT ENERGY"
+            | "FRICTIONAL CONTACT ENERGY"
+            | "INLET ENERGY"
+            | "INLET MASS"
+            | "OUTLET ENERGY"
+            | "OUTLET MASS"
+            | "PERCENTAGE ADDED MASS"
+            | "SPRING ENERGY" => 0.0,
+            _ => return None,
+        })
+    }
+}
 // Preserve sub-ULP increments through long explicit trajectories.
 fn compensated_add(value: &mut f64, correction: &mut f64, increment: f64) {
     let adjusted = increment - *correction;

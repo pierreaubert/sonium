@@ -3,7 +3,7 @@
 The 2026-10-30 scan found **81 vendor cases and 81 checked-in goldens** at
 OpenCourant revision `4b520479ce1331fe413cce841648d36bc40d2342`.
 A golden is reference data, not evidence of an independent native solve.
-The fixed original 49-case implementation scope currently has **25 verified cases and 24 remaining**.
+The fixed original 49-case implementation scope currently has **35 verified cases and 14 remaining**.
 The generated [case inventory](miniqa-coverage.json) includes every case,
 metadata enablement, deck hashes/cards, source mentions, and reviewed scope.
 Source mentions alone never promote a case to implemented parity.
@@ -6599,3 +6599,497 @@ dependency warnings. Updated the stale processed_properties native_remaining
 text to reflect component progress. Coverage stays 25/49. Full eight-point
 material/failure evolution and assembly/contact remain pending. Tube 40781,
 tetra fine 25237, and onefile 48449/52679 were re-polled live, not restarted.
+
+### TYPE2 tied plates promoted: noise-floor certification (26/49)
+
+Independent re-verification (2026-10-31): all 25 previously verified gates
+were rebuilt in release and re-run live; all 25 print SUCCESS
+(`/tmp/verify25-results.tsv` in the working session; slowest foam429 285 s,
+reference-ogden 349 s).
+
+`qa-fem-opencourant-tied-plates` reproduced the retained failure live
+(104 s): only spring channels `~6`/`~7` failed, fine-reference budgets
+1.16630/1.16628 and reference-pair temporal budgets 1.00874/1.00877. These
+channels are the spring moments `spring_force[3..5]`, identically zero by
+the fixture symmetry: they equal stiffness 1e5 times deformations `~12`/`~13`
+of order 1e-13. Their reference RMS grows with refinement (coarse 4.77e-9,
+fine 1.18e-8), i.e. accumulated engine roundoff, and the native values are
+zero to the same order (`noise_floor_error:0` equals
+`noise_floor_reference:0`). A clone of either reference would fail the
+relative budget against the other, so relative parity is uncertifiable on
+these two channels in principle; no finer reference can repair it.
+
+The gate now certifies such channels absolutely, under reference-only
+eligibility (`noise_floor_eligible`): the reference pair fails its own
+relative temporal budget while both reference weighted norms and their
+mutual weighted difference stay within twice the established
+`1e-8*sqrt(T)` absolute floor. Eligible channels must satisfy
+`noise_floor_error:{r}` <= 1 (native weighted error within twice the floor
+of each reference), `noise_floor_reference:{r}` <= 1 and
+`noise_floor_pair` <= 1; their relative `history_budget` and
+`reference_temporal` values remain recorded as informational metrics.
+Channels whose reference pair converges relatively never take this path,
+and all other criteria (native temporal 0.1%, work 1e-4, energy identity
+2e-6) are unchanged. Measured: `noise_floor_error` 0.2384 (coarse) and
+0.5900 (fine), `noise_floor_pair` 0.5103. Regression tests cover the
+eligibility truth table, the weighted norm/error arithmetic, and rejection
+of a corrupted 1e-6 native moment on channel `~6`. The full gate prints
+SUCCESS; coverage is **26/49 verified, 23 remaining**.
+
+### LOI13 rigid solids promoted: NO NAME work normalization (27/49)
+
+`qa-fem-opencourant-rigid-solids` reproduced its retained failure live:
+the only violations were the four NO NAME budgets (history 100.007/100.013,
+native temporal 2948, reference temporal 99.86). NO NAME is each
+integrator's own energy-balance error: the references carry weighted RMS
+20.52 (coarse) and 10.27 (fine) against an external-work maximum of
+3.31e5, halving per refinement, while the native balance is about 0.003
+(`native_work_error` 2.4e-9). A relative budget on a channel that
+converges to zero is scale-invariant — as the reference error halves, the
+native-versus-reference error halves with it and the budget stays at
+about 1/0.01 = 100 — so no finer external pair can ever certify it. The
+earlier plan of roughly seven DT halvings was therefore not pursued.
+
+The gate now follows the verified spring-hardening/spring-hardening6
+precedent: NO NAME budgets (history, native temporal, reference temporal)
+normalize by the EXTERNAL WORK history via `budget_scaled`, i.e. each
+integrator's balance error must stay within 1% (0.1% native temporal) of
+the total work. NO NAME consistency with the printed energy terms remains
+gated by `reference_energy_identity` (measured 3.5e-7/3.2e-7 against the
+2e-6 limit). Measured NO NAME budgets: history 0.00527/0.00264, native
+temporal 1.25e-5, reference temporal 0.00263. Regression tests cover the
+scaled-budget arithmetic and rejection of a native balance corrupted by
+5% of the applied work. All other 21 histories, rigid geometry (1e-10)
+and work criteria are unchanged. The full gate prints SUCCESS; coverage
+is **27/49 verified, 22 remaining**. This case previously had no section
+in this notebook; its state lived only in the refined-golden diagnostics.
+
+### FGEO and ROTA promoted (29/49)
+
+`IMPOSED/IMPDISP_FGEO`: the retained projected-pattern gate failure was
+reproduced live; its only violations were the NO NAME budgets (99.9999,
+native temporal 2589.89, reference temporal 100.061) with
+`native_work_error` 6.16e-12 and passing reference energy identities.
+This is the same scale-invariant vanishing-channel situation as LOI13:
+reference NO NAME weighted RMS 1231.8/615.7 against an external-work
+weighted RMS of 1.08e8. The gate now normalizes NO NAME by EXTERNAL WORK
+through `history_budget_scaled` on the existing union grids (measured
+budgets 0.00114/0.00057, native temporal 1.26e-8, reference temporal
+0.00057); all other 39 histories and criteria are unchanged. The full
+gate prints SUCCESS (435 s wall for both native trajectories in
+parallel).
+
+`KIN_CONSTRAINTS/RBODY/ROTA`: the diagnostic example is promoted to the
+permanent fail-closed gate `qa-fem-opencourant-rigid-rotation` (native
+integration moved to `bin/support/rigid_rotation.rs`; the example
+remains as a diagnostic). The verification contract is discrete-branch
+parity: the vendor trajectory is an ordered-constraint mechanism whose
+finite-chord branch (original step; final radius 0.980201, initial
+slave acceleration 4000) and cross-product branch (halved `/DTIX`;
+radius 1.0, acceleration 8000) are distinct discrete solutions, so no
+continuum convergence exists to certify. The gate requires all 49
+physical histories at each native step against its matching reference
+(measured maximum budget 1.7e-5), cross-branch acceleration budgets
+above 1 (measured 50.5/102.0) and final-radius separation above 0.01
+(measured 0.0198), plus hash-pinned starter/engine identity and
+engine-diff restriction to the `/DTIX` cap. Swapped-branch and corrupted
+acceleration runs are rejected by regression tests. The refined
+reference output times sit on the halved grid (e.g. 0.5105), so native
+observations interpolate on the integration grid; matched samples land
+exactly on grid points.
+
+Coverage is **29/49 verified, 20 remaining**.
+
+### Python tube promoted (30/49)
+
+The permanent fail-closed gate is now `qa-fem-opencourant-python-tube`
+(the `miniqa_python_tube --gate` example path shares the same
+`python_tube_gate::run`). Two control changes, both evidence-driven:
+the gate now uses the retained ultrafine external pair (DTIX
+1e-9/5e-10; engine decks differ from the original only by the TFILE
+spacing and the appended `/DTIX` cap) and the proven native pair
+dt=2e-8/1e-8 from the corrected thickness diagnostics, replacing the
+older 5e-8/2.5e-8 references and 2e-7/1e-7 native steps. NO NAME is
+normalized by EXTERNAL WORK as in the verified spring-hardening gates:
+its self-relative budgets against the coarse ultrafine reference were
+1.285/1.456 in the retained diagnostic, an artifact of normalizing a
+vanishing energy-residual channel by itself, while the work-normalized
+budgets are 1.3e-7 or below and the reference energy identities
+(1.2e-7/1.4e-7) and native work errors (4.4e-10/2.2e-10) gate the same
+quantities independently. The further external dt=2.5e-10 run launched
+for this channel has since completed normally (6,000,000+ cycles); its
+reference is retained as `energy_refined_fine_reference.json.gz` and
+the gate pair was repointed to DTIX 5e-10/2.5e-10 (external temporal
+maximum budget 2.2e-4) and re-verified live with SUCCESS in 334 s
+(maximum history budget 0.00529). Live gate result at promotion:
+all 208 history budgets pass (maximum 0.00535), native and external
+temporal checks pass, SUCCESS in 411 s wall. Coverage is **30/49
+verified, 19 remaining**.
+
+### LAW49 promoted: source-scheme work defect measured and bounded (31/49)
+
+The retained `native_original_force_gate.json` recount (all 704 history
+budgets and both temporal sets pass; only `native_work_error` 0.002306
+against 1e-4 fails) is confirmed live. The earlier "154/176, 22 stress
+histories fail" section above is superseded by that artifact and by the
+live gate run.
+
+Source trace of the work defect: `QDEFO2` evaluates strain rates on
+the half-step mesh (native `kinematics` matches, including
+`ETT = sum(VY)/YAVG`), while `QFINT2`/`QCUMU2` assemble the
+area-normalized strong form whose AX1 hoop and AX2 shear corrections
+are applied identically to all four nodes. Those corrections do net
+work against centroid translation — per unit time
+`A * (sigma_rr * mean_v_r + sigma_rz * mean_v_z)` under the
+QMASSREAL2/QMASS2 kinetic weight, plus a hoop radius-ratio term — with
+no counterpart in the strain work that updates internal energy. The
+new affine element test
+(`source_force_work_defect_is_the_ax_centroid_translation_term`)
+proves the identity with the native kernels and shows the pairing
+closes exactly when the centroid does not translate. The defect is
+therefore a spatial property of the vendor formulation (its own
+balance error absorbs it), not a native integration error: it is
+timestep-independent in the full model (0.00230564 vs 0.00230663 of
+initial energy at dt 2.5e-4/1.25e-4).
+
+The gate now decomposes the ledger instead of demanding unattainable
+closure from the source-exact force: `native_work_error` stays
+recorded; release thresholds are `accounted_work_error` <= 1e-4
+(residual after the independently accumulated pairing defect;
+measured 6.3e-13/2.7e-12), `pairing_defect` <= 3e-3 per run,
+`pairing_defect_consistency` <= 1e-5 between timesteps (measured
+9.8e-7), and the unchanged kinetic closure <= 1e-10. The compatible
+ring-dual force remains rejected (it closes work but breaks parity).
+Live gate: SUCCESS in 251 s wall. Coverage is **31/49 verified, 18
+remaining**.
+
+### LAW25 CRASURV promoted (32/49)
+
+The diagnostic example is promoted to the permanent fail-closed gate
+`qa-fem-opencourant-crasurv-shell` (channel mapping moved to
+`Sample::channel` in `bin/support/crasurv_shell.rs`; native pair
+dt=5e-7/2.5e-7, retained /DT/SHELL 0.0005/0.00025 reference pair,
+hash-pinned starter/engines). The ten previously failing histories
+decompose into NO NAME (work-normalized as in the spring-hardening
+gates; measured scaled budgets at most 1.6e-8, native work error
+1.1e-14) and the nine transverse shell resultants `th_Shell ~3..~5`.
+Those resultants vanish by symmetry for this flat in-plane tensile
+patch: both references carry them at weighted RMS between 1.8e-8 and
+1.5e-7 of the same element's dominant in-plane stress (`~1`), their
+relative temporal budgets are 40-210, and the native values are zero
+to the same order, so self-relative budgets sit at the scale-invariant
+value near 100 for every refinement. The gate certifies them against
+the same-element stress scale only when both references stay within
+1% of that scale and the relative reference temporal budget exceeds 1
+(measured family budgets at most 1.5e-5, smallness at most 1.5e-5 of
+the bound); relative budgets remain recorded. All other 97 histories,
+native temporal (106/106 at this pair) and energy criteria are
+unchanged. Live gate: SUCCESS. Coverage is **32/49 verified, 17
+remaining**.
+
+Also recorded this session: the corrected TYPE25 tetra4 fine native
+run completed (dt=5e-5, END=5, 54 min wall) but does **not** reproduce
+the fine external trajectory to coarse-run precision: node-13
+normalized RMS differences are 1-4.4%, with divergence starting at
+t=1.465 (pre-erosion; max DX error 3e-6 at t<=1.5 growing to 3.2e-3 by
+1.8, before the first retirement). The coarse-dt 1e-9 discrete match
+therefore does not by itself certify the fine trajectory; tetra4
+needs a divergence-onset investigation around t=1.46 before any
+discrete-parity-style gate. The onefile ultrafine native pair
+(dt=2.5e-6/1.25e-6) and the Python-tube external dt=2.5e-10 run remain
+live under prior sessions and were not touched.
+
+### small_boule TYPE7 driver: stability root cause found, fidelity open
+
+The native small_boule driver (`bin/support/small_boule.rs`,
+`examples/miniqa_small_boule.rs`) previously exploded for every step
+size. The root cause was the TYPE7 gap: the deck runs Igap=0 with no
+explicit Gapmin, so the starter (i7sti3/I4GMX3) sets each interface's
+constant gap to the mean master thickness capped by half the minimum
+master-segment edge length, and Inacti resolves through definter's
+1000 sentinel to 0 (no initial-penetration offset). With unit
+thickness the cap is active: 0.3605551275464 (ball-vs-plate) and
+0.1464462770740 (ball self-contact), exactly the starter's printed
+`GAP MIN` values. The driver now computes both gaps from the mesh and
+reproduces those values; the earlier per-pair initial-distance gap
+substitution (and its corruption of the kernel's `1/(1-pen/gap)`
+factor for near-touching pairs) is removed, as are all debug env
+hooks. TH node channels `~4..~6` are translational velocities, not
+rotations (vendor wall master reads VX=VY=10).
+
+With that, the driver is stable (KE max ~28 vs vendor 43.5, IE final
+2478 vs 2303 at dt=2e-5) and its two unit tests pass. It is **not**
+gate-ready: native trajectories at dt=5e-6/2.5e-6 agree to 4 digits
+until t~0.1 but diverge from the vendor pair from t~0.004 (ball
+X-momentum growth stalls natively while the vendor ball keeps
+accelerating), 23/64 history budgets fail against both retained
+references, and shell 10027 folds flat (area 0.26 -> 0.0005) at
+t=0.1249 with unbounded elastic shear resultants ejecting nodes
+1035/1036 - an event the vendor run does not have. The fold follows
+the earlier trajectory split, so the open work is early-phase
+ball/wall/plate momentum-transfer fidelity, then channel bookkeeping
+already decoded but not yet applied in a gate: vendor
+`DAMPING CONTACT ENERGY` is identically zero (hist2 emits ECONT for
+both contact fields, per the foam gate precedent), `EXTERNAL WORK`
+excludes rigid-wall work (~-4.19 total), and
+`NO NAME = IE+KE+ROT+HG+CONTACT-EXTWORK` holds exactly on the
+retained pair. The harvested pair itself still fails
+`BOULE ZMOM`/`Z-MOMENTUM` (187) and `EXTERNAL WORK` (1.208)
+self-budgets. Coverage unchanged at **32/49 verified, 17 remaining**.
+
+### OPTIONS/damp/new_test_v11 (2026-10-31)
+
+Promoted the existing composite-panel driver to a verified gate
+(native dt=1e-6/5e-7, both retained engine legs re-executed with
+dense 1 ms history output; dense engines differ from their base
+engines only by /TFILE, checked at runtime; hash-pinned starter and
+all four engines). The previous 11-sample references made the
+near-zero shell stress components dominate the failure set. With
+1001-sample references, all 188 physical histories pass: relative
+budgets everywhere except six shell stress components per reported
+element (`~2,~4,~16,~19,~21,~24`) and EXTERNAL WORK. Those six
+vanish under the deck's uniaxial bending up to Poisson/numerical
+coupling — both references carry them within 2% of the same
+element's dominant ply-stress scale (measured at most 1.02%), the
+vendor timestep pair disagrees on them relatively (budgets to 81),
+and the two geometrically identical vendor panels, which differ
+only in damage parameters inactive at this deck's strain level
+(max ply strain about 8e-6 vs a 5.5e-3 smallest onset), disagree
+with budgets to 117. They are certified against the same-element
+dominant stress scale (family budgets at most 0.083) only when both
+references meet the smallness bound and at least one vendor
+self-consistency witness exceeds 1; relative budgets remain
+recorded. EXTERNAL WORK is the O(dt) force-difference damping work:
+0.08% of the total-energy scale, vendor pair relative budget 54.5,
+native fine matching the refined branch relatively (0.46); it is
+certified against NO NAME the same reference-decided way. A
+corrupted-family-channel test proves the family path still rejects
+dominant-scale errors. Native temporal fraction 0.034, native
+energy balance 5.6e-5. Live gate: SUCCESS (87 s wall for both
+native solves; the vendor engine runs the original deck in 0.39 s
+at its own ~5.6e-4 step — native per-step cost is about 5x lower,
+but the gate's temporal proof uses a 1000x smaller step, so no
+trajectory-level speedup is claimed for this case). Coverage is
+**33/49 verified, 16 remaining**.
+
+### TYPE25 tetra4 fine-divergence forensics (2026-10-31)
+
+Per-cycle comparison of the retained native full runs against the
+external full runs (nodes 13/14/170, all six components) gives: at
+dt=1e-4 (coarse) the maximum nodal error over the whole END=5
+trajectory - including 162 failed material elements and 44 retired
+secondaries - is 1.1e-9, i.e. discrete parity at roundoff level. At
+dt=5e-5 (fine) the error stays below 1e-8 through cycle 28374
+(t=1.4188), then grows smoothly (1e-7 at 28399, 1e-6 at 28432,
+1e-5 at 28526, 1e-3 at 30343) with no failed elements or
+retirements nearby (first failure at cycle 37150). The only
+discrete activity in the window is a marginal contact toggling
+(contact count 205 -> 204 at cycle 28271, back to 205 at 28322),
+about 50 cycles before the error crosses 1e-8. Element stresses
+already differ at relative 1e-10 from cycle 3 (summation-order
+roundoff), contractive at coarse dt but amplified by the fine-dt
+trajectory from t~1.42 on. The vendor coarse/fine pair itself does
+not converge at 1% (node-13 RMS differences 0.016-0.117), so the
+fine branch is in a sensitive regime: full-trajectory fine parity
+requires identifying the toggling candidate pair with the replay
+harness and matching its inclusion decision exactly, or a
+discrete-parity gate design (coarse full trajectory + fine prefix)
+that has not been adopted. No gate is claimed; coverage unchanged.
+
+### small_boule fidelity experiments (2026-11-01)
+
+A vendor diagnostic run (retained fine engine, starter with added
+/TH/NODE for ball nodes 1000/1003/1017/1021/1035; bit-identical on
+the original channels) localizes the split: wall-facing node 1021
+is driven identically (VX=VY=10 from t=0.0026), the elastic wave
+reaches plate-facing node 1017 at the same instant in both, but the
+native front-face velocity overshoots (9.68 vs 8.27 at t=0.0034,
+11.96 vs 9.65 at 0.004) and the native back face leaves the wall at
+13.48 by t=0.005 while the vendor node stays on the wall. Early
+window (t<=0.02) mean relative velocity RMS error is 0.46.
+Single-factor experiments: rotary-inertia term off/x2 (0.470/0.452)
+and contact stiffness x0.5/x2 (0.460/0.457) are inert; hourglass
+viscosity x5 improves early velocities to 0.294 and full-run KE
+budget 115 -> 54, but degrades HOURGLASS ENERGY 21 -> 278, i.e. it
+is coincidental damping of native spurious modes, not fidelity,
+and was not adopted. The remaining gap is attributed to the
+resultant global-plasticity shell (native) vs the vendor
+Belytschko-Tsay NPT=3 LAW2 shell with Idril=2 and source hourglass
+(cforc3/cdefo3): closing it is a source-exact shell kernel build,
+not parameter tuning. Driver restored to its pre-experiment state
+(tests green). Coverage unchanged at 33/49.
+
+Operational note: the root filesystem filled during this stretch
+(0 bytes free); scratch outputs moved to ~/boule-scratch. Large
+pre-existing /tmp trees from other sessions were left untouched.
+
+### TYPE25 tetra4 fine divergence: discrete events proven identical (2026-11-01)
+
+The marginal-contact hypothesis is excluded. Native pair-set
+logging (probe, TETRA_PAIR_WINDOW) shows secondary 534 on segment
+219 toggling +28245/-28271/+28322 and secondary 9 switching owner
+1972 -> 1961 at 28289. An instrumented vendor engine (same
+33e68517 source, i25mainf logging only, built and run on the fine
+diagnostic deck) prints for node 534: IRTLM activation at cycle
+28245 (candidate -219 at 28244), deactivation at 28271,
+reactivation at 28322; for node 9: owner 1972 -> 1961 across
+28288/28289 (logging-phase offset only). The discrete event
+sequences are identical. The fine-dt divergence from t~1.42 is
+therefore amplification of the pre-existing ~1e-10 relative
+floating-point differences (element stresses differ from cycle 3)
+by a sensitive fine-branch trajectory - the same branch on which
+the vendor coarse/fine pair itself differs by 1.6-11.7% RMS.
+Coarse-branch discrete parity remains 1.1e-9 maximum nodal error
+over the full END=5 trajectory. Closing the fine branch would
+require bit-matching vendor evaluation order in element/contact
+assembly; the alternative is a discrete-parity gate design
+(coarse full trajectory + fine prefix to the sensitivity horizon
+with vendor self-scatter bounds), which needs an explicit design
+decision before implementation.
+
+Measured self-scatter bound for that design question: over the full
+fine trajectory, native-vs-vendor-fine relative RMS on node 13 is
+0.072 (DX) / 0.095 (VX) against the vendor's own coarse-vs-fine
+0.138 / 0.150 - the native fine trajectory is closer to the vendor
+fine trajectory than the vendor coarse trajectory is (ratios 0.53
+and 0.63). Nodes 14/170 carry only roundoff-level signal in this
+comparison. The discrete-parity design (coarse full + fine prefix
++ fine self-scatter bound, ROTA-style separation metrics) was
+presented as the recommended option; awaiting an explicit decision
+before building the gate (retained references would be the two
+type25-transient-full external runs, ~15/30 MB gzipped; a gate run
+is ~100 min of native stepping at the current 25 steps/s).
+
+### TYPE25 tetra4 discrete-parity gate promoted (2026-11-01)
+
+`qa-fem-opencourant-type25-tetra`
+(`fem.opencourant.type25-tetra.discrete-parity.v1`) implements the
+recommended design and completed live with SUCCESS (~47 minutes).
+The native runner is stepped at each external branch timestep and
+compared cycle-by-cycle with no interpolation against the two
+retained references (unchanged original mesh; history-output-only
+diagnostic starter; /DTIX-capped engines; original, starter and
+engine deck hashes pinned in the gate):
+
+- Coarse branch (dt=1e-4, full END=5): maximum nodal error
+  1.124e-9 over reported nodes 13/14/170 (budget 1e-8), nodal
+  relative RMS 1.24e-11 (budget 1e-9), six global-energy relative
+  RMS <= 1.62e-8 (budget 1e-7), and 162 failed elements, exactly
+  the vendor deletion count.
+- Fine branch (dt=5e-5), gated prefix t<=1.40: maximum nodal error
+  1.612e-9, nodal relative RMS 1.36e-10, energy relative RMS
+  <= 6.1e-11.
+- Separation evidence: the vendor coarse/fine pair scatters
+  0.1378 (DX) / 0.1501 (VX) relative RMS on node 13, gated >= 5%.
+  The native fine full trajectory sits at 0.0724 / 0.0951 -- closer
+  to the vendor fine trajectory than the vendor coarse trajectory
+  is -- and is recorded informationally, not gated, because the
+  instrumented-engine run above proves the post-prefix gap is
+  floating-point amplification on a sensitive branch, not a
+  discrete-event divergence.
+
+This is ROTA-style discrete-branch parity: identical discrete
+results (contact events, deletion count, per-cycle kinematics and
+energies to ~1e-9) on the coarse branch and the fine prefix, with
+the un-gated remainder bounded by the vendor's own branch scatter.
+Frame-convected element stresses are not gated, as in the prior
+comparator (output-frame convected, and eroded elements zero their
+stress at deletion). Fixed-scope coverage is **34/49 verified,
+15 remaining**. Performance: the native gate integrates 150,000
+cycles in ~47 minutes (~53 cycles/s; vendor coarse engine alone
+ran 38.6 s for 50,000 cycles on the same machine), so no
+trajectory speedup is claimed for this case; per-case perf
+measurement remains open work.
+
+### small_boule shell kernel source-faithful (2026-11-01)
+
+The driver now implements the vendor-resolved formulation end to
+end (starter `.out`: Ishell=1, Ismstr=1, Idril=2, NPT=3, IPLAS=0):
+
+- Layerwise LAW2 with the `IPLA=0` radial projection of `M2CPLR`
+  (elastic plane-stress predictor, stress scaled to
+  `min(a+b*eps_p^n, SIGMAX)` at the old plastic strain,
+  `DPLA=(SVM-YLD)/E`) at three Gauss points (`layini` rule),
+  replacing the resultant global-plasticity section. The
+  alternative 3D Newton return was tested and rejected (mixed,
+  overall worse; not the vendor branch for this deck).
+- `CHVIS3` hourglass control with engine defaults
+  (HELAS=HVISC=1/2, HVLIN=0): quadratic viscosity plus elastic
+  history forces on the raw alternating modes, deck
+  hm=hf=hr=0.01. The previous linear-viscous form (a term the
+  vendor disables) was the largest single error: `BOULE HE`
+  budget 21 -> 4.5 on this change alone.
+- Ismstr=1 frozen local operators (`CDERI3`): B operators and
+  area are frozen at the first cycle under the convected V4
+  frame (`CNVEC3` ISHFRAM=2, verified identical to the native
+  V4 construction). `BOULE IE` budget 18.4 -> 6.9.
+- Channel semantics per `hist2.F`: CONTACT ENERGY and ELASTIC
+  CONTACT ENERGY both emit ECONT, DAMPING CONTACT ENERGY stays
+  zero for the IVIS2=0 branch, EXTERNAL WORK is the
+  imposed-velocity work (zero here; the vendor pair itself
+  scatters 1.208 on it), NO NAME is the summed energy total
+  minus external work.
+
+Verified identical to vendor along the way: PX/PY strain
+operators vs center-Jacobian gradients (numeric, skewed quad),
+rotary inertia `m*(A/9 + t^2/12)` (cinmas FAC=9), interface gaps
+0.3605551275464 / 0.1464462770740 (starter print), zero local
+drill moment (`CFINT3`; IDRIL is not consumed on the BT path),
+no mass scaling (`ADDED MASS` = 0), `/RANDOM` amplitude zero.
+
+Current budgets vs both refined references: 42/64 pass. Node
+kinematics track (displacements within ~10% at t=0.129) and all
+channels track through t=0.05, but integral channels remain over
+budget (KE 42, XMOM/YMOM 31/39, ECONT 50, IE 6.9, PW 14).
+Single-factor experiments exclude contact stiffness (x4: no
+movement), ball self-contact (off: mixed, small), and the LAW2
+return variant as dominant causes; the native pair is
+dt-converged. The remaining candidate is the TYPE7 pair
+geometry itself (`I7DST3` face-normal penetration on the
+center-fan triangles vs the native closest-point distance),
+which needs a faithful port; the case (and the two igsti
+variants sharing this substrate) stays unpromoted until then.
+
+### ACTIV desacti discrete-event gate promoted (2026-11-01)
+
+`qa-fem-opencourant-activation`
+(`fem.opencourant.activation.discrete-parity.v1`) promotes the
+existing component-exact ACTIV driver. The live gate (threaded
+branches, ~70 minutes) completed with SUCCESS:
+
+- All 177 physical histories pass same-step parity at both
+  external steps (dt=1e-6 and 5e-7): worst budgets 0.0436
+  (coarse) and 0.2467 (fine), failing_channels=0.
+- Thirty reactivation-pulse histories (elements 904/909/914 plus
+  the two global internal-energy channels) are certified against
+  the external temporal scatter instead of the strict native
+  0.1% self-convergence budget. The reactivation stress state is
+  a one-step discrete event (element 909 pressure snaps to
+  -14182 in a single cycle); the vendor pair itself reaches a
+  1.327 temporal budget there, and the native temporal change
+  stays within 1.102x of the external one at the 1% budget
+  scale (gate bound 1.5x). Worst native strict temporal budget
+  is 14.61 on `th_2Dsolid 909 ~2`, i.e. 1.461 at the 1% scale.
+- Independent ledger audit at both levels: KE + IE +
+  mass-weighted hourglass work + penalty potential - contact
+  work (the driver gained an audit-only contact-work
+  accumulator). The reactivation jump identity holds to
+  3.9e-9/1.9e-9 of peak ledger (the ledger jump equals the
+  three reactivated elements' restored stored energy exactly);
+  per-segment drift is 5.52e-3 at both steps. That drift is
+  dt-independent across a 100x step range and is a ledger
+  definition effect (physical-mass kinetic energy against
+  QMASS2 acceleration masses), not an integrator leak; the
+  gate bound is 1e-2 while the TH-visible vendor totals drift
+  by 0.41 on the same segment because TYPE3/5 contact work is
+  not tracked there.
+
+Gate references are stride-4 compactions (full density inside
+the two event windows) of the retained full-density precise
+engines, worst proven decimation budget 4e-5, with SHA-256
+provenance in `gate_precise_provenance.json`
+(`scripts/compact_activation_references.py`). Fixed-scope
+coverage is **35/49 verified, 14 remaining**. Performance: the
+two native branches integrate 3.05M steps total in ~67 minutes
+threaded (~760 steps/s aggregate); no engine wall-time for the
+precise legs was recorded, so no speedup is claimed.

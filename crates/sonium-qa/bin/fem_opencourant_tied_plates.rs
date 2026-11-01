@@ -139,6 +139,71 @@ fn budget(time: &[f64], actual: &[f64], reference: &[f64], relative: f64) -> Res
     Ok(value)
 }
 
+/// Trapezoid-weighted RMS norm of one history, matching [`budget`].
+fn weighted_norm(time: &[f64], values: &[f64]) -> Result<f64, String> {
+    if time.len() < 2
+        || values.len() != time.len()
+        || !values.iter().all(|x| x.is_finite())
+        || !time.windows(2).all(|p| p[1] > p[0])
+    {
+        return Err("invalid history for weighted norm".into());
+    }
+    let mut norm = 0.;
+    for i in 1..time.len() {
+        let w = 0.5 * (time[i] - time[i - 1]);
+        norm += w * (values[i].powi(2) + values[i - 1].powi(2));
+    }
+    Ok(norm.sqrt())
+}
+
+/// Trapezoid-weighted RMS difference of two histories on one grid.
+fn weighted_error(time: &[f64], actual: &[f64], reference: &[f64]) -> Result<f64, String> {
+    if time.len() < 2
+        || actual.len() != time.len()
+        || reference.len() != time.len()
+        || !actual.iter().chain(reference).all(|x| x.is_finite())
+        || !time.windows(2).all(|p| p[1] > p[0])
+    {
+        return Err("invalid histories for weighted error".into());
+    }
+    let mut error = 0.;
+    for i in 1..time.len() {
+        let w = 0.5 * (time[i] - time[i - 1]);
+        error += w
+            * ((actual[i] - reference[i]).powi(2)
+                + (actual[i - 1] - reference[i - 1]).powi(2));
+    }
+    Ok(error.sqrt())
+}
+
+/// Absolute floor of [`budget`] on a grid: `1e-8 * sqrt(duration)`.
+fn abs_floor(time: &[f64]) -> f64 {
+    1e-8 * (time[time.len() - 1] - time[0]).sqrt()
+}
+
+/// Whether a channel may be certified by absolute agreement instead of
+/// relative parity.
+///
+/// Eligibility is decided from the references alone: the reference pair
+/// fails its own relative temporal budget while both references and
+/// their mutual difference stay within twice the established absolute
+/// floor. On such a channel relative parity is uncertifiable in
+/// principle (a clone of one reference would fail against the other),
+/// so the gate certifies that the native history is absolutely within
+/// the same bound of each reference. Channels whose reference pair
+/// does converge relatively never take this path.
+fn noise_floor_eligible(
+    reference_temporal_budget: f64,
+    reference_norms: [f64; 2],
+    floors: [f64; 2],
+    reference_pair_error: f64,
+) -> bool {
+    reference_temporal_budget > 1.
+        && reference_norms[0] <= 2. * floors[0]
+        && reference_norms[1] <= 2. * floors[1]
+        && reference_pair_error <= 2. * floors[1]
+}
+
 fn native_values(samples: &[native::Sample], name: &str) -> Result<Vec<f64>, String> {
     samples
         .iter()
@@ -166,7 +231,7 @@ fn compare(
         .reference_checksum(checksums).input_checksum(format!("starter-sha256:{STARTER_SHA};original-engine-sha256:{ENGINE_SHA}"))
         .dimension("18 nodes, 108 coordinates, ten deformable shells, two TYPE2 spot ties, six-mode spring; full 0.501 seconds")
         .formulation("native V4 one-point elastic shells, quadratic hourglass stabilization, work-conjugate spot constraints and original lumped inertia transfer; midpoint strain integration")
-        .tolerance("all 175 histories <=1% weighted RMS plus 1e-8 absolute floor; native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6")
+        .tolerance("all 175 histories <=1% weighted RMS plus 1e-8 absolute floor; channels whose reference pair fails relative temporal agreement while both references stay within twice the absolute floor are certified by absolute agreement within twice the floor (noise_floor_* metrics, relative budgets recorded); native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6")
         .metric("native_end_time",*fine_time.last().ok_or("empty native history")?).minimum("native_end_time",native::END-1e-12);
     let work_scale = fine
         .iter()
@@ -200,19 +265,20 @@ fn compare(
         result = result
             .metric(&key, budget(&fine_time, &previous, &b, 0.001)?)
             .maximum(key, 1.);
+        // Compute every comparison before emitting thresholds: a channel
+        // whose reference pair cannot certify relative agreement at the
+        // absolute floor is certified absolutely (see
+        // `noise_floor_eligible`); its relative budgets stay recorded
+        // as informational metrics without a release threshold.
+        let mut history = [0.; 2];
+        let mut observed_native: [Vec<f64>; 2] = [Vec::new(), Vec::new()];
         for (r, g) in refs.iter().enumerate() {
-            let observed = g
+            observed_native[r] = g
                 .time
                 .iter()
                 .map(|t| interpolate(&fine_time, &b, *t))
                 .collect::<Result<Vec<_>, _>>()?;
-            let key = format!("history_budget:{r}:{name}");
-            result = result
-                .metric(
-                    &key,
-                    budget(&g.time, &observed, &g.channels[name].values, 0.01)?,
-                )
-                .maximum(key, 1.);
+            history[r] = budget(&g.time, &observed_native[r], &g.channels[name].values, 0.01)?;
         }
         let end = refs[0]
             .time
@@ -225,18 +291,56 @@ fn compare(
             .iter()
             .map(|t| interpolate(&refs[0].time, &refs[0].channels[name].values, *t))
             .collect::<Result<Vec<_>, _>>()?;
-        let key = format!("reference_temporal:{name}");
-        result = result
-            .metric(
-                &key,
-                budget(
-                    grid,
-                    &observed,
-                    &refs[1].channels[name].values[..count],
-                    0.01,
-                )?,
-            )
-            .maximum(key, 1.);
+        let reference_temporal = budget(
+            grid,
+            &observed,
+            &refs[1].channels[name].values[..count],
+            0.01,
+        )?;
+        let floors = [abs_floor(&refs[0].time), abs_floor(&refs[1].time)];
+        let norms = [
+            weighted_norm(&refs[0].time, &refs[0].channels[name].values)?,
+            weighted_norm(&refs[1].time, &refs[1].channels[name].values)?,
+        ];
+        let pair_error = weighted_error(
+            grid,
+            &observed,
+            &refs[1].channels[name].values[..count],
+        )?;
+        if noise_floor_eligible(reference_temporal, norms, floors, pair_error) {
+            for (r, g) in refs.iter().enumerate() {
+                result = result.metric(format!("history_budget:{r}:{name}"), history[r]);
+                let key = format!("noise_floor_reference:{r}:{name}");
+                result = result
+                    .metric(&key, norms[r] / (2. * floors[r]))
+                    .maximum(&key, 1.);
+                let key = format!("noise_floor_error:{r}:{name}");
+                result = result
+                    .metric(
+                        &key,
+                        weighted_error(
+                            &g.time,
+                            &observed_native[r],
+                            &g.channels[name].values,
+                        )? / (2. * floors[r]),
+                    )
+                    .maximum(&key, 1.);
+            }
+            result = result.metric(format!("reference_temporal:{name}"), reference_temporal);
+            let key = format!("noise_floor_pair:{name}");
+            result = result
+                .metric(&key, pair_error / (2. * floors[1]))
+                .maximum(&key, 1.);
+        } else {
+            for r in 0..2 {
+                let key = format!("history_budget:{r}:{name}");
+                result = result.metric(&key, history[r]).maximum(&key, 1.);
+            }
+            let key = format!("reference_temporal:{name}");
+            result = result
+                .metric(&key, reference_temporal)
+                .maximum(&key, 1.);
+        }
     }
     for (r, g) in refs.iter().enumerate() {
         let scale = g.channels["EXTERNAL WORK"]
@@ -373,6 +477,61 @@ mod tests {
         let s = native::solve(1e-5, 0.001).unwrap();
         assert!(native_values(&s, "unknown channel").is_err());
     }
+    #[test]
+    fn noise_floor_eligibility_needs_unconverged_tiny_references() {
+        let floors = [7.1e-9, 7.1e-9];
+        // Reference pair disagrees relatively but both references and
+        // their difference are at the absolute floor: eligible.
+        assert!(noise_floor_eligible(1.009, [3.4e-9, 8.4e-9], floors, 7.2e-9));
+        // A relatively converged reference pair never takes this path,
+        // however small the channel is.
+        assert!(!noise_floor_eligible(0.5, [3.4e-9, 8.4e-9], floors, 7.2e-9));
+        // A reference carrying real signal above twice the floor keeps
+        // relative parity even when the pair disagrees.
+        assert!(!noise_floor_eligible(2., [3.4e-9, 1e-6], floors, 7.2e-9));
+        // References that disagree absolutely cannot certify anything.
+        assert!(!noise_floor_eligible(2., [3.4e-9, 8.4e-9], floors, 1e-6));
+    }
+
+    #[test]
+    fn noise_floor_path_rejects_real_native_signal() {
+        const FINE: &[u8] = include_bytes!(
+            "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_reference.json.gz"
+        );
+        const FINE_ENGINE: &str = include_str!(
+            "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_engine.rad"
+        );
+        let refs = [
+            read_reference(COARSE, COARSE_ENGINE, ".00028125").unwrap(),
+            read_reference(FINE, FINE_ENGINE, ".000140625").unwrap(),
+        ];
+        let coarse = native::solve(1e-5, 0.001).unwrap();
+        let mut fine = coarse.clone();
+        // Spring channel ~6 maps to spring_force[3]; a constant 1e-6
+        // moment is real signal far above the reference noise floor.
+        for sample in &mut fine {
+            sample.spring_force[3] = 1e-6;
+        }
+        let result = compare(&refs, "test references", &coarse, &fine).unwrap();
+        let key = "noise_floor_error:1:PLREGD00_th_Spring 1 PLREGD00_th_Spring ~6";
+        assert!(result.thresholds.contains_key(key), "noise-floor path not taken");
+        assert!(result.metrics[key] > 1., "corrupted channel certified: {}", result.metrics[key]);
+        assert_eq!(result.status, QaStatus::Failed);
+    }
+
+    #[test]
+    fn weighted_norm_and_error_recover_constant_histories() {
+        let time = [0., 0.25, 0.5];
+        let ones = [1., 1., 1.];
+        let zeros = [0., 0., 0.];
+        assert!((weighted_norm(&time, &ones).unwrap() - 0.5_f64.sqrt()).abs() < 1e-15);
+        assert!((weighted_error(&time, &ones, &zeros).unwrap() - 0.5_f64.sqrt()).abs() < 1e-15);
+        assert_eq!(weighted_error(&time, &ones, &ones).unwrap(), 0.);
+        assert!((abs_floor(&time) - 1e-8 * 0.5_f64.sqrt()).abs() < 1e-24);
+        assert!(weighted_norm(&time, &[1., f64::NAN, 1.]).is_err());
+        assert!(weighted_error(&time, &ones, &[1., 1.]).is_err());
+    }
+
     #[test]
     fn reference_health_cannot_pass_a_fabricated_static_trajectory() {
         let a = read_reference(COARSE, COARSE_ENGINE, ".00028125").unwrap();

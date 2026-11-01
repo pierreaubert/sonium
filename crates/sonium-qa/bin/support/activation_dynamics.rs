@@ -28,6 +28,10 @@ pub struct Sample {
     /// Incoming-velocity hourglass power with physical/acceleration mass ratio.
     /// Distinct from area-based QHVIS2 work in the original history channels.
     pub mass_weighted_hourglass_work: f64,
+    /// Cumulative work of the penalty contact forces through the
+    /// drift velocities. Audit-only ledger term; the original
+    /// history channels keep zero tracked contact energy.
+    pub contact_work: f64,
 }
 #[derive(Debug, Default, serde::Serialize)]
 pub struct PartSummary {
@@ -217,12 +221,14 @@ pub fn run(requested_dt: f64) -> Result<Run, String> {
             .map(|p| p.radius_weighted_penalty_potential)
             .sum(),
         mass_weighted_hourglass_work: 0.,
+        contact_work: 0.,
     }];
     let mut transitions = Vec::new();
     let mut hourglass = 0.;
     let mut part_hourglass = [0.; 3];
     let mut plastic_work = 0.;
     let mut mass_weighted_hourglass_work = 0.;
+    let mut contact_work = 0.;
     let mut next_sample = 0.001;
     let mut time = 0.;
     controller.observe(0., dt)?;
@@ -315,6 +321,13 @@ pub fn run(requested_dt: f64) -> Result<Run, String> {
                 .map(|(n, power)| spatial.nodal_mass[n] / mass[n] * power)
                 .sum::<f64>();
         contacts.advance(&interfaces, &position, &mass, time, dt)?;
+        // Discrete work of the contact forces through this step's
+        // drift (pre-update staggered velocities), audit-only.
+        for pass in &contacts.passes {
+            for (n, f) in &pass.force {
+                contact_work += dt * (f[0] * velocity[n][0] + f[1] * velocity[n][1]);
+            }
+        }
         for pass in &contacts.passes {
             for (n, f) in &pass.force {
                 let total = force
@@ -408,6 +421,7 @@ pub fn run(requested_dt: f64) -> Result<Run, String> {
                     .map(|p| p.radius_weighted_penalty_potential)
                     .sum(),
                 mass_weighted_hourglass_work,
+                contact_work,
             });
         }
     }

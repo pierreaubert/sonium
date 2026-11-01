@@ -15189,6 +15189,139 @@ features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL with native parity, timestep convergence, rupture and energy metrics"
 
 [[case]]
+id = "fem.opencourant.crasurv-shell.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-crasurv-shell"
+entry_point = "original miniqa LOIS/LOI25/test_crasurv_bloc/input_44 complete native trajectory"
+method = "native Q4 V5 convected frame, CRASURV explicit tangent-plane projection per ply, transverse-shear damage, quadratic hourglass and Dm=0.05 membrane damping; full and half timesteps"
+scalar = "f64"
+dimension = "4 nodes, 3 coincident two-ply shells, 24 coordinates with 14 free DOFs; full 2 ms"
+reference = "original OpenCourant LAW25 deck and two independently executed /DT/SHELL refinements (0.0005/0.00025) with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_coarse_reference.json.gz + v5_fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel; native and external temporal budgets; physical work balance; reference energy identity"
+tolerance = "all 106 histories <=1% weighted RMS plus 1e-8 absolute floor; NO NAME normalized by EXTERNAL WORK; symmetry-zero transverse resultants th_Shell ~3..~5 certified against the same element's dominant stress channel when both references stay within 1% of that scale and their relative temporal budget exceeds 1 (relative budgets recorded); native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6"
+tier = "physics-gate"
+timeout_seconds = 1200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence and energy metrics"
+
+[[case]]
+id = "fem.opencourant.law49-ale.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-law49-ale"
+entry_point = "original miniqa LOIS/LOI49/bar2_v44/loi_4_49 complete native trajectory"
+method = "native Donea ALE, conservative scalar remap, SUPG momentum, axisymmetric elastoplastic LAW49/LAW4, Hallquist hourglass, polynomial EOS, plastic and shock heating; full and half timesteps"
+scalar = "f64"
+dimension = "612 original nodes, 500 original QUAD2D cells, two disconnected 250-cell material parts, all original boundary conditions, END=71"
+reference = "original OpenCourant LAW49/LAW4 axisymmetric ALE, two independent reference refinements with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/coarse_reference.json.gz + fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel; native and external temporal budgets; decomposed native work ledger; reference energy identity"
+tolerance = "176 physical histories <=1% RMS plus 1e-8 absolute; native temporal <=0.1%; external temporal <=1%; accounted native work residual (after the measured QFINT2/QCUMU2 AX centroid-translation pairing defect of the source scheme) <=1e-4 with the defect itself bounded <=3e-3 and timestep-consistent <=1e-5; kinetic closure <=1e-10; reference energy identity <=2e-6"
+tier = "physics-gate"
+timeout_seconds = 1200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence and decomposed work-ledger metrics"
+
+[[case]]
+id = "fem.opencourant.python-tube.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-python-tube"
+entry_point = "original miniqa PYTHON/FUNCT_PYTHON complete native trajectory"
+method = "finite shell kinematics, original LAW2/ORTHSTRAIN, rigid rings and Python-function imposed motion, 5 percent targeted mass control; full and half timesteps"
+scalar = "f64"
+dimension = "1052 nodes, 1000 QEPH shells, 5000 material points, 5700 free spatial DOFs; END=0.0015"
+reference = "original Python-driven OpenCourant tube, independent fixed-step ultrafine reference pair (DTIX 5e-10/2.5e-10) with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/ultrafine_fine_reference.json.gz + energy_refined_fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel on union time grids; native and external temporal budgets; physical work balance; reference energy identity"
+tolerance = "52 physical histories: 1% RMS + 1e-8 absolute; NO NAME (energy-balance error) normalized by EXTERNAL WORK as in the verified spring-hardening gates, with its consistency gated by the reference energy identity and native work error; native temporal 0.1%; external temporal 1%; work 1e-4; reference energy identity 2e-6"
+tier = "physics-gate"
+timeout_seconds = 3600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence and energy metrics"
+
+[[case]]
+id = "fem.opencourant.imposed-geometry.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-imposed-geometry"
+entry_point = "original miniqa IMPOSED/IMPDISP_FGEO complete native trajectory"
+method = "native elastic Q4 shells, symmetric V5 frame, original rotary inertia and dynamic mass scaling, ISHELL=1 hourglass stabilization and final-geometry displacement constraints; full and half timesteps"
+scalar = "f64"
+dimension = "8428 original nodes, 8200 Q4 shells, 4214 original final-coordinate constraints and 37926 unconstrained spatial DOFs; full 25 seconds"
+reference = "OpenCourant IMPOSED/IMPDISP_FGEO, two independently executed numerical refinements with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/coarse_reference.json.gz + fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel on union time grids; native and external temporal budgets; physical work balance; reference energy identity"
+tolerance = "all 40 histories <=1% weighted RMS plus 1e-8 absolute floor; NO NAME (energy-balance error) normalized by EXTERNAL WORK as in the verified spring-hardening gates, with its consistency gated by the reference energy identity and native work error; native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6"
+tier = "physics-gate"
+timeout_seconds = 3600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence and energy metrics"
+
+[[case]]
+id = "fem.opencourant.rigid-rotation.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-rigid-rotation"
+entry_point = "original miniqa KIN_CONSTRAINTS/RBODY/ROTA complete native trajectories at both discrete branches"
+method = "native ordered translation/rigid constraint update with vendor finite-chord and cross-product branches, central-difference rotational correction and unfiltered accelerometer export; original and halved timesteps"
+scalar = "f64"
+dimension = "two nodes, planar slave state, imposed 2 rad/s rigid rotation with fixed translations; full 10 seconds"
+reference = "original OpenCourant KIN_CONSTRAINTS/RBODY/ROTA golden and one independently executed /DTIX halving, with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa/KIN_CONSTRAINTS/RBODY/ROTA.json + goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference.json"
+norm = "duration-weighted RMS budget over every physical history channel at each step against its matching reference; cross-branch discrimination budgets"
+tolerance = "all 49 physical histories <=1% weighted RMS plus 1e-8 absolute floor at each step against its matching reference; cross-branch acceleration budgets >1 and final-radius separation >0.01 (branches distinguishable); discrete-branch parity only, no continuum convergence claim"
+tier = "physics-gate"
+timeout_seconds = 120
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with per-branch native parity and branch-separation metrics"
+
+[[case]]
+id = "fem.opencourant.rigid-solids.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-rigid-solids"
+entry_point = "original miniqa LOIS/LOI13/solide complete native trajectory"
+method = "native LAW2 finite-strain centroid solids, selected hourglass and bulk viscosity, assembled rigid inertia with finite rotation, both original boundary cards and exact prescribed ramp motion; full and half timesteps"
+scalar = "f64"
+dimension = "732 original nodes plus three generated main nodes, 464 deformable and 48 rigid bricks, three freely moving rigid parts; full 8.01 seconds"
+reference = "OpenCourant LOIS/LOI13/solide, two independently executed numerical refinements with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/LOIS/LOI13/solide/coarse_reference.json.gz + fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel; native and external temporal budgets; physical work balance; rigid geometry; reference energy identity"
+tolerance = "all 22 histories <=1% weighted RMS plus 1e-8 absolute floor; NO NAME (energy-balance error) normalized by EXTERNAL WORK as in the verified spring-hardening gates, with its consistency gated by the reference energy identity; native temporal <=0.1%; external temporal <=1%; native work <=1e-4; rigid geometry <=1e-10; reference energy identity <=2e-6"
+tier = "physics-gate"
+timeout_seconds = 1200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence and energy metrics"
+
+[[case]]
+id = "fem.opencourant.tied-plates.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-tied-plates"
+entry_point = "original miniqa INTERF/INT_2/pl_dam_ilev complete native trajectory"
+method = "native V4 one-point elastic shells, quadratic hourglass stabilization, work-conjugate TYPE2 spot constraints and original lumped inertia transfer; midpoint strain integration; full and half timesteps"
+scalar = "f64"
+dimension = "18 nodes, 108 coordinates, ten deformable shells, two TYPE2 spot ties, six-mode spring; full 0.501 seconds"
+reference = "OpenCourant INTERF/INT_2/pl_dam_ilev, two independently executed numerical refinements with pinned starter and engine hashes"
+reference_checksum = "goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_coarse_reference.json.gz + balance_fine_reference.json.gz"
+norm = "duration-weighted RMS budget over every physical history channel; native and external temporal budgets; physical work balance; reference energy identity"
+tolerance = "all 175 histories <=1% weighted RMS plus 1e-8 absolute floor; channels whose reference pair fails relative temporal agreement while both references stay within twice the absolute floor are certified by absolute agreement within twice the floor (noise_floor_* metrics, relative budgets recorded); native temporal <=0.1%; external temporal <=1%; native work <=1e-4; reference energy identity <=2e-6"
+tier = "physics-gate"
+timeout_seconds = 1200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with native parity, timestep convergence, noise-floor certification and energy metrics"
+
+[[case]]
 id = "fem.opencourant.spring-hardening.native-parity.v1"
 owner = "sonium-fem"
 crate = "sonium-qa"
@@ -15349,15 +15482,53 @@ entry_point = "original miniqa OPTIONS/damp/new_test_v11 full composite-panel tr
 method = "corotational one-point laminate shells, quadratic hourglass stabilization, cylindrical impulse contact and capped force-difference damping"
 scalar = "f64"
 dimension = "two ten-quad 15-ply panels, 264 shell DOFs, six cylinders, full 1.001 seconds"
-reference = "OpenCourant original starter with validated numerical timestep refinement and inactive mass scaling"
-reference_checksum = "goldens/miniqa-refined/OPTIONS/damp/new_test_v11/reference.json"
-norm = "all 188 physical histories using duration-weighted relative L2; independent native energy balance; half-step convergence; reference energy identity"
-tolerance = "history <=1%; half-step <=0.1%; absolute RMS floor 1e-8; native work balance <=1e-4; reference identity <=2e-6"
+reference = "OpenCourant original starter with validated numerical timestep refinement and inactive mass scaling; both engine legs re-executed with dense 1 ms history output (dense engines differ only by /TFILE)"
+reference_checksum = "goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_original_reference.json.gz + dense_refined_reference.json.gz"
+norm = "all 188 physical histories using duration-weighted relative L2 against both dense references; independent native energy balance; native/external temporal convergence; reference energy identity; near-zero shell stress components certified against same-element dominant stress scale"
+tolerance = "history <=1%; half-step <=0.1%; absolute RMS floor 1e-8; native work balance <=1e-4; reference identity <=2e-6; family smallness <=2% with vendor pair/inter-panel relative disagreement >1"
 tier = "physics-gate"
 timeout_seconds = 1200
 required_hardware = "cpu"
 features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL with all physical histories, native work balance, timestep convergence and pinned reference provenance"
+
+[[case]]
+id = "fem.opencourant.type25-tetra.discrete-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-type25-tetra"
+entry_point = "original miniqa INTERF/INT_25/tetra4 complete TYPE25 tetra transient"
+method = "native source-order TYPE25 tetra transient (Johnson-Cook plasticity, Johnson failure erosion, rigid master, edge/solid contact) stepped at each external branch timestep and compared cycle-by-cycle without interpolation"
+scalar = "f64"
+dimension = "409 nodes, 900 elements with two TYPE25 interfaces, reported nodes 13/14/170 and six global energies per cycle; full END=5 (50000 coarse / 100000 fine cycles)"
+reference = "unchanged original mesh executed with a history-output-only diagnostic starter and /DTIX-capped engines at dt=1e-4 and dt=5e-5; original, starter and engine deck hashes pinned in the gate; discrete contact events separately proven cycle-identical with an instrumented vendor engine"
+reference_checksum = "decks/type25_original/tetra4/transient_coarse_reference.jsonl.gz + transient_fine_reference.jsonl.gz"
+norm = "per-cycle nodal displacement/velocity error and six global energy relative RMS per branch; vendor coarse-vs-fine self-scatter on node 13 DX/VX as separation evidence; fine full-trajectory agreement recorded informationally"
+tolerance = "coarse full trajectory: max nodal error <=1e-8, nodal relative RMS <=1e-9, energy relative RMS <=1e-7, 162 failed elements equals vendor deletions; fine prefix t<=1.40: max nodal <=1e-8, nodal relative RMS <=1e-9, energy relative RMS <=1e-8; vendor scatter >=5% (measured 13.8%/15.0%)"
+tier = "physics-gate"
+timeout_seconds = 7200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with per-branch discrete-parity metrics, vendor self-scatter separation and informational fine full-trajectory metrics"
+
+[[case]]
+id = "fem.opencourant.activation.discrete-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-activation"
+entry_point = "original miniqa OPTIONS/desacti/test2/version_5 complete ACTIV transient"
+method = "native fixed-step Lagrangian axisymmetric transient (LAW4/EOS/MQVISCB component-exact kernels, QHVIS2 hourglass, TYPE3/5 penalty contact, sensor-driven ACTIV deactivation/reactivation) at both external timesteps with same-step history comparison"
+scalar = "f64"
+dimension = "1144 nodes, 1020 axisymmetric quads, 2182 independent DOFs, 177 physical histories; full END=1.017 (1017000 coarse / 2034000 fine steps)"
+reference = "original HYPE decks executed with resolved precise engines at dt=1e-6 and 5e-7 (full-density sources retained alongside); gate references are stride-4 compactions with full event-window density, worst proven decimation budget 4e-5, hashes pinned in gate_precise_provenance.json"
+reference_checksum = "goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/gate_precise_coarse_reference.json.gz + gate_precise_fine_reference.json.gz"
+norm = "duration-weighted RMS budget (union knots, 1e-8 sqrt-end floor) on all 177 histories: same-step parity per level, native/external temporal budgets, worst certified native-to-external temporal ratio; independent ledger audit (segment drift, reactivation jump identity)"
+tolerance = "same-step parity <=1% at both levels (measured worst 0.044/0.247); native temporal <=0.1% and external <=1% except 30 reactivation-pulse channels certified at native/external temporal ratio <=1.5 (measured worst 1.10; vendor pair itself reaches 1.33 on element 909); ledger switch identity <=1e-3 of peak ledger (measured 4e-9); ledger segment drift <=1e-2 (physical-mass KE vs QMASS2 acceleration masses, measured dt-independent 5.5e-3)"
+tier = "physics-gate"
+timeout_seconds = 7200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with worst same-step parity, certified-channel count and temporal ratio, and per-level ledger audit metrics"
 
 [[case]]
 id = "fem.opencourant.kinematic-joint.native-parity.v1"

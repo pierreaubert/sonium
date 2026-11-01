@@ -78,9 +78,35 @@ pub fn quad_gap_response(
     let mut normal = [0.; 3];
     let mut overlap: f64 = 0.;
     let mut overlap_rate: f64 = 0.;
+    // I7DST3 fan evaluation: barycentric coordinates from edge-normal
+    // cross products with the HL closest-feature clamp. An exact
+    // closest-point solve selects different features near sharp fan
+    // angles and amplifies timestep sensitivity; the source rule is
+    // reproduced operation by operation.
+    let rel_center: [[f64; 3]; 4] = std::array::from_fn(|i| sub(master[i], center));
+    let rel_sec: [[f64; 3]; 4] = std::array::from_fn(|i| sub(master[i], secondary));
+    let center_sec = sub(center, secondary);
+    let cross_sec: [[f64; 3]; 4] = std::array::from_fn(|i| cross(center_sec, rel_sec[i]));
+    let mut al = [0.; 4];
+    for i in 0..4 {
+        let aaa = 1.0 / dot(rel_center[i], rel_center[i]).max(1e-30);
+        al[i] = (-dot(center_sec, rel_center[i]) * aaa).clamp(0., 1.);
+    }
     for i in 0..4 {
         let j = (i + 1) % 4;
-        let (bary, delta) = closest_triangle(secondary, center, master[i], master[j])?;
+        let (bary, delta) = fan_triangle(
+            center,
+            master[i],
+            master[j],
+            secondary,
+            rel_center[i],
+            rel_center[j],
+            rel_sec[j],
+            cross_sec[i],
+            cross_sec[j],
+            al[i],
+            al[j],
+        )?;
         let distance = dot(delta, delta).sqrt();
         if distance == 0. {
             return Err("quad contact reaches complete gap closure".into());
@@ -192,6 +218,57 @@ fn unit(a: [f64; 3]) -> Result<[f64; 3], String> {
         return Err("degenerate quad contact direction".into());
     }
     Ok(a.map(|v| v / length))
+}
+
+/// One I7DST3 fan triangle: barycentric coordinates of the secondary
+/// projection from edge-normal cross products, with the source HL
+/// closest-feature clamp. Returns `(bary, secondary - closest)` with
+/// `bary = [center, a, b]`.
+#[allow(clippy::too_many_arguments)]
+fn fan_triangle(
+    center: [f64; 3],
+    a: [f64; 3],
+    b: [f64; 3],
+    secondary: [f64; 3],
+    rel_a: [f64; 3],
+    rel_b: [f64; 3],
+    rel_sec_b: [f64; 3],
+    cross_a: [f64; 3],
+    cross_b: [f64; 3],
+    al_a: f64,
+    al_b: f64,
+) -> Result<([f64; 3], [f64; 3]), String> {
+    let s = cross(rel_a, rel_b);
+    let determinant = dot(s, s);
+    if !determinant.is_finite()
+        || determinant <= f64::EPSILON * dot(rel_a, rel_a) * dot(rel_b, rel_b)
+    {
+        return Err("degenerate quad contact fan triangle".into());
+    }
+    let s2 = 1.0 / determinant.max(1e-30);
+    let (mut lb, mut lc) = (-dot(s, cross_b) * s2, dot(s, cross_a) * s2);
+    let hlb = lb * lb.abs() / dot(rel_b, rel_b).max(1e-30);
+    let hlc = lc * lc.abs() / dot(rel_a, rel_a).max(1e-30);
+    let la = 1.0 - lb - lc;
+    let edge = sub(b, a);
+    let hla = la * la.abs() / dot(edge, edge).max(1e-30);
+    if la < 0.0 && hla <= hlb && hla <= hlc {
+        lb = (dot(rel_sec_b, edge) / dot(edge, edge).max(1e-30)).clamp(0., 1.);
+        lc = 1.0 - lb;
+    } else if lb < 0.0 && hlb <= hlc && hlb <= hla {
+        lb = 0.0;
+        lc = al_b;
+    } else if lc < 0.0 && hlc <= hla && hlc <= hlb {
+        lc = 0.0;
+        lb = al_a;
+    }
+    let closest: [f64; 3] =
+        std::array::from_fn(|d| center[d] + lb * rel_a[d] + lc * rel_b[d]);
+    let delta = sub(secondary, closest);
+    if !delta.iter().all(|v| v.is_finite()) {
+        return Err("nonfinite quad contact fan evaluation".into());
+    }
+    Ok(([1.0 - lb - lc, lb, lc], delta))
 }
 
 // Minimize squared distance on the triangle: interior projection plus its

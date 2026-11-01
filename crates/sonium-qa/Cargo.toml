@@ -6098,6 +6098,16 @@ path = "bin/fem_opencourant_damped_composite.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]
+name = "qa-fem-opencourant-type25-tetra"
+path = "bin/fem_opencourant_type25_tetra.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-activation"
+path = "bin/fem_opencourant_activation.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
 name = "qa-fem-opencourant-kinematic-joint"
 path = "bin/fem_opencourant_kinematic_joint.rs"
 required-features = ["qa-binaries"]
@@ -6160,6 +6170,21 @@ required-features = ["qa-binaries"]
 [[bin]]
 name = "qa-fem-opencourant-rigid-solids"
 path = "bin/fem_opencourant_rigid_solids.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-rigid-rotation"
+path = "bin/fem_opencourant_rigid_rotation.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-python-tube"
+path = "bin/fem_opencourant_python_tube.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-crasurv-shell"
+path = "bin/fem_opencourant_crasurv_shell.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]

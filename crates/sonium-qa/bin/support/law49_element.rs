@@ -269,6 +269,63 @@ mod tests {
         assert!(source.iter().map(|f| f[1]).sum::<f64>().abs() > 0.1);
     }
     #[test]
+    fn source_force_work_defect_is_the_ax_centroid_translation_term() {
+        // QFINT2/QCUMU2 apply the AX1 hoop and AX2 shear corrections to
+        // every node, so they do net work against centroid translation;
+        // QDEFO2's strain work has no counterpart for the sigma_rr and
+        // sigma_rz parts of that term. With the QMASSREAL2/QMASS2
+        // kinetic weight (volume/area for one element), the pairing
+        // defect of the source scheme on an affine field is therefore
+        // A * (sigma_rr * mean_v_r + sigma_rz * mean_v_z) per unit time
+        // (plus the hoop radius-ratio term, zero on this rectangle
+        // where V/A equals the mean nodal radius). It is a spatial
+        // property of the vendor formulation, not a timestep error:
+        // it vanishes only when the centroid itself does not translate.
+        let g = Geometry::new(X).unwrap();
+        let stress = [2., -3., 4., 1.5, 0., 0.];
+        let dt = 1e-6;
+        let velocity = X.map(|p| [0.2 * p[0] + 0.1 * p[1] + 0.3, -0.05 * p[0] + 0.15 * p[1] + 0.2]);
+        let k = kinematics(X, velocity, velocity, dt).unwrap();
+        let trace: f64 = k.strain_increment[..3].iter().sum();
+        let dv = g.volume * trace;
+        let [internal, _] =
+            internal_work(stress, stress, k.strain_increment, [0.; 2], g.volume + dv, dv)
+                .unwrap();
+        let forces = g.residual(stress, [0.; 6], 0.).unwrap();
+        let force_work: f64 = forces
+            .iter()
+            .zip(velocity)
+            .map(|(f, v)| f[0] * v[0] + f[1] * v[1])
+            .sum();
+        let kinetic = -dt * (g.volume / g.area) * force_work;
+        let mean_v = [
+            velocity.iter().map(|v| v[0]).sum::<f64>() / 4.,
+            velocity.iter().map(|v| v[1]).sum::<f64>() / 4.,
+        ];
+        let predicted = dt * g.area * (stress[0] * mean_v[0] + stress[3] * mean_v[1]);
+        assert!(
+            (internal + kinetic - predicted).abs() < 1e-10,
+            "defect {} vs predicted {predicted}",
+            internal + kinetic
+        );
+        // Without centroid translation the same pairing closes.
+        let centered = X.map(|p| [0.2 * (p[0] - 1.5), 0.15 * (p[1] - 0.5)]);
+        let k = kinematics(X, centered, centered, dt).unwrap();
+        let trace: f64 = k.strain_increment[..3].iter().sum();
+        let dv = g.volume * trace;
+        let [internal, _] =
+            internal_work(stress, stress, k.strain_increment, [0.; 2], g.volume + dv, dv)
+                .unwrap();
+        let force_work: f64 = forces
+            .iter()
+            .zip(centered)
+            .map(|(f, v)| f[0] * v[0] + f[1] * v[1])
+            .sum();
+        let kinetic = -dt * (g.volume / g.area) * force_work;
+        assert!((internal + kinetic).abs() < 1e-12, "{}", internal + kinetic);
+    }
+
+    #[test]
     fn hydrostatic_work_uses_material_volume_change_instead_of_strain_trace() {
         let w = internal_work(
             [-2., -2., -2., 0., 0., 0.],

@@ -1,4 +1,5 @@
-//! Full-duration LAW25 diagnostic; the native parity gate remains incomplete.
+//! Full-duration LAW25 diagnostic companion to the permanent gate
+//! `qa-fem-opencourant-crasurv-shell`.
 //! A fourth CLI argument exports all mapped native histories for convergence checks.
 // Rust guideline compliant 2026-02-21
 #[path = "../bin/support/crasurv_shell.rs"]

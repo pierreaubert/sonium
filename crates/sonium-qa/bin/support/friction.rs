@@ -8,11 +8,18 @@
 
 use sonium_fem::physics::solid::{
     contact::{gap_penalty::GapContactDamping, quad_gap::quad_gap_response},
-    shell::{
-        crash::{DefShell, HourglassParams, Q4CrashGeom},
-        global_plasticity::{GlobalShellPlasticity, GlobalShellState},
+    plasticity::{
+        law_metals::{Law2, Law2Flow, Law2State, MaxRateEffect},
+        update::StressUpdateModel,
+    },
+    shell::crash::{
+        DefShell, HourglassParams, LayerStates, Q4CrashGeom, ShellResultants, plane_stress_step,
     },
 };
+
+#[path = "shell_law2.rs"]
+mod shell_law2;
+use shell_law2::ExplicitShellLaw2;
 
 pub const END: f64 = 0.001;
 const THICKNESS: f64 = 0.0045;
@@ -117,15 +124,32 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
     {
         return Err("friction steps must divide duration and output interval".into());
     }
-    let material = GlobalShellPlasticity::new(
-        E,
-        NU,
-        THICKNESS,
-        0.00295000011,
-        0.0054299999,
-        1.,
-        0.00344999996,
-    )?;
+    // Vendor-resolved LAW2 with the IPLA=0 radial projection at
+    // NPT=3 Gauss points (linear hardening, rate/thermal terms off).
+    let material = ExplicitShellLaw2 {
+        law: Law2::new(
+            E,
+            NU,
+            Law2Flow::JohnsonCook {
+                a: 0.00295000011,
+                b: 0.0054299999,
+                n: 1.,
+                c: 0.,
+            },
+            0.,
+            0.,
+            0.,
+            298.,
+            0.,
+            0.00344999996,
+            MaxRateEffect::Scaled,
+            1e30,
+            0.,
+            1e30,
+        ),
+        projection: true,
+        shell_rate: None,
+    };
     let def = DefShell::explicit_defaults();
     let damping = GapContactDamping {
         normal_ratio: 0.05,
@@ -133,7 +157,12 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
         tangential_ratio: 1.,
         friction: 0.2,
     };
-    let mut sections = [GlobalShellState::default(); 3];
+    let mut layers: Vec<LayerStates<Law2State>> = (0..3)
+        .map(|_| LayerStates::new(Law2State::new(298.), 3, THICKNESS).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
+    let mut previous_resultants = [ShellResultants::default(); 3];
+    let mut shear_stress = [[0.; 2]; 3];
+    let mut shell_plastic = [0.0_f64; 3];
     let mut mass = [[0.; 6]; 12];
     for part in 0..3 {
         let g = Q4CrashGeom::from_corners_convected_v4(
@@ -246,9 +275,57 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
             for d in 0..3 {
                 membrane[d] += correction[d];
             }
-            let previous_section = sections[part];
-            let resultants =
-                material.update(&mut sections[part], membrane, curvature, shear_increment)?;
+            // Layerwise NPT=3 LAW2 update (IPLA=0 projection);
+            // trapezoidal resultant work densities as in the boule
+            // driver, transverse shear elastic at 5/6 G.
+            let previous = previous_resultants[part];
+            let mut resultants = ShellResultants::default();
+            let mut plastic_density = 0.;
+            {
+                let layer_set = &mut layers[part];
+                for slot in 0..layer_set.states.len() {
+                    let point = layer_set.points[slot];
+                    let (update, _) = plane_stress_step(
+                        &material,
+                        &layer_set.states[slot],
+                        &membrane,
+                        &curvature,
+                        point.z,
+                        dt,
+                        def.plasticity,
+                    )
+                    .map_err(|e| e.to_string())?;
+                    material.commit(&mut layer_set.states[slot], &update);
+                    resultants.membrane[0] += point.weight * update.stress[0];
+                    resultants.membrane[1] += point.weight * update.stress[1];
+                    resultants.membrane[2] += point.weight * update.stress[3];
+                    resultants.bending[0] += point.moment_weight * update.stress[0];
+                    resultants.bending[1] += point.moment_weight * update.stress[1];
+                    resultants.bending[2] += point.moment_weight * update.stress[3];
+                    let s = update.stress;
+                    let q = (s[0] * s[0] + s[1] * s[1] - s[0] * s[1] + 3. * s[3] * s[3]).sqrt();
+                    plastic_density +=
+                        point.weight * q * update.delta_equiv_plastic_strain / THICKNESS;
+                    shell_plastic[part] =
+                        shell_plastic[part].max(layer_set.states[slot].equiv_plastic_strain);
+                }
+            }
+            let shear_modulus = (5. / 6.) * E / (2. * (1. + NU));
+            for d in 0..2 {
+                shear_stress[part][d] += shear_modulus * shear_increment[d];
+            }
+            resultants.shear = shear_stress[part].map(|s| s * THICKNESS);
+            let trap3 = |old: [f64; 3], new: [f64; 3], inc: [f64; 3]| {
+                0.5 * (0..3).map(|d| (old[d] + new[d]) * inc[d]).sum::<f64>() / THICKNESS
+            };
+            let d_membrane_density = trap3(previous.membrane, resultants.membrane, membrane)
+                + 0.5
+                    * (0..2)
+                        .map(|d| (previous.shear[d] + resultants.shear[d]) * shear_increment[d])
+                        .sum::<f64>()
+                    / THICKNESS;
+            let d_bending_density = trap3(previous.bending, resultants.bending, curvature);
+            previous_resultants[part] = resultants;
             let mut local_force = [0.; 24];
             for n in 0..4 {
                 for row in 0..3 {
@@ -293,12 +370,10 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
                 }
             }
             let volume = g.area * THICKNESS;
-            membrane_energy[part] +=
-                volume * (sections[part].membrane_work - previous_section.membrane_work);
-            bending_energy[part] +=
-                volume * (sections[part].bending_work - previous_section.bending_work);
+            membrane_energy[part] += volume * d_membrane_density;
+            bending_energy[part] += volume * d_bending_density;
             internal[part] = membrane_energy[part] + bending_energy[part];
-            plastic_work += volume * (sections[part].plastic_work - previous_section.plastic_work);
+            plastic_work += volume * plastic_density;
             for n in 0..4 {
                 for block in 0..2 {
                     let f = global(
@@ -383,21 +458,21 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
                 kinetic,
                 rotation,
                 momentum,
-                max_plastic_strain: sections.map(|s| s.plastic_strain),
+                max_plastic_strain: shell_plastic,
                 shell_history: std::array::from_fn(|p| {
-                    let state = sections[p];
+                    let r = previous_resultants[p];
                     [
-                        state.stress[0],
-                        state.stress[1],
-                        state.stress[2],
-                        state.normalized_moment[0],
-                        state.normalized_moment[1],
-                        state.normalized_moment[2],
+                        r.membrane[0] / THICKNESS,
+                        r.membrane[1] / THICKNESS,
+                        r.membrane[2] / THICKNESS,
+                        r.bending[0] / (THICKNESS * THICKNESS),
+                        r.bending[1] / (THICKNESS * THICKNESS),
+                        r.bending[2] / (THICKNESS * THICKNESS),
                         membrane_energy[p],
                         bending_energy[p],
                         1.,
-                        state.plastic_strain,
-                        state.plastic_strain,
+                        shell_plastic[p],
+                        shell_plastic[p],
                     ]
                 }),
                 external_work,

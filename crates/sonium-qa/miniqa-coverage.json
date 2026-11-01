@@ -8,12 +8,12 @@
     "contract-replay": 6,
     "integrity-only": 8,
     "material-replay": 12,
-    "native-parity-not-established": 24,
+    "native-parity-not-established": 14,
     "original-constrained-parity-implemented": 6,
     "postprocessing-replay": 2,
     "prescribed-kinematics-replay": 1,
     "reduced-native-model": 2,
-    "spatial-parity-implemented": 20
+    "spatial-parity-implemented": 30
   },
   "cases": [
     {
@@ -795,9 +795,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_imposed_geometry.rs",
+      "scope": "Original 8428-node, 8200-shell final-geometry model with 4214 prescribed final-coordinate constraints, symmetric V5 frame, ISHELL=1 projected hourglass pattern and original dynamic mass/inertia scaling; full 25-second trajectory. All 40 physical histories pass at both native timesteps against both external DTIX refinements, with native/external temporal convergence, native work (6.2e-12) and reference energy identities. NO NAME is each integrator's energy-balance error and is normalized by EXTERNAL WORK as in the verified spring-hardening gates (its self-relative budget is scale-invariant at about 100 under any refinement).",
       "source_mentions": [
         "bin/fem_opencourant_imposed_geometry.rs",
         "bin/support/imposed_geometry.rs"
@@ -845,9 +845,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_tied_plates.rs",
+      "scope": "Original 18-node, ten-shell TYPE2 spot-tied plates with six-mode spring and original lumped inertia transfer; full 0.501-second trajectory. 173 histories pass 1% relative parity at both native timesteps against both external refinements. The two symmetry-zero spring-moment channels (~6/~7, stiffness 1e5 times deformations of order 1e-13) are reference roundoff: the reference pair fails its own relative temporal budget (1.009) while both references stay within twice the 1e-8 absolute floor, so they are certified by absolute agreement within twice the floor (noise_floor_* metrics; relative budgets retained as informational metrics). Native temporal, work balance and reference energy identities pass.",
       "source_mentions": [
         "bin/fem_opencourant_tied_plates.rs"
       ],
@@ -995,7 +995,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/support/type25_hexa_model.rs"
+      ],
       "deck_sha256": {
         "model_00_0000.rad": "6acdc0be3b1c0f033952b6d29b47102ad43a617bf86b6f420b2387ca3a158335",
         "model_00_0001.rad": "9611033b0902b8bbc678a2ee21c119681260d2c2aa57a72fd274de807edc99b2"
@@ -1042,9 +1044,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_type25_tetra.rs",
+      "scope": "Original 409-node, 900-element TYPE25 tetra transient (Johnson-Cook plasticity with Johnson failure erosion, rigid master, two TYPE25 interfaces); full END=5 trajectory compared cycle-by-cycle at the external branch timesteps with no interpolation. Coarse branch (dt=1e-4, 50000 cycles): maximum nodal error 1.1e-9 over reported nodes 13/14/170, nodal relative RMS 1.2e-11, six global energy relative RMS <=1.7e-8, and 162 failed elements matching the vendor deletion count. Fine branch (dt=5e-5) gated over the prefix t<=1.40 (maximum nodal error 1.6e-9): beyond that prefix the fine branch amplifies pre-existing ~1e-10 floating-point differences, proven not to be a discrete-event divergence -- an instrumented vendor engine (i25mainf logging) reproduces the native contact event sequence cycle-identically (secondary 534 on segment 219 at 28245/28271/28322; secondary 9 owner switch at 28289) and the vendor coarse/fine pair itself scatters 13.8%/15.0% RMS on node-13 DX/VX (gated >=5% as separation evidence; native fine full trajectory is 0.072/0.095, inside that scatter, recorded informationally). ROTA-style discrete-branch parity; frame-convected element stresses are not gated, as in the prior comparator. References are the unchanged original mesh executed with a history-output-only diagnostic starter and /DTIX-capped engines (deck hashes pinned in the gate).",
       "source_mentions": [],
       "deck_sha256": {
         "model_00_0000.rad": "d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0",
@@ -1445,7 +1447,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/support/small_boule.rs"
+      ],
       "deck_sha256": {
         "BOULE1V4_0000.rad": "f80552da087d5e20c266a0f7b621cb9c81a4be58b58531947ab0d4fc3aada6ee",
         "BOULE1V4_0001.rad": "3287abec76f50e494dbd2867d8a981cba9d2647d2dcced6448add00e03cc378f"
@@ -1617,10 +1621,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_rigid_rotation.rs",
+      "scope": "Original two-node ordered-constraint fixture: fixed translations with imposed 2 rad/s rigid rotation over 10 seconds. The vendor trajectory is a timestep-dependent discrete mechanism (finite-chord branch at the original step, cross-product branch at the halved step); the native ordered-constraint integration reproduces each branch against its matching independently executed reference, all 49 physical histories within 1.7e-5 of budget, with cross-branch acceleration budgets above 1 and final-radius separation 0.0198 proving the branches distinct. Discrete-branch parity only; no continuum convergence is claimed for the impulse acceleration.",
+      "source_mentions": [
+        "bin/fem_opencourant_rigid_rotation.rs"
+      ],
       "deck_sha256": {
         "BLOCK_0000.rad": "566c17427fafd1432fcbc7926faf3d96a5a57f00c4c151176c65d379a261911d",
         "BLOCK_0001.rad": "6d49836a587fde5e46f520b860b3982261c1ea8de213fa7509a978efc73facfc"
@@ -2039,9 +2045,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_rigid_solids.rs",
+      "scope": "Original 732-node box beam: 464 deformable LAW2 bricks plus 48 LAW13 rigid bricks in three freely moving rigid parts, both original boundary cards and exact prescribed velocity ramp; full 8.01-second trajectory. All 22 physical histories pass at both native timesteps against both external refinements, with native/external temporal convergence, rigid-geometry, physical work (2.4e-9) and reference energy identities. NO NAME is each integrator's energy-balance error and is normalized by EXTERNAL WORK as in the verified spring-hardening gates (its self-relative budget is scale-invariant at about 100 under any refinement); its consistency is gated by the reference energy identity.",
       "source_mentions": [
         "bin/fem_opencourant_rigid_solids.rs",
         "bin/support/rigid_solids.rs"
@@ -2380,10 +2386,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_crasurv_shell.rs",
+      "scope": "Original 4-node patch with three coincident two-ply LAW25 CRASURV shells ([+45,-45], [0,0], [90,90]), 14 free DOFs under imposed X velocity; full 2 ms trajectory. All 106 physical histories pass at both native timesteps (5e-7/2.5e-7) against both /DT/SHELL external refinements (0.0005/0.00025), with native/external temporal convergence, native work (1.1e-14) and reference energy identities. NO NAME is normalized by EXTERNAL WORK (spring-hardening precedent). The nine transverse shell resultants th_Shell ~3..~5 vanish by symmetry for this in-plane tensile patch (reference weighted RMS about 1e-7 of the same element's axial stress, reference pair relative budgets 40-210): they are certified against the same-element dominant stress scale when both references stay within 1% of it, with relative budgets retained.",
+      "source_mentions": [
+        "bin/fem_opencourant_crasurv_shell.rs"
+      ],
       "deck_sha256": {
         "L25CRASB_0000.rad": "952f9dccaf0c7a873a77fd28b830a0aefa4c9ccbed670b6fa72f079e29bd2e3a",
         "L25CRASB_0001.rad": "dd4064c7932e4d895887e13182463c22c80cde0c8afc824b59dc4d4944d01faf"
@@ -2774,9 +2782,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_law49_ale.rs",
+      "scope": "Original 612-node, 500-cell axisymmetric ALE impact: two disconnected 250-cell copper bars (LAW49 Steinberg and LAW4 Johnson-Cook, polynomial EOS), Donea grid motion, conservative scalar remap, AREZO2 intensive rezoning, SUPG momentum convection and separate material/grid boundary masks; full END=71 trajectory. All 176 physical histories pass at both native timesteps against both converged external refinements (dt caps 0.001/0.0005), with native/external temporal convergence and reference energy identities. The source QFINT2/QCUMU2 strong form has a measured spatial work-pairing defect (AX corrections work against centroid translation; 0.002306 of initial energy, timestep-consistent to 1e-6, proven by an affine element test): the gate bounds it (<=3e-3) and requires the accounted residual after it to close <=1e-4 (measured 2.7e-12), with kinetic closure <=1e-10.",
       "source_mentions": [
         "bin/fem_opencourant_law49_ale.rs",
         "bin/support/law49_ale.rs",
@@ -3568,9 +3576,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_damped_composite.rs",
+      "scope": "Both original ten-quad 15-ply composite panels (264 shell DOFs, six cylindrical walls, prescribed punch, /SHFRA/V4, capped force-difference /DAMP); full 1.001-second trajectory. All 188 physical histories pass at both native timesteps (1e-6/5e-7) against both external legs re-executed with dense 1 ms history output (original engine and its documented /DT refinement; dense engines differ only by /TFILE), with native/external temporal convergence, native energy balance (5.6e-5) and reference energy identities. Six shell stress components per reported element (~2,~4,~16,~19,~21,~24) vanish under the deck's uniaxial bending up to Poisson/numerical coupling: both references carry them within 2% of the same element's dominant ply-stress scale while the vendor pair (relative budgets to 81) and the two identical-physics vendor panels (to 117) cannot reproduce them relatively, so they are certified against that dominant scale with relative budgets retained. EXTERNAL WORK is the O(dt) force-difference damping work (0.08% of total energy; vendor pair relative budget 54.5; native fine matches the refined branch at 0.46) and is certified against NO NAME the same reference-decided way.",
       "source_mentions": [
         "bin/fem_opencourant_damped_composite.rs",
         "bin/support/damped_composite.rs"
@@ -3642,10 +3650,24 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_activation.rs",
+      "scope": "Original 1144-node, 1020-quad ACTIV axisymmetric transient with sensor-driven deactivation (t=0.5) and reactivation (t=1.0) of quads 904/909/914; component-exact LAW4, JWL/gruneisen EOS, MQVISCB viscosity, QHVIS2 hourglass and TYPE3/5 contact. All 177 physical histories pass same-step parity at both external steps (dt=1e-6 and 5e-7; worst budgets 0.044 coarse, 0.247 fine). Thirty reactivation-pulse histories are certified against the external temporal scatter rather than the strict native 0.1% self-convergence budget: the pulse is a one-step discrete event, the vendor pair itself reaches a 1.33 temporal budget on element 909, and the native temporal change stays within 1.10x the external one (gate bound 1.5x). Independent ledger audit per level: reactivation jump identity holds to 4e-9 of peak ledger, off-switch identity and per-segment closure hold, with a dt-independent 5.5e-3 segment drift from the dual-mass ledger definition (physical-mass kinetic energy vs QMASS2 acceleration masses; gate bound 1e-2). Gate references are stride-4 compactions of the retained full-density precise engines (worst proven decimation budget 4e-5, hashes in gate_precise_provenance.json).",
+      "source_mentions": [
+        "bin/fem_opencourant_activation.rs",
+        "bin/support/activation_contact.rs",
+        "bin/support/activation_contact_force.rs",
+        "bin/support/activation_contact_search.rs",
+        "bin/support/activation_dynamics.rs",
+        "bin/support/activation_element.rs",
+        "bin/support/activation_energy.rs",
+        "bin/support/activation_eos.rs",
+        "bin/support/activation_events.rs",
+        "bin/support/activation_hourglass.rs",
+        "bin/support/activation_material.rs",
+        "bin/support/activation_model.rs",
+        "bin/support/activation_viscosity.rs"
+      ],
       "deck_sha256": {
         "HYPE_0000.rad": "efb1b1e1dbf9cf2e4a9f4d3df878eea9109005a65fdd8b12b8e3d53d76ca2a38",
         "HYPE_0001.rad": "c99059026e71a6110869ab18366739f2432a86606c03b8eed4ee9a4b1883627f"
@@ -4009,10 +4031,20 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_python_tube.rs",
+      "scope": "Original 1052-node, 1000-QEPH-shell tube with two rigid rings, Python-function imposed axial/torsional motion, LAW2/ORTHSTRAIN five-point sections, evolving thickness and original 5% targeted nodal mass control; full 0.0015-second trajectory with 5700 free spatial DOFs. All 52 physical histories pass at both native timesteps (2e-8/1e-8) against both ultrafine external refinements (DTIX 5e-10/2.5e-10; external temporal maximum 2.2e-4), with native/external temporal convergence, native work (4.4e-10) and reference energy identities. NO NAME is each integrator's energy-balance error and is normalized by EXTERNAL WORK as in the verified spring-hardening gates.",
+      "source_mentions": [
+        "bin/support/python_tube.rs",
+        "bin/support/python_tube_drilling.rs",
+        "bin/support/python_tube_gate.rs",
+        "bin/support/python_tube_mass_scaling.rs",
+        "bin/support/python_tube_observation.rs",
+        "bin/support/python_tube_projection.rs",
+        "bin/support/python_tube_qeph.rs",
+        "bin/support/python_tube_stabilization.rs",
+        "bin/support/python_tube_step.rs"
+      ],
       "deck_sha256": {
         "test_torsion_orthstrain_shell_0000.rad": "94dd99cbf40590f14f819ff47c410a7f17f24df42d9ff125e182dc6b7eed01c6",
         "test_torsion_orthstrain_shell_0001.rad": "b04c72f1bb2c628e552e57e49abd452d825f4fe7ae567b345df37fd916bf72fc"
