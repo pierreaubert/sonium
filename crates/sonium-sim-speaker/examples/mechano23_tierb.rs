@@ -51,11 +51,18 @@
 use num_complex::Complex64;
 use sonium_roomeq::cea2034::try_cea2034;
 use sonium_sim_speaker::cea2034_output;
+use sonium_sim_speaker::held_out_validation::sha256_hex;
+use sonium_sim_speaker::measurement_reference::{
+    SpeakerObservable, SpeakerPrediction, SpeakerPredictionSet, bem_peak_to_measurement_rms,
+};
 use sonium_sim_speaker::model::{
     CabinetDimensions, DriverConfig, LoudspeakerModel, SeparatorConfig, SimulationConfig,
     TransferPoint, WaveguideConfig,
 };
 use sonium_sim_speaker::simulation::{SolverConfig, run_simulation_with_config};
+use sonium_sim_speaker::spinorama_ingest::{
+    RadiationPlane, plane_observation_id, plane_position_m,
+};
 use sonium_sim_speaker_modeling::{
     AcousticMedium, EnclosureSpec, MovingSystemSpec, PortSpec,
     baffled_piston_mechanical_radiation_impedance,
@@ -500,54 +507,24 @@ struct SplPlane {
 }
 
 fn parse_spl_plane(path: &Path) -> ExampleResult<SplPlane> {
+    // Delegate to the library parser: it is fail-closed and handles
+    // the thousands separators Klippel writes at and above 1 kHz
+    // (`1,000.49`). The previous inline parser skipped every such row,
+    // which clamped the ASR reference flat above ~1 kHz in the
+    // October 2026 Tier B table (erratum in fixtures/tierb/README.md).
     let text = std::fs::read_to_string(path)?;
-    let mut lines = text.lines();
-    let _title = lines.next().ok_or("missing SPL plane title")?;
-    let header = lines.next().ok_or("missing SPL plane header")?;
-    let labels: Vec<String> = header
-        .split('\t')
-        .map(|field| field.trim().trim_matches('"').to_owned())
-        .filter(|field| !field.is_empty())
-        .collect();
-    let mut frequencies_hz = Vec::new();
-    let mut curves: BTreeMap<String, Vec<f64>> = labels
-        .iter()
-        .map(|label| (label.clone(), Vec::new()))
-        .collect();
-    for line in lines {
-        let fields: Vec<&str> = line.split('\t').collect();
-        if fields.len() < labels.len() * 2 {
-            continue;
-        }
-        let Ok(frequency) = fields[0].trim().parse::<f64>() else {
-            continue;
-        };
-        let mut row = Vec::with_capacity(labels.len());
-        let mut valid = true;
-        for curve in 0..labels.len() {
-            match fields[curve * 2 + 1].trim().parse::<f64>() {
-                Ok(value) => row.push(value),
-                Err(_) => {
-                    valid = false;
-                    break;
-                }
-            }
-        }
-        if valid {
-            frequencies_hz.push(frequency);
-            for (label, value) in labels.iter().zip(row) {
-                curves
-                    .get_mut(label)
-                    .expect("curve created from header")
-                    .push(value);
-            }
-        }
-    }
-    if frequencies_hz.len() < 3 || curves.len() < 36 {
+    let plane = sonium_sim_speaker::spinorama_ingest::parse_spl_plane(&text)?;
+    if plane.frequencies_hz.len() < 3 || plane.angles_deg.len() < 36 {
         return Err(format!("SPL plane {} is incomplete", path.display()).into());
     }
+    let curves = plane
+        .angles_deg
+        .iter()
+        .map(|&angle| angle_label(angle))
+        .zip(plane.spl_db)
+        .collect();
     Ok(SplPlane {
-        frequencies_hz,
+        frequencies_hz: plane.frequencies_hz,
         curves,
     })
 }
@@ -928,6 +905,125 @@ fn write_summary(
     Ok(())
 }
 
+/// Write the frozen model-input descriptor and return its SHA-256.
+///
+/// The hash covers exactly the descriptor bytes written: this source
+/// file's hash (every physical constant lives here), the two measured
+/// driver-impedance table hashes, the frequency grid, the resolved
+/// solver configuration, and every `MECHANO23_*` environment override
+/// in effect. Called before the BEM run so predictions can only ever
+/// be attested against inputs fixed before any result exists.
+fn write_model_input_descriptor(
+    path: &Path,
+    woofer_impedance_path: &Path,
+    tweeter_impedance_path: &Path,
+    frequencies_hz: &[f64],
+    solver_config: &SolverConfig,
+) -> ExampleResult<String> {
+    let source_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/mechano23_tierb.rs");
+    let source_sha256 = sha256_hex(&std::fs::read(&source_path)?);
+    let mut environment = serde_json::Map::new();
+    for name in [
+        "MECHANO23_FREQ_START_HZ",
+        "MECHANO23_FREQ_POINTS",
+        "MECHANO23_FREQ_END_HZ",
+        "MECHANO23_MAX_MESH_HZ",
+        "MECHANO23_DENSE",
+        "MECHANO23_CUDA",
+        "MECHANO23_TOLERANCE",
+        "MECHANO23_MAX_LANES",
+        "MECHANO23_RESTART",
+        "MECHANO23_RECYCLE",
+        "MECHANO23_ACA_TOLERANCE",
+        "MECHANO23_MAX_ITERATIONS",
+    ] {
+        if let Ok(value) = std::env::var(name) {
+            environment.insert(name.to_owned(), serde_json::Value::String(value));
+        }
+    }
+    let descriptor = serde_json::json!({
+        "schema_version": 1,
+        "model_id": "mechano23-tierb-example",
+        "geometry_id": "mechano23",
+        "example_source_sha256": source_sha256,
+        "woofer_impedance_sha256": sha256_hex(&std::fs::read(woofer_impedance_path)?),
+        "tweeter_impedance_sha256": sha256_hex(&std::fs::read(tweeter_impedance_path)?),
+        "frequencies_hz": frequencies_hz,
+        "solver": {
+            "tolerance": solver_config.tolerance,
+            "hmatrix_aca_tolerance": solver_config.hmatrix_aca_tolerance,
+            "hmatrix_threshold": solver_config.hmatrix_threshold,
+            "max_iterations": solver_config.max_iterations,
+            "restart": solver_config.restart,
+            "recycle_subspace_size": solver_config.recycle_subspace_size,
+            "max_frequency_lanes": solver_config.max_frequency_lanes,
+        },
+        "environment": environment,
+    });
+    let bytes = serde_json::to_vec(&descriptor)?;
+    std::fs::write(path, &bytes)?;
+    Ok(sha256_hex(&bytes))
+}
+
+/// Emit per-angle pressure predictions keyed to the measured planes.
+///
+/// Evaluation points are the CEA-2034 grid used for this run (36
+/// horizontal then 36 vertical points at 10° steps, 1 m from the
+/// acoustic centre). Peak `e^{-iωt}` BEM pressures are converted to
+/// the RMS `e^{+iωt}` measurement convention; identifiers and
+/// positions come from the same library helpers the measured-set
+/// builder uses, so pairing is exact.
+fn write_predictions(
+    path: &Path,
+    result: &sonium_sim_speaker::SimulationResult,
+    model_input_sha256: &str,
+) -> ExampleResult<()> {
+    let (n_freqs, n_points) = result.complex_pressure.shape();
+    if n_freqs != result.frequencies.len() || n_points != 72 {
+        return Err(format!(
+            "prediction export expects the CEA 72-point grid, got {n_freqs}x{n_points}"
+        )
+        .into());
+    }
+    let mut observations = Vec::with_capacity(n_freqs * n_points);
+    for (plane_index, plane) in [RadiationPlane::Horizontal, RadiationPlane::Vertical]
+        .into_iter()
+        .enumerate()
+    {
+        for step in 0..36usize {
+            let degrees = (step * 10) as i32;
+            let signed_degrees = if degrees <= 180 {
+                degrees
+            } else {
+                degrees - 360
+            };
+            let position_m = plane_position_m(plane, signed_degrees, 1.0);
+            for (frequency_index, &frequency_hz) in result.frequencies.iter().enumerate() {
+                let peak = result.complex_pressure[(frequency_index, plane_index * 36 + step)];
+                observations.push(SpeakerPrediction {
+                    id: plane_observation_id(plane, signed_degrees, frequency_hz),
+                    observable: SpeakerObservable::PressureRmsPa,
+                    frequency_hz,
+                    drive_voltage_rms_v: DRIVE_V_RMS,
+                    position_m,
+                    value: bem_peak_to_measurement_rms(peak),
+                });
+            }
+        }
+    }
+    let predictions = SpeakerPredictionSet {
+        schema_version: 1,
+        geometry_id: "mechano23".into(),
+        provenance: format!(
+            "mechano23_tierb example; frozen descriptor model_input_sha256={model_input_sha256}"
+        ),
+        observations,
+    };
+    std::fs::write(path, serde_json::to_vec_pretty(&predictions)?)?;
+    println!("Wrote {}", path.display());
+    Ok(())
+}
+
 fn main() -> ExampleResult<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let out_dir = args
@@ -943,10 +1039,10 @@ fn main() -> ExampleResult<()> {
         .unwrap_or_else(default_vituix_dir);
     std::fs::create_dir_all(&out_dir)?;
 
-    let woofer_impedance =
-        parse_response_table(&vituix_dir.join("m23_sba_pfcr13/m23_zma_SBApfcr13_incabiinet.txt"))?;
-    let tweeter_impedance =
-        parse_response_table(&vituix_dir.join("m23_scspk/m23_scspk_tweeter_zma.zma"))?;
+    let woofer_impedance_path = vituix_dir.join("m23_sba_pfcr13/m23_zma_SBApfcr13_incabiinet.txt");
+    let tweeter_impedance_path = vituix_dir.join("m23_scspk/m23_scspk_tweeter_zma.zma");
+    let woofer_impedance = parse_response_table(&woofer_impedance_path)?;
+    let tweeter_impedance = parse_response_table(&tweeter_impedance_path)?;
 
     let simulation_probe = mechano_model(&DriverTransfers {
         woofer_velocity_rms: Vec::new(),
@@ -1012,6 +1108,20 @@ fn main() -> ExampleResult<()> {
     {
         solver_config.max_frequency_lanes = Some(lanes);
     }
+
+    // Freeze the model input before solving: the descriptor binds this
+    // run's predictions to the exact physical constants in this source
+    // file, the two measured driver-impedance tables, the frequency
+    // grid, and the resolved solver configuration. The held-out
+    // campaign refuses predictions whose provenance hash differs.
+    let model_input_sha256 = write_model_input_descriptor(
+        &out_dir.join("mechano23_model_input.json"),
+        &woofer_impedance_path,
+        &tweeter_impedance_path,
+        &frequencies,
+        &solver_config,
+    )?;
+    eprintln!("Frozen model_input_sha256={model_input_sha256}");
     #[cfg(feature = "cuda")]
     let result = if std::env::var_os("MECHANO23_CUDA").is_some_and(|value| value == "1") {
         // GPU probe path: dense operator assembled and solved on CUDA,
@@ -1038,6 +1148,11 @@ fn main() -> ExampleResult<()> {
         estimated_in_room: predicted_metrics.pir.clone(),
     };
 
+    write_predictions(
+        &out_dir.join("mechano23_predictions.json"),
+        &result,
+        &model_input_sha256,
+    )?;
     write_curves_csv(
         &out_dir.join("mechano23_curves.csv"),
         &frequencies,

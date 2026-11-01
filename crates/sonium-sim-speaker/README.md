@@ -118,8 +118,24 @@ Canonical observables are `pressure_rms_pa`, `electrical_impedance_ohm`,
 is the signed hot-minus-cold output difference at matched drive. Acceptance
 requires `|predicted-measured| <= absolute + relative*|measured|`.
 Complete-speaker acceptance requires held-out evidence for all six channels;
-partial coverage is written to the report and exits unsuccessfully. No real
-measurement dataset is bundled; unit-test fixtures are synthetic.
+partial coverage is written to the report and exits unsuccessfully.
+
+Real measured datasets are bundled for the held-out campaign in
+`fixtures/heldout/` (ASR Klippel NFS spinorama exports, CC BY-NC-SA):
+`held_out_validation` splits datasets into calibration vs held-out at the
+dataset level, freezes the model input by SHA-256 before predictions are
+accepted, and reports sim-vs-measured error budgets as dB percentiles per
+third-octave band. `spinorama_ingest` parses the Klippel exports
+(magnitude-only; thousands separators handled). Current status — two
+held-out speakers with published error budgets (Mechano23, C-Note), one
+acquired speaker without a model (Carmody S2000), one measured room case
+(Genelec 8340A in a 10×6×2.5 m room, nominal-geometry FEM), no
+complete-speaker pass — is in `fixtures/heldout/REPORT.md`; see
+`fixtures/heldout/README.md` for provenance and the pre-registered
+acceptance limits. Tier C same-unit characterization (impedance ingest,
+Thiele-Small extraction, session freezing) is implemented in
+`sonium_sim_speaker_modeling::ts_extraction` and the `tierc_session`
+example; see `fixtures/tierc/PROTOCOL.md`.
 
 ## CPU and GPU sweeps
 

@@ -1,0 +1,21 @@
+Mechano23 Tier B comparison (100 Hz-4000 Hz; one broadband offset removed per curve)
+crossover terminal-voltage magnitudes:
+    113.7 Hz  woofer   0.991  tweeter   0.000
+    340.1 Hz  woofer   0.833  tweeter   0.000
+   1017.1 Hz  woofer   0.538  tweeter   0.010
+   3041.7 Hz  woofer   0.493  tweeter   0.114
+On Axis (Sonium vs ASR): offset -2.05 dB, shape MAE 1.97 dB, RMSE 2.28 dB, max 4.67 dB, raw MAE 2.13 dB (14 points)
+Listening Window (Sonium vs ASR): offset -2.05 dB, shape MAE 1.93 dB, RMSE 2.25 dB, max 4.89 dB, raw MAE 2.12 dB (14 points)
+Early Reflections (Sonium vs ASR): offset -1.60 dB, shape MAE 1.52 dB, RMSE 1.78 dB, max 3.38 dB, raw MAE 1.77 dB (14 points)
+Sound Power (Sonium vs ASR): offset -1.72 dB, shape MAE 1.70 dB, RMSE 2.15 dB, max 4.93 dB, raw MAE 2.18 dB (14 points)
+Estimated In-Room (Sonium vs ASR): offset -1.70 dB, shape MAE 1.51 dB, RMSE 1.78 dB, max 3.43 dB, raw MAE 1.80 dB (14 points)
+On Axis (Sonium vs Vituix): offset +18.98 dB, shape MAE 1.71 dB, RMSE 2.16 dB, max 4.65 dB, raw MAE 18.98 dB (14 points)
+Listening Window (Sonium vs Vituix): offset +18.97 dB, shape MAE 1.75 dB, RMSE 2.18 dB, max 4.87 dB, raw MAE 18.97 dB (14 points)
+Early Reflections (Sonium vs Vituix): offset +19.41 dB, shape MAE 1.59 dB, RMSE 1.96 dB, max 4.58 dB, raw MAE 19.41 dB (14 points)
+Sound Power (Sonium vs Vituix): offset +19.60 dB, shape MAE 1.79 dB, RMSE 2.29 dB, max 4.65 dB, raw MAE 19.60 dB (14 points)
+Estimated In-Room (Sonium vs Vituix): offset +19.44 dB, shape MAE 1.54 dB, RMSE 1.93 dB, max 4.58 dB, raw MAE 19.44 dB (14 points)
+On Axis (Vituix vs ASR): offset -21.03 dB, shape MAE 0.81 dB, RMSE 1.05 dB, max 2.30 dB, raw MAE 21.03 dB (14 points)
+Listening Window (Vituix vs ASR): offset -21.02 dB, shape MAE 0.74 dB, RMSE 0.94 dB, max 1.78 dB, raw MAE 21.02 dB (14 points)
+Early Reflections (Vituix vs ASR): offset -21.02 dB, shape MAE 0.75 dB, RMSE 0.84 dB, max 1.42 dB, raw MAE 21.02 dB (14 points)
+Sound Power (Vituix vs ASR): offset -21.32 dB, shape MAE 0.72 dB, RMSE 0.82 dB, max 1.49 dB, raw MAE 21.32 dB (14 points)
+Estimated In-Room (Vituix vs ASR): offset -21.14 dB, shape MAE 0.71 dB, RMSE 0.80 dB, max 1.42 dB, raw MAE 21.14 dB (14 points)

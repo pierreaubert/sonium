@@ -13,6 +13,9 @@ underlying algorithm.
 
 ## Standards
 
+- **ISO 266:1997** — *Acoustics — Preferred frequencies.*
+  Third-octave band edges for dB error budgets.
+  `crates/sonium-sim-speaker/src/held_out_validation.rs`
 - **ISO 3382-1:2009** — *Acoustics — Measurement of room acoustic parameters.*
   Room-acoustic descriptors (T60, EDT, C50/C80, …).
   `crates/sonium-fem/src/physics/acoustics/room/metrics.rs`
@@ -354,6 +357,14 @@ underlying algorithm.
 
 ## Loudspeaker / lumped-circuit acoustic models
 
+- **Thiele, A. N.** (1971) **(canonical)**.
+  "Loudspeakers in Vented Boxes: Part I & II," *J. Audio Eng. Soc.* 19(5/6).
+  (Thiele–Small parameters.)
+  `crates/sonium-sim-speaker-modeling/src/ts_extraction.rs`
+- **Small, R. H.** (1973) **(canonical)**.
+  "Direct-Radiator Loudspeaker System Analysis." *J. Audio Eng. Soc.* 21(4).
+  (Thiele–Small parameters; peak/bandwidth extraction method.)
+  `crates/sonium-sim-speaker-modeling/src/ts_extraction.rs`
 - **Roozen, N. B., et al.** (2008).
   "Reduction of bass-reflex port nonlinearities." *JASA.*
   `crates/sonium-fem/src/physics/lumped_circuit/acoustic_elements.rs`

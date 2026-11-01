@@ -61,7 +61,24 @@ near-field reconstruction. Those omissions are expected to matter mainly in
 the woofer breakup region, at high frequencies, and below the primary
 100 Hz comparison band.
 
-## Measured comparison (October 2026)
+## Measured comparison (October 2026, corrected 2026-10-31)
+
+**Erratum (2026-10-31).** The table originally published here was
+computed with an inline Klippel parser that silently skipped every
+measured row at or above 1 kHz, where the export writes thousands
+separators (`1,000.49`): the ASR reference was therefore clamped
+flat at its 965 Hz values above ~1 kHz (reference error up to
++2.3 dB at 3 kHz). All Sonium-vs-ASR and Vituix-vs-ASR numbers above
+1 kHz were contaminated; Sonium-vs-Vituix numbers were not. The
+example now uses the fail-closed library parser
+(`spinorama_ingest`), and the table and text below are the corrected
+recomputation from the identical Sonium predictions (bit-identical
+prediction values verified across the parser fix). The original
+table read: Sonium shape MAE 2.28/2.31/1.84/2.30/1.87 dB with offsets
+−2.37/−2.42/−2.23/−2.61/−2.32 dB; Vituix-ref shape MAE
+0.98/0.95/0.86/1.06/0.89 dB. This dataset is now also the first
+held-out entry of the Phase C2 campaign in `../heldout/` (per-angle
+third-octave budgets, frozen model input, `REPORT.md`).
 
 Reproduce with the example in `crates/sonium-sim-speaker/examples/`:
 
@@ -78,11 +95,11 @@ sensitivity offset reported separately per curve before shape errors
 
 | Curve | Sonium vs ASR shape MAE | Vituix-ref vs ASR shape MAE |
 | --- | --- | --- |
-| On Axis | 2.28 dB (offset −2.37 dB) | 0.98 dB (offset −21.34 dB) |
-| Listening Window | 2.31 dB (offset −2.42 dB) | 0.95 dB (offset −21.39 dB) |
-| Early Reflections | 1.84 dB (offset −2.23 dB) | 0.86 dB (offset −21.64 dB) |
-| Sound Power | 2.30 dB (offset −2.61 dB) | 1.06 dB (offset −22.21 dB) |
-| Estimated In-Room | 1.87 dB (offset −2.32 dB) | 0.89 dB (offset −21.76 dB) |
+| On Axis | 1.97 dB (offset −2.05 dB) | 0.81 dB (offset −21.03 dB) |
+| Listening Window | 1.93 dB (offset −2.05 dB) | 0.74 dB (offset −21.02 dB) |
+| Early Reflections | 1.52 dB (offset −1.60 dB) | 0.75 dB (offset −21.02 dB) |
+| Sound Power | 1.70 dB (offset −1.72 dB) | 0.72 dB (offset −21.32 dB) |
+| Estimated In-Room | 1.51 dB (offset −1.70 dB) | 0.71 dB (offset −21.14 dB) |
 
 Sonium-vs-Vituix shape MAE on the same grid is 1.54–1.79 dB. The large
 Vituix offsets are expected: the project FRDs are relative-level driver
@@ -91,12 +108,15 @@ Vituix column validates the aggregation path (same CEA-2034 groups and
 weights applied to all three curve sets). In absolute terms Sonium
 agrees with ASR within ±0.3 dB from 150–600 Hz (−1.1 dB at 114 Hz);
 relative to that low-frequency agreement the prediction then falls
-progressively below the measurement above ~700 Hz, reaching −6.6 dB
+progressively below the measurement above ~800 Hz, reaching −4.7 dB
 (offset-removed) at 3 kHz on axis — consistent with the modelling
 boundaries above (flat-piston tweeter with approximate horn, lumped
-tweeter load, no breakup). An independent Python recomputation from
-the emitted CSV reproduces every metric above to the printed
-precision.
+tweeter load, no breakup). (The original −6.6 dB figure included the
++2.3 dB reference error of the parser erratum above.) An independent
+Python recomputation from the emitted CSV reproduces every metric
+above to the printed precision; the October recomputation validated
+the aggregation arithmetic only, since it consumed the same
+mis-parsed ASR curves.
 
 Solver-cost boundary, measured on the same host: the default GCRO-DR
 restart 40 / recycle 20 does not converge above ~1 kHz on these meshes

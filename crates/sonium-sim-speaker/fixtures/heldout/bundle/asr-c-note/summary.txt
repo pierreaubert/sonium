@@ -1,0 +1,5 @@
+C-Note Tier B comparison (100 Hz-4000 Hz; one broadband offset removed per curve)
+On Axis (Sonium vs ASR): offset -1.65 dB, shape MAE 1.99 dB, raw MAE 1.82 dB (14 points)
+Listening Window (Sonium vs ASR): offset -1.11 dB, shape MAE 1.29 dB, raw MAE 1.27 dB (14 points)
+Early Reflections (Sonium vs ASR): offset -1.45 dB, shape MAE 1.22 dB, raw MAE 1.50 dB (14 points)
+Sound Power (Sonium vs ASR): offset -1.68 dB, shape MAE 1.23 dB, raw MAE 1.69 dB (14 points)

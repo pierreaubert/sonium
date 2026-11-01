@@ -1,0 +1,20 @@
+{
+  "cabinet": { "height_m": 0.2794, "width_m": 0.1905, "depth_m": 0.2413, "wall_m": 0.0127, "net_volume_m3": 0.0086 },
+  "drivers": [
+    {
+      "name": "woofer",
+      "sd_m2": 0.00754,
+      "position_m": [0.0, -0.03175, 0.0],
+      "impedance_free_air": "impedance/woofer_free_air.txt",
+      "added_mass_kg": 0.01,
+      "impedance_added_mass": "impedance/woofer_added_mass.txt"
+    },
+    {
+      "name": "tweeter",
+      "sd_m2": 0.0005,
+      "position_m": [0.0, 0.0762, 0.0],
+      "impedance_free_air": "impedance/tweeter_free_air.txt"
+    }
+  ],
+  "port": { "radius_m": 0.01746, "length_m": 0.1778 }
+}

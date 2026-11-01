@@ -174,3 +174,19 @@ fixtures/tierc/<unit-id>/
 
 Own measurements carry no third-party licence; keep the raw files
 so anyone can re-extract and re-compare.
+
+## Implementation status (2026-10-31)
+
+The code side of sections 3 and 6 exists and is tested:
+`sonium_sim_speaker_modeling::ts_extraction` parses REW/DATS text
+exports and extracts Re/Fs/Qms/Qes/Qts/Le plus (with an added-mass
+sweep) Mms/Cms/Vas/BL/Rms, reporting the lumped-model fit residual
+against the 5% gate in section 3. The `tierc_session` example
+validates a session directory (`session.md` + `geometry.json` +
+referenced sweeps), runs the extraction, and writes the frozen
+`model_input.json`, refusing to overwrite a differing freeze.
+`fixtures/tierc/example-session/` is a runnable **synthetic** format
+demonstration generated from a lumped model — it is not measured
+data and must never be cited as validation. The acoustic session
+(sections 4–5) still needs a physical unit, a quiet room, and half
+a day; nothing here substitutes for it.

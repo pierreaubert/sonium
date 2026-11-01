@@ -57,6 +57,7 @@ pub mod resolved_coupling;
 pub mod sector_3d;
 pub mod structural_acoustic;
 pub mod structural_constraints;
+pub mod ts_extraction;
 pub mod uncertainty;
 pub mod waveguide_design;
 pub mod workbench;

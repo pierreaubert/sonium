@@ -2848,7 +2848,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-speaker"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "criterion",
@@ -2874,7 +2874,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-speaker-modeling"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "clap",
  "env_logger",
