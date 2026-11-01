@@ -15531,6 +15531,25 @@ features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL with worst same-step parity, certified-channel count and temporal ratio, and per-level ledger audit metrics"
 
 [[case]]
+id = "fem.opencourant.friction.type7-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-friction"
+entry_point = "original miniqa INTERF/INT_7/friction FRICT41 TYPE7 friction transient"
+method = "native fixed-step explicit shells (NPT=3 LAW2 with IPLA=0 projection, TYPE7 quadratic-viscosity contact with I7DST3 fan closest-feature law, Slide=2 rgwalp plane wall) at dt=1.5625e-10 and 7.8125e-11 with finest-step history comparison"
+scalar = "f64"
+dimension = "3 Q4 shells (12 nodes, 72 DOFs), TYPE7 slide contact plus Slide=2 plane rigid wall, 130 physical histories; full END=0.001 (6.4M fine / 12.8M finest native steps)"
+reference = "original FRICT41 deck executed with vendor engines at /DT scales 0.0025 (quarter, 1536985 cycles) and 0.00125 (eighth, 6076151 cycles); full-density harvests retained in goldens with SHA-256 pinned in the gate"
+reference_checksum = "goldens/miniqa-refined/INTERF/INT_7/friction/quarter_reference.json.gz + eighth_reference.json.gz"
+norm = "duration-weighted RMS budget (union knots, 1e-8 sqrt-end floor) on all 130 histories: finest-step parity against both vendor levels, vendor temporal budgets, certified parity-to-temporal ratio and peak metrics; independent accounted-ledger audit"
+tolerance = "strict parity <=1% on the 125 temporally converged histories (measured worst 0.966); five ringing-residual histories (vendor temporal 1.61-1.88) certified at parity <= vendor temporal budget (measured worst ratio 0.74), peak error <=5% of vendor mean peak (measured 2.7%), native peak convergence <=1% (measured 0.09%); accounted ledger residual <=1e-4 of peak external work (measured <=7.7e-7)"
+tier = "physics-gate"
+timeout_seconds = 900
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with worst strict parity, certified-channel count, parity ratio and peak metrics, and per-level ledger audit metrics"
+
+[[case]]
 id = "fem.opencourant.kinematic-joint.native-parity.v1"
 owner = "sonium-fem"
 crate = "sonium-qa"

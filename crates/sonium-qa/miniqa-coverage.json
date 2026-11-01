@@ -8,12 +8,12 @@
     "contract-replay": 6,
     "integrity-only": 8,
     "material-replay": 12,
-    "native-parity-not-established": 14,
+    "native-parity-not-established": 13,
     "original-constrained-parity-implemented": 6,
     "postprocessing-replay": 2,
     "prescribed-kinematics-replay": 1,
     "reduced-native-model": 2,
-    "spatial-parity-implemented": 30
+    "spatial-parity-implemented": 31
   },
   "cases": [
     {
@@ -1160,10 +1160,11 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_friction.rs",
+      "scope": "Original FRICT41 TYPE7 friction fixture: one Q4 shell (part 1, element 31) pressed and dragged by nodal loads across a fixed 20x20 master shell, third shell stopped by a Slide=2 plane rigid wall (fric 0.2); full END=0.001 trajectory. Native fixed-step explicit shells (NPT=3 LAW2 with IPLA=0 projection, source-faithful TYPE7 quadratic-viscosity contact with the I7DST3 fan closest-feature law, rgwalp wall with its WFEXT ledger convention) at dt=1.5625e-10 and 7.8125e-11 against vendor quarter (/DT 0.0025) and eighth (0.00125) engines. 125 of 130 histories pass strict 1% finest-step parity against both vendor levels (worst 0.966). Five histories (shell-31 internal/rotation energy family and node-31 transverse velocity) are dominated by the free transverse-shear ringing left after the 7.1e-4 impact: a near-cancellation residual (IE about 3.7e-5 against an energy throughput of 25) that the vendor pair itself reproduces only to temporal budgets 1.61-1.88; they are certified with native parity within that vendor scatter (worst ratio 0.74), native peak within 5% of the vendor mean peak (measured 2.7%) and native peak self-convergence <=1% between the finest steps (measured 0.09%). Accounted ledger residual <=7.7e-7 of peak external work (gate bound 1e-4). NO NAME is the hist2.F WA(23) balance evaluated directly; the earlier 1.1-budget offset was the rgwalp tied-branch tangential stop, which the vendor WFEXT ledger never credits (a -0.0112 jump at first wall contact in both vendor runs).",
       "source_mentions": [
+        "bin/fem_opencourant_friction.rs",
         "bin/support/friction.rs"
       ],
       "deck_sha256": {

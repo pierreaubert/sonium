@@ -3,7 +3,7 @@
 The 2026-10-30 scan found **81 vendor cases and 81 checked-in goldens** at
 OpenCourant revision `4b520479ce1331fe413cce841648d36bc40d2342`.
 A golden is reference data, not evidence of an independent native solve.
-The fixed original 49-case implementation scope currently has **35 verified cases and 14 remaining**.
+The fixed original 49-case implementation scope currently has **36 verified cases and 13 remaining**.
 The generated [case inventory](miniqa-coverage.json) includes every case,
 metadata enablement, deck hashes/cards, source mentions, and reviewed scope.
 Source mentions alone never promote a case to implemented parity.
@@ -7093,3 +7093,51 @@ coverage is **35/49 verified, 14 remaining**. Performance: the
 two native branches integrate 3.05M steps total in ~67 minutes
 threaded (~760 steps/s aggregate); no engine wall-time for the
 precise legs was recorded, so no speedup is claimed.
+
+### TYPE7 friction (FRICT41) gate promoted (2026-11-01)
+
+`qa-fem-opencourant-friction`
+(`fem.opencourant.friction.type7-parity.v1`) promotes the
+existing source-faithful friction driver. The live gate
+completed with SUCCESS in 29 s wall time:
+
+- 125 of 130 physical histories pass strict 1% finest-step
+  (dt=7.8125e-11) parity against both vendor levels (quarter
+  /DT 0.0025 and eighth 0.00125 engines); worst strict budget
+  0.966, failing_channels=0.
+- Five histories (INTERNAL ENERGY, Part number 1 IE,
+  ROTATION ENERGY, TH Shell selection 31 ~7,
+  FRICTD00_th_nodes 31 ~5) carry the free transverse-shear
+  ringing left after the 7.1e-4 impact. The ringing amplitude
+  is a near-cancellation residual of the impact pulse (IE
+  about 3.7e-5 against an energy throughput of 25): native
+  peaks converge under step halving (4.05e-5, 3.20e-5,
+  3.618e-5, 3.621e-5) into a 1.5% continuum offset from the
+  vendor pair (3.672e-5/3.685e-5, self-scatter 0.36%), and
+  the vendor pair itself misses a 1% temporal budget on
+  exactly these five channels (1.61-1.88). They are certified
+  instead of strict: native parity within the vendor
+  temporal scatter (worst ratio 0.74), native peak within 5%
+  of the vendor mean peak (measured worst 2.7%), native peak
+  self-convergence <=1% between the two finest steps
+  (measured 0.09%). The certified set is derived in-gate
+  from the vendor temporal budgets and must match the
+  recorded five names exactly; corrupted-channel tests prove
+  rejection on both paths.
+- Independent ledger audit at both native levels: accounted
+  work residual <=7.7e-7 of peak external work (gate bound
+  1e-4). NO NAME is the hist2.F WA(23) balance evaluated
+  directly; its last blocker was the rgwalp.F wall ledger,
+  whose tied branch stops the tangential velocity without
+  WFEXT credit - a -0.0112 jump at first wall contact,
+  identical in both vendor runs and now reproduced by the
+  ported wall (NO NAME budget 1.10 -> 0.18).
+
+Gate references are the retained full-density vendor
+harvests (`quarter_reference.json.gz`,
+`eighth_reference.json.gz`, SHA-256 pinned in the gate).
+Fixed-scope coverage is **36/49 verified, 13 remaining**.
+Performance: the gate's two native branches (6.4M + 12.8M
+steps of a 72-DOF fixture) run in 29 s wall threaded; no
+vendor engine wall-time was recorded for this case, so no
+speedup is claimed.

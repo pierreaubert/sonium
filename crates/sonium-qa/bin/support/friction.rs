@@ -41,6 +41,11 @@ const REFERENCE: [[f64; 3]; 12] = [
     [0., 0.05, 0.3],
 ];
 
+/// Deck /RWALL/PLANE/1 location (ZM): positive-side nodes start above it.
+const WALL_Z: f64 = 0.2995;
+/// Deck /RWALL/PLANE/1 Coulomb coefficient (fric, Slide=2).
+const WALL_FRICTION: f64 = 0.2;
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Sample {
     pub time: f64,
@@ -61,6 +66,9 @@ pub struct Sample {
     pub contact_geometric_work: f64,
     pub contact_interpolation_work: f64,
     pub wall_loss: f64,
+    /// Signed wall work in the vendor WFEXT ledger convention (rgwalp.F):
+    /// the tied tangential stop is uncredited, unlike `wall_loss`.
+    pub wall_work: f64,
     pub wall_impulse: [f64; 3],
     pub interface_impulse: [f64; 3],
     pub interface_normal_impulse: [f64; 3],
@@ -195,6 +203,7 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
     let mut contact_geometric_work = 0.;
     let mut contact_interpolation_work = 0.;
     let mut wall_loss = 0.;
+    let mut wall_work = 0.;
     let mut wall_impulse = [0.; 3];
     let mut interface_impulse = [0.; 3];
     let mut interface_normal_impulse = [0.; 3];
@@ -482,6 +491,7 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
                 contact_geometric_work,
                 contact_interpolation_work,
                 wall_loss,
+                wall_work,
                 wall_impulse,
                 interface_impulse,
                 interface_normal_impulse,
@@ -529,28 +539,47 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
                 external_work += applied * 0.5 * (old[d] + v[n][d]) * dt;
             }
             // Only nodes initially on the positive side belong to this wall.
-            // Slide=2 uses a Coulomb-limited tangential impulse on contact.
-            if n >= 8 && x[n][2] + dt * v[n][2] < 0.2995 && v[n][2] < 0. {
-                let before = v[n];
-                let jn = -mass[n][2] * v[n][2];
-                let speed = v[n][0].hypot(v[n][1]);
-                let scale = if speed > 0. {
-                    (1. - 0.2 * jn / (mass[n][0] * speed)).max(0.)
-                } else {
-                    1.
-                };
-                v[n][0] *= scale;
-                v[n][1] *= scale;
-                v[n][2] = 0.;
-                // The wall projection replaces these values, including any
-                // sub-spacing remainder from their previous unconstrained state.
-                v_correction[n][..3].fill(0.);
-                for d in 0..3 {
-                    wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
-                    wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+            // Slide=2 plane wall as in rgwalp.F: predictive contact on the
+            // end-of-step velocity, penetration recovered through a normal
+            // velocity (no position reset), tied when the stick impulse fits
+            // the Coulomb cone, else sliding with the capped impulse. The
+            // vendor WFEXT ledger (TFXTN/TFXT there) credits -1/2 v_old_n J_n
+            // for the normal part (DT1/(2 DT12) = 1/2 at constant step) and
+            // -v_old_t J_t only while sliding; the tied tangential stop is
+            // uncredited, which is the hist2.F WA(23) jump at first contact.
+            if n >= 8 {
+                let dp0 = x[n][2] - WALL_Z;
+                let vn = v[n][2];
+                let dp = dp0 + vn * dt;
+                let tol = 2. * dt * vn.abs();
+                if dp <= 0. && dp0 > -tol && !(vn > 0. && dp0 > 0.) {
+                    let before = v[n];
+                    let recovery = if dp0 < 0. { -dp0 / dt } else { 0. };
+                    let jn = (vn - recovery) * mass[n][2];
+                    let jt = [mass[n][0] * v[n][0], mass[n][1] * v[n][1]];
+                    wall_work += -0.5 * old[2] * jn;
+                    let stick2 = jt[0] * jt[0] + jt[1] * jt[1];
+                    let cone2 = WALL_FRICTION * WALL_FRICTION * jn * jn;
+                    if stick2 <= cone2 {
+                        v[n][0] = 0.;
+                        v[n][1] = 0.;
+                    } else {
+                        let fcoe = WALL_FRICTION * (jn * jn / stick2.max(1e-20)).sqrt();
+                        let applied = [fcoe * jt[0], fcoe * jt[1]];
+                        wall_work += -(old[0] * applied[0] + old[1] * applied[1]);
+                        v[n][0] -= applied[0] / mass[n][0];
+                        v[n][1] -= applied[1] / mass[n][1];
+                    }
+                    v[n][2] = recovery;
+                    // The wall projection replaces these values, including any
+                    // sub-spacing remainder from their previous unconstrained state.
+                    v_correction[n][..3].fill(0.);
+                    for d in 0..3 {
+                        wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
+                        wall_loss +=
+                            0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                    }
                 }
-                x[n][2] = 0.2995;
-                x_correction[n][2] = 0.;
             }
             for d in 0..3 {
                 compensated_add(&mut x[n][d], &mut x_correction[n][d], dt * v[n][d]);
@@ -566,6 +595,176 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
         }
     }
     Ok(samples)
+}
+
+/// Maps native samples onto the 130 original TH histories of the deck.
+///
+/// Field conventions follow the hist2.F global/part blocks, THKIN
+/// interface impulses (force on the master), the rgwalp.F wall ledger
+/// in `wall_work`, and the shell history layout of the reference
+/// harvest. The deck's one unmapped reference history is TIME STEP.
+pub fn mapped_histories(samples: &[Sample]) -> std::collections::BTreeMap<String, Vec<f64>> {
+    let mut native = std::collections::BTreeMap::new();
+    for (id, node) in [(31, 0), (32, 1), (51, 4), (52, 5), (71, 8), (72, 9)] {
+        for d in 0..6 {
+            native.insert(
+                format!("FRICTD00_th_nodes {id} ~{}", d + 1),
+                samples
+                    .iter()
+                    .map(|s| {
+                        if d < 3 {
+                            s.displacement[node][d]
+                        } else {
+                            s.velocity[node][d - 3]
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            );
+        }
+    }
+    for (part, id) in [31, 51, 71].into_iter().enumerate() {
+        for d in 0..11 {
+            native.insert(
+                format!("TH Shell selection {id} ~{}", d + 1),
+                samples.iter().map(|s| s.shell_history[part][d]).collect(),
+            );
+        }
+    }
+    for part in 0..3 {
+        for field in [
+            "IE", "KE", "XMOM", "YMOM", "ZMOM", "HE", "MASS", "HEAT", "ERODED",
+        ] {
+            native.insert(
+                format!("Part number {} {field}", part + 1),
+                samples
+                    .iter()
+                    .map(|s| match field {
+                        "IE" => s.internal[part],
+                        "KE" => s.kinetic[part],
+                        "XMOM" => s.momentum[part][0],
+                        "YMOM" => s.momentum[part][1],
+                        "ZMOM" => s.momentum[part][2],
+                        "HE" => s.hourglass[part],
+                        "MASS" => {
+                            if part == 1 {
+                                14400.
+                            } else {
+                                0.09
+                            }
+                        }
+                        // No thermal coupling or erosion in this fixture.
+                        "HEAT" | "ERODED" => 0.,
+                        _ => unreachable!(),
+                    })
+                    .collect(),
+            );
+        }
+    }
+    for d in 0..6 {
+        // THKIN writes cumulative normal/tangential impulses. Its convention
+        // is the force on the master, opposite to the secondary force here.
+        native.insert(
+            format!("Interfaces 2 interface ~{}", d + 1),
+            samples
+                .iter()
+                .map(|s| {
+                    if d < 3 {
+                        -s.interface_normal_impulse[d]
+                    } else {
+                        -s.interface_tangential_impulse[d - 3]
+                    }
+                })
+                .collect(),
+        );
+        native.insert(
+            format!("Rigid walls 1 rwall ~{}", d + 1),
+            samples
+                .iter()
+                .map(|s| match d {
+                    2 => -s.wall_impulse[2],
+                    3 => -s.wall_impulse[0],
+                    4 => -s.wall_impulse[1],
+                    _ => 0.,
+                })
+                .collect(),
+        );
+    }
+    for field in [
+        "EXTERNAL WORK",
+        "CONTACT ENERGY",
+        "ELASTIC CONTACT ENERGY",
+        "FRICTIONAL CONTACT ENERGY",
+        "DAMPING CONTACT ENERGY",
+        "HOURGLASS ENERGY",
+        "PLASTIC WORK",
+        "NO NAME",
+        "MASS",
+        "ADDED MASS",
+        "PERCENTAGE ADDED MASS",
+        "INLET MASS",
+        "OUTLET MASS",
+        "INLET ENERGY",
+        "OUTLET ENERGY",
+        "SPRING ENERGY",
+    ] {
+        native.insert(
+            field.to_owned(),
+            samples
+                .iter()
+                .map(|s| match field {
+                    // hist2.F includes rigid-wall work in WFEXT under the rgwalp.F
+                    // ledger convention kept in `wall_work`. The untied quadratic
+                    // TYPE7 branch omits normal loss from ECONTDT; preserve that
+                    // output convention while retaining true damping in the
+                    // native snapshot.
+                    "EXTERNAL WORK" => s.external_work + s.wall_work,
+                    "CONTACT ENERGY" => s.contact_elastic + s.contact_friction,
+                    "ELASTIC CONTACT ENERGY" => s.contact_elastic,
+                    "FRICTIONAL CONTACT ENERGY" => s.contact_friction,
+                    "DAMPING CONTACT ENERGY" => 0.,
+                    "HOURGLASS ENERGY" => s.hourglass.iter().sum(),
+                    "PLASTIC WORK" => s.plastic_work,
+                    // hist2.F WA(23), the unnamed global balance:
+                    // IE + KE + ROT + contact + hourglass - WFEXT.
+                    "NO NAME" => {
+                        s.internal.iter().sum::<f64>()
+                            + s.kinetic.iter().sum::<f64>()
+                            + s.rotation.iter().sum::<f64>()
+                            + s.contact_elastic
+                            + s.contact_friction
+                            + s.hourglass.iter().sum::<f64>()
+                            - (s.external_work + s.wall_work)
+                    }
+                    "MASS" => 14400.18,
+                    // No mass scaling, flux boundaries or spring elements are active.
+                    _ => 0.,
+                })
+                .collect(),
+        );
+    }
+    for field in [
+        "INTERNAL ENERGY",
+        "KINETIC ENERGY",
+        "ROTATION ENERGY",
+        "X-MOMENTUM",
+        "Y-MOMENTUM",
+        "Z-MOMENTUM",
+    ] {
+        native.insert(
+            field.to_owned(),
+            samples
+                .iter()
+                .map(|s| match field {
+                    "INTERNAL ENERGY" => s.internal.iter().sum(),
+                    "KINETIC ENERGY" => s.kinetic.iter().sum(),
+                    "ROTATION ENERGY" => s.rotation.iter().sum(),
+                    "X-MOMENTUM" => s.momentum.iter().map(|m| m[0]).sum(),
+                    "Y-MOMENTUM" => s.momentum.iter().map(|m| m[1]).sum(),
+                    _ => s.momentum.iter().map(|m| m[2]).sum(),
+                })
+                .collect(),
+        );
+    }    native
 }
 
 #[cfg(test)]
