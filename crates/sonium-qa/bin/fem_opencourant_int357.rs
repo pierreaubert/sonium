@@ -5,36 +5,27 @@
 //! shell fixed), stack 2 on TYPE5, stack 3 on TYPE7. The native driver
 //! is compared against two vendor engine trajectories of the unchanged
 //! deck (`/DT` scales 0.0025 and 0.00125). At the finest native step
-//! (7.8125e-11), parity is gated at 1% on every history whose vendor
+//! (9.765625e-12), parity is gated at 1% on every history whose vendor
 //! pair is itself temporally converged at 1% (320 of 334). The
 //! remaining fourteen histories fall in three families, each certified
 //! against vendor-measured evidence and recorded in the gate metrics:
 //!
 //! * Ringing residuals (8): TYPE7-stack internal/rotation energy family
 //!   and TYPE5 small-shell membrane stresses. The vendor pair misses
-//!   its own 1% temporal budget on exactly these (1.02-2.77); they are
+//!   its own 1% temporal budget on exactly these (2.89-4.72); they are
 //!   certified as in the FRICT41 friction gate (parity within the
 //!   vendor temporal scatter, peak within 5% of the vendor mean peak,
-//!   native peak self-convergence 1%). CURRENT STATUS: this family
-//!   FAILS. Measured at the gate levels: worst parity ratio 3.54,
-//!   worst peak self-convergence 7.35%. A third vendor refinement
-//!   (sixteenth, retained in provenance) and native refinements to
-//!   4.88e-12 show why: the residuals are discrete-branch interference
-//!   quantities. The vendor internal-energy branch self-converges
-//!   (eighth-to-sixteenth temporal 0.77) and the native branch
-//!   self-converges (temporal 0.013 between 9.77e-12 and 4.88e-12),
-//!   but the converged branches sit 2.75 budgets apart (5.12 from the
-//!   coarsest vendor level, against a vendor three-level ensemble
-//!   diameter of 2.77), while the shell-102
-//!   stress vendor scatter even grows at the finer pair (3.58-4.38).
-//!   No vendor-self-scatter bound certifies the family today; the
-//!   friction-pattern bounds are kept unchanged so the gate reports
-//!   the gap instead of absorbing it into a fitted multiple.
+//!   native peak self-convergence 1%). The dense reference pair adds
+//!   shell-only timestep refinement (0.0003125 / 0.00015625) and 1e-8
+//!   history output, retaining the global interface timestep scales.
+//!   The previous startup-only failure remains retained in
+//!   `native_timing_diagnostic.json`; current evidence is reported in
+//!   the gate's per-channel metrics.
 //! * Vanishing TYPE3 small-shell membrane stresses (3): all four
 //!   secondaries receive identical penalty/friction forces, so the
 //!   shell stress vanishes by symmetry (vendor peaks within 1.4% of
 //!   the fixture's dominant small-shell stress, vendor temporal
-//!   budgets 21-85). They are certified against that dominant scale
+//!   budgets 41-101). They are certified against that dominant scale
 //!   with relative budgets retained as informational metrics.
 //! * Frictional-energy ledger (3): the vendor `ECONVT` stick formula
 //!   accumulates force times total anchor slip once per cycle, so the
@@ -64,17 +55,17 @@ use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.int357.type35-parity.v1";
 const COARSE_REFERENCE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/INTERF/int357/quarter_reference.json.gz");
+    include_bytes!("../goldens/miniqa-refined/INTERF/int357/quarter_dense_reference.json.gz");
 const FINE_REFERENCE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/INTERF/int357/eighth_reference.json.gz");
+    include_bytes!("../goldens/miniqa-refined/INTERF/int357/eighth_dense_reference.json.gz");
 /// SHA-256 of the retained vendor harvests (provenance alongside them).
 const COARSE_REFERENCE_SHA: &str =
-    "3bc4d19898919cee31406b2a7d98e330b5a34459152d4a75059aa5a52e1ea889";
+    "ce71c8508bd841697ab91bf82a38d4f404e5fd9d064aee63732e9d7b010fa2ae";
 const FINE_REFERENCE_SHA: &str =
-    "16b6a9403cdd8f6078266ac3d361f545597377e00db7ad29a9ad36bfdfe4ffa2";
-/// Native steps, as in the FRICT41 friction gate.
-const FINE_DT: f64 = 1.5625e-10;
-const FINEST_DT: f64 = 7.8125e-11;
+    "909dd75ff8e102a20c8336c406a8052ec50d737a32d72ec9efcc0c6b67a1b5b3";
+/// Independent fixed native steps, refined for INT357 peak convergence.
+const FINE_DT: f64 = 1.953125e-11;
+const FINEST_DT: f64 = 9.765625e-12;
 const OUTPUT_INTERVAL: f64 = 1e-7;
 const CHANNEL_COUNT: usize = 334;
 /// The one reference history with no native counterpart (engine step
@@ -83,7 +74,7 @@ const TIME_STEP_CHANNEL: &str = "TIME STEP";
 const FRICTIONAL_CHANNEL: &str = "FRICTIONAL CONTACT ENERGY";
 /// Histories carrying the frictional ledger (gated by decomposition).
 const FRICTIONAL_LEDGER: [&str; 3] = [FRICTIONAL_CHANNEL, "CONTACT ENERGY", "NO NAME"];
-/// Ringing-residual histories, vendor temporal budgets 1.02-2.77.
+/// Ringing-residual histories, vendor temporal budgets 2.89-4.72.
 const CERTIFIED_RINGING: [&str; 7] = [
     "FRICTD00_th_nodes 179 ~5",
     "INTERNAL ENERGY",
@@ -241,9 +232,15 @@ fn budget_parts(
             interpolate(tb, b, grid[i]),
             interpolate(tn, normative, grid[i]),
         );
-        let w = 0.5 * (grid[i] - grid[i - 1]);
-        error += w * ((cur.0 - cur.1).powi(2) + (prev.0 - prev.1).powi(2));
-        norm += w * (cur.2.powi(2) + prev.2.powi(2));
+        // Both histories are linear on each union-grid interval. Integrate
+        // their squared difference exactly instead of applying a trapezoid
+        // to the square, which changes when redundant knots are inserted.
+        let w = (grid[i] - grid[i - 1]) / 6.;
+        let square_integral = |left: f64, right: f64| {
+            w * ((left + right).powi(2) + left.powi(2) + right.powi(2))
+        };
+        error += square_integral(prev.0 - prev.1, cur.0 - cur.1);
+        norm += square_integral(prev.2, cur.2);
         prev = cur;
     }
     (error, norm, end)
@@ -350,6 +347,7 @@ fn compare(
     let mut worst_derived_parity = 0.0_f64;
     let mut vendor_frictional_scaled_temporal = 0.0_f64;
     let mut worst_external_temporal = 0.0_f64;
+    let mut channel_metrics = BTreeMap::new();
     let mut failing = 0usize;
     let mut certified_names: Vec<&str> = Vec::new();
     let mut first_failure: Option<String> = None;
@@ -373,6 +371,8 @@ fn compare(
         if external_temporal <= 1.0 {
             worst_strict_parity = worst_strict_parity.max(parity[0]).max(parity[1]);
             if parity[0] > 1.0 || parity[1] > 1.0 {
+                channel_metrics.insert(format!("strict.{name}.parity_coarse"), parity[0]);
+                channel_metrics.insert(format!("strict.{name}.parity_fine"), parity[1]);
                 fail(
                     &mut failing,
                     &mut first_failure,
@@ -499,6 +499,21 @@ fn compare(
             let ratio = parity[0].max(parity[1]) / external_temporal;
             let peak_error = (peak(nv[1]) - vendor_mean_peak).abs() / vendor_mean_peak;
             let peak_convergence = (peak(nv[1]) - peak(nv[0])).abs() / vendor_mean_peak;
+            // Retain every residual's evidence: a single aggregate maximum
+            // hides whether shell stresses or the TYPE7 trajectory diverged.
+            for (metric, value) in [
+                ("parity_coarse", parity[0]),
+                ("parity_fine", parity[1]),
+                ("vendor_temporal", external_temporal),
+                ("parity_ratio", ratio),
+                ("peak_error", peak_error),
+                ("peak_convergence", peak_convergence),
+                ("native_fine_peak", peak(nv[0])),
+                ("native_finest_peak", peak(nv[1])),
+                ("vendor_mean_peak", vendor_mean_peak),
+            ] {
+                channel_metrics.insert(format!("ringing.{name}.{metric}"), value);
+            }
             worst_ringing_ratio = worst_ringing_ratio.max(ratio);
             worst_ringing_peak_error = worst_ringing_peak_error.max(peak_error);
             worst_ringing_peak_convergence =
@@ -529,15 +544,18 @@ fn compare(
     let mut result = QaResult::passed(ID)
         .requested_backend("cpu")
         .actual_backend("cpu")
-        .reference("OpenCourant INT357 deck, vendor engines at /DT scales 0.0025 (quarter) and 0.00125 (eighth); full-density harvests retained in goldens")
+        .reference("OpenCourant INT357 original starter; global /DT scales 0.0025/0.00125, shell-only scales 0.0003125/0.00015625, dense 1e-8 history output; both full-duration harvests retained in goldens")
         .reference_checksum(format!(
-            "quarter-sha256:{};eighth-sha256:{}",
+            "quarter-dense-sha256:{};eighth-dense-sha256:{}",
             checksum(COARSE_REFERENCE),
             checksum(FINE_REFERENCE)
         ))
         .dimension("9 Q4 shells (36 nodes, 216 DOF) in three independent stacks: TYPE3 (fixed main), TYPE5, TYPE7 plus Slide=2 plane rigid wall; 334 physical histories, END=0.001")
-        .formulation("native fixed-step explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-ported TYPE3/TYPE5 penalty and anchored Coulomb friction (i3cst3/i3dis3/i3for3/i5for3/i3fri3), TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing, vanishing-stress and frictional-ledger certification and ledger audit")
-        .tolerance("finest-step (7.8125e-11) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 1.02-2.77) certified at parity <= vendor temporal budget, peak error <=5%, native peak convergence <=1% (currently failing: worst ratio 3.54, worst peak convergence 7.35% - converged discrete-branch separation, see module docs); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
+        .formulation("native fixed-step leapfrog with initial half kick, force-epoch loading and retained wall-impulse knots; explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-ported TYPE3/TYPE5 penalty and anchored Coulomb friction (i3cst3/i3dis3/i3for3/i5for3/i3fri3), TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing, vanishing-stress and frictional-ledger certification and ledger audit")
+        .tolerance("finest-step (9.765625e-12) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 2.89-4.72) certified at parity <= vendor temporal budget, peak error <=5%, native peak convergence <=1% (runtime status and per-channel evidence are reported in metrics); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
+    for (name, value) in channel_metrics {
+        result = result.metric(name, value);
+    }
     result = result
         .metric("channels", names.len() as f64)
         .metric("failing_channels", failing as f64)
@@ -679,8 +697,8 @@ mod tests {
 
     fn steps() -> LedgerSteps {
         LedgerSteps {
-            native: [1.5625e-10, 7.8125e-11],
-            vendor: [2.44e-8, 1.22e-8],
+            native: [FINE_DT, FINEST_DT],
+            vendor: [3.0496875e-9, 1.52484375e-9],
         }
     }
 
@@ -729,12 +747,12 @@ mod tests {
             series(t.clone(), channels)
         };
         let natives = [
-            make(scaled(native_ringing), scaled(0.0115), ledger(1.5625e-10)),
-            make(scaled(native_ringing), scaled(0.0115), ledger(7.8125e-11)),
+            make(scaled(native_ringing), scaled(0.0115), ledger(FINE_DT)),
+            make(scaled(native_ringing), scaled(0.0115), ledger(FINEST_DT)),
         ];
         let references = [
-            make(scaled(1.0), scaled(0.010), ledger(2.44e-8)),
-            make(scaled(reference_spread), scaled(0.013), ledger(1.22e-8)),
+            make(scaled(1.0), scaled(0.010), ledger(steps().vendor[0])),
+            make(scaled(reference_spread), scaled(0.013), ledger(steps().vendor[1])),
         ];
         (natives, references)
     }
@@ -749,19 +767,79 @@ mod tests {
     }
 
     #[test]
+    fn linear_history_norm_is_exact_and_unchanged_by_redundant_knots() {
+        // Error e(t)=2t-1 has squared integral 1/3 on [0,1], while
+        // the constant reference has unit squared norm. Inserting a
+        // collinear midpoint changes neither reconstructed trajectory.
+        let expected = (1.0_f64 / 3.).sqrt() / (1. + 1e-8);
+        let coarse = history_budget(&[0., 1.], &[0., 2.], &[0., 1.], &[1., 1.], 1.);
+        let refined = history_budget(
+            &[0., 0.5, 1.], &[0., 1., 2.], &[0., 1.], &[1., 1.], 1.,
+        );
+        assert!((coarse - expected).abs() < 1e-13, "{coarse} != {expected}");
+        assert!((refined - expected).abs() < 1e-13, "{refined} != {expected}");
+    }
+
+    #[test]
     fn retained_references_load_with_full_channel_set() {
         let coarse = read_reference(COARSE_REFERENCE, COARSE_REFERENCE_SHA).unwrap();
         let fine = read_reference(FINE_REFERENCE, FINE_REFERENCE_SHA).unwrap();
         assert_eq!(coarse.channels.len(), CHANNEL_COUNT);
         assert_eq!(fine.channels.len(), CHANNEL_COUNT);
         assert!(!coarse.channels.contains_key(TIME_STEP_CHANNEL));
-        // Vendor shell steps (element step 9.759e-6 at /DT scales).
-        assert!((coarse.shell_dt.unwrap() - 2.43975e-8).abs() < 1e-13);
-        assert!((fine.shell_dt.unwrap() - 1.219875e-8).abs() < 1e-13);
+        // Vendor shell steps include the independent shell-only refinement.
+        assert!((coarse.shell_dt.unwrap() - 3.0496875e-9).abs() < 1e-15);
+        assert!((fine.shell_dt.unwrap() - 1.52484375e-9).abs() < 5e-16);
         // External TH sampling ends one engine cycle before END.
         assert!((coarse.time[coarse.time.len() - 1] - int357::END).abs() < 2e-7);
         let tampered = [COARSE_REFERENCE, b"x"].concat();
         assert!(read_reference(&tampered, COARSE_REFERENCE_SHA).is_err());
+    }
+
+    #[test]
+    fn vendor_free_flight_uses_half_step_velocities_and_force_epoch_loads() {
+        for reference in [
+            read_reference(COARSE_REFERENCE, COARSE_REFERENCE_SHA).unwrap(),
+            read_reference(FINE_REFERENCE, FINE_REFERENCE_SHA).unwrap(),
+        ] {
+            let dt = reference.shell_dt.unwrap();
+            // Before any interface or wall impact, all four small-shell
+            // nodes follow the constant Z load and linear X force ramp.
+            // The native test checks these same independently derived
+            // polynomials; here the retained vendor observations fix epochs.
+            for (i, &time) in reference.time.iter().enumerate().skip(1) {
+                if time > 1e-5 {
+                    break;
+                }
+                // Recover the cycle epoch before seven-digit TH rounding.
+                let t = (time / dt).round() * dt;
+                assert!((t - time).abs() <= 1e-6 * time);
+                for (channel, expected) in [
+                    (
+                        "FRICTD00_th_nodes 179 ~1",
+                        1e6 * t * (t * t - dt * dt) / (6. * 0.0225),
+                    ),
+                    (
+                        "FRICTD00_th_nodes 179 ~3",
+                        -1000. * t * t / (2. * 0.0225),
+                    ),
+                    (
+                        "FRICTD00_th_nodes 179 ~4",
+                        1e6 * t * (t - dt) / (2. * 0.0225),
+                    ),
+                    (
+                        "FRICTD00_th_nodes 179 ~6",
+                        -1000. * (t - 0.5 * dt) / 0.0225,
+                    ),
+                ] {
+                    let actual = reference.channels[channel][i];
+                    assert!(
+                        (actual - expected).abs() <= 1e-6 * expected.abs() + 1e-22,
+                        "{channel} at {time}: {actual} != {expected}",
+                    );
+                }
+            }
+        }
     }
 
     #[test]

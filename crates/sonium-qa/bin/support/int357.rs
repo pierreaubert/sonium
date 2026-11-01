@@ -175,6 +175,15 @@ fn compensated_add(value: &mut f64, correction: &mut f64, increment: f64) {
     *value = next;
 }
 
+// RGWALP admission for this stationary, positive-Z plane.
+fn wall_contact_active(distance: f64, velocity: f64, dt: f64) -> bool {
+    let predicted_distance = distance + velocity * dt;
+    let tolerance = 2. * dt * velocity.abs();
+    predicted_distance <= 0.
+        && distance > -tolerance
+        && !(velocity > 0. && distance > 0.)
+}
+
 // CDEFO3's selected IHBE<=1 branch followed by CSTRA3's dt/area scaling,
 // as retained in the friction driver.
 fn transverse_membrane_correction(g: &Q4CrashGeom, velocity: &[f64; 24], dt: f64) -> [f64; 3] {
@@ -244,6 +253,7 @@ fn segment_weights(ssc: f64, ttc: f64) -> [f64; 4] {
 #[derive(Clone, Copy, Default)]
 struct FrictionState {
     cst: [f64; 2],
+    anchor_displacement: [f64; 3],
     fric0: [f64; 3],
     anchored: bool,
 }
@@ -279,6 +289,7 @@ fn contact35_pass(
     segment: [usize; 4],
     imast: f64,
     type5: bool,
+    fixed_main_motion: Option<&[[f64; 3]; 12]>,
     state: &mut [FrictionState; 4],
     force: &mut [[f64; 6]; 12],
     contact_force: &mut [[f64; 3]; 12],
@@ -375,11 +386,29 @@ fn contact35_pass(
         } else if !st.anchored {
             st.anchored = true;
             st.cst = [hit.ssc, hit.ttc];
+            if let Some(motion) = fixed_main_motion {
+                st.anchor_displacement = motion[sec];
+            }
         } else {
             let anchor_weights = segment_weights(st.cst[0], st.cst[1]);
             let anchor: [f64; 3] =
                 std::array::from_fn(|d| (0..4).map(|k| anchor_weights[k] * corners[k][d]).sum());
-            let slip: [f64; 3] = std::array::from_fn(|d| hit.projection[d] - anchor[d]);
+            let slip: [f64; 3] = if let Some(motion) = fixed_main_motion.filter(|_| {
+                hit.ssc.abs() < 1. && hit.ttc.abs() < 1.
+                    && st.cst[0].abs() < 1. && st.cst[1].abs() < 1.
+            }) {
+                // On an interior fixed plane, anchor slip is exactly the
+                // tangential component of the secondary's accumulated motion.
+                // Subtracting projected global coordinates instead loses small
+                // increments and creates artificial membrane strain under a
+                // uniform translation. Keep the surface-coordinate form for
+                // moving masters and for projections clipped at face edges.
+                let change = std::array::from_fn(|d| motion[sec][d] - st.anchor_displacement[d]);
+                let normal_change = dot(change, hit.normal);
+                std::array::from_fn(|d| change[d] - normal_change * hit.normal[d])
+            } else {
+                std::array::from_fn(|d| hit.projection[d] - anchor[d])
+            };
             econvt += 0.5 * dot(st.fric0, slip);
             let stf = STICK_FRACTION * hit.stif;
             let trial: [f64; 3] = std::array::from_fn(|d| st.fric0[d] + slip[d] * stf);
@@ -402,6 +431,9 @@ fn contact35_pass(
                 friction_force = std::array::from_fn(|d| direction[d] * fmax);
                 st.fric0 = friction_force;
                 st.cst = [hit.ssc, hit.ttc];
+                if let Some(motion) = fixed_main_motion {
+                    st.anchor_displacement = motion[sec];
+                }
             } else {
                 friction_force = std::array::from_fn(|d| direction[d] * fti);
             }
@@ -501,6 +533,8 @@ pub fn solve_stack(
     let mut x = REFERENCE;
     let mut v = [[0.; 6]; 12];
     let mut x_correction = [[0.; 3]; 12];
+    let mut displacement = [[0.; 3]; 12];
+    let mut displacement_correction = [[0.; 3]; 12];
     let mut v_correction = [[0.; 6]; 12];
     let mut internal = [0.; 3];
     let mut membrane_energy = [0.; 3];
@@ -519,6 +553,8 @@ pub fn solve_stack(
     // (CSTS for small-on-big, CSTM for the reciprocal pass).
     let mut friction_state_a = [FrictionState::default(); 4];
     let mut friction_state_b = [FrictionState::default(); 4];
+    let mut wall_contact_seen = false;
+    let mut retain_after_wall = false;
     let mut samples = Vec::new();
     for step in 0..=steps {
         let time = step as f64 * dt;
@@ -743,6 +779,7 @@ pub fn solve_stack(
                     shells[1],
                     1.,
                     true,
+                    None,
                     &mut friction_state_a,
                     &mut force,
                     &mut contact_force,
@@ -760,6 +797,7 @@ pub fn solve_stack(
                     shells[1],
                     1.,
                     false,
+                    Some(&displacement),
                     &mut friction_state_a,
                     &mut force,
                     &mut contact_force,
@@ -770,6 +808,7 @@ pub fn solve_stack(
                     shells[0],
                     -1.,
                     false,
+                    None,
                     &mut friction_state_b,
                     &mut force,
                     &mut contact_force,
@@ -782,7 +821,25 @@ pub fn solve_stack(
                 friction_energy_increment += out_a.econvt_last + out_b.econvt_last;
             }
         }
-        if step % stride == 0 || step == steps {
+        // Source leapfrog: the initial velocity is at t=0, so the first
+        // kick advances only to dt/2. Subsequent kicks advance half-step
+        // velocities by dt; applied loads are evaluated at the force epoch.
+        let kick_dt = if step == 0 { 0.5 * dt } else { dt };
+        let load = [time * 1e6, 0., -1000.];
+        let retain_before_wall = !wall_contact_seen && (8..12).any(|n| {
+            let mut predicted_velocity = v[n][2];
+            let mut correction = v_correction[n][2];
+            compensated_add(
+                &mut predicted_velocity,
+                &mut correction,
+                kick_dt * (force[n][2] + load[2]) / mass[n][2],
+            );
+            wall_contact_active(x[n][2] - WALL_Z, predicted_velocity, dt)
+        });
+        // Preserve the integration knots on both sides of the first wall
+        // impulse. Uniform output alone can smear a velocity jump over a
+        // whole print interval and masquerade as a trajectory error.
+        if step % stride == 0 || step == steps || retain_before_wall || retain_after_wall {
             let mut kinetic = [0.; 3];
             let mut rotation = [0.; 3];
             let mut momentum = [[0.; 3]; 3];
@@ -851,7 +908,6 @@ pub fn solve_stack(
             interface_normal_impulse[d] += normal_impulse_rate[d] * dt;
             interface_tangential_impulse[d] += tangential_impulse_rate[d] * dt;
         }
-        let load = [(time + 0.5 * dt) * 1e6, 0., -1000.];
         for n in 0..12 {
             let old = v[n];
             let mut kicked = [0.; 3];
@@ -868,24 +924,22 @@ pub fn solve_stack(
                 compensated_add(
                     &mut v[n][d],
                     &mut v_correction[n][d],
-                    dt * (force[n][d] + applied) / mass[n][d],
+                    kick_dt * (force[n][d] + applied) / mass[n][d],
                 );
-                external_work += applied * 0.5 * (old[d] + v[n][d]) * dt;
+                external_work += applied * 0.5 * (old[d] + v[n][d]) * kick_dt;
                 if d < 3 {
                     kicked[d] = v[n][d];
                 }
             }
             for d in 0..3 {
-                contact_work += contact_force[n][d] * 0.5 * (old[d] + kicked[d]) * dt;
+                contact_work += contact_force[n][d] * 0.5 * (old[d] + kicked[d]) * kick_dt;
             }
             // Slide=2 plane wall (rgwalp.F), retained from the friction
             // driver including its WFEXT ledger convention in wall_work.
             if n >= 8 {
                 let dp0 = x[n][2] - WALL_Z;
                 let vn = v[n][2];
-                let dp = dp0 + vn * dt;
-                let tol = 2. * dt * vn.abs();
-                if dp <= 0. && dp0 > -tol && !(vn > 0. && dp0 > 0.) {
+                if wall_contact_active(dp0, vn, dt) {
                     let before = v[n];
                     let recovery = if dp0 < 0. { -dp0 / dt } else { 0. };
                     let jn = (vn - recovery) * mass[n][2];
@@ -914,8 +968,15 @@ pub fn solve_stack(
             }
             for d in 0..3 {
                 compensated_add(&mut x[n][d], &mut x_correction[n][d], dt * v[n][d]);
+                compensated_add(
+                    &mut displacement[n][d],
+                    &mut displacement_correction[n][d],
+                    dt * v[n][d],
+                );
             }
         }
+        wall_contact_seen |= retain_before_wall;
+        retain_after_wall = retain_before_wall;
         if !x
             .iter()
             .flatten()
@@ -1270,6 +1331,7 @@ mod tests {
                 [4, 7, 6, 5],
                 1.,
                 type5,
+                None,
                 &mut state,
                 &mut force,
                 &mut contact_force,
@@ -1299,6 +1361,7 @@ mod tests {
                 [4, 7, 6, 5],
                 1.,
                 true,
+                None,
                 state,
                 &mut force,
                 &mut contact_force,
@@ -1329,22 +1392,86 @@ mod tests {
     }
 
     #[test]
+    fn fixed_plane_slip_preserves_translation_symmetry_and_relative_motion() {
+        for origin in [[0.; 3], [10000., -30000., 100.]] {
+            let mut x: [[f64; 3]; 12] = std::array::from_fn(|n| {
+                std::array::from_fn(|d| REFERENCE[n][d] + origin[d])
+            });
+            for point in &mut x[..4] {
+                point[2] = origin[2] - 1e-4;
+            }
+            let mut motion = [[0.; 3]; 12];
+            let mut state = [FrictionState::default(); 4];
+            let run = |x: &[[f64; 3]; 12], motion: &[[f64; 3]; 12], state: &mut [FrictionState; 4]| {
+                let mut force = [[0.; 6]; 12];
+                contact35_pass(
+                    x, [0, 1, 2, 3], [4, 7, 6, 5], 1., false, Some(motion),
+                    state, &mut force, &mut [[0.; 3]; 12],
+                );
+                force
+            };
+            run(&x, &motion, &mut state);
+            for n in 0..4 {
+                motion[n][0] = 1e-8;
+                x[n][0] += motion[n][0];
+            }
+            let force = run(&x, &motion, &mut state);
+            let expected = -STICK_FRACTION * (STF_SEGMENT / 5.) * 1e-8;
+            for value in &force[..4] {
+                assert_eq!(value, &force[0]);
+                assert!((value[0] - expected).abs() < 1e-12);
+            }
+            // Independent motion remains free: doubling one secondary's slip
+            // doubles its sticking force without changing the other nodes.
+            motion[2][0] += 1e-8;
+            x[2][0] += 1e-8;
+            let force = run(&x, &motion, &mut state);
+            assert!((force[2][0] - 2. * expected).abs() < 1e-12);
+            for n in [0, 1, 3] {
+                assert!((force[n][0] - expected).abs() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn output_retains_both_sides_of_the_first_wall_impulse() {
+        let dt = 1e-7;
+        let samples = solve(dt, 1e-6).unwrap();
+        let impact_time = (2. * (REFERENCE[8][2] - WALL_Z) * 0.0225 / 1000.).sqrt();
+        // The otherwise independent stacks share this identical, isolated
+        // wall plate, so their event brackets must also merge consistently.
+        for stack in 0..3 {
+            let bracket = samples.windows(2).find(|pair| {
+                pair[0].velocity[stack][8][2] < -1.
+                    && pair[1].velocity[stack][8][2] == 0.
+            }).unwrap();
+            assert!(bracket[1].time - bracket[0].time <= dt * (1. + 1e-9));
+            assert!((bracket[1].time - impact_time).abs() <= dt * (1. + 1e-9));
+        }
+        assert!(samples.windows(2).all(|pair| pair[0].time < pair[1].time));
+        assert!(samples.len() > 1001);
+    }
+
+    #[test]
     fn stacks_reproduce_free_flight_before_contact() {
         for kind in [StackKind::Type3, StackKind::Type5, StackKind::Type7] {
-            let samples = solve_stack(kind, 1e-7, 1e-6).unwrap();
+            let dt = 1e-7;
+            let samples = solve_stack(kind, dt, 1e-6).unwrap();
             assert_eq!(samples.last().unwrap().time, END);
             let early = &samples[100];
             let t = early.time;
-            let expected_vx = 1e6 * t * t / (2. * 0.0225);
-            let expected_vz = -1000. * t / 0.0225;
-            let expected_x = 1e6 * t.powi(3) / (6. * 0.0225);
+            // Closed-form leapfrog polynomials for F_x=C*t and constant F_z.
+            // Stored velocities belong to t-dt/2; positions belong to t.
+            let expected_vx = 1e6 * t * (t - dt) / (2. * 0.0225);
+            let expected_vz = -1000. * (t - 0.5 * dt) / 0.0225;
+            let expected_x = 1e6 * t * (t * t - dt * dt) / (6. * 0.0225);
             let expected_z = -1000. * t * t / (2. * 0.0225);
             assert_eq!(early.internal, [0.; 3]);
             for n in [0, 1, 2, 3, 8, 9, 10, 11] {
                 assert!((early.velocity[n][0] / expected_vx - 1.).abs() < 1e-9);
                 assert!((early.velocity[n][2] / expected_vz - 1.).abs() < 1e-9);
-                assert!((early.displacement[n][0] / expected_x - 1.).abs() < 0.002);
-                assert!((early.displacement[n][2] / expected_z - 1.).abs() < 0.002);
+                assert!((early.displacement[n][0] / expected_x - 1.).abs() < 1e-9);
+                assert!((early.displacement[n][2] / expected_z - 1.).abs() < 1e-9);
             }
             for n in 4..8 {
                 assert_eq!(early.displacement[n], [0.; 3]);
@@ -1358,6 +1485,9 @@ mod tests {
                 assert_eq!(sample.displacement[n], [0.; 3]);
                 assert_eq!(&sample.velocity[n][..3], &[0.; 3]);
             }
+            // Uniform nodal loading against the fixed plane is a rigid
+            // translation of the free small shell, with no membrane strain.
+            assert!(sample.shell_history[0][..3].iter().all(|s| s.abs() < 1e-8));
         }
         // Free big shells acquire the interface momentum instead.
         let samples = solve_stack(StackKind::Type5, 1e-7, 1e-6).unwrap();

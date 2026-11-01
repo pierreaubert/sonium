@@ -10,7 +10,7 @@ Source mentions alone never promote a case to implemented parity.
 
 | Reviewed coverage | Cases | Meaning |
 | --- | ---: | --- |
-| Original spatial parity implementation | 20 | CRASH/crashsection/box1_42; Type4/Hardening7, Type13/Hardening7, Type25 and Type32 springs; all-node damping chains, moving skew frames, KJOINT2 rigid blocks the LAW21 soil brick, LAW12/14 orientation bricks, LAW35/66 shell specimens, the CT3A C0 shell strip, FOAM429, LAW42 reference-state solids, TYPE22 moving fluid interfaces, ACCELEROMETRES, and both NEW_BOX_V11 cases. Type25/32, moving frames and KJOINT2 use validated timestep-refined references; runtime success is not asserted by this static audit |
+| Original spatial parity implementation | 31 | Case-specific native spatial gates, including the promoted activation and friction cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
 | Integrity only | 8 | Seven SOLIDES cases and CRASH/crashtriangles |
 | Material replay | 12 | Constitutive/fracture evolution, often driven by harvested strain paths |
 | Reduced native model | 2 | ALE2D/bar2_v41 and SPH/WavesCompression; invariant checks do not establish vendor-deck parity |
@@ -18,7 +18,7 @@ Source mentions alone never promote a case to implemented parity.
 | Postprocessing replay | 2 | FLUIDE_NEW acoustic source/radiation checks |
 | Contract replay | 6 | SUBMODEL and RESTART transform/serialization/continuity checks |
 | Original constrained-case parity implementation | 6 | RESSORT/couple, RESSORT/prop_type8/ecrouissage, PROP/spring_beam_Hardening7/Type8/Hardening6 EOS/EOS_PUFF_2, PROP/PROPSOL_ORTH_Istrain, and INTERF/INT_7/fpenmax, retaining original prescribed boundary conditions and native spring or coupled material evolution; full physical histories and half-step convergence |
-| Original native parity not established by this audit | 24 | Includes AMS, many contact cases, springs/joints, imposed motion and other material/option cases; requires explicit case-level coverage work |
+| Original native parity not established by this audit | 13 | Two AMS cases; TYPE25 hexa8; TYPE7 IDEL7=2, small_boule and both igsti variants; int357; both LEAK_MAT quad cases; DMAFNLIN; SMOKE_TEST; and onefile_rad. Requires explicit case-level coverage work |
 
 The last category is deliberately conservative: it is not a claim that all
 associated FEM kernels are absent. Parser support, material-point tests and
@@ -7192,3 +7192,28 @@ eight degenerate tri masters) bit-tracking vendor evaluation order
 small_boule unpromoted (42/64 budgets, KE 42). No tolerance was
 relaxed; the case stays unpromoted until that substrate lands.
 Coverage unchanged.
+
+### INT357 startup epochs corrected; full parity remains failing (2026-11-01)
+
+The independent free-flight check exposed a native integration mismatch:
+node velocities use the previous half-step epoch, but the driver started with
+a full kick and evaluated the X force ramp at the upcoming midpoint. The
+corrected driver uses an initial half kick, subsequent full kicks, and loads
+at the current force epoch. Applied-force/contact work uses the same kick interval.
+Closed-form constant-Z-force and linear-X-force trajectories now check native
+velocities and positions to 1e-9 relative error. A separate regression verifies
+these epochs against both retained vendor reference levels, accounting only
+for their seven-digit history rounding. All nine focused tests pass.
+
+The complete two-level corrected-startup run is retained in
+`goldens/miniqa-refined/INTERF/int357/native_timing_diagnostic.json`, including
+native driver and executed-binary hashes. It **does not pass**: 18 channels
+fail (ten strict histories and all eight ringing histories), versus eight
+before the timing correction. Worst ringing parity/scatter ratio is 2.3563;
+peak self-convergence is 3.7007%, above the unchanged 1% bound. Accounted
+energy residuals remain below 8.5e-10 of peak work. This is a verified timing
+fix, not a parity promotion. The gate now reports per-channel ringing metrics
+and the budgets of failing strict channels to distinguish the wall/contact
+transition errors from the TYPE5 shell-stress differences. Corrected-startup
+native refinement and source timestep/transition matching remain outstanding.
+Fixed-scope coverage remains **36/49 verified, 13 remaining**.
