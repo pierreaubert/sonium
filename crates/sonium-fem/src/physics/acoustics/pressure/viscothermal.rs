@@ -6,7 +6,11 @@
 //! 1. **Equivalent fluid model** (Zwikker-Kosten / LRF): Replaces the
 //!    standard Helmholtz equation with a modified form using complex,
 //!    frequency-dependent effective density and bulk modulus. Captures
-//!    both viscous and thermal losses in narrow waveguides (tubes, slits).
+//!    both viscous and thermal losses in narrow waveguides. Cross-sections:
+//!    circular and slit (exact Stinson kernels), rectangular (exact
+//!    eigenfunction series), elliptical / equilateral-triangular / generic
+//!    sections via Stinson's shape-factor generalization anchored on the
+//!    section's exact DC (Poiseuille) permeability — see [`CrossSection`].
 //!
 //! 2. **Boundary layer impedance (BLI)**: Adds a frequency-dependent
 //!    surface admittance on rigid walls to account for thermal losses in
@@ -116,12 +120,138 @@ impl FluidProperties {
 // ---------------------------------------------------------------------------
 
 /// Cross-section geometry for the equivalent fluid (LRF) model.
+///
+/// Stinson's generalization writes both profile functions through the
+/// scalar cross-section problem `(∇² + q²)ψ = 1`, `ψ = 0` on the wall,
+/// with `F = 1 − q²⟨ψ⟩` and `q² = j·s²` for shear wavenumber `s`
+/// (`s_v` viscous, `s_t = s_v·√Pr` thermal). Each variant evaluates `F`
+/// as follows:
+///
+/// - [`Circular`](CrossSection::Circular) / [`Slit`](CrossSection::Slit):
+///   exact Bessel / `tanh` kernels.
+/// - [`Rectangular`](CrossSection::Rectangular): exact double
+///   eigenfunction series of the cross-section problem (truncated at
+///   odd modes ≤ 41 per direction; truncation error ≪ 1e-6 in `F`).
+/// - [`Elliptical`](CrossSection::Elliptical),
+///   [`EquilateralTriangle`](CrossSection::EquilateralTriangle),
+///   [`ShapeFactor`](CrossSection::ShapeFactor): Stinson's shape-factor
+///   approximation — the circular kernel at the equivalent radius
+///   `a_eq = √(8κ)`, where `κ` is the section's exact DC permeability
+///   ([`dc_permeability`](CrossSection::dc_permeability)). The DC
+///   (Poiseuille) limit is therefore exact; the high-frequency
+///   boundary-layer asymptote differs from the true section asymptote
+///   by the factor `a_eq/a_P` with `a_P = 2A/P` (≈ +9 % for the
+///   equilateral triangle, ≈ −3 % for a 2:1 ellipse, on `F` itself,
+///   which is small there).
 #[derive(Debug, Clone, Copy)]
 pub enum CrossSection {
     /// Circular tube of given radius \[m\].
     Circular { radius: f64 },
     /// Infinite parallel-plate slit of given half-width \[m\].
     Slit { half_width: f64 },
+    /// Rectangular duct of given full width and height \[m\].
+    Rectangular { width: f64, height: f64 },
+    /// Elliptical duct with given semi-axes \[m\] (shape-factor kernel).
+    Elliptical { semi_major: f64, semi_minor: f64 },
+    /// Equilateral-triangular duct of given side \[m\] (shape-factor kernel).
+    EquilateralTriangle { side: f64 },
+    /// Generic uniform section via its Stinson equivalent radius \[m\].
+    ///
+    /// Set `equivalent_radius = √(8κ)` from the section's DC permeability
+    /// `κ` (mean velocity `⟨u⟩ = (κ/μ)·(−∂p/∂z)` under steady pressure
+    /// gradient) so the low-frequency limit is exact.
+    ShapeFactor { equivalent_radius: f64 },
+}
+
+impl CrossSection {
+    /// Cross-section area \[m²\] (per unit plate separation for a slit).
+    pub fn area(&self) -> f64 {
+        match *self {
+            Self::Circular { radius } => std::f64::consts::PI * radius * radius,
+            Self::Slit { half_width } => 2.0 * half_width,
+            Self::Rectangular { width, height } => width * height,
+            Self::Elliptical {
+                semi_major,
+                semi_minor,
+            } => std::f64::consts::PI * semi_major * semi_minor,
+            Self::EquilateralTriangle { side } => 3.0_f64.sqrt() / 4.0 * side * side,
+            Self::ShapeFactor { equivalent_radius } => {
+                std::f64::consts::PI * equivalent_radius * equivalent_radius
+            }
+        }
+    }
+
+    /// Wetted perimeter \[m\] (per unit plate separation for a slit).
+    ///
+    /// The ellipse perimeter uses Ramanujan's second approximation
+    /// (relative error < 1e-5 for axis ratios up to ~3:1).
+    pub fn perimeter(&self) -> f64 {
+        match *self {
+            Self::Circular { radius } => 2.0 * std::f64::consts::PI * radius,
+            Self::Slit { .. } => 2.0,
+            Self::Rectangular { width, height } => 2.0 * (width + height),
+            Self::Elliptical {
+                semi_major,
+                semi_minor,
+            } => {
+                let (a, b) = (semi_major, semi_minor);
+                let h = ((a - b) / (a + b)).powi(2);
+                std::f64::consts::PI * (a + b) * (1.0 + 3.0 * h / (10.0 + (4.0 - 3.0 * h).sqrt()))
+            }
+            Self::EquilateralTriangle { side } => 3.0 * side,
+            Self::ShapeFactor { equivalent_radius } => {
+                2.0 * std::f64::consts::PI * equivalent_radius
+            }
+        }
+    }
+
+    /// Exact DC (Poiseuille) permeability `κ` \[m²\] of the section.
+    ///
+    /// Defined by the steady mean velocity `⟨u⟩ = (κ/μ)(−∂p/∂z)`. The
+    /// low-frequency limit of the equivalent-fluid density is
+    /// `ρ_eff → j·μ/(ω·κ)`, so `κ` anchors every variant at DC.
+    pub fn dc_permeability(&self) -> f64 {
+        match *self {
+            Self::Circular { radius } => radius * radius / 8.0,
+            Self::Slit { half_width } => half_width * half_width / 3.0,
+            Self::Rectangular { width, height } => rectangular_dc_permeability(width, height),
+            Self::Elliptical {
+                semi_major,
+                semi_minor,
+            } => {
+                let (a, b) = (semi_major, semi_minor);
+                (a * a * b * b) / (4.0 * (a * a + b * b))
+            }
+            // Equilateral triangle: Poiseuille number Po = 53.33 on the
+            // hydraulic diameter D_h = side/√3 gives κ = 2·D_h²/Po = side²/80.
+            Self::EquilateralTriangle { side } => side * side / 80.0,
+            Self::ShapeFactor { equivalent_radius } => equivalent_radius * equivalent_radius / 8.0,
+        }
+    }
+
+    /// Stinson equivalent radius `a_eq = √(8κ)` \[m\] used by shape-factor kernels.
+    pub fn equivalent_radius(&self) -> f64 {
+        (8.0 * self.dc_permeability()).sqrt()
+    }
+}
+
+/// Exact DC permeability of a rectangle (classical Fourier-series result).
+///
+/// With `h ≤ w` the full side lengths, `κ = (h²/12)·[1 − (192h/(π⁵w))·
+/// Σ_n tanh((2n+1)πw/(2h))/(2n+1)⁵]`. The series converges to machine
+/// precision within a handful of terms; 32 terms are used.
+fn rectangular_dc_permeability(width: f64, height: f64) -> f64 {
+    let (w, h) = if width >= height {
+        (width, height)
+    } else {
+        (height, width)
+    };
+    let mut series = 0.0;
+    for n in 0..32 {
+        let m = (2 * n + 1) as f64;
+        series += ((m * std::f64::consts::PI * w) / (2.0 * h)).tanh() / m.powi(5);
+    }
+    (h * h / 12.0) * (1.0 - (192.0 * h / (std::f64::consts::PI.powi(5) * w)) * series)
 }
 
 // ---------------------------------------------------------------------------
@@ -217,42 +347,13 @@ impl EquivalentFluid {
     // -- internal profile functions --
 
     /// Viscous velocity profile function F_v(ω) (Stinson 1991, adapted to e^{−jωt}).
-    ///
-    /// Circular: F_v = 2 J₁(z) / (z J₀(z)),  z = k_s · a,  k_s = √(jωρ₀/μ)
-    /// Slit:     F_v = tanh(z) / z,            z = β · h,    β  = √(−jωρ₀/μ)
-    ///
-    /// The two geometries use conjugate square roots because the circular
-    /// formula arises from J₀ (oscillatory representation) while the slit
-    /// formula arises from cosh (exponential representation): β = j k_s.
     fn viscous_profile_function(&self, omega: f64) -> Complex64 {
-        let s = self.shear_wave_number(omega);
-        match self.cross_section {
-            CrossSection::Circular { radius } => {
-                let z = Complex64::new(s * radius, 0.0) * sqrt_j();
-                let ratio = bessel_j1_over_j0(z);
-                Complex64::new(2.0, 0.0) * ratio / z
-            }
-            CrossSection::Slit { half_width } => {
-                let z = Complex64::new(s * half_width, 0.0) * sqrt_neg_j();
-                complex_tanh(z) / z
-            }
-        }
+        profile_function(&self.cross_section, self.shear_wave_number(omega))
     }
 
-    /// Thermal profile function F_t(ω).
+    /// Thermal profile function F_t(ω): same kernel at the thermal wavenumber.
     fn thermal_profile_function(&self, omega: f64) -> Complex64 {
-        let s_t = self.thermal_wave_number(omega);
-        match self.cross_section {
-            CrossSection::Circular { radius } => {
-                let z = Complex64::new(s_t * radius, 0.0) * sqrt_j();
-                let ratio = bessel_j1_over_j0(z);
-                Complex64::new(2.0, 0.0) * ratio / z
-            }
-            CrossSection::Slit { half_width } => {
-                let z = Complex64::new(s_t * half_width, 0.0) * sqrt_neg_j();
-                complex_tanh(z) / z
-            }
-        }
+        profile_function(&self.cross_section, self.thermal_wave_number(omega))
     }
 
     /// Shear wave number s_v = √(ω ρ₀ / μ) \[1/m\].
@@ -264,6 +365,78 @@ impl EquivalentFluid {
     fn thermal_wave_number(&self, omega: f64) -> f64 {
         self.shear_wave_number(omega) * self.fluid.prandtl_number().sqrt()
     }
+}
+
+// ---------------------------------------------------------------------------
+// Stinson profile kernels
+// ---------------------------------------------------------------------------
+
+/// Profile function `F` of a cross-section at shear-like wavenumber `s`.
+///
+/// Circular: `F = 2 J₁(z)/(z J₀(z))`, `z = √j · s·a`.
+/// Slit: `F = tanh(z)/z`, `z = √(−j) · s·h`. The two geometries use
+/// conjugate square roots because the circular formula arises from J₀
+/// (oscillatory representation) while the slit formula arises from cosh
+/// (exponential representation).
+///
+/// Rectangular ducts use the exact eigenfunction series
+/// ([`rectangular_profile_series`]); elliptical, triangular, and generic
+/// sections use the circular kernel at the Stinson equivalent radius
+/// `√(8κ)` (see [`CrossSection`]).
+fn profile_function(section: &CrossSection, s: f64) -> Complex64 {
+    match *section {
+        CrossSection::Circular { radius } => circular_profile(s * radius),
+        CrossSection::Slit { half_width } => {
+            let z = Complex64::new(s * half_width, 0.0) * sqrt_neg_j();
+            complex_tanh(z) / z
+        }
+        CrossSection::Rectangular { width, height } => rectangular_profile_series(width, height, s),
+        CrossSection::Elliptical { .. }
+        | CrossSection::EquilateralTriangle { .. }
+        | CrossSection::ShapeFactor { .. } => circular_profile(s * section.equivalent_radius()),
+    }
+}
+
+/// Circular-tube profile kernel `2 J₁(z)/(z J₀(z))` at `z = √j · (s·a)`.
+fn circular_profile(s_times_radius: f64) -> Complex64 {
+    let z = Complex64::new(s_times_radius, 0.0) * sqrt_j();
+    Complex64::new(2.0, 0.0) * bessel_j1_over_j0(z) / z
+}
+
+/// Exact rectangular-duct profile from the cross-section eigenfunction series.
+///
+/// Expanding the solution of `(∇² + q²)ψ = 1` (`q² = j·s²`, `ψ = 0` on
+/// the walls of a `w × h` rectangle) in `sin(mπx/w)·sin(nπy/h)` gives
+/// `⟨ψ⟩ = Σ_{m,n odd} 64/(π⁴m²n²(q² − λ_mn))` with
+/// `λ_mn = (mπ/w)² + (nπ/h)²`, and `F = 1 − q²⟨ψ⟩`. Terms decay as
+/// `1/(m²n²λ_mn)`; the odd-mode cutoff per direction adapts to cover
+/// `λ ≲ 4s²` (minimum 41, maximum 401), which keeps the truncation
+/// error in `F` at the 1e-3 level or better even for extreme aspect
+/// ratios at high reduced frequency.
+fn rectangular_profile_series(width: f64, height: f64, s: f64) -> Complex64 {
+    let q2 = Complex64::new(0.0, s * s);
+    let pi = std::f64::consts::PI;
+    let coeff = 64.0 / pi.powi(4);
+    let mode_limit = |dim: f64| -> u32 {
+        let needed = (2.0 * s * dim / pi).ceil() as u32;
+        needed.clamp(41, 401) | 1
+    };
+    let (m_max, n_max) = (mode_limit(width), mode_limit(height));
+    let mut mean_psi = Complex64::new(0.0, 0.0);
+    let mut m = 1u32;
+    while m <= m_max {
+        let mf = f64::from(m);
+        let lam_x = (mf * pi / width).powi(2);
+        let mut n = 1u32;
+        while n <= n_max {
+            let nf = f64::from(n);
+            let lam = lam_x + (nf * pi / height).powi(2);
+            mean_psi += Complex64::new(coeff / (mf * mf * nf * nf), 0.0) / (q2 - lam);
+            n += 2;
+        }
+        m += 2;
+    }
+    Complex64::new(1.0, 0.0) - q2 * mean_psi
 }
 
 // ---------------------------------------------------------------------------
@@ -893,6 +1066,200 @@ mod tests {
         assert!(
             rel_err < 0.05,
             "High-freq impedance should approach inviscid limit: Z={z_high:.2e}, Z₀={z_inviscid:.2e}"
+        );
+    }
+
+    // -- Arbitrary cross-sections (C5) -------------------------------------
+
+    #[test]
+    fn test_rectangular_series_matches_fd_reference() {
+        // Independent oracle: finite-difference solution of the Stinson
+        // cross-section problem (∇² + js²)ψ = 1 on a 128×128 grid with a
+        // direct sparse solve (scipy), for a square duct. F is
+        // dimensionless in s·(side/2); FD discretization error at these
+        // s·h values is ≲2%, hence the 4% band.
+        let section = CrossSection::Rectangular {
+            width: 2.0e-3,
+            height: 2.0e-3,
+        };
+        let half = 1.0e-3;
+        let cases = [
+            (0.5, Complex64::new(0.99815, 0.03689)),
+            (1.5, Complex64::new(0.87692, 0.27531)),
+            (4.0, Complex64::new(0.33498, 0.27566)),
+        ];
+        for (s_half, f_fd) in cases {
+            let f = profile_function(&section, s_half / half);
+            let rel = (f - f_fd).norm() / f_fd.norm();
+            assert!(
+                rel < 0.04,
+                "s·h={s_half}: series F={f}, FD reference {f_fd}, rel={rel:.4}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_ellipse_profile_matches_fd_reference() {
+        // Same FD oracle, 2:1 ellipse. The shape-factor kernel must track
+        // the true section profile; Stinson's hypothesis is good to a few
+        // percent here, FD error adds ~2% — 8% band.
+        let section = CrossSection::Elliptical {
+            semi_major: 0.5e-3,
+            semi_minor: 0.25e-3,
+        };
+        let cases = [
+            (0.5, Complex64::new(0.99647, 0.05182)),
+            (1.5, Complex64::new(0.79572, 0.33928)),
+            (4.0, Complex64::new(0.25718, 0.24347)),
+        ];
+        for (s_b, f_fd) in cases {
+            let f = profile_function(&section, s_b / 0.25e-3);
+            let rel = (f - f_fd).norm() / f_fd.norm();
+            assert!(
+                rel < 0.08,
+                "s·b={s_b}: shape-factor F={f}, FD reference {f_fd}, rel={rel:.4}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_rectangular_dc_permeability_anchors() {
+        // Square: κ/side² = 0.03514 (classical Poiseuille result).
+        let square = CrossSection::Rectangular {
+            width: 1.0e-3,
+            height: 1.0e-3,
+        };
+        let kappa = square.dc_permeability() / 1.0e-6;
+        assert!((kappa - 0.03514).abs() < 2e-4, "κ_square/side² = {kappa}");
+
+        // Wide rectangle → slit: κ → h²/12 (h = full height).
+        let wide = CrossSection::Rectangular {
+            width: 200.0e-3,
+            height: 1.0e-3,
+        };
+        let ratio = wide.dc_permeability() / (1.0e-6 / 12.0);
+        assert!(
+            (ratio - 1.0).abs() < 0.01,
+            "wide-rect/slit κ ratio = {ratio}"
+        );
+
+        // The profile series' own DC limit reproduces the same κ:
+        // ⟨ψ⟩ = (1−F)/(js²) → −κ as s → 0.
+        let s = 1.0; // s·side = 1e-3, deep in the DC regime
+        let f = profile_function(&square, s);
+        let q2 = Complex64::new(0.0, s * s);
+        let kappa_from_profile = -((Complex64::new(1.0, 0.0) - f) / q2).re;
+        let rel = (kappa_from_profile - square.dc_permeability()).abs() / square.dc_permeability();
+        assert!(rel < 5e-3, "profile DC κ rel err = {rel:.2e}");
+    }
+
+    #[test]
+    fn test_wide_rectangle_approaches_slit_profile() {
+        let half = 0.5e-3;
+        let rect = CrossSection::Rectangular {
+            width: 40.0 * 2.0 * half,
+            height: 2.0 * half,
+        };
+        let slit = CrossSection::Slit { half_width: half };
+        for s_h in [0.5, 2.0, 8.0] {
+            let s = s_h / half;
+            let f_rect = profile_function(&rect, s);
+            let f_slit = profile_function(&slit, s);
+            let rel = (f_rect - f_slit).norm() / f_slit.norm();
+            // 5% band: at aspect 40 the side walls still add a real
+            // boundary-layer contribution of order h/w ≈ 2.5% to F.
+            assert!(rel < 0.05, "s·h={s_h}: rect {f_rect} vs slit {f_slit}");
+        }
+    }
+
+    #[test]
+    fn test_shape_factor_dc_density_limits() {
+        // (−jω)·ρ_eff → μ/κ as ω → 0 for every section: the DC flow
+        // resistance is exact by construction (Stinson anchor).
+        let fluid = air();
+        let mu = fluid.dynamic_viscosity;
+        let sections = [
+            CrossSection::Elliptical {
+                semi_major: 0.4e-3,
+                semi_minor: 0.2e-3,
+            },
+            CrossSection::EquilateralTriangle { side: 0.5e-3 },
+            CrossSection::Rectangular {
+                width: 0.6e-3,
+                height: 0.3e-3,
+            },
+            CrossSection::ShapeFactor {
+                equivalent_radius: 0.3e-3,
+            },
+        ];
+        let omega = 2.0 * std::f64::consts::PI * 0.05;
+        for section in sections {
+            let eq = EquivalentFluid::new(fluid.clone(), section);
+            let rho = eq.effective_density(omega);
+            let s_rho = Complex64::new(0.0, -omega) * rho;
+            let expected = mu / section.dc_permeability();
+            let rel = (s_rho - Complex64::new(expected, 0.0)).norm() / expected;
+            assert!(
+                rel < 0.02,
+                "{section:?}: (−jω)ρ_eff = {s_rho}, μ/κ = {expected}, rel={rel:.4}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_shape_factor_kernel_vs_exact_square_series() {
+        // Quantifies Stinson's shape-factor hypothesis on the one shape
+        // where the exact answer is available in-crate: the square.
+        let square = CrossSection::Rectangular {
+            width: 1.0e-3,
+            height: 1.0e-3,
+        };
+        let approx = CrossSection::ShapeFactor {
+            equivalent_radius: square.equivalent_radius(),
+        };
+        for s_half in [0.3, 1.0, 3.0, 10.0] {
+            let s = s_half / 0.5e-3;
+            let f_exact = profile_function(&square, s);
+            let f_sf = profile_function(&approx, s);
+            let rel = (f_sf - f_exact).norm() / f_exact.norm();
+            assert!(
+                rel < 0.10,
+                "s·h={s_half}: shape-factor {f_sf} vs exact {f_exact}, rel={rel:.4}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_micrometre_scale_rectangular_channel() {
+        // MEMS-scale channel (the A3 µm-mesh regime): the equivalent
+        // fluid must stay finite and strongly lossy, with isothermal
+        // bulk modulus K_eff → P₀ at low reduced frequency.
+        let fluid = air();
+        let eq = EquivalentFluid::new(
+            fluid.clone(),
+            CrossSection::Rectangular {
+                width: 20e-6,
+                height: 4e-6,
+            },
+        );
+        let omega = 2.0 * std::f64::consts::PI * 10_000.0;
+        let rho = eq.effective_density(omega);
+        let k_eff = eq.effective_bulk_modulus(omega);
+        let k_eq = eq.complex_wavenumber(omega);
+        assert!(rho.re.is_finite() && rho.im.is_finite(), "ρ_eff = {rho}");
+        assert!(
+            k_eff.re.is_finite() && k_eff.im.is_finite(),
+            "K_eff = {k_eff}"
+        );
+        assert!(
+            k_eq.im > 0.25 * k_eq.re,
+            "µm channel should be strongly attenuating: k_eq = {k_eq}"
+        );
+        // δ_v(10 kHz) ≈ 22 µm ≫ 4 µm height: near-isothermal compression.
+        let isothermal = fluid.ambient_pressure;
+        assert!(
+            (k_eff.re / isothermal - 1.0).abs() < 0.35,
+            "K_eff = {k_eff}, P₀ = {isothermal}"
         );
     }
 }

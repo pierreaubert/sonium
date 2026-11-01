@@ -2,6 +2,65 @@
 
 ## Unreleased
 
+### Added
+
+- Narrow-region/MEMS completion (muse-20261031 Phase C5a): arbitrary
+  cross-section Stinson viscothermal model — exact eigenfunction-series
+  kernel for rectangular ducts, DC-permeability-anchored shape-factor
+  kernels for elliptical/equilateral-triangular/generic sections
+  (`CrossSection::{Rectangular, Elliptical, EquilateralTriangle,
+  ShapeFactor}`, validated against finite-difference cross-section
+  solves and the slit/DC limits, including a µm-scale channel case);
+  microperforated-panel transfer impedance (`pressure/microperforated`:
+  Maa closed form plus exact Crandall tube reference with Fok end
+  correction, perforate–cavity coupling for empty and porous-filled
+  cavities, absorption-peak search, Helmholtz Robin export), validated
+  Maa-vs-Crandall across the perforate-constant band and against the
+  Maa/Sakagami published specimen family.
+- Biot poroelasticity, start (muse-20261031 Phase C5b):
+  `JohnsonChampouxAllardLafarge` six-parameter volume material
+  (reduces exactly to JCA at the cylindrical-pore thermal
+  permeability) and `pressure/poroelastic` — `BiotAcousticMaterial`
+  with rigid/limp (Panneton–Atalla) frame reductions feeding the
+  prebaked Helmholtz assembler as a volume equivalent fluid (validated
+  against analytic transfer-matrix absorption and an FEM impedance-tube
+  field solve), Biot P/Q/R/N coefficients + fast/slow/shear dispersion
+  (zero-stiffness root pinned to the limp wavenumber), and
+  SEA-consumable `DampingReport` outputs (viscous/thermal dissipation
+  split, layer damping loss factor).
+- Mixed displacement–pressure (u–p) elastic-frame Biot FEM
+  (`assemble_biot_up_system`): Atalla/Bécot–Jaouen system over
+  (VectorH1, H1) with complex drained moduli, `ρ̃`/`γ̃` coefficients
+  pinned to the limp density by elimination identity; validated
+  against an analytic two-wave Biot layer surface impedance
+  (bonded/sealed backing) and the rigid equivalent-fluid limit.
+- Anisotropic drained frame moduli (`FrameElasticity`:
+  isotropic / orthotropic engineering constants / general Voigt
+  matrix) in the (u,p) frame block, validated by orthotropic→
+  isotropic reduction and an anisotropic tube solve against the
+  analytic oracle with longitudinal modulus `C₁₁`.
+- Monolithic multilayer trim assembly
+  (`assemble_biot_up_multilayer`): per-marker layer materials on a
+  conforming mesh plus corrective poroelastic interface facets
+  (total-traction and volume-flux continuity across `γ̃` jumps),
+  validated against an analytic two-layer Biot oracle and by an
+  identical-layers regression.
+- Non-porous trim components and higher-order facets
+  (`assemble_biot_trim_stack`, `TrimLayer::{Air, Panel}`,
+  `MppInterface`): air-gap and impervious elastic panel layers
+  (unsupported field DOFs pinned), microperforated sheets as
+  transfer-impedance interfaces with duplicated pressure DOFs,
+  and tabulation-quadrature facet corrections at any degree
+  pairing (P2/P1 Taylor–Hood included). Each interface pairing
+  (poro–air, poro–panel, poro–MPP–air) is validated against an
+  analytic Biot-wave oracle.
+- Measured-data validation against the open FOAM-02 impedance-tube
+  dataset (Zenodo 15407780, CC BY 4.0; subset and fit/extraction
+  script under `sonium-qa/goldens/foam02/`): rigid/limp JCAL
+  absorption vs held-out 60 mm means (RMS ≤ 0.045 PET / ≤ 0.085
+  Basotect) and elastic (u,p) FEM vs held-out 50 mm Basotect means
+  (|Δα| ≤ 0.10).
+
 ### Fixed
 
 - Corotational shell force restored to the classic frame-rotation

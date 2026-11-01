@@ -237,7 +237,58 @@ underlying algorithm.
 - **Stinson, M. R.** (1991).
   "The propagation of plane sound waves in narrow and wide circular tubes, and
   generalization to uniform tubes of arbitrary cross-sectional shape." *JASA* 89(2).
-  `crates/sonium-fem/src/physics/acoustics/viscothermal.rs`
+  `crates/sonium-fem/src/physics/acoustics/pressure/viscothermal.rs`
+- **Crandall, I. B.** (1926).
+  *Theory of Vibrating Systems and Sound.* Van Nostrand.
+  (Exact oscillatory pipe impedance, reference for the Maa closed form.)
+  `crates/sonium-fem/src/physics/acoustics/pressure/microperforated.rs`
+- **Ingard, U.** (1953).
+  "On the Theory and Design of Acoustic Resonators." *JASA* 25(6), 1037–1062.
+  (End corrections; Fok hole-interaction factor.)
+  `crates/sonium-fem/src/physics/acoustics/pressure/microperforated.rs`
+- **Maa, D.-Y.** (1987).
+  "Microperforated-panel wideband absorbers." *Noise Control Eng. J.* 29(3), 77–84.
+  `crates/sonium-fem/src/physics/acoustics/pressure/microperforated.rs`
+- **Maa, D.-Y.** (1998).
+  "Potential of microperforated panel absorber." *JASA* 104(5), 2861–2866.
+  `crates/sonium-fem/src/physics/acoustics/pressure/microperforated.rs`
+- **Johnson, D. L., Koplik, J., & Dashen, R.** (1987).
+  "Theory of dynamic permeability and tortuosity in fluid-saturated porous media."
+  *J. Fluid Mech.* 176, 379–402.
+  `crates/sonium-fem/src/physics/acoustics/pressure/impedance.rs`
+- **Champoux, Y., & Allard, J.-F.** (1991).
+  "Dynamic tortuosity and bulk modulus in air-saturated porous media."
+  *J. Appl. Phys.* 70(4), 1975–1979.
+  `crates/sonium-fem/src/physics/acoustics/pressure/impedance.rs`
+- **Lafarge, D., Lemarinier, P., Allard, J.-F., & Tarnow, V.** (1997).
+  "Dynamic compressibility of air in porous structures at audible frequencies."
+  *JASA* 102(4), 1995–2006. (JCAL static thermal permeability.)
+  `crates/sonium-fem/src/physics/acoustics/pressure/impedance.rs`
+- **Cox, T. J., & D'Antonio, P.** (2017).
+  *Acoustic Absorbers and Diffusers* (3rd ed.). CRC Press. (JCA Eqs. 6.19–6.25.)
+  `crates/sonium-fem/src/physics/acoustics/pressure/impedance.rs`
+- **Biot, M. A.** (1956).
+  "Theory of propagation of elastic waves in a fluid-saturated porous solid."
+  *JASA* 28(2), 168–191.
+  `crates/sonium-fem/src/physics/acoustics/pressure/poroelastic.rs`
+- **Allard, J.-F., & Atalla, N.** (2009).
+  *Propagation of Sound in Porous Media: Modelling Sound Absorbing Materials*
+  (2nd ed.). Wiley. (JCA/JCAL, limp model, Biot FEM.)
+  `crates/sonium-fem/src/physics/acoustics/pressure/impedance.rs`,
+  `crates/sonium-fem/src/physics/acoustics/pressure/poroelastic.rs`
+- **Panneton, R., & Atalla, N.** (1997).
+  Limp-frame equivalent density for poroelastic materials.
+  `crates/sonium-fem/src/physics/acoustics/pressure/poroelastic.rs`
+- **Bécot, F.-X., & Jaouen, L.** (2013).
+  "An alternative Biot's formulation for dissipative porous media with
+  skeleton deformation." *JASA* 134(6).
+  `crates/sonium-fem/src/physics/acoustics/pressure/poroelastic.rs`
+- **Caiazzo, A., Kraxberger, L., Adams, C., et al.** (2025).
+  "FOAM 02: A dataset of impedance tube measurements with different materials
+  and diameter variations." *Acta Acustica.* DOI:10.1051/aacus/2025033.
+  Data: Zenodo record 15407780 (DOI:10.5281/zenodo.15407780), CC BY 4.0.
+  `crates/sonium-qa/goldens/foam02/`,
+  `crates/sonium-fem/tests/fixtures/foam02_mean_alpha.csv`
 
 ## Edge diffraction
 
