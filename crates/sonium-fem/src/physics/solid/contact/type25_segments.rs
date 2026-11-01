@@ -170,6 +170,47 @@ pub fn tetrahedron_surface_faces(
     Ok(faces)
 }
 
+/// Returns a brick's six surface faces in starter visitation order.
+///
+/// Matches SOLID_SURFACE_BUFFER's `FACES` table applied to starter brick
+/// connectivity (the caller supplies connectivity after any HM_READ_SOLID
+/// orientation correction). Repeated nodes are removed in visitation order,
+/// faces with fewer than three surviving nodes are skipped, and a surviving
+/// triangle repeats its last slot, mirroring the source SURF_SEGMENT calls.
+/// It does not select exterior faces or sort the resulting surface records.
+///
+/// # Errors
+/// Rejects node indices that are zero or exceed the source's signed 32-bit
+/// node range.
+pub fn brick_surface_faces(nodes: [usize; 8]) -> Result<Vec<[usize; 4]>, &'static str> {
+    if nodes.iter().any(|&n| n == 0 || n > i32::MAX as usize) {
+        return Err("invalid TYPE25 source brick");
+    }
+    let mut faces = Vec::with_capacity(6);
+    for slots in [
+        [3, 2, 1, 0],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [2, 3, 7, 6],
+        [1, 2, 6, 5],
+        [0, 4, 7, 3],
+    ] {
+        let mut face = Vec::with_capacity(4);
+        for slot in slots {
+            let node = nodes[slot];
+            if !face.contains(&node) {
+                face.push(node);
+            }
+        }
+        match face.len() {
+            3 => faces.push([face[0], face[1], face[2], face[2]]),
+            4 => faces.push([face[0], face[1], face[2], face[3]]),
+            _ => {}
+        }
+    }
+    Ok(faces)
+}
+
 /// Orients a newly activated solid segment using its stored associated element.
 ///
 /// Matches GET_SEGMENT_ORIENTATION with GET_SEGMENT_NORMAL: the element

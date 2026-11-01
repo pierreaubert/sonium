@@ -6113,6 +6113,11 @@ path = "bin/fem_opencourant_friction.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]
+name = "qa-fem-opencourant-int357"
+path = "bin/fem_opencourant_int357.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
 name = "qa-fem-opencourant-kinematic-joint"
 path = "bin/fem_opencourant_kinematic_joint.rs"
 required-features = ["qa-binaries"]
