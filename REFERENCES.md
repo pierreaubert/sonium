@@ -377,6 +377,29 @@ underlying algorithm.
   *Comput. Optim. Appl.* 51(1).
   `crates/sonium-solvers/src/optimization/unconstrained/nelder_mead_impl.rs`
 
+## Semiconductor drift–diffusion (sonium-fem)
+
+- **Gummel, H. K.** (1964) **(canonical)**.
+  "A self-consistent iterative scheme for one-dimensional steady
+  state transistor calculations." *IEEE Trans. Electron Devices*
+  11(10), 455–465. (Gummel iteration.)
+  `crates/sonium-fem/src/physics/electromagnetics/semiconductor/driver.rs`
+- **Scharfetter, D. L., & Gummel, H. K.** (1969) **(canonical)**.
+  "Large-signal analysis of a silicon Read diode oscillator."
+  *IEEE Trans. Electron Devices* 16(1), 64–77.
+  (Scharfetter–Gummel exponential fitting / Bernoulli function.)
+  `crates/sonium-fem/src/physics/electromagnetics/semiconductor/scharfetter_gummel.rs`
+- **Slotboom, J. W.** (1973) **(canonical)**.
+  "Computer-aided two-dimensional analysis of bipolar
+  transistors." *IEEE Trans. Electron Devices* 20(8), 669–679.
+  (Slotboom quasi-Fermi variables.)
+  `crates/sonium-fem/src/physics/electromagnetics/semiconductor/driver.rs`
+- **Shockley, W.** (1949) **(canonical)**.
+  "The theory of p-n junctions in semiconductors and p-n junction
+  transistors." *Bell Syst. Tech. J.* 28(3), 435–489. (Analytic
+  pn-diode I–V law used as the driver validation target.)
+  `crates/sonium-fem/src/physics/electromagnetics/semiconductor/driver.rs`
+
 ## Time integration
 
 - **Newmark, N. M.** (1959) **(canonical)**.

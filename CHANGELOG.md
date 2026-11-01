@@ -3,6 +3,22 @@
 All notable changes to the OpenCourant-parity crates (`sonium-qa`,
 `sonium-fem`, `sonium-compute`, `sonium-bench`). Dates are UTC.
 
+## 2026-10-31 — Phase C4: coupled drift–diffusion device driver
+
+Patch bump: `sonium-fem` 0.7.3.
+
+- Coupled steady Poisson/drift–diffusion semiconductor driver
+  (`semiconductor::solve_drift_diffusion`): Scharfetter–Gummel
+  transport in Slotboom variables, Gummel iteration (default)
+  and full-Newton coupling with analytic SG Jacobians, midgap
+  SRH recombination, ohmic contacts, residual-certified
+  convergence. Validated on a short-base pn diode against the
+  analytic Shockley I–V law (~1% forward, mesh-convergent).
+- Scale-free legacy P1 mass/stiffness assembly: the absolute
+  1e-15 entry threshold silently zeroed micrometre-scale
+  meshes; nonzero entries are now always kept. `bernoulli_function`
+  uses `exp_m1` (no cancellation near zero).
+
 ## 2026-10-17 — Coordinated minor release
 
 Bumps: every crate in the `sonium` workspace received a minor version bump (patch reset to zero). Crate changelogs were released or introduced to match, and crates that had no `README.md` gained one. No API break is implied by the coordinated bump itself; per-crate entries carry the substantive notes.
