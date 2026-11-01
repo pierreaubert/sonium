@@ -2158,141 +2158,148 @@ pub fn build_tbem_system_stabilized_with_beta(
     // Fold per-source contributions (rayon above the machine-adaptive gate,
     // serial for small systems). The fold closure is shared by both paths so
     // the assembled system is identical.
-    let fold_source = |mut sys: TbemSystem, (iel, source_elem): (usize, &Element)| {
-        if source_elem.property.is_evaluation() {
-            return sys;
-        }
-
-        let source_point = &source_elem.center;
-        let source_normal = &source_elem.normal;
-        let source_dof = source_elem.dof_addresses[0];
-
-        let (bc_type, bc_value) = get_bc_type_and_value(&source_elem.boundary_condition);
-        let bc_admittance = source_elem.boundary_condition.admittance();
-
-        let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
-        let mut local_rhs = Complex64::new(0.0, 0.0);
-
-        let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
-        match bc_type {
-            0 => {
-                local_row[source_dof] -= sign * (gamma * 0.5);
-                if let Some(admittance) = bc_admittance {
-                    local_row[source_dof] -= sign * admittance * i_omega_rho * beta * tau * 0.5;
-                }
-                local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
-            }
-            1 => {
-                local_row[source_dof] += sign * (beta * tau * 0.5);
-                local_rhs -= avg_bc * gamma * 0.5 * sign;
-            }
-            _ => {}
-        }
-
-        for (jel, field_elem) in elements.iter().enumerate() {
-            if field_elem.property.is_evaluation() {
-                continue;
+    let eval_source =
+        |(iel, source_elem): (usize, &Element)| -> Option<(usize, Vec<Complex64>, Complex64)> {
+            if source_elem.property.is_evaluation() {
+                return None;
             }
 
-            let element_coords = &all_coords[jel];
-            let field_dof = field_elem.dof_addresses[0];
-            let (field_bc_type, field_bc_values) =
-                get_bc_type_and_value(&field_elem.boundary_condition);
-            let compute_rhs = has_nonzero_bc(&field_bc_values);
+            let source_point = &source_elem.center;
+            let source_normal = &source_elem.normal;
+            let source_dof = source_elem.dof_addresses[0];
 
-            let result = if jel == iel {
-                singular_integration(
-                    source_point,
-                    source_normal,
-                    element_coords,
-                    field_elem.element_type,
-                    physics,
-                    if compute_rhs {
-                        Some(&field_bc_values)
-                    } else {
-                        None
-                    },
-                    field_bc_type,
-                    compute_rhs,
-                )
-            } else {
-                regular_integration(
-                    source_point,
-                    source_normal,
-                    element_coords,
-                    field_elem.element_type,
-                    field_elem.area,
-                    physics,
-                    if compute_rhs {
-                        Some(&field_bc_values)
-                    } else {
-                        None
-                    },
-                    field_bc_type,
-                    compute_rhs,
-                )
-            };
+            let (bc_type, bc_value) = get_bc_type_and_value(&source_elem.boundary_condition);
+            let bc_admittance = source_elem.boundary_condition.admittance();
 
-            let mut coeff = match field_bc_type {
+            let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
+            let mut local_rhs = Complex64::new(0.0, 0.0);
+
+            let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
+            match bc_type {
                 0 => {
-                    sign * (result.dg_dn_integral * gamma * tau + result.d2g_dnxdny_integral * beta)
+                    local_row[source_dof] -= sign * (gamma * 0.5);
+                    if let Some(admittance) = bc_admittance {
+                        local_row[source_dof] -= sign * admittance * i_omega_rho * beta * tau * 0.5;
+                    }
+                    local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
                 }
-                1 => -sign * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta),
-                _ => Complex64::new(0.0, 0.0),
-            };
-            if field_bc_type == 0
-                && let Some(admittance) = field_elem.boundary_condition.admittance()
-            {
-                coeff -= sign
-                    * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta)
-                    * admittance
-                    * i_omega_rho;
+                1 => {
+                    local_row[source_dof] += sign * (beta * tau * 0.5);
+                    local_rhs -= avg_bc * gamma * 0.5 * sign;
+                }
+                _ => {}
             }
 
-            local_row[field_dof] += coeff;
+            for (jel, field_elem) in elements.iter().enumerate() {
+                if field_elem.property.is_evaluation() {
+                    continue;
+                }
 
-            if compute_rhs {
-                local_rhs += stabilized_constant_rhs_contribution(
-                    &result,
-                    field_bc_type,
-                    &field_bc_values,
-                    sign,
-                    gamma,
-                    tau,
-                    beta,
-                    i_omega_rho,
-                );
+                let element_coords = &all_coords[jel];
+                let field_dof = field_elem.dof_addresses[0];
+                let (field_bc_type, field_bc_values) =
+                    get_bc_type_and_value(&field_elem.boundary_condition);
+                let compute_rhs = has_nonzero_bc(&field_bc_values);
+
+                let result = if jel == iel {
+                    singular_integration(
+                        source_point,
+                        source_normal,
+                        element_coords,
+                        field_elem.element_type,
+                        physics,
+                        if compute_rhs {
+                            Some(&field_bc_values)
+                        } else {
+                            None
+                        },
+                        field_bc_type,
+                        compute_rhs,
+                    )
+                } else {
+                    regular_integration(
+                        source_point,
+                        source_normal,
+                        element_coords,
+                        field_elem.element_type,
+                        field_elem.area,
+                        physics,
+                        if compute_rhs {
+                            Some(&field_bc_values)
+                        } else {
+                            None
+                        },
+                        field_bc_type,
+                        compute_rhs,
+                    )
+                };
+
+                let mut coeff = match field_bc_type {
+                    0 => {
+                        sign * (result.dg_dn_integral * gamma * tau
+                            + result.d2g_dnxdny_integral * beta)
+                    }
+                    1 => -sign * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta),
+                    _ => Complex64::new(0.0, 0.0),
+                };
+                if field_bc_type == 0
+                    && let Some(admittance) = field_elem.boundary_condition.admittance()
+                {
+                    coeff -= sign
+                        * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta)
+                        * admittance
+                        * i_omega_rho;
+                }
+
+                local_row[field_dof] += coeff;
+
+                if compute_rhs {
+                    local_rhs += stabilized_constant_rhs_contribution(
+                        &result,
+                        field_bc_type,
+                        &field_bc_values,
+                        sign,
+                        gamma,
+                        tau,
+                        beta,
+                        i_omega_rho,
+                    );
+                }
             }
-        }
 
-        let row = sys.matrix.row_mut(source_dof);
-        for (j, v) in local_row.into_iter().enumerate() {
-            row[j] += v;
-        }
-        sys.rhs[source_dof] += local_rhs;
-        sys
-    };
-    if use_parallel(
+            Some((source_dof, local_row, local_rhs))
+        };
+    // Rows are evaluated independently and scattered once into a
+    // single system. Folding full TbemSystem accumulators through
+    // rayon's fold/reduce instead allocated one dense N-by-N system
+    // per task split (measured 8.6 GiB live at 1,280 DOFs and an
+    // OOM kill at 5,120 DOFs under a 48 GiB cap; see the
+    // phase_b_hmatrix_memory example).
+    let rows: Vec<(usize, Vec<Complex64>, Complex64)> = if use_parallel(
         num_dofs.saturating_mul(elements.len()),
         BEM_QUADRATURE_PAIRS_PER_THREAD,
     ) {
         elements
             .par_iter()
             .enumerate()
-            .fold(|| TbemSystem::new(num_dofs), &fold_source)
-            .reduce(
-                || TbemSystem::new(num_dofs),
-                |mut a, b| {
-                    a.merge(b);
-                    a
-                },
-            )
+            .filter_map(&eval_source)
+            .collect()
     } else {
         elements
             .iter()
             .enumerate()
-            .fold(TbemSystem::new(num_dofs), &fold_source)
+            .filter_map(&eval_source)
+            .collect()
+    };
+    let mut sys = TbemSystem::new(num_dofs);
+    for (source_dof, local_row, local_rhs) in rows {
+        let row = sys.matrix.row_mut(source_dof);
+        for (j, v) in local_row.into_iter().enumerate() {
+            row[j] += v;
+        }
+        sys.rhs[source_dof] += local_rhs;
     }
+    sys
 }
 
 /// One evaluated row of a partial stabilized TBEM system.
@@ -2518,217 +2525,221 @@ pub fn build_tbem_system_stabilized_with_beta_simd(
     // Fold per-source contributions (rayon above the machine-adaptive gate,
     // serial for small systems). The fold closure is shared by both paths so
     // the assembled system is identical.
-    let fold_source = |mut sys: TbemSystem, (iel, source_elem): (usize, &Element)| {
-        if source_elem.property.is_evaluation() {
-            return sys;
-        }
+    let eval_source =
+        |(iel, source_elem): (usize, &Element)| -> Option<(usize, Vec<Complex64>, Complex64)> {
+            if source_elem.property.is_evaluation() {
+                return None;
+            }
 
-        let source_point = source_elem.center;
-        let source_normal = source_elem.normal;
-        let source_dof = source_elem.dof_addresses[0];
+            let source_point = source_elem.center;
+            let source_normal = source_elem.normal;
+            let source_dof = source_elem.dof_addresses[0];
 
-        let (bc_type, bc_value) = get_bc_type_and_value(&source_elem.boundary_condition);
-        let bc_admittance = source_elem.boundary_condition.admittance();
+            let (bc_type, bc_value) = get_bc_type_and_value(&source_elem.boundary_condition);
+            let bc_admittance = source_elem.boundary_condition.admittance();
 
-        let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
-        let mut local_rhs = Complex64::new(0.0, 0.0);
+            let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
+            let mut local_rhs = Complex64::new(0.0, 0.0);
 
-        // Diagonal free terms — identical to scalar path.
-        let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
-        match bc_type {
-            0 => {
-                local_row[source_dof] -= sign * (gamma * 0.5);
-                if let Some(admittance) = bc_admittance {
-                    local_row[source_dof] -= sign * admittance * i_omega_rho * beta * tau * 0.5;
+            // Diagonal free terms — identical to scalar path.
+            let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
+            match bc_type {
+                0 => {
+                    local_row[source_dof] -= sign * (gamma * 0.5);
+                    if let Some(admittance) = bc_admittance {
+                        local_row[source_dof] -= sign * admittance * i_omega_rho * beta * tau * 0.5;
+                    }
+                    local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
                 }
-                local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
-            }
-            1 => {
-                local_row[source_dof] += sign * (beta * tau * 0.5);
-                local_rhs -= avg_bc * gamma * 0.5 * sign;
-            }
-            _ => {}
-        }
-
-        // Per-row metadata kept in lockstep with the batch input vec.
-        struct BatchMeta {
-            field_dof: usize,
-            field_bc_type: i32,
-            admittance: Option<Complex64>,
-        }
-
-        let mut batch_inputs: Vec<RegularPairInF64> = Vec::new();
-        let mut batch_meta: Vec<BatchMeta> = Vec::new();
-
-        for (jel, field_elem) in elements.iter().enumerate() {
-            if field_elem.property.is_evaluation() {
-                continue;
+                1 => {
+                    local_row[source_dof] += sign * (beta * tau * 0.5);
+                    local_rhs -= avg_bc * gamma * 0.5 * sign;
+                }
+                _ => {}
             }
 
-            let element_coords = &all_coords[jel];
-            let field_dof = field_elem.dof_addresses[0];
-            let (field_bc_type, field_bc_values) =
-                get_bc_type_and_value(&field_elem.boundary_condition);
-            let compute_rhs = has_nonzero_bc(&field_bc_values);
+            // Per-row metadata kept in lockstep with the batch input vec.
+            struct BatchMeta {
+                field_dof: usize,
+                field_bc_type: i32,
+                admittance: Option<Complex64>,
+            }
 
-            // SELF: singular branch stays scalar.
-            if jel == iel {
-                let result = singular_integration(
-                    &source_point,
-                    &source_normal,
-                    element_coords,
+            let mut batch_inputs: Vec<RegularPairInF64> = Vec::new();
+            let mut batch_meta: Vec<BatchMeta> = Vec::new();
+
+            for (jel, field_elem) in elements.iter().enumerate() {
+                if field_elem.property.is_evaluation() {
+                    continue;
+                }
+
+                let element_coords = &all_coords[jel];
+                let field_dof = field_elem.dof_addresses[0];
+                let (field_bc_type, field_bc_values) =
+                    get_bc_type_and_value(&field_elem.boundary_condition);
+                let compute_rhs = has_nonzero_bc(&field_bc_values);
+
+                // SELF: singular branch stays scalar.
+                if jel == iel {
+                    let result = singular_integration(
+                        &source_point,
+                        &source_normal,
+                        element_coords,
+                        field_elem.element_type,
+                        physics,
+                        if compute_rhs {
+                            Some(&field_bc_values)
+                        } else {
+                            None
+                        },
+                        field_bc_type,
+                        compute_rhs,
+                    );
+                    scatter_coeff(
+                        &mut local_row,
+                        &mut local_rhs,
+                        field_dof,
+                        field_bc_type,
+                        field_elem.boundary_condition.admittance(),
+                        &result,
+                        sign,
+                        gamma,
+                        tau,
+                        beta,
+                        i_omega_rho,
+                        &field_bc_values,
+                    );
+                    continue;
+                }
+
+                // Batch-eligibility: far-field Tri3 with no BC-driven RHS.
+                let center = &field_elem.center;
+                let dx = center[0] - source_point[0];
+                let dy = center[1] - source_point[1];
+                let dz = center[2] - source_point[2];
+                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                let elem_size = field_elem.area.sqrt().max(1e-30);
+                let ratio = dist / elem_size;
+                let tri3 = matches!(
                     field_elem.element_type,
-                    physics,
-                    if compute_rhs {
-                        Some(&field_bc_values)
-                    } else {
-                        None
-                    },
-                    field_bc_type,
-                    compute_rhs,
+                    crate::core::types::ElementType::Tri3
                 );
-                scatter_coeff(
-                    &mut local_row,
-                    &mut local_rhs,
+                let batch_ok = tri3 && !compute_rhs && ratio >= QUASI_SINGULAR_THRESHOLD;
+
+                if !batch_ok {
+                    let result = regular_integration(
+                        &source_point,
+                        &source_normal,
+                        element_coords,
+                        field_elem.element_type,
+                        field_elem.area,
+                        physics,
+                        if compute_rhs {
+                            Some(&field_bc_values)
+                        } else {
+                            None
+                        },
+                        field_bc_type,
+                        compute_rhs,
+                    );
+                    scatter_coeff(
+                        &mut local_row,
+                        &mut local_rhs,
+                        field_dof,
+                        field_bc_type,
+                        field_elem.boundary_condition.admittance(),
+                        &result,
+                        sign,
+                        gamma,
+                        tau,
+                        beta,
+                        i_omega_rho,
+                        &field_bc_values,
+                    );
+                    continue;
+                }
+
+                // Tri3 has 3 vertices at rows 0..3 of element_coords (3 × 3).
+                debug_assert_eq!(element_coords.nrows(), 3);
+                batch_inputs.push(RegularPairInF64 {
+                    source_point,
+                    source_normal,
+                    v0: [
+                        element_coords[[0, 0]],
+                        element_coords[[0, 1]],
+                        element_coords[[0, 2]],
+                    ],
+                    v1: [
+                        element_coords[[1, 0]],
+                        element_coords[[1, 1]],
+                        element_coords[[1, 2]],
+                    ],
+                    v2: [
+                        element_coords[[2, 0]],
+                        element_coords[[2, 1]],
+                        element_coords[[2, 2]],
+                    ],
+                });
+                batch_meta.push(BatchMeta {
                     field_dof,
                     field_bc_type,
-                    field_elem.boundary_condition.admittance(),
-                    &result,
-                    sign,
-                    gamma,
-                    tau,
-                    beta,
-                    i_omega_rho,
-                    &field_bc_values,
-                );
-                continue;
+                    admittance: field_elem.boundary_condition.admittance(),
+                });
             }
 
-            // Batch-eligibility: far-field Tri3 with no BC-driven RHS.
-            let center = &field_elem.center;
-            let dx = center[0] - source_point[0];
-            let dy = center[1] - source_point[1];
-            let dz = center[2] - source_point[2];
-            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-            let elem_size = field_elem.area.sqrt().max(1e-30);
-            let ratio = dist / elem_size;
-            let tri3 = matches!(
-                field_elem.element_type,
-                crate::core::types::ElementType::Tri3
-            );
-            let batch_ok = tri3 && !compute_rhs && ratio >= QUASI_SINGULAR_THRESHOLD;
+            // Run the SIMD batch over the far-field flat tail for this source row.
+            let batch_out =
+                regular_pair_batch(&batch_inputs, physics.wave_number, physics.harmonic_factor);
 
-            if !batch_ok {
-                let result = regular_integration(
-                    &source_point,
-                    &source_normal,
-                    element_coords,
-                    field_elem.element_type,
-                    field_elem.area,
-                    physics,
-                    if compute_rhs {
-                        Some(&field_bc_values)
-                    } else {
-                        None
-                    },
-                    field_bc_type,
-                    compute_rhs,
-                );
-                scatter_coeff(
-                    &mut local_row,
-                    &mut local_rhs,
-                    field_dof,
-                    field_bc_type,
-                    field_elem.boundary_condition.admittance(),
-                    &result,
-                    sign,
-                    gamma,
-                    tau,
-                    beta,
-                    i_omega_rho,
-                    &field_bc_values,
-                );
-                continue;
+            for (out, meta) in batch_out.iter().zip(batch_meta.iter()) {
+                let (g, h, ht, e) = *out;
+                // Coefficient: same stabilised formula as the scalar path. The
+                // batch zeros rhs_contribution; pairs that need a nonzero RHS
+                // contribution have already been routed scalar above.
+                let mut coeff = match meta.field_bc_type {
+                    0 => sign * (h * gamma * tau + e * beta),
+                    1 => -sign * (g * gamma * tau + ht * beta),
+                    _ => Complex64::new(0.0, 0.0),
+                };
+                if meta.field_bc_type == 0
+                    && let Some(admittance) = meta.admittance
+                {
+                    coeff -= sign * (g * gamma * tau + ht * beta) * admittance * i_omega_rho;
+                }
+                local_row[meta.field_dof] += coeff;
             }
 
-            // Tri3 has 3 vertices at rows 0..3 of element_coords (3 × 3).
-            debug_assert_eq!(element_coords.nrows(), 3);
-            batch_inputs.push(RegularPairInF64 {
-                source_point,
-                source_normal,
-                v0: [
-                    element_coords[[0, 0]],
-                    element_coords[[0, 1]],
-                    element_coords[[0, 2]],
-                ],
-                v1: [
-                    element_coords[[1, 0]],
-                    element_coords[[1, 1]],
-                    element_coords[[1, 2]],
-                ],
-                v2: [
-                    element_coords[[2, 0]],
-                    element_coords[[2, 1]],
-                    element_coords[[2, 2]],
-                ],
-            });
-            batch_meta.push(BatchMeta {
-                field_dof,
-                field_bc_type,
-                admittance: field_elem.boundary_condition.admittance(),
-            });
-        }
-
-        // Run the SIMD batch over the far-field flat tail for this source row.
-        let batch_out =
-            regular_pair_batch(&batch_inputs, physics.wave_number, physics.harmonic_factor);
-
-        for (out, meta) in batch_out.iter().zip(batch_meta.iter()) {
-            let (g, h, ht, e) = *out;
-            // Coefficient: same stabilised formula as the scalar path. The
-            // batch zeros rhs_contribution; pairs that need a nonzero RHS
-            // contribution have already been routed scalar above.
-            let mut coeff = match meta.field_bc_type {
-                0 => sign * (h * gamma * tau + e * beta),
-                1 => -sign * (g * gamma * tau + ht * beta),
-                _ => Complex64::new(0.0, 0.0),
-            };
-            if meta.field_bc_type == 0
-                && let Some(admittance) = meta.admittance
-            {
-                coeff -= sign * (g * gamma * tau + ht * beta) * admittance * i_omega_rho;
-            }
-            local_row[meta.field_dof] += coeff;
-        }
-
-        let row = sys.matrix.row_mut(source_dof);
-        for (j, v) in local_row.into_iter().enumerate() {
-            row[j] += v;
-        }
-        sys.rhs[source_dof] += local_rhs;
-        sys
-    };
-    if use_parallel(
+            Some((source_dof, local_row, local_rhs))
+        };
+    // Rows are evaluated independently and scattered once into a
+    // single system (see build_tbem_system_stabilized_with_beta
+    // for why folding full TbemSystem accumulators through rayon
+    // fold/reduce is a memory blow-up).
+    let rows: Vec<(usize, Vec<Complex64>, Complex64)> = if use_parallel(
         num_dofs.saturating_mul(elements.len()),
         BEM_QUADRATURE_PAIRS_PER_THREAD,
     ) {
         elements
             .par_iter()
             .enumerate()
-            .fold(|| TbemSystem::new(num_dofs), &fold_source)
-            .reduce(
-                || TbemSystem::new(num_dofs),
-                |mut a, b| {
-                    a.merge(b);
-                    a
-                },
-            )
+            .filter_map(&eval_source)
+            .collect()
     } else {
         elements
             .iter()
             .enumerate()
-            .fold(TbemSystem::new(num_dofs), &fold_source)
+            .filter_map(&eval_source)
+            .collect()
+    };
+    let mut sys = TbemSystem::new(num_dofs);
+    for (source_dof, local_row, local_rhs) in rows {
+        let row = sys.matrix.row_mut(source_dof);
+        for (j, v) in local_row.into_iter().enumerate() {
+            row[j] += v;
+        }
+        sys.rhs[source_dof] += local_rhs;
     }
+    sys
 }
 
 /// Stabilised coefficient scatter shared between the scalar and the
@@ -3533,140 +3544,148 @@ mod metal_path {
         // Fold per-source contributions (rayon above the machine-adaptive
         // gate, serial for small systems). The fold closure is shared by
         // both paths so the assembled system is identical.
-        let fold_source = |mut sys: TbemSystem, (iel, src): (usize, &Element)| {
-            if src.property.is_evaluation() {
-                return sys;
-            }
-            let source_point = &src.center;
-            let source_normal = src.normal;
-            let source_dof = src.dof_addresses[0];
-            let (bc_type, bc_value) = get_bc_type_and_value(&src.boundary_condition);
-            let bc_admittance = src.boundary_condition.admittance();
-
-            let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
-            let mut local_rhs = Complex64::new(0.0, 0.0);
-
-            let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
-            match bc_type {
-                0 => {
-                    local_row[source_dof] -= sign * (gamma * 0.5);
-                    if let Some(admittance) = bc_admittance {
-                        local_row[source_dof] -= sign * admittance * i_omega_rho * beta * tau * 0.5;
-                    }
-                    local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
+        let eval_source =
+            |(iel, src): (usize, &Element)| -> Option<(usize, Vec<Complex64>, Complex64)> {
+                if src.property.is_evaluation() {
+                    return None;
                 }
-                1 => {
-                    local_row[source_dof] += sign * (beta * tau * 0.5);
-                    local_rhs -= avg_bc * gamma * 0.5 * sign;
-                }
-                _ => {}
-            }
+                let source_point = &src.center;
+                let source_normal = src.normal;
+                let source_dof = src.dof_addresses[0];
+                let (bc_type, bc_value) = get_bc_type_and_value(&src.boundary_condition);
+                let bc_admittance = src.boundary_condition.admittance();
 
-            for (jel, fld) in elements.iter().enumerate() {
-                if fld.property.is_evaluation() {
-                    continue;
-                }
-                let element_coords = &all_coords[jel];
-                let field_dof = fld.dof_addresses[0];
-                let (field_bc_type, field_bc_values) =
-                    get_bc_type_and_value(&fld.boundary_condition);
-                let compute_rhs = has_nonzero_bc(&field_bc_values);
-                let bc_for_call = compute_rhs.then_some(field_bc_values.as_slice());
+                let mut local_row = vec![Complex64::new(0.0, 0.0); num_dofs];
+                let mut local_rhs = Complex64::new(0.0, 0.0);
 
-                let result = match routes[iel][jel] {
-                    PairRoute::Self_ => crate::core::integration::singular_integration(
-                        source_point,
-                        &source_normal,
-                        element_coords,
-                        fld.element_type,
-                        physics,
-                        bc_for_call,
-                        field_bc_type,
-                        compute_rhs,
-                    ),
-                    PairRoute::CpuRegular => crate::core::integration::regular_integration(
-                        source_point,
-                        &source_normal,
-                        element_coords,
-                        fld.element_type,
-                        fld.area,
-                        physics,
-                        bc_for_call,
-                        field_bc_type,
-                        compute_rhs,
-                    ),
-                    PairRoute::Gpu(gpu_idx) => {
-                        let g = &gpu_out[gpu_idx];
-                        IntegrationResult {
-                            g_integral: Complex64::new(g.g.re as f64, g.g.im as f64),
-                            dg_dn_integral: Complex64::new(g.h.re as f64, g.h.im as f64),
-                            dg_dnx_integral: Complex64::new(g.ht.re as f64, g.ht.im as f64),
-                            d2g_dnxdny_integral: Complex64::new(g.e.re as f64, g.e.im as f64),
-                            rhs_contribution: Complex64::new(0.0, 0.0),
-                        }
-                    }
-                };
-
-                let mut coeff = match field_bc_type {
+                let avg_bc = bc_value.iter().sum::<Complex64>() / bc_value.len() as f64;
+                match bc_type {
                     0 => {
-                        sign * (result.dg_dn_integral * gamma * tau
-                            + result.d2g_dnxdny_integral * beta)
+                        local_row[source_dof] -= sign * (gamma * 0.5);
+                        if let Some(admittance) = bc_admittance {
+                            local_row[source_dof] -=
+                                sign * admittance * i_omega_rho * beta * tau * 0.5;
+                        }
+                        local_rhs += avg_bc * i_omega_rho * beta * tau * 0.5 * sign;
                     }
-                    1 => -sign * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta),
-                    _ => Complex64::new(0.0, 0.0),
-                };
-                if field_bc_type == 0
-                    && let Some(admittance) = fld.boundary_condition.admittance()
-                {
-                    coeff -= sign
-                        * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta)
-                        * admittance
-                        * i_omega_rho;
+                    1 => {
+                        local_row[source_dof] += sign * (beta * tau * 0.5);
+                        local_rhs -= avg_bc * gamma * 0.5 * sign;
+                    }
+                    _ => {}
                 }
-                local_row[field_dof] += coeff;
 
-                if compute_rhs {
-                    local_rhs += stabilized_constant_rhs_contribution(
-                        &result,
-                        field_bc_type,
-                        &field_bc_values,
-                        sign,
-                        gamma,
-                        tau,
-                        beta,
-                        i_omega_rho,
-                    );
+                for (jel, fld) in elements.iter().enumerate() {
+                    if fld.property.is_evaluation() {
+                        continue;
+                    }
+                    let element_coords = &all_coords[jel];
+                    let field_dof = fld.dof_addresses[0];
+                    let (field_bc_type, field_bc_values) =
+                        get_bc_type_and_value(&fld.boundary_condition);
+                    let compute_rhs = has_nonzero_bc(&field_bc_values);
+                    let bc_for_call = compute_rhs.then_some(field_bc_values.as_slice());
+
+                    let result = match routes[iel][jel] {
+                        PairRoute::Self_ => crate::core::integration::singular_integration(
+                            source_point,
+                            &source_normal,
+                            element_coords,
+                            fld.element_type,
+                            physics,
+                            bc_for_call,
+                            field_bc_type,
+                            compute_rhs,
+                        ),
+                        PairRoute::CpuRegular => crate::core::integration::regular_integration(
+                            source_point,
+                            &source_normal,
+                            element_coords,
+                            fld.element_type,
+                            fld.area,
+                            physics,
+                            bc_for_call,
+                            field_bc_type,
+                            compute_rhs,
+                        ),
+                        PairRoute::Gpu(gpu_idx) => {
+                            let g = &gpu_out[gpu_idx];
+                            IntegrationResult {
+                                g_integral: Complex64::new(g.g.re as f64, g.g.im as f64),
+                                dg_dn_integral: Complex64::new(g.h.re as f64, g.h.im as f64),
+                                dg_dnx_integral: Complex64::new(g.ht.re as f64, g.ht.im as f64),
+                                d2g_dnxdny_integral: Complex64::new(g.e.re as f64, g.e.im as f64),
+                                rhs_contribution: Complex64::new(0.0, 0.0),
+                            }
+                        }
+                    };
+
+                    let mut coeff = match field_bc_type {
+                        0 => {
+                            sign * (result.dg_dn_integral * gamma * tau
+                                + result.d2g_dnxdny_integral * beta)
+                        }
+                        1 => {
+                            -sign
+                                * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta)
+                        }
+                        _ => Complex64::new(0.0, 0.0),
+                    };
+                    if field_bc_type == 0
+                        && let Some(admittance) = fld.boundary_condition.admittance()
+                    {
+                        coeff -= sign
+                            * (result.g_integral * gamma * tau + result.dg_dnx_integral * beta)
+                            * admittance
+                            * i_omega_rho;
+                    }
+                    local_row[field_dof] += coeff;
+
+                    if compute_rhs {
+                        local_rhs += stabilized_constant_rhs_contribution(
+                            &result,
+                            field_bc_type,
+                            &field_bc_values,
+                            sign,
+                            gamma,
+                            tau,
+                            beta,
+                            i_omega_rho,
+                        );
+                    }
                 }
-            }
 
-            let row = sys.matrix.row_mut(source_dof);
-            for (j, v) in local_row.into_iter().enumerate() {
-                row[j] += v;
-            }
-            sys.rhs[source_dof] += local_rhs;
-            sys
-        };
-        if use_parallel(
+                Some((source_dof, local_row, local_rhs))
+            };
+        // Rows are evaluated independently and scattered once into
+        // a single system (see build_tbem_system_stabilized_with_beta
+        // for why folding full TbemSystem accumulators through
+        // rayon fold/reduce is a memory blow-up).
+        let rows: Vec<(usize, Vec<Complex64>, Complex64)> = if use_parallel(
             num_dofs.saturating_mul(elements.len()),
             BEM_QUADRATURE_PAIRS_PER_THREAD,
         ) {
             elements
                 .par_iter()
                 .enumerate()
-                .fold(|| TbemSystem::new(num_dofs), &fold_source)
-                .reduce(
-                    || TbemSystem::new(num_dofs),
-                    |mut a, b| {
-                        a.merge(b);
-                        a
-                    },
-                )
+                .filter_map(&eval_source)
+                .collect()
         } else {
             elements
                 .iter()
                 .enumerate()
-                .fold(TbemSystem::new(num_dofs), &fold_source)
+                .filter_map(&eval_source)
+                .collect()
+        };
+        let mut sys = TbemSystem::new(num_dofs);
+        for (source_dof, local_row, local_rhs) in rows {
+            let row = sys.matrix.row_mut(source_dof);
+            for (j, v) in local_row.into_iter().enumerate() {
+                row[j] += v;
+            }
+            sys.rhs[source_dof] += local_rhs;
         }
+        sys
     }
 }
 
@@ -5608,6 +5627,66 @@ mod tests {
         };
         assert!(error.source_element < elements.len());
         assert!(error.field_element < elements.len());
+    }
+
+    #[test]
+    fn parallel_stabilized_build_matches_row_evaluation() {
+        // Regression for the rayon fold/reduce memory blow-up: the
+        // parallel builder used to fold one full dense TbemSystem
+        // per task split (8.6 GiB live at 1,280 DOFs). Rows are now
+        // evaluated independently and scattered once; the result
+        // must still match the independent row-evaluation path
+        // entry by entry. The 320-element mesh crosses the
+        // parallel gate on typical thread counts.
+        use crate::core::mesh::generators::generate_icosphere_mesh;
+
+        let mesh = generate_icosphere_mesh(0.5, 2);
+        let mut elements = mesh.elements.clone();
+        for (i, element) in elements.iter_mut().enumerate() {
+            element.boundary_condition =
+                BoundaryCondition::Velocity(vec![Complex64::new(0.0, 0.0)]);
+            element.dof_addresses = vec![i];
+        }
+        elements[0].boundary_condition =
+            BoundaryCondition::Velocity(vec![Complex64::new(1.0, 0.25)]);
+        let physics = PhysicsParams::new(900.0, 343.0, 1.21, false);
+        let sign = 1.0;
+        let beta_scale = 4.0;
+
+        let full = build_tbem_system_stabilized(&elements, &mesh.nodes, &physics, sign, beta_scale);
+        let row_indices: Vec<usize> = (0..elements.len()).collect();
+        let rows = eval_tbem_rows_stabilized(
+            &elements,
+            &mesh.nodes,
+            &physics,
+            sign,
+            beta_scale,
+            &row_indices,
+            None,
+        );
+        assert_eq!(rows.len(), elements.len());
+        for row in &rows {
+            let mut expected_row = vec![Complex64::new(0.0, 0.0); full.num_dofs];
+            for &(column, value) in &row.entries {
+                expected_row[column] += value;
+            }
+            for (column, expected) in expected_row.iter().enumerate() {
+                let actual = full.matrix[[row.row_dof, column]];
+                assert!(
+                    (actual - *expected).norm() < 1e-11,
+                    "matrix mismatch at ({}, {}): {actual} != {expected}",
+                    row.row_dof,
+                    column
+                );
+            }
+            assert!(
+                (full.rhs[row.row_dof] - row.rhs).norm() < 1e-11,
+                "rhs mismatch at {}: {} != {}",
+                row.row_dof,
+                full.rhs[row.row_dof],
+                row.rhs
+            );
+        }
     }
 
     #[test]

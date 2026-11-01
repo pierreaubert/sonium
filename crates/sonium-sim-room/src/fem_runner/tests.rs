@@ -92,7 +92,6 @@ pub use super::gpu::run_fem_metal;
 pub use super::gpu::{GpuPrecision, GpuPrecond};
 use super::misc::artificial_schwarz_interface_faces;
 use super::misc::image_positions;
-use super::misc::iteration_spike;
 use super::misc::mesh_aabb;
 use super::misc::point_aabb_distance_sq;
 use super::misc::retry_initial_guess;
@@ -1616,10 +1615,44 @@ fn test_fem_run_diagnostics_aggregates_frequency_stats() {
     assert!((diagnostics.max_residual - 5.0e-7).abs() < 1.0e-15);
 }
 #[test]
-fn iteration_spike_uses_trailing_median() {
-    assert!(!iteration_spike(30, &[10, 11]));
-    assert!(!iteration_spike(15, &[10, 11, 12, 10, 9]));
-    assert!(iteration_spike(16, &[10, 11, 12, 10, 9]));
+fn reuse_controller_catches_iteration_creep_median_missed() {
+    // Phase B (B3): the sweep loops now ask
+    // PreconditionerReuseController when to rebuild. The old
+    // trailing-median spike test let this slow creep pass (the
+    // median follows the creep); the best-observed baseline must
+    // arm an IterationGrowth refresh, and the scheduled cap from
+    // rebuild_precond_every = 5 must bound reuses besides.
+    use sonium_solvers::{
+        PreconditionerAction, PreconditionerReuseController, PreconditionerReusePolicy,
+    };
+    let mut controller = PreconditionerReuseController::with_policy(PreconditionerReusePolicy {
+        max_reuses: 4,
+        max_relative_value_drift: f64::INFINITY,
+        ..Default::default()
+    });
+    assert_eq!(
+        controller.decide_state(),
+        PreconditionerAction::InitialBuild
+    );
+    controller.record_build::<Complex64>(None);
+    controller.observe_solve(PreconditionerAction::InitialBuild, 22, true);
+    for iterations in [13usize, 16, 19] {
+        assert_eq!(controller.decide_state(), PreconditionerAction::Reused);
+        controller.observe_solve(PreconditionerAction::Reused, iterations, true);
+    }
+    controller.observe_solve(PreconditionerAction::Reused, 21, true);
+    assert_eq!(
+        controller.decide_state(),
+        PreconditionerAction::IterationGrowth
+    );
+    // Scheduled cap: a fresh build serves at most 5 frequencies.
+    controller.record_build::<Complex64>(None);
+    controller.observe_solve(PreconditionerAction::InitialBuild, 12, true);
+    for _ in 0..4 {
+        assert_eq!(controller.decide_state(), PreconditionerAction::Reused);
+        controller.observe_solve(PreconditionerAction::Reused, 12, true);
+    }
+    assert_eq!(controller.decide_state(), PreconditionerAction::ReuseLimit);
 }
 #[test]
 fn true_residual_checks_the_physical_operator() {

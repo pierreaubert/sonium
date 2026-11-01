@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `PreconditionerReuseController`: decision-only preconditioner
+  reuse state machine extracted from `LaggedAmgSession` (which is
+  now implemented on it) for drivers with their own Krylov loops.
+
 ## 0.5.0
 
 ### Changed

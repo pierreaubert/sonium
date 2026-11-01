@@ -42,7 +42,7 @@ mod lagged;
 #[doc(inline)]
 pub use lagged::{
     LaggedAmgSession, LaggedSolveOutcome, LaggedSolveStats, PreconditionerAction,
-    PreconditionerReusePolicy,
+    PreconditionerReuseController, PreconditionerReusePolicy,
 };
 
 #[cfg(feature = "cuda")]

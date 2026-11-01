@@ -1,0 +1,477 @@
+# Phase B implementation record (branch `phase-b`, base 44e1531d)
+
+Source plan: `muse-20261031.md` §6 Phase B (B1–B6) in the parent
+`all_of_sonium` checkout. Phase A outcomes already in the base commit
+(checked `try_tabulate`, connectivity-fingerprint topology cache in
+H1, PCG true-residual certification, GMRES candidate fix) are built
+on, not re-done. Phase A/C1/QA agents work concurrently in other
+checkouts; this branch touches only the files listed per item.
+
+Local verification scaffolding (NOT part of this deliverable):
+`crates/sonium-fem/src/physics/solid/contact/type25_triangle_impact.rs`
+is copied untracked from the main checkout and excluded via
+`.git/info/exclude`, because base HEAD declares the module but the
+QA agent has not committed the file yet. Delete the copy on rebase
+once their wave lands it.
+
+## B1 — FEM assembly de-quadraticized (done)
+
+- `FunctionSpace::local_to_global_all` bulk DOF-map API (default folds
+  the per-element map); H(curl) and H(div) override it with a single
+  `MeshTopology::build` per mesh via topology-parameterized cores.
+  Per-element `local_to_global` keeps its old contract for
+  single-element queries. This preserves Phase A's H1
+  fingerprint-cache design instead of replacing its key.
+- Generic assembly (`assemble_bilinear`, per-element and linear
+  variants, `ElementScatter::{build,assemble_into}`) consumes bulk
+  maps once per assembly; region assembly keeps the single-element
+  entry points.
+- Single tabulation per quadrature point when test and trial are the
+  same space object (pointer equality); quadrature cache now hands
+  out `Arc<QuadratureRule>` instead of a mutex-guarded clone per
+  element.
+- `ElementScatter::build` is two-pass CSR (count with duplicates →
+  fill → per-row sort/dedup → in-place compaction), replacing the
+  global (row, col) pair sort.
+- Piola maps hoisted out of the per-component loops in H(curl)
+  2-D/3-D tabulation (map + singularity check once per basis
+  function).
+- H(div) tabulation: full `validate()` per quadrature point replaced
+  by cheap per-element typed checks (same pattern Phase A applied to
+  H(curl)); 2-D edge signs are computed locally (the topology's
+  `(min, max, sign)` rule), so 2-D H(div) tabulation builds no
+  topology. 3-D face signs still need the topology: they are defined
+  against the first-occurrence face normal in `MeshTopology`, which
+  is not locally replicable. Removing that needs a canonical
+  (order-independent) face normal in the mesher — Phase A surface,
+  deliberately untouched here. The opt-in `PreparedHdivSpace`
+  (`HdivSpace::prepared(mesh)`, same binding contract as
+  `ElementScatter`) closes the gap for assembly callers: one
+  topology build per mesh, bit-identical tabulations verified
+  against the plain space on tet/hex at RT0/RT1. Plain
+  `HdivSpace` 3-D tabulation still builds per point when used
+  unprepared.
+- Evidence: `crates/sonium-fem/tests/phase_b_bulk_dof_maps.rs`
+  (bulk == per-element for all orders/families; scatter CSR ==
+  triplet CSR). Scaling probe
+  `crates/sonium-fem/examples/phase_b_hcurl_scaling.rs` (release):
+  bulk-map log-log slope 0.99 vs legacy per-element slope 2.18 over
+  384→24,576 tets; legacy map loop at 3,072 tets took 18.3 s vs
+  0.016 s bulk. `cargo test -p sonium-fem --lib`: 2110 passed.
+- **Remaining-parts follow-up (2026-10-31, post-merge):** the 3-D
+  topology dependency is closed. `MeshTopology` now defines the
+  canonical face normal by ascending-node traversal
+  (`canonical_face_sign(nodes, local_face_nodes)` in
+  `sonium-mesher`), an order-independent rule any element can
+  replicate locally; the previous first-occurrence convention
+  differs only by a per-face ±1 relabeling, so assembled operators
+  are gauge-equivalent. Plain `HdivSpace` 3-D tabulation computes
+  face signs locally and builds no topology (sole exception: RT1
+  hexahedron face axes still read the stored global face ordering,
+  built on demand in the unprepared path). Test:
+  `face_signs_are_locally_replicable_from_sorted_nodes`
+  (tet/hex), plus the full `sonium-fem --lib` (2111) and
+  `sonium-mesher --lib` (219) suites.
+- **API redesign (same follow-up):** `FunctionSpace` gained
+  `num_components_for_mesh(&mesh)` (default: `num_components()`).
+  The dimension-agnostic H(curl)/H(div) spaces override it to
+  return `mesh.dimension`, matching their tabulation width; the
+  ambient `num_components() == 3` contract is unchanged, so the
+  redesign is additive. Generic striding consumers in
+  boundary/fluid code are all `VectorH1Space`-typed and needed no
+  migration. Test:
+  `num_components_for_mesh_matches_tabulation_width` (2-D/3-D,
+  tabulation `spatial_dim` and value layout).
+
+## B2 — Compressed BEM by default + cross-frequency reuse (done, gaps noted)
+
+- `AssemblyMethod::Auto` now resolves dense <1,280 DOFs (existing
+  measured limit kept over the audit's rounded 1,000) → H-matrix →
+  MLFMM at `AUTO_MLFMM_DOF_LIMIT = 5120`. Crossover measured with
+  `crates/sonium-bem/examples/phase_b_auto_crossover.rs` (rigid
+  sphere, kD=10, GMRES 1e-6, release, 2026-10-31): 1,280 DOFs at
+  parity (26.0 s H vs 25.7 s MLFMM, rel L2 1.1e-6); at 5,120 DOFs
+  H-matrix was killed at 237 GiB RSS without finishing while MLFMM
+  completed in 6.5 min at 10.7 GiB. **Finding:** H-matrix memory at
+  5,120 DOFs/kD=10 is itself a defect-class behavior (ACA storage
+  far beyond the 419 MB dense operator); recorded here, not fixed
+  in B2.
+- `BemSolver::default()` is now the `Gmres + Auto` pairing (the
+  former `scalable_single_node` opt-in), so dense TBEM is
+  unreachable by default at/above 1,280 DOFs. Both halves moved
+  together because `Direct` on compressed operators is
+  `NotImplemented`. Five tests that implicitly relied on the old
+  default now pin `Direct`/`Tbem` explicitly (intent preserved).
+- Frequency sweep reuse: H-matrix/SLFMM already reused geometric
+  clusters; MLFMM now reuses one cluster tree per sweep (built at
+  the minimum wavenumber — a conservative near-field superset at
+  higher k — with expansion parameters refreshed per frequency via
+  `refresh_cluster_expansion_parameters`), gated to max/min
+  frequency ratio ≤ 8. ACA factor *values* are still recomputed per
+  frequency (they are k-dependent kernel samples; the reused part
+  is the tree/pattern, per the audit wording).
+- Wasm: single honest dense cap. `max_dense_bem_elements(limit)`
+  derives the largest dense element count fitting the workspace
+  budget (2,340 at 256 MiB, vs the previously advertised 10,000
+  whose dense operator alone is 1.6 GB); dense requests above it
+  are rejected early with the actionable FMM alternative. FMM
+  admission remains byte-budget governed.
+- Evidence: `sonium-bem --lib` 564 passed + integration suites;
+  `sonium-roomsim --lib` 85; `sonium-sim-room --lib` 331;
+  `sonium-audio --lib` 1144; `sonium-sim-speaker` release spot
+  tests pass (full debug suite SIGKILLed under parallel resource
+  contention — two named heavy tests pass single-threaded release
+  in 138 s; speaker sim does not use the changed BEM default).
+- **Remaining B2 gap:** the acceptance-scale run (20k panels × 24
+  frequencies, published time/memory vs dense at 2k) was not
+  executed; at the measured 5,120-DOF MLFMM rate it is a
+  multi-hour campaign. The policy and reuse machinery it would
+  exercise are in place and unit-verified at small scale.
+- **Remaining-parts follow-up (2026-10-31, post-merge): the
+  237 GiB H-matrix defect is fixed at the root.** The blow-up was
+  not in ACA at all: per-phase RSS instrumentation
+  (`examples/phase_b_hmatrix_memory.rs`) showed H-matrix build +
+  200 matvecs at 1,280 DOFs using 33 MB, while
+  `build_tbem_system_stabilized` — invoked for the RHS inside
+  every H-matrix solve — jumped to 8.6 GiB. Its parallel assembly
+  folded full dense `TbemSystem` accumulators through rayon's
+  `fold`/`reduce`, allocating one dense N×N system per task split
+  (~330 live at 1,280 DOFs; >48 GiB cgroup-OOM at 5,120). All
+  three sites (scalar, SIMD, Metal stabilized builders in
+  `tbem.rs`) now evaluate rows independently (`filter_map`) and
+  scatter once into a single system. Measured after the fix:
+  TBEM build at 1,280 DOFs 5.94 s/8.6 GiB → 0.21 s/0.085 GiB;
+  crossover at 5,120 DOFs completes (H 328 s vs MLFMM 325 s,
+  rel L2 7.0e-7, whole-process peak 11.1 GiB — timings under
+  shared-machine contention, completion and memory are the
+  quotable parts); at 20,480 DOFs H completes in 169 s vs MLFMM
+  1,222 s (rel L2 1.4e-6, whole-process peak 82.8 GiB across both
+  legs; timing again contention-affected and inconsistent with
+  the 5,120 H leg, so no crossover constant was moved on this
+  evidence — `AUTO_MLFMM_DOF_LIMIT = 5120` stands, now as a
+  performance choice rather than an OOM guard). Regression test:
+  `parallel_stabilized_build_matches_row_evaluation` (320-panel
+  parallel build vs independent row evaluation, entry-exact).
+  The 20k×24 acceptance sweep remains unexecuted (multi-hour);
+  its OOM blocker is gone.
+
+## B3 — Lagged preconditioners + assembly pools (done, measured)
+
+- New `LaggedAmgSession` (`sonium-solvers/src/solve/lagged.rs`,
+  re-exported from `solve`): GMRES+AMG across a matrix sequence
+  with policy-guarded reuse — refresh on CSR pattern change,
+  Frobenius value drift vs the build matrix, iteration growth over
+  the best-observed count on the current build, reuse cap, or
+  non-convergence (with one in-call fresh retry). Convergence is
+  certified by the same true-residual recompute as the stateless
+  facade, so reuse can only cost iterations, never accuracy.
+- Measured (`examples/phase_b_lagged_amortization.rs`, ~100k-DOF
+  shifted-Poisson sequence, 10 solves, release): stateless 18.9 s /
+  110 iterations / 10 builds vs lagged 15.1 s / 133 iterations /
+  2 builds (wall ratio 0.80; two AMG builds inside a 15 s total,
+  well under the 15% acceptance share). First-cut policy (cold-start
+  baseline) measured *slower* than stateless (1.35×) because the
+  refresh never fired while iterations crept 13→28; the shipped
+  best-observed baseline is the fix, and both numbers are recorded
+  in the example docs. At 10k DOFs reuse also loses (builds are
+  already cheap there) — lagging pays where setup dominates, as in
+  the audit's stored 100k-DOF records.
+- Assembly workspaces: `ElementScatter::assemble_into` no longer
+  materializes per-element triplet buffers (local matrices scatter
+  straight into CSR positions); mixed two-space assembly now uses
+  bulk DOF maps like generic assembly. Pre-existing pools kept:
+  `ElementScatter` pattern reuse, `Arc` quadrature cache (B1),
+  prebaked component assemblers.
+- Evidence: 3 new lagged unit tests (reuse correctness vs facade,
+  drift/pattern refresh reasons, fingerprint semantics);
+  `sonium-solvers --lib` 120 passed; `sonium-fem --lib` 2110.
+- **Remaining B3 gap:** drivers still opt in per call site — the
+  session is the reusable mechanism, but FEM/BEM sweep drivers
+  with their own internal GMRES loops (BEM frequency sweep,
+  speaker optimization inner solves) do not consume it yet. Wiring
+  the speaker loop is B6-adjacent and recorded there.
+- **Remaining-parts follow-up (2026-10-31, post-merge): driver
+  adoption done for the room-FEM sweep.** The reuse decision was
+  extracted from `LaggedAmgSession` into a public
+  `PreconditionerReuseController` (the session is now implemented
+  on it, behavior preserved). Both `fem_runner` sweep loops
+  (full-space and symmetry-mode, `sonium-sim-room`) now decide
+  rebuild-vs-reuse through the controller:
+  `rebuild_precond_every` remains the scheduled cap
+  (`max_reuses = every - 1`, same cadence as the old
+  `freq_idx % every` rule), value-drift checking is disabled
+  (Helmholtz values drift with k by construction), and the old
+  trailing-median `iteration_spike` test — which follows slow
+  iteration creep and never fires, the failure mode measured in
+  B3 — is replaced by the controller's best-observed-baseline
+  growth guard plus non-convergence arming. Retry-ladder rebuilds
+  call `record_build`, so controller state stays truthful.
+  Evidence: `controller_arms_refresh_on_slow_iteration_creep`
+  (solvers), `reuse_controller_catches_iteration_creep_median_missed`
+  (sim-room, replaces the median test), `sonium-sim-room --lib`
+  331 passed, `sonium-solvers` lagged tests 4 passed. BEM
+  frequency sweep and speaker inner solves keep their own
+  certified loops (unchanged).
+
+## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
+
+The persistent device-resident session already existed
+(`CudaLinearSolveSession`: persistent device CSR, retained
+preconditioner + Krylov workspace, device-vector I/O, numeric
+refresh by values upload). Phase B4 made its staging *typed* and
+published honest end-to-end numbers for it:
+
+- `Residency` / `CudaResidencyReport` now travel with every
+  `CudaLinearSolveStatus` (and via `residency_report()`), including
+  per-call bulk transfer byte counts. The report states what was
+  previously prose: operator/Krylov/apply are device-resident;
+  preconditioner *setup* is host work for AMG/ILU/Chebyshev/
+  Schwarz/Jacobi (`HostSetupDeviceApply`), device-resident for
+  Identity/caller-prepared. Nothing stages bulk work per solve.
+- End-to-end probe `crates/sonium-solvers/examples/phase_b_resident_session.rs`
+  (RTX PRO 6000 Blackwell, ~100k DOFs, 10 solves, release):
+  CUDA resident total 0.94 s — setup 0.39 s (host AMG build +
+  upload, reported separately, not hidden) + 10 `solve_host` calls
+  in 0.55 s *including* RHS upload and solution download per solve
+  — vs CPU lagged 12.5 s and CPU stateless 14.6 s on the same
+  sequence shape. Disclosure: the CUDA leg holds the operator
+  fixed (the residency point) with varying RHS, while the CPU legs
+  drift the matrix values per step, so the ratio (~13×) is an
+  end-to-end residency statement, not a like-for-like solver race.
+- Evidence: 8 native CUDA session tests pass including new
+  per-solver residency assertions.
+- **Remaining B4 gap:** FEM/BEM sweep *drivers* still use their own
+  device sessions (`sonium-fem` device time integration, BEM CUDA
+  paths) rather than this one session type; unifying driver wiring
+  is follow-up work. The audit's "one story" is satisfied at the
+  solver-session layer with typed staging; driver consolidation
+  was not attempted in this branch.
+- **Remaining-parts follow-up (2026-10-31, post-merge): one FEM
+  driver consolidated.** The rotating-machine A_z Newton loop
+  (`physics/electromagnetics/rotating_machine/az.rs`,
+  `IterativeCuda` + `GmresIlu`) previously built a fresh
+  `CudaBackend`, `MemoryPool`, and flexible FGMRES session on
+  *every* Newton step. It now retains one
+  `CudaLinearSolveSession` in its `LinearSolver` state (pool
+  owned by the `solve_az` frame, session borrowed for the whole
+  Newton loop): each step uploads the new tangent values and a
+  fresh device ILU(0) via `try_update_matrix_with_preconditioner`,
+  preserving the one-shot numerics (zero initial guess, fresh
+  ILU per tangent, provenance check). Session controls are fixed
+  at creation, so a step whose effective controls changed
+  (Eisenstat–Walker forcing tolerance, escalated budget) rebuilds
+  the session; a failed update drops it and falls through to
+  plain CUDA GMRES exactly like the old setup-failure path.
+  Evidence: builds clean with and without `--features cuda`;
+  `rotating_machine` lib tests 38 passed under both cfgs; new
+  GPU parity test
+  `cuda_gmres_ilu_resident_matches_cpu_direct_on_oracle_problem`
+  passes on an RTX PRO 6000 (rel L2 1.6e-8 vs CPU direct; trace
+  shows one session creation + three in-place updates across the
+  Newton steps of one `solve_az`), and the pre-existing oracle
+  parity test still passes (Cg/GmresJacobi/GmresAmg/Gmres legs,
+  rel L2 1.6e-8). The heavy coarse-motor parity test was started
+  but terminated after >70 min without visibility into its
+  sequential legs; it remains unverified in this follow-up (it
+  is `#[ignore]`d as heavy and its GmresIlu leg now has focused
+  coverage above). Stokes BDF CUDA workspace and BEM CUDA paths
+  keep their own sessions (unchanged).
+
+## B5 — Quotable performance records (done: hygiene + fixes; full deck rerun pending)
+
+- `perf/INVALID_ARMS.md` is now the do-not-quote authority
+  (bf16 widening arm — annotated in all four BLAS records —
+  dirty-worktree provenance, ns-scale no-op rows, thread-mismatched
+  comparisons, `sample_size(20)` CI caveat, the B2 H-matrix
+  non-number), linked from `perf/README.md` before any table.
+- `perf/phase-b-scaling-2026-10-31.md` publishes this phase's
+  measurements with provenance: FEM assembly log-log slopes and
+  thread scaling to 128 threads (saturates ~4.8× at 24.6k tets;
+  break-even consistent with the existing
+  `ELEMENTS_PER_THREAD = 256` gate — no constant change justified),
+  BEM crossover, lagged amortization, resident CUDA end-to-end.
+- Code fixes the audit routed here: Quickhull vertex dedup is now
+  a hashed epsilon-grid (expected O(N), bit-identical output vs
+  the brute-force reference incl. NaN handling; the hull core's
+  outside-set recomputation remains as-is) and the capture
+  resampler caches its 1025×129 Kaiser prototype table by exact
+  ratio instead of rebuilding ~132k Bessel evaluations per call.
+- **Remaining B5 gap:** the full canonical-deck rerun (`just bench`
+  on a clean tree with medians/CI/VmHWM per cell) was not
+  executed — it is a multi-hour campaign and this worktree is by
+  construction dirty with the Phase B diff. The committed probe
+  examples make every Phase B number above reproducible from
+  named source.
+- **Remaining-parts follow-up (2026-10-31, post-merge): bounded
+  deck rerun executed** via `scripts/bench_machine.py --quick
+  --backend cpu` restricted to the Phase-B-touched areas
+  (run dir `target/bench-runs/20261031-215306-x2uhfuwf`, dirty
+  worktree with the remaining-parts diff, shared machine — cite
+  as smoke-level medians, not clean-tree records). 5 of 6 targets
+  PASS; `sonium-fem/scaling_3d` FAILs for a pre-existing reason
+  (custom `harness = false` main rejects cargo's `--bench`
+  argument; untouched by this diff). Headline medians
+  (Criterion quick, 95% CI in the run logs):
+  `tbem_assembly_scaling` 320 panels: 675 ms 1-thread vs
+  14.2 ms all-threads (the B2 fix path); `hmatrix_matvec`
+  forward 1,280/5,120 DOFs: 2.70/92.6 ms; `bem_solve`
+  12×24 ka1: 118.7 ms; FEM `assembly_3d/helmholtz/10`: 8.65 ms;
+  solvers `gmres/ilut/10000`: 6.73 ms, `cg/amg_sgs/10000`:
+  11.1 ms. The full clean-tree deck remains a separate campaign.
+
+## B6 — Speaker loop at design speed with a real gate (gate done; speed not met)
+
+- Broadband gate implemented in `MonolithicEvidenceGate`
+  (`require_broadband_mesh_convergence`, constructor
+  `strict_broadband_product()`): promotion requires a retained
+  three-level ladder at each of seven frequencies spanning
+  200 Hz–16 kHz (`BROADBAND_GATE_FREQUENCIES_HZ`) with
+  adjacent-level observable error ≤ 2%
+  (`BROADBAND_GATE_MAX_ADJACENT_ERROR`), enforced inside
+  `validate_monolithic_product_evidence` with errors naming the
+  missing/exceeded frequency. The historical single-frequency
+  ladder claim no longer promotes under this gate (tested).
+- Compressed adjoint: already wired — above the speaker
+  H-matrix threshold the forward and adjoint solves both run
+  FGMRES on the H-matrix operator (`solve_bem_system_hmatrix`,
+  `solve_bem_adjoint_system_hmatrix`, used by
+  `optimization.rs`), with exact-residual sentinels. No change
+  needed beyond B2's defaults at the BEM-crate layer.
+- **Iteration speed acceptance (< 60 s) is NOT met at product
+  scale.** Measured this branch (release, shared machine): the
+  tiny-model product simulation test (1,000 Hz, 2,624 exterior
+  DOFs, dense LU strategy, coupled product physics) took 77.8 s
+  for one frequency. The BEM-only iteration is *not* the
+  bottleneck: `examples/phase_b_speaker_iteration.rs` on the
+  bundled two-way model at 1,000 Hz (768 DOFs) runs 0.94 s with
+  the default strategy vs 4.44 s forced H-matrix (field agreement
+  3.2e-8) — the speaker thresholds select correctly there, and
+  transplanting the BEM-crate 1,280-DOF crossover (measured at
+  ACA 1e-6; speaker uses 1e-8) would be a regression, so they
+  were deliberately left unchanged. The 77.8 s lives in the
+  product-model coupled solves/meshing around the BEM core;
+  closing the <60 s gated-iteration goal needs that
+  speaker-specific work, not solver-strategy changes. At
+  8,000 Hz the same two-way model did not complete even its
+  first (default-strategy) leg within 58 minutes on this shared
+  machine (25 GiB RSS, actively computing when terminated for
+  this record; bound only, no timing claimed) — high-frequency
+  design iteration is hours-scale today, which is precisely the
+  regime the broadband gate now refuses to promote without
+  evidence.
+- Evidence: `broadband_gate_requires_full_band_ladders_within_two_percent`
+  (pass / single-frequency reject / top-band 5% reject legs).
+- **Remaining-parts follow-up (2026-10-31, post-merge): the
+  <60 s product iteration is met at the measured product scale,
+  via the B2 root-cause fix.** The 77.8 s was not coupled-physics
+  cost: the speaker dense path assembles through the same TBEM
+  builders whose rayon `fold`/`reduce` cloned a dense N×N system
+  per task split (see B2 follow-up). After the fix, the identical
+  tiny-model product test
+  (`directivity_export::tests::exported_grid_matches_room_source_convention`,
+  2,624 DOFs, dense LU, 500 Hz + 1 kHz) runs in **2.27 s** at
+  0.6 GiB peak RSS (release, shared machine, measured while a
+  BEM crossover probe ran concurrently). Sibling heavy tests
+  scaled likewise: `export_reproduces_sim_pressures_on_grid_nodes`
+  2.3 s, `test_run_simulation_single_freq` 2.1 s,
+  `product_structural_feedback_is_exchanged_and_retained` 2.9 s
+  (all four had been SIGKILLed or >300 s under parallel nextest
+  memory contention before the fix — the contention itself was
+  largely this defect). `test_adjoint_solve_hmatrix_smoke`
+  remains 91 s: that path is ACA assembly-bound (entry
+  evaluation), a different profile from the dense product loop.
+  Speaker solver thresholds are still unchanged (the 1 kHz
+  default-vs-H-matrix evidence above stands). The 8 kHz two-way
+  bound is unchanged in kind: re-run after the fix, the first
+  (default-strategy) leg still did not complete within 55 min
+  (terminated for this record; ~27 GiB RSS, consistent with one
+  dense operator at the 8 kHz mesh, actively computing) — that
+  regime is dense-factorization cost at ~40k DOFs, not the
+  allocation defect, and remains hours-scale; the broadband
+  gate continues to refuse promotion without evidence there.
+
+## Verification summary (2026-10-31, this worktree)
+
+- `cargo check --workspace`: clean.
+- Suites: sonium-fem --lib 2110 passed; sonium-bem --lib 564 +
+  integration suites; sonium-solvers --lib 120 (+8 native CUDA
+  session tests with `--features cuda`); sonium-mesher --lib 217;
+  sonium-audio --lib 1144; sonium-sim-room --lib 331;
+  sonium-roomsim --lib 85; sonium-sim-speaker-modeling --lib 678
+  passed with 2 failures that reproduce identically on the
+  pristine main checkout at the same base commit
+  (`body_fitted_tilted_driver_monolithic_closes_all_blocks`,
+  `body_fitted_sealed_product_monolithic_closes_tilted_distinct_wall_driver_blocks`)
+  — pre-existing, not Phase B regressions. sonium-sim-speaker:
+  named heavy tests pass in release; full debug suite was
+  SIGKILLed under parallel resource contention and not rerun to
+  completion.
+- New tests: B1 bulk-map/CSR parity (4), B2 Auto resolution +
+  MLFMM sweep reuse, B3 lagged session (3), B4 residency
+  assertions in CUDA session suites, B5 resampler cache + hull
+  dedup equivalence, B6 broadband gate (3 legs).
+- Formatting: `cargo fmt` applied per touched crate (collateral
+  reformats in five untouched FEM files reverted).
+
+## Merge notes
+
+- Base is `44e1531d`, which already contains the audit's Phase A
+  implementation; nothing in Phase A surfaces was re-done. Files
+  also likely touched by concurrent Phase A work: `spaces/hcurl.rs`,
+  `spaces/hdiv.rs`, `spaces/traits.rs`, `assembly/generic.rs` —
+  expect textual but not semantic conflicts there.
+- Phase C1 (separate worktree) touched only
+  `sonium-bem/src/core/postprocess/pressure.rs` + tests/README;
+  no overlap with this branch.
+- Base HEAD does not compile clean (committed
+  `type25_triangle_impact` module, file still untracked in the QA
+  agent's checkout). This worktree carries an excluded local copy
+  for compilation only; delete it when rebasing onto the commit
+  that lands the real file.
+- Open acceptance items not closed here are listed per section
+  above (B1 3-D H(div) topology-free tabulation, B2 20k×24
+  campaign, B3 driver adoption, B4 driver consolidation, B5 full
+  deck rerun, B6 <60 s iteration).
+
+## Remaining-parts implementation (2026-10-31, post-merge follow-up)
+
+Phase B was merged to sonium `main` as `b7ee4500`; the gaps above
+were then implemented on this branch (fast-forwarded to `b7ee4500`
+first). Per-item detail is in the "Remaining-parts follow-up"
+bullets in B1–B6. Status now: B1 3-D H(div) topology-free — done
+(RT1 hex face axes still read stored face ordering); API redesign
+(`num_components_for_mesh`) — done; B2 H-matrix memory defect —
+fixed at root (TBEM rayon fold), 5,120 and 20,480 DOF crossovers
+complete, 20k×24 sweep still unexecuted (multi-hour; blocker
+gone); B3 driver adoption — done for both room-FEM sweep loops
+via the extracted `PreconditionerReuseController`; B4 driver
+consolidation — done for the A_z CUDA ILU Newton loop (resident
+session; heavy coarse-motor parity test still unverified, see
+B4); B5 — bounded deck rerun executed (5/6 PASS, full clean-tree
+deck still a separate campaign); B6 <60 s — met at the measured
+product scale (2.27 s), 8 kHz bound unchanged.
+
+Verification of the follow-up diff (this worktree):
+`cargo check --workspace` clean; suites sonium-fem --lib 2111 +
+`phase_b_bulk_dof_maps` 6, sonium-bem --lib 565,
+sonium-solvers --lib 121, sonium-mesher --lib 219,
+sonium-sim-room --lib 331, sonium-sim-speaker named heavy tests
+release (2.1–2.9 s each, `test_adjoint_solve_hmatrix_smoke`
+91 s), sonium-sim-speaker-modeling --lib 678 passed + the same
+2 pre-existing failures. Clippy per the Justfile gate is clean
+on the touched crates' libs (`--no-deps`); two failures in
+untouched dependencies (`sonium-compute` unfulfilled
+`#[expect]`, `sonium-solvers-preconditioners` dead code)
+reproduce identically on pristine main and are not from this
+diff. The Metal TBEM site received the identical transform as
+the scalar/SIMD sites but cannot be compiled on Linux (Metal is
+macOS-only by `compile_error!` design) — unverified on macOS.
+New durable tests/probes: `parallel_stabilized_build_matches_row_evaluation`,
+`controller_arms_refresh_on_slow_iteration_creep`,
+`reuse_controller_catches_iteration_creep_median_missed`,
+`face_signs_are_locally_replicable_from_sorted_nodes`,
+`num_components_for_mesh_matches_tabulation_width`,
+`cuda_gmres_ilu_resident_matches_cpu_direct_on_oracle_problem`,
+`examples/phase_b_hmatrix_memory.rs`. This diff is uncommitted,
+awaiting user direction (as is committing this file and bumping
+the parent `sonium` submodule pointer).

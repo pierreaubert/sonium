@@ -10,6 +10,42 @@ use super::types::{BoundaryFace, Mesh, MeshConnectivityError, Point};
 use rayon::prelude::*;
 use std::collections::HashMap;
 
+/// Canonical face normal: the geometric normal of the face whose
+/// nodes are traversed in ascending node-id order.
+///
+/// The canonical orientation of a face is defined by this
+/// order-independent rule (not by whichever element happens to
+/// introduce the face), so any single element can reproduce its
+/// face signs locally from node ids and positions — see
+/// [`canonical_face_sign`]. For quads the ascending order is not a
+/// geometric traversal; the normal still only needs to be
+/// deterministic and shared by both neighbors, which the sorted
+/// first-three-corners rule in [`compute_face_normal`] provides.
+fn canonical_face_normal(nodes: &[Point], sorted_face_nodes: &[usize]) -> [f64; 3] {
+    compute_face_normal(nodes, &Face::from_nodes(sorted_face_nodes))
+}
+
+/// Orientation sign of one element-local face against the canonical
+/// (ascending-node) face normal: `+1` when the local traversal's
+/// normal aligns with the canonical normal, `-1` otherwise.
+///
+/// This is exactly the sign [`MeshTopology::element_face_signs`]
+/// stores, computed from one element's data alone. It lets
+/// face-DOF spaces (3-D H(div)) tabulate without building the
+/// whole-mesh topology.
+pub fn canonical_face_sign(nodes: &[Point], local_face_nodes: &[usize]) -> i8 {
+    let local_normal = compute_face_normal(nodes, &Face::from_nodes(local_face_nodes));
+    let mut sorted: Vec<usize> = local_face_nodes.to_vec();
+    sorted.sort_unstable();
+    let canonical_normal = canonical_face_normal(nodes, &sorted);
+    let dot: f64 = local_normal
+        .iter()
+        .zip(canonical_normal.iter())
+        .map(|(a, b)| a * b)
+        .sum();
+    if dot >= 0.0 { 1 } else { -1 }
+}
+
 fn compute_face_normal(nodes: &[Point], face: &Face) -> [f64; 3] {
     match face {
         Face::Triangle([i0, i1, i2]) => {
@@ -61,7 +97,9 @@ pub struct MeshTopology {
     pub face_map: HashMap<FaceKey, usize>,
     /// Per-element face connectivity: `element_faces[elem_idx][local_face]` = global face index.
     pub element_faces: Vec<Vec<usize>>,
-    /// Per-element face orientations: `+1` or `-1` indicating normal direction relative to global.
+    /// Per-element face orientations: `+1` or `-1` indicating the
+    /// local face normal direction relative to the canonical
+    /// (ascending-node) face normal — see [`canonical_face_sign`].
     pub face_orientations: Vec<Vec<i8>>,
     /// Boundary faces: global face indices on each boundary marker.
     pub boundary_faces: HashMap<i32, Vec<usize>>,
@@ -136,11 +174,29 @@ pub enum FaceKey {
     Quad([usize; 4]),
 }
 
+/// Sorted node ids carried by a face key.
+fn key_nodes(key: &FaceKey) -> Vec<usize> {
+    match key {
+        FaceKey::Triangle(nodes) => nodes.to_vec(),
+        FaceKey::Quad(nodes) => nodes.to_vec(),
+    }
+}
+
+/// Sign of `local_normal` against a reference normal (zero-area
+/// faces deterministically take `+1`).
+fn orientation_sign(local_normal: [f64; 3], reference: [f64; 3]) -> i8 {
+    let dot = local_normal[0] * reference[0]
+        + local_normal[1] * reference[1]
+        + local_normal[2] * reference[2];
+    if dot >= 0.0 { 1 } else { -1 }
+}
+
 /// Per-element extraction payload from phase 1.
 #[derive(Debug, Clone)]
 struct PerElem {
     edge_keys: Vec<(usize, usize, i8)>, // (min, max, orientation_for_this_elem)
-    face_data: Vec<(Face, FaceKey, [f64; 3])>, // (oriented face, sorted key, local normal)
+    // (oriented face, sorted key, local normal, canonical normal)
+    face_data: Vec<(Face, FaceKey, [f64; 3], [f64; 3])>,
 }
 
 fn prep_one(mesh: &Mesh, elem: &crate::mesh::types::Element) -> PerElem {
@@ -171,7 +227,9 @@ fn prep_one(mesh: &Mesh, elem: &crate::mesh::types::Element) -> PerElem {
             let face = Face::from_nodes(face_nodes);
             let key = face.sorted_key();
             let normal = compute_face_normal(&mesh.nodes, &face);
-            (face, key, normal)
+            let sorted_nodes: Vec<usize> = key_nodes(&key);
+            let canonical = canonical_face_normal(&mesh.nodes, &sorted_nodes);
+            (face, key, normal, canonical)
         })
         .collect();
 
@@ -224,23 +282,17 @@ fn merge_serial(prepped: Vec<PerElem>) -> MergedTopo {
 
         let mut elem_face_indices = Vec::with_capacity(prep.face_data.len());
         let mut elem_face_orientations = Vec::with_capacity(prep.face_data.len());
-        for (face, key, local_normal) in prep.face_data {
+        for (face, key, local_normal, canonical_normal) in prep.face_data {
+            // Orientation is against the canonical (ascending-node)
+            // normal for every occurrence, including the first, so
+            // signs are locally replicable (`canonical_face_sign`).
+            elem_face_orientations.push(orientation_sign(local_normal, canonical_normal));
             let global_idx = match merged.face_map.entry(key) {
-                std::collections::hash_map::Entry::Occupied(o) => {
-                    let stored_idx = *o.get();
-                    let stored_normal = merged.face_normals[stored_idx];
-                    let dot = local_normal[0] * stored_normal[0]
-                        + local_normal[1] * stored_normal[1]
-                        + local_normal[2] * stored_normal[2];
-                    let orientation = if dot >= 0.0 { 1i8 } else { -1i8 };
-                    elem_face_orientations.push(orientation);
-                    stored_idx
-                }
+                std::collections::hash_map::Entry::Occupied(o) => *o.get(),
                 std::collections::hash_map::Entry::Vacant(v) => {
                     let idx = merged.faces.len();
                     merged.faces.push(face);
-                    merged.face_normals.push(local_normal);
-                    elem_face_orientations.push(1i8);
+                    merged.face_normals.push(canonical_normal);
                     *v.insert(idx)
                 }
             };
@@ -258,6 +310,7 @@ struct ShardTopo {
     edge_lut: HashMap<(usize, usize), usize>,
     elem_edges: Vec<Vec<usize>>,
     elem_edge_ori: Vec<Vec<i8>>,
+    // (oriented face, sorted key, canonical normal)
     face_uniques: Vec<(Face, FaceKey, [f64; 3])>,
     face_lut: HashMap<FaceKey, usize>,
     elem_faces: Vec<Vec<usize>>,
@@ -292,18 +345,20 @@ fn build_shard(chunk: &[PerElem]) -> ShardTopo {
 
         let mut fseq = Vec::with_capacity(prep.face_data.len());
         let mut fori = Vec::with_capacity(prep.face_data.len());
-        for (face, key, normal) in &prep.face_data {
+        for (face, key, normal, canonical_normal) in &prep.face_data {
             let local = *shard.face_lut.entry(key.clone()).or_insert_with(|| {
                 let idx = shard.face_uniques.len();
                 shard
                     .face_uniques
-                    .push((face.clone(), key.clone(), *normal));
+                    .push((face.clone(), key.clone(), *canonical_normal));
                 idx
             });
             fseq.push(local);
-            let stored = shard.face_uniques[local].2;
-            let dot = normal[0] * stored[0] + normal[1] * stored[1] + normal[2] * stored[2];
-            fori.push(if dot >= 0.0 { 1i8 } else { -1i8 });
+            // Canonical normals for one key are identical in every
+            // shard, so this shard-local orientation is already the
+            // global one; the merge flip pass remains as a no-op
+            // guard for degenerate faces.
+            fori.push(orientation_sign(*normal, *canonical_normal));
         }
         shard.elem_faces.push(fseq);
         shard.elem_face_ori.push(fori);
@@ -315,11 +370,12 @@ fn build_shard(chunk: &[PerElem]) -> ShardTopo {
 /// then shards merge in element order so global indices — and therefore
 /// every per-element sequence — are identical to [`merge_serial`].
 ///
-/// Face orientations are stored relative to each shard's first-occurrence
-/// normal; the ordered merge records a flip flag per shard-local face
-/// whenever the global first occurrence traverses the face oppositely, and
-/// the rewrite pass applies it. (On degenerate zero-area faces the sign is
-/// arbitrary but still deterministic.)
+/// Face orientations are stored relative to the canonical
+/// (ascending-node) normal, which is identical in every shard, so
+/// shard-local orientations are already global; the ordered merge
+/// still records a flip flag per shard-local face (comparing
+/// canonical normals) as a guard for degenerate zero-area faces,
+/// where the sign is arbitrary but deterministic.
 fn merge_sharded(prepped: &[PerElem], policy: &ParallelPolicy) -> MergedTopo {
     let shards_n = policy
         .shard_count(prepped.len(), TOPOLOGY_ITEMS_PER_THREAD)
@@ -666,7 +722,9 @@ fn boundary_face_edges(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mesh::{BoundaryType, ElementType, unit_cube_tetrahedra, unit_square_triangles};
+    use crate::mesh::{
+        BoundaryType, ElementType, unit_cube_hexahedra, unit_cube_tetrahedra, unit_square_triangles,
+    };
 
     #[test]
     fn test_topology_2d_triangle_mesh() {
@@ -692,6 +750,48 @@ mod tests {
         for (i, &(a, b)) in topo.edges.iter().enumerate() {
             assert!(a < b, "Edge {i}: ({a}, {b}) should have a < b");
             assert_eq!(topo.edge_map[&(a, b)], i);
+        }
+    }
+
+    #[test]
+    fn face_signs_are_locally_replicable_from_sorted_nodes() {
+        // Remaining-Phase-B contract: the canonical face normal is
+        // defined by the ascending-node traversal of the face, so
+        // any element can reproduce its face signs locally from
+        // node ids and positions alone — no whole-mesh topology.
+        // (This is what lets 3-D H(div) tabulate topology-free.)
+        for mesh in [
+            unit_cube_tetrahedra(2),
+            unit_cube_tetrahedra(3),
+            unit_cube_hexahedra(2),
+        ] {
+            let topo = MeshTopology::build(&mesh);
+            for (elem_idx, element) in mesh.elements.iter().enumerate() {
+                let vertices = element.vertices();
+                let local_faces = element.element_type.local_faces();
+                let topo_signs = topo.element_face_signs(elem_idx);
+                assert_eq!(topo_signs.len(), local_faces.len());
+                for (local_idx, local_face) in local_faces.iter().enumerate() {
+                    let face_nodes: Vec<usize> =
+                        local_face.iter().map(|&node| vertices[node]).collect();
+                    let local_face = Face::from_nodes(&face_nodes);
+                    let local_normal = compute_face_normal(&mesh.nodes, &local_face);
+                    let mut sorted = face_nodes.clone();
+                    sorted.sort_unstable();
+                    let canonical_face = Face::from_nodes(&sorted);
+                    let canonical_normal = compute_face_normal(&mesh.nodes, &canonical_face);
+                    let dot: f64 = local_normal
+                        .iter()
+                        .zip(canonical_normal.iter())
+                        .map(|(a, b)| a * b)
+                        .sum();
+                    let expected: i8 = if dot >= 0.0 { 1 } else { -1 };
+                    assert_eq!(
+                        topo_signs[local_idx], expected,
+                        "elem {elem_idx} local face {local_idx}: topology sign must equal the locally computable canonical sign"
+                    );
+                }
+            }
         }
     }
 

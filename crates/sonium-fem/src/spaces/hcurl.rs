@@ -218,6 +218,12 @@ impl FunctionSpace for HcurlSpace {
         3
     }
 
+    fn num_components_for_mesh(&self, mesh: &Mesh) -> usize {
+        // Dimension-agnostic space: the tabulation width follows
+        // the mesh (2-D triangle/quad vs 3-D tet/hex).
+        mesh.dimension
+    }
+
     fn num_global_dofs(&self, mesh: &Mesh) -> usize {
         let topo = crate::mesh::topology::MeshTopology::build(mesh);
         self.num_global_dofs_with_topo(mesh, &topo)

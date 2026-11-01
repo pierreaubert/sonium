@@ -3,6 +3,34 @@
 All notable changes to the OpenCourant-parity crates (`sonium-qa`,
 `sonium-fem`, `sonium-compute`, `sonium-bench`). Dates are UTC.
 
+## 2026-10-31 — Phase B remaining parts (audit §6 follow-up)
+
+Patch bumps: `sonium-bem` 0.5.2, `sonium-fem` 0.7.2,
+`sonium-solvers` 0.5.2, `sonium-mesher` 0.2.1, `sonium-sim-room`
+0.5.1. Record: `PHASE_B.md` (remaining-parts section).
+
+- Fixed a defect-class memory blow-up in parallel TBEM assembly:
+  the stabilized builders folded full dense `TbemSystem`
+  accumulators through rayon's `fold`/`reduce` (one N×N system
+  per task split; 8.6 GiB live at 1,280 DOFs, OOM at 5,120).
+  Rows are now evaluated independently and scattered once.
+  TBEM build at 1,280 DOFs: 5.94 s → 0.21 s; speaker product
+  iteration (2,624 DOFs): 77.8 s → 2.27 s; H-matrix crossover
+  completes at 5,120 and 20,480 DOFs.
+- `FunctionSpace::num_components_for_mesh` (additive API):
+  dimension-agnostic H(curl)/H(div) spaces report the mesh
+  dimension instead of the ambient 3.
+- Canonical order-independent face normal in `MeshTopology`
+  (ascending-node traversal, `canonical_face_sign`); 3-D H(div)
+  tabulation no longer builds topology for face signs.
+- `PreconditionerReuseController` extracted from
+  `LaggedAmgSession` and adopted by both room-FEM sweep loops
+  (scheduled cap preserved; best-observed iteration baseline
+  replaces the creep-blind trailing-median spike test).
+- Rotating-machine A_z CUDA ILU path consolidated onto one
+  resident `CudaLinearSolveSession` across Newton iterations
+  (was: fresh backend/pool/session per step).
+
 ## 2026-10-17 — Coordinated minor release
 
 Bumps: every crate in the `sonium` workspace received a minor version bump (patch reset to zero). Crate changelogs were released or introduced to match, and crates that had no `README.md` gained one. No API break is implied by the coordinated bump itself; per-crate entries carry the substantive notes.
