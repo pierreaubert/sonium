@@ -550,6 +550,19 @@ pub fn compute_total_field_checked(
         .zip(p_scattered.iter())
         .enumerate()
     {
+        let p_scattered = match on_surface_total_pressure(
+            position,
+            elements,
+            nodes,
+            surface_pressure,
+            surface_velocity,
+            incident_field,
+            physics,
+            basis_order,
+        ) {
+            Some(total) => total - p_incident,
+            None => p_scattered,
+        };
         let total = p_incident + p_scattered;
         if !total.re.is_finite() || !total.im.is_finite() {
             return Err(FieldEvaluationError::NonFiniteResult { point: index });
@@ -2322,6 +2335,270 @@ fn integrate_quad_point_gradient(
     gradient
 }
 
+fn triangle_reference_coordinates(
+    point: &[f64; 3],
+    vertices: &[[f64; 3]; 3],
+) -> Option<(f64, f64)> {
+    let edge0 = [
+        vertices[1][0] - vertices[0][0],
+        vertices[1][1] - vertices[0][1],
+        vertices[1][2] - vertices[0][2],
+    ];
+    let edge1 = [
+        vertices[2][0] - vertices[0][0],
+        vertices[2][1] - vertices[0][1],
+        vertices[2][2] - vertices[0][2],
+    ];
+    let relative = [
+        point[0] - vertices[0][0],
+        point[1] - vertices[0][1],
+        point[2] - vertices[0][2],
+    ];
+    let dot = |a: &[f64; 3], b: &[f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let denominator = dot(&edge0, &edge0) * dot(&edge1, &edge1) - dot(&edge0, &edge1).powi(2);
+    if !denominator.is_finite() || denominator <= 1.0e-30 {
+        return None;
+    }
+    let xi = (dot(&edge1, &edge1) * dot(&relative, &edge0)
+        - dot(&edge0, &edge1) * dot(&relative, &edge1))
+        / denominator;
+    let eta = (dot(&edge0, &edge0) * dot(&relative, &edge1)
+        - dot(&edge0, &edge1) * dot(&relative, &edge0))
+        / denominator;
+    let reconstructed = [
+        vertices[0][0] + xi * edge0[0] + eta * edge1[0],
+        vertices[0][1] + xi * edge0[1] + eta * edge1[1],
+        vertices[0][2] + xi * edge0[2] + eta * edge1[2],
+    ];
+    let element_size = dot(&edge0, &edge0).sqrt().max(dot(&edge1, &edge1).sqrt());
+    let tolerance = 1.0e-9;
+    if xi < -tolerance
+        || eta < -tolerance
+        || xi + eta > 1.0 + tolerance
+        || point_distance(point, &reconstructed) > 1.0e-9 * element_size.max(1.0)
+    {
+        return None;
+    }
+    Some((xi.clamp(0.0, 1.0), eta.clamp(0.0, 1.0)))
+}
+
+fn quad_reference_coordinates(point: &[f64; 3], vertices: &[[f64; 3]; 4]) -> Option<(f64, f64)> {
+    let position = |s: f64, t: f64| {
+        let weights = [
+            0.25 * (1.0 - s) * (1.0 - t),
+            0.25 * (1.0 + s) * (1.0 - t),
+            0.25 * (1.0 + s) * (1.0 + t),
+            0.25 * (1.0 - s) * (1.0 + t),
+        ];
+        let mut result = [0.0_f64; 3];
+        for (vertex, weight) in vertices.iter().zip(weights) {
+            for axis in 0..3 {
+                result[axis] += weight * vertex[axis];
+            }
+        }
+        result
+    };
+    let tangents = |s: f64, t: f64| {
+        let ds = [
+            -0.25 * (1.0 - t),
+            0.25 * (1.0 - t),
+            0.25 * (1.0 + t),
+            -0.25 * (1.0 + t),
+        ];
+        let dt = [
+            -0.25 * (1.0 - s),
+            -0.25 * (1.0 + s),
+            0.25 * (1.0 + s),
+            0.25 * (1.0 - s),
+        ];
+        let mut result = ([0.0_f64; 3], [0.0_f64; 3]);
+        for (index, vertex) in vertices.iter().enumerate() {
+            for axis in 0..3 {
+                result.0[axis] += ds[index] * vertex[axis];
+                result.1[axis] += dt[index] * vertex[axis];
+            }
+        }
+        result
+    };
+    let dot = |a: &[f64; 3], b: &[f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let element_size = (0..4)
+        .map(|index| point_distance(&vertices[index], &vertices[(index + 1) % 4]))
+        .fold(0.0_f64, f64::max);
+    let (mut s, mut t) = (0.0_f64, 0.0_f64);
+    for _ in 0..24 {
+        let current = position(s, t);
+        let residual = [
+            point[0] - current[0],
+            point[1] - current[1],
+            point[2] - current[2],
+        ];
+        if point_distance(point, &current) <= 1.0e-11 * element_size.max(1.0) {
+            break;
+        }
+        let (ds, dt) = tangents(s, t);
+        let gram00 = dot(&ds, &ds);
+        let gram01 = dot(&ds, &dt);
+        let gram11 = dot(&dt, &dt);
+        let determinant = gram00 * gram11 - gram01 * gram01;
+        if !determinant.is_finite() || determinant <= 1.0e-30 {
+            return None;
+        }
+        s += (gram11 * dot(&residual, &ds) - gram01 * dot(&residual, &dt)) / determinant;
+        t += (-gram01 * dot(&residual, &ds) + gram00 * dot(&residual, &dt)) / determinant;
+        if !s.is_finite() || !t.is_finite() {
+            return None;
+        }
+    }
+    let tolerance = 1.0e-9;
+    if s < -1.0 - tolerance
+        || s > 1.0 + tolerance
+        || t < -1.0 - tolerance
+        || t > 1.0 + tolerance
+        || point_distance(point, &position(s, t)) > 1.0e-9 * element_size.max(1.0)
+    {
+        return None;
+    }
+    Some((s.clamp(-1.0, 1.0), t.clamp(-1.0, 1.0)))
+}
+
+fn element_reference_coordinates(
+    point: &[f64; 3],
+    element: &Element,
+    nodes: &[[f64; 3]],
+) -> Option<(f64, f64)> {
+    match element.element_type {
+        ElementType::Tri3 if element.connectivity.len() == 3 => {
+            let vertices = [
+                *nodes.get(element.connectivity[0])?,
+                *nodes.get(element.connectivity[1])?,
+                *nodes.get(element.connectivity[2])?,
+            ];
+            triangle_reference_coordinates(point, &vertices)
+        }
+        ElementType::Quad4 if element.connectivity.len() == 4 => {
+            let vertices = [
+                *nodes.get(element.connectivity[0])?,
+                *nodes.get(element.connectivity[1])?,
+                *nodes.get(element.connectivity[2])?,
+                *nodes.get(element.connectivity[3])?,
+            ];
+            quad_reference_coordinates(point, &vertices)
+        }
+        _ => None,
+    }
+}
+
+fn interpolated_surface_pressure(
+    element: &Element,
+    boundary_index: usize,
+    surface_pressure: &[Complex64],
+    basis_order: BasisOrder,
+    reference: (f64, f64),
+) -> Option<Complex64> {
+    match basis_order {
+        BasisOrder::Constant => surface_pressure.get(boundary_index).copied(),
+        BasisOrder::Linear | BasisOrder::Quadratic => {
+            if element
+                .dof_addresses
+                .iter()
+                .any(|&dof| surface_pressure.get(dof).is_none())
+            {
+                return None;
+            }
+            let basis =
+                panel_basis_values(element.element_type, basis_order, reference.0, reference.1);
+            Some(interpolate_discontinuous_data(
+                Some(surface_pressure),
+                &element.dof_addresses,
+                &basis,
+            ))
+        }
+    }
+}
+
+fn prescribed_surface_pressure(
+    element: &Element,
+    basis_order: BasisOrder,
+    reference: (f64, f64),
+) -> Option<Complex64> {
+    let BoundaryCondition::Pressure(values) = &element.boundary_condition else {
+        return None;
+    };
+    if values.is_empty() {
+        return None;
+    }
+    if !matches!(basis_order, BasisOrder::Constant) {
+        let basis = panel_basis_values(element.element_type, basis_order, reference.0, reference.1);
+        if values.len() == basis.len() {
+            return Some(
+                values
+                    .iter()
+                    .zip(basis.iter())
+                    .map(|(value, weight)| *value * weight)
+                    .sum(),
+            );
+        }
+    }
+    Some(values.iter().copied().sum::<Complex64>() / values.len() as f64)
+}
+
+/// Exterior total-pressure limit for a point lying on boundary panels.
+///
+/// Representation-formula quadrature converges to the principal-value
+/// (half-trace) expression on the panel itself; the exterior limit is the
+/// solved Cauchy trace. At a shared edge/node of a discontinuous basis
+/// the containing panel traces are averaged.
+fn on_surface_total_pressure(
+    point: &[f64; 3],
+    elements: &[Element],
+    nodes: &[[f64; 3]],
+    surface_pressure: &[Complex64],
+    surface_velocity: Option<&[Complex64]>,
+    incident_field: &IncidentField,
+    physics: &PhysicsParams,
+    basis_order: BasisOrder,
+) -> Option<Complex64> {
+    let incident = incident_field.evaluate_pressure(&[*point], physics)[0];
+    let mut total = Complex64::new(0.0, 0.0);
+    let mut containing = 0_usize;
+    let mut boundary_index = 0_usize;
+    for element in elements
+        .iter()
+        .filter(|element| !element.property.is_evaluation())
+    {
+        let current_boundary_index = boundary_index;
+        boundary_index += 1;
+        let Some(reference) = element_reference_coordinates(point, element, nodes) else {
+            continue;
+        };
+        let value = if surface_velocity.is_some() {
+            incident
+                + interpolated_surface_pressure(
+                    element,
+                    current_boundary_index,
+                    surface_pressure,
+                    basis_order,
+                    reference,
+                )?
+        } else if let Some(prescribed) =
+            prescribed_surface_pressure(element, basis_order, reference)
+        {
+            prescribed
+        } else {
+            interpolated_surface_pressure(
+                element,
+                current_boundary_index,
+                surface_pressure,
+                basis_order,
+                reference,
+            )?
+        };
+        total += value;
+        containing += 1;
+    }
+    (containing > 0).then_some(total / containing as f64)
+}
+
 /// Compute total field (incident + scattered) at evaluation points
 ///
 /// # Arguments
@@ -2365,11 +2642,20 @@ pub fn compute_total_field(
     let mut results = Vec::with_capacity(n_eval);
 
     for i in 0..n_eval {
-        results.push(FieldPoint::new(
-            eval_points[i],
-            p_incident[i],
-            p_scattered[i],
-        ));
+        let scattered = match on_surface_total_pressure(
+            &eval_points[i],
+            elements,
+            nodes,
+            surface_pressure,
+            surface_velocity,
+            incident_field,
+            physics,
+            basis_order,
+        ) {
+            Some(total) => total - p_incident[i],
+            None => p_scattered[i],
+        };
+        results.push(FieldPoint::new(eval_points[i], p_incident[i], scattered));
     }
 
     results

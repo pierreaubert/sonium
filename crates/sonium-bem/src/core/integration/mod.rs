@@ -40,6 +40,7 @@ pub use gauss::*;
 pub use regular::{
     HIGH_ACCURACY_THRESHOLD, QUASI_SINGULAR_THRESHOLD, integrate_g_only, integrate_h_only,
     optimal_quadrature_order, quasi_singular_integration, regular_integration,
+    regular_integration_adaptive_checked, regular_integration_adaptive_error_estimate,
     regular_integration_checked, regular_integration_error_estimate,
     regular_integration_fixed_order, regular_integration_fixed_order_source_point_derivative,
     regular_integration_fixed_order_wavenumber_derivative, regular_integration_linear,

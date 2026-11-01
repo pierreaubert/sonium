@@ -152,14 +152,18 @@ Measured with `examples/bem_qualification_probe.rs` (each section prints the
 CSV behind one table below) and pinned as executable bounds in
 `tests/qualification_envelope.rs` plus `tests/fictitious_frequency_sweep.rs`.
 Errors are relative L2/max errors against the independent Mie series unless
-stated otherwise. Constant panels, `AssemblyMethod::Tbem`, direct solve,
-Burton–Miller unless the plain formulation is named.
+stated otherwise. The first tables are constant panels,
+`AssemblyMethod::Tbem`, direct solve, Burton–Miller with the production
+coupling `optimal_beta_scale(ka) * i/k` unless the plain formulation is
+named; later tables extend the same campaign to compressed backends,
+higher-order bases, soft/impedance/transmission/interior problems and
+external cross-checks.
 
 ### Error vs `ka`, rigid sphere (icosphere subdivision 3, 1280 panels)
 
 | Regime | Far-field err | Surface err | Notes |
 |---|---|---|---|
-| `ka = 0.01–0.1` (subdiv. 2) | 1e-6–2.3e-5 | 1.4e-2 at 0.01, falling to 1.8e-3 at 0.1 | surface error at `ka ≤ 0.05` is the Burton–Miller `i/k` coupling (plain formulation: 6e-5–3e-4 there); far field unaffected |
+| `ka = 0.01–0.1` (subdiv. 2) | 1e-6–2.3e-5 | 6.8e-4 at 0.01, 8.5e-4 at 0.05, 1.8e-3 at 0.1 | production coupling caps `|beta|` at the characteristic length for `ka <= 0.05` and blends back to 0.2·`i/k` by `ka = 0.1`; with the former unbounded 0.2·`i/k` coupling the surface error at 0.01 was 1.35e-2 (plain formulation 6e-5) |
 | `ka = 0.5–1` (subdiv. 2) | 3.9e-4–5.9e-4 | 4.7e-3–7.6e-3 | |
 | `ka ≈ 2.08` (interior Neumann eig.) | 4.4e-4 | 4.9e-3 | no feature at the eigenfrequency |
 | `ka = π` (interior Dirichlet eig.) | 8.2e-4 | 7.5e-3 | bracketing samples at ±0.1 within 2% of these values |
@@ -177,14 +181,18 @@ conditioning and on the cube (next tables).
 
 | Quantity | Plain | Burton–Miller |
 |---|---|---|
-| `σ_min` at `ka = 1.5` (baseline) | 0.48 | 0.83 |
-| `σ_min` near `ka = π` (window 3.06–3.22) | **0.030** (dip) | 0.66–0.68 (flat) |
-| `σ_min` near `ka = 4.4934` (window 4.41–4.57) | **0.010** (dip) | 0.58 (flat) |
-| cond₂ at `ka = 0.01 / 0.1 / 0.5 / 1` | 2.1 / 2.1 / 2.2 / 2.5 | 679 / 68 / 12.5 / 7.9 |
+| `σ_min` at `ka = 1.5` (baseline) | 0.48 | 0.57 |
+| `σ_min` near `ka = π` (window 3.06–3.22) | **0.030** (dip) | 0.21–0.25 (no dip) |
+| `σ_min` near `ka = 4.4934` (window 4.41–4.57) | **0.010** (dip) | 0.20–0.25 (no dip) |
+| cond₂ at `ka = 0.01 / 0.1 / 0.5 / 1` | 2.1 / 2.1 / 2.2 / 2.5 | 7.2 / 13.6 / 4.0 / 2.3 |
 
 Discrete dips sit slightly above the analytic eigenvalues (mesh shift).
-Low-`ka` Burton–Miller conditioning grows like `1/ka` through `σ_max`
-(the `i/k` coupling) while `σ_min ≈ 1`: benign down to the qualified floor.
+The Burton–Miller column uses the production coupling: validated
+0.2·`i/k` for `ka >= 0.1`, capped at the characteristic length for
+`ka <= 0.05` with a cubic blend between. The unbounded textbook coupling (`i/k`, scale 1) measured
+cond₂ = 679 at `ka = 0.01` through `σ_max` growth; the cap removes
+that growth (`σ_min = 0.94` at `ka = 0.01`) without giving up the
+nonzero imaginary coupling that removes the irregular frequencies.
 
 ### Non-spherical body: cube (QoI error vs refined Burton–Miller reference)
 
@@ -217,10 +225,24 @@ subdivides the reference element until distance/size ≥ 2
 distance/`h` = 0.01, and the two-sphere QoI error against a refined-mesh
 reference is 1.1e-3–3.1e-3 across `gap/h ∈ [0.05, 1]` at `ka = 1`.
 
-Note: `TbemQuadraturePolicy::default()` (abs. 1e-6 / rel. 1e-4 adjacent-order
-budget) rejects even a plain sphere mesh at its first self-pair, so at
-default tolerances it is a strictness gate on singular quadrature, not a
-usable thin-gap sentinel; thin-gap confidence comes from the studies above.
+Points exactly on a panel are also qualified for total pressure:
+evaluation returns the exterior surface trace (the representation
+integral itself converges only to the half-trace principal value
+there; measured pre-fix value was exactly half the trace).
+Constant-panel traces at shared edges/nodes average the containing
+panels.
+
+The checked-assembly gate `TbemQuadraturePolicy::default()` was
+recalibrated in the same campaign: constant-panel regular pairs are
+now validated by adjacent orders on the production adaptive
+subdivision (whole-panel fixed rules differ by ~10% on
+edge-adjacent near-singular pairs and cannot estimate the
+production composite quadrature), the singular coarse schedule is
+the medium (5,6,8,3) parameter set, and the relative budget is
+5e-4 against a measured worst adjacent-order difference of
+3.7e-4. The default policy admits plain sphere meshes (triangular
+and latitude-quad) and still rejects tighter user budgets that the
+quadrature cannot meet (`tests/tbem_quadrature_policy_reference.rs`).
 
 ### External cross-check (Bempp-cl 0.4.2, independent Galerkin BEM)
 
@@ -239,19 +261,99 @@ The sonium–Bempp deltas sit at each code's own discretization-error level on
 this mesh (different discretization families), at the eigenfrequencies as
 elsewhere: no kernel or convention discrepancy beyond discretization.
 
+### Backends, bases and boundary conditions (extended envelope)
+
+Far-field L2 vs Mie at `r = 2.4` (probe `extended-envelope`, pinned in
+`tests/qualification_envelope.rs`):
+
+| Configuration | `ka = π` | `ka = 6` |
+|---|---|---|
+| Constant H-matrix / SLFMM / MLFMM / Auto (subdiv. 3) | 5.7e-4 (all four) | 1.21e-2 (all four) |
+| Continuous linear, latitude 12×24 (266 DOF) | 3.8e-2 | 5.8e-2 |
+| Continuous quadratic, latitude 12×24 (1058 DOF) | 2.7e-3 | 1.6e-2 |
+| Soft constant (subdiv. 2, indirect) | 3.3e-3 | 1.1e-2 |
+| Matched-impedance constant (subdiv. 2) | 1.1e-2 | 5.2e-2 |
+
+Notes: the soft sphere stays accurate through `ka = 2.0816` (2.4e-3),
+its irregular family, via the indirect single-layer formulation. The
+12×24 latitude mesh is *not* qualified at `ka = 10` for either
+continuous basis (measured far error > 1). Subdivision-4 constant
+panels (5120) with MLFMM/SLFMM/H-matrix at `ka = 6` measure
+far 1.16e-2 / near (`r = 1.05a`) 3.3e-3; those assemblies currently
+need thread/memory caps on this 251 GiB host (an uncapped
+subdivision-4 H-matrix run was OOM-killed at ~230 GiB; with
+`RAYON_NUM_THREADS=4` and a 64 GiB virtual-memory cap all three
+backends complete at `ka = 6`). At `ka = 8`, subdivision-4
+MLFMM/SLFMM/H-matrix all measure near-field error 6.0e-3 but
+far-field error 0.69 (identical across backends), so that mesh
+resolution is not qualified for far-field work at `ka = 8` even
+though its near field is accurate. The reduced axisymmetric path is spectral at `ka = 6`
+(far 9.6e-9, 40 meridional points) but not at `ka >= 8`
+(8.2e-2 at 8, 8.6e-1 at 10, invariant to its parameters).
+
+### Interior and transmission
+
+Standalone interior (rigid spherical cavity, centre point source,
+subdivision 3): surface error 3.7e-3–8.3e-3 and interior-field
+error 7.6e-3–1.1e-2 at `ka = 0.8, 1.7, 2.6` against the radial
+analytic solution, converging ~4× per refinement level
+(`interior_rigid_cavity_matches_radial_solution`). Interior
+Burton–Miller remains rejected at admission; this qualifies the
+plain interior formulation away from cavity resonances.
+
+Transmission (fluid sphere, interior 240 m/s / 2.4 kg/m³,
+subdivision 2): interface pressure/velocity trace errors
+9.0e-3/2.3e-2 at exterior `ka = 0.75` and 6.7e-2/6.7e-2 at
+`ka = 2`; exterior field 5.5e-4 / 6.2e-3. The Bempp PMCHWT
+cross-check on the identical mesh (below) agrees at the same
+discretization level.
+
+### External cross-checks beyond the sphere
+
+`qualification/bempp_rigid_cases.py` (identical meshes, combined
+field): cube at both eigenfrequencies — far-QoI Δ 7.5e-3 /
+1.6e-2, surface-trace Δ 1.0e-1 / 1.9e-1 (edge singularities on a
+320-panel faceted cube dominate the centroid traces);
+rectangular enclosure at 1 kHz — QoI Δ 9.4e-3; thin-gap sphere
+pairs — QoI Δ 2.4e-3 (`gap/h = 0.25`) and 1.8e-2 (`0.05`, with
+composite subdivided potential evaluation on the Bempp side;
+without it Bempp has the same whole-panel near-evaluation failure
+sonium fixed). For flat thin gaps the refined sonium references
+(probe `thin-gap-geometries`) confirm the sonium gap midpoints to
+0.04–0.05 under mesh refinement (two cubes 1.63 → 1.59,
+sphere–slab midpoint vector change 0.05), while Bempp's
+coarse/refined P1 gap traces differ from sonium by up to 0.70 at
+the cube-pair midpoint: that QoI on those meshes is
+discretization-dominated in the P1 solve and is reported, not
+hidden. `qualification/bempp_transmission.py`: interface-trace
+Δ 1.9e-2/2.5e-2 (pressure/velocity) at `ka = 0.75` and
+1.0e-1/8.5e-2 at `ka = 2`; exterior QoI Δ 1.5e-3 / 1.2e-2, with
+both codes at 5.5e-4–8.7e-3 against Mie on the exterior QoIs.
+
 ### Qualified regime (summary)
 
-For rigid/impedance exterior scattering with Burton–Miller on
-constant-panel meshes of the resolutions above, the qualified regime is:
-`ka ∈ [0.01, 5]` with the error-vs-`ka` table (refine beyond subdivision-3
-equivalent for far-field accuracy better than ~2% at `ka > 4`);
-surface-trace quantities at `ka < 0.05` carry up to ~1.4% coupling error
-(plain formulation is cleaner there and has no irregular frequency near
-zero); thin gaps qualified to `gap/h = 0.05` at system level (pair
-quadrature to 0.01); field evaluation qualified to distance/`h` = 0.01 —
-on-surface limits (distance 0) are *not* qualified (use the surface
-unknowns). Interior problems reject Burton–Miller at admission
-(`BemProblem::validate`) rather than silently degrading to plain CBIE.
+Qualified, at the resolutions and configurations measured above:
+rigid/soft/impedance exterior scattering for `ka ∈ [0.01, 6]`
+(constant panels, compressed backends included; continuous
+quadratic to `ka = 6` on the 12×24 latitude mesh; reduced
+axisymmetric path to `ka = 6`), transmission through a fluid
+sphere at exterior `ka ∈ {0.75, 2}`, and the standalone interior
+cavity at `ka ∈ [0.8, 2.6]` away from cavity resonances. Thin
+gaps are qualified to `gap/h = 0.05` for sphere pairs and 0.1 for
+the flat-gap geometries at the stated resolutions (pair
+quadrature itself to 0.01); total-pressure field evaluation is
+qualified from on-surface (distance 0, exterior trace) through
+the far field. Explicitly not qualified: `ka = 8` far-field
+accuracy at subdivision-4 constant-panel resolution (all
+compressed backends; near field remains accurate) and the
+reduced axisymmetric auxiliary-source path at `ka >= 8`,
+subdivision-4 compressed assembly without thread/memory caps,
+the 12×24 latitude mesh at `ka = 10`, on-surface *gradient*
+evaluation, and interior Burton–Miller (rejected at admission by
+`BemProblem::validate` rather than silently degraded to plain
+CBIE). Everything outside the measured configurations — other
+geometries, material contrasts, and resolutions — inherits these
+numbers only as guidance, not as a guarantee.
 
 ## Usage
 

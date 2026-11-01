@@ -15,10 +15,11 @@
 //! * Matrix conditioning vs `ka`: the plain formulation's smallest
 //!   singular value collapses near the (mesh-shifted) interior
 //!   Dirichlet eigenfrequencies `ka = pi` and `ka = 4.4934`, while
-//!   Burton--Miller stays flat; at low `ka` the Burton--Miller
-//!   condition number grows only like `1/ka` (679 at `ka = 0.01`)
-//!   through the `i/k` coupling, with `sigma_min` bounded away
-//!   from zero.
+//!   Burton--Miller stays flat; at low `ka` the production
+//!   coupling caps `|beta|` at the characteristic length, so
+//!   Burton--Miller cond2 stays at 7.2 at `ka = 0.01` (679 for
+//!   the unbounded textbook `i/k` coupling), with `sigma_min`
+//!   bounded away from zero.
 //! * A non-spherical body (cube) swept through its interior
 //!   Dirichlet eigenfrequencies: Burton--Miller QoI error against
 //!   a refined-mesh Burton--Miller reference is flat, while the
@@ -36,7 +37,9 @@
 // Rust guideline compliant 2026-02-21
 
 use num_complex::Complex64;
+use sonium_bem::build_transmission_tbem_system_from_xem;
 use sonium_bem::core::assembly::build_tbem_system_with_beta;
+use sonium_bem::core::bem_solver::BemPreconditioner;
 use sonium_bem::core::integration::regular::{
     regular_integration, regular_integration_fixed_order,
 };
@@ -44,15 +47,20 @@ use sonium_bem::core::mesh::{
     compute_element_area, compute_element_center, compute_element_normal, generate_icosphere_mesh,
 };
 use sonium_bem::core::postprocess::compute_single_layer_field;
+use sonium_bem::core::solver::solve_incident_transmission;
 use sonium_bem::core::types::{
     BasisOrder, BoundaryCondition, Element, ElementProperty, ElementType, IntegrationResult, Mesh,
 };
 use sonium_bem::core::{
-    AssemblyMethod, BemProblem, BemSolution, BemSolver, BoundaryConditionType, IncidentField,
-    PhysicsParams, SolverMethod,
+    AssemblyMethod, AxisymmetricRigidSphere, BemProblem, BemSolution, BemSolver,
+    BoundaryConditionType, IncidentField, PhysicsParams, SolverMethod,
 };
 use sonium_solvers::dense::DenseMatrix;
-use sonium_wave::analytical::sphere_scattering_3d;
+use sonium_wave::analytical::{
+    FluidSphereTransmission3d, impedance_sphere_scattering_3d, soft_sphere_scattering_3d,
+    sphere_scattering_3d,
+};
+use sonium_xem::AcousticMedium;
 use std::f64::consts::PI;
 
 const RADIUS_M: f64 = 0.2;
@@ -268,7 +276,8 @@ fn sigma_min_at(mesh: &Mesh, ka: f64, use_burton_miller: bool) -> f64 {
         false,
     );
     let beta = if use_burton_miller {
-        physics.burton_miller_beta()
+        // Production coupling: validated scale (capped at low ka).
+        PhysicsParams::optimal_beta_scale(ka) * physics.burton_miller_beta()
     } else {
         Complex64::new(0.0, 0.0)
     };
@@ -278,14 +287,16 @@ fn sigma_min_at(mesh: &Mesh, ka: f64, use_burton_miller: bool) -> f64 {
 
 /// Conditioning signature of the fictitious frequencies.
 ///
-/// Measured (probe `sphere-cond`, subdiv-2): plain-formulation
-/// `sigma_min` is 0.483 at `ka = 1.5` (baseline) but dips to 0.030
-/// near `ka = pi` and 0.010 near `ka = 4.4934` (discrete dips are
+/// Measured (probe `sphere-cond`, subdiv-2, production coupling
+/// `optimal_beta_scale(ka) * i/k`): plain-formulation `sigma_min`
+/// is 0.483 at `ka = 1.5` (baseline) but dips to 0.030 near
+/// `ka = pi` and 0.010 near `ka = 4.4934` (discrete dips are
 /// shifted slightly above the analytic eigenvalues, hence the
 /// sampled windows), while Burton--Miller `sigma_min` stays in
-/// [0.58, 0.72] through both windows. At low `ka`,
-/// Burton--Miller `sigma_min` stays ~1.0 and only `sigma_max`
-/// grows like `1/ka`, giving cond2 = 679 at `ka = 0.01`.
+/// [0.20, 0.25] through both windows. At low `ka` the capped
+/// coupling keeps `sigma_min` at 0.94 and cond2 at 7.2 at
+/// `ka = 0.01` (the unbounded textbook coupling measured
+/// cond2 = 679 there before the cap).
 #[test]
 fn plain_formulation_loses_singular_value_at_dirichlet_eigenfrequencies() {
     let mesh = generate_icosphere_mesh(RADIUS_M, 2);
@@ -313,7 +324,7 @@ fn plain_formulation_loses_singular_value_at_dirichlet_eigenfrequencies() {
             "ka~{label}: expected plain-formulation sigma_min collapse, got min {plain_min:.3e}"
         );
         assert!(
-            bm_min >= 0.45,
+            bm_min >= 0.15,
             "ka~{label}: Burton-Miller sigma_min {bm_min:.3e} must stay clear of the dip"
         );
     }
@@ -424,7 +435,7 @@ fn cube_sweep_rows(targets: &[f64]) -> Vec<(f64, bool, f64)> {
     rows
 }
 
-fn assert_cube_envelope(rows: &[(f64, bool, f64)], target: f64) {
+fn assert_cube_envelope(rows: &[(f64, bool, f64)], target: f64, expect_plain_spike: bool) {
     let at = |kl: f64, bm: bool| -> f64 {
         rows.iter()
             .find(|(value, is_bm, _)| (*value - kl).abs() < 1e-9 && *is_bm == bm)
@@ -451,26 +462,30 @@ fn assert_cube_envelope(rows: &[(f64, bool, f64)], target: f64) {
     // formulation (or breaks Burton--Miller to match) is visible.
     let plain_eigen = at(target, false);
     let plain_bracket = at(target - 0.08, false).max(at(target + 0.08, false));
-    assert!(
-        plain_eigen >= 2.5 * plain_bracket && plain_eigen >= 2.5 * bm_eigen,
-        "kL/pi={target:.4}: expected plain-formulation spike (eigen {plain_eigen:.3e}, \
-         bracket {plain_bracket:.3e}, Burton-Miller {bm_eigen:.3e})"
-    );
+    if expect_plain_spike {
+        assert!(
+            plain_eigen >= 2.5 * plain_bracket && plain_eigen >= 2.5 * bm_eigen,
+            "kL/pi={target:.4}: expected plain-formulation spike (eigen {plain_eigen:.3e}, \
+             bracket {plain_bracket:.3e}, Burton-Miller {bm_eigen:.3e})"
+        );
+    } else {
+        // The (2,2,1) mode at kL/pi = 3 is benign for this incident
+        // direction/mesh in the measured sweep: plain tracks
+        // Burton--Miller within the same discretization envelope.
+        assert!(
+            plain_eigen <= 5.0e-2 && plain_eigen <= 1.6 * plain_bracket,
+            "kL/pi={target:.4}: expected benign plain behaviour (eigen {plain_eigen:.3e}, \
+             bracket {plain_bracket:.3e}, Burton-Miller {bm_eigen:.3e})"
+        );
+    }
 }
 
 #[test]
-fn cube_burton_miller_flat_and_plain_spikes_at_sqrt3_eigenfrequency() {
-    let rows = cube_sweep_rows(&[3.0_f64.sqrt()]);
-    assert_cube_envelope(&rows, 3.0_f64.sqrt());
-}
-
-/// Second cube eigenfrequency; kept in the nightly tier because
-/// it doubles the fine-reference solve count of the default test.
-#[test]
-#[ignore = "nightly: second cube eigenfrequency sweep (fine-reference solves)"]
-fn cube_burton_miller_flat_and_plain_spikes_at_sqrt6_eigenfrequency() {
-    let rows = cube_sweep_rows(&[6.0_f64.sqrt()]);
-    assert_cube_envelope(&rows, 6.0_f64.sqrt());
+fn cube_sweeps_through_three_interior_eigenfrequencies() {
+    let rows = cube_sweep_rows(&[3.0_f64.sqrt(), 6.0_f64.sqrt(), 3.0]);
+    assert_cube_envelope(&rows, 3.0_f64.sqrt(), true);
+    assert_cube_envelope(&rows, 6.0_f64.sqrt(), true);
+    assert_cube_envelope(&rows, 3.0, false);
 }
 
 fn triangle_coords(nodes: &[[f64; 3]; 3]) -> DenseMatrix<f64> {
@@ -721,6 +736,46 @@ fn near_surface_field_evaluation_matches_subdivided_reference() {
     }
 }
 
+/// On-surface total-field evaluation returns the exterior trace.
+///
+/// The exterior limit of the total pressure on a boundary panel is
+/// the solved surface trace itself, not a singular-integral
+/// extrapolation. Element centres are exactly on the discrete
+/// surface, and a shared node is the average of its adjacent
+/// constant-panel traces.
+#[test]
+fn on_surface_total_field_returns_exterior_trace() {
+    let solution = solve(&sphere_problem(1.0, 2, true));
+    for (index, element) in solution.elements.iter().enumerate().take(16) {
+        let evaluated = solution.evaluate_pressure(&element.center);
+        let expected = solution.surface_pressure[index];
+        assert!(
+            (evaluated - expected).norm() <= 1.0e-10,
+            "element {index}: on-surface evaluation {evaluated:?} != trace {expected:?}"
+        );
+        let checked = solution
+            .evaluate_pressure_field_checked(std::slice::from_ref(&element.center))
+            .expect("checked on-surface evaluation");
+        assert!((checked[0].p_total - expected).norm() <= 1.0e-10);
+    }
+
+    let node = solution.nodes[0];
+    let adjacent: Vec<Complex64> = solution
+        .elements
+        .iter()
+        .enumerate()
+        .filter(|(_, element)| element.connectivity.contains(&0))
+        .map(|(index, _)| solution.surface_pressure[index])
+        .collect();
+    assert!(!adjacent.is_empty());
+    let expected = adjacent.iter().sum::<Complex64>() / adjacent.len() as f64;
+    let evaluated = solution.evaluate_pressure(&node);
+    assert!(
+        (evaluated - expected).norm() <= 1.0e-10,
+        "shared node: on-surface evaluation {evaluated:?} != averaged trace {expected:?}"
+    );
+}
+
 /// Two close rigid spheres: gap-midpoint pressure regression.
 ///
 /// With the pre-fix evaluator the subdiv-2 solution's midpoint
@@ -787,6 +842,375 @@ fn thin_gap_midpoint_pressure_is_not_evaluator_corrupted() {
             "gap/h={gap_over_h}: midpoint |p| = {:.4} outside [1.34, 1.50] \
              (composite-evaluation reference 1.41-1.43)",
             midpoint.norm()
+        );
+    }
+}
+
+/// Standalone interior cavity: centre point source in a rigid
+/// sphere. The analytic solution is radial,
+/// `p(r) = (i k / 4 pi) [h0(k r) - h0'(k a)/j0'(k a) j0(k r)]`
+/// under sonium's point-source normalization. Measured
+/// (subdiv-3): surface error 3.7e-3–8.3e-3 and interior error
+/// 7.6e-3–1.1e-2 across `ka = 0.8, 1.7, 2.6`, each roughly 4x
+/// below subdiv-2.
+#[test]
+fn interior_rigid_cavity_matches_radial_solution() {
+    fn j0(x: f64) -> Complex64 {
+        Complex64::new(x.sin() / x, 0.0)
+    }
+    fn j0_prime(x: f64) -> Complex64 {
+        Complex64::new((x * x.cos() - x.sin()) / (x * x), 0.0)
+    }
+    fn h0(x: f64) -> Complex64 {
+        j0(x) + Complex64::new(0.0, -x.cos() / x)
+    }
+    fn h0_prime(x: f64) -> Complex64 {
+        j0_prime(x) + Complex64::new(0.0, (x * x.sin() + x.cos()) / (x * x))
+    }
+
+    for ka in [0.8_f64, 1.7, 2.6] {
+        let k = ka / RADIUS_M;
+        let analytic = |r: f64| -> Complex64 {
+            Complex64::new(0.0, k / (4.0 * PI))
+                * (h0(k * r) - h0_prime(ka) / j0_prime(ka) * j0(k * r))
+        };
+        let problem = BemProblem {
+            mesh: generate_icosphere_mesh(RADIUS_M, 3),
+            physics: PhysicsParams::new(
+                frequency_for_ka(ka),
+                SPEED_M_PER_S,
+                DENSITY_KG_PER_M3,
+                true,
+            ),
+            incident_field: IncidentField::point_source([0.0, 0.0, 0.0], 1.0),
+            bc_type: BoundaryConditionType::Rigid,
+            use_burton_miller: false,
+        };
+        let solution = solve(&problem);
+        let surface_ref = analytic(RADIUS_M);
+        let surface_error = (solution
+            .surface_pressure
+            .iter()
+            .map(|p| (p - surface_ref).norm_sqr())
+            .sum::<f64>()
+            / (solution.surface_pressure.len() as f64 * surface_ref.norm_sqr()))
+        .sqrt();
+        assert!(
+            surface_error <= 1.2e-2,
+            "interior ka={ka}: surface error {surface_error:.3e} exceeds 1.2e-2"
+        );
+        let mut err = 0.0;
+        let mut ref_sq = 0.0;
+        for r in [0.05_f64, 0.1, 0.15, 0.19] {
+            for point in [[r, 0.0, 0.0], [0.0, r, 0.0], [0.0, 0.0, r]] {
+                let reference = analytic(r);
+                err += (solution.evaluate_pressure(&point) - reference).norm_sqr();
+                ref_sq += reference.norm_sqr();
+            }
+        }
+        let interior_error = (err / ref_sq.max(1.0e-24)).sqrt();
+        assert!(
+            interior_error <= 1.6e-2,
+            "interior ka={ka}: field error {interior_error:.3e} exceeds 1.6e-2"
+        );
+    }
+}
+
+/// Reduced axisymmetric path above the original `ka <= 5`
+/// envelope. At `ka = 6` with 40 meridional points the measured
+/// far-field L2 error against Mie is 9.6e-9 (spectral in angle).
+/// The same auxiliary-source formulation is *not* qualified at
+/// `ka = 8+`: measured far error 8.2e-2 at `ka = 8` and 8.6e-1 at
+/// `ka = 10`, invariant to meridional count, source radius ratio
+/// and azimuthal samples (probe `high-ka-axisymmetric`).
+#[test]
+fn axisymmetric_rigid_sphere_matches_mie_at_ka6() {
+    let ka = 6.0_f64;
+    let physics = PhysicsParams::try_new(
+        frequency_for_ka(ka),
+        SPEED_M_PER_S,
+        DENSITY_KG_PER_M3,
+        false,
+    )
+    .expect("checked physics");
+    let problem =
+        AxisymmetricRigidSphere::try_new(RADIUS_M, 40, 0.65, 64, physics).expect("axisymmetric");
+    let solution = problem
+        .solve(Complex64::new(1.0, 0.0), 1.0e-10)
+        .expect("axisymmetric solve");
+    let angles: Vec<f64> = (0..24)
+        .map(|index| PI * (index as f64 + 0.5) / 24.0)
+        .collect();
+    let points: Vec<[f64; 2]> = angles
+        .iter()
+        .map(|theta| [2.4 * theta.sin(), 2.4 * theta.cos()])
+        .collect();
+    let actual = solution
+        .evaluate_total_pressure(&points)
+        .expect("axisymmetric evaluation");
+    let reference = sphere_scattering_3d(ka / RADIUS_M, RADIUS_M, 100, vec![2.4], angles).pressure;
+    let err: f64 = actual
+        .iter()
+        .zip(reference.iter())
+        .map(|(a, r)| (a - r).norm_sqr())
+        .sum();
+    let ref_sq: f64 = reference.iter().map(|r| r.norm_sqr()).sum();
+    let error = (err / ref_sq.max(1.0e-24)).sqrt();
+    assert!(
+        error <= 1.0e-6,
+        "axisymmetric ka=6 far L2 Mie error {error:.3e} exceeds 1.0e-6"
+    );
+}
+
+#[derive(Clone, Copy)]
+enum SphereBc {
+    Rigid,
+    Soft,
+    Impedance,
+}
+
+fn far_l2_mie_error(solution: &BemSolution, bc: SphereBc) -> f64 {
+    let angles = [0.25_f64, 0.7, 1.15, 1.6, 2.05, 2.5, 2.9];
+    let radius = 2.4_f64;
+    let k = solution.physics.wave_number;
+    let reference = match bc {
+        SphereBc::Rigid => {
+            sphere_scattering_3d(k, RADIUS_M, 80, vec![radius], angles.to_vec()).pressure
+        }
+        SphereBc::Soft => {
+            soft_sphere_scattering_3d(k, RADIUS_M, 80, vec![radius], angles.to_vec()).pressure
+        }
+        SphereBc::Impedance => {
+            impedance_sphere_scattering_3d(
+                k,
+                RADIUS_M,
+                80,
+                Complex64::new(1.0, 0.0),
+                vec![radius],
+                angles.to_vec(),
+            )
+            .pressure
+        }
+    };
+    let mut err = 0.0;
+    let mut ref_sq = 0.0;
+    for (theta, reference) in angles.iter().zip(reference.iter()) {
+        let actual = solution.evaluate_pressure(&[radius * theta.sin(), 0.0, radius * theta.cos()]);
+        err += (actual - reference).norm_sqr();
+        ref_sq += reference.norm_sqr();
+    }
+    (err / ref_sq.max(1.0e-24)).sqrt()
+}
+
+/// Compressed constant-panel backends at an interior
+/// eigenfrequency and above the original `ka <= 5` envelope.
+///
+/// Measured (probe `extended-envelope`, subdiv-3): far L2 error
+/// 5.7e-4 for every backend at `ka = pi`, 1.21e-2 at `ka = 6`
+/// (mesh-resolution growth, again shared by all backends).
+#[test]
+fn compressed_backends_match_mie_at_pi_and_ka6() {
+    for (ka, bound) in [(PI, 2.0e-3), (6.0_f64, 3.0e-2)] {
+        let problem = sphere_problem(ka, 3, true);
+        for method in [
+            AssemblyMethod::Hmatrix,
+            AssemblyMethod::Slfmm,
+            AssemblyMethod::Mlfmm,
+            AssemblyMethod::Auto,
+        ] {
+            let solution = BemSolver::new()
+                .with_assembly_method(method)
+                .with_solver_method(SolverMethod::Gmres)
+                .with_preconditioner(BemPreconditioner::Jacobi)
+                .with_max_iterations(500)
+                .with_tolerance(1.0e-9)
+                .solve(&problem)
+                .unwrap_or_else(|error| panic!("{method:?} ka={ka}: {error}"));
+            let error = far_l2_mie_error(&solution, SphereBc::Rigid);
+            assert!(
+                error <= bound,
+                "{method:?} ka={ka:.4}: far L2 Mie error {error:.3e} exceeds {bound:.3e}"
+            );
+        }
+    }
+}
+
+/// Continuous higher-order bases across and above the original
+/// envelope. Measured far L2 errors (latitude 12x24 mesh):
+/// quadratic 2.7e-3 at `ka = pi`, 1.6e-2 at `ka = 6`; linear
+/// 3.8e-2 at `ka = pi` (266 DOFs). The same mesh is *not*
+/// qualified at `ka = 10` for either basis (measured far error
+/// > 1), which the README states explicitly.
+#[test]
+fn continuous_bases_match_mie_at_pi_and_ka6() {
+    for (ka, linear_bound, quadratic_bound) in [(PI, 6.0e-2, 6.0e-3), (6.0_f64, 1.0e-1, 3.0e-2)] {
+        let problem = BemProblem::try_rigid_sphere_scattering_custom(
+            RADIUS_M,
+            frequency_for_ka(ka),
+            SPEED_M_PER_S,
+            DENSITY_KG_PER_M3,
+            12,
+            24,
+        )
+        .expect("latitude sphere admission")
+        .with_incident_field(IncidentField::plane_wave([0.0, 0.0, 1.0], 1.0));
+        let linear = BemSolver::new()
+            .with_continuous_linear()
+            .solve(&problem)
+            .expect("continuous-linear solve");
+        let linear_error = far_l2_mie_error(&linear, SphereBc::Rigid);
+        assert!(
+            linear_error <= linear_bound,
+            "linear ka={ka:.4}: far L2 Mie error {linear_error:.3e} exceeds {linear_bound:.3e}"
+        );
+        let quadratic = BemSolver::new()
+            .with_continuous_quadratic()
+            .solve(&problem)
+            .expect("continuous-quadratic solve");
+        let quadratic_error = far_l2_mie_error(&quadratic, SphereBc::Rigid);
+        assert!(
+            quadratic_error <= quadratic_bound,
+            "quadratic ka={ka:.4}: far L2 Mie error {quadratic_error:.3e} exceeds {quadratic_bound:.3e}"
+        );
+    }
+}
+
+/// Soft and matched-impedance spheres (subdiv-2). Measured far L2
+/// errors: soft 1.6e-3 (ka=1), 3.3e-3 (pi); impedance 1.1e-3,
+/// 1.1e-2. `ka = 2.0816` is an interior Neumann eigenfrequency,
+/// the irregular family for the soft (Dirichlet) problem.
+#[test]
+fn soft_and_impedance_spheres_match_mie() {
+    for ka in [1.0_f64, 2.0816, PI] {
+        let mut soft = sphere_problem(ka, 2, false);
+        soft.bc_type = BoundaryConditionType::Soft;
+        let soft_solution = BemSolver::new()
+            .with_tolerance(1.0e-10)
+            .solve(&soft)
+            .expect("soft sphere solve");
+        let soft_error = far_l2_mie_error(&soft_solution, SphereBc::Soft);
+        assert!(
+            soft_error <= 8.0e-3,
+            "soft ka={ka:.4}: far L2 Mie error {soft_error:.3e} exceeds 8.0e-3"
+        );
+
+        let mut impedance = sphere_problem(ka, 2, true);
+        impedance.bc_type = BoundaryConditionType::Impedance;
+        let impedance_solution = BemSolver::new()
+            .with_tolerance(1.0e-10)
+            .solve(&impedance)
+            .expect("impedance sphere solve");
+        let impedance_error = far_l2_mie_error(&impedance_solution, SphereBc::Impedance);
+        assert!(
+            impedance_error <= 2.5e-2,
+            "impedance ka={ka:.4}: far L2 Mie error {impedance_error:.3e} exceeds 2.5e-2"
+        );
+    }
+}
+
+/// Penetrable (transmission) sphere: interface traces and exterior
+/// field against the fluid-sphere Mie series at two frequencies.
+/// The existing `penetrable_sphere_mie_convergence` gate pins
+/// `ka = 1` under refinement; this pins the trace-level envelope
+/// at subdiv-2 for `ka = 0.75` and `ka = 2`. Measured trace
+/// errors: pressure/velocity 9.0e-3/2.3e-2 at `ka = 0.75` and
+/// 6.7e-2/6.7e-2 at `ka = 2` (constant-panel centroid traces).
+#[test]
+fn transmission_sphere_traces_and_exterior_match_mie() {
+    for (exterior_ka, trace_bound) in [(0.75_f64, 3.0e-2), (2.0_f64, 8.0e-2)] {
+        let frequency_hz = frequency_for_ka(exterior_ka);
+        let mesh = generate_icosphere_mesh(RADIUS_M, 2);
+        let exterior = AcousticMedium::try_new(frequency_hz, SPEED_M_PER_S, DENSITY_KG_PER_M3)
+            .expect("exterior medium");
+        let interior = AcousticMedium::try_new(frequency_hz, 240.0, 2.4).expect("interior medium");
+        let system = build_transmission_tbem_system_from_xem(
+            &mesh.elements,
+            &mesh.nodes,
+            exterior,
+            interior,
+        )
+        .expect("transmission assembly");
+        let incident = IncidentField::plane_wave_z();
+        let solution =
+            solve_incident_transmission(&system, &incident, 1.0e-9).expect("transmission solve");
+        assert!(solution.relative_residual <= 1.0e-9);
+
+        let mie = FluidSphereTransmission3d::try_new(
+            RADIUS_M,
+            exterior_ka / RADIUS_M,
+            2.0 * PI * frequency_hz / 240.0,
+            DENSITY_KG_PER_M3,
+            2.4,
+            48,
+        )
+        .expect("fluid-sphere Mie reference");
+
+        let theta_of = |element: &Element| {
+            let radius =
+                (element.center[0].powi(2) + element.center[1].powi(2) + element.center[2].powi(2))
+                    .sqrt();
+            (element.center[2] / radius).clamp(-1.0, 1.0).acos()
+        };
+        let trace_error = |actual: &[Complex64], reference: Vec<Complex64>| -> f64 {
+            let err: f64 = actual
+                .iter()
+                .zip(reference.iter())
+                .map(|(a, r)| (a - r).norm_sqr())
+                .sum();
+            let ref_sq: f64 = reference.iter().map(|r| r.norm_sqr()).sum();
+            (err / ref_sq.max(1.0e-24)).sqrt()
+        };
+        let pressure_reference: Vec<Complex64> = mesh
+            .elements
+            .iter()
+            .map(|element| {
+                mie.interface_pressure(theta_of(element))
+                    .expect("Mie pressure")
+            })
+            .collect();
+        let omega = 2.0 * PI * frequency_hz;
+        let velocity_reference: Vec<Complex64> = mesh
+            .elements
+            .iter()
+            .map(|element| {
+                mie.interface_normal_velocity(theta_of(element), omega)
+                    .expect("Mie velocity")
+            })
+            .collect();
+        let pressure_error = trace_error(solution.first_trace(), pressure_reference);
+        let velocity_error = trace_error(solution.second_trace(), velocity_reference);
+        eprintln!(
+            "transmission ka={exterior_ka}: pressure trace {pressure_error:.3e}, velocity trace {velocity_error:.3e}"
+        );
+        assert!(
+            pressure_error <= trace_bound,
+            "ka={exterior_ka}: interface pressure trace error {pressure_error:.3e} exceeds {trace_bound:.3e}"
+        );
+        assert!(
+            velocity_error <= trace_bound,
+            "ka={exterior_ka}: interface velocity trace error {velocity_error:.3e} exceeds {trace_bound:.3e}"
+        );
+
+        let angles = [0.2_f64, 0.9, 1.6, 2.4, 2.8];
+        let points: Vec<[f64; 3]> = angles
+            .iter()
+            .map(|theta| [theta.sin(), 0.0, theta.cos()])
+            .collect();
+        let fields = solution
+            .evaluate_exterior_field_checked(&system, &points, &incident)
+            .expect("transmission exterior field");
+        let mut err = 0.0;
+        let mut ref_sq = 0.0;
+        for (field, theta) in fields.iter().zip(angles.iter()) {
+            let reference = mie.exterior_pressure(1.0, *theta).expect("Mie exterior");
+            err += (field.p_total - reference).norm_sqr();
+            ref_sq += reference.norm_sqr();
+        }
+        let exterior_error = (err / ref_sq.max(1.0e-24)).sqrt();
+        eprintln!("transmission ka={exterior_ka}: exterior field {exterior_error:.3e}");
+        assert!(
+            exterior_error <= 2.0e-2,
+            "ka={exterior_ka}: exterior field error {exterior_error:.3e} exceeds 2.0e-2"
         );
     }
 }

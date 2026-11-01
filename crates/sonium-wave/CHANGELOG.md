@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- Wolfram arbitrary-precision Mie golden
+  (`fixtures/mie_golden.wls` → `fixtures/mie-golden-wolfram-v1.json`,
+  replayed by `tests/wolfram_mie_golden.rs`): independent
+  coefficients and probe pressures for rigid/soft/impedance sphere
+  scattering at `ka ∈ [0.01, 10]` (probes to `r = 12a`),
+  penetrable-sphere transmission traces, and the rigid-cavity
+  radial solution. Certifies the references consumed by the
+  sonium-bem Phase C1 qualification gates; the
+  `suggested_sphere_terms_for_grid` tail at `r = 12a` is pinned
+  at its measured envelope (worst 3.8e-4, soft sphere at
+  `ka = 10`) separately from the coefficient agreement (7.3e-11).
+
 ## 0.6.0
 ### Added
 

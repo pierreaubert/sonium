@@ -59,19 +59,25 @@ def dof_coordinates(space):
     )
 
 
-def element_centroid_values(case, space, coefficients):
+def element_centroid_values_from_mesh(nodes, connectivity, space, coefficients):
     """P1 nodal coefficients -> per-element centroid values."""
     coords = dof_coordinates(space)
     lookup = {
         tuple(np.round(coord, 9)): index for index, coord in enumerate(coords)
     }
-    nodes = np.asarray(case["nodes"], dtype=float)
-    connectivity = np.asarray(case["connectivity"], dtype=int)
+    nodes = np.asarray(nodes, dtype=float)
+    connectivity = np.asarray(connectivity, dtype=int)
     values = np.empty(len(connectivity), dtype=complex)
     for element, vertices in enumerate(connectivity):
         dofs = [lookup[tuple(np.round(nodes[v], 9))] for v in vertices]
         values[element] = np.mean(coefficients[dofs])
     return values
+
+
+def element_centroid_values(case, space, coefficients):
+    return element_centroid_values_from_mesh(
+        case["nodes"], case["connectivity"], space, coefficients
+    )
 
 
 def mie_total_pressure(k, a, r, theta, n_terms=60):
@@ -95,6 +101,109 @@ def build_grid(case):
     vertices = np.asarray(case["nodes"], dtype=float).T.copy()
     elements = np.asarray(case["connectivity"], dtype=int).T.copy()
     return bempp.Grid(vertices, elements)
+
+
+def subdivided_potential_evaluation(
+    nodes,
+    connectivity,
+    nodal_dirichlet_scattered,
+    eval_points,
+    wavenumber,
+    direction,
+):
+    """Evaluate rigid-scattering potentials on an adaptively split mesh.
+
+    Bempp's potential operators use whole-panel rules, which are
+    inaccurate for evaluation points much closer than one panel
+    size (the same failure mode sonium fixed in its evaluator).
+    For such points this builds a DP0 mesh in which panels near an
+    evaluation point are recursively split until
+    distance/subpanel-size >= 3 (depth cap 8), samples the P1
+    scattered Dirichlet trace and the analytic incident Neumann
+    trace at subpanel centroids, and evaluates
+    ``D[u_scat] + S[q_inc]`` on that composite mesh. Returns
+    ``None`` when every point is well separated.
+    """
+    nodes = np.asarray(nodes, dtype=float)
+    connectivity = np.asarray(connectivity, dtype=int)
+    eval_points = np.asarray(eval_points, dtype=float)
+    centroids = nodes[connectivity].mean(axis=1)
+    edges = np.linalg.norm(
+        nodes[connectivity[:, [1, 2, 0]]] - nodes[connectivity], axis=2
+    )
+    mean_h = float(np.mean(np.max(edges, axis=1)))
+    distances = np.linalg.norm(
+        centroids[:, None, :] - eval_points[None, :, :], axis=2
+    )
+    min_distance = float(np.min(distances))
+    if min_distance >= 3.0 * mean_h:
+        return None
+
+    direction = np.asarray(direction, dtype=float)
+    sub_vertices = []
+    sub_elements = []
+    sub_dirichlet = []
+    sub_neumann = []
+
+    def add_triangle(points, values, normal, depth):
+        centroid = np.mean(points, axis=0)
+        size = max(
+            np.linalg.norm(points[1] - points[0]),
+            np.linalg.norm(points[2] - points[1]),
+            np.linalg.norm(points[0] - points[2]),
+        )
+        nearest = np.min(np.linalg.norm(eval_points - centroid, axis=1))
+        if depth < 8 and nearest < 3.0 * size:
+            mid01 = 0.5 * (points[0] + points[1])
+            mid12 = 0.5 * (points[1] + points[2])
+            mid20 = 0.5 * (points[2] + points[0])
+            val01 = 0.5 * (values[0] + values[1])
+            val12 = 0.5 * (values[1] + values[2])
+            val20 = 0.5 * (values[2] + values[0])
+            for sub_points, sub_values in (
+                ([points[0], mid01, mid20], [values[0], val01, val20]),
+                ([mid01, points[1], mid12], [val01, values[1], val12]),
+                ([mid20, mid12, points[2]], [val20, val12, values[2]]),
+                ([mid01, mid12, mid20], [val01, val12, val20]),
+            ):
+                add_triangle(
+                    np.asarray(sub_points), np.asarray(sub_values), normal, depth + 1
+                )
+            return
+        base = len(sub_vertices)
+        sub_vertices.extend(points)
+        sub_elements.append([base, base + 1, base + 2])
+        sub_dirichlet.append(np.mean(values))
+        phase = np.exp(1j * wavenumber * float(direction @ centroid))
+        sub_neumann.append(1j * wavenumber * float(direction @ normal) * phase)
+
+    for element in connectivity:
+        points = nodes[element]
+        normal = np.cross(points[1] - points[0], points[2] - points[0])
+        norm = np.linalg.norm(normal)
+        if norm == 0.0:
+            continue
+        add_triangle(points, nodal_dirichlet_scattered[element], normal / norm, 0)
+
+    sub_grid = bempp.Grid(
+        np.asarray(sub_vertices, dtype=float).T.copy(),
+        np.asarray(sub_elements, dtype=int).T.copy(),
+    )
+    sub_space = bempp.function_space(sub_grid, "DP", 0)
+    points_t = eval_points.T.copy()
+    slp_pot = bempp.operators.potential.helmholtz.single_layer(
+        sub_space, points_t, wavenumber
+    )
+    dlp_pot = bempp.operators.potential.helmholtz.double_layer(
+        sub_space, points_t, wavenumber
+    )
+    dirichlet_gf = bempp.GridFunction(
+        sub_space, coefficients=np.asarray(sub_dirichlet)
+    )
+    neumann_gf = bempp.GridFunction(sub_space, coefficients=np.asarray(sub_neumann))
+    scattered = np.asarray(dlp_pot * dirichlet_gf + slp_pot * neumann_gf).ravel()
+    incident = np.exp(1j * wavenumber * (eval_points @ direction))
+    return scattered + incident
 
 
 def relative_l2(values, reference):
@@ -130,9 +239,34 @@ def solve_bempp(case, ka, eta_sign):
     a = case["radius_m"]
     c = case["speed_of_sound_m_per_s"]
     frequency = ka * c / (2.0 * np.pi * a)
-    k = 2.0 * np.pi * frequency / c
+    return solve_rigid_geometry(
+        case["nodes"],
+        case["connectivity"],
+        frequency,
+        c,
+        [0.0, 0.0, 1.0],
+        case["eval_points"],
+        eta_sign,
+    )
 
-    grid = build_grid(case)
+
+def solve_rigid_geometry(
+    nodes,
+    connectivity,
+    frequency,
+    speed_of_sound,
+    direction,
+    eval_points,
+    eta_sign,
+):
+    """Combined-field rigid scattering solve on an arbitrary triangle mesh."""
+    k = 2.0 * np.pi * frequency / speed_of_sound
+    direction = np.asarray(direction, dtype=float)
+    d0, d1, d2 = (float(direction[0]), float(direction[1]), float(direction[2]))
+
+    vertices = np.asarray(nodes, dtype=float).T.copy()
+    elements = np.asarray(connectivity, dtype=int).T.copy()
+    grid = bempp.Grid(vertices, elements)
     # Continuous P1 for every space: Bempp's hypersingular
     # operator requires p1_discontinuous shapesets for both its
     # domain and its dual, and one space throughout keeps the
@@ -150,11 +284,16 @@ def solve_bempp(case, ka, eta_sign):
 
     @bempp.complex_callable
     def incident(x, normal, domain_index, result):
-        result[0] = np.exp(1j * k * x[2])
+        result[0] = np.exp(1j * k * (d0 * x[0] + d1 * x[1] + d2 * x[2]))
 
     @bempp.complex_callable
     def incident_neumann(x, normal, domain_index, result):
-        result[0] = 1j * k * normal[2] * np.exp(1j * k * x[2])
+        result[0] = (
+            1j
+            * k
+            * (d0 * normal[0] + d1 * normal[1] + d2 * normal[2])
+            * np.exp(1j * k * (d0 * x[0] + d1 * x[1] + d2 * x[2]))
+        )
 
     u_inc = bempp.GridFunction(space, fun=incident)
     g_inc = bempp.GridFunction(space, fun=incident_neumann)
@@ -168,16 +307,42 @@ def solve_bempp(case, ka, eta_sign):
     # Scattered-field Cauchy data: Dirichlet trace x - u_inc,
     # Neumann trace -g. Representation formula (exterior):
     # u_scat = D[u_scat_trace] - S[d u_scat/dn] = D[x-u_inc] + S[g].
-    points = np.asarray(case["eval_points"], dtype=float).T.copy()
+    points = np.asarray(eval_points, dtype=float).T.copy()
     slp_pot = bempp.operators.potential.helmholtz.single_layer(space, points, k)
     dlp_pot = bempp.operators.potential.helmholtz.double_layer(space, points, k)
     scat_trace = bempp.GridFunction(
         space, coefficients=x_gf.coefficients - u_inc.coefficients
     )
     scattered = np.asarray(dlp_pot * scat_trace + slp_pot * g_inc).ravel()
-    incident_at_points = np.exp(1j * k * points[2, :])
+    incident_at_points = np.exp(
+        1j * k * (d0 * points[0, :] + d1 * points[1, :] + d2 * points[2, :])
+    )
     total_at_points = scattered + incident_at_points
-    centroid_values = element_centroid_values(case, space, x_gf.coefficients)
+    # Near-surface evaluation points need composite (subdivided)
+    # potential evaluation; see subdivided_potential_evaluation.
+    dof_coords = dof_coordinates(space)
+    node_lookup = {
+        tuple(np.round(node, 9)): index
+        for index, node in enumerate(np.asarray(nodes, dtype=float))
+    }
+    dof_to_node = np.array(
+        [node_lookup[tuple(np.round(coord, 9))] for coord in dof_coords]
+    )
+    nodal_scattered = np.empty_like(scat_trace.coefficients)
+    nodal_scattered[dof_to_node] = scat_trace.coefficients
+    composite = subdivided_potential_evaluation(
+        nodes,
+        connectivity,
+        nodal_scattered,
+        np.asarray(eval_points, dtype=float),
+        k,
+        direction,
+    )
+    if composite is not None:
+        total_at_points = composite
+    centroid_values = element_centroid_values_from_mesh(
+        nodes, connectivity, space, x_gf.coefficients
+    )
     return centroid_values, total_at_points, k
 
 

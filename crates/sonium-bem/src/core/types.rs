@@ -446,18 +446,22 @@ impl PhysicsParams {
     ///
     /// # Returns
     /// Tuple of (beta, scale) where scale is the selected β scale factor
-    pub fn burton_miller_beta_adaptive(&self, _radius: f64) -> (Complex64, f64) {
+    pub fn burton_miller_beta_adaptive(&self, radius: f64) -> (Complex64, f64) {
         if self.tau <= 0.0 {
             return (Complex64::new(0.0, 0.0), 1.0);
         }
 
         // A non-zero Burton-Miller term removes the irregular frequencies.
-        // Complex Mie sweeps on shape-regular constant-panel sphere meshes
-        // show that 0.2 i/k gives the lowest boundary-trace error throughout
-        // the validated ka range; the former 4-16 i/k schedule amplified the
-        // hypersingular discretisation error and eventually reversed mesh
-        // convergence.
-        let scale = 0.2;
+        // Mie sweeps validate 0.2 i/k for ka >= 0.1. Below that range the
+        // unbounded i/k growth amplifies hypersingular discretisation
+        // error on the surface trace (1.35% at ka = 0.01 on the reference
+        // mesh), so `optimal_beta_scale` caps |beta| at the characteristic
+        // length a = ka/k and blends back to the validated scale.
+        let scale = if radius.is_finite() && radius > 0.0 {
+            Self::optimal_beta_scale(self.wave_number * radius)
+        } else {
+            0.2
+        };
 
         let beta = Complex64::new(0.0, self.harmonic_factor * scale / self.wave_number);
         (beta, scale)
@@ -468,10 +472,41 @@ impl PhysicsParams {
     /// Returns just the scale factor without computing β.
     /// Useful when you need to know the scale for matrix assembly.
     ///
-    /// This matches the Mie-validated value used in
-    /// `burton_miller_beta_adaptive` over the supported frequency range.
-    pub fn optimal_beta_scale(_ka: f64) -> f64 {
-        0.2
+    /// The Mie-validated scale is 0.2 for `ka >= 0.1`. For
+    /// `ka <= 0.05`, the scale is `ka`, so `|beta| = scale/k` equals the
+    /// characteristic length `a = ka/k` instead of growing like `1/k`.
+    /// A cubic Hermite blend on `ka in [0.05, 0.1]` joins the cap
+    /// (value 0.05, slope 1) to the validated scale (value 0.2,
+    /// slope 0). Keeping the frequency-dependent region below
+    /// `ka = 0.1` preserves the validated constant scale — and the
+    /// fixed-`beta_scale` analytic derivative assemblers — everywhere
+    /// else; objective-gradient APIs route the dependent region
+    /// through centered production-solve stencils (see
+    /// [`Self::optimal_beta_scale_varies_with_ka`]).
+    pub fn optimal_beta_scale(ka: f64) -> f64 {
+        if !ka.is_finite() || ka >= 0.1 {
+            0.2
+        } else if ka <= 0.0 {
+            0.0
+        } else if ka <= 0.05 {
+            ka
+        } else {
+            let t = (ka - 0.05) / 0.05;
+            let t2 = t * t;
+            let t3 = t2 * t;
+            let h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
+            let h10 = t3 - 2.0 * t2 + t;
+            let h01 = -2.0 * t3 + 3.0 * t2;
+            0.05 * h00 + 0.05 * h10 + 0.2 * h01
+        }
+    }
+
+    /// Whether [`Self::optimal_beta_scale`] depends on `ka` at this value.
+    ///
+    /// Analytic wavenumber-derivative assemblers hold `beta_scale`
+    /// fixed, so they are exact only where this returns `false`.
+    pub fn optimal_beta_scale_varies_with_ka(ka: f64) -> bool {
+        ka.is_finite() && ka > 0.0 && ka < 0.1
     }
 
     /// Return the canonical exterior-formulation sign.
@@ -1569,7 +1604,21 @@ mod tests {
     fn adaptive_beta_uses_the_mie_validated_scale() {
         for ka in [0.1, 0.5, 1.0, 3.0, 10.0] {
             assert_eq!(PhysicsParams::optimal_beta_scale(ka), 0.2);
+            assert!(!PhysicsParams::optimal_beta_scale_varies_with_ka(ka));
         }
+    }
+
+    #[test]
+    fn adaptive_beta_caps_magnitude_at_characteristic_length_below_ka_0_05() {
+        for ka in [0.001, 0.01, 0.025, 0.05] {
+            assert_eq!(PhysicsParams::optimal_beta_scale(ka), ka);
+            assert!(PhysicsParams::optimal_beta_scale_varies_with_ka(ka));
+        }
+        // Blend endpoints and monotonic approach to the validated scale.
+        assert_eq!(PhysicsParams::optimal_beta_scale(0.0), 0.0);
+        let blend_mid = PhysicsParams::optimal_beta_scale(0.075);
+        assert!(blend_mid > 0.05 && blend_mid < 0.2, "blend_mid={blend_mid}");
+        assert!(PhysicsParams::optimal_beta_scale_varies_with_ka(0.075));
     }
 
     #[test]

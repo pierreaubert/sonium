@@ -30,6 +30,28 @@ Patch bumps: `sonium-bem` 0.5.2, `sonium-fem` 0.7.2,
 - Rotating-machine A_z CUDA ILU path consolidated onto one
   resident `CudaLinearSolveSession` across Newton iterations
   (was: fresh backend/pool/session per step).
+## 2026-10-31 — Phase C1: BEM qualification envelope
+
+Patch bumps: `sonium-bem` 0.5.3, `sonium-wave` 0.6.1.
+
+- BEM qualification campaign: dense Burton–Miller sweeps pinned
+  through sphere interior eigenfrequencies (no error spike),
+  plain-formulation σ_min collapse documented against flat
+  Burton–Miller, cube fictitious-frequency spike quantified,
+  thin-gap pair quadrature certified to `gap/h = 0.01`, and
+  near-surface field evaluation bounded. Qualified regime
+  published in the sonium-bem README; measurements regenerate
+  with `examples/bem_qualification_probe.rs`.
+- External cross-check against Bempp-cl 0.4.2 on identical
+  mesh/BCs (QoI deltas at discretization level), recorded under
+  `crates/sonium-bem/qualification/`.
+- Wolfram arbitrary-precision Mie golden certifying the
+  sonium-wave sphere references the qualification gates rely on
+  (coefficient agreement 7.3e-11).
+- Checked-quadrature policy recalibrated for constant panels
+  (adjacent orders on the production adaptive-subdivision
+  topology; default relative budget 5e-4 from the measured
+  worst self-panel difference 3.7e-4).
 
 ## 2026-10-17 — Coordinated minor release
 

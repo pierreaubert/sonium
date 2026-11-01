@@ -35,6 +35,53 @@
 
 ### Fixed
 
+- Extended qualification envelope (same campaign): compressed
+  backends (H-matrix/SLFMM/MLFMM/Auto) and continuous
+  linear/quadratic bases vs Mie at `ka = pi` and `ka = 6`; soft
+  and matched-impedance spheres; fluid-sphere transmission
+  traces/exterior field at `ka = 0.75, 2`; standalone interior
+  rigid cavity vs the radial analytic solution; axisymmetric
+  path at `ka = 6` (far error 9.6e-9); cube sweep now pins all
+  three sampled eigenfrequencies in the default gate. Bempp
+  cross-checks extended to cube/thin-gap/enclosure geometries
+  (`bempp_rigid_cases.py`) and PMCHWT transmission
+  (`bempp_transmission.py`). Measured exclusions are stated in
+  the README (subdivision-4 constant-panel far field and the
+  axisymmetric auxiliary-source path at `ka >= 8`;
+  subdivision-4 compressed assembly needs thread/memory caps).
+
+### Fixed
+
+- Low-frequency Burton–Miller surface accuracy: the production
+  coupling scale now caps `|beta|` at the characteristic length
+  for `ka <= 0.05` (cubic blend back to the validated 0.2·`i/k`
+  by `ka = 0.1`), instead of letting it grow like `1/k`.
+  Measured rigid-sphere surface error at `ka = 0.01`:
+  1.35e-2 → 6.8e-4; dense-matrix cond₂ there: 679 (textbook
+  coupling) → 7.2. The validated scale — and the fixed-scale
+  analytic derivative assemblers — are unchanged for
+  `ka >= 0.1`; wavenumber/sound-speed objective gradients below
+  that threshold route through centered production-solve
+  stencils that re-select the coupling. `BemProblem::ka` now
+  uses the bounding-box-centered mesh radius, so the coupling
+  selection is invariant under global mesh translation.
+- On-surface total-pressure evaluation returned the half-trace
+  principal value of the representation integral; points exactly
+  on a panel now return the exterior surface trace (averaged over
+  containing panels at shared edges/nodes), in both the checked
+  and infallible total-field paths.
+- `TbemQuadraturePolicy::default()` rejected even plain sphere
+  meshes: its whole-panel fixed-order regular estimate cannot
+  converge for edge-adjacent near-singular pairs (measured ~10%
+  adjacent-order difference where the production adaptive
+  composite is accurate to ≤8.4e-7). Constant-panel validation
+  now estimates adjacent orders on the production adaptive
+  subdivision (`regular_integration_adaptive_checked`), the
+  singular coarse schedule is the medium (5,6,8,3) set, and the
+  relative budget is recalibrated to 5e-4 (measured worst
+  adjacent-order difference 3.7e-4). The default policy admits
+  plain triangular/quad sphere meshes and still rejects
+  unmeetable tighter budgets.
 - Near-surface field evaluation (`postprocess/pressure.rs`) used a
   fixed 7-point/2×2 rule per panel with no near-singular treatment:
   measured evaluator error 3.0e-2 at distance/`h` = 0.25, 2.1e-1 at

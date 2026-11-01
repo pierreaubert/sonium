@@ -1,0 +1,33 @@
+{
+  "case": "fluid sphere transmission, plane wave exp(i k z)",
+  "bempp_cl_version": "0.4.2",
+  "trace_identity_calibration": {
+    "exterior_dirichlet": 0.007655499650050223,
+    "interior_dirichlet": 0.005653671505708442,
+    "interior_neumann": 0.017105321623429457
+  },
+  "rows": [
+    {
+      "exterior_ka": 0.75,
+      "pmchwt_condition_estimate": 10.77705692030447,
+      "pressure_delta_sonium_vs_bempp_rel_l2": 0.01947129801858012,
+      "velocity_delta_sonium_vs_bempp_rel_l2": 0.024853655100962546,
+      "eval_delta_sonium_vs_bempp_rel_l2": 0.0015442869350375274,
+      "pressure_err_bempp_vs_mie_rel_l2": 0.010983749558060526,
+      "velocity_err_bempp_vs_mie_rel_l2": 0.019952562438349104,
+      "eval_err_bempp_vs_mie_rel_l2": 0.0010548008346892462,
+      "eval_err_sonium_vs_mie_rel_l2": 0.0005474384023667325
+    },
+    {
+      "exterior_ka": 2.0,
+      "pmchwt_condition_estimate": 53.33851764320745,
+      "pressure_delta_sonium_vs_bempp_rel_l2": 0.10276576873759247,
+      "velocity_delta_sonium_vs_bempp_rel_l2": 0.08542387661107476,
+      "eval_delta_sonium_vs_bempp_rel_l2": 0.012306845955543199,
+      "pressure_err_bempp_vs_mie_rel_l2": 0.047042502407315535,
+      "velocity_err_bempp_vs_mie_rel_l2": 0.05536639183097985,
+      "eval_err_bempp_vs_mie_rel_l2": 0.008746398162270717,
+      "eval_err_sonium_vs_mie_rel_l2": 0.006231195331579236
+    }
+  ]
+}

@@ -87,6 +87,7 @@ pub fn regular_integration_with_normals(
         compute_rhs,
         node_normals,
         false,
+        None,
     )
 }
 
@@ -118,6 +119,7 @@ pub fn regular_integration_wavenumber_derivative(
         compute_rhs,
         node_normals,
         true,
+        None,
     )
 }
 
@@ -133,6 +135,7 @@ fn regular_integration_with_normals_mode(
     compute_rhs: bool,
     node_normals: Option<&[[f64; 3]]>,
     wavenumber_derivative: bool,
+    fixed_gauss_order: Option<usize>,
 ) -> IntegrationResult {
     let wavruim = physics.harmonic_factor * physics.wave_number;
     let k2 = physics.wave_number * physics.wave_number;
@@ -160,7 +163,8 @@ fn regular_integration_with_normals_mode(
         let iforie = (fase.abs() - 1.0).abs() < 1e-10; // Not subdivided
 
         // Get quadrature points for this subelement
-        let quad_points = get_quadrature_points(element_type, subel.gauss_order);
+        let quad_points =
+            get_quadrature_points(element_type, fixed_gauss_order.unwrap_or(subel.gauss_order));
 
         for (csi_gau, eta_gau, wei_gau) in quad_points {
             // Transform quadrature point to original element coordinates
@@ -1304,6 +1308,92 @@ pub fn regular_integration_checked(
         source_normal,
         element_coords,
         element_type,
+        physics,
+        coarse_order,
+        fine_order,
+    )
+    .map_err(QuadratureConvergenceError::InvalidOrder)?;
+    estimate.require_converged(absolute_tolerance, relative_tolerance)?;
+    Ok(estimate.fine)
+}
+
+/// Adjacent-order estimate on the production adaptive subdivision.
+///
+/// Both evaluations use the same `generate_subelements` topology as
+/// [`regular_integration`]; only the Gauss order on each subelement
+/// changes. Unlike [`regular_integration_error_estimate`], which
+/// applies fixed rules to the whole panel and therefore cannot
+/// converge for edge-adjacent near-singular pairs, this estimates
+/// the order error of the composite production quadrature itself.
+pub fn regular_integration_adaptive_error_estimate(
+    source_point: &[f64; 3],
+    source_normal: &[f64; 3],
+    element_coords: &DenseMatrix<f64>,
+    element_type: ElementType,
+    element_area: f64,
+    physics: &PhysicsParams,
+    coarse_order: usize,
+    fine_order: usize,
+) -> Result<IntegrationEstimate, QuadratureOrderError> {
+    if coarse_order == 0
+        || fine_order <= coarse_order
+        || fine_order > crate::core::integration::gauss::N_GAUORDER
+    {
+        return Err(QuadratureOrderError {
+            coarse_order,
+            fine_order,
+        });
+    }
+    let coarse = regular_integration_with_normals_mode(
+        source_point,
+        source_normal,
+        element_coords,
+        element_type,
+        element_area,
+        physics,
+        None,
+        0,
+        false,
+        None,
+        false,
+        Some(coarse_order),
+    );
+    let fine = regular_integration_with_normals_mode(
+        source_point,
+        source_normal,
+        element_coords,
+        element_type,
+        element_area,
+        physics,
+        None,
+        0,
+        false,
+        None,
+        false,
+        Some(fine_order),
+    );
+    Ok(IntegrationEstimate::from_results(coarse, fine))
+}
+
+/// Adaptive-subdivision counterpart of [`regular_integration_checked`].
+pub fn regular_integration_adaptive_checked(
+    source_point: &[f64; 3],
+    source_normal: &[f64; 3],
+    element_coords: &DenseMatrix<f64>,
+    element_type: ElementType,
+    element_area: f64,
+    physics: &PhysicsParams,
+    coarse_order: usize,
+    fine_order: usize,
+    absolute_tolerance: f64,
+    relative_tolerance: f64,
+) -> Result<IntegrationResult, QuadratureConvergenceError> {
+    let estimate = regular_integration_adaptive_error_estimate(
+        source_point,
+        source_normal,
+        element_coords,
+        element_type,
+        element_area,
         physics,
         coarse_order,
         fine_order,

@@ -6,6 +6,18 @@ solve. Results are published in the crate README ("Qualified
 regime"); the executable bounds live in
 `../tests/qualification_envelope.rs`.
 
+The Mie references these comparisons rely on are themselves
+certified against an independent Wolfram arbitrary-precision
+golden in `sonium-wave` (`fixtures/mie_golden.wls` →
+`fixtures/mie-golden-wolfram-v1.json`, replayed by
+`crates/sonium-wave/tests/wolfram_mie_golden.rs`): rigid/soft/
+impedance coefficients and probe pressures at `ka ∈ [0.01, 10]`,
+transmission traces, and the cavity radial solution agree to
+7.3e-11 scaled at the golden truncation. In particular the
+`ka = 8` far-field reference is Wolfram-certified, which
+attributes the documented subdivision-4 far-field error there to
+BEM discretization, not to the reference series.
+
 ## Files
 
 - `crosscheck_case.json` — identical mesh/BC case for both codes:
@@ -23,6 +35,22 @@ regime"); the executable bounds live in
   `bempp_crosscheck_results.json`.
 - `bempp_crosscheck_results.json` — recorded output of the
   2026-10-31 run (Bempp-cl 0.4.2, Python 3.12).
+- `rigid_cases.json` + `bempp_rigid_cases.py` +
+  `bempp_rigid_cases_results.json` — same combined-field
+  formulation on non-spherical/thin-gap geometries exported by
+  `bem_qualification_probe export-rigid-cases`: cube at
+  `kL/pi = sqrt(3), sqrt(6)`, two spheres at `gap/h = 0.25, 0.05`,
+  two cubes and a sphere–slab pair at `gap/h = 0.1`, and a
+  rectangular enclosure at 1 kHz.
+- `transmission_case.json` + `bempp_transmission.py` +
+  `bempp_transmission_results.json` — fluid-sphere transmission
+  (exterior air-like medium, interior 240 m/s / 2.4 kg/m³) at
+  exterior `ka = 0.75, 2`, exported by
+  `bem_qualification_probe export-transmission`. The script
+  calibrates its PMCHWT trace identities against the exported
+  exact Mie traces (residuals ≤ 1.8e-2) before solving, then
+  compares interface traces and exterior QoIs three ways
+  (sonium / Bempp / Mie).
 
 ## Rerunning
 
@@ -32,6 +60,10 @@ python3 -m venv /tmp/bempp-venv
 cd crates/sonium-bem/qualification
 OPENBLAS_NUM_THREADS=8 /tmp/bempp-venv/bin/python \
   bempp_crosscheck.py crosscheck_case.json bempp_crosscheck_results.json
+OPENBLAS_NUM_THREADS=8 /tmp/bempp-venv/bin/python \
+  bempp_rigid_cases.py rigid_cases.json bempp_rigid_cases_results.json
+OPENBLAS_NUM_THREADS=8 /tmp/bempp-venv/bin/python \
+  bempp_transmission.py transmission_case.json bempp_transmission_results.json
 ```
 
 Expected outcome (2026-10-31): sonium–Bempp surface deltas

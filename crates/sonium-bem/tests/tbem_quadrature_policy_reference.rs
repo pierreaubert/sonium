@@ -3,7 +3,7 @@
 use sonium_bem::core::assembly::{
     TbemQuadraturePolicy, build_tbem_system_checked, validate_tbem_quadrature,
 };
-use sonium_bem::core::mesh::generate_sphere_mesh;
+use sonium_bem::core::mesh::{generate_icosphere_mesh, generate_sphere_mesh};
 use sonium_bem::core::{AssemblyMethod, BemProblem, BemSolver, PhysicsParams, SolverMethod};
 
 pub struct TbemQuadraturePolicyMetrics {
@@ -83,6 +83,35 @@ pub fn run_tbem_quadrature_policy_reference() -> TbemQuadraturePolicyMetrics {
         solver_strict_rejected,
         compressed_strict_rejected,
     }
+}
+
+#[test]
+fn default_tbem_quadrature_policy_admits_plain_sphere() {
+    // Regression for the Phase C1 recalibration: the historical
+    // default compared whole-panel fixed-order rules, which cannot
+    // converge for edge-adjacent near-singular pairs, and rejected
+    // even this plain sphere at its first self-pair. The default
+    // budget is now calibrated on the production adaptive
+    // subdivision (measured worst adjacent-order difference
+    // 3.7e-4; budget 5e-4).
+    let mesh = generate_sphere_mesh(0.1, 4, 8);
+    let physics = PhysicsParams::new(800.0, 343.0, 1.21, false);
+    validate_tbem_quadrature(
+        &mesh.elements,
+        &mesh.nodes,
+        &physics,
+        &TbemQuadraturePolicy::default(),
+    )
+    .expect("default TBEM quadrature policy should admit a plain sphere mesh");
+
+    let icosphere = generate_icosphere_mesh(0.2, 2);
+    validate_tbem_quadrature(
+        &icosphere.elements,
+        &icosphere.nodes,
+        &physics,
+        &TbemQuadraturePolicy::default(),
+    )
+    .expect("default TBEM quadrature policy should admit an icosphere mesh");
 }
 
 #[test]
