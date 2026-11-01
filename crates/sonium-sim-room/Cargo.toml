@@ -1,6 +1,6 @@
 [package]
 name = "sonium-sim-room"
-version = "0.5.0"
+version = "0.5.1"
 edition = { workspace = true }
 authors = { workspace = true }
 description = "Generate room measurement data for RoomEQ testing using FEM, with optional dense BLR TBEM for low frequencies"

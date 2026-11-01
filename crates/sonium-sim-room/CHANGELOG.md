@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- FEM sweep preconditioner rebuild decisions now go through
+  `PreconditionerReuseController`: `rebuild_precond_every`
+  remains the scheduled cap, and iteration-growth refresh uses
+  the best-observed baseline instead of the trailing-median
+  spike test (which followed slow iteration creep silently).
+
 ### Fixed
 
 - Room mesher now mirrors the tet body diagonal across the room centre

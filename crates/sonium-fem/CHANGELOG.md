@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+
+- `FunctionSpace::num_components_for_mesh`: mesh-aware component
+  count; H(curl)/H(div) return `mesh.dimension` (ambient
+  `num_components()` contract unchanged).
+- Rotating-machine A_z CUDA ILU path retains one resident
+  `CudaLinearSolveSession` across Newton iterations (tangent
+  values + ILU(0) refreshed in place per step).
+
+### Changed
+
+- 3-D H(div) tabulation computes face signs locally from the
+  canonical ascending-node face normal; no `MeshTopology` build
+  (RT1 hexahedron face axes still read the stored ordering).
+
 ### Fixed
 
 - Corotational shell force restored to the classic frame-rotation

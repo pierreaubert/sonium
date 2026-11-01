@@ -16,16 +16,6 @@ pub(super) fn duration_ms(duration: Duration) -> f64 {
     duration.as_secs_f64() * 1000.0
 }
 
-pub(super) fn iteration_spike(current: usize, recent: &[usize]) -> bool {
-    if recent.len() < 3 {
-        return false;
-    }
-    let mut window = recent[recent.len().saturating_sub(5)..].to_vec();
-    window.sort_unstable();
-    let median = window[window.len() / 2];
-    median > 0 && current > median + median / 2
-}
-
 pub(super) fn shifted_laplacian_amg_config() -> AmgConfig {
     let mut config = AmgConfig::for_parallel();
     config.smoother = AmgSmoother::Chebyshev;

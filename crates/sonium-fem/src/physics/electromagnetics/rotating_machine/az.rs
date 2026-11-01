@@ -638,7 +638,7 @@ pub enum AzLinearBackend {
     /// solvers facade's native CUDA paths (CG/GMRES with
     /// identity/Jacobi/AMG), plus `GmresIlu`, which is routed
     /// through the flexible session API with a resident device
-    /// ILU(0) (see `solve_cuda_fgmres_ilu`). The solve fails
+    /// ILU(0) (see `LinearSolver::solve_cuda_fgmres_ilu_resident`). The solve fails
     /// rather than fall back to CPU, and result provenance is
     /// checked, so a successful solve with this backend really
     /// ran on the GPU. Requires the workspace `cuda` feature at
@@ -674,8 +674,25 @@ impl Default for AzSolveConfig {
     }
 }
 
+/// Resident CUDA FGMRES+ILU(0) session retained across the Newton
+/// iterations of one [`solve_az`] call (Phase B4 consolidation).
+///
+/// The session controls are fixed at creation, so the creation
+/// controls are retained alongside it: a step whose effective
+/// controls differ (Eisenstat–Walker forcing tolerance, escalated
+/// budget) rebuilds the session instead of silently solving to
+/// stale controls.
+#[cfg(feature = "cuda")]
+struct CudaIluResident<'a> {
+    session: sonium_solvers::CudaLinearSolveSession<'a, f64>,
+    max_iterations: usize,
+    restart: usize,
+    tolerance: f64,
+    exact_residual_check_interval: usize,
+}
+
 /// Stateful linear solver for one [`solve_az`] call.
-struct LinearSolver {
+struct LinearSolver<'a> {
     backend: AzLinearBackend,
     iterative: LinearSolveConfig,
     /// Eisenstat–Walker forcing tolerance for the next iterative
@@ -687,9 +704,19 @@ struct LinearSolver {
     indefinite: bool,
     symbolic: Option<sonium_solvers::SparseSymbolic>,
     factor: Option<sonium_solvers::SparseFactorization<f64>>,
+    /// Device memory pool owned by the `solve_az` frame; the
+    /// resident session borrows it for the whole Newton loop
+    /// instead of recreating backend, pool, and Krylov workspace
+    /// on every step.
+    #[cfg(feature = "cuda")]
+    cuda_pool: Option<&'a sonium_compute::MemoryPool<sonium_compute::CudaBackend>>,
+    #[cfg(feature = "cuda")]
+    cuda_ilu: Option<CudaIluResident<'a>>,
+    #[cfg(not(feature = "cuda"))]
+    _pool_marker: std::marker::PhantomData<&'a ()>,
 }
 
-impl LinearSolver {
+impl LinearSolver<'_> {
     fn new(config: &AzSolveConfig, indefinite: bool) -> Self {
         Self {
             backend: config.backend,
@@ -699,6 +726,12 @@ impl LinearSolver {
             indefinite,
             symbolic: None,
             factor: None,
+            #[cfg(feature = "cuda")]
+            cuda_pool: None,
+            #[cfg(feature = "cuda")]
+            cuda_ilu: None,
+            #[cfg(not(feature = "cuda"))]
+            _pool_marker: std::marker::PhantomData,
         }
     }
 
@@ -861,7 +894,7 @@ impl LinearSolver {
                 // route GmresIlu through the flexible session API
                 // with a resident device ILU(0) instead.
                 if device_config.solver == LinearSolverType::GmresIlu {
-                    match solve_cuda_fgmres_ilu(&sym, rhs, &device_config) {
+                    match self.solve_cuda_fgmres_ilu_resident(&sym, rhs, &device_config) {
                         Ok(solution) => return Ok(solution),
                         Err(CudaIluError::Solve(error)) => return Err(error),
                         Err(CudaIluError::Setup(error)) => {
@@ -977,7 +1010,33 @@ pub fn solve_az(
         potential = extended;
     }
     let num_unknowns = potential.len();
+    // Phase B4: one CUDA backend + memory pool for the whole
+    // Newton loop; the resident ILU session inside LinearSolver
+    // borrows it instead of recreating backend, pool, and Krylov
+    // workspace per step. Pool creation failure leaves the field
+    // unset, which the ILU path reports as a setup failure (the
+    // caller then falls through to plain CUDA GMRES, as before).
+    #[cfg(feature = "cuda")]
+    let cuda_pool = if config.backend == AzLinearBackend::IterativeCuda
+        && config.inner_solver.solver == LinearSolverType::GmresIlu
+    {
+        sonium_compute::CudaBackend::new(0)
+            .ok()
+            .and_then(|backend| {
+                sonium_compute::MemoryPool::new(
+                    backend,
+                    sonium_compute::MemoryPoolConfig::default(),
+                )
+                .ok()
+            })
+    } else {
+        None
+    };
     let solver = std::cell::RefCell::new(LinearSolver::new(config, blocks_active));
+    #[cfg(feature = "cuda")]
+    {
+        solver.borrow_mut().cuda_pool = cuda_pool.as_ref();
+    }
     let (continuation_iterations, final_residual) = if problem.is_linear() {
         let zero = vec![0.0; num_unknowns];
         let (residual_at_zero, mut tangent) = problem.assemble(&zero, 1.0, transient)?;
@@ -1275,7 +1334,7 @@ fn prepare_cuda_ilu(
     CudaIluPreconditioner::try_from_host(backend, &host)
 }
 
-/// Failure stage of [`solve_cuda_fgmres_ilu`].
+/// Failure stage of the resident CUDA ILU solve.
 #[cfg_attr(not(feature = "cuda"), allow(dead_code))]
 enum CudaIluError {
     /// Backend/session/ILU-factorization setup failed; the caller
@@ -1285,76 +1344,122 @@ enum CudaIluError {
     Solve(String),
 }
 
-/// One-shot CUDA FGMRES with a resident ILU(0) preconditioner.
-///
-/// Mirrors the facade's one-shot CUDA solve (fresh backend and pool
-/// per call) but prepares a host ILU(0) factorization as a native
-/// device preconditioner through the flexible session API, which
-/// the config-only one-shot entry point does not admit (see
-/// [`prepare_cuda_ilu`] for the factor policy). Solve-stage
-/// failures (including non-convergence) are not retried here — the
-/// inexact-Newton safeguard in the caller owns tolerance/budget
-/// retries. Provenance is checked exactly like the one-shot path.
 #[cfg(feature = "cuda")]
-fn solve_cuda_fgmres_ilu(
-    matrix: &sonium_solvers::CsrMatrix<f64>,
-    rhs: &[f64],
-    config: &LinearSolveConfig,
-) -> Result<Vec<f64>, CudaIluError> {
-    use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
-    use sonium_solvers::iterative::DeviceInitialGuess;
-    use sonium_solvers::{BackendKrylovConfig, CudaLinearSolveSession};
+impl LinearSolver<'_> {
+    /// CUDA FGMRES with a device ILU(0) preconditioner on the
+    /// session retained across Newton iterations.
+    ///
+    /// The flexible session API admits the caller-prepared ILU(0)
+    /// action that the config-only one-shot entry point does not
+    /// (see [`prepare_cuda_ilu`] for the factor policy). Retaining
+    /// the session keeps the backend, memory pool, device CSR, and
+    /// Krylov workspace alive across steps; each step uploads the
+    /// new tangent values and a fresh ILU(0) of that tangent, so
+    /// the numerics match the previous one-shot-per-step path.
+    /// Solve-stage failures (including non-convergence) are not
+    /// retried here — the inexact-Newton safeguard in the caller
+    /// owns tolerance/budget retries. Provenance is checked
+    /// exactly like the one-shot path.
+    fn solve_cuda_fgmres_ilu_resident(
+        &mut self,
+        matrix: &sonium_solvers::CsrMatrix<f64>,
+        rhs: &[f64],
+        config: &LinearSolveConfig,
+    ) -> Result<Vec<f64>, CudaIluError> {
+        use sonium_solvers::iterative::DeviceInitialGuess;
+        use sonium_solvers::{BackendKrylovConfig, CudaLinearSolveSession};
 
-    let setup = |error: &dyn std::fmt::Display| CudaIluError::Setup(error.to_string());
-    let trace = std::env::var_os("SONIUM_AZ_SOLVE_PROGRESS").is_some();
-    let started = std::time::Instant::now();
-    let backend = CudaBackend::new(0).map_err(|error| setup(&error))?;
-    let pool =
-        MemoryPool::new(backend, MemoryPoolConfig::default()).map_err(|error| setup(&error))?;
-    let controls = BackendKrylovConfig {
-        max_iterations: config.max_iterations,
-        restart: config.restart,
-        tolerance: config.tolerance,
-        require_native: true,
-        exact_residual_check_interval: config.exact_residual_check_interval,
-    };
-    let mut session =
-        CudaLinearSolveSession::try_new_flexible(&pool, matrix, &controls, |backend, canonical| {
-            prepare_cuda_ilu(backend, canonical)
-        })
-        .map_err(|error| setup(&error))?;
-    if trace {
-        eprintln!(
-            "A_z CUDA ILU ready: setup_seconds={:.3} max_arnoldi_steps={} restart={} tolerance={:.3e}",
-            started.elapsed().as_secs_f64(),
-            controls.max_iterations,
-            controls.restart,
-            controls.tolerance,
-        );
+        let setup = |error: &dyn std::fmt::Display| CudaIluError::Setup(error.to_string());
+        let trace = std::env::var_os("SONIUM_AZ_SOLVE_PROGRESS").is_some();
+        let pool = self.cuda_pool.ok_or_else(|| {
+            CudaIluError::Setup("CUDA pool unavailable for resident ILU session".to_string())
+        })?;
+        let controls = BackendKrylovConfig {
+            max_iterations: config.max_iterations,
+            restart: config.restart,
+            tolerance: config.tolerance,
+            require_native: true,
+            exact_residual_check_interval: config.exact_residual_check_interval,
+        };
+        let reusable = self.cuda_ilu.as_ref().is_some_and(|resident| {
+            resident.max_iterations == controls.max_iterations
+                && resident.restart == controls.restart
+                && resident.tolerance == controls.tolerance
+                && resident.exact_residual_check_interval == controls.exact_residual_check_interval
+        });
+        if reusable {
+            let resident = self.cuda_ilu.as_mut().expect("resident checked reusable");
+            if let Err(error) = resident
+                .session
+                .try_update_matrix_with_preconditioner(matrix, |backend, canonical| {
+                    prepare_cuda_ilu(backend, canonical)
+                })
+            {
+                // A failed update may leave the session blocked;
+                // drop it and let the caller fall through to plain
+                // CUDA GMRES for this step, exactly as a one-shot
+                // setup failure did.
+                self.cuda_ilu = None;
+                return Err(setup(&error));
+            }
+            if trace {
+                eprintln!("A_z CUDA ILU resident session updated in place");
+            }
+        } else {
+            let started = std::time::Instant::now();
+            let session = CudaLinearSolveSession::try_new_flexible(
+                pool,
+                matrix,
+                &controls,
+                |backend, canonical| prepare_cuda_ilu(backend, canonical),
+            )
+            .map_err(|error| setup(&error))?;
+            if trace {
+                eprintln!(
+                    "A_z CUDA ILU ready: setup_seconds={:.3} max_arnoldi_steps={} restart={} tolerance={:.3e}",
+                    started.elapsed().as_secs_f64(),
+                    controls.max_iterations,
+                    controls.restart,
+                    controls.tolerance,
+                );
+            }
+            self.cuda_ilu = Some(CudaIluResident {
+                session,
+                max_iterations: controls.max_iterations,
+                restart: controls.restart,
+                tolerance: controls.tolerance,
+                exact_residual_check_interval: controls.exact_residual_check_interval,
+            });
+        }
+        let resident = self.cuda_ilu.as_mut().expect("resident session present");
+        let result = resident
+            .session
+            .solve_host(rhs, DeviceInitialGuess::Zero)
+            .map_err(|error| CudaIluError::Solve(error.to_string()))?;
+        if result.backend.actual != LinearSolveBackend::Cuda {
+            return Err(CudaIluError::Solve(format!(
+                "CUDA backend requested but solve executed on {:?}",
+                result.backend.actual
+            )));
+        }
+        Ok(result.x)
     }
-    let result = session
-        .solve_host(rhs, DeviceInitialGuess::Zero)
-        .map_err(|error| CudaIluError::Solve(error.to_string()))?;
-    if result.backend.actual != LinearSolveBackend::Cuda {
-        return Err(CudaIluError::Solve(format!(
-            "CUDA backend requested but solve executed on {:?}",
-            result.backend.actual
-        )));
-    }
-    Ok(result.x)
 }
 
-/// Non-CUDA builds have no device ILU path; fail with the reason
-/// instead of silently changing strategy.
 #[cfg(not(feature = "cuda"))]
-fn solve_cuda_fgmres_ilu(
-    _matrix: &sonium_solvers::CsrMatrix<f64>,
-    _rhs: &[f64],
-    _config: &LinearSolveConfig,
-) -> Result<Vec<f64>, CudaIluError> {
-    Err(CudaIluError::Solve(
-        "GmresIlu on the CUDA backend requires the cuda feature".to_string(),
-    ))
+impl LinearSolver<'_> {
+    /// Non-CUDA builds have no device ILU path; fail with the reason
+    /// instead of silently changing strategy.
+    fn solve_cuda_fgmres_ilu_resident(
+        &mut self,
+        _matrix: &sonium_solvers::CsrMatrix<f64>,
+        _rhs: &[f64],
+        _config: &LinearSolveConfig,
+    ) -> Result<Vec<f64>, CudaIluError> {
+        Err(CudaIluError::Solve(
+            "GmresIlu on the CUDA backend requires the cuda feature".to_string(),
+        ))
+    }
 }
 
 /// `(K + K^T) / 2` of an assembled tangent.

@@ -2463,7 +2463,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-bem"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2582,7 +2582,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-fem"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -2640,7 +2640,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-mesher"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "criterion",
@@ -2818,7 +2818,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-room"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2918,7 +2918,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-solvers"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "approx",

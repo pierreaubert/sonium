@@ -92,9 +92,9 @@ fn cpu_config() -> AzSolveConfig {
     config
 }
 
-#[test]
-#[ignore = "requires a CUDA device"]
-fn cuda_matches_cpu_direct_on_oracle_problem() {
+/// Oracle cross-check problem (nonlinear BH steel, magnet, coil) and its
+/// Dirichlet DOFs, shared by the CUDA parity tests.
+fn oracle_problem() -> (AzProblem, Vec<usize>) {
     let data = fixture("az_crosscheck.json");
     let meta = &data["meta"];
     let mut mesh = Mesh::new(2);
@@ -170,6 +170,13 @@ fn cuda_matches_cpu_direct_on_oracle_problem() {
         conductor_blocks: Vec::new(),
         element_magnet_scale: Vec::new(),
     };
+    (problem, dirichlet)
+}
+
+#[test]
+#[ignore = "requires a CUDA device"]
+fn cuda_matches_cpu_direct_on_oracle_problem() {
+    let (problem, dirichlet) = oracle_problem();
 
     let start = Instant::now();
     let cpu = solve_az(&problem, &dirichlet, &cpu_config(), None, None).expect("cpu solve");
@@ -207,6 +214,44 @@ fn cuda_matches_cpu_direct_on_oracle_problem() {
     assert!(
         compared > 0,
         "no admitted CUDA strategy solved the oracle problem"
+    );
+}
+
+/// Phase B4: the `GmresIlu` CUDA leg runs on the resident flexible
+/// session retained across Newton iterations (one backend/pool/
+/// workspace per `solve_az`, tangent values + ILU(0) refreshed in
+/// place per step). The oracle problem is nonlinear, so a single
+/// `solve_az` drives several inner solves through the retained
+/// session; the result must still match the CPU-direct Newton root.
+#[test]
+#[ignore = "requires a CUDA device"]
+fn cuda_gmres_ilu_resident_matches_cpu_direct_on_oracle_problem() {
+    let (problem, dirichlet) = oracle_problem();
+
+    let start = Instant::now();
+    let cpu = solve_az(&problem, &dirichlet, &cpu_config(), None, None).expect("cpu solve");
+    let cpu_time = start.elapsed();
+
+    let start = Instant::now();
+    let gpu = solve_az(
+        &problem,
+        &dirichlet,
+        &cuda_config(LinearSolverType::GmresIlu, 30),
+        None,
+        None,
+    )
+    .expect("resident CUDA GmresIlu solve must succeed on a CUDA device");
+    let gpu_time = start.elapsed();
+    let error = relative_l2(
+        &gpu.vector_potential_wb_per_m,
+        &cpu.vector_potential_wb_per_m,
+    );
+    eprintln!(
+        "oracle parity GmresIlu (resident): rel L2 {error:.3e}, cpu {cpu_time:?}, cuda {gpu_time:?}"
+    );
+    assert!(
+        error < 1.0e-6,
+        "resident CUDA GmresIlu deviates from CPU by {error:e}"
     );
 }
 

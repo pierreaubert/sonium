@@ -274,6 +274,12 @@ impl HdivSpace {
         // 3-D tabulation still builds it; removing that needs a
         // locally-replicable canonical face normal in `MeshTopology`
         // (Phase A mesher surface, left untouched here).
+        // Face signs are locally replicable in both dimensions:
+        // 2-D edge signs follow the (min, max) rule and 3-D face
+        // signs follow the canonical ascending-node normal
+        // (`canonical_face_sign`), so tabulation builds no topology
+        // except for the RT1 hexahedron face-axes map below, which
+        // is defined against the stored global face ordering.
         let mut topo = None;
         let local_signs;
         let signs: &[i8] = if spatial_dim == 2 {
@@ -282,10 +288,17 @@ impl HdivSpace {
         } else if let Some(prepared) = prepared_topo {
             prepared.element_face_signs(elem_idx)
         } else {
-            topo = Some(crate::mesh::topology::MeshTopology::build(mesh));
-            topo.as_ref()
-                .expect("3-D topology just built")
-                .element_face_signs(elem_idx)
+            let vertices = elem.vertices();
+            local_signs = elem_type
+                .local_faces()
+                .iter()
+                .map(|local_face| {
+                    let face_nodes: Vec<usize> =
+                        local_face.iter().map(|&node| vertices[node]).collect();
+                    crate::mesh::topology::canonical_face_sign(&mesh.nodes, &face_nodes)
+                })
+                .collect::<Vec<_>>();
+            &local_signs
         };
         // Use the full isoparametric geometry for explicit P2/Q2 elements;
         // retain the legacy affine vertex-only path otherwise.
@@ -416,13 +429,16 @@ impl HdivSpace {
                         (values.to_vec(), divs.to_vec())
                     }
                     (HdivOrder::Rt1, ElementType::Hexahedron) => {
-                        let face_axes = hexahedron_face_axes(
-                            mesh,
-                            prepared_topo
-                                .or(topo.as_ref())
-                                .expect("3-D topology built above"),
-                            elem_idx,
-                        );
+                        // The sole remaining topology consumer in
+                        // tabulation: build it on demand when no
+                        // prepared topology was supplied.
+                        let topo_ref = match prepared_topo {
+                            Some(prepared) => prepared,
+                            None => topo.get_or_insert_with(|| {
+                                crate::mesh::topology::MeshTopology::build(mesh)
+                            }),
+                        };
+                        let face_axes = hexahedron_face_axes(mesh, topo_ref, elem_idx);
                         let (values, divs) =
                             raviart_thomas::rt1_hexahedron_oriented(xi, eta, zeta, face_axes);
                         (values.to_vec(), divs.to_vec())
@@ -582,6 +598,10 @@ impl FunctionSpace for PreparedHdivSpace {
         self.inner.num_components()
     }
 
+    fn num_components_for_mesh(&self, mesh: &Mesh) -> usize {
+        self.inner.num_components_for_mesh(mesh)
+    }
+
     fn num_global_dofs(&self, mesh: &Mesh) -> usize {
         if self.prepared_for(mesh) {
             self.inner.num_global_dofs_with_topo(mesh, &self.topo)
@@ -680,6 +700,10 @@ impl FunctionSpace for HdivSpace {
 
     fn num_components(&self) -> usize {
         3
+    }
+
+    fn num_components_for_mesh(&self, mesh: &Mesh) -> usize {
+        mesh.dimension
     }
 
     fn num_global_dofs(&self, mesh: &Mesh) -> usize {
@@ -1173,8 +1197,25 @@ mod tests {
         assert_eq!(tab.derivatives.len(), 6);
         assert!(tab.det_j > 0.0);
         // The physical unit cube has volume one; each mapped RT0 basis has
-        // unit integrated divergence and therefore unit total face flux.
-        assert!(tab.derivatives.iter().all(|div| (*div - 1.0).abs() < 1e-12));
+        // unit-magnitude integrated divergence and therefore unit total
+        // face flux. The sign follows the canonical (ascending-node)
+        // facet orientation — the same physical convention the 2-D
+        // analogue asserts. (Before the canonical-normal redesign
+        // this asserted +1 for every face, which only held because a
+        // single-element mesh's first-occurrence orientation is the
+        // element's own traversal.)
+        let vertices = mesh.elements[0].vertices();
+        for (local_face, div) in tab.derivatives.iter().enumerate() {
+            let face_nodes: Vec<usize> = ElementType::Hexahedron.local_faces()[local_face]
+                .iter()
+                .map(|&node| vertices[node])
+                .collect();
+            let sign = crate::mesh::topology::canonical_face_sign(&mesh.nodes, &face_nodes) as f64;
+            assert!(
+                (div - sign).abs() < 1e-12,
+                "face {local_face}: div {div} should equal canonical sign {sign}"
+            );
+        }
     }
 
     #[test]

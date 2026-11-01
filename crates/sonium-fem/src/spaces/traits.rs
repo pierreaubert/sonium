@@ -240,6 +240,24 @@ pub trait FunctionSpace: Send + Sync {
     ///   component-interleaved.
     fn num_components(&self) -> usize;
 
+    /// Number of components per evaluation point *on this mesh*.
+    ///
+    /// Mesh-taking counterpart of [`Self::num_components`] for
+    /// dimension-agnostic spaces: H(curl)/H(div) serve both 2-D and
+    /// 3-D meshes from one instance, so their ambient
+    /// `num_components` report (3) cannot stride 2-D tabulations.
+    /// This method returns the per-mesh width, equal to
+    /// [`BasisTabulation::spatial_dim`] for tabulations on `mesh`.
+    /// The default delegates to `num_components`, which is correct
+    /// for spaces whose component count is a configured property
+    /// (scalar, vector H1, DG). Code that strides values or DOFs
+    /// for an arbitrary space must use this method, not
+    /// `num_components`.
+    fn num_components_for_mesh(&self, mesh: &Mesh) -> usize {
+        let _ = mesh;
+        self.num_components()
+    }
+
     /// Total number of global DOFs across the entire mesh.
     fn num_global_dofs(&self, mesh: &Mesh) -> usize;
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- Parallel stabilized TBEM assembly no longer folds full dense
+  `TbemSystem` accumulators through rayon `fold`/`reduce` (one
+  N×N system per task split; measured 8.6 GiB live at 1,280 DOFs,
+  OOM at 5,120). Rows are evaluated independently and scattered
+  once in the scalar, SIMD, and Metal builders. Results are
+  entry-identical (`parallel_stabilized_build_matches_row_evaluation`).
+
 ### Added
 
 - Phase C1 qualification campaign: `tests/qualification_envelope.rs`

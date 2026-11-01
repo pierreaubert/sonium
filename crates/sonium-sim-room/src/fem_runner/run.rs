@@ -33,7 +33,6 @@ use super::gmres::gmres_config;
 use super::gmres::gmres_mode_label;
 use super::misc::collect_boundary_nodes;
 use super::misc::duration_ms;
-use super::misc::iteration_spike;
 use super::misc::mesh_aabb;
 use super::misc::retry_initial_guess;
 use super::misc::should_log_frequency;
@@ -77,7 +76,10 @@ use sonium_fem::assembly::{
 };
 use sonium_fem::basis::PolynomialDegree;
 use sonium_solvers::dense::DenseMatrix;
-use sonium_solvers::{GmresConfig, GmresSolution, IlutConfig, IlutPreconditioner};
+use sonium_solvers::{
+    GmresConfig, GmresSolution, IlutConfig, IlutPreconditioner, PreconditionerAction,
+    PreconditionerReuseController, PreconditionerReusePolicy,
+};
 use sonium_xem::{
     CrossoverFilter, Directivity, ModeParity, Point3D, RoomGeometry, RoomSimulation, Source,
     SymmetryConfig, SymmetryPlane, detect_symmetry, map_to_reduced_domain,
@@ -1147,8 +1149,23 @@ fn run_fem_full_report_with_field_state(
     let recycle_reset_every = mesh_config.recycle_reset_every;
     let mut cached_precond: Option<FemPreconditioner> = None;
     let mut preconditioner_age = 0usize;
-    let mut force_preconditioner_rebuild = false;
-    let mut recent_iterations = Vec::new();
+    // Phase B (B3): rebuild decisions go through the shared
+    // PreconditionerReuseController. rebuild_precond_every remains
+    // the scheduled cap (a build serves at most that many
+    // frequencies); the controller additionally refreshes early on
+    // iteration growth beyond 1.5x the best count observed on the
+    // current build — a trailing-median spike test follows slow
+    // creep and never fires (measured 13 -> 28 iterations without
+    // a refresh). Matrix values drift with k by construction, so
+    // the value-drift guard is disabled here; the iteration guard
+    // is the drift detector.
+    let mut reuse_controller = PreconditionerReuseController::with_policy(
+        PreconditionerReusePolicy {
+            max_reuses: rebuild_every.saturating_sub(1),
+            max_relative_value_drift: f64::INFINITY,
+            ..Default::default()
+        },
+    );
     let mut csr = assembler.empty_matrix();
     let mut p_matrix = assembler.empty_matrix();
     let rhs_basis_start = Instant::now();
@@ -1247,19 +1264,19 @@ fn run_fem_full_report_with_field_state(
         let matrix_start = Instant::now();
         let boundary_coeffs =
             compute_boundary_coefficients(simulation, &resolved_boundaries, freq)?;
-        let must_rebuild = cached_precond.is_none()
-            || freq_idx % rebuild_every == 0
-            || force_preconditioner_rebuild;
-        let mut rebuild_reason = if cached_precond.is_none() {
-            "initial"
-        } else if force_preconditioner_rebuild {
-            "iteration-spike"
-        } else if freq_idx % rebuild_every == 0 {
-            "scheduled"
-        } else {
-            "cached"
+        let reuse_action = reuse_controller.decide_state();
+        let must_rebuild = reuse_action != PreconditionerAction::Reused;
+        let mut rebuild_reason = match reuse_action {
+            PreconditionerAction::InitialBuild => "initial",
+            PreconditionerAction::IterationGrowth => "iteration-spike",
+            PreconditionerAction::NonConvergence => "convergence-failure",
+            PreconditionerAction::ReuseLimit => "scheduled",
+            PreconditionerAction::PatternChanged => "pattern-changed",
+            PreconditionerAction::ValueDrift => "value-drift",
+            PreconditionerAction::Reused => "cached",
         }
         .to_string();
+        let mut rebuilt_mid_freq = false;
         let mut matrix_time;
         let mut precond_time;
         if must_rebuild {
@@ -1290,6 +1307,7 @@ fn run_fem_full_report_with_field_state(
                     .map(|transmission| transmission.partitions.as_slice()),
             ));
             precond_time = precond_start.elapsed();
+            reuse_controller.record_build::<Complex64>(None);
             preconditioner_age = 0;
         } else {
             assembler.assemble_into(k_complex, &boundary_coeffs, &mut csr);
@@ -1725,6 +1743,8 @@ fn run_fem_full_report_with_field_state(
                     .map(|transmission| transmission.partitions.as_slice()),
             ));
             precond_time += precond_start.elapsed();
+            reuse_controller.record_build::<Complex64>(None);
+            rebuilt_mid_freq = true;
             preconditioner_age = 0;
             rebuild_reason = "convergence-failure".to_string();
         }
@@ -2086,8 +2106,15 @@ fn run_fem_full_report_with_field_state(
             allocation_high_water_bytes: 0,
             synchronization_calls: 0,
         });
-        force_preconditioner_rebuild = iteration_spike(total_iterations, &recent_iterations);
-        recent_iterations.push(total_iterations);
+        reuse_controller.observe_solve(
+            if rebuilt_mid_freq {
+                PreconditionerAction::NonConvergence
+            } else {
+                reuse_action
+            },
+            total_iterations,
+            true,
+        );
 
         if should_log_frequency(freq_idx, n_freqs) {
             log::info!(
@@ -2505,8 +2532,17 @@ pub(super) fn run_fem_symmetric_report(
             let recycle_reset_every = mesh_config.recycle_reset_every;
             let mut cached_precond: Option<FemPreconditioner> = None;
             let mut preconditioner_age = 0usize;
-            let mut force_preconditioner_rebuild = false;
-            let mut recent_iterations = Vec::new();
+            // Phase B (B3): same shared reuse controller as the main
+            // sweep loop — scheduled cap from rebuild_precond_every,
+            // early refresh on iteration growth vs the best count
+            // observed on the current build.
+            let mut reuse_controller = PreconditionerReuseController::with_policy(
+                PreconditionerReusePolicy {
+                    max_reuses: rebuild_every.saturating_sub(1),
+                    max_relative_value_drift: f64::INFINITY,
+                    ..Default::default()
+                },
+            );
             let mut csr = assembler.empty_matrix();
             let mut p_matrix = assembler.empty_matrix();
             let mut prev_solutions: Vec<Option<Vec<Complex64>>> = vec![None; primary_count];
@@ -2589,17 +2625,16 @@ pub(super) fn run_fem_symmetric_report(
                 let matrix_start = Instant::now();
                 let boundary_coeffs =
                     compute_boundary_coefficients(simulation, &resolved_boundaries, freq)?;
-                let must_rebuild = cached_precond.is_none()
-                    || freq_idx % rebuild_every == 0
-                    || force_preconditioner_rebuild;
-                let mut rebuild_reason = if cached_precond.is_none() {
-                    "initial"
-                } else if force_preconditioner_rebuild {
-                    "iteration-spike"
-                } else if freq_idx % rebuild_every == 0 {
-                    "scheduled"
-                } else {
-                    "cached"
+                let reuse_action = reuse_controller.decide_state();
+                let must_rebuild = reuse_action != PreconditionerAction::Reused;
+                let mut rebuild_reason = match reuse_action {
+                    PreconditionerAction::InitialBuild => "initial",
+                    PreconditionerAction::IterationGrowth => "iteration-spike",
+                    PreconditionerAction::NonConvergence => "convergence-failure",
+                    PreconditionerAction::ReuseLimit => "scheduled",
+                    PreconditionerAction::PatternChanged => "pattern-changed",
+                    PreconditionerAction::ValueDrift => "value-drift",
+                    PreconditionerAction::Reused => "cached",
                 }
                 .to_string();
                 let mut matrix_time;
@@ -2633,6 +2668,7 @@ pub(super) fn run_fem_symmetric_report(
                             .map(|transmission| transmission.partitions.as_slice()),
                     ));
                     precond_time = precond_start.elapsed();
+                    reuse_controller.record_build::<Complex64>(None);
                     preconditioner_age = 0;
                 } else {
                     assembler.assemble_into(k_complex, &boundary_coeffs, &mut csr);
@@ -2802,6 +2838,7 @@ pub(super) fn run_fem_symmetric_report(
                                     .map(|transmission| transmission.partitions.as_slice()),
                             ));
                             precond_time += precond_start.elapsed();
+                            reuse_controller.record_build::<Complex64>(None);
                             retry_precond_rebuilt = true;
                             preconditioner_age = 0;
                             rebuild_reason = "convergence-failure".to_string();
@@ -2966,9 +3003,15 @@ pub(super) fn run_fem_symmetric_report(
                     allocation_high_water_bytes: 0,
                     synchronization_calls: 0,
                 });
-                force_preconditioner_rebuild =
-                    iteration_spike(total_iterations, &recent_iterations);
-                recent_iterations.push(total_iterations);
+                reuse_controller.observe_solve(
+                    if retry_precond_rebuilt {
+                        PreconditionerAction::NonConvergence
+                    } else {
+                        reuse_action
+                    },
+                    total_iterations,
+                    true,
+                );
 
                 if should_log_frequency(freq_idx, n_freqs) {
                     log::info!(

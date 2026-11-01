@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- `MeshTopology` canonical face normal is now defined by
+  ascending-node traversal (order-independent, locally
+  replicable via the new `canonical_face_sign`); replaces the
+  first-occurrence convention — a per-face ±1 relabeling, so
+  assembled operators are gauge-equivalent.
+
 ## 0.2.0
 ### Fixed
 

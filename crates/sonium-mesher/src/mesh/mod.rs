@@ -38,6 +38,6 @@ pub use parallelism::{
     ParallelPolicy, QUICKHULL_ITEMS_PER_THREAD, TOPOLOGY_ITEMS_PER_THREAD, use_parallel,
 };
 pub use submesh::*;
-pub use topology::{Face, FaceKey, MeshTopology};
+pub use topology::{Face, FaceKey, MeshTopology, canonical_face_sign};
 pub use triangulate::*;
 pub use types::*;

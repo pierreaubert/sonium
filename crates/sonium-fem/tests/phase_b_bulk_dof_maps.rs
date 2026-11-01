@@ -131,6 +131,42 @@ fn prepared_hdiv_matches_plain_hdiv_in_3d() {
 }
 
 #[test]
+fn num_components_for_mesh_matches_tabulation_width() {
+    // API redesign (remaining Phase B): dimension-agnostic
+    // edge/face spaces report ambient 3 from `num_components`, but
+    // the per-mesh width used to stride tabulations must come from
+    // `num_components_for_mesh` and agree with
+    // `BasisTabulation::spatial_dim` and the actual values layout.
+    let mesh_2d = unit_square_triangles(2);
+    let mesh_3d = unit_cube_tetrahedra(1);
+
+    let hcurl = HcurlSpace::new();
+    assert_eq!(hcurl.num_components(), 3, "ambient report unchanged");
+    assert_eq!(hcurl.num_components_for_mesh(&mesh_2d), 2);
+    assert_eq!(hcurl.num_components_for_mesh(&mesh_3d), 3);
+    for mesh in [&mesh_2d, &mesh_3d] {
+        let tab = hcurl.tabulate(mesh, 0, 0.25, 0.25, 0.25);
+        assert_eq!(tab.spatial_dim, hcurl.num_components_for_mesh(mesh));
+        assert_eq!(tab.values.len(), tab.n_dofs * tab.spatial_dim);
+    }
+
+    for order in [HdivOrder::Rt0, HdivOrder::Rt1] {
+        let hdiv = HdivSpace::with_order(order);
+        assert_eq!(hdiv.num_components(), 3);
+        assert_eq!(hdiv.num_components_for_mesh(&mesh_2d), 2);
+        assert_eq!(hdiv.num_components_for_mesh(&mesh_3d), 3);
+        let prepared = HdivSpace::with_order(order).prepared(&mesh_3d);
+        assert_eq!(prepared.num_components_for_mesh(&mesh_3d), 3);
+        assert_eq!(prepared.num_components_for_mesh(&mesh_2d), 2);
+        for mesh in [&mesh_2d, &mesh_3d] {
+            let tab = hdiv.tabulate(mesh, 0, 0.25, 0.25, 0.25);
+            assert_eq!(tab.spatial_dim, hdiv.num_components_for_mesh(mesh));
+            assert_eq!(tab.values.len(), tab.n_dofs * tab.spatial_dim);
+        }
+    }
+}
+
+#[test]
 fn hdiv_bulk_maps_validate_cleanly() {
     // `validate` consumes the bulk maps now; every supported family
     // must still validate (local counts, bounds, uniqueness).

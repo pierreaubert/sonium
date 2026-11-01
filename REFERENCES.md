@@ -74,6 +74,11 @@ underlying algorithm.
 
 ## Iterative & Krylov solvers (sonium-solvers)
 
+- **Eisenstat, S. C., & Walker, H. F.** (1996) **(canonical)**.
+  "Choosing the forcing terms in an inexact Newton method."
+  *SIAM J. Sci. Comput.* 17(1), 16–32. (Forcing-tolerance sequence
+  for inexact-Newton inner Krylov solves.)
+  `crates/sonium-fem/src/physics/electromagnetics/rotating_machine/az.rs`
 - **Saad, Y., & Schultz, M. H.** (1986).
   "GMRES: A generalized minimal residual algorithm for solving nonsymmetric linear
   systems." *SIAM J. Sci. Stat. Comput.* 7(3), 856–869.
@@ -170,6 +175,14 @@ underlying algorithm.
 
 ## Direct solvers / low-rank compression
 
+- **Bebendorf, M.** (2000) **(canonical)**.
+  "Approximation of boundary element matrices." *Numer. Math.* 86,
+  565–589. (Adaptive Cross Approximation, ACA.)
+  `crates/sonium-bem/src/core/assembly/hmatrix.rs`
+- **Bebendorf, M., & Rjasanow, S.** (2003) **(canonical)**.
+  "Adaptive low-rank approximation of collocation matrices."
+  *Computing* 70, 1–24. (ACA+ reference-column pivot rule.)
+  `crates/sonium-bem/src/core/assembly/hmatrix.rs`
 - **Amestoy, P., Buttari, A., L'Excellent, J.-Y., & Mary, T.** (2019).
   "Performance and Scalability of the Block Low-Rank Multifrontal Factorization on
   Multicore Architectures." *ACM TOMS* 45(1). (MUMPS-BLR.)

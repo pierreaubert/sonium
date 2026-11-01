@@ -148,26 +148,180 @@ fn matrix_fingerprint<T: ComplexField>(matrix: &CsrMatrix<T>) -> MatrixFingerpri
     }
 }
 
-struct CachedPreconditioner<T: ComplexField> {
-    preconditioner: AmgPreconditioner<T>,
-    build_fingerprint: MatrixFingerprint,
+/// Decision-only preconditioner-reuse state machine.
+///
+/// Drivers with their own Krylov loops and preconditioner kinds
+/// (for example the room-acoustics FEM sweep, which builds
+/// shifted-Laplacian ILUT/AMG/Schwarz variants) cannot adopt
+/// [`LaggedAmgSession`] wholesale, but they face the identical
+/// question on every step: rebuild, or reuse? This controller owns
+/// that decision — build fingerprint, best-observed iteration
+/// baseline, reuse cap, pending refresh reasons — while the driver
+/// keeps building and applying its own preconditioner. The
+/// session below is itself implemented on this controller, so both
+/// paths share one measured policy instead of divergent ad-hoc
+/// heuristics (a trailing-median spike test, for instance, follows
+/// slow iteration creep and never fires; the best-observed
+/// baseline here does).
+#[derive(Debug, Clone)]
+pub struct PreconditionerReuseController {
+    policy: PreconditionerReusePolicy,
+    has_build: bool,
+    build_fingerprint: Option<MatrixFingerprint>,
     best_iterations: Option<usize>,
     reuses: usize,
+    pending_refresh: Option<PreconditionerAction>,
+    builds: usize,
+}
+
+impl Default for PreconditionerReuseController {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PreconditionerReuseController {
+    /// New controller with the default reuse policy.
+    pub fn new() -> Self {
+        Self::with_policy(PreconditionerReusePolicy::default())
+    }
+
+    /// New controller with an explicit reuse policy.
+    pub fn with_policy(policy: PreconditionerReusePolicy) -> Self {
+        Self {
+            policy,
+            has_build: false,
+            build_fingerprint: None,
+            best_iterations: None,
+            reuses: 0,
+            pending_refresh: None,
+            builds: 0,
+        }
+    }
+
+    /// The controller's reuse policy.
+    pub fn policy(&self) -> PreconditionerReusePolicy {
+        self.policy
+    }
+
+    /// Total builds recorded (the setup count being amortized).
+    pub fn builds(&self) -> usize {
+        self.builds
+    }
+
+    /// Solves served by the current build beyond its first.
+    pub fn reuses(&self) -> usize {
+        self.reuses
+    }
+
+    /// Fewest iterations observed on the current build.
+    pub fn best_iterations(&self) -> Option<usize> {
+        self.best_iterations
+    }
+
+    /// Decide for the next solve, checking `matrix` against the
+    /// build fingerprint (pattern change, value drift) in addition
+    /// to controller state.
+    pub fn decide<T: ComplexField>(&self, matrix: &CsrMatrix<T>) -> PreconditionerAction {
+        if !self.has_build {
+            return PreconditionerAction::InitialBuild;
+        }
+        if let Some(build) = &self.build_fingerprint {
+            let fingerprint = matrix_fingerprint(matrix);
+            if build.pattern_hash != fingerprint.pattern_hash {
+                return PreconditionerAction::PatternChanged;
+            }
+            if build.frobenius_norm > 0.0 && fingerprint.frobenius_norm.is_finite() {
+                let drift =
+                    (fingerprint.frobenius_norm - build.frobenius_norm).abs() / build.frobenius_norm;
+                if drift > self.policy.max_relative_value_drift {
+                    return PreconditionerAction::ValueDrift;
+                }
+            }
+        }
+        self.decide_state()
+    }
+
+    /// Decide from controller state alone (pending refresh, reuse
+    /// cap), for drivers whose matrix pattern is fixed for the
+    /// whole sequence and whose values drift by construction.
+    pub fn decide_state(&self) -> PreconditionerAction {
+        if !self.has_build {
+            return PreconditionerAction::InitialBuild;
+        }
+        if let Some(reason) = self.pending_refresh {
+            return reason;
+        }
+        if self.reuses >= self.policy.max_reuses {
+            return PreconditionerAction::ReuseLimit;
+        }
+        PreconditionerAction::Reused
+    }
+
+    /// Record that a fresh preconditioner was just built.
+    /// `matrix` fingerprints the build point when supplied.
+    pub fn record_build<T: ComplexField>(&mut self, matrix: Option<&CsrMatrix<T>>) {
+        self.has_build = true;
+        self.build_fingerprint = matrix.map(matrix_fingerprint);
+        self.best_iterations = None;
+        self.reuses = 0;
+        self.pending_refresh = None;
+        self.builds += 1;
+    }
+
+    /// Record one completed solve under `action`.
+    ///
+    /// Updates the best-observed baseline and arms the next
+    /// refresh on iteration growth beyond the policy bound or on
+    /// non-convergence.
+    pub fn observe_solve(
+        &mut self,
+        action: PreconditionerAction,
+        iterations: usize,
+        converged: bool,
+    ) {
+        if action == PreconditionerAction::Reused {
+            self.reuses += 1;
+        }
+        if !converged {
+            self.pending_refresh = Some(PreconditionerAction::NonConvergence);
+            return;
+        }
+        match self.best_iterations {
+            Some(best) if iterations >= best => {
+                let limit = ((best as f64 * (1.0 + self.policy.max_iteration_growth_fraction))
+                    .ceil() as usize)
+                    .max(best + 2);
+                if iterations > limit {
+                    self.pending_refresh = Some(PreconditionerAction::IterationGrowth);
+                }
+            }
+            _ => self.best_iterations = Some(iterations),
+        }
+    }
+
+    /// Drop all build state; the next decision is `InitialBuild`.
+    pub fn invalidate(&mut self) {
+        self.has_build = false;
+        self.build_fingerprint = None;
+        self.best_iterations = None;
+        self.reuses = 0;
+        self.pending_refresh = None;
+    }
 }
 
 /// Stateful GMRES+AMG solver that reuses one AMG build across a
 /// sequence of related systems under a [`PreconditionerReusePolicy`].
 pub struct LaggedAmgSession<T: ComplexField> {
-    policy: PreconditionerReusePolicy,
-    cached: Option<CachedPreconditioner<T>>,
-    refresh_reason: Option<PreconditionerAction>,
+    controller: PreconditionerReuseController,
+    cached: Option<AmgPreconditioner<T>>,
     stats: LaggedSolveStats,
 }
 
 impl<T: ComplexField> std::fmt::Debug for LaggedAmgSession<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LaggedAmgSession")
-            .field("policy", &self.policy)
+            .field("policy", &self.controller.policy())
             .field("has_cached_preconditioner", &self.cached.is_some())
             .field("stats", &self.stats)
             .finish()
@@ -192,16 +346,20 @@ where
     /// New session with an explicit reuse policy.
     pub fn with_policy(policy: PreconditionerReusePolicy) -> Self {
         Self {
-            policy,
+            controller: PreconditionerReuseController::with_policy(policy),
             cached: None,
-            refresh_reason: None,
             stats: LaggedSolveStats::default(),
         }
     }
 
     /// The session's reuse policy.
     pub fn policy(&self) -> PreconditionerReusePolicy {
-        self.policy
+        self.controller.policy()
+    }
+
+    /// The reuse controller driving this session's decisions.
+    pub fn controller(&self) -> &PreconditionerReuseController {
+        &self.controller
     }
 
     /// Cumulative build/reuse statistics.
@@ -222,44 +380,14 @@ where
     /// Drop the cached preconditioner; the next solve rebuilds.
     pub fn invalidate(&mut self) {
         self.cached = None;
-        self.refresh_reason = None;
+        self.controller.invalidate();
     }
 
-    fn refresh_decision(&self, fingerprint: &MatrixFingerprint) -> Option<PreconditionerAction> {
-        if let Some(reason) = self.refresh_reason {
-            return Some(reason);
-        }
-        let cached = self.cached.as_ref()?;
-        if cached.build_fingerprint.pattern_hash != fingerprint.pattern_hash {
-            return Some(PreconditionerAction::PatternChanged);
-        }
-        let build_norm = cached.build_fingerprint.frobenius_norm;
-        if build_norm > 0.0 && fingerprint.frobenius_norm.is_finite() {
-            let drift = (fingerprint.frobenius_norm - build_norm).abs() / build_norm;
-            if drift > self.policy.max_relative_value_drift {
-                return Some(PreconditionerAction::ValueDrift);
-            }
-        }
-        if cached.reuses >= self.policy.max_reuses {
-            return Some(PreconditionerAction::ReuseLimit);
-        }
-        None
-    }
-
-    fn build_fresh(
-        &mut self,
-        matrix: &CsrMatrix<T>,
-        fingerprint: MatrixFingerprint,
-    ) -> Result<(), LinearSolveError> {
+    fn build_fresh(&mut self, matrix: &CsrMatrix<T>) -> Result<(), LinearSolveError> {
         let amg_config = amg_config_for_dispatch(LinearSolverType::GmresAmg);
         let preconditioner = try_amg_preconditioner(matrix, amg_config)?;
-        self.cached = Some(CachedPreconditioner {
-            preconditioner,
-            build_fingerprint: fingerprint,
-            best_iterations: None,
-            reuses: 0,
-        });
-        self.refresh_reason = None;
+        self.cached = Some(preconditioner);
+        self.controller.record_build(Some(matrix));
         self.stats.builds += 1;
         Ok(())
     }
@@ -286,26 +414,21 @@ where
         let gmres_config = gmres_config_for_solve(config)?;
         let operator = matrix.spmv_plan(spmv_plan_config_for_solve(config));
         let gmres_variant = gmres_variant_for_dispatch(config.solver, matrix, config);
-        let fingerprint = matrix_fingerprint(matrix);
 
-        let mut action = match (self.cached.is_some(), self.refresh_decision(&fingerprint)) {
-            (false, _) => PreconditionerAction::InitialBuild,
-            (true, Some(reason)) => reason,
-            (true, None) => PreconditionerAction::Reused,
-        };
+        let mut action = self.controller.decide(matrix);
         if action != PreconditionerAction::Reused {
-            self.build_fresh(matrix, fingerprint)?;
+            self.build_fresh(matrix)?;
         }
 
         let mut retried_fresh = false;
         let (x, iterations, certified_residual) = loop {
-            let cached = self
+            let preconditioner = self
                 .cached
                 .as_ref()
                 .expect("preconditioner built or cached before solve");
             let run = run_gmres_dispatch(
                 &operator,
-                &cached.preconditioner,
+                preconditioner,
                 rhs,
                 x0,
                 &gmres_config,
@@ -319,38 +442,20 @@ where
                 // One in-call retry with a fresh build: a stale
                 // preconditioner must not fail a solve that a fresh
                 // one would pass.
-                self.build_fresh(matrix, fingerprint)?;
+                self.build_fresh(matrix)?;
                 action = PreconditionerAction::NonConvergence;
                 retried_fresh = true;
                 continue;
             }
-            self.refresh_reason = Some(PreconditionerAction::NonConvergence);
+            self.controller.observe_solve(action, run.iterations, false);
             return Err(LinearSolveError::NotConverged {
                 iterations: run.iterations,
                 residual,
             });
         };
 
-        // Post-solve bookkeeping: track the best (fewest) iteration
-        // count seen on this build; growth beyond the policy bound
-        // over that best arms the next refresh.
-        let cached = self
-            .cached
-            .as_mut()
-            .expect("preconditioner present after solve");
-        match cached.best_iterations {
-            Some(best) if iterations >= best => {
-                let limit = ((best as f64 * (1.0 + self.policy.max_iteration_growth_fraction))
-                    .ceil() as usize)
-                    .max(best + 2);
-                if iterations > limit {
-                    self.refresh_reason = Some(PreconditionerAction::IterationGrowth);
-                }
-            }
-            _ => cached.best_iterations = Some(iterations),
-        }
+        self.controller.observe_solve(action, iterations, true);
         if action == PreconditionerAction::Reused || retried_fresh {
-            cached.reuses += usize::from(action == PreconditionerAction::Reused);
             self.stats.reused_solves += 1;
         }
         self.stats.solves += 1;
@@ -552,6 +657,40 @@ mod tests {
             PreconditionerAction::PatternChanged
         );
         assert_eq!(session.stats().builds, 3);
+    }
+
+    #[test]
+    fn controller_arms_refresh_on_slow_iteration_creep() {
+        // The measured failure mode of trailing-median spike tests:
+        // iterations creep 13 -> 28 while the median follows them
+        // up. The best-observed baseline must arm a refresh once
+        // growth exceeds 1.5x the best (13 -> limit 20).
+        let mut controller = PreconditionerReuseController::new();
+        assert_eq!(
+            controller.decide_state(),
+            PreconditionerAction::InitialBuild
+        );
+        controller.record_build::<f64>(None);
+        controller.observe_solve(PreconditionerAction::InitialBuild, 22, true);
+        for iterations in [13usize, 16, 19] {
+            assert_eq!(controller.decide_state(), PreconditionerAction::Reused);
+            controller.observe_solve(PreconditionerAction::Reused, iterations, true);
+        }
+        controller.observe_solve(PreconditionerAction::Reused, 21, true);
+        assert_eq!(
+            controller.decide_state(),
+            PreconditionerAction::IterationGrowth,
+            "creep beyond 1.5x best (13) must arm a refresh"
+        );
+        controller.record_build::<f64>(None);
+        assert_eq!(controller.builds(), 2);
+        assert_eq!(controller.decide_state(), PreconditionerAction::Reused);
+        // Non-convergence arms an immediate refresh.
+        controller.observe_solve(PreconditionerAction::Reused, 300, false);
+        assert_eq!(
+            controller.decide_state(),
+            PreconditionerAction::NonConvergence
+        );
     }
 
     #[test]
