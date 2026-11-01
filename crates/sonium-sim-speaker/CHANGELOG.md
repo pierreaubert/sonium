@@ -12,6 +12,22 @@
   spinorama ingest (`spinorama_ingest`, exact text grammar
   including thousands separators) and the `fixtures/heldout/`
   campaign; Tier B/C fixture protocol updates.
+- Phase C3 interchange: `stl_enclosure` imports an STL/STEP cabinet
+  surface (unit-scaled, repaired with hole filling and
+  self-intersection gating, watertight-required), applies an
+  optional CAD-to-speaker frame transform, re-meshes to the
+  simulation edge-length target, conforms the baffle to driver disk
+  boundaries, and tags driver apertures plus optional waveguide/port
+  disks via the mesher `Mesh` path; `run_simulation_with_mesh`
+  solves the BEM problem on the imported surface;
+  `clf_export` writes and strictly parses CLF1/CLF2 authoring text
+  balloons (energy-averaged standard bands, absolute SPL, sidecar
+  provenance manifest). `speaker-sim` gains `--enclosure-stl`
+  (alias `--enclosure-cad`), `--stl-unit-scale`,
+  `--stl-weld-tolerance`, `--cad-remesh-max-edge`,
+  `--cad-baffle-normal`/`--cad-up`, and `--export-clf` (closing the
+  STL/STEP -> solve -> CLF workflow, CI smoke-tested by
+  `tests/stl_enclosure_to_clf.rs` for both formats).
 - `speaker-product-worker` binary: executes Workbench Product
   Radiation jobs through the shared job store (rigid-piston cabinet
   BEM with lumped driver velocity, CEA-2034 result document).

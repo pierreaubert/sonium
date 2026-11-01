@@ -6,6 +6,7 @@
 //! cabinet parameters for flat response and smooth radiation.
 
 pub mod cea2034_output;
+pub mod clf_export;
 pub mod composite;
 pub mod coupling;
 pub mod directivity_export;
@@ -30,6 +31,7 @@ pub mod power_compression;
 pub mod simulation;
 pub mod spinorama_ingest;
 pub mod spline;
+pub mod stl_enclosure;
 
 pub use simulation::{
     ArtifactFloatFormat, ArtifactOrdering, ExecutionProfile, GpuCacheReport, GpuCapabilityCell,

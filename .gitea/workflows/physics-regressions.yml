@@ -50,6 +50,12 @@ jobs:
         run: >-
           cargo test -p sonium-bem
           public_builder_matches_explicit_and_dense_across_ka_transition
+      # Phase C3 interchange: STL enclosure import -> BEM solve -> CLF
+      # balloon artifact, plus the mesher repair unit tests behind it.
+      - name: Run STL enclosure to CLF interchange smoke
+        run: cargo test -p sonium-sim-speaker --test stl_enclosure_to_clf
+      - name: Run mesher CAD import repair tests
+        run: cargo test -p sonium-mesher cad_import --lib
       - name: Exercise room reference-comparison pipeline
         run: >-
           cargo run -p sonium-qa --release --features qa-binaries,legacy-sims

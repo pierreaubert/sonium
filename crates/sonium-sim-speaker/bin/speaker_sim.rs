@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use clap::{Parser, ValueEnum};
 
 use sonium_sim_speaker::{
-    cea2034_output, directivity_export, mesh_gen, mlg_loader, model::LoudspeakerModel,
-    optimization, simulation,
+    cea2034_output, clf_export, directivity_export, mesh_gen, mlg_loader, model::LoudspeakerModel,
+    optimization, simulation, stl_enclosure,
 };
 use sonium_xem::io::binary_output_dir;
 
@@ -46,6 +46,16 @@ enum SimulationBackend {
 enum CompositeDriver {
     Woofer,
     Tweeter,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum ClfVersion {
+    /// CLF1: octave bands on a 10° balloon.
+    #[value(name = "1")]
+    Clf1,
+    /// CLF2: third-octave bands on a 5° balloon.
+    #[value(name = "2")]
+    Clf2,
 }
 
 #[derive(Debug, Parser)]
@@ -116,6 +126,69 @@ struct Cli {
     /// Measurement radius (m) of the --export-directivity sphere.
     #[arg(long, default_value_t = 1.0, requires = "export_directivity")]
     directivity_radius: f64,
+
+    /// Import the cabinet surface from this CAD file (STL ASCII/binary,
+    /// OBJ, or single-solid STEP, dispatched by content) instead of
+    /// generating the parametric box. The model JSON still provides
+    /// drivers, materials, and frequencies. The surface must repair to
+    /// watertight with outward normals; it is then re-meshed to the
+    /// simulation's target edge length. CPU backend only.
+    #[arg(long = "enclosure-stl", visible_alias = "enclosure-cad", value_name = "FILE", conflicts_with_all = ["optimize", "opt_config", "export_mesh", "field_map", "gallery", "composite_config", "export_composite_patch"])]
+    enclosure_stl: Option<PathBuf>,
+
+    /// Metres per CAD unit for --enclosure-stl (0.001 for millimetre
+    /// files; for STEP this must match the file's declared unit).
+    /// Required explicitly; units are never guessed.
+    #[arg(long, requires = "enclosure_stl")]
+    stl_unit_scale: Option<f64>,
+
+    /// CAD vertex welding tolerance in metres after scaling.
+    #[arg(long, default_value_t = 0.0, requires = "enclosure_stl")]
+    stl_weld_tolerance: f64,
+
+    /// Override the re-mesh target edge length (m) for the imported
+    /// enclosure. Default: the model's simulation max element size.
+    #[arg(long, requires = "enclosure_stl")]
+    cad_remesh_max_edge: Option<f64>,
+
+    /// CAD baffle outward normal as "x,y,z" when the file is not in the
+    /// speaker frame (baffle facing +z). Requires --cad-up.
+    #[arg(long, requires = "enclosure_stl")]
+    cad_baffle_normal: Option<String>,
+
+    /// CAD up direction as "x,y,z" (speaker +y after the transform).
+    #[arg(long, requires = "enclosure_stl")]
+    cad_up: Option<String>,
+
+    /// Export a CLF directivity balloon (1 or 2) plus a provenance
+    /// manifest into the output directory, then exit. Runs the
+    /// simulation on a full-sphere grid at the CLF angular step.
+    #[arg(long, value_enum, conflicts_with = "export_directivity")]
+    export_clf: Option<ClfVersion>,
+
+    /// Lowest CLF band centre to emit, in Hz.
+    #[arg(long, requires = "export_clf")]
+    clf_min_band: Option<f64>,
+
+    /// Highest CLF band centre to emit, in Hz.
+    #[arg(long, requires = "export_clf")]
+    clf_max_band: Option<f64>,
+
+    /// Measurement radius (m) of the --export-clf sphere.
+    #[arg(long, default_value_t = 1.0, requires = "export_clf")]
+    clf_radius: f64,
+
+    /// Model name for the CLF header (defaults to the model file stem).
+    #[arg(long, requires = "export_clf")]
+    clf_model_name: Option<String>,
+
+    /// Manufacturer name for the CLF header.
+    #[arg(long, requires = "export_clf")]
+    clf_manufacturer: Option<String>,
+
+    /// Measurement date for the CLF header (YYYY-MMM-DD).
+    #[arg(long, requires = "export_clf")]
+    clf_date: Option<String>,
 
     /// Print progress to stderr.
     #[arg(long, short)]
@@ -389,6 +462,7 @@ fn run_simulation_backend(
     backend: SimulationBackend,
     model: &LoudspeakerModel,
     eval_points: &[[f64; 3]],
+    external_mesh: Option<&mesh_gen::SpeakerMesh>,
 ) -> Result<
     (
         simulation::SimulationResult,
@@ -396,12 +470,21 @@ fn run_simulation_backend(
     ),
     simulation::SimulationError,
 > {
+    if external_mesh.is_some() && backend != SimulationBackend::Cpu {
+        return Err(simulation::SimulationError::new(
+            "imported CAD enclosures run on the CPU backend only",
+        ));
+    }
     let solver_config = simulation::SolverConfig::default();
     match backend {
-        SimulationBackend::Cpu => {
-            simulation::run_simulation_with_config(model, eval_points, &solver_config)
-                .map(|result| (result, None))
-        }
+        SimulationBackend::Cpu => match external_mesh {
+            Some(mesh) => {
+                simulation::run_simulation_with_mesh(model, mesh, eval_points, &solver_config)
+                    .map(|result| (result, None))
+            }
+            None => simulation::run_simulation_with_config(model, eval_points, &solver_config)
+                .map(|result| (result, None)),
+        },
         #[cfg(feature = "cuda")]
         SimulationBackend::Cuda => {
             simulation::run_simulation_cuda_with_report(model, eval_points, &solver_config)
@@ -533,6 +616,99 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             },
         );
     }
+
+    // --- Imported CAD enclosure (phase C3 interchange) ---
+    let imported_enclosure = if let Some(stl_path) = &cli.enclosure_stl {
+        let unit_scale_m = cli.stl_unit_scale.ok_or_else(|| {
+            invalid_data("--enclosure-stl requires --stl-unit-scale (metres per CAD unit)")
+        })?;
+        let frame = match (&cli.cad_baffle_normal, &cli.cad_up) {
+            (Some(normal), Some(up)) => {
+                let parse_axis = |text: &str, what: &str| -> Result<[f64; 3], std::io::Error> {
+                    let values: Vec<f64> = text
+                        .split(',')
+                        .filter_map(|part| part.trim().parse::<f64>().ok())
+                        .collect();
+                    if values.len() == 3 && values.iter().all(|v| v.is_finite()) {
+                        Ok([values[0], values[1], values[2]])
+                    } else {
+                        Err(invalid_data(format!(
+                            "--{what} must be three comma-separated numbers, got {text:?}"
+                        )))
+                    }
+                };
+                stl_enclosure::EnclosureFrame::from_baffle_axes(
+                    parse_axis(normal, "cad-baffle-normal")?,
+                    parse_axis(up, "cad-up")?,
+                )
+                .map_err(invalid_data)?
+            }
+            (None, None) => stl_enclosure::EnclosureFrame::IDENTITY,
+            _ => {
+                return Err(invalid_data(
+                    "--cad-baffle-normal and --cad-up must be given together",
+                )
+                .into());
+            }
+        };
+        let options = stl_enclosure::StlEnclosureOptions {
+            unit_scale_m,
+            weld_tolerance_m: cli.stl_weld_tolerance,
+            frame,
+            remesh_max_edge_m: cli.cad_remesh_max_edge,
+            ..stl_enclosure::StlEnclosureOptions::default()
+        };
+        let imported = stl_enclosure::speaker_mesh_from_cad_file(stl_path, &model, &options)
+            .map_err(|error| invalid_data(error.to_string()))?;
+        let repair = &imported.report.repair;
+        eprintln!(
+            "Imported CAD enclosure {}: {} triangles, bounds {:.3}..{:.3} x {:.3}..{:.3} x \
+             {:.3}..{:.3} m, repair welded {}->{} vertices, removed {} degenerate + {} \
+             duplicate triangles, stitched {} T-junctions, filled {} holes, flipped {} \
+             (+{} global reorient), re-mesh: {}, disk boundary points: {}",
+            stl_path.display(),
+            imported.mesh.triangles.len(),
+            repair.bounds_min_m[0],
+            repair.bounds_max_m[0],
+            repair.bounds_min_m[1],
+            repair.bounds_max_m[1],
+            repair.bounds_min_m[2],
+            repair.bounds_max_m[2],
+            repair.vertices_before,
+            repair.vertices_after,
+            repair.degenerate_removed,
+            repair.duplicates_removed,
+            repair.t_junctions_stitched,
+            repair.holes_filled,
+            repair.triangles_flipped,
+            usize::from(repair.globally_reoriented),
+            imported
+                .remesh
+                .map(|report| format!(
+                    "{} splits (max edge {:.4} m)",
+                    report.splits, report.max_edge_after_m
+                ))
+                .unwrap_or_else(|| "not needed".to_owned()),
+            imported.disk_boundary_points,
+        );
+        for tagging in &imported.apertures {
+            eprintln!(
+                "  driver {} aperture: {} triangles, {:.2} cm^2 tagged vs {:.2} cm^2 disk",
+                tagging.driver,
+                tagging.triangles,
+                tagging.tagged_area_m2 * 1.0e4,
+                tagging.disk_area_m2 * 1.0e4,
+            );
+        }
+        Some(imported)
+    } else {
+        None
+    };
+    let external_mesh = imported_enclosure.as_ref().map(|imported| &imported.mesh);
+    let acoustic_origin = imported_enclosure.as_ref().map_or_else(
+        || model.baffle_center(),
+        |imported| imported.baffle_center(),
+    );
 
     if cli.composite_config.is_some() || cli.export_composite_patch.is_some() {
         use sonium_sim_speaker::composite::{CompositeDriverPatch, CompositeSpeakerStudy};
@@ -734,7 +910,7 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         let n_vertical = (180.0 / step).round() as usize;
         let horizontal: Vec<f64> = (0..n_horizontal).map(|i| i as f64 * step).collect();
         let vertical: Vec<f64> = (0..=n_vertical).map(|i| i as f64 * step).collect();
-        let origin = model.baffle_center();
+        let origin = acoustic_origin;
         let eval_points = directivity_export::spherical_eval_points(
             origin,
             cli.directivity_radius,
@@ -750,7 +926,7 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         let (result, accelerator_report) =
-            run_simulation_backend(cli.backend, &model, &eval_points)?;
+            run_simulation_backend(cli.backend, &model, &eval_points, external_mesh)?;
         let artifact =
             directivity_export::export_complex_directivity_artifact(&result, &eval_points, origin)?;
         let json = serde_json::to_string_pretty(&artifact)?;
@@ -763,8 +939,95 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
+    // --- CLF balloon export mode ---
+    if let Some(version) = cli.export_clf {
+        if !(cli.clf_radius.is_finite() && cli.clf_radius > 0.0) {
+            return Err(invalid_data("--clf-radius must be positive and finite").into());
+        }
+        let clf_type = match version {
+            ClfVersion::Clf1 => clf_export::ClfType::Clf1,
+            ClfVersion::Clf2 => clf_export::ClfType::Clf2,
+        };
+        let step = clf_type.step_deg();
+        let horizontal: Vec<f64> = (0..clf_type.azimuth_count())
+            .map(|i| i as f64 * step)
+            .collect();
+        let vertical: Vec<f64> = (0..clf_type.polar_count())
+            .map(|i| i as f64 * step)
+            .collect();
+        let eval_points = directivity_export::spherical_eval_points(
+            acoustic_origin,
+            cli.clf_radius,
+            &horizontal,
+            &vertical,
+        );
+        if cli.verbose {
+            eprintln!(
+                "Running BEM simulation on a {}-point CLF sphere...",
+                eval_points.len()
+            );
+        }
+        let (result, _accelerator_report) =
+            run_simulation_backend(cli.backend, &model, &eval_points, external_mesh)?;
+        let band_range_hz = match (cli.clf_min_band, cli.clf_max_band) {
+            (None, None) => None,
+            (min, max) => Some((min.unwrap_or(f64::MIN_POSITIVE), max.unwrap_or(f64::MAX))),
+        };
+        let model_name = cli.clf_model_name.clone().unwrap_or_else(|| {
+            cli.model
+                .as_ref()
+                .and_then(|path| path.file_stem())
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("speaker")
+                .to_owned()
+        });
+        let file_stem = model_name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>();
+        let options = clf_export::ClfExportOptions {
+            clf_type,
+            band_range_hz,
+            metadata: clf_export::ClfMetadata {
+                model_name,
+                manufacturer: cli.clf_manufacturer.clone(),
+                description: Some(if external_mesh.is_some() {
+                    "BEM solve on an STL-imported enclosure".to_owned()
+                } else {
+                    "BEM solve on the parametric Sonium enclosure".to_owned()
+                }),
+                website: None,
+                weight_kg: None,
+                measurement_contact: None,
+                measurement_date: cli.clf_date.clone(),
+                measurement_note: None,
+                measurement_environment: Some("simulated free field".to_owned()),
+                speaker_type: clf_export::ClfSpeakerType::Passive,
+                nominal_impedance_ohm: None,
+            },
+        };
+        let paths = clf_export::write_clf_artifact(
+            &output,
+            &file_stem,
+            &result,
+            &eval_points,
+            acoustic_origin,
+            &options,
+        )
+        .map_err(|error| invalid_data(error.to_string()))?;
+        eprintln!("CLF balloon written to {}", paths.clf.display());
+        eprintln!("CLF manifest written to {}", paths.manifest.display());
+        return Ok(());
+    }
+
     // --- Simulation ---
-    let eval_points = cea2034_output::generate_eval_points(model.baffle_center());
+    let eval_points = cea2034_output::generate_eval_points(acoustic_origin);
 
     if cli.verbose {
         eprintln!(
@@ -773,7 +1036,8 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    let (result, accelerator_report) = run_simulation_backend(cli.backend, &model, &eval_points)?;
+    let (result, accelerator_report) =
+        run_simulation_backend(cli.backend, &model, &eval_points, external_mesh)?;
 
     // --- CEA-2034 output ---
     std::fs::create_dir_all(&output)?;
@@ -795,8 +1059,10 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("Preference score: {:.2}", metrics.preference_score);
     }
 
-    // Write mesh .geo alongside
-    let mesh = mesh_gen::generate_loudspeaker_mesh(&model);
+    // Write mesh .geo alongside (the imported surface when one was used)
+    let mesh = external_mesh
+        .cloned()
+        .unwrap_or_else(|| mesh_gen::generate_loudspeaker_mesh(&model));
     let geo_path = output.join("speaker_mesh.geo");
     mesh_gen::export_geo(&mesh, &geo_path)?;
     mesh_gen::export_vtu(&mesh, output.join("speaker_mesh.vtu"))?;
@@ -823,7 +1089,7 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let baseline_eval_points =
                 cea2034_output::generate_eval_points(baseline_model.baffle_center());
             let (baseline_result, baseline_accelerator_report) =
-                run_simulation_backend(cli.backend, &baseline_model, &baseline_eval_points)?;
+                run_simulation_backend(cli.backend, &baseline_model, &baseline_eval_points, None)?;
             let baseline_metrics = cea2034_output::compute_spinorama_metrics(&baseline_result)
                 .map_err(invalid_data)?;
             write_simulation_provenance(
@@ -1562,6 +1828,19 @@ mod tests {
             export_directivity: None,
             directivity_step: 10.0,
             directivity_radius: 1.0,
+            enclosure_stl: None,
+            stl_unit_scale: None,
+            stl_weld_tolerance: 0.0,
+            cad_remesh_max_edge: None,
+            cad_baffle_normal: None,
+            cad_up: None,
+            export_clf: None,
+            clf_min_band: None,
+            clf_max_band: None,
+            clf_radius: 1.0,
+            clf_model_name: None,
+            clf_manufacturer: None,
+            clf_date: None,
             verbose: false,
             threads: 1,
             execution_contract: false,

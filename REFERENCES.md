@@ -16,6 +16,13 @@ underlying algorithm.
 - **ISO 266:1997** — *Acoustics — Preferred frequencies.*
   Third-octave band edges for dB error budgets.
   `crates/sonium-sim-speaker/src/held_out_validation.rs`
+- **ISO 10303-21** — *STEP file format (Part 21 clear-text encoding).*
+  CAD surface import for single-solid enclosures (AP242 triangulated
+  faces, planar/quadric B-rep; unsupported geometry fails closed).
+  `crates/sonium-mesher/src/mesh/step.rs`
+- **CLF (Common Loudspeaker Format), CLF Group** — directivity-balloon
+  authoring text (CT1/CT2) consumed by EASE/ODEON/CATT readers.
+  `crates/sonium-sim-speaker/src/clf_export.rs`
 - **ISO 3382-1:2009** — *Acoustics — Measurement of room acoustic parameters.*
   Room-acoustic descriptors (T60, EDT, C50/C80, …).
   `crates/sonium-fem/src/physics/acoustics/room/metrics.rs`
@@ -383,6 +390,15 @@ underlying algorithm.
   "Two-equation eddy-viscosity turbulence models for engineering applications."
   *AIAA J.* 32(8). (k-ω SST.)
   `crates/sonium-fem/src/physics/stokes/turbulence.rs`
+
+## Mesh generation / CAD import (sonium-mesher)
+
+- **Rivara, M.-C.** (1984) **(canonical)**.
+  "Algorithms for refining triangular grids suitable for adaptive
+  and multigrid techniques." *Int. J. Numer. Methods Eng.* 20(4),
+  745–756. (Longest-edge bisection refinement.)
+  `crates/sonium-mesher/src/mesh/cad_import.rs`
+  (`bisect_to_max_edge`)
 
 ## Plates, shells, beams, plasticity
 
