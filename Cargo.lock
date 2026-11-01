@@ -2582,7 +2582,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-fem"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "anyhow",
  "clap",

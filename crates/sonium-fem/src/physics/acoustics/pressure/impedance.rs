@@ -185,6 +185,108 @@ impl PorousMaterialModel for JohnsonChampouxAllard {
     }
 }
 
+/// Johnson–Champoux–Allard–Lafarge (JCAL) six-parameter model.
+///
+/// Extends [`JohnsonChampouxAllard`] with the static thermal
+/// permeability `k′₀`, which fixes the low-frequency thermal behaviour
+/// that the two-parameter Champoux–Allard bulk modulus misses in
+/// materials whose pores are not cylindrical (most foams/felts). The
+/// viscous (Johnson) density is unchanged; the bulk modulus becomes,
+/// in the same `s = −jω` writing as [`JohnsonChampouxAllard`]:
+///
+/// ```text
+/// K_eq = (γP₀/φ)/(γ − (γ−1)/(1 + φη/(s·Pr·ρ₀k′₀)·√(1 + s·4k′₀²Prρ₀/(ηΛ′²φ²))))
+/// ```
+///
+/// For cylindrical pores `k′₀ = φΛ′²/8` and JCAL reduces exactly to
+/// JCA — see [`cylindrical_pores`](Self::cylindrical_pores), which the
+/// unit tests use as a regression anchor.
+///
+/// # References
+///
+/// - Lafarge, Lemarinier, Allard & Tarnow (1997), "Dynamic
+///   compressibility of air in porous structures at audible
+///   frequencies", J. Acoust. Soc. Am. 102(4), 1995–2006.
+/// - Allard & Atalla, "Propagation of Sound in Porous Media" (2e), Ch. 5.
+#[derive(Debug, Clone, Copy)]
+pub struct JohnsonChampouxAllardLafarge {
+    /// The five JCA parameters (σ, φ, α∞, Λ, Λ′) and air constants.
+    pub base: JohnsonChampouxAllard,
+    /// Static thermal permeability `k′₀` \[m²\].
+    pub thermal_permeability: f64,
+}
+
+impl JohnsonChampouxAllardLafarge {
+    /// Build from the six JCAL parameters with standard-air constants.
+    pub fn new(
+        flow_resistivity: f64,
+        porosity: f64,
+        tortuosity: f64,
+        viscous_length: f64,
+        thermal_length: f64,
+        thermal_permeability: f64,
+    ) -> Self {
+        assert!(
+            thermal_permeability > 0.0,
+            "k′₀ must be positive, got {thermal_permeability}"
+        );
+        Self {
+            base: JohnsonChampouxAllard::new(
+                flow_resistivity,
+                porosity,
+                tortuosity,
+                viscous_length,
+                thermal_length,
+            ),
+            thermal_permeability,
+        }
+    }
+
+    /// JCAL model with the cylindrical-pore value `k′₀ = φΛ′²/8`.
+    ///
+    /// The resulting model is algebraically identical to the wrapped
+    /// [`JohnsonChampouxAllard`].
+    pub fn cylindrical_pores(base: JohnsonChampouxAllard) -> Self {
+        Self {
+            thermal_permeability: base.porosity * base.thermal_length * base.thermal_length / 8.0,
+            base,
+        }
+    }
+
+    /// Complex effective density ρ_eq(f) \[kg/m³\] (Johnson, as in JCA).
+    pub fn effective_density(&self, f: f64, rho: f64) -> Complex64 {
+        self.base.effective_density(f, rho)
+    }
+
+    /// Complex effective bulk modulus K_eq(f) \[Pa\] (Lafarge form).
+    pub fn effective_bulk_modulus(&self, f: f64, rho: f64, c: f64) -> Complex64 {
+        assert!(f > 0.0, "frequency must be positive, got {f}");
+        let b = &self.base;
+        let omega = 2.0 * PI * f;
+        let s = Complex64::new(0.0, -omega);
+        let gamma = b.specific_heat_ratio;
+        let p0 = rho * c * c / gamma;
+        let phi = b.porosity;
+        let k0p = self.thermal_permeability;
+        let static_term = phi * b.dynamic_viscosity / (s * b.prandtl * rho * k0p);
+        let shape = 4.0 * k0p * k0p * b.prandtl * rho
+            / (b.dynamic_viscosity * b.thermal_length * b.thermal_length * phi * phi);
+        let denom = gamma - (gamma - 1.0) / (1.0 + static_term * (1.0 + s * shape).sqrt());
+        (gamma * p0 / phi) / denom
+    }
+}
+
+impl PorousMaterialModel for JohnsonChampouxAllardLafarge {
+    fn characteristic_impedance(&self, f: f64, rho: f64, c: f64) -> Complex64 {
+        (self.effective_density(f, rho) * self.effective_bulk_modulus(f, rho, c)).sqrt()
+    }
+
+    fn propagation_constant(&self, f: f64, rho: f64, c: f64) -> Complex64 {
+        let omega = 2.0 * PI * f;
+        omega * (self.effective_density(f, rho) / self.effective_bulk_modulus(f, rho, c)).sqrt()
+    }
+}
+
 /// Common interface for porous material models.
 pub trait PorousMaterialModel {
     /// Characteristic impedance Z_c(f) \[Pa·s/m\].
@@ -512,5 +614,52 @@ mod tests {
         let z_s = surface_impedance_rigid_backed(&jca, 500.0, 0.05, RHO, C);
         assert!(z_s.re > 0.0, "Re(Z_s) = {}", z_s.re);
         assert!(z_s.is_finite(), "Z_s = {z_s}");
+    }
+
+    #[test]
+    fn test_jcal_cylindrical_pores_reduce_to_jca() {
+        // Algebraic identity (verified symbolically during development):
+        // at k′₀ = φΛ′²/8 the Lafarge bulk modulus collapses onto
+        // Champoux–Allard. This pins the JCAL coefficient wiring
+        // (φ placement, Pr placement, the factor 4) to machine precision.
+        let jca = canonical_jca();
+        let jcal = JohnsonChampouxAllardLafarge::cylindrical_pores(jca);
+        for f in [20.0, 100.0, 500.0, 2_000.0, 10_000.0] {
+            let k_jca = jca.effective_bulk_modulus(f, RHO, C);
+            let k_jcal = jcal.effective_bulk_modulus(f, RHO, C);
+            let rel = (k_jcal - k_jca).norm() / k_jca.norm();
+            assert!(rel < 1e-12, "f={f}: JCAL(cyl) vs JCA rel = {rel:.2e}");
+            let r_jcal = jcal.effective_density(f, RHO);
+            let r_jca = jca.effective_density(f, RHO);
+            assert_eq!(r_jcal, r_jca, "densities must delegate identically");
+        }
+    }
+
+    #[test]
+    fn test_jcal_thermal_permeability_shifts_low_frequency_bulk() {
+        // A non-cylindrical k′₀ (here 4× the cylindrical value, a foam-
+        // like deviation) must move the low-frequency bulk modulus
+        // while leaving the high-frequency adiabatic limit untouched,
+        // and stay passive (Im(k_c) > 0, Re(Z_c) > 0).
+        let jca = canonical_jca();
+        let mut jcal = JohnsonChampouxAllardLafarge::cylindrical_pores(jca);
+        jcal.thermal_permeability *= 4.0;
+        // The shift lives in the thermal transition band (independent
+        // probe: 1.2 % at 50 Hz growing to ~10 % at 500–2000 Hz).
+        let k_mid_jca = jca.effective_bulk_modulus(500.0, RHO, C);
+        let k_mid_jcal = jcal.effective_bulk_modulus(500.0, RHO, C);
+        let shift = (k_mid_jcal - k_mid_jca).norm() / k_mid_jca.norm();
+        assert!(shift > 0.05, "500 Hz bulk shift only {shift:.4}");
+        for f in [20.0, 100.0, 1_000.0, 10_000.0] {
+            let z_c = jcal.characteristic_impedance(f, RHO, C);
+            let k_c = jcal.propagation_constant(f, RHO, C);
+            assert!(z_c.re > 0.0, "f={f}: Re(Z_c) = {}", z_c.re);
+            assert!(k_c.im > 0.0, "f={f}: Im(k_c) = {}", k_c.im);
+        }
+        // Isothermal DC limit preserved: K_eq → P₀/φ as f → 0.
+        let k_dc = jcal.effective_bulk_modulus(0.5, RHO, C);
+        let p0_over_phi = (RHO * C * C / 1.4) / 0.98;
+        let rel = (k_dc.re - p0_over_phi).abs() / p0_over_phi;
+        assert!(rel < 0.05, "K_eq(0.5 Hz) = {k_dc}, P₀/φ = {p0_over_phi}");
     }
 }

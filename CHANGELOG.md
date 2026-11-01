@@ -105,6 +105,35 @@ Patch bump: `sonium-fem` 0.7.3.
   meshes; nonzero entries are now always kept. `bernoulli_function`
   uses `exp_m1` (no cancellation near zero).
 
+## 2026-10-31 — Phase C5: viscothermal narrow sections, microperforated panels, Biot poroelasticity
+
+Patch bump: `sonium-fem` 0.7.4.
+
+- Arbitrary cross-section Stinson viscothermal model: exact
+  eigenfunction-series kernel for rectangular ducts and
+  DC-permeability-anchored shape-factor kernels for
+  elliptical/equilateral-triangular/generic sections, validated
+  against finite-difference cross-section solves and the slit/DC
+  limits. Johnson–Champoux–Allard–Lafarge six-parameter volume
+  material (reduces exactly to JCA at the cylindrical-pore
+  thermal permeability).
+- Microperforated-panel transfer impedance: Maa closed form plus
+  exact Crandall tube reference with Fok end correction,
+  perforate–cavity coupling for empty and porous-filled
+  cavities, validated Maa-vs-Crandall across the
+  perforate-constant band and against the Maa/Sakagami published
+  specimen family.
+- Biot poroelasticity: rigid/limp (Panneton–Atalla) equivalent-fluid
+  reductions, Biot P/Q/R/N coefficients with fast/slow/shear
+  dispersion, mixed displacement–pressure (u–p) elastic-frame FEM
+  with isotropic/orthotropic/general-Voigt drained moduli,
+  monolithic multilayer trim assembly with air-gap/panel layers
+  and MPP-sheet interfaces, and SEA-consumable damping reports.
+  Validated against analytic Biot-wave oracles and held-out
+  thicknesses of the open FOAM-02 impedance-tube dataset
+  (Zenodo 15407780; subset + extraction script under
+  `sonium-qa/goldens/foam02/`).
+
 ## 2026-10-17 — Coordinated minor release
 
 Bumps: every crate in the `sonium` workspace received a minor version bump (patch reset to zero). Crate changelogs were released or introduced to match, and crates that had no `README.md` gained one. No API break is implied by the coordinated bump itself; per-crate entries carry the substantive notes.

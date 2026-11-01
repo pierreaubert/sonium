@@ -43,6 +43,8 @@ mod forms;
 
 // Boundary conditions
 pub mod impedance;
+pub mod microperforated;
+pub mod poroelastic;
 pub mod port;
 pub mod radiation;
 pub mod resolved;
