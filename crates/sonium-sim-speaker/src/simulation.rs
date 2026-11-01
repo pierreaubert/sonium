@@ -2746,7 +2746,15 @@ pub fn run_simulation_with_control(
     solver_config: &SolverConfig,
     control: Option<&SimulationControl>,
 ) -> Result<SimulationResult, SimulationError> {
-    try_run_simulation_with_config_inner(model, eval_points, solver_config, None, None, control)
+    try_run_simulation_with_config_inner(
+        model,
+        eval_points,
+        solver_config,
+        None,
+        None,
+        None,
+        control,
+    )
 }
 
 /// Run the supported dense speaker BEM path on CUDA.
@@ -5240,7 +5248,51 @@ pub fn try_run_simulation_with_config(
     eval_points: &[[f64; 3]],
     solver_config: &SolverConfig,
 ) -> Result<SimulationResult, SimulationError> {
-    try_run_simulation_with_config_inner(model, eval_points, solver_config, None, None, None)
+    try_run_simulation_with_config_inner(model, eval_points, solver_config, None, None, None, None)
+}
+
+/// Run the BEM simulation on a caller-supplied surface mesh.
+///
+/// The mesh replaces parametric cabinet generation (the imported-STL
+/// enclosure path, see [`crate::stl_enclosure`]); the model still owns
+/// driver velocities, materials, and the frequency grid. Every driver
+/// in the model must own at least one aperture triangle in `mesh`, so a
+/// tagging mistake fails here instead of silently solving with a mute
+/// driver.
+///
+/// # Errors
+///
+/// Returns [`SimulationError`] when a driver has no aperture triangles
+/// or when the underlying simulation fails.
+pub fn run_simulation_with_mesh(
+    model: &LoudspeakerModel,
+    mesh: &SpeakerMesh,
+    eval_points: &[[f64; 3]],
+    solver_config: &SolverConfig,
+) -> Result<SimulationResult, SimulationError> {
+    for (index, _driver) in model.drivers().iter().enumerate() {
+        let has_aperture = mesh.region.iter().any(|region| match region {
+            MeshRegion::WooferAperture => index == 0,
+            MeshRegion::TweeterAperture => index == 1,
+            MeshRegion::DriverAperture(driver) => *driver == index,
+            _ => false,
+        });
+        if !has_aperture {
+            return Err(SimulationError::new(format!(
+                "external speaker mesh has no aperture triangles for driver {index}; \
+                 refusing to solve with a silent driver"
+            )));
+        }
+    }
+    try_run_simulation_with_config_inner(
+        model,
+        eval_points,
+        solver_config,
+        None,
+        None,
+        Some(mesh),
+        None,
+    )
 }
 
 pub(crate) fn run_simulation_with_warm_start(
@@ -5254,6 +5306,7 @@ pub(crate) fn run_simulation_with_warm_start(
         eval_points,
         solver_config,
         Some(warm_start),
+        None,
         None,
         None,
     )
@@ -5272,6 +5325,7 @@ pub(crate) fn run_simulation_with_warm_start_and_topology(
         solver_config,
         Some(warm_start),
         Some(topology),
+        None,
         None,
     )
 }
@@ -5359,6 +5413,7 @@ fn try_run_simulation_with_config_inner(
     solver_config: &SolverConfig,
     mut warm_start: Option<&mut SimulationWarmStart>,
     pinned_topology: Option<&PinnedWaveguideMesh>,
+    external_mesh: Option<&SpeakerMesh>,
     control: Option<&SimulationControl>,
 ) -> Result<SimulationResult, SimulationError> {
     let lowered_model = model
@@ -5378,12 +5433,16 @@ fn try_run_simulation_with_config_inner(
     let c = model.simulation.speed_of_sound;
     let rho = model.simulation.air_density;
 
-    // Build BEM mesh from speaker mesh
-    let speaker_mesh = match pinned_topology {
-        Some(topology) => topology.generate(model).map_err(|message| {
+    // Build BEM mesh from speaker mesh. An externally supplied mesh
+    // (e.g. an imported STL enclosure) wins over parametric generation;
+    // model validation above still pins the driver/cabinet contract the
+    // boundary conditions are assigned from.
+    let speaker_mesh = match (external_mesh, pinned_topology) {
+        (Some(mesh), _) => mesh.clone(),
+        (None, Some(topology)) => topology.generate(model).map_err(|message| {
             SimulationError::new(format!("pinned candidate mesh failed: {message}"))
         })?,
-        None => super::mesh_gen::generate_loudspeaker_mesh(model),
+        (None, None) => super::mesh_gen::generate_loudspeaker_mesh(model),
     };
     let (nodes, mut elements) = speaker_mesh_to_bem(&speaker_mesh, model)?;
 

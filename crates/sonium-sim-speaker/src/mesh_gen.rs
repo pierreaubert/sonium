@@ -17,7 +17,7 @@ use crate::spline::CubicSpline;
 // ---------------------------------------------------------------------------
 
 /// Generated surface mesh ready for BEM.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct SpeakerMesh {
     /// Node coordinates (N × 3).
     pub nodes: Vec<[f64; 3]>,

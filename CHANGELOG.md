@@ -3,6 +3,26 @@
 All notable changes to the OpenCourant-parity crates (`sonium-qa`,
 `sonium-fem`, `sonium-compute`, `sonium-bench`). Dates are UTC.
 
+## 2026-10-31 — Phase C3: CAD interchange (STEP/STL in, CLF out)
+
+Patch bumps: `sonium-mesher` 0.2.2, `sonium-sim-speaker` 0.2.2.
+
+- Mesher CAD import: deterministic STL/OBJ surface repair
+  (vertex welding, T-junction stitching, outward orientation,
+  hole filling, self-intersection gating) with counted
+  `RepairReport`; pure-Rust STEP (ISO 10303-21) reader for
+  single-solid enclosures (planar/quadric B-rep, faceted B-rep,
+  AP242 triangulated faces; B-spline/assembly input fails
+  closed); Rivara longest-edge bisection re-meshing to a target
+  edge length.
+- Speaker interchange: `stl_enclosure` imports an STL/STEP
+  cabinet, re-meshes it to the simulation edge target conforming
+  to driver apertures, and solves on the imported surface;
+  `clf_export` writes and strictly parses CLF1/CLF2 authoring
+  text balloons with a provenance sidecar. `speaker-sim` gains
+  the `--enclosure-stl`/`--export-clf` flag family; CI smoke
+  test covers STL/STEP → solve → CLF end to end.
+
 ## 2026-10-17 — Coordinated minor release
 
 Bumps: every crate in the `sonium` workspace received a minor version bump (patch reset to zero). Crate changelogs were released or introduced to match, and crates that had no `README.md` gained one. No API break is implied by the coordinated bump itself; per-crate entries carry the substantive notes.

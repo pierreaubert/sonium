@@ -16,6 +16,7 @@ pub mod parallelism;
 pub mod ply;
 pub mod quality;
 pub mod refinement;
+pub mod step;
 pub mod stl;
 pub mod submesh;
 pub mod tetrahedralize;

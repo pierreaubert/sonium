@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added
+
+- `mesh::cad_import::import_surface_with_repair` and `repair_surface`:
+  deterministic STL/OBJ repair (tolerance vertex welding, T-junction
+  stitching, degenerate and duplicate removal, unreferenced-vertex
+  removal, consistent outward orientation via edge-BFS plus
+  signed-volume check, simple-loop hole filling, self-intersection
+  counting with optional fail-closed gating) with a counted
+  `RepairReport`, `require_watertight` gating, and
+  `ImportedSurface::to_mesh` conversion carrying the named selection
+  as marker `1`.
+- `mesh::step::parse_step`: pure-Rust STEP (ISO 10303-21) import for
+  single-solid enclosures - planar/quadric B-rep faces over
+  LINE/CIRCLE edges, faceted B-rep, AP242 triangulated faces, file
+  length-unit resolution checked against the caller scale; B-spline
+  geometry and assembly transforms fail closed with typed errors.
+- `mesh::cad_import::bisect_to_max_edge`: conforming Rivara
+  longest-edge bisection re-meshing to a target edge length, plus
+  `split_edges_with_new_points` for boundary-conforming refinement.
+
 ## 0.2.0
 ### Fixed
 

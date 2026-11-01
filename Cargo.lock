@@ -2640,7 +2640,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-mesher"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "criterion",
@@ -2848,7 +2848,7 @@ dependencies = [
 
 [[package]]
 name = "sonium-sim-speaker"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "clap",
  "criterion",
