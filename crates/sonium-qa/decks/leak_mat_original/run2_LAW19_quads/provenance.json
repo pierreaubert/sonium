@@ -1,0 +1,19 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW19_quads",
+  "verified": false,
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_files_sha256": {
+    "RBPLI_0000.rad": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+    "RBPLI_0001.rad": "9208e304397ff47d6265c6ef320036f3851a6b58f48e7d45abe84799f6753bb0",
+    "REFSTA_file": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+    "qadiags.inc": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6"
+  },
+  "counts": {
+    "nodes": 602,
+    "quads": 588,
+    "triangles": 24,
+    "reference_nodes": 602
+  },
+  "leakage": "Ileak1,LC1,AC1,contact coefficient0;gas permeability only. Mechanical constitutive stress is independent of leakage.",
+  "remaining": "Full folded/reference-state fabric spatial driver,pressure coupling,TYPE7/11 contact,original injector gas mixture and complete independentEND40 histories remain to be implemented and qualified."
+}

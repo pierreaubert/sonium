@@ -1,0 +1,65 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "LAW19 constitutive and original quadrilateral reference initialization only. No full bag transient, triangle mechanics, LAW58 mechanics, pressure coupling or TYPE7/11 contact qualification.",
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "law19": {
+    "verified_material_updates": 4032,
+    "loading_histories": 576,
+    "implementation": "crates/sonium-fem/src/physics/solid/plasticity/fabric19.rs",
+    "source_provenance": [
+      {
+        "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+        "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+      },
+      {
+        "path": "engine/source/materials/mat/mat019/sigeps19c.F",
+        "sha256": "78d022e9c402cde4e02c755ee6bc2205e32305d52fd0b7928c4609029fa6a11c"
+      }
+    ],
+    "fixture": "crates/sonium-fem/tests/fixtures/fabric19_source.json",
+    "fixture_sha256": "f4a990db9501e1a9d62033cb822499d414e31216e263db87ec68c7538f177547",
+    "scratch": "target/miniqa-fabric19-source",
+    "behavior": [
+      "Reciprocal Poisson coupling",
+      "Principal compression reduction",
+      "Transverse shear correction",
+      "Signed ZEROSTRESS reference-offset loading/unloading",
+      "Original tensile wave speed and compression-ratio defaults/floor"
+    ]
+  },
+  "reference_geometry": {
+    "verified_original_quadrilaterals": 588,
+    "verified_warped_controls": 3,
+    "implementation": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+    "source_provenance": [
+      {
+        "path": "starter/source/elements/shell/coqueba/cnepsini.F",
+        "sha256": "2af608d6beb22e5ea34d8267b728ba9c060d75de0f836668360701a3d735847d"
+      },
+      {
+        "path": "starter/source/elements/shell/coqueba/cneveci.F",
+        "sha256": "3ef878d85af903ee6feab44274730e2f087c0fe6772d0f42074e1f31d363902d"
+      },
+      {
+        "path": "starter/source/elements/shell/coque/clskew.F",
+        "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+      },
+      {
+        "path": "starter/source/elements/shell/coque/cepsini.F",
+        "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+      }
+    ],
+    "fixture": "crates/sonium-fem/tests/fixtures/fabric_reference_source.json",
+    "fixture_sha256": "1ef15b22ee7418b2acd2a749746172bdc23d49b7c5212cb73542c2f58d47949d",
+    "starter_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+    "reference_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+    "scratch": "target/miniqa-fabric-reference-source-v2",
+    "starter_rules": "Zero NITRS selects100; LAW19 ISMSTR1 becomes11 after reference initialization."
+  },
+  "validation": "4032 compiled material updates and591 compiled reference geometries pass. Full FEM2187pass/1preexistingignore; root cargo check then clippy and focused FEM test clippy pass with existing warnings only.",
+  "failed_probe_attempts_preserved": [
+    "target/miniqa-fabric-reference-source"
+  ],
+  "qualification": "39/49 unchanged; both original LEAK cases remain unqualified."
+}

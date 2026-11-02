@@ -1,0 +1,71 @@
+{
+  "full_case_qualified": false,
+  "material_points": 2352,
+  "quadrilaterals": 588,
+  "scaled_component_tolerance": 1e-12,
+  "scope": "Controlled unfolded-to-folded loading on all588 original LAW19 quads with a controlled rotated fiber; not original bag dynamics",
+  "worst_scaled_errors": {
+    "force": 3.607916772917076e-16,
+    "material history": 1.7164279509463274e-16,
+    "material work": 1.3872740602960866e-17,
+    "material work increment": 1.3872740602960866e-17,
+    "shell stress": 1.7172257604606584e-16
+  },
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "physical_work_certified": false,
+  "point_source_updates": 1008,
+  "point_loading_histories": 144,
+  "quad_source_point_updates": 4704,
+  "point_fixture": "crates/sonium-fem/tests/fixtures/fabric19_shell_source.json",
+  "point_fixture_sha256": "c959e08927b923fd699241e20682b3cf093a1ad28551fc49cb4711d087201e28",
+  "quad_fixture": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric19_quad_source.json.gz",
+  "quad_fixture_sha256": "dfd0d331a41ac7df875414569efec5136ecfce8fb26af8da3600321f89de24e8",
+  "source_composition": "Compiled ROTOV/SIGEPS19C/UROTOV/MULAW point histories, compiled CBAENER/CBAENERS work correction, and independently compiled QBAT force basis superposition.",
+  "point_sources": [
+    {
+      "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+      "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+    },
+    {
+      "path": "engine/source/materials/mat/mat019/sigeps19c.F",
+      "sha256": "78d022e9c402cde4e02c755ee6bc2205e32305d52fd0b7928c4609029fa6a11c"
+    },
+    {
+      "path": "engine/source/airbag/roto.F",
+      "sha256": "35eb952010dc2e038964525d9f3d1dc8f732b02ded9f37760aa3c003a7ec9cc7"
+    },
+    {
+      "path": "engine/source/airbag/uroto.F",
+      "sha256": "eb5689a3b46c63c30e6633400bbaa6476dc83bd8a80988f57a33a44d9c96a930"
+    },
+    {
+      "path": "engine/source/materials/mat_share/mulawglc.F",
+      "sha256": "e03099d16b22a99d9af716d3c1052c40059caddb508798e503d992feea43c301"
+    }
+  ],
+  "work_source": {
+    "path": "engine/source/elements/shell/coqueba/cbaener.F",
+    "sha256": "c88f9c07b3793a1fabe8cc7e57aef55d1120a5d3be243b6e8cffbe3208cae683"
+  },
+  "native_source_sha256": {
+    "crates/sonium-qa/examples/miniqa_leak_fabric19.rs": "bfdeeca822eda9cd055e4b27ded00c804614fd4ae1cad42e991750c9b14ba7c9",
+    "crates/sonium-qa/bin/support/leak_fabric19_quad.rs": "a6f938b3d1a8a68439de6a2376f82f18664f11783aff24dc0489907ff24ff441",
+    "crates/sonium-qa/bin/support/qbat_geometry.rs": "da9e934adafca2cd02e8cf5f80591c5b1aeec52311810bf1ac63f45b677adfce",
+    "crates/sonium-qa/bin/support/qbat_small_strain.rs": "17296fb4ab234a04df49dc394fa89b49f3037a0c816076deca9853da8f740bd6",
+    "crates/sonium-fem/src/physics/solid/shell/fabric19_point.rs": "1fcbf41f93c1842f64af32ecb3c90b38f626b61eac56897706cd5f30db585691",
+    "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs": "812e7e85edb3abc8446dfe43719067e871521443996d6c43cbceb8d779d17d9b",
+    "crates/sonium-fem/src/physics/solid/plasticity/fabric19.rs": "15d277af74c32a0e7a8974c476a7cd80dac2fc9844765657de822ca23fcf31b3"
+  },
+  "native_executable_sha256": "78f0c70a0214e7e869158c6126fec4fdd726cd4fb960021eda0e7ce737a7e901",
+  "native_archive": "target/miniqa-fabric19-coupling-native",
+  "point_source_scratch": "target/miniqa-fabric19-shell-source",
+  "quad_source_scratch": "target/miniqa-fabric19-quads-source-v3",
+  "failed_attempts_preserved": [
+    "target/miniqa-fabric19-quads-source",
+    "target/miniqa-fabric19-quads-source-v2"
+  ],
+  "validation": "Three material-point tests and five coupled example tests pass. Complete FEM2190pass/1preexistingignore;root cargo check then clippy and focused FEM/example clippy pass with existing warnings only. Python syntax and three static inventory tests pass.",
+  "remaining": "Complete original602-node588-quad24-triangle dynamics: original fiber axes,starter energies/masses,finite-timestep velocity kinematics,NPT1 stabilization,triangles,LAW58,gas/pressure and TYPE7/11. Strict source convergence/native parity remain incomplete.",
+  "qualified_cases": 39,
+  "original_scope": 49
+}

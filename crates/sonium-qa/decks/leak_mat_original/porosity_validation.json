@@ -1,0 +1,32 @@
+{
+  "verified": false,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "correction": "Original /LEAK/MAT Ileak1 is fabric gas permeability,not exponential decay of mechanical stresses. The latter helper is now ExponentialStressRelaxation,with deprecated compatibility alias.",
+  "source_controls": {
+    "count": 972,
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "source_sha256": "f125086abed7b3f5d88ca7c2aed01b104f24164c2feffc813348c4552b52eeee",
+    "fixture_sha256": "f4ba46c5f0e4a60a74e54bf68730177b12b8e2387ebadbe91267cf1077fc0143",
+    "scope": "Original Ileak=1 fabric effective-area and contact-coverage controls only; no complete bag qualification."
+  },
+  "native_implementation": [
+    "crates/sonium-fem/src/physics/fluid/airbag_porosity.rs",
+    "crates/sonium-fem/src/physics/fluid/airbag.rs"
+  ],
+  "validation": "972 compiled source area/blockage controls;gas mixture mass/enthalpy coupling,joint vent/porosity limiter,and delayed-flux geometry lifecycle tests pass. Full FEM2181 pass,1 preexisting ignore;both existing airbag analytical regressions and API doctests pass.",
+  "cases": {
+    "run2_LAW19_quads": {
+      "source_convergence_passed": 21,
+      "physical_histories": 36,
+      "source_convergence_artifact": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_convergence.json",
+      "remaining": "Full602-node612-shell independent folded/reference-state mechanics,gas/pressure and TYPE7/11 contact evolution;strict convergence and parity gates remain incomplete."
+    },
+    "run2_LAW58_quads": {
+      "source_convergence_passed": 20,
+      "physical_histories": 36,
+      "source_convergence_artifact": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_convergence.json",
+      "remaining": "Full602-node612-shell independent folded/reference-state mechanics,gas/pressure and TYPE7/11 contact evolution;strict convergence and parity gates remain incomplete."
+    }
+  }
+}

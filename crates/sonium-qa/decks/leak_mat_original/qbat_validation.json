@@ -1,0 +1,41 @@
+{
+  "elements": 603,
+  "full_case_qualified": false,
+  "scaled_component_tolerance": 1e-12,
+  "scope": "Original588 quadrilaterals,3 warped and12 evolved controls; ISMSTR11 operator evidence only",
+  "worst_scaled_errors": {
+    "Gauss operator": 6.407795280681569e-17,
+    "force operator": 4.50085990499219e-15,
+    "geometry": 3.7239033162737293e-16,
+    "native reference initialization": 4.163336342383662e-18,
+    "rate operator": 1.4740597993436716e-16,
+    "total strain": 3.345948293098371e-16
+  },
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "fixture": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/qbat_small_strain_source.json.gz",
+  "fixture_sha256": "ff43a51ad5a9d44f91acd60e096a9df4ed5fd3d3c47a7dc7d044a0f9ddcded34",
+  "original_quadrilaterals": 588,
+  "warped_controls": 3,
+  "evolved_controls": 12,
+  "checked_global_rate_components": 463104,
+  "checked_global_force_components": 463104,
+  "checked_membrane_total_strains": 7236,
+  "native_source_sha256": {
+    "crates/sonium-qa/examples/miniqa_leak_qbat.rs": "ce0bbc6f06a5848ad4573b0fbec9c4be63ae6d04aa47e05a7e071a98f3657b9d",
+    "crates/sonium-qa/bin/support/qbat_geometry.rs": "da9e934adafca2cd02e8cf5f80591c5b1aeec52311810bf1ac63f45b677adfce",
+    "crates/sonium-qa/bin/support/qbat_small_strain.rs": "17296fb4ab234a04df49dc394fa89b49f3037a0c816076deca9853da8f740bd6",
+    "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs": "812e7e85edb3abc8446dfe43719067e871521443996d6c43cbceb8d779d17d9b"
+  },
+  "native_executable_sha256": "bb7ebc017d583ff563b2658c70c0792b457332ce6b99369daf599eb0eb5a027c",
+  "source_executable_sha256": "4307b277c910e106b88281f90b66d568724b35c85015c81c08cad753cca5c3c4",
+  "source_provenance": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/qbat_small_strain_source.json.gz",
+  "probe": "scripts/probe_opencourant_qbat_small_strain.py",
+  "source_scratch": "target/miniqa-qbat-small-strain-source-v4",
+  "native_archive": "target/miniqa-leak-qbat-native-chain",
+  "native_initialization": "Raw original unfolded coordinates -> native FabricQuadReference -> native frozen-shape QBAT operators. Source-processed reference coordinates are comparison outputs only.",
+  "validation": "Five new diagnostic tests and five existing SMOKE_TEST operator/rigid-mode tests pass. Root cargo check then clippy, focused example clippy, Python syntax and three static inventory tests pass.",
+  "failed_attempts_preserved": [
+    "target/miniqa-qbat-small-strain-source"
+  ],
+  "remaining": "Full602-node588-quad24-triangle dynamics, material-axis rotation and LAW19 state/work coupling, LAW58, pressure and TYPE7/11 contact. No full case or physical-work qualification."
+}

@@ -1,0 +1,46 @@
+{
+  "scope": "Storage and early-transient instruction-profile validation only; not full onefile parity.",
+  "full_case_verified": false,
+  "nodes": 851,
+  "shells": 768,
+  "independent_dofs": 4618,
+  "profiles": {
+    "ordered_maps": {
+      "profile_path": "target/miniqa-onefile-callgrind-soft.out",
+      "profile_sha256": "8406cda5a2a49fd8ef5b99fd30090955d8bea677b24b02009a60682074f248f0",
+      "prepare_instructions": 6075437516,
+      "prepare_calls": 216,
+      "complete_instructions": 397786569,
+      "complete_calls": 215,
+      "approximate_instructions_per_step": 29977195.62540913
+    },
+    "nodal_arrays": {
+      "profile_path": "target/miniqa-onefile-callgrind-arrays.out",
+      "profile_sha256": "ef87848d8c5a374ac2c8a2e8ee5724e31dadb53431d7cd9e3869165b475062fc",
+      "prepare_instructions": 6428292632,
+      "prepare_calls": 326,
+      "complete_instructions": 361085437,
+      "complete_calls": 325,
+      "approximate_instructions_per_step": 20829721.16906088
+    },
+    "nodal_force_acceleration_arrays": {
+      "profile_path": "target/miniqa-onefile-callgrind-full-arrays.out",
+      "profile_sha256": "11712d7a1a211ba7a027d987e9b5b3b7daa2d11d7eb436aa958e0e10ea9f35f4",
+      "prepare_instructions": 7075184209,
+      "prepare_calls": 614,
+      "complete_instructions": 141645256,
+      "complete_calls": 613,
+      "approximate_instructions_per_step": 11754170.2507054
+    }
+  },
+  "storage_equivalence": {
+    "command": "cargo test --release --target-dir target/miniqa-clone -j4 -p sonium-qa --features qa-binaries,sha2/force-soft --example miniqa_onefile_crash contiguous_fields_preserve_preexisting_contact_trajectory -- --ignored",
+    "steps": 41000,
+    "end": 4.1,
+    "includes_self_contact": true,
+    "relative_observation_tolerance": 1e-12,
+    "status": "passed",
+    "runtime_seconds": 57.89
+  },
+  "approximate_instruction_reduction": 0.6078962689644529
+}
