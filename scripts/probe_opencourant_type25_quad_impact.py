@@ -1,5 +1,6 @@
 """Probe original quadrilateral admission, penetration and boundary/cone filtering."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import itertools
 import json
@@ -10,9 +11,15 @@ import tempfile
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("vendor", type=Path)
 p.add_argument("output", type=Path)
+p.add_argument("--cases",type=Path)
+p.add_argument("--scratch",type=Path)
+p.add_argument("--source-commit")
 args = p.parse_args()
 source = args.vendor / "engine/source/interfaces/int25/i25dst3_22.F"
-s = source.read_text()
+raw = (subprocess.check_output(['git','-C',str(args.vendor),'show',
+       f'{args.source_commit}:engine/source/interfaces/int25/i25dst3_22.F'])
+       if args.source_commit else source.read_bytes())
+s = raw.decode()
 initial = s[s.index("      FARA(1:JLT,1:4)"):s.index("C      Search intersection")]
 start = s.index("      DO I=1,JLT", s.index("           INTERSECTA(I)=INTERSECA", s.index("CALL INTERSECB_25")))
 end = s.index("C     calculation of penetration", start)
@@ -102,7 +109,7 @@ program = header + block + """
       ENDDO
       END
 """
-base = json.loads((args.output.parent / "quad_projection_reference.json").read_text())["records"]
+base = [] if args.cases else json.loads((args.output.parent / "quad_projection_reference.json").read_text())["records"]
 configs = [
     dict(nodal_gaps=[.75]*4, secondary_gap=0., maximum_gap=10., minimum_radius=0., gap_increment=0.,
          shell=True, positive_stiffness=True, negative_contact_status=False, intersections=[False, False]),
@@ -123,7 +130,7 @@ for row in base[::19]:
     cases.extend(dict(c, vertices=row["vertices"], point=row["point"]) for c in configs[1:])
 # Exact search-radius boundary and adjacent representable offsets.
 import math
-for z in [.75, math.nextafter(.75, 0.), math.nextafter(.75, 1.), -.75, 0.]:
+for z in ([.75, math.nextafter(.75, 0.), math.nextafter(.75, 1.), -.75, 0.] if base else []):
     cases.append(dict(configs[0], vertices=base[0]["vertices"], point=[1.,1.,z]))
 
 import copy
@@ -155,7 +162,12 @@ for base_row in original_cases[::7]:
             row["gap_increment"]=-.5
             row["minimum_radius"]=.125
         cases.append(row)
-with tempfile.TemporaryDirectory(prefix="type25-impact-") as tmp:
+if args.cases:
+    cases=json.loads(args.cases.read_text())['records']
+if args.scratch:
+    args.scratch=args.scratch.resolve();args.scratch.mkdir(parents=True,exist_ok=False)
+context=nullcontext(str(args.scratch)) if args.scratch else tempfile.TemporaryDirectory(prefix="type25-impact-")
+with context as tmp:
     root = Path(tmp)
     (root/"probe.f").write_text(program)
     subprocess.run(["gfortran","-ffixed-line-length-none",str(root/"probe.f"),"-o",str(root/"probe")],check=True)
@@ -176,5 +188,5 @@ with tempfile.TemporaryDirectory(prefix="type25-impact-") as tmp:
         row["subtriangles"] = [int(out[k])-1 if out[k] else None for k in [0,3]]
         row["penetration"] = [out[1],out[4]]
         row["far"] = [int(out[2]),int(out[5])]
-args.output.write_text(json.dumps(dict(verified=False,description=__doc__,source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),block_sha256=hashlib.sha256(block.encode()).hexdigest(),records=cases),indent=2)+"\n")
+args.output.write_text(json.dumps(dict(verified=False,description=__doc__,source_sha256=hashlib.sha256(raw).hexdigest(),block_sha256=hashlib.sha256(block.encode()).hexdigest(),records=cases),indent=2)+"\n")
 print(f"Retained {len(cases)} quad new-impact cases")

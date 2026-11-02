@@ -19,8 +19,17 @@ pub struct QuadGapResponse {
     pub secondary_normal_force: [f64; 3],
     /// Equal and opposite forces distributed to the four master nodes.
     pub master_forces: [[f64; 3]; 4],
+    /// Force-distribution weights after the TYPE7 hourglass correction.
+    pub master_weights: [f64; 4],
     /// Normal overlap into the contact gap.
     pub overlap: f64,
+    /// Half the remaining separation divided by the closing normal speed.
+    ///
+    /// This is the TYPE7 `DTI2` criterion before any timestep scale. A caller
+    /// with `/DT/INTER/DEL` or a positive interface `Dtmin` removes the
+    /// secondary when this value reaches its prescribed limit. Opening
+    /// motion uses the source denominator floor `1e-30`.
+    pub kinematic_time_step: f64,
     /// Constitutive energy and dissipation evaluated in the contact frame.
     pub response: GapContactResponse,
     /// Actual nodal power minus the constitutive relative-velocity power.
@@ -191,7 +200,9 @@ pub fn quad_gap_response(
         secondary_force: force,
         secondary_normal_force: normal.map(|component| component * response.normal_force),
         master_forces,
+        master_weights: weights,
         overlap,
+        kinematic_time_step: 0.5 * (gap - overlap) / (-vn).max(1e-30),
         response,
         interpolation_power_defect: nodal_power - dot(force, relative),
         elastic_energy_rate: response.elastic.force * overlap_rate,
@@ -262,8 +273,7 @@ fn fan_triangle(
         lc = 0.0;
         lb = al_a;
     }
-    let closest: [f64; 3] =
-        std::array::from_fn(|d| center[d] + lb * rel_a[d] + lc * rel_b[d]);
+    let closest: [f64; 3] = std::array::from_fn(|d| center[d] + lb * rel_a[d] + lc * rel_b[d]);
     let delta = sub(secondary, closest);
     if !delta.iter().all(|v| v.is_finite()) {
         return Err("nonfinite quad contact fan evaluation".into());

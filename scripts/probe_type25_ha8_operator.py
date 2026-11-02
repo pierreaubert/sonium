@@ -26,9 +26,18 @@ def jacobian(x, q):
     return a, det, inv, d
 
 
-def probe(vendor, scratch, output):
+def probe(vendor, scratch, output, source_gauss=False):
     scratch.mkdir(parents=True, exist_ok=False)
     raw = subprocess.check_output(['git','-C',str(vendor),'show',f'{COMMIT}:{SOURCE}'])
+    point = 1/math.sqrt(3)
+    caller_metadata = None
+    if source_gauss:
+        path = 'engine/source/elements/solid/solide8z/s8zforc3.F'
+        caller = subprocess.check_output(['git','-C',str(vendor),'show',f'{COMMIT}:{path}'])
+        table = caller.decode().split('DATA A_GAUSS /',1)[1].split('/',1)[0]
+        value = re.search(r'0\.577350269189625D0', table).group()
+        point = float(value.replace('D','e'))
+        caller_metadata = dict(path=path,sha256=hashlib.sha256(caller).hexdigest(),gauss_point=point)
     original = raw.decode()
     source = '\n'.join(line for line in original.splitlines() if not line.startswith('Copyright>'))+'\n'
     replacements = {
@@ -65,9 +74,9 @@ def probe(vendor, scratch, output):
             center = [[sum(center_inv[j][i]*d[n][j] for j in range(3)) for i in range(3)] for n in range(8)]
             modes = [[s*t,r*t,r*s,r*s*t] for r,s,t in NODES]
             h = [[sum(x[n][i]*modes[n][m] for n in range(8)) for m in range(4)] for i in range(3)]
-            for t in (-1/math.sqrt(3),1/math.sqrt(3)):
-                for s in (-1/math.sqrt(3),1/math.sqrt(3)):
-                    for r in (-1/math.sqrt(3),1/math.sqrt(3)):
+            for t in (-point,point):
+                for s in (-point,point):
+                    for r in (-point,point):
                         _, det, inv, _ = jacobian(x,[r,s,t])
                         values = {name:[[0.]*4] for name in real}
                         def setv(name, value, column=0): values[name][0][column]=value
@@ -101,17 +110,21 @@ def probe(vendor, scratch, output):
         values=list(map(float,line.split()))
         assert len(values)==len(fields) and all(map(math.isfinite,values))
         record['derivatives']=dict(zip(fields,values))
-    output.write_text(json.dumps({'verified':False,'stage':'compiled local derivative component oracle, not transient parity',
+    result = {'verified':False,'stage':'compiled local derivative component oracle, not transient parity',
         'source_commit':COMMIT,'source_file':SOURCE,'source_sha256':hashlib.sha256(raw).hexdigest(),
         'isolated_source_sha256':hashlib.sha256(source.encode()).hexdigest(),
         'wrapper_sha256':hashlib.sha256((scratch/'wrapper.f90').read_bytes()).hexdigest(),
         'compiler':subprocess.check_output(['gfortran','--version'],text=True).splitlines()[0],
         'executable_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
         'scope':'ICP=2, nu_eff=0/.15/.49/.5, ISMSTR=0, JHBE=14; source executable arithmetic unchanged',
-        'records':records},indent=2)+'\n')
+        'records':records}
+    if caller_metadata is not None:
+        result['original_caller'] = caller_metadata
+    output.write_text(json.dumps(result,indent=2)+'\n')
 
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('vendor',type=Path);p.add_argument('scratch',type=Path);p.add_argument('output',type=Path)
-    a=p.parse_args();probe(a.vendor,a.scratch,a.output)
+    p.add_argument('--source-gauss',action='store_true')
+    a=p.parse_args();probe(a.vendor,a.scratch,a.output,a.source_gauss)

@@ -955,6 +955,31 @@ const QUAD_SIGNS: [(f64, f64); 4] = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.
 /// Raw Q4 hourglass pattern.
 const QUAD_HG: [f64; 4] = [1.0, -1.0, 1.0, -1.0];
 
+// Compute only the V4 frame; fixed-operator shells do not need new B matrices.
+#[inline]
+fn convected_frame_v4(corners: [[f64; 3]; 4]) -> Result<[[f64; 3]; 3], CrashError> {
+    if !corners.iter().flatten().all(|x| x.is_finite()) {
+        return Err(CrashError::new("invalid convected shell geometry"));
+    }
+    let a =
+        std::array::from_fn(|d| (corners[1][d] - corners[0][d]) + (corners[2][d] - corners[3][d]));
+    let b =
+        std::array::from_fn(|d| (corners[2][d] - corners[1][d]) + (corners[3][d] - corners[0][d]));
+    let normal = cross3(&a, &b);
+    let nlen = norm3(&normal);
+    let transverse = cross3(&b, &normal);
+    let b2 = dot3(&b, &b);
+    let direction = std::array::from_fn(|d| a[d] * b2 + transverse[d]);
+    let xlen = norm3(&direction);
+    if !nlen.is_finite() || !xlen.is_finite() || nlen <= 0. || xlen <= 0. {
+        return Err(CrashError::new("degenerate convected shell frame"));
+    }
+    let ez = normal.map(|x| x / nlen);
+    let ex = direction.map(|x| x / xlen);
+    let ey = cross3(&ez, &ex);
+    Ok([ex, ey, ez])
+}
+
 impl Q4CrashGeom {
     /// Builds crash geometry from a MITC4 seed element.
     ///
@@ -1073,24 +1098,7 @@ impl Q4CrashGeom {
         {
             return Err(CrashError::new("invalid convected shell geometry"));
         }
-        let a = std::array::from_fn(|d| {
-            (corners[1][d] - corners[0][d]) + (corners[2][d] - corners[3][d])
-        });
-        let b = std::array::from_fn(|d| {
-            (corners[2][d] - corners[1][d]) + (corners[3][d] - corners[0][d])
-        });
-        let normal = cross3(&a, &b);
-        let nlen = norm3(&normal);
-        let transverse = cross3(&b, &normal);
-        let b2 = dot3(&b, &b);
-        let direction = std::array::from_fn(|d| a[d] * b2 + transverse[d]);
-        let xlen = norm3(&direction);
-        if !nlen.is_finite() || !xlen.is_finite() || nlen <= 0. || xlen <= 0. {
-            return Err(CrashError::new("degenerate convected shell frame"));
-        }
-        let ez = normal.map(|x| x / nlen);
-        let ex = direction.map(|x| x / xlen);
-        let ey = cross3(&ez, &ex);
+        let [ex, ey, ez] = convected_frame_v4(corners)?;
         let mut local = [(0., 0.); 4];
         let mut warp = [0.; 4];
         for (i, corner) in corners.iter().enumerate() {
@@ -1103,6 +1111,27 @@ impl Q4CrashGeom {
                 - (local[2].1 - local[0].1) * (local[3].0 - local[1].0))
                 .abs();
         Self::from_frame(corners[0], [ex, ey, ez], local, warp, area, thickness)
+    }
+
+    /// Updates the V4 frame while preserving fixed local shell operators.
+    ///
+    /// Use for small-strain formulations whose local coordinates, area, warp,
+    /// and strain operators stay at their reference values. This computes the
+    /// same frame as [`Self::from_corners_convected_v4`] without rebuilding
+    /// discarded local geometry. Large-strain formulations must rebuild it.
+    ///
+    /// # Errors
+    ///
+    /// Rejects nonfinite coordinates and degenerate frames without changing
+    /// the geometry.
+    #[inline]
+    pub fn convect_v4(&mut self, corners: [[f64; 3]; 4]) -> Result<(), CrashError> {
+        let [ex, ey, ez] = convected_frame_v4(corners)?;
+        self.origin = corners[0];
+        self.ex = ex;
+        self.ey = ey;
+        self.ez = ez;
+        Ok(())
     }
 
     /// Builds geometry with the symmetric V5 convected shell frame.
@@ -1980,6 +2009,36 @@ mod tests {
             assert!((a.gamma[i] - b.gamma[i]).abs() < 1e-14);
         }
         assert!(Q4CrashGeom::from_corners_convected_v4([[0.; 3]; 4], 0.1).is_err());
+    }
+
+    #[test]
+    fn v4_frame_only_update_preserves_fixed_operators_and_rejects_invalid_motion() {
+        let corners = [[0., 0., -0.1], [2., 0., 0.2], [3., 1., -0.2], [0., 1., 0.1]];
+        let initial = Q4CrashGeom::from_corners_convected_v4(corners, 0.1).unwrap();
+        let mut actual = initial.clone();
+        for scale in [0.5, 1., 2.] {
+            let moved = corners.map(|p| [scale * p[0] + 3., p[2] - 2., -p[1] + 5.]);
+            let full = Q4CrashGeom::from_corners_convected_v4(moved, 0.1).unwrap();
+            actual.convect_v4(moved).unwrap();
+            assert_eq!(
+                (actual.origin, actual.ex, actual.ey, actual.ez),
+                (full.origin, full.ex, full.ey, full.ez)
+            );
+            assert_eq!(actual.local, initial.local);
+            assert_eq!(actual.warp, initial.warp);
+            assert_eq!(actual.area, initial.area);
+            assert_eq!(actual.thickness, initial.thickness);
+            assert_eq!(actual.membrane_b, initial.membrane_b);
+            assert_eq!(actual.bending_b, initial.bending_b);
+            assert_eq!(actual.shear_b, initial.shear_b);
+            assert_eq!(actual.gamma, initial.gamma);
+            assert_eq!(actual.char_length, initial.char_length);
+        }
+        let before = (actual.origin, actual.ex, actual.ey, actual.ez);
+        for invalid in [[[0.; 3]; 4], [[f64::NAN; 3]; 4], [[f64::INFINITY; 3]; 4]] {
+            assert!(actual.convect_v4(invalid).is_err());
+            assert_eq!((actual.origin, actual.ex, actual.ey, actual.ez), before);
+        }
     }
 
     #[test]

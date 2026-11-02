@@ -5,9 +5,8 @@
 //! preserve the source ordering of rigid-body and boundary constraints.
 
 // Rust guideline compliant 2026-02-21
-use super::State;
+use super::{NodeFields, State};
 use sonium_fem::physics::solid::contact::kinematic_wall::{CurvedWall, PlaneWall, WallStep};
-use std::collections::BTreeMap;
 
 impl State {
     /// Returns original stationary wall candidate lists in deck order.
@@ -37,7 +36,7 @@ impl State {
     /// Rejects incomplete/nonfinite accelerations or invalid projection data.
     pub fn project_stationary_walls(
         &mut self,
-        acceleration: &mut BTreeMap<usize, [f64; 6]>,
+        acceleration: &mut NodeFields<6>,
         dt: f64,
         velocity_dt: f64,
     ) -> Result<[[f64; 3]; 3], String> {

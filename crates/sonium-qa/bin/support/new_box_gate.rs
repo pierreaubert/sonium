@@ -285,12 +285,16 @@ fn compare(case: Case, refs: &[Golden; 2], native: &[Solution; 2]) -> Result<QaR
     }
     let (id, _) = identity(case);
     let mut result=QaResult::passed(id).requested_backend("cpu").actual_backend("cpu")
-        .reference("original full-mesh OpenCourant NEW_BOX; two independent temporal refinements")
+        .reference("original full-mesh OpenCourant NEW_BOX; two independent temporal refinements; compiled I7FOR3 normal-force controls")
         .input_checksum(format!("starter:{};engine:{}",checksum(case.sources().0.as_bytes()),checksum(case.sources().1.as_bytes())))
-        .reference_checksum(artifacts(case).iter().map(|(b,_)|checksum(b)).collect::<Vec<_>>().join(";"))
+        .reference_checksum(format!("{};type7:{}",artifacts(case).iter().map(|(b,_)|checksum(b)).collect::<Vec<_>>().join(";"),native::contact::SOURCE_NORMAL_CONTROL_SHA256))
         .dimension("4906 nodes, 2800 foam HEX8, 1440 rigid sphere shells, fixed wall, three TYPE7 interfaces; END=.01")
         .formulation("full small-strain LAW70 bricks with rate filtering and hourglass dissipation, original rigid-body constraints, gravity and TYPE7 contact")
-        .tolerance("40 physical histories: 1% RMS + 1e-8 absolute; native temporal .1%; external temporal 1%; work 1e-4; reference energy identity 2e-6");
+        .tolerance("40 physical histories: 1% RMS + 1e-8 absolute; native temporal .1%; external temporal 1%; work 1e-4; reference energy identity 2e-6; source normal operator 1e-11");
+    for (label, error) in native::contact::source_normal_control_errors()? {
+        let key = format!("source_normal_operator:{label}");
+        result = result.metric(&key, error).maximum(key, 1e-11);
+    }
     let times = native
         .each_ref()
         .map(|s| s.samples.iter().map(|p| p.time).collect::<Vec<_>>());

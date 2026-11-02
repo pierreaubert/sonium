@@ -1,6 +1,8 @@
 //! TYPE7 pair response for the original NEW_BOX friction formulations.
 
 // Rust guideline compliant 2026-02-21
+#[cfg(any(test, feature = "qa-binaries"))]
+use sha2::{Digest, Sha256};
 use sonium_fem::physics::solid::contact::gap_penalty::{GapContactDamping, GapPenalty};
 
 type Point = [f64; 3];
@@ -83,7 +85,8 @@ pub fn response(input: PairInput, state: &mut FrictionState) -> Result<PairRespo
         input.secondary_mass,
         GapContactDamping {
             normal_ratio: 0.05,
-            quadratic_ratio: 1e-4,
+            // I7FOR3 IVIS2=0/1: VISCA=ZEP4=FOUR/TEN.
+            quadratic_ratio: 0.4,
             tangential_ratio: if input.formulation == 0 { 1. } else { 0. },
             friction: input.friction,
         },
@@ -142,9 +145,95 @@ pub fn response(input: PairInput, state: &mut FrictionState) -> Result<PairRespo
     })
 }
 
+/// Frozen checksum of the independently compiled normal-force controls.
+#[cfg(any(test, feature = "qa-binaries"))]
+pub const SOURCE_NORMAL_CONTROL_SHA256: &str =
+    "6fa71876b0090969a29630f64de7059e415abcd6eb2f1b6d42f60b97f5675a3c";
+
+/// Compare both friction callers' normal response with compiled I7FOR3 controls.
+///
+/// The four controls include rest, opening, closing and fast closing. Their
+/// forces and dissipation come from the reference engine's source, independent
+/// of the native law and full-history tolerances.
+///
+/// # Errors
+/// Rejects altered source-control artifacts, malformed controls and invalid responses.
+#[cfg(any(test, feature = "qa-binaries"))]
+pub fn source_normal_control_errors() -> Result<Vec<(String, f64)>, String> {
+    let bytes = include_bytes!(
+        "../../goldens/miniqa-refined/onefile_rad/type7_damping_source_reference.json"
+    );
+    if format!("{:x}", Sha256::digest(bytes)) != SOURCE_NORMAL_CONTROL_SHA256 {
+        return Err("compiled TYPE7 source-control hash changed".into());
+    }
+    let reference: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let controls = reference["controls"]
+        .as_array()
+        .ok_or("missing source controls")?;
+    if controls.len() != 4 || reference["source_quadratic_ratio"].as_f64() != Some(0.4) {
+        return Err("TYPE7 source-control coverage or parameter mismatch".into());
+    }
+    let mut result = Vec::new();
+    for control in controls {
+        let p = &control["input"];
+        let velocity: Point =
+            serde_json::from_value(p["secondary_velocity"].clone()).map_err(|e| e.to_string())?;
+        let expected: Point =
+            serde_json::from_value(control["source_force"].clone()).map_err(|e| e.to_string())?;
+        let label = control["label"]
+            .as_str()
+            .ok_or("missing source-control label")?;
+        for formulation in [0, 2] {
+            let stiffness = p["stiffness"].as_f64().ok_or("missing source stiffness")?;
+            let input = PairInput {
+                normal: [0., 1., 0.],
+                relative_velocity: velocity,
+                secondary_mass: p["secondary_mass"].as_f64().ok_or("missing source mass")?,
+                master_stiffness: stiffness,
+                secondary_stiffness: 2. * stiffness,
+                gap: p["gap"].as_f64().ok_or("missing source gap")?,
+                overlap: 0.75,
+                friction: 0.,
+                formulation,
+                friction_dt: 0.001,
+            };
+            let response = response(input, &mut FrictionState::default())?;
+            if response.force.iter().any(|v| !v.is_finite())
+                || !response.normal_dissipation.is_finite()
+            {
+                return Err("nonfinite TYPE7 source-control response".into());
+            }
+            let dissipation = control["source_normal_dissipation"]
+                .as_f64()
+                .ok_or("missing source dissipation")?;
+            let error = response
+                .force
+                .into_iter()
+                .zip(expected)
+                .map(|(actual, expected)| (actual - expected).abs() / (1. + expected.abs()))
+                .chain(std::iter::once(
+                    (response.normal_dissipation - dissipation).abs() / (1. + dissipation.abs()),
+                ))
+                .fold(0_f64, f64::max);
+            result.push((format!("{label}:iform{formulation}"), error));
+        }
+    }
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normal_damping_matches_compiled_type7_source() {
+        let controls = source_normal_control_errors().unwrap();
+        assert_eq!(controls.len(), 8);
+        for (label, error) in controls {
+            assert!(error <= 1e-11, "{label}: {error}");
+        }
+    }
+
     fn input() -> PairInput {
         PairInput {
             normal: [0., 1., 0.],

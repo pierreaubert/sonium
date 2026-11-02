@@ -33,6 +33,22 @@ impl Default for JohnsonFailureState {
 }
 
 impl JohnsonFailureState {
+    /// Limits activity to a shared element factor without changing point damage.
+    ///
+    /// Multi-point solids propagate their minimum activity between material
+    /// cycles. This operation cannot reactivate a faded point or mark an
+    /// undamaged point as ruptured. Call it before advancing the next cycle.
+    ///
+    /// # Errors
+    /// Rejects nonfinite factors or values outside zero through one unchanged.
+    pub fn limit_activity(&mut self, activity: f64) -> Result<(), &'static str> {
+        if !activity.is_finite() || !(0. ..=1.).contains(&activity) {
+            return Err("invalid shared failure activity");
+        }
+        self.activity = self.activity.min(activity);
+        Ok(())
+    }
+
     /// Returns accumulated damage, capped at one.
     pub fn damage(&self) -> f64 {
         self.damage
@@ -153,6 +169,24 @@ impl JohnsonExplicitFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_activity_preserves_local_damage_and_cannot_reactivate() {
+        let mut state = JohnsonFailureState::default();
+        state.limit_activity(0.8).unwrap();
+        assert_eq!(state.damage(), 0.);
+        assert_eq!(state.failure_time(), None);
+        state.limit_activity(1.).unwrap();
+        assert_eq!(state.activity(), 0.8);
+        for invalid in [f64::NAN, f64::INFINITY, -0.1, 1.1] {
+            let saved = state;
+            assert!(state.limit_activity(invalid).is_err());
+            assert_eq!(state, saved);
+        }
+        state.limit_activity(0.).unwrap();
+        state.limit_activity(1.).unwrap();
+        assert_eq!(state.activity(), 0.);
+    }
 
     #[test]
     fn original_type25_locus_and_cycle_fade() {

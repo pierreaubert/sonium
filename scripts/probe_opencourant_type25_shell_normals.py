@@ -9,6 +9,7 @@ import tempfile
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('vendor', type=Path)
 p.add_argument('output', type=Path)
+p.add_argument('--inputs', type=Path)
 a = p.parse_args()
 source = a.vendor / 'engine/source/interfaces/int25/i25norm.F'
 s = source.read_text()
@@ -46,6 +47,8 @@ cases += [('warped', [[.1,.2,.3],[2.,.1,.4],[2.1,2.2,1.4],[.2,2.,-.2]]),
           ('degenerate_quad', [[1.,1.,1.]] * 4),
           ('triangle', [[.1,.2,.3],[2.,.1,.4],[2.1,2.2,1.4]]),
           ('degenerate_triangle', [[1.,1.,1.]] * 3)]
+if a.inputs:
+    cases=[(row['label'],row['vertices']) for row in json.loads(a.inputs.read_text())['records']]
 records = []
 with tempfile.TemporaryDirectory(prefix='type25-shell-normals-') as tmp:
     root = Path(tmp)

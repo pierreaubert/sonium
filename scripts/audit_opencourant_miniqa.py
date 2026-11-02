@@ -15,6 +15,9 @@ import subprocess
 # Explicit scope review of the case-specific QA entry points. Generic harvest,
 # parser, restart and material tests do not establish full spatial deck parity.
 REVIEWED = {
+    "INTERF/INT_7/igsti/small_boule_igsti": ("spatial-parity-implemented", "bin/fem_opencourant_small_boule_igsti.rs", "Original149-node113-shell IGSTI ball model, two original TYPE7 interfaces and fullEND0.13. Permanent fresh native9.765625e-9/4.8828125e-9 gate passes all76 histories, all four parity combinations and native/source convergence at unchanged1%/0.1%/1e-8 limits;460 threshold checks pass. Newest original source.000703125 also passes every history. Independent accounted work and kinetic identities pass; signed source defects and raw physical residual remain explicit, with no physical-conservation certification. Complete evidence in native_qualification.json. Nested dtmin_02 is a different unqualified original model."),
+    "INTERF/INT_7/small_boule": ("spatial-parity-implemented", "bin/fem_opencourant_small_boule.rs", "Original149-node113-shell ball-impact model, original geometry/loads/TYPE7/wall controls and fullEND0.13. Permanent fresh native9.765625e-9/4.8828125e-9 gate passes all64 histories, native/source temporal convergence and all four parity comparisons with unchanged1%/0.1%/1e-8 budgets;388 threshold checks pass. Newest unchanged-source refinement also passes every history. Independent accounted discrete work and kinetic identities pass; signed source defects and raw physical residual remain explicit, with no physical-conservation certification. Complete fresh traces/result/provenance retained in native_qualification.json."),
+    "INTERF/int357": ("spatial-parity-implemented", "bin/fem_opencourant_int357.rs", "Original 36-node, nine-Q4-shell TYPE3/5/7 and Slide=2 wall model, all 216 DOFs and full 0.001-second duration. All 334 physical histories pass against two independently refined, dense-output vendor trajectories: 320 strict histories and the recorded eight ringing, three symmetry-vanishing and three frictional-ledger certifications. Initial half kick, force-epoch loading, retained wall-impulse knots, exact piecewise-linear L2 integration and cancellation-free fixed-plane anchor slip. Native ringing peak convergence is below 0.59%, and both independent work-ledger audits are below 6.5e-9. Failed diagnostics and reference provenance remain retained."),
     "OPTIONS/NEW_BOX_V11/BOX_GRSHEL": ("spatial-parity-implemented", "bin/fem_opencourant_new_box_grshel.rs", "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested."),
     "OPTIONS/NEW_BOX_V11/BOX_GRBRICK": ("spatial-parity-implemented", "bin/fem_opencourant_new_box_grbrick.rs", "Original 4906-node, 2800-HEX8 LAW70 foam, 1440 rigid sphere shells, fixed wall, original gravity and three TYPE7 interfaces; full 0.01 duration and exact geometric element groups. All 40 physical histories pass at both native timesteps against both external refinements, with temporal convergence and independent work/energy gates. Original duration has no active contact; contact activation is separately unit tested."),
     "ACCELEROMETRES": ("spatial-parity-implemented", "bin/fem_opencourant_accelerometers.rs", "Original 207-node, 160-shell LAW36 model, five thickness points, exceptional shell thickness, original rotary inertia, V4 frame, two rigid grips and 810 free spatial DOFs; full 0.02551-second trajectory. All 110 histories pass for both native timesteps against both independent external refinements, with native and external convergence, physical work and reference energy identities. Rigid-body histories retain accumulated impulses; accelerometer histories include the original startup impulse and causal fourth-order filter."),
@@ -65,6 +68,44 @@ MATERIAL = {
 def scope(case):
     if case in REVIEWED:
         return REVIEWED[case]
+    if case in {"LOIS/LEAK_MAT/run2_LAW19_quads", "LOIS/LEAK_MAT/run2_LAW58_quads"}:
+        return ("native-parity-not-established", "crates/sonium-fem/src/physics/fluid/airbag_porosity.rs",
+                "Original602-node588-quad24-triangle folded bag and602-node reference state retained. "
+                "Constant /LEAK/MAT gas permeability/contact blockage now implemented and coupled into "
+                "gas mass/enthalpy outflow with the joint vent limiter;972 compiled source controls pass. "
+                "The former exponential stress-decay helper was not this law and is now explicitly "
+                "named stress relaxation. Source-faithful LAW19 passes4032 compiled source updates; "
+                "the small-strain reference initializer passes all588 original quadrilaterals and3 warped controls. "
+                "The native reference/QBAT ISMSTR11 chain matches compiled geometry,strain and force operators "
+                "on588 original quadrilaterals,3 warped and12 evolved controls. "
+                "Rotated LAW19 shell/work points pass1008 compiled updates; all588 quads pass controlled "
+                "material/force/work composition checks with independent Gauss states and constant-shear work correction. "
+                "Full original fabric/reference-state mechanics,pressure loads "
+                "and TYPE7/11 contact driver remain incomplete. Dense original source refinements are "
+                "retained and fail temporal convergence; no full native case or physical-work qualification.")
+    if case == "onefile_rad":
+        return ("native-parity-not-established", "bin/fem_opencourant_onefile.rs",
+                "Full original851-node768-shell END20 independent native1.25e-6/6.25e-7 pair passes "
+                "all111 histories across source/native convergence and all four parity comparisons. "
+                "A permanent fresh-solve gate is now registered with668 thresholds, pinned original "
+                "source artifacts and independently accounted work1e-6. Raw physical residual and "
+                "signed source contact defects remain explicit; no physical-conservation certification. "
+                "Actual fresh gate qualification is pending; retained comparison success alone does not promote the case.")
+    if case == "INTERF/INT_7/igsti/small_boule_igsti/dtmin_02":
+        return ("native-parity-not-established", "examples/miniqa_small_boule.rs --dtmin",
+                "Original109-node72-shell END0.0025 model now independently implemented with original "
+                "initial velocity, two TYPE7 interfaces, separately proven inactive TYPE19 boundary, "
+                "plane wall and both closing-time/stiffness timestep-deletion rules. All70 histories "
+                "pass against both matching original source timesteps1e-6/5e-7. Native/source convergence "
+                "and cross-step parity remain failed; no qualification or physical-work certification. "
+                "Evidence:native_validation.json in the separate nested fixture directory.")
+    if case == "INTERF/INT_25/hexa8":
+        return ("native-parity-not-established", "examples/miniqa_type25_hexa_transient.rs",
+                "Full original409-node120-brick180-shell independent END5 trajectories now pass all72 histories "
+                "against each matching original source timestep (.0002/.0001), after source starter mass, "
+                "rigid initialization and actual IRESP=0 material-pressure corrections. Cross-timestep "
+                "comparisons and native/source temporal convergence remain failed; physical work is not "
+                "certified. The case remains unqualified. Evidence:ha8_pressure_caller_validation.json.")
     if case.startswith("SOLIDES/"):
         return "integrity-only", "bin/fem_axisym.rs", "SOLIDES golden presence/schema audit; no original native field solve."
     if case in MATERIAL:

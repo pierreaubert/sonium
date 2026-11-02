@@ -31,13 +31,15 @@ impl ExplicitLaw2Solid {
     /// Validates shear modulus, hardening coefficients, exponent and stress cap.
     ///
     /// Stress parameters use consistent model units. The cap may be infinity.
+    /// Zero shear admits the source's fully faded material visit; the caller
+    /// still applies activity to the final stress and accounts for energy.
     ///
     /// # Errors
-    /// Rejects nonfinite parameters except the cap, nonpositive shear/exponent,
+    /// Rejects nonfinite parameters except the cap, negative shear, nonpositive exponent,
     /// negative hardening coefficients, and nonpositive or NaN caps.
     pub fn new(shear: f64, a: f64, b: f64, exponent: f64, cap: f64) -> Result<Self, &'static str> {
         if ![shear, a, b, exponent].into_iter().all(f64::is_finite)
-            || shear <= 0.
+            || shear < 0.
             || a < 0.
             || b < 0.
             || exponent <= 0.
@@ -90,14 +92,80 @@ impl ExplicitLaw2Solid {
         let q = (1.5 * trial[..3].iter().map(|s| s * s).sum::<f64>()
             + 3. * trial[3..].iter().map(|s| s * s).sum::<f64>())
         .sqrt();
-        let mut yield_stress = self.a + self.b * plastic_strain.powf(self.exponent);
-        let mut slope = if self.exponent == 1. {
+        let yield_stress = self.a + self.b * plastic_strain.powf(self.exponent);
+        let slope = if self.exponent == 1. {
             self.b
         } else if plastic_strain > 0. {
             self.b * self.exponent * plastic_strain.powf(self.exponent - 1.)
         } else {
             0.
         };
+        self.finish_update(trial, q, yield_stress, slope)
+    }
+
+    /// Computes the explicit update from strain rates in original source order.
+    ///
+    /// Rates use engineering shear in xx, yy, zz, xy, yz, zx order.
+    /// This follows M2LAW's isotropic predictor, including timestep scaling
+    /// before contraction and the positive-power hardening denominator when
+    /// the exponent is below one. Use this entry point when rates are already
+    /// available; converting them to increments changes arithmetic rounding.
+    ///
+    /// # Errors
+    /// Rejects nonfinite inputs, nonpositive timesteps, negative plastic strain,
+    /// and overflow in the predictor, hardening law or updated stress.
+    pub fn update_rates(
+        &self,
+        old_stress: [f64; 6],
+        plastic_strain: f64,
+        rate: [f64; 6],
+        dt: f64,
+    ) -> Result<ExplicitLaw2Update, &'static str> {
+        if !old_stress.into_iter().chain(rate).all(f64::is_finite)
+            || !plastic_strain.is_finite()
+            || plastic_strain < 0.
+            || !dt.is_finite()
+            || dt <= 0.
+        {
+            return Err("invalid explicit LAW2 solid rate history");
+        }
+        let third = 1. / 3.;
+        let pressure = -third * (old_stress[0] + old_stress[1] + old_stress[2]);
+        let mean_rate = -third * (rate[0] + rate[1] + rate[2]);
+        let g1 = dt * self.shear;
+        let g2 = 2. * g1;
+        let trial: [f64; 6] = std::array::from_fn(|i| {
+            if i < 3 {
+                old_stress[i] + pressure + g2 * (rate[i] + mean_rate)
+            } else {
+                old_stress[i] + g1 * rate[i]
+            }
+        });
+        let invariant = 0.5 * (trial[0] * trial[0] + trial[1] * trial[1] + trial[2] * trial[2])
+            + trial[3] * trial[3]
+            + trial[4] * trial[4]
+            + trial[5] * trial[5];
+        let q = (3. * invariant).sqrt();
+        let yield_stress = self.a + self.b * plastic_strain.powf(self.exponent);
+        let slope = if self.exponent == 1. {
+            self.b
+        } else if plastic_strain <= 0. {
+            0.
+        } else if self.exponent > 1. {
+            self.b * self.exponent * plastic_strain.powf(self.exponent - 1.)
+        } else {
+            self.b * self.exponent / plastic_strain.powf(1. - self.exponent)
+        };
+        self.finish_update(trial, q, yield_stress, slope)
+    }
+
+    fn finish_update(
+        &self,
+        trial: [f64; 6],
+        q: f64,
+        mut yield_stress: f64,
+        mut slope: f64,
+    ) -> Result<ExplicitLaw2Update, &'static str> {
         if !q.is_finite() || !yield_stress.is_finite() || !slope.is_finite() {
             return Err("overflow in explicit LAW2 solid predictor");
         }
@@ -128,6 +196,42 @@ impl ExplicitLaw2Solid {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rate_update_preserves_elastic_shear_work_and_rejects_invalid_timesteps() {
+        let law = ExplicitLaw2Solid::new(35., 1., 0., 1., f64::INFINITY).unwrap();
+        let mut rate = [0.; 6];
+        rate[3] = 0.01;
+        let update = law.update_rates([0.; 6], 0., rate, 0.02).unwrap();
+        assert_eq!(update.deviator[3], (0.02 * 35.) * 0.01);
+        assert_eq!(update.plastic_increment, 0.);
+        let work = 0.5 * update.deviator[3] * rate[3] * 0.02;
+        assert!((work - 0.5 * 35. * (0.01_f64 * 0.02).powi(2)).abs() < 1e-20);
+        for dt in [0., -0.01, f64::NAN, f64::INFINITY] {
+            assert!(law.update_rates([0.; 6], 0., rate, dt).is_err());
+        }
+        assert!(law.update_rates([f64::NAN; 6], 0., rate, 0.02).is_err());
+        assert!(law.update_rates([0.; 6], -1., rate, 0.02).is_err());
+        assert!(
+            law.update_rates([0.; 6], 0., [f64::INFINITY; 6], 0.02)
+                .is_err()
+        );
+        assert!(law.update_rates([0.; 6], 0., [f64::MAX; 6], 0.02).is_err());
+    }
+
+    #[test]
+    fn zero_shear_preserves_source_return_mapping_for_a_faded_visit() {
+        let law = ExplicitLaw2Solid::new(0., 0.15, 0.2, 0.6, 1e30).unwrap();
+        let old = [0.4, -0.2, -0.2, 0., 0., 0.];
+        let out = law.update(old, 0.1, [0.01; 6]).unwrap();
+        let yield_stress = 0.15 + 0.2 * 0.1_f64.powf(0.6);
+        let slope = 0.12 / 0.1_f64.powf(0.4);
+        assert!((out.plastic_increment - (0.6 - yield_stress) / slope).abs() < 1e-14);
+        for (actual, want) in out.deviator.iter().zip(old) {
+            assert!((actual - want).abs() < 1e-14);
+        }
+        assert!(ExplicitLaw2Solid::new(-1., 0.15, 0.2, 0.6, 1e30).is_err());
+    }
 
     #[test]
     fn original_type25_virgin_shear_uses_zero_initial_slope() {

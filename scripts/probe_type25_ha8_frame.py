@@ -10,7 +10,7 @@ import subprocess
 from probe_type25_ha8_operator import COMMIT, NODES
 
 
-def probe(vendor, scratch, output):
+def probe(vendor, scratch, output, source_state=None):
     scratch.mkdir(parents=True, exist_ok=False)
     hashes = {}
     sources = []
@@ -46,6 +46,29 @@ def probe(vendor, scratch, output):
         if element['kind'] == 'BRICK':
             records.append({'case':f"original_{element['id']}",
                             'coordinates':[model['nodes'][str(n)] for n in element['nodes']]})
+    replay_provenance = None
+    if source_state is not None:
+        wanted = {1, 100, 500, 677, 1000, 2500, 5000, 6000}
+        captured = set()
+        with source_state.open() as stream:
+            metadata = json.loads(next(stream))['meta']
+            assert metadata['normal_termination'] is True
+            assert metadata['original_sha256'] == '6acdc0be3b1c0f033952b6d29b47102ad43a617bf86b6f420b2387ca3a158335'
+            assert metadata['executables']['engine'] == '9e2a9c0a674765c20d997f2205431477ad871839268f26b46b700bca3d2b20df'
+            for cycle, line in enumerate(stream):
+                if cycle not in wanted:
+                    continue
+                row = json.loads(line)
+                captured.add(cycle)
+                for element in model['elements']:
+                    if element['kind'] == 'BRICK':
+                        records.append({'case':f"source_cycle{cycle}_brick{element['id']}",
+                                        'coordinates':[[row['nodes'][str(n)][axis] for axis in ['X','Y','Z']]
+                                                       for n in element['nodes']]})
+        assert captured == wanted
+        with source_state.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        replay_provenance = dict(meta=metadata, jsonl_sha256=digest, cycles=sorted(captured))
     # Exact SRCOOR3 JHBE=14 output permutation, not the generic SORTHO3 frame.
     permutation = ['R12','R13','R11','R22','R23','R21','R32','R33','R31']
     for record in records:
@@ -69,12 +92,15 @@ def probe(vendor, scratch, output):
         values = list(map(float,line.split()))
         assert len(values)==9 and all(map(math.isfinite,values))
         record['axes'] = [values[i:i+3] for i in (0,3,6)]
-    output.write_text(json.dumps({'verified':False,'stage':'compiled HA8 frame component oracle; transient parity pending',
+    result = {'verified':False,'stage':'compiled HA8 frame component oracle; transient parity pending',
         'source_commit':COMMIT,'source_sha256':hashes,
         'wrapper_sha256':hashlib.sha256(wrapper.read_bytes()).hexdigest(),
         'executable_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
         'compiler':subprocess.check_output(['gfortran','--version'],text=True).splitlines()[0],
-        'records':records},indent=2)+'\n')
+        'records':records}
+    if replay_provenance is not None:
+        result['source_state'] = replay_provenance
+    output.write_text(json.dumps(result,indent=2)+'\n')
 
 
 if __name__ == '__main__':
@@ -82,5 +108,6 @@ if __name__ == '__main__':
     p.add_argument('vendor',type=Path)
     p.add_argument('scratch',type=Path)
     p.add_argument('output',type=Path)
+    p.add_argument('--source-state',type=Path)
     a=p.parse_args()
-    probe(a.vendor,a.scratch,a.output)
+    probe(a.vendor,a.scratch,a.output,a.source_state)

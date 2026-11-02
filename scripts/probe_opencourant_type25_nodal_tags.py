@@ -23,14 +23,14 @@ shell = s[start:end]+'              ENDIF\n'
 blocks = [b.replace('#include "lockon.inc"','').replace('#include "lockoff.inc"','')
           .replace('GBUF%OFF(I)','OFF(I)') for b in [solid,shell]]
 m = json.loads(a.model.read_text())
-tets = [e for e in m['elements'] if e['kind']=='TETRA4']
+tets = [e for e in m['elements'] if e['kind'] in ['TETRA4','BRICK']]
 shells = [e for e in m['elements'] if e['kind']=='SHELL']
 nmax = max(map(int,m['nodes']))
 program = f'''      PROGRAM PROBE
       IMPLICIT NONE
       INTEGER I,K,N,IE,NFT,IXS(9,{len(tets)}),IXQ(5,{len(shells)})
       INTEGER ITAG({nmax}),TAGEL({len(tets)+len(shells)})
-      REAL*8 OFF({len(tets)}),ONE,TWO
+      REAL*8 OFF({max(len(tets),len(shells))}),ONE,TWO
       ONE=1D0;TWO=2D0;NFT=0;ITAG=0
       DO I=1,{len(tets)}
         READ(*,*)IXS(2:9,I),OFF(I)
@@ -52,9 +52,9 @@ with tempfile.TemporaryDirectory(prefix='type25-tags-') as tmp:
         activity=[0. if name=='all_deleted' or (name=='first20_deleted' and i<20)
                   else .8 if name=='all_fading' or (name=='part1_fading' and e['part']==1)
                   else 1. for i,e in enumerate(tets)]
-        # T4 occupies a degenerate 8-node solid record; repeated slots do not
-        # alter support tags. Physical T4 node IDs and order come from the deck.
-        lines=[' '.join(map(str,e['nodes']+[e['nodes'][-1]]*4+[v])) for e,v in zip(tets,activity)]
+        # T4 repeats its last slot in an eight-node record; bricks use all
+        # eight original physical nodes. Repetition does not alter support.
+        lines=[' '.join(map(str,e['nodes']+[e['nodes'][-1]]*(8-len(e['nodes']))+[v])) for e,v in zip(tets,activity)]
         lines += [' '.join(map(str,e['nodes'])) for e in shells]
         tags=list(map(int,subprocess.run([str(root/'p')],input='\n'.join(lines)+'\n',text=True,capture_output=True,check=True).stdout.split()))
         secondaries=set(n for e in m['elements'] for n in e['nodes'])

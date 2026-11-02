@@ -9,9 +9,151 @@
 //! and failure remain separate operations.
 
 // Rust guideline compliant 2026-02-21
-use sonium_fem::physics::solid::nonlinear_solid::{
-    HEX_NODES, hex_jacobian, hex_quadrature, hex_shape_derivatives, physical_gradients,
-};
+use sonium_fem::physics::solid::nonlinear_solid::{HEX_NODES, hex_jacobian, hex_shape_derivatives};
+
+/// S8ZFORC3 visits t fastest, although point storage indexes r fastest.
+pub const VISIT_ORDER: [usize; 8] = [0, 4, 2, 6, 1, 5, 3, 7];
+
+/// Original S8ZFORC3 A_GAUSS table value for the two-point rule.
+pub const GAUSS_POINT: f64 = 0.577350269189625;
+
+/// Positive source Gauss volume and packed inverse-Jacobian entries.
+#[derive(Debug, Clone, Copy)]
+pub struct GaussGeometry {
+    pub volume: f64,
+    /// Physical component, then natural direction; one eighth of the inverse.
+    pub scaled_inverse: [[f64; 3]; 3],
+}
+
+fn centroid_columns(coordinates: &[[f64; 3]; 8]) -> [[f64; 3]; 3] {
+    std::array::from_fn(|d| {
+        let x17 = coordinates[6][d] - coordinates[0][d];
+        let x28 = coordinates[7][d] - coordinates[1][d];
+        let x35 = coordinates[4][d] - coordinates[2][d];
+        let x46 = coordinates[5][d] - coordinates[3][d];
+        let a = x17 + x46;
+        let b = x28 + x35;
+        [a - b, x17 + x28 - x35 - x46, a + b]
+    })
+}
+
+fn coordinate_modes(coordinates: &[[f64; 3]; 8]) -> [[f64; 3]; 4] {
+    let modes = HEX_NODES.map(|[r, s, t]| [s * t, r * t, r * s, r * s * t]);
+    std::array::from_fn(|m| {
+        std::array::from_fn(|d| {
+            coordinates
+                .iter()
+                .zip(modes)
+                .map(|(x, h)| x[d] * h[m])
+                .sum()
+        })
+    })
+}
+
+fn packed_geometry(columns: [[f64; 3]; 3], scale: f64) -> Result<GaussGeometry, &'static str> {
+    let [j1, j4, j7] = columns[0];
+    let [j2, j5, j8] = columns[1];
+    let [j3, j6, j9] = columns[2];
+    let c1 = j5 * j9 - j6 * j8;
+    let c4 = j6 * j7 - j4 * j9;
+    let c7 = j4 * j8 - j5 * j7;
+    let volume = scale * (j1 * c1 + j2 * c4 + j3 * c7);
+    if !volume.is_finite() || volume <= 0. {
+        return Err("nonpositive HA8 source Jacobian");
+    }
+    let factor = scale / volume;
+    let scaled_inverse = [
+        [c1, -j2 * j9 + j3 * j8, j2 * j6 - j3 * j5],
+        [c4, j1 * j9 - j3 * j7, -j1 * j6 + j3 * j4],
+        [c7, -j1 * j8 + j2 * j7, j1 * j5 - j2 * j4],
+    ]
+    .map(|row| row.map(|v| factor * v));
+    if scaled_inverse.iter().flatten().any(|v| !v.is_finite()) {
+        return Err("HA8 source inverse overflow");
+    }
+    Ok(GaussGeometry {
+        volume,
+        scaled_inverse,
+    })
+}
+
+fn gauss_from_modes(
+    center: [[f64; 3]; 3],
+    modes: [[f64; 3]; 4],
+    [r, s, t]: [f64; 3],
+) -> Result<GaussGeometry, &'static str> {
+    let columns = std::array::from_fn(|d| {
+        [
+            center[d][0] + modes[2][d] * s + (modes[1][d] + modes[3][d] * s) * t,
+            center[d][1] + modes[0][d] * t + (modes[2][d] + modes[3][d] * t) * r,
+            center[d][2] + modes[1][d] * r + (modes[0][d] + modes[3][d] * r) * s,
+        ]
+    });
+    // Original S8ZDERIPR3 ONE_OVER_512, unit Gauss weight for integration222.
+    packed_geometry(columns, 0.001953125)
+}
+
+/// Evaluates the original positive-Jacobian, unit-weight Gauss geometry.
+///
+/// # Errors
+/// Rejects nonfinite inputs, nonpositive Gauss volume and arithmetic overflow.
+pub fn gauss_geometry(
+    coordinates: &[[f64; 3]; 8],
+    natural: [f64; 3],
+) -> Result<GaussGeometry, &'static str> {
+    if coordinates
+        .iter()
+        .flatten()
+        .chain(&natural)
+        .any(|v| !v.is_finite())
+    {
+        return Err("nonfinite HA8 source Gauss coordinates");
+    }
+    gauss_from_modes(
+        centroid_columns(coordinates),
+        coordinate_modes(coordinates),
+        natural,
+    )
+}
+
+/// Computes source-ordered centroid gradients and physical volume.
+///
+/// S8ZDERIC3 forms opposite-node differences before its packed Jacobian and
+/// cofactors. Its first four gradients determine the four opposite gradients.
+/// Preserve this arithmetic rather than summing absolute-coordinate derivatives.
+///
+/// # Errors
+/// Rejects nonfinite coordinates, nonpositive volume and arithmetic overflow.
+pub fn centroid_geometry(
+    coordinates: &[[f64; 3]; 8],
+) -> Result<([[f64; 3]; 8], f64), &'static str> {
+    if coordinates.iter().flatten().any(|v| !v.is_finite()) {
+        return Err("nonfinite HA8 centroid coordinates");
+    }
+    // Original ONE_OVER_64, with DET representing physical cube volume.
+    let GaussGeometry {
+        volume,
+        scaled_inverse: inverse,
+    } = packed_geometry(centroid_columns(coordinates), 0.015625)?;
+    let mut gradients = [[0.; 3]; 8];
+    for d in 0..3 {
+        let [a, b, c] = inverse[d];
+        let difference = a - b;
+        gradients[1][d] = difference - c;
+        gradients[3][d] = -difference - c;
+        let sum = a + b;
+        gradients[0][d] = -sum - c;
+        gradients[2][d] = sum - c;
+        gradients[4][d] = -gradients[2][d];
+        gradients[5][d] = -gradients[3][d];
+        gradients[6][d] = -gradients[0][d];
+        gradients[7][d] = -gradients[1][d];
+    }
+    if gradients.iter().flatten().any(|v| !v.is_finite()) {
+        return Err("HA8 centroid gradient overflow");
+    }
+    Ok((gradients, volume))
+}
 
 /// One integration point's work-conjugate strain operator.
 #[derive(Debug, Clone)]
@@ -25,6 +167,8 @@ pub struct Point {
 /// Separate material-strain and assumed-volume updates for one HA8 point.
 #[derive(Debug, Clone, Copy)]
 pub struct Kinematics {
+    /// Original corrected engineering rates before timestep multiplication.
+    pub strain_rate: [f64; 6],
     pub strain_increment: [f64; 6],
     /// DSV before the source's large-volume-change safeguard.
     pub assumed_volume_increment: f64,
@@ -47,6 +191,7 @@ pub struct VolumeUpdate {
     pub reference_volume: f64,
     pub density: f64,
     pub volume_increment: f64,
+    /// SRHO3's response-1 ratio; the response-0 material caller uses density.
     pub compression: f64,
     /// Integrated energy before the material law adds this cycle's work.
     pub total_energy: f64,
@@ -127,22 +272,21 @@ impl Point {
         if !activity.is_finite() || !(0. ..=1.).contains(&activity) {
             return Err("invalid HA8 activity");
         }
-        let strain_increment = self.corotated_increment(velocity, dt)?;
-        let cross_rate: f64 = (0..3)
-            .map(|normal| {
-                self.strain[normal]
-                    .iter()
-                    .zip(velocity)
-                    .map(|(b, v)| {
-                        (0..3)
-                            .filter(|&i| i != normal)
-                            .map(|i| b[i] * v[i])
-                            .sum::<f64>()
-                    })
-                    .sum::<f64>()
-            })
-            .sum();
-        let assumed_volume_increment = dt * cross_rate * activity;
+        if !dt.is_finite() || dt <= 0. || velocity.iter().flatten().any(|v| !v.is_finite()) {
+            return Err("invalid HA8 increment input");
+        }
+        let (gradient, primary_trace) = self.source_gradient(velocity);
+        let strain_rate = source_corotated_rate(gradient, dt)?;
+        let strain_increment = strain_rate.map(|rate| rate * dt);
+        if strain_increment.iter().any(|v| !v.is_finite()) {
+            return Err("nonfinite HA8 increment");
+        }
+        // S8ZDEFO3 subtracts the two complete volume increments. Summing
+        // only cross terms loses the original cancellation and rounding.
+        let primary_volume_increment = primary_trace * dt;
+        let corrected_volume_increment = (gradient[0][0] + gradient[1][1] + gradient[2][2]) * dt;
+        let assumed_volume_increment =
+            (corrected_volume_increment - primary_volume_increment) * activity;
         // Source TOL=ONE-EM20 rounds to one in double precision. Excessive
         // corrections are skipped for volume, but the original DSV is retained.
         let volume_scale = if assumed_volume_increment.abs() > 1. {
@@ -154,6 +298,7 @@ impl Point {
             return Err("singular HA8 assumed-volume correction");
         }
         Ok(Kinematics {
+            strain_rate,
             strain_increment,
             assumed_volume_increment,
             volume_scale,
@@ -162,21 +307,33 @@ impl Point {
 
     /// Evaluates the unsymmetric assumed local velocity gradient.
     pub fn velocity_gradient(&self, velocity: &[[f64; 3]; 8]) -> [[f64; 3]; 3] {
+        self.source_gradient(velocity).0
+    }
+
+    fn source_gradient(&self, velocity: &[[f64; 3]; 8]) -> ([[f64; 3]; 3], f64) {
         let mut gradient = [[0.; 3]; 3];
         for (i, row) in gradient.iter_mut().enumerate() {
             row[i] = self.strain[i]
                 .iter()
                 .zip(velocity)
-                .map(|(b, v)| b.iter().zip(v).map(|(x, y)| x * y).sum::<f64>())
+                .map(|(b, v)| b[i] * v[i])
                 .sum();
         }
+        let primary_trace = gradient[0][0] + gradient[1][1] + gradient[2][2];
         for (row, i, j) in [(3, 0, 1), (4, 1, 2), (5, 2, 0)] {
             for (b, v) in self.strain[row].iter().zip(velocity) {
                 gradient[i][j] += b[i] * v[i];
                 gradient[j][i] += b[j] * v[j];
             }
         }
-        gradient
+        // Source updates each normal rate with eight B products in order:
+        // BXY, BXZ, BYX, BYZ, BZX, BZY. Add onto the existing rate directly.
+        for (normal, component) in [(1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2)] {
+            for (b, v) in self.strain[normal].iter().zip(velocity) {
+                gradient[normal][normal] += b[component] * v[component];
+            }
+        }
+        (gradient, primary_trace)
     }
 
     /// Computes the large-displacement corotational engineering strain increment.
@@ -196,25 +353,8 @@ impl Point {
         if !dt.is_finite() || dt <= 0. || velocity.iter().flatten().any(|v| !v.is_finite()) {
             return Err("invalid HA8 increment input");
         }
-        let displacement_gradient = self
-            .velocity_gradient(velocity)
-            .map(|row| row.map(|v| dt * v));
-        let tensor: [[f64; 3]; 3] = std::array::from_fn(|i| {
-            std::array::from_fn(|j| {
-                0.5 * (displacement_gradient[i][j] + displacement_gradient[j][i]
-                    - (0..3)
-                        .map(|k| displacement_gradient[k][i] * displacement_gradient[k][j])
-                        .sum::<f64>())
-            })
-        });
-        let increment = [
-            tensor[0][0],
-            tensor[1][1],
-            tensor[2][2],
-            2. * tensor[0][1],
-            2. * tensor[1][2],
-            2. * tensor[2][0],
-        ];
+        let increment =
+            source_corotated_rate(self.velocity_gradient(velocity), dt)?.map(|rate| rate * dt);
         if increment.iter().any(|v| !v.is_finite()) {
             return Err("nonfinite HA8 increment");
         }
@@ -233,14 +373,46 @@ impl Point {
 
     /// Adds internal resisting force using Cauchy stress in matching Voigt order.
     pub fn add_force(&self, stress: &[f64; 6], force: &mut [[f64; 3]; 8]) {
-        for (row, &sigma) in self.strain.iter().zip(stress) {
-            for (gradient, nodal) in row.iter().zip(force.iter_mut()) {
-                for (g, f) in gradient.iter().zip(nodal) {
-                    *f += self.volume * sigma * g;
-                }
-            }
+        let s = stress.map(|sigma| sigma * self.volume);
+        // S8ZFINT3 adds each three-product primary contraction, then a
+        // separate two-product cross-normal contraction onto the old force.
+        for (n, nodal) in force.iter_mut().enumerate() {
+            nodal[0] += s[0] * self.strain[0][n][0]
+                + s[3] * self.strain[3][n][0]
+                + s[5] * self.strain[5][n][0];
+            nodal[1] += s[1] * self.strain[1][n][1]
+                + s[3] * self.strain[3][n][1]
+                + s[4] * self.strain[4][n][1];
+            nodal[2] += s[2] * self.strain[2][n][2]
+                + s[5] * self.strain[5][n][2]
+                + s[4] * self.strain[4][n][2];
+            nodal[0] += s[1] * self.strain[1][n][0] + s[2] * self.strain[2][n][0];
+            nodal[1] += s[0] * self.strain[0][n][1] + s[2] * self.strain[2][n][1];
+            nodal[2] += s[0] * self.strain[0][n][2] + s[1] * self.strain[1][n][2];
         }
     }
+}
+
+fn source_corotated_rate(
+    [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]]: [[f64; 3]; 3],
+    dt: f64,
+) -> Result<[f64; 6], &'static str> {
+    // Original S8ZDEFO3 computes rates first; the material law multiplies
+    // those rates by DT1. Preserve the individual source product orders.
+    let half_dt = 0.5 * dt;
+    let twice_half_dt = 2. * half_dt;
+    let rates = [
+        xx - half_dt * (xx * xx + yx * yx + zx * zx),
+        yy - half_dt * (yy * yy + zy * zy + xy * xy),
+        zz - half_dt * (zz * zz + xz * xz + yz * yz),
+        xy + yx - twice_half_dt * (xx * xy + yx * yy + zx * zy),
+        yz + zy - twice_half_dt * (yy * yz + zy * zz + xy * xz),
+        xz + zx - twice_half_dt * (zz * zx + xz * xx + yz * yx),
+    ];
+    if rates.iter().any(|v| !v.is_finite()) {
+        return Err("nonfinite HA8 rate");
+    }
+    Ok(rates)
 }
 
 /// Builds eight HA8 integration operators from current element-local coordinates.
@@ -249,6 +421,63 @@ impl Point {
 /// Rejects nonfinite coordinates or nonpositive centroid/Gauss Jacobians.
 pub fn points(coordinates: &[[f64; 3]; 8]) -> Result<[Point; 8], &'static str> {
     points_with_poisson(coordinates, 0.)
+}
+
+/// Computes the original HA8 timestep stability length at each point visit.
+///
+/// S8ZDERIC3 supplies the reciprocal maximum centroid cofactor norm, with its
+/// source scale factor. S8ZDERIM3 then takes a running minimum in Gauss order.
+/// Earlier points therefore need not use the final element minimum. This
+/// covers the original nondegenerate ISOLID14, IDTS6=0, elastic Poisson=0 path.
+///
+/// # Errors
+/// Rejects invalid coordinates, centroid geometry, point volumes and overflow.
+pub fn timestep_lengths(
+    coordinates: &[[f64; 3]; 8],
+    point_volumes: [f64; 8],
+) -> Result<[f64; 8], &'static str> {
+    if !coordinates.iter().flatten().all(|v| v.is_finite())
+        || point_volumes.iter().any(|v| !v.is_finite() || *v <= 0.)
+    {
+        return Err("invalid HA8 timestep geometry input");
+    }
+    let (j, det, _) = hex_jacobian(coordinates, &hex_shape_derivatives(&[0.; 3]));
+    if !det.is_finite() || det <= 0. {
+        return Err("invalid HA8 timestep centroid");
+    }
+    let column = |c| [j[c], j[3 + c], j[6 + c]];
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let maximum = (0..3)
+        .map(|i| {
+            cross(column((i + 1) % 3), column((i + 2) % 3))
+                .iter()
+                .map(|x| x * x)
+                .sum::<f64>()
+                .sqrt()
+        })
+        .fold(0_f64, f64::max);
+    if !maximum.is_finite() || maximum <= 0. {
+        return Err("invalid HA8 timestep surface metric");
+    }
+    // Source JAC=8*J_center, so 128*V*SMAX=2*V/max|cofactor(J_center)|.
+    let mut running = 1e30_f64;
+    let mut result = [0.; 8];
+    for i in VISIT_ORDER {
+        let v = point_volumes[i];
+        let length = 2. * v / maximum;
+        if !length.is_finite() || length <= 0. {
+            return Err("HA8 timestep length overflow");
+        }
+        running = running.min(length);
+        result[i] = running;
+    }
+    Ok(result)
 }
 
 /// Evaluates the source's plastic-strain-dependent assumed Poisson coefficient.
@@ -303,75 +532,69 @@ pub fn points_with_poisson(
     if coordinates.iter().flatten().any(|v| !v.is_finite()) {
         return Err("nonfinite HA8 geometry");
     }
-    let center_derivatives = hex_shape_derivatives(&[0.; 3]);
-    let (_, determinant, inverse) = hex_jacobian(coordinates, &center_derivatives);
-    if !determinant.is_finite() || determinant <= 0. {
-        return Err("nonpositive HA8 centroid Jacobian");
-    }
-    let center = physical_gradients(&inverse, &center_derivatives);
+    let (center, _) = centroid_geometry(coordinates)?;
     // Modes eta*zeta, xi*zeta, xi*eta, xi*eta*zeta. Removing
     // their linear-coordinate content makes the operator affine-complete.
     let modes: [[f64; 4]; 8] = HEX_NODES.map(|[r, s, t]| [s * t, r * t, r * s, r * s * t]);
-    let coordinates_by_mode: [[f64; 3]; 4] = std::array::from_fn(|m| {
-        std::array::from_fn(|i| {
-            coordinates
-                .iter()
-                .zip(modes)
-                .map(|(x, h)| x[i] * h[m])
-                .sum()
-        })
-    });
-    let gamma: [[f64; 4]; 8] = std::array::from_fn(|a| {
+    let coordinates_by_mode = coordinate_modes(coordinates);
+    let columns = centroid_columns(coordinates);
+    let projections: [[f64; 4]; 4] = std::array::from_fn(|a| {
         std::array::from_fn(|m| {
-            modes[a][m]
-                - (0..3)
-                    .map(|i| center[a][i] * coordinates_by_mode[m][i])
-                    .sum::<f64>()
+            center[a][0] * coordinates_by_mode[m][0]
+                + center[a][1] * coordinates_by_mode[m][1]
+                + center[a][2] * coordinates_by_mode[m][2]
         })
     });
     let mut result = Vec::with_capacity(8);
     // Source IP = IR + ((IS-1) + (IT-1)*NPTS)*NPTR: r varies fastest.
-    let quadrature = hex_quadrature();
     for index in 0..8 {
-        let ([t, s, r], weight) = quadrature[index];
+        // Retain the original caller's decimal constant, rather than 1/sqrt(3).
+        let [r, s, t] = std::array::from_fn(|d| {
+            if index & (1 << d) == 0 {
+                -GAUSS_POINT
+            } else {
+                GAUSS_POINT
+            }
+        });
         let natural = [r, s, t];
-        let derivatives = hex_shape_derivatives(&natural);
-        let (_, jacobian, inverse) = hex_jacobian(coordinates, &derivatives);
-        if !jacobian.is_finite() || jacobian <= 0. {
-            return Err("nonpositive HA8 Gauss Jacobian");
-        }
-        let modal = physical_gradients(
-            &inverse,
-            &[
-                [0., t, s],
-                [t, 0., r],
-                [s, r, 0.],
-                [s * t, r * t, r * s],
-                [0.; 3],
-                [0.; 3],
-                [0.; 3],
-                [0.; 3],
-            ],
-        );
-        let gradient = |a: usize, direction: usize, selected: &[usize]| {
-            center[a][direction]
-                + selected
-                    .iter()
-                    .map(|&m| gamma[a][m] * modal[m][direction] / 8.)
-                    .sum::<f64>()
-        };
+        let geometry = gauss_from_modes(columns, coordinates_by_mode, natural)?;
+        let modal: [[f64; 3]; 4] = std::array::from_fn(|m| {
+            std::array::from_fn(|d| {
+                let [a, b, c] = geometry.scaled_inverse[d];
+                match m {
+                    0 => c * s + b * t,
+                    1 => a * t + c * r,
+                    2 => b * r + a * s,
+                    _ => a * (s * t) + b * (r * t) + c * (r * s),
+                }
+            })
+        });
         let mut strain = [[[0.; 3]; 8]; 6];
-        for a in 0..8 {
-            for (i, row) in strain.iter_mut().enumerate().take(3) {
-                row[a][i] = gradient(a, i, &[0, 1, 2, 3]);
+        let nu1 = poisson / (1. - poisson);
+        // S8ZDERIM3 evaluates paired nodes as symmetric +/- antisymmetric
+        // parts, then adds the six Poisson cross terms in a separate pass.
+        for (a, b) in [(0, 6), (1, 7), (2, 4), (3, 5)] {
+            let g: [[f64; 4]; 3] =
+                std::array::from_fn(|d| std::array::from_fn(|m| projections[a][m] * modal[m][d]));
+            let fourth = -modes[a][3];
+            for d in 0..3 {
+                let symmetric = modes[a][0] * modal[0][d]
+                    + modes[a][1] * modal[1][d]
+                    + modes[a][2] * modal[2][d];
+                let antisymmetric =
+                    fourth * modal[3][d] + g[d][0] + g[d][1] + g[d][2] + g[d][3] - center[a][d];
+                strain[d][a][d] = symmetric - antisymmetric;
+                strain[d][b][d] = symmetric + antisymmetric;
             }
-            for (row, i, j, selected) in [(3, 0, 1, [0, 1]), (4, 1, 2, [1, 2]), (5, 2, 0, [0, 2])] {
-                strain[row][a][i] = gradient(a, j, &selected);
-                strain[row][a][j] = gradient(a, i, &selected);
+            for (row, i, j, m1, m2) in [(3, 0, 1, 0, 1), (4, 1, 2, 1, 2), (5, 2, 0, 0, 2)] {
+                for (component, d) in [(i, j), (j, i)] {
+                    let symmetric = modes[a][m1] * modal[m1][d] + modes[a][m2] * modal[m2][d];
+                    let antisymmetric = g[d][m1] + g[d][m2] - center[a][d];
+                    strain[row][a][component] = symmetric - antisymmetric;
+                    strain[row][b][component] = symmetric + antisymmetric;
+                }
             }
-            // BXY enters normal yy through velocity x, and similarly for
-            // the other five source cross terms. Mode 4 contributes to all.
-            for (normal, component, main, coupled) in [
+            for (normal, d, main, coupled) in [
                 (1, 0, 0, 2),
                 (2, 0, 0, 1),
                 (0, 1, 1, 2),
@@ -379,18 +602,23 @@ pub fn points_with_poisson(
                 (0, 2, 2, 1),
                 (1, 2, 2, 0),
             ] {
-                strain[normal][a][component] = -(poisson
-                    * (gamma[a][main] * modal[main][component]
-                        + gamma[a][3] * modal[3][component])
-                    + poisson / (1. - poisson) * gamma[a][coupled] * modal[coupled][component])
-                    / 8.;
+                let common = -poisson * (fourth * modal[3][d] + g[d][main] + g[d][3]);
+                let antisymmetric = -nu1 * g[d][coupled] + common;
+                let correction = -poisson * modal[main][d];
+                let coupled_correction = -nu1 * modal[coupled][d];
+                strain[normal][a][d] = -antisymmetric
+                    + modes[a][main] * correction
+                    + modes[a][coupled] * coupled_correction;
+                strain[normal][b][d] = antisymmetric
+                    + modes[a][main] * correction
+                    + modes[a][coupled] * coupled_correction;
             }
         }
         if strain.iter().flatten().flatten().any(|v| !v.is_finite()) {
             return Err("nonfinite HA8 assumed-strain operator");
         }
         result.push(Point {
-            volume: weight * jacobian,
+            volume: geometry.volume,
             strain,
         });
     }
@@ -400,6 +628,191 @@ pub fn points_with_poisson(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prepared_forces_match_compiled_source_with_nonzero_accumulators_exactly() {
+        use std::{collections::BTreeMap, io::Read};
+        let decode = |bytes: &[u8]| {
+            let mut text = String::new();
+            flate2::read::GzDecoder::new(bytes)
+                .read_to_string(&mut text)
+                .unwrap();
+            serde_json::from_str::<serde_json::Value>(&text).unwrap()
+        };
+        let operators = decode(include_bytes!(
+            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+        ));
+        let fixture = decode(include_bytes!(
+            "../../decks/type25_original/hexa8/ha8_prepared_force_reference.json.gz"
+        ));
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 24960);
+        let mut cache = BTreeMap::new();
+        for record in records {
+            let index = record["operator_record"].as_u64().unwrap() as usize;
+            let operator = &operators["records"][index];
+            let case = operator["case"].as_str().unwrap();
+            let nu = operator["poisson"].as_f64().unwrap();
+            let points = cache
+                .entry((case.to_owned(), nu.to_bits()))
+                .or_insert_with(|| {
+                    let coordinates =
+                        serde_json::from_value(operator["coordinates"].clone()).unwrap();
+                    points_with_poisson(&coordinates, nu).unwrap()
+                });
+            let point = &points[operator["point"].as_u64().unwrap() as usize];
+            let mut stress: [f64; 6] = serde_json::from_value(record["stress"].clone()).unwrap();
+            for normal in &mut stress[..3] {
+                *normal -= record["bulk_viscosity"].as_f64().unwrap();
+            }
+            let source_seed: [[f64; 3]; 8] =
+                serde_json::from_value(record["force_seed"].clone()).unwrap();
+            // This API accumulates resistance; source F stores its negative.
+            let mut resistance = source_seed.map(|row| row.map(|v| -v));
+            point.add_force(&stress, &mut resistance);
+            let expected: [[f64; 3]; 8] = serde_json::from_value(record["forces"].clone()).unwrap();
+            for (actual, expected) in resistance.iter().flatten().zip(expected.iter().flatten()) {
+                assert_eq!(-actual, *expected, "operator {index} force");
+            }
+        }
+    }
+
+    #[test]
+    fn source_prepared_assumed_strain_coefficients_match_exactly() {
+        use std::{collections::BTreeMap, io::Read};
+        let compressed = include_bytes!(
+            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+        );
+        let mut text = String::new();
+        flate2::read::GzDecoder::new(&compressed[..])
+            .read_to_string(&mut text)
+            .unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 6240);
+        let mut operators = BTreeMap::new();
+        for row in records {
+            let case = row["case"].as_str().unwrap();
+            let nu = row["poisson"].as_f64().unwrap();
+            let points = operators
+                .entry((case.to_owned(), nu.to_bits()))
+                .or_insert_with(|| {
+                    let coordinates = serde_json::from_value(row["coordinates"].clone()).unwrap();
+                    points_with_poisson(&coordinates, nu).unwrap()
+                });
+            let point = &points[row["point"].as_u64().unwrap() as usize];
+            assert_eq!(point.volume, row["volume"].as_f64().unwrap());
+            for (component, d, prefix) in [
+                (0, 0, "PX"),
+                (1, 1, "PY"),
+                (2, 2, "PZ"),
+                (3, 0, "PXY"),
+                (3, 1, "PYX"),
+                (4, 1, "PYZ"),
+                (4, 2, "PZY"),
+                (5, 0, "PXZ"),
+                (5, 2, "PZX"),
+                (1, 0, "BXY"),
+                (2, 0, "BXZ"),
+                (0, 1, "BYX"),
+                (2, 1, "BYZ"),
+                (0, 2, "BZX"),
+                (1, 2, "BZY"),
+            ] {
+                for node in 0..8 {
+                    let field = format!("{prefix}{}", node + 1);
+                    let expected = row["derivatives"][&field].as_f64().unwrap();
+                    assert_eq!(
+                        point.strain[component][node][d], expected,
+                        "{case} point{} nu{nu} {field}",
+                        row["point"]
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn original_gauss_volume_and_inverse_match_compiled_source_exactly() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_gauss_geometry_reference.json"
+        ))
+        .unwrap();
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 1560);
+        for row in records {
+            let coordinates = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            let natural = serde_json::from_value(row["natural"].clone()).unwrap();
+            let actual = gauss_geometry(&coordinates, natural).unwrap();
+            assert_eq!(
+                actual.volume,
+                row["volume"].as_f64().unwrap(),
+                "{} {}",
+                row["case"],
+                row["point"]
+            );
+            let expected: [[f64; 3]; 3] =
+                serde_json::from_value(row["scaled_inverse"].clone()).unwrap();
+            assert_eq!(
+                actual.scaled_inverse, expected,
+                "{} {}",
+                row["case"], row["point"]
+            );
+        }
+        assert!(gauss_geometry(&[[0.; 3]; 8], [0.; 3]).is_err());
+        assert!(gauss_geometry(&HEX_NODES, [f64::NAN; 3]).is_err());
+    }
+
+    #[test]
+    fn centroid_volume_and_gradients_match_compiled_source_exactly() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_centroid_reference.json"
+        ))
+        .unwrap();
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 195);
+        for row in records {
+            let coords = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            let (gradients, volume) = centroid_geometry(&coords).unwrap();
+            assert_eq!(volume, row["volume"].as_f64().unwrap(), "{}", row["case"]);
+            let first: [[f64; 3]; 4] =
+                serde_json::from_value(row["gradients_first_four"].clone()).unwrap();
+            assert_eq!(&gradients[..4], &first, "{}", row["case"]);
+            for (a, b) in [(4, 2), (5, 3), (6, 0), (7, 1)] {
+                assert_eq!(gradients[a], gradients[b].map(|x| -x));
+            }
+        }
+    }
+
+    #[test]
+    fn original_timestep_lengths_match_compiled_source_geometry_and_visit_order() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_lengths_reference.json"
+        ))
+        .unwrap();
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 125);
+        let mut nonconstant = false;
+        for record in records {
+            let coords: [[f64; 3]; 8] =
+                serde_json::from_value(record["coordinates"].clone()).unwrap();
+            let volumes = points(&coords).unwrap().map(|p| p.volume);
+            let actual = timestep_lengths(&coords, volumes).unwrap();
+            let expected: [f64; 8] =
+                serde_json::from_value(record["viscosity_lengths"].clone()).unwrap();
+            for (a, b) in actual.iter().zip(expected) {
+                assert!((a - b).abs() < 1e-13 * (1. + b.abs()), "{}", record["case"]);
+            }
+            assert!(VISIT_ORDER.windows(2).all(|w| actual[w[1]] <= actual[w[0]]));
+            nonconstant |= expected[0] - expected[7] > 1e-5;
+        }
+        assert!(
+            nonconstant,
+            "controls must distinguish running minimum from a final element minimum"
+        );
+        assert!(timestep_lengths(&HEX_NODES, [0.; 8]).is_err());
+        assert!(timestep_lengths(&[[0.; 3]; 8], [1.; 8]).is_err());
+    }
 
     #[test]
     fn density_stage_matches_compiled_source() {
@@ -417,6 +830,7 @@ mod tests {
                 specific_energy: value("old_specific_energy"),
             };
             let kinematics = Kinematics {
+                strain_rate: [0.; 6],
                 strain_increment: [0.; 6],
                 assumed_volume_increment: 1. - value("scale"),
                 volume_scale: value("scale"),
@@ -448,6 +862,70 @@ mod tests {
                 (update.total_energy - state.specific_energy * state.reference_volume).abs()
                     < 1e-13
             );
+        }
+    }
+
+    #[test]
+    fn prepared_kinematics_match_compiled_source_exactly() {
+        use std::{collections::BTreeMap, io::Read};
+        let decode = |bytes: &[u8]| {
+            let mut text = String::new();
+            flate2::read::GzDecoder::new(bytes)
+                .read_to_string(&mut text)
+                .unwrap();
+            serde_json::from_str::<serde_json::Value>(&text).unwrap()
+        };
+        let operators = decode(include_bytes!(
+            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+        ));
+        let fixture = decode(include_bytes!(
+            "../../decks/type25_original/hexa8/ha8_prepared_kinematics_reference.json.gz"
+        ));
+        let records = fixture["records"].as_array().unwrap();
+        assert_eq!(records.len(), 12480);
+        let mut cache = BTreeMap::new();
+        for record in records {
+            let index = record["operator_index"].as_u64().unwrap() as usize;
+            let operator = &operators["records"][index];
+            let case = operator["case"].as_str().unwrap();
+            let nu = operator["poisson"].as_f64().unwrap();
+            let points = cache
+                .entry((case.to_owned(), nu.to_bits()))
+                .or_insert_with(|| {
+                    let coordinates =
+                        serde_json::from_value(operator["coordinates"].clone()).unwrap();
+                    points_with_poisson(&coordinates, nu).unwrap()
+                });
+            let point = &points[operator["point"].as_u64().unwrap() as usize];
+            let actual = point
+                .kinematics(
+                    &serde_json::from_value(record["velocity"].clone()).unwrap(),
+                    record["dt"].as_f64().unwrap(),
+                    record["activity"].as_f64().unwrap(),
+                )
+                .unwrap();
+            for (i, value) in actual.strain_increment.iter().enumerate() {
+                assert_eq!(
+                    *value,
+                    record["strain_increment"][i].as_f64().unwrap(),
+                    "operator {index} strain {i}"
+                );
+            }
+            for (name, value) in [
+                ("assumed_volume_increment", actual.assumed_volume_increment),
+                ("updated_volume", point.volume * actual.volume_scale),
+                (
+                    "updated_response_volume",
+                    point.volume * actual.volume_scale,
+                ),
+                ("updated_specific_energy", 2. / actual.volume_scale),
+            ] {
+                assert_eq!(
+                    value,
+                    record[name].as_f64().unwrap(),
+                    "operator {index} {name}"
+                );
+            }
         }
     }
 
@@ -608,43 +1086,48 @@ mod tests {
 
     #[test]
     fn derivative_coefficients_match_compiled_pinned_source() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_operator_reference.json"
-        ))
-        .unwrap();
-        let records = fixture["records"].as_array().unwrap();
-        assert_eq!(records.len(), 64);
-        for (index, record) in records.iter().enumerate() {
-            let coordinates: [[f64; 3]; 8] =
-                serde_json::from_value(record["coordinates"].clone()).unwrap();
-            let point = &points_with_poisson(&coordinates, record["poisson"].as_f64().unwrap())
-                .unwrap()[index % 8];
-            assert!((point.volume - record["volume"].as_f64().unwrap()).abs() < 1e-13);
-            for (row, component, prefix) in [
-                (0, 0, "PX"),
-                (1, 1, "PY"),
-                (2, 2, "PZ"),
-                (3, 0, "PXY"),
-                (3, 1, "PYX"),
-                (4, 1, "PYZ"),
-                (4, 2, "PZY"),
-                (5, 0, "PXZ"),
-                (5, 2, "PZX"),
-                (1, 0, "BXY"),
-                (2, 0, "BXZ"),
-                (0, 1, "BYX"),
-                (2, 1, "BYZ"),
-                (0, 2, "BZX"),
-                (1, 2, "BZY"),
-            ] {
-                for node in 0..8 {
-                    let name = format!("{prefix}{}", node + 1);
-                    let expected = record["derivatives"][&name].as_f64().unwrap();
-                    let actual = point.strain[row][node][component];
-                    assert!(
-                        (actual - expected).abs() < 1e-14,
-                        "record {index} {name}: {actual} != {expected}"
-                    );
+        for text in [
+            include_str!("../../decks/type25_original/hexa8/ha8_operator_reference.json"),
+            include_str!("../../decks/type25_original/hexa8/ha8_original_gauss_reference.json"),
+        ] {
+            let fixture: serde_json::Value = serde_json::from_str(text).unwrap();
+            if let Some(caller) = fixture.get("original_caller") {
+                assert_eq!(GAUSS_POINT, caller["gauss_point"].as_f64().unwrap());
+            }
+            let records = fixture["records"].as_array().unwrap();
+            assert_eq!(records.len(), 64);
+            for (index, record) in records.iter().enumerate() {
+                let coordinates: [[f64; 3]; 8] =
+                    serde_json::from_value(record["coordinates"].clone()).unwrap();
+                let point = &points_with_poisson(&coordinates, record["poisson"].as_f64().unwrap())
+                    .unwrap()[index % 8];
+                assert!((point.volume - record["volume"].as_f64().unwrap()).abs() < 1e-13);
+                for (row, component, prefix) in [
+                    (0, 0, "PX"),
+                    (1, 1, "PY"),
+                    (2, 2, "PZ"),
+                    (3, 0, "PXY"),
+                    (3, 1, "PYX"),
+                    (4, 1, "PYZ"),
+                    (4, 2, "PZY"),
+                    (5, 0, "PXZ"),
+                    (5, 2, "PZX"),
+                    (1, 0, "BXY"),
+                    (2, 0, "BXZ"),
+                    (0, 1, "BYX"),
+                    (2, 1, "BYZ"),
+                    (0, 2, "BZX"),
+                    (1, 2, "BZY"),
+                ] {
+                    for node in 0..8 {
+                        let name = format!("{prefix}{}", node + 1);
+                        let expected = record["derivatives"][&name].as_f64().unwrap();
+                        let actual = point.strain[row][node][component];
+                        assert!(
+                            (actual - expected).abs() < 1e-14,
+                            "record {index} {name}: {actual} != {expected}"
+                        );
+                    }
                 }
             }
         }

@@ -3,14 +3,14 @@
 The 2026-10-30 scan found **81 vendor cases and 81 checked-in goldens** at
 OpenCourant revision `4b520479ce1331fe413cce841648d36bc40d2342`.
 A golden is reference data, not evidence of an independent native solve.
-The fixed original 49-case implementation scope currently has **36 verified cases and 13 remaining**.
+The fixed original 49-case implementation scope currently has **39 verified cases and 10 remaining**.
 The generated [case inventory](miniqa-coverage.json) includes every case,
 metadata enablement, deck hashes/cards, source mentions, and reviewed scope.
 Source mentions alone never promote a case to implemented parity.
 
 | Reviewed coverage | Cases | Meaning |
 | --- | ---: | --- |
-| Original spatial parity implementation | 31 | Case-specific native spatial gates, including the promoted activation and friction cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
+| Original spatial parity implementation | 34 | Case-specific native spatial gates, including the promoted activation, friction and INT357 cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
 | Integrity only | 8 | Seven SOLIDES cases and CRASH/crashtriangles |
 | Material replay | 12 | Constitutive/fracture evolution, often driven by harvested strain paths |
 | Reduced native model | 2 | ALE2D/bar2_v41 and SPH/WavesCompression; invariant checks do not establish vendor-deck parity |
@@ -18,7 +18,7 @@ Source mentions alone never promote a case to implemented parity.
 | Postprocessing replay | 2 | FLUIDE_NEW acoustic source/radiation checks |
 | Contract replay | 6 | SUBMODEL and RESTART transform/serialization/continuity checks |
 | Original constrained-case parity implementation | 6 | RESSORT/couple, RESSORT/prop_type8/ecrouissage, PROP/spring_beam_Hardening7/Type8/Hardening6 EOS/EOS_PUFF_2, PROP/PROPSOL_ORTH_Istrain, and INTERF/INT_7/fpenmax, retaining original prescribed boundary conditions and native spring or coupled material evolution; full physical histories and half-step convergence |
-| Original native parity not established by this audit | 13 | Two AMS cases; TYPE25 hexa8; TYPE7 IDEL7=2, small_boule and both igsti variants; int357; both LEAK_MAT quad cases; DMAFNLIN; SMOKE_TEST; and onefile_rad. Requires explicit case-level coverage work |
+| Original native parity not established by this audit | 10 | Two AMS cases; TYPE25 hexa8; TYPE7 IDEL7=2 and nested IGSTI dtmin_02; both LEAK_MAT quad cases; DMAFNLIN; SMOKE_TEST; and onefile_rad. Requires explicit case-level coverage work |
 
 The last category is deliberately conservative: it is not a claim that all
 associated FEM kernels are absent. Parser support, material-point tests and
@@ -1380,117 +1380,72 @@ Focused full-duration tests, workspace `cargo check` followed by `cargo clippy`,
 and explicit example clippy pass. Native convergence alone does not establish
 external parity; verified coverage remains **19/49**.
 
-## SMOKE_TEST full twisted-beam diagnostic (not verified)
+## SMOKE_TEST native QBAT gate (reference fix pending)
 
-`support/twisted_beams.rs` loads the complete original included mesh: 172 nodes,
-123 quadrilaterals (3/24/96 in the three parts), and 1,032 shell coordinates.
-All ten original clamped nodes, four loaded nodes, E=29000000, nu=.22000001,
-rho=.000734, thickness=.32, Ashear=.833 and end time .02001 are retained.
-The assembled mass is .009214402157758182, consistent with the external
-.009214402 output. The Ishell>=11 rotary-inertia rule uses nodal mass times
-(area+thickness squared)/12. Constant load work is integrated over the actual
-drift; centered kinetic energy and independent elastic potential are observed.
+`qa-fem-opencourant-twisted-beams` retains all 172 original nodes, 1,032 shell
+coordinates (972 free), 123 quadrilaterals in the 3/24/96-element meshes, ten
+clamped nodes, four loaded nodes, and END=.02001. E=29000000, nu=.22000001,
+rho=.000734, thickness=.32, Ashear=.833, mass=.009214402157758182 and the
+original rotary inertias are unchanged. The effective QBAT numerical damping
+is .001 after starter defaults; zero on the input card does not disable it.
 
-The current independent native formulation is the existing corotational MITC4
-kernel. The vendor selects QBAT12; equivalence has not been established, and
-this driver is not described as a QBAT implementation. It retains full spatial
-DOFs rather than replacing any mesh with a beam. All 46 physical histories
-are mapped after the full native solve; only TIME STEP is omitted.
+The native QBAT implementation evolves the complete nodal states and current
+element geometry, nodal/Gauss frames, assumed membrane/transverse shear and
+membrane–bending coupling. Each shell owns four independent elastic material
+states. Warped elements use the original six-rigid-mode projection. Numerical
+stress acts instantaneously in the forces and never enters elastic material
+memory. Physical material work and full numerical dissipation are accumulated
+independently. The source's reported internal energy additionally includes
+part of the numerical membrane work; `NO NAME` reproduces the arithmetic
+defect of those reported energies. Physical work closure is a separate ledger.
+Earlier MITC4 trajectories remain retained negative controls.
 
-Full-duration dt=5e-7/2.5e-7 runs pass only **15/46** reference histories and
-**37/46** native temporal histories. Fine-run relative work balance is
-4.96535e-8. The largest response discrepancies occur on the three-element
-warped mesh; refining time alone does not resolve those formulation errors.
-The initial native stiffness retains warped membrane geometry but uses an
-element-plane construction for bending and shear, while the vendor QBAT
-warped-element branch uses pointwise surface and nodal director
-geometry. The full warped-shell strain operator needs further implementation
-and validation before a parity claim can be made.
+All 123 original element operators and 16 additional flat/warped/distorted and
+rigid-motion controls match independently compiled, unmodified reference
+routines at a scaled component tolerance of 1e-12. This covers all 24 global
+nodal velocity basis vectors at each Gauss point, all eight generalized stress
+force basis vectors, and all eight numerical-viscosity rate basis vectors.
+The worst scaled difference is 4.41e-14; force and viscosity differences are
+below 2.3e-16. Rigid motions produce zero strain. The probe, fixture and native
+comparison are `probe_opencourant_qbat.py`, `qbat_operator_reference.json.gz`
+and `qbat_native_operator_diagnostic.json`.
 
-Two independently executed external refinements use /DT=.09/.045 and history
-spacing 1e-5, preserving all physical cards and the original mesh. Both finish
-normally, retain all 47 channels and 2,001 samples, and keep mass unchanged
-with added mass below 1e-12. Their self-comparison passes only **14/46** physical
-histories: even the displacement and energy histories remain timestep-sensitive.
-The engine identifies itself as a Double Precision Version, so single-precision
-execution is not an established explanation. No reference is selected to make
-the gate pass. Original input files, refined references and engines,
-`reference_convergence.json`, `native_mitc4_diagnostic.json`, and provenance
-hashes are retained in `goldens/miniqa-refined/SMOKE_TEST/`.
+The original reference does not converge in time: only 14/46 histories pass.
+The retained material-point probe identifies numerical bending moments being
+fed into the next elastic update. A prescribed curvature ramp followed by a
+hold retains spurious moment excesses of 12.18%, 24.37% and 48.74% as dt is
+halved. `viscosity_state_memory.patch` preserves instantaneous damped forces
+and restores physical moments before the next global material update. A full
+deck control with DN=1e-30 gives bit-identical histories with and without this
+patch; that modified control is never used as physical parity evidence.
 
-Original mesh/load/constraint tests, workspace check then clippy, and explicit
-example clippy pass. The full runs remain diagnostic and emit verified=false;
-coverage remains **19/49**.
+With this explicitly identified source correction, native dt=1e-7/5e-8 runs
+pass every one of the 46 histories against both source levels, and all 46
+native/source convergence checks. Norms are exact piecewise-linear L2
+integrals over union observation knots. Parity and source convergence use 1%,
+native convergence 0.1%, and the absolute RMS floor remains 1e-8. Worst budgets
+are .108992 for parity, .0336372 for source convergence, and .871095 for native
+convergence. Native physical work residuals are 4.881e-9 and 1.134e-9 against
+a 1e-8 limit. Source cards, refined source histories, both retained native
+observation sets, original-reference failures, patch, controls and provenance
+are in `goldens/miniqa-refined/SMOKE_TEST/`.
 
-### Full curved-shell operator prerequisite (not verified parity)
+The permanent gate defaults to the unmodified frozen reference pair. Its
+`--diagnostic-reference-fix` option selects separately pinned corrected
+references and emits a distinct diagnostic case ID. The default baseline and
+37/49 verified count remain unchanged pending reference adoption. The portable
+Python audit reproduces the full comparisons from retained observations:
 
-`sonium-fem::shell::curved_mitc4::CurvedMitc4` now retains the bilinear surface,
-unit nodal directors, and the full reference thickness map x=sum N(x_i+z*n_i).
-Translations and all nodal rotations enter the covariant strain operator.
-Transverse shears use MITC4 edge tying; a pointwise inverse Jacobian transforms
-strains into tangent axes. Isotropic plane-stress stiffness is integrated at
-2x2 surface points and two thickness points, without a fitted drilling penalty.
-
-Analytical flat membrane and pure-bending energies pass. Warped rigid motions
-produce zero strain, coordinate rotations preserve energy, and invalid geometry
-and material inputs are rejected. `CorotationalQuadShellForm::new_curved`
-connects this reference potential to complete frame-differentiated forces;
-finite-difference energy gradients and translation-invariant strain observations
-pass. The two-point strain fit is explicitly observational; the elastic energy
-uses the complete integrated operators.
-
-The original SMOKE_TEST driver now uses this curved formulation with all 172
-nodes and 123 shells. Full dt=5e-7/2.5e-7 runs pass only **14/46** against the
-new fine reference, and **38/46** native temporal histories (worst budget
-19.2777, a fine-mesh velocity). Relative work residual is 5.018e-8. The result
-is retained in `native_curved_diagnostic.json`; geometry completeness does not
-establish QBAT equivalence. Source inspection also identifies the selected
-QBAT non-drilling branch's constant membrane-shear treatment, which this fully
-integrated native membrane does not yet reproduce. Finer native full-duration
-runs at 1e-8/5e-9 now pass **46/46** temporal histories (worst budget
-0.18755) with relative work residual 2.063e-11. They still pass only **14/46**
-external histories. `native_curved_converged_diagnostic.json` retains these
-results: the mismatch persists at the native temporal limit.
-No case is promoted, and no tolerance is changed.
-
-
-### Constant midsurface shear option (parity pending)
-
-The explicit QBAT `IDRIL=0` branch calls `CBADEFSH` before surface quadrature
-(`cbaforc3.F`); `cbadef.F` constructs constant membrane shear from corner
-velocities and diagonal geometry. The original SMOKE_TEST selects this branch.
-The native curved kernel now exposes `MembraneShear::ElementConstant`: it
-replaces the midsurface engineering xy strain by its center value while
-retaining normal strains, transverse MITC shear, and through-thickness shear
-variation. The existing compatible formulation remains the default.
-
-The full SMOKE_TEST driver selects this option. This is an independently derived
-assumed-strain operator, not a claim of QBAT equivalence: the vendor's warped
-geometry, bending, and stress-update paths still require comparison. Analytical
-in-plane bending verifies removal of parasitic shear energy. Both interpolation
-modes are exercised for membrane/bending energies, warped rigid motion,
-coordinate rotation, and corotational force–energy consistency. Full histories
-and convergence remain required before promotion; the gate tolerances and the
-19/49 verified count are unchanged.
-
-
-The first constant-shear pair (dt=5e-7/2.5e-7) still passed only 14/46 external
-histories and 38/46 temporal histories; it is retained as
-`native_constant_shear_diagnostic.json`, with no promotion. Inspection found
-that nodal velocity histories used the stored preceding half-step velocity,
-while momentum and kinetic energy already used the centered velocity at the
-reported time. The driver now centers nodal histories consistently. This changes
-observations only, not the integration, forces, energy, or physical model; fresh
-full trajectories are required to assess the corrected histories.
-
-The corrected full pair still yields 14/46 parity and 38/46 temporal passes,
-with relative work residual 4.0685e-8; it is retained in
-`native_centered_shear_diagnostic.json`. Every displacement, energy, momentum,
-and residual sample is identical to the previous pair, confirming observation
-centering does not alter the dynamics. Full 1e-8/5e-9 runs of this formulation
-are in progress. Focused FEM tests (12), the original-mesh QA test, workspace
-check/clippy, and example clippy pass. No new case is verified.
-
+```bash
+cargo run --release -p sonium-qa --features qa-binaries \
+  --bin qa-fem-opencourant-twisted-beams -- --diagnostic-reference-fix
+python3 scripts/diagnose_qbat_transient.py \
+  crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/native_qbat_observed_coarse.json.gz \
+  crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/native_qbat_observed_fine.json.gz \
+  crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/viscosity_fixed_coarse_reference.json.gz \
+  crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/viscosity_fixed_fine_reference.json.gz \
+  /tmp/qbat-full-history-diagnostic.json
+```
 
 ### Damped composite: selected V4 frame and full native convergence
 
@@ -1527,16 +1482,6 @@ samples passes **174/175**, with only `NO NAME` failing (budget 1.34360).
 `native_balance_coarse_diagnostic.json` records every comparison. The external
 half-step reference is still running; no tolerance or pass criterion changes.
 
-
-### Twisted beams: constant-shear temporal limit remains incomplete
-
-The full 1e-8/5e-9 constant-shear, centered-observation pair finishes with
-**45/46** native temporal histories passing. Fine-mesh node 233 VX still
-fails (budget 4.18762). External parity remains **14/46**, with relative
-native work residual 1.80493e-11. These results are retained in
-`native_centered_shear_converged_diagnostic.json`. This is not a converged
-parity result. Vendor source inspection identifies additional warped-shell
-membrane–bending coupling in `CBADEF`, so no QBAT equivalence is asserted.
 
 ### TYPE2 hourglass work quadrature
 
@@ -6389,35 +6334,65 @@ native_thickness_coarse_diagnostic.json is explicitly verified=false. Fine
 Onefile further fine 21150 completed; complete-history comparison 98387 is
 running against the retained further external pair. TYPE25 8862/25237 remain live.
 
-### Onefile further pair: complete parity, two native convergence failures
+### Onefile history convergence and work diagnostics (not verified)
 
-Comparison 98387 completed for independent V4 native dt=1e-5/5e-6 through
-END=20. All 111 channels pass all four native/external parity comparisons,
-and all 111 external temporal checks pass. Native temporal checks pass
-109/111; PID1 ZMOM is 2.227279 and PID3 ZMOM is 5.818545 times the unchanged
-0.1% budget. Their external temporal budgets are .236469/.624336. Thus the
-combined result is 109/111 and is not full certification; physical-work
-certification also remains separate. The complete histories are retained as
-native_v4_further_{coarse,fine}.jsonl.gz, with raw hashes recorded in
-native_v4_further_pair_diagnostic.json. No channel or budget was removed.
+The retained V4 native dt=1e-5/5e-6 pair covers END=20. All 111 histories pass
+all four source/native parity comparisons and all source temporal checks;
+109/111 native temporal checks pass. PID1 and PID3 ZMOM remain 2.227279 and
+5.818545 times the unchanged 0.1% budget. The retained
+`native_v4_further_pair_diagnostic.json` is not full certification.
 
-Further native runs 48449/52679 use dt=2.5e-6/1.25e-6, END=20 and output .001.
-They use the preserved onefile-work-native executable, which includes the
-independent moving/stationary work diagnostics. Initial metadata was validated;
-executable hash and job details are in target/qa-activation-scratch/
-onefile-v4-ultrafine-native-jobs.json. These are new refinements, not restarts.
-The comparison script now accepts --native-dt independently of the external
-pair, validating each positive factor-two pair and retaining all four cross
-comparisons plus both temporal checks. Both timestep pairs are recorded.
-Seven onefile comparison/energy tests pass, as do workspace check then clippy.
-Real-history equivalence check 21661 is running on the already completed pair.
+A further unmodified source run at dt=2.5e-6 completed normally through END=20.
+Compared with the retained 5e-6 source, all 111 physical histories pass the
+1% temporal budget (worst .225512). `deep_finer_reference.json.gz`, its
+provenance and `deep_reference_convergence.json` retain the new evidence.
+Pinned native 1.25e-6/6.25e-7 runs remain in progress; their executable and
+source hashes are in `target/miniqa-onefile-deep/jobs.json`.
+
+Physical hourglass work now uses the mean old/new elastic modal force plus
+positive quadratic dissipation. Original endpoint-reported work and all forces
+remain unchanged. A closed-cycle test checks exact elastic recovery, and the
+41,000-step trajectory through first self-contact still matches its retained
+fixture at 1e-12. This correction alone does not close the work ledger.
+An explicit `midpoint` development option evaluates material increments and
+volume work at the completed drift midpoint, while assembling committed
+resultants with endpoint force geometry. The default endpoint variant remains
+available. A full-mesh affine-drift test checks the analytical midpoint strain
+in every material layer.
+
+The earlier free-predictor kinetic change is retained as a numerical diagnostic;
+it is not physical reaction work. An ideal rigid acceleration constraint can
+change that predictor energy while doing zero work. A separate ledger now
+integrates reaction forces along actual drifts and measures instantaneous
+velocity jumps at the centered epoch. Tests cover zero rigid virtual work and
+actual wall-impulse kinetic work. Previously reported observations remain
+bit-identical through first contact on the compared trajectories.
+
+Both full midpoint/reaction-work runs (dt=1e-4/5e-5) have completed.
+Their physical peak relative residuals are 1.26799e-5/1.27242e-5: the
+post-contact error does not diminish with timestep. Compiling the unmodified
+I7FOR3 velocity/interpolation block proves that its hourglass correction is
+applied to force weights after relative velocity is computed. Fifteen nodal
+velocity basis controls pass; an alternating master mode has zero nodal force
+power but nonzero constitutive power, with the defect reversing under reversed
+motion. This signed spatial source defect cannot count as physical dissipation.
+`type7_interpolation_power_diagnostic.json` retains the source hash, extracted
+block, complete driver and all controls. No source or native force law changed.
+
+Both full energy traces and diagnostics are retained. Subtracting the independently
+measured signed contact defects only as a diagnostic leaves relative remainders
+1.02055e-7/5.08664e-8; the physical residual remains separately reported and
+uncertified. Eight energy-audit tests include a guard that zero diagnostic
+remainder cannot replace a nonzero physical residual. A pinned full-duration
+1e-5/5e-6 reaction-work refinement is running separately from the existing
+1.25e-6/6.25e-7 history runs. This case remains unverified.
 
 Further pinned engine inspection corrects an implementation assumption for
 hexa8: forint.F dispatches JHBE=14 to S8ZFORC3 (HA8); HEPH is JHBE=24.
 The selected solid uses eight-point integration (NPT=222), with the assumed
 strain derivatives in solide8z. The existing centroid initialization remains
 geometry-only; neither generic H8 forces nor HEPH stabilization has been
-claimed as the missing HA8 native leg. Coverage remains 25/49.
+claimed as the missing HA8 native leg. The native HA8 leg remains unverified.
 
 ### Native HA8 local assumed-strain operator
 
@@ -7217,3 +7192,889 @@ and the budgets of failing strict channels to distinguish the wall/contact
 transition errors from the TYPE5 shell-stress differences. Corrected-startup
 native refinement and source timestep/transition matching remain outstanding.
 Fixed-scope coverage remains **36/49 verified, 13 remaining**.
+
+### INT357 full gate promoted after timing, sampling and slip fixes (2026-11-01)
+
+`qa-fem-opencourant-int357` completed with `SUCCESS` and zero failing channels.
+The original 36 nodes, nine Q4 shells, all 216 DOFs and full 0.001-second
+trajectory are retained. Of 334 physical histories, 320 meet strict 1% parity
+against both external levels (worst budget 0.72774). The existing fourteen
+certifications retain their original limits:
+
+- Eight ringing histories: parity within vendor temporal scatter (worst ratio
+  0.96023), peak error below 5% (worst 1.456%), native peak convergence below
+  1% (worst 0.583%).
+- Three symmetry-vanishing TYPE3 stresses: dominant-scaled budget below 1
+  (worst 0.65173), vendor peak below 2% of dominant stress (worst 1.464%).
+- Three frictional-ledger histories: step-scaled friction parity budget below
+  1 (worst 0.13016), with CONTACT ENERGY and NO NAME checked through their
+  ledger remainders (worst budget 0.03667).
+
+Both native branches (steps 1.953125e-11 and 9.765625e-12) cover the full
+original duration. Their independent work-ledger residuals are at most
+6.42e-9 of peak work, below the unchanged 1e-6 bound.
+
+The preceding startup correction is retained. Native output now preserves the
+integration knots before and after the first wall impulse, avoiding a print-
+interval smear. The L2 budget integrates the squared piecewise-linear histories
+exactly: a redundant collinear output knot no longer changes the result.
+Finally, the fixed-plane friction anchor uses compensated accumulated relative
+motion, avoiding cancellation between projected global coordinates. This
+restores the small shell's physical translation symmetry while preserving
+independent nodal motion; the regression checks both equal forces under uniform
+translation and the force change from perturbing one node. No shell coordinates
+or constitutive histories are prescribed to obtain the agreement.
+
+The retained dense vendor pair keeps global interface timestep scales
+0.0025/0.00125, adds shell-only scales 0.0003125/0.00015625 and changes history
+output from 1e-7 to 1e-8. Both full-duration engines terminate normally, with
+1,798,816 and 6,596,748 cycles. The starter is byte-identical, the qadiags include
+contains only comments, and the executed tool hashes match the original
+harvest. Only timestep and print controls changed. Original references remain
+retained alongside the new pair and `dense_provenance.json`.
+
+`native_result.json` records the passing gate; the startup-only and pre-slip
+failed results are retained separately. All twelve focused tests pass,
+including native/vendor free flight, wall-event retention, translation symmetry,
+exact L2 integration and corruption rejection. Fixed-scope coverage is now
+**37/49 verified, 12 remaining**.
+
+### small_boule prescribed-velocity observation epoch
+
+The initial source history precedes imposed-velocity application. Native wall
+nodes1147/1148 now report their original zero velocity only for the time-zero
+observation; the prescribed velocity in the solver remains10 in X/Y. Comparing
+the same-step trajectories proves every common observation is bit-identical
+except these four initial velocity channels. Output at1e-4 resolves the source
+history sampling interval; all four velocity histories pass strict parity
+(worst budget0.020434).
+
+`native_fan_startup_{coarse,fine}.json.gz` and
+`native_fan_startup_diagnostic.json` retain full-END native dt5e-6/2.5e-6
+histories, binary/source hashes, trajectory control and exact union-knot
+piecewise-linear RMS comparisons. All64 physical histories remain strict:
+44/64 pass all four source/native comparisons. Source temporal convergence
+passes61/64 (two symmetric Z-momentum histories and external work fail);
+native convergence passes62/64 (the two Z-momentum histories fail). Kinetic
+parity remains about19.75 budgets, so this corrects a concrete startup defect
+without promoting the case or claiming that contact/material fidelity is solved.
+Two native tests, workspace check/clippy and focused clippy pass; existing
+focused style warnings remain unchanged.
+
+### small_boule ordinary-shell integration and wall-work corrections
+
+The earlier claim that this case uses three Gauss layers was incorrect.
+LAYINI's IGTYP1/9 branch reads COQINI Z0/WF/WM; the Gauss table belongs to
+the composite-layer branch. Compiling unmodified COQINI confirms positions
+[-.5,0,.5], membrane weights [.25,.5,.25] and independent moment weights
+[-.08333329856395721,0,.08333329856395721]. Native ordinary-shell integration
+now uses these surface/midplane samples and retains the source's legacy
+single-precision moment constants. This fixes the large material, energy,
+contact and momentum discrepancies from the previous Gauss rule.
+
+RGWALP also contributes collision work to source EXTERNAL WORK. The native
+reporter now accumulates its constant-step convention
+-.5*m*old_relative_normal_velocity*normal_velocity_correction separately
+from physical wall transfer. Eighteen compiled source-block controls agree.
+Before the thickness correction, changing this ledger preserved all other
+histories bit-identically; only EXTERNAL WORK and its NO NAME total changed.
+
+All113 original shells pass compiled CDEFO3/CCURV3 strain-rate and CFINT3
+force/moment assembly controls on native-exported frames/derivatives:24 global
+velocity bases and8 physical resultant bases per shell, worst scaled errors
+1.32e-16 and4.3e-17. These isolate assembly, not the frame/material/transient
+model. A corrupted force operator is rejected. Operator fixtures, source hashes
+and the compiled COQINI table are retained.
+
+Against further original-source scales .0225/.01125, all62 histories other
+than BOULE ZMOM and Z-MOMENTUM pass all four native/source comparisons (worst
+remaining budget .42635). No denominator substitutions or exclusions are used.
+Native dt3.125e-7/1.5625e-7 additionally resolves external-work convergence,
+but both Z-momentum histories still fail strict parity and temporal checks.
+Further unmodified-source .005625/.0028125 runs are being retained separately.
+`native_surface_rule_*` fixtures preserve passed and failed comparisons.
+
+Physical hourglass work now uses mean old/new elastic modal force plus viscous
+work, separately from unchanged CHVIS3 endpoint reporting. Both full work runs
+preserve every prior observation bit-identically. The provisional stored-halfstep
+kinetic/projection-work ledger remains unclosed: after independent signed
+contact defects, the remainder falls from22.4202 to11.2103 as dt halves from
+1.25e-6 to6.25e-7. This is diagnostic evidence only; kinetic/reaction-work
+epochs and rotating-frame material work require further investigation. No
+physical-work certification or case promotion is claimed. Focused native tests,
+compiled operator/work controls, cargo check and clippy pass.
+
+### small_boule discrete work accounting resolved; Z histories still open
+
+The first-order provisional energy error mixed material states at the completed
+drift with stored halfstep velocities. New diagnostics evaluate both mean and
+cross products of adjacent halfstep velocities, and independently integrate
+constraint reactions along actual completed drifts. The last predicted kick
+is diagnostic only, with no extra drift or change to reported histories.
+A harmonic-oscillator test checks the exact discrete kinetic/work identity.
+
+Independent local expressions now measure the work discrepancies from changing
+convected shell frames, CDEFO3 finite-increment correction, hourglass frame and
+viscous-force interpolation, and contact potential/force time quadrature.
+None is computed from a global balance residual. A global virtual-work control
+checks the material expression; a conservative single-fan contact control
+checks its cubic trapezoidal integration error. All5 native tests pass.
+
+The full dt1.25e-6/6.25e-7 runs preserve every earlier observation bit-identically.
+After the source contact spatial defects and these independently measured
+operator/time terms, the cross-halfstep ledger closes to2.72e-14/5.04e-14 of
+the retained wall-transfer scale. Mean kinetic energy, physical conservation
+residuals and all signed defects remain separately reported. The nonnegative
+mean/cross kinetic correction peaks near1.8e-5 of the transfer scale at hard
+wall events; it does not vanish uniformly under timestep refinement. No
+physical-conservation claim follows from the discrete accounting identity.
+`native_surface_rule_accounted_energy_*` and their diagnostics retain both
+full-run evidence and failed provisional ledgers, with exact executable/source
+hashes and successful re-audits of the retained energy traces.
+
+Both further unmodified source runs (.005625/.0028125 scales) completed normally.
+Their strict temporal checks pass62/64; both Z-momentum histories remain just
+over budget (worst1.020872). One source/native pairing passes64/64, while the
+other three still fail the two Z histories. The next pinned native pair,
+7.8125e-8/3.90625e-8, passes all64 histories against the finest source but
+still fails both Z histories against the coarser source. Native temporal
+Z budgets are1.381664. An additional native1.953125e-8 run and an original-source
+scale .00140625 run are underway. No tolerance or channel exclusion has
+changed, and small_boule remains unverified. Workspace check/clippy and
+focused clippy pass with the same2 pre-existing style warnings.
+
+
+The root IGSTI small-boule fixture now uses its original149 nodes and113
+shells, both original interfaces and END0.13. Admission parses the actual
+IGSTI4/2 and IGAP2 controls from the hash-pinned starter. Six compiled
+unmodified I7COR3 stiffness controls pass. The original-case regression
+preserves all1301 prior observations bit-identically, excluding the new
+interface-impulse fields. All8 native tests passed before refinement.
+
+Full native dt5e-6/2.5e-6 and original-source scales .01125/.005625 runs
+completed. All76 physical histories are retained: fine native parity passes
+72/76, source convergence72/76, native convergence71/76. The four Z histories
+and the coarser native external-work failure remain explicit. Both full
+native/source levels, hashes, and failed diagnostics are retained under
+`miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti`. Further native
+6.25e-7/3.125e-7 and source .0028125/.00140625 runs are underway. This root
+case remains unverified. The nested dtmin_02 fixture has different topology,
+loading and deletion controls and is not covered by the root driver.
+
+The next original small_boule native dt1.953125e-8 refinement completed;
+its comparison to dt3.90625e-8 passes62/64 strict temporal histories, with
+Z budget2.267455. Both failing histories and all prior reference comparisons
+remain retained. The source scale .00140625 run is still underway. Neither
+thresholds nor channel coverage changed. Verified scope remains37/49.
+
+
+The further IGSTI native pair6.25e-7/3.125e-7 completed. Fine parity against
+the completed .005625 reference passes75/76; interface2 Z impulse remains
+over budget1.675257. Native temporal checks still pass72/76, worst55.090645.
+All failed comparisons and both complete native levels are retained.
+Next native1.5625e-7/7.8125e-8 and further source runs are underway.
+
+The small-boule history diagnostic now requires normal source termination
+and the hash-pinned original physical starter for each admitted case.
+Four reference-evidence tests reject failed/unknown termination, changed
+starters and cross-case input while admitting both retained references.
+Existing full-run audit results are unchanged. Workspace check/clippy,
+all8 native tests and13 onefile Python tests pass; existing warnings remain.
+
+
+The latest original small_boule source scale .00140625 completed normally.
+The source pair .0028125/.00140625 passes all64 strict convergence checks,
+worst0.718704721. Both completed native levels3.90625e-8/1.953125e-8 pass
+all64 histories against the new finest reference. Native convergence still
+fails the two Z histories at2.267455; fine native vs the coarser reference
+remains just over budget1.003083. The next native9.765625e-9 run is underway.
+All full references, original deck hashes, failed comparisons and provenance
+remain retained. No threshold or channel exclusion changed.
+
+The IGSTI source scale .0028125 completed normally. The native7.8125e-8
+trajectory passes76/76 histories against it. Source convergence from .005625
+passes73/76 (three Z histories, worst1.091949); native1.5625e-7/7.8125e-8
+convergence passes72/76, worst41.904571. Source .00140625 and native
+3.90625e-8/1.953125e-8 runs remain underway. Both cases remain unverified.
+
+Contact search now caches each master's identical sphere once per step and
+its interface master list once per run. It retains candidate order, distance
+arithmetic and every force evaluation. Complete1301-sample original traces
+are byte-identical to the pinned prior engine; all76 full IGSTI histories
+are also bit-identical. The measured IGSTI CPU time fell7.85s to7.22s.
+Both regression trajectories, executable/source hashes and timing evidence
+are retained in `native_search_bounds_*`. All8 native tests, workspace
+check/clippy and focused clippy pass with existing warnings. This changes
+runtime only; it supplies no additional numerical qualification.
+
+The original ball's eight equatorial nodes have Z=-2.32051001e-8; its
+geometry is not exactly Z-reflection symmetric. Nonzero Z histories cannot
+be certified as physical null channels from a symmetry assumption.
+
+The partial midpoint onefile1e-5/5e-6 comparison through17.652 still fails
+PID1/PID3 Z momentum temporal budgets2.02357/5.46621; the remaining109
+histories pass that partial comparison. No full-duration qualification
+follows. Further full midpoint1.25e-6/6.25e-7 runs have started with the
+same pinned physical implementation and corrected metadata.
+
+
+A new compiled contact probe covers33,934 original small_boule candidate
+geometries at34 recorded deformation epochs, including231 active contacts,
+plus an independent flat analytical sign/magnitude control. Full unmodified
+I7DST3 and extracted uncurved/untied I7FOR3 blocks agree with native elastic
+forces to3.1256e-13 scaled error and total normal forces at recorded velocities
+with quadratic damping to3.13414e-13. A deliberate1e-4 secondary Z-force
+mutation produces exactly1 failure and exit1. Positive/negative diagnostics,
+source/binary hashes and reconstruction provenance are retained as
+`contact_*` artifacts. This samples the contact operator, not every integration
+step, and supplies no full-case certification or history exclusion.
+
+The full onefile midpoint1e-5/5e-6 pair completed END20 with20,001 observations
+per level. All111 physical histories pass all4 parity comparisons against
+source5e-6/2.5e-6, and all111 pass source convergence. Native convergence passes
+109/111: PID1/PID3 Z momentum budgets2.382501/6.509408 remain failed. The new
+full pair diagnostics retain both failures and the stale-label metadata warning
+for the earlier midpoint executable. Fixed-metadata2.5e-6 and deeper midpoint
+runs are still underway. No release claim uses the inconsistent old header.
+
+The finer full onefile run's raw physical-work residual is1.2748645e-5 relative.
+After independently measured signed source contact-work defects, the numerical
+remainder is5.072443e-9 (peak17.924), compared with1.0145201e-8 at the coarser
+level. This first-order improvement does not certify physical conservation;
+raw residuals and signed defects remain separate and explicitly uncertified.
+The complete fine trace, hashes and both full-run diagnostics are retained as
+`native_midpoint_refined_*`. Verified scope remains37/49.
+
+Workspace check/clippy, focused probe clippy and13onefile plus4small_boule
+Python tests pass with existing warnings. The source/operator probes pass;
+the deliberately corrupted-force control is rejected as intended.
+
+
+Onefile shell updates now evaluate independent per-element material and
+hourglass states in parallel. Shared-node and section forces scatter serially
+in original mesh order. An explicit state-count guard prevents truncated zip
+inputs from silently dropping original elements. A one/four-worker control
+preserves every nodal force, material stress/plastic strain, energy and section
+load through repeated yielding updates; a missing-state control rejects
+incomplete element state. All42 regular tests pass; the earlier41000-step
+storage test remains ignored by the default test command.
+
+Full original END20/dt1e-4 runs with serial, two and four workers produce
+20,001 byte-identical records, including all reported history/work fields.
+The fresh fixed-metadata serial and both parallel traces have rawSHA
+43c3f818fec250ababb3784b1588f4be21f72aec65e1a9296965d90f3b41af65.
+Wall times are373.39s serial,384.38s two workers and301.32s four workers.
+Four workers save19.3% wall time while using70%more aggregateCPU. Two workers
+were slower thanserial; future diagnostic launches use four workers. This
+performance change supplies no new numerical qualification. The full trace
+and provenance/timings are retained as `native_parallel_shell_regression*`.
+Workspace check/clippy and focused clippy pass with existing warnings.
+
+The IGSTI native3.90625e-8/1.953125e-8 pair completed. Temporal convergence
+passes72/76 (worst2.704599); fine parity against source .0028125 passes73/76,
+with three Z budgets up to1.015465. The source .005625/.0028125 pair still
+fails three Z histories. All full native levels and failed diagnostics are
+retained as `native_finer_*`; native9.765625e-9 is underway.
+
+Additional original and IGSTI source scale .000703125 runs have started.
+Their physical starter decks are unchanged and hash-checked; only timestep
+scale and history sampling differ. The current native coarse levels already
+miss cross-parity against the previous coarse sources (1.003083/1.015465),
+so retaining only the finest reference would hide a required comparison.
+Both finer source pairs will be checked without changing the tolerances.
+Verified scope remains37/49; no case is promoted from these diagnostics.
+
+
+### Source calibration correction: TYPE7 damping and onefile shell weights
+
+The native onefile and NEW_BOX callers incorrectly set TYPE7 quadratic damping
+to 1e-4. The original IVIS2=0 ordinary contact path uses CONSTANT_MOD::ZEP4,
+which is 0.4. Compiled unmodified I7DST3/I7FOR3 controls reject two of four
+old onefile velocity controls; all four pass after correction. Both NEW_BOX
+formulations now also require eight compiled-source normal force/dissipation
+controls in their full gates. Each rebuilt full NEW_BOX gate passes 252 checks.
+The original reference engine, external baselines and tolerances are unchanged.
+
+Onefile also now uses the source NPT3 moment weights, including COQINI's
+single-precision .0833333 rounding, rather than exact 1/12. All 768 original
+shell rules are checked against the independently compiled source fixture.
+Current headers report actual damping and quadrature parameters; auditors
+reject explicit mismatches and flag unspecified legacy parameters.
+
+Earlier native onefile traces remain preserved but are superseded for original
+force fidelity. The correction manifest records their hashes and five partial
+runs intentionally terminated with exit130 after the parameter defect was
+identified. Source baseline convergence histories remain unchanged. Damping-only
+traces with the old moment rule are retained separately from fully calibrated
+traces. The corrected endpoint dt1e-4 run passes all111 histories against the
+unchanged matching-timestep source. This is not temporal qualification.
+
+Full calibrated dt1e-4/5e-5 endpoint and midpoint audits pass89/111 and88/111
+native convergence histories. All111 source histories converge. Four parity
+counts for either mode are [[103,103],[109,109]]. All failures are retained.
+Corrected native1e-5/5e-6 full runs are underway for both material epochs.
+Physical work remains unqualified, with signed source defects explicit.
+
+The long 41000-step full-mesh regression now pins the corrected, externally
+checked endpoint trace, with its original1e-12 comparison tolerance. The old
+snapshot is retained. This protects trajectory stability, not case qualification.
+Workspace check then clippy,44 regular onefile tests, the long regression,
+28 NEW_BOX gate tests and15 Python audit tests pass. The shared contact probe
+still matches33935 geometries with worst scaled error3.13414e-13.
+
+The newest original ball native1.953125e-8/9.765625e-9 pair still passes62/64
+temporal histories; its finer level passes all64 against both current source
+levels. New IGSTI source .0028125/.00140625 converges76/76; native temporal
+convergence remains72/76. All failed cross-parity comparisons are retained.
+Verified scope remains37/49. No case is promoted from these diagnostics.
+
+### Fixed-operator V4 frame update and latest IGSTI refinement
+
+For Ismstr=1, the ball driver previously built current local operators and
+immediately discarded them while retaining only the V4 frame. The new
+Q4CrashGeom::convect_v4 method shares the constructor's frame arithmetic and
+preserves all reference operators. Invalid frames leave the geometry unchanged.
+The original full1301-record trajectory at dt1.25e-6 and the IGSTI full76-history
+trajectory at dt5e-6 remain byte-identical to the prior pinned engine.
+
+The initial frame-only candidate without explicit inlining was slower (original
+31.36 versus29.47 CPU seconds), so that version is not used for new runs.
+With inlining the original takes29.17 CPU seconds, a small timing difference.
+Three paired IGSTI repeats give median total CPU7.93 seconds baseline and7.49
+seconds inline, about5.5% lower. Individual times vary; no universal speedup is
+claimed. All timings, binaries and source hashes remain in
+`target/miniqa-small-boule-frame`; fixed_operator_frame_validation.json retains
+the full regression and timing evidence. No physical controls change.
+
+The completed IGSTI native1.953125e-8/9.765625e-9 pair still passes72/76 temporal
+histories (worst3.69877404). Its finer level passes all76 histories against both
+source .0028125/.00140625, but the coarser native still fails three Z comparisons
+against the coarser source. Full traces and every failed comparison are retained
+as native_next_fine*. The new native4.8828125e-9 full run uses the pinned inline
+engine. Existing original-ball and calibrated onefile refinements continue with
+their original pinned executables. Verified scope remains37/49.
+
+The 26 focused FEM crash-shell tests pass, including the new fixed-operator and
+invalid-frame checks. Workspace cargo check then cargo clippy pass. The ball
+example's eight tests pass; complete trajectory regressions additionally cover
+all reported state/work fields in the original case and all76 IGSTI histories.
+
+
+### Permanent original-ball and IGSTI gates, qualification pending
+
+Added qa-fem-opencourant-small-boule and qa-fem-opencourant-small-boule-igsti.
+Each executes both complete native timestep levels9.765625e-9/4.8828125e-9,
+with all149 nodes,113 shells, original physical controls and END0.13. The
+IGSTI binary admits only its original root case; nested dtmin_02 remains outside
+this driver. Existing source .0028125/.00140625 references are hash-pinned with
+starter, engine-deck and original executable identity and normal termination.
+No external source baseline is changed.
+
+All64/76 physical histories must pass four native/source comparisons at1%,
+source convergence at1% and native convergence at0.1%, with unchanged absolute
+RMS1e-8. Integration uses exact squared piecewise-linear histories over the union
+of all interpolation knots. No Z or other history receives an exclusion.
+The gates require388/460 total checks, including both native work ledgers and
+kinetic epoch identities. Negative controls reject altered Z momentum, missing
+coverage, shortened duration, corrupted internal work and nonfinite work terms.
+Both binaries'12-test suites pass, with workspace check then clippy and focused
+bin clippy passing with existing dependency/driver warnings. The generated Cargo
+inventory includes the runnable binaries; they are not added to the validated
+release manifest or the37/49 qualified tally.
+
+The accounted work test uses the adjacent-halfstep cross kinetic identity and
+independently derived local contact, frame, strain-increment, hourglass and
+contact-time defects. Its limit is1e-6 of the physical wall-transfer scale; the
+kinetic identity limit is1e-10. Raw centered physical work, signed source contact
+defects and the accounted residual remain separate. A passing accounted identity
+does not claim that the source's non-work-conjugate contact force conserves
+physical energy. The retained full-state work regression closes below1e-10
+while its raw centered residual exceeds1e-4, explicitly testing that distinction.
+
+Both full executable gates are now running from pinned binaries and source in
+`target/miniqa-small-boule-gate-runs/jobs.json`. They retain all sampled native
+state/work fields for both levels before the final comparison, including failed
+evidence. Optional exports cannot replace either live native integration. These
+are long full-model runs, not completed qualification. Verified scope remains37/49.
+
+
+### Explicit current-time contact-velocity development variant
+
+Added the optional centered-contact integration flag to the onefile diagnostic.
+The stored preceding-halfstep velocity is predicted to current force time with
+v_pred=v_stored+previous_dt*a_previous/2, using the previous constrained native
+acceleration. Original fixed support components remain zero. Material drift,
+constitutive increments, original TYPE7 parameters and CHVIS3 hourglass velocity
+are unchanged. The default integrator and all previously pinned runs retain
+their existing behavior; no external reference baseline is modified.
+
+A smooth manufactured motion within active TYPE7 contact independently tests
+time accuracy. The existing source-controlled nonlinear kernel supplies contact
+force; known forcing gives y(t)=0.8-0.02*sin(t). Lagged velocity errors decrease
+by factors2.06867/2.03486 on timestep halving; predicted velocity errors decrease
+by4.01279/4.00611. This tests temporal order only, not full-case qualification.
+All four compiled-source velocity controls also pass through the new actual
+caller when fed staggered velocities whose prediction equals the source input,
+for eight total default/predicted force-and-dissipation controls.
+
+A fixed-support rejection control caught a missing predictor projection. The
+initial four development runs were intentionally stopped with exit130, retaining
+raw partial traces and hashes in target/miniqa-onefile-centered-contact/jobs.json.
+They are invalid physical-constraint evidence. The corrected variant's fresh
+full END20 runs at dt1e-4/5e-5 for both material epochs are pinned separately in
+target/miniqa-onefile-centered-contact-constrained/jobs.json. All are underway;
+no partial result is counted as qualification. New headers declare contact
+velocity epoch and fixed-support treatment. Auditors reject unknown epochs,
+unprojected prediction and refinement pairs mixing material/contact variants.
+
+Validation:47 regular Rust tests pass, plus the explicitly run41000-step original
+trajectory regression at the unchanged1e-12 comparison tolerance. Sixteen Python
+auditor tests, workspace cargo check then cargo clippy and focused example clippy
+pass. contact_velocity_predictor_* retains order, source-control and rejection
+provenance. Full histories, temporal convergence and independent work still need
+the complete candidate runs. Verified scope remains37/49.
+
+### Coupled eight-point active HA8 material stage
+
+Added type25_ha8_material.rs with all eight active LAW2 point histories,
+source finite-step assumed-volume/density updates, pressure, original explicit
+hardening, incoming activity scaling, supplied source viscosity lengths, internal
+work and global force assembly. JCVT=2 isotropic material axes remain identity;
+forces use the source convected frame. Updates commit only after all points
+succeed. Zero-activity points are rejected for now; the deleted/failure branch
+must be coupled explicitly rather than silently treated as active material.
+
+The original ICP2 feedback uses S8ZSIGP3's preceding element-mean stress and
+plastic strain, once before the Gauss loop. S8ZFINT3 averages stress, density
+and plastic strain with OFF*V_point/V_centroid, while energy uses the reference
+volume ratio without another OFF. On the warped control the integrated point
+volume191.2266667 differs from centroid volume192, so replacing that denominator
+with the Gauss sum would change feedback. The native coupling preserves the
+source's normalization and additional activity factor.
+
+probe_type25_ha8_force.py compiles the complete pinned S8ZFINT3 arithmetic with
+original ICP2/ISMSTR2/isotropic controls. The128 records cover all64 previously
+compiled derivative states and incoming activity1/.4, checking24 nodal force
+components and stress/density/plastic/energy mean contributions. Native forces
+and averages match at1e-13. The initial wrapper parser dropped underscored
+argument names and crashed; that failed harness remains in target. The fixed
+parser includes underscores and asserts the complete final argument before
+compilation. Source arithmetic was not edited and no external full-case
+baseline changed.
+
+All27 focused HA8/model/frame/material tests pass. Additional coupling tests
+cover every original brick under uniform translation, a closed-form finite
+elastic extension/pressure/work calculation, nonuniform point plastic evolution
+feeding one subsequent element coefficient, and invalid input rejection.
+Workspace check then clippy, focused test clippy, Python syntax and diff checks
+pass. ha8_material_validation.json records component scope and remaining work:
+point failure/deletion scheduling, original geometry viscosity lengths and full
+mesh contact/rigid/imposed dynamics and transient qualification. This supplies
+no full hexahedral case promotion; verified scope remains37/49.
+
+### Full contact-predictor results: insufficient for onefile qualification
+
+All four fixed-support contact-predictor runs completed END20. The full dt1e-4/
+5e-5 endpoint/midpoint audits still pass89/111 and88/111 native temporal
+histories. All111 source histories converge; four parity counts for each mode
+remain[[103,103],[109,109]]. Endpoint PID1/PID3 Z budgets move only from
+30.0477/79.4887 to29.9616/79.4039. Midpoint moves from31.5330/85.2592 to
+31.5682/85.3103. Thus second-order contact evaluation alone does not resolve
+the coupled-model temporal error. No further contact-only refinement is started
+and the default method remains unchanged. All complete trajectories, failed
+comparisons, work diagnostics and source hashes are retained as
+native_centered_contact_*.
+
+The signed-source-defect remainder also barely changes: endpoint fine7.68835e-7
+and midpoint fine5.34953e-8 relative. Raw physical residuals remain explicit.
+The next time-accuracy investigation is quadratic hourglass damping, whose work
+is much larger than the normal contact dissipation in this fixture. It must
+keep elastic modal history and physical material drift intact and retain the
+same full111-history/source/work gates. Other pinned baseline refinements and
+the two permanent ball gates remain underway. Verified scope remains37/49.
+
+
+### Hourglass damping velocity-time development variant
+
+The optional centered-hourglass flag predicts current-time global damping
+velocities from the previous constrained acceleration, projects all original
+fixed translation/rotation components, and transforms them to the current shell
+frame. Elastic CHVIS3 force history still integrates the actual completed drift
+with its original coefficients. Material motion and increments, contact velocity
+and all physical parameters remain unchanged. The default API preserves its
+original arithmetic order. No default or external source baseline is adopted.
+
+Quadratic physical dissipation uses trapezoidal current-time positive modal
+power in this variant. Source endpoint-reported hourglass work remains separate.
+An independent closed-form rotary mode u'=-u^2 checks motion u=1/(1+t), angle
+ln(1+t), and dissipated kinetic energy (1-u^2)/8. Both motion and work errors
+fall by at least3.5 on each halving; the lagged negative control remains first
+order. Separate tests prove elastic history/work is unchanged with zero damping
+and verify the full original mesh's fixed translation/rotation projection.
+
+Added an independent quadratic-viscous work counter and report, with elastic
+modal work kept separate. The energy auditor avoids double-counting either
+component. Early default-run evidence at t4.585 has total physical HG work
+33531.8166 and viscous work6.8232: total hourglass work must not be interpreted
+as viscosity. This early sample does not establish the full coupled-model
+source of error. Full HG-only endpoint/midpoint dt1e-4/5e-5 runs plus a complete
+default regression are underway from pinned code in
+`target/miniqa-onefile-centered-hourglass/jobs.json`.
+
+The50 regular Rust tests, explicitly run41000-step original trajectory regression
+at1e-12,18 Python auditor tests, workspace check then clippy and focused example
+clippy pass. New metadata declares hourglass velocity epoch, constraints and
+physical-work rule; auditors reject unknown/inconsistent rules and mixed
+refinement variants. hourglass_velocity_predictor_* retains control and source
+provenance. Full original111-history convergence/source/work qualification is
+still required. Verified scope remains37/49.
+
+
+### Original HA8 viscosity length coupled from geometry
+
+The active eight-point material API now derives viscosity lengths internally.
+For this original nondegenerate ISOLID14/IDTS6=0/Poisson0 case, S8ZDERIC3's
+centroid surface metric and S8ZDERIM3 give2*V_Gauss/max|cofactor(J_center)|.
+The source takes a running minimum before each point's material call, in original
+r-fastest order. Supplying the final element minimum at every point changes
+viscosity in earlier points and is not equivalent.
+
+probe_type25_ha8_lengths.py compiles the complete pinned S8ZDERIC3 plus the
+unchanged original length-update block. The positive-geometry guard stub checks
+its admitted branch and rejects inversion/inactive/small-strain paths. All120
+original bricks and cube, rectangular, warped, rotated-warped and tapered controls
+match native point lengths at1e-13 (125 records). The initial124 controls all had
+their minimum at the first visit; the discrimination test correctly failed.
+The added tapered control distinguishes a running minimum from a precomputed
+final minimum. The initial fixture and failed test log remain available.
+
+The28 focused HA8/model/frame/material tests, workspace cargo check then clippy,
+focused Clippy, Python syntax and diff checks pass. Active material coupling no
+longer accepts externally supplied viscosity lengths. Point failure/deletion and
+full original contact/rigid/imposed dynamics and transient qualification remain
+pending; no case is promoted. Verified scope remains37/49.
+
+### Full default trajectory and hourglass work decomposition
+
+The fresh default END20/dt1e-4 run has all20,001 preexisting physical/work records
+exactly equal to the prior calibrated endpoint baseline. The additional viscous
+work field is reported independently. Final physical hourglass work is294941.846,
+of which only36.9923 is quadratic viscous work. Contact damping is similarly
+small. This rules out interpreting the large total HG work as large viscosity.
+The HG-only endpoint dt1e-4/5e-5 audit still passes89/111 native convergence
+histories; its midpoint audit is underway. All results and failures remain
+unqualified. Elastic-history geometry/time quadrature is the next accuracy
+candidate if the complete HG-only comparisons also fail to improve convergence.
+The original incremental force history must be preserved while checking that
+quadrature; default methods and external baselines remain unchanged.
+
+The completed HG-only midpoint audit passes89/111, versus88/111 for its lagged
+baseline. Endpoint remains89/111. PID1/PID3 Z budgets are29.1262/76.1340 for
+endpoint and30.4799/81.9606 for midpoint: only about4% lower, still far above
+the unchanged limit. Fine signed-source-defect work remainders are7.74307e-7
+and5.07499e-8. These variants are not adopted or refined further. Both full
+failed audits, all four trajectories, the complete unchanged default regression
+and all source hashes are retained as native_centered_hourglass_*.
+Verified scope remains37/49. Elastic incremental-history geometry quadrature
+is the next time-accuracy candidate; no physical scope or tolerance is changed.
+
+
+### Midpoint quadrature of the original elastic hourglass force history
+
+Added an explicit midpoint-hourglass development flag. HOUR remains an
+incremental force state. Its geometry, actual completed-drift modal velocity
+and stiffness are evaluated at the drift midpoint; assembled nodal forces still
+use the current shell frame and gamma pattern. Quadratic damping and material
+integration retain their separately selected epochs. Default behavior and all
+physical parameters/source baselines remain unchanged.
+
+A controlled square-side change makes bending stiffness K(t)=exp(t), with unit
+modal drift. Exact force history is exp(t)-1 and work is exp(t)-1-t. Endpoint
+force errors0.0433150/0.0215680/0.0107616 refine at first order; midpoint errors
+0.000178975/0.0000447461/0.0000111867 refine by4. Work errors also refine by4.
+The control rejects replacing incremental force history with current stiffness
+times accumulated displacement. Another control uses distinct history/current
+gamma patterns and verifies that force assembly uses the current configuration.
+
+A full original nonaffine-mesh independence test confirms that selecting the HG
+history midpoint changes HG forces while leaving material stresses, plastic
+strain, material work, positions and actual stored velocities exactly unchanged
+for the same physical input state. All53 regular Rust tests and19 Python auditor
+tests pass; the explicitly run41000-step default trajectory regression passes
+at its unchanged1e-12 tolerance. Workspace cargo check then clippy and focused
+example clippy pass. Metadata rejects unknown HG history epochs, mismatched work
+rules and refinement pairs mixing history quadratures.
+
+Four full original END20 runs at dt1e-4/5e-5, for source-endpoint and midpoint
+material integration separately, are underway from pinned code/binary in
+`target/miniqa-onefile-midpoint-hourglass-history/jobs.json`. No full-case result
+is inferred from the control or from partial trajectories. All111 source,
+native temporal and four-way parity comparisons plus independent work remain
+required. hourglass_history_midpoint_* retains controlled-order and validation
+provenance. Verified scope remains37/49.
+
+
+### HA8 source visit-order correction and failure coupling
+
+The original S8ZFORC3 loops IR, IS, IT with IT fastest while indexing point storage with IR fastest. Its visit permutation is `[0,4,2,6,1,5,3,7]`. It passes the running OFFL to S8ZDERIM3 and reduces OFFL immediately after every point. Thus rupture/fading affects later visits within the same cycle. The former viscosity probe traversed storage order; the corrected source controls reject that implementation. The old fixture and validation are retained with `storage_order` / `before_visit_order_correction` names.
+
+Native HA8 now follows that visit order for viscosity, material, failure, averages and force assembly. Local point damage/rupture time remain distinct from shared activity. Outgoing activity weights averages; force and work retain the stress already computed for the current visit, including the last positive-to-zero fade. Zero-shear LAW2 visits are admitted and checked against the pinned source return mapping. Invalid late updates commit neither material nor failure histories.
+
+Evidence: `decks/type25_original/hexa8/ha8_failure_validation.json`; 36 compiled source eight-point failure cycles, 16 zero-shear material controls, 125 geometry/viscosity controls. 33 HA8 tests, 3 FEM failure tests, 4 FEM material tests and 90 existing TYPE25 surface regression tests pass. Workspace cargo check then clippy and focused clippy pass with existing warnings. This is component implementation: full mesh contact/topology, rigid/imposed dynamics and full-duration parity/convergence/work remain pending. Qualified scope stays 37/49.
+
+### onefile elastic-hourglass midpoint: full experiment rejected
+
+All four original END20 runs completed at dt1e-4/5e-5, with independent endpoint/midpoint material epochs. Both variants pass only 89/111 strict history channels. Four native/source parity counts remain `[[103,103],[109,109]]`. Worst native temporal budgets are 78.277153 (endpoint) and 84.139915 (midpoint), above the unchanged limit of one. All four raw histories, work audits, failed pair audits and pinned source/job identities are retained in `goldens/miniqa-refined/onefile_rad/hourglass_history_midpoint_full_result.json`. No default/reference adoption or case promotion. Existing baseline and ball refinement jobs continue.
+
+
+### HA8 full-mesh material/motion assembly and bulk-pressure correction
+
+Full original mesh assembly now scatters eight-point material/failure forces for all deformable bricks, retaining mass/contact presence for fully rigid bricks. Constrained motion fixes all 188 shell nodes, translates all 40 rigid slaves and relocates the massless master to the source slave mass center. Late brick or motion failure leaves committed histories unchanged. Global stress reporting is explicitly rotated from the local convected frame.
+
+A full original-engine startup comparison exposed an error in the prior point coupling: MQVISCB bulk pressure uses AL=cbrt(current Gauss volume), whereas DELTAX is the separate stability length. Substituting DELTAX approximately doubled pressure in loaded brick81. The pressure formula is corrected, and 72 compiled unchanged source block controls include independent stability-length changes; the old substitution fails seven controls. Failed comparison/probe artifacts and previous validation snapshots are retained. Existing geometry length controls remain valid as timestep controls; the Rust helper is now named timestep_lengths.
+
+Every available positive startup sample at dt1e-4/5e-5 through END.0002 matches original-engine global stresses, density, bulk pressure, volume, total internal/kinetic energy and selected nodal motion. 38 HA8 tests pass; workspace cargo check then clippy and focused clippy pass with existing warnings. See decks/type25_original/hexa8/ha8_assembly_validation.json. Full TYPE25 quadrilateral contact/topology and coupled END5 dynamics remain pending. Qualification stays37/49.
+
+### onefile corrected deep refinement: two remaining native Z histories
+
+All four END20 calibrated native runs at dt1e-5/5e-6 completed normally. Endpoint and midpoint material epochs each pass109/111 combined history checks. Every native/source parity comparison is111/111, for both native and both source levels. Only PID1/PID3 Z-momentum native temporal convergence remains failing: endpoint budgets2.418784/6.668173; midpoint2.376396/6.480924. Unchanged limits, all histories retained. Full raw traces, failed audits and separate work diagnostics are retained as native_source_calibrated_{endpoint,midpoint}_deep_* artifacts.
+
+The source endpoint variant at dt1.25e-6/6.25e-7 is now running through full END20 using the unchanged pinned binary and verified archived source. The8x refinement targets the largest temporal budget; no outcome is assumed. Context: target/miniqa-onefile-endpoint-final-refinement/jobs.json. Based on the preceding run, the finest level may take roughly13hours. Physical work remains uncertified and no case is promoted.
+
+
+### HA8 complete TYPE25 topology, geometry and material-triggered erosion
+
+The native contact model now retains the complete original self-contact interface:622 starter-listed records and802 final segments, including278 inactive internal solid faces,164 exposed solid faces and360 ordinary shell sides. All408 connected physical nodes retain secondary properties; the massless master is excluded. The actual original starter IPRI5 prefix matches exactly. Source neighbor functions match all524 active faces; original alternative/ADMSR blocks match all754 contact-vertex IDs and1674 retained alternatives.
+
+Geometry refresh preserves source REAL4 face normals, reverse-shell column mapping, free-boundary encounter history and paired-edge normalization. Independent original-source controls cover1264 active front-face states and four complete802-segment interfaces (original, warped with large coordinate offsets, middle-layer erosion, all-solids removal). Boundaries, corner slots and final averaged edge normals agree exactly. Stable IDs and stored reference stiffness survive erosion. Material zero transitions remove all currently fading solids from contact; a later zero transition still requests nodal-tag refresh even if its contact faces disappeared earlier. Invalid updates remain atomic.
+
+44 focused HA8 tests pass; workspace cargo check then clippy, focused/example clippy, inventory and diff checks pass. Extended source probes preserve all default neighbor, normal, vertex and boundary controls. Evidence:decks/type25_original/hexa8/ha8_contact_validation.json. This does not qualify the full case: transient quadrilateral impact/retained ownership/contact forces, nodal tagging/shooting, complete coupledEND5 dynamics and full parity/convergence/work remain pending. Scope remains37/49.
+
+### Both ball cases now pass every physical history at the final native refinement
+
+The completed full native9.765625e-9/4.8828125e-9 pairs pass every unchanged history gate:64/64 for INTERF/INT_7/small_boule and76/76 for INTERF/INT_7/igsti/small_boule_igsti. Each passes native temporal convergence, source convergence and all four parity comparisons against original source.0028125/.00140625. No Z history is excluded. Complete fine traces, failed earlier histories and final audits are retained; new evidence is in each case's native_final_retention.json.
+
+The separate permanent fresh-solve gates31253/76108 are still computing their fine levels, and source refinements34411/88624 are also still live. Their coarse full1301-sample Sample traces have been exported. The history-only diagnostic outputs do not replace independent work/kinetic checks or the pending source evidence. No case is promoted yet; qualification stays37/49.
+
+
+### HA8 selected quadrilateral forces and actual startup state
+
+Twenty controls cover original solid, front/reverse ordinary shell and newly exposed solid faces with closing/opening, new, startup and edge contacts. Native geometry, IGSTI5 stiffness, history/offset evolution, normal spring/damping, friction and separate signed source-work terms match unchanged compiled original blocks. Interpolation/scatter are harness operations; this is not a complete unmodified I25FOR3 replay. Forces scatter to every physical main node, including fixed shells and rigid slaves. Balance, power duality and atomic rejection controls pass.
+
+The actual original HA8 starter reports no initial overlaps or warnings. A shell-thickness positive control reports220 overlaps and warning1164. Both diagnostic listings and original deck identity are retained. The new selected-force fixture is independent of native expected outputs. All46 focused HA8 tests pass, as do workspace cargo check then clippy, focused/example clippy, inventory/diff checks and all477 unchanged default quad-boundary probe records. Evidence:decks/type25_original/hexa8/ha8_selected_force_validation.json.
+
+Owner selection, retained/sliding contact evolution, nodal tagging/shooting and full coupled END5 parity/convergence/work remain pending. Both permanent ball gates and their finer source runs remain live. Qualification remains37/49.
+
+
+### HA8 quadrilateral owner search and force-history cycle
+
+The original complete802-segment interface now supports swept new-impact search, shell side conversion, penetration/global-ID winner reduction, surviving-owner recheck and source marked-vertex sliding. Deleted owners exclude reimpact for one cycle; lost contacts reset histories and wait until the next cycle for new search. Owner and force histories commit together only after the full force batch succeeds. The caller still owns nodal tagging and geometry refresh scheduling.
+
+All408 original startup secondaries return no contact, agreeing with the retained actual-starter report. Solid and exposed-solid crossings and both finite-gap shell sides check physical orientation, penetration and force normals. Additional integration controls check retained/released/new history transitions, actual solid erosion exclusion and late-force rollback. The first shell control crossed the midplane and correctly retained its incoming side; its failed expectation is retained and stationary gap controls now isolate each shell orientation. These are wiring and analytical controls using independently source-validated operators, not a complete unmodified search replay. All49 focused HA8 tests, workspace cargo check then clippy, focused clippy and inventory/diff checks pass. Evidence:decks/type25_original/hexa8/ha8_search_validation.json. Nodal tagging/shooting, full coupledEND5 dynamics and full-case gates remain pending.
+
+### Original ball newest source refinement passes
+
+Source34411 completed normally at scale.000703125. Against the preceding source.00140625 and native9.765625e-9/4.8828125e-9, every one of64 histories passes source/native temporal convergence and all four parity comparisons at unchanged limits. Complete new source history, audit and hashes are retained in the original ball newest_source_retention.json. The permanent fresh-solve gate31253 remains live; IGSTI source88624 and gate76108 also remain live. No promotion:37/49 qualified.
+
+
+### HA8 scheduled nodal tags and coupled stepping
+
+Compiled original TAGOFF3N blocks on all120 original eight-node bricks and180 fixed shells produce shooting counts0/8/220/55/220 for initial, first20 deleted, all deleted, part1 fading and all fading states. Native support agrees, including rigid slaves losing support and fixed shells retaining support. The extended probe preserves all five default tetra controls. Source retirement preserves force history; the previous HA8 cycle incorrectly cleared it, which is now corrected and covered by a regression.
+
+A scheduled contact stage now resolves shooting nodes before boundary refresh/search. Material zero transitions schedule the next nodal pass; fading alone does not. Failed contact cycles preserve pending tags, owners, histories and boundary slots. The full original mesh driver couples contact before material, completed-step constitutive/contact clocks, centered motion kicks and independent physical impulse/work observations. Source FIXVEL work carry remains separate. Fatal cycle errors invalidate the driver; invalid timestep requests leave it reusable. Both original-engine startup time levels match internal/kinetic energy; all52 focused HA8 tests pass, together with workspace check then clippy, focused clippy, inventory and diff checks. Evidence:decks/type25_original/hexa8/ha8_coupled_validation.json.
+
+Full END5 original-engine source runs at fixeddt.0002/.0001 are live in session49207 (target/miniqa-ha8-full-source-jobs.json). Native full-duration export/endpoint evaluation, full physical histories, source/native temporal convergence and independent work qualification remain pending. No full-case promotion;37/49 qualified.
+
+
+### HA8 native export, exact endpoint evaluation and first full source histories
+
+Native transient export now includes selected original physical nodes/bricks, global internal/kinetic energy and separate source versus physical motion work observations. The final force stage evaluates endpoint contact/material/kinetic/work without advancing motion past END; an independent following-cycle control agrees and finalized drivers reject reuse. Initial element-average density incorrectly reported zero despite valid point densities; it now starts at the physical reference density. The former output is retained. All56 exported startup channels through END.0002 match independent source, worst scaled point error3.50e-14.
+
+Both full original-engine END5 runs completed normally at fixeddt.0002/.0001, with25001/50001 decoded observations. Complete source histories and hashes are retained in goldens/miniqa-refined/INTERF/INT_25/hexa8/source_full_retention.json. Their56 selected diagnostic histories pass only19/56 source convergence checks at unchanged1%/1e-8 budgets. These diagnostics do not replace original interface/rigid-body and work qualification. Finer full source.00005/.000025 runs are live in session2802.
+
+Pinned full native END5 runs.0002/.0001 are live in sessions85606/84745, preserving code/binary identity under target/miniqa-ha8-native-first. Partial traces reach contact; inspected internal/kinetic energy agrees closely with same-dt source, but no full result is inferred. The diagnostic auditor requires full duration, complete channels/grids, original source starter and engine identity and normal termination. Four corruption/identity/partial-history tests pass. All53 focused HA8 tests, workspace check then clippy and focused/example clippy pass; inventory/diff checks pass. Qualification remains37/49.
+
+
+### Original HA8 default cumulative histories and first full-run failure fix
+
+Native observations now include all six original default TH/INTER main-side normal/friction impulses, all nine original TH/RBODY force/moment impulses and rotation integrals, and source external work. The source decoder validates exact group/object/variable IDs and reads unchanged native double records. The installed CSV converter rejected the DP file with EOF; its diagnostic is retained. Pinned original THKIN, I25FOR3, RGBODFP/RGBODV bodies match the inspected source exactly. The strict optional72-channel auditor requires these original variables and rejects their absence; existing56-channel diagnostic mode remains unchanged. Initial full source convergence is24/72 and remains failed.
+
+An independent complete original-mesh run through time.2 has1001 observations and active contact. Across every sample, interface histories agree with source to1.39e-12 absolute, rigid histories to4.01e-12 and external work to1.01e-11. The first999 physical observations are bit-identical to the unchanged pinned full run; final endpoint clipping explains the subsequent drift-roundoff difference. This is a time.2 control, not END5 qualification.
+
+The original coarse native full run85606 stopped at1.8338 with a nonpositive Gauss Jacobian in brick61, already deleted at1.7924. Its9170 observations, log, source and binary remain retained. The fully deleted material branch now bypasses live geometric admissibility, retains accumulated energy and supplies zero subsequent stress/bulk pressure/force. The last positive-to-zero force is preserved, and active inverted bricks still fail. New regression controls pass. A corrected full coarse run with original default observations is live in82552; the older fine run84745 remains unchanged/live. Both finer original source runs2802 completed normally; full-history decode/audit40098 is underway. All55 focused HA8 and5 auditor tests, workspace check then clippy, focused/example clippy, inventory and diff checks pass. No promotion:37/49.
+
+The finer original source.00005/.000025 pair and its full-history decode/audit completed normally. Only25/72 diagnostic histories pass unchanged source-convergence limits. The failed audit is retained at target/miniqa-ha8-source-refinement-default-convergence.json; no source/native convergence or full-case qualification is claimed.
+
+
+### Original small_boule qualified:38/49
+
+The permanent original ball gate31253 completed fresh full native9.765625e-9/4.8828125e-9 solves through originalEND.13, exporting both complete1301-sample work/history traces. All388 threshold checks pass:64 histories with source/native temporal convergence and every one of four parity combinations, plus independent accounted work and kinetic identities. The newest original-source.000703125 audit also passes every physical history. No geometry/control/reference changes, tolerances or exclusions were introduced. Saved source hashes match the current gate/physics implementation exactly.
+
+Accounted work residuals are3.20e-12/6.30e-12, kinetic identity errors1.56e-17/1.14e-17. An independent Python audit of the fresh fine Sample trace reproduces the accounted/kinetic results. The raw physical residual remains about.002918 and signed source defects remain explicit; qualification establishes source-faithful native cloning and accounted discrete identities, with no physical-conservation certification. Complete fresh traces, result, source/binary provenance and newest reference audit are retained in goldens/miniqa-refined/INTERF/INT_7/small_boule/native_qualification.json.
+
+The original gate is now registered as an expensive manifest case with a six-hour timeout; actual fresh runtime was about three hours on one CPU. Structural manifest tests and all12 gate/native unit tests pass. Static coverage regeneration confirms38 qualified cases within the unchanged original49-case scope. The IGSTI permanent gate76108 also passed all460 checks, but its newest source88624 is still live and qualification awaits that audit. Nested dtmin_02 remains a separate incomplete case.
+
+
+### Root IGSTI ball case qualified:39/49
+
+The newest original IGSTI reference88624 completed normally at scale.000703125 with the original physical starter and pinned original engine identity. All76 histories pass source/native temporal convergence and all four parity comparisons against the final native pair. Its permanent fresh-solve gate76108 already passed all460 thresholds, exporting both complete originalEND.13 trajectories. The combined evidence is now recorded in goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/native_qualification.json and the expensive validation manifest. All histories, tolerances and original references remain intact; nested dtmin_02 remains a distinct incomplete model.
+
+The independent fresh fine energy audit reproduces accounted residual5.69e-12 and kinetic identity1.25e-17. An added case selector keeps IGSTI audit labels accurate; a variable-name collision with its kinetic-identity array was caught and corrected, and a regression covers both labels. The original default audit remains exactly unchanged. Raw physical residual and signed source defects remain explicit; no physical-conservation certification. Structural manifest tests2/2 and IGSTI unit tests12/12 pass. Fixedscope inventory now has39 qualified and10 remaining cases.
+
+The older HA8 fine run84745 also stopped on the already-fixed deleted-geometry path: brick231 at time1.8447, after its deletion at1.8010. Its18448 observations and source/binary/log are retained. Both corrected full HA8 levels now run with the same immutable fixed binary in82552/30504; no outcome is inferred before their completion.
+
+
+### HA8 original search bounds, full native completion and reporting corrections
+
+The source I25OPTCD rejection is now applied before quadrilateral projection, caching each active front face's current coordinate/velocity extrema once per cycle. It preserves original sorting gaps, PREC1e-8, velocity factor1.01, inclusiveZ/Y/X order and global owner reduction. All548 compiled source arithmetic controls match, and20 original face neighborhoods retain exhaustive owners. Full101/1001-record runs through END.02/.2 were byte-identical to the preserved exhaustive driver. CPU time for the identicalEND.02 control falls12.58s to.31s (40.58x). The first probe wrapper omitted the IRECT declaration; its failed version is retained.
+
+Fast full coarse/fine native END5 runs95078/19794 completed normally atdt.0002/.0001. Their first complete coarse audit still fails:27/72 against matched source and24/72 against finer source. Complete failed traces/audit remain retained. An earlier intermediate fast pair stopped in the observer, which still tried Gauss geometry on deleted debris after the constitutive branch was fixed; deleted observations now use zero stress/density/pressure and original reference volume, independently checked against actual source records.
+
+The full audit also exposed source-reporting mismatches. Original THSOL reports Lagrangian volume as reference mass divided by averaged density (or reference volume at zero density), not geometric8det(J). Source S8ZFINT3 bulk-pressure output uses outgoing activity weights. Native averages now retain that QM separately from physical point pressure. Extended128 compiled unchanged-source controls retain every previous numerical result and add raw pointQ averaging; an initial wrapper with QVIS=.02 and rawQ=0 is preserved separately. All1001 contact-control fields other than the corrected VOL/BULK reports remain bit-identical. A new original fullEND5 pair18000/22071 is live with the corrected observations.
+
+All57 focused HA8 tests and two observer tests pass; workspace check then clippy, focused/example clippy, inventory and diff checks pass. Evidence:decks/type25_original/hexa8/ha8_bounds_reporting_validation.json. These are implementation and failed-audit findings; qualification remains39/49. Source convergence and independent full-duration physical work remain required.
+
+The reporting-corrected fullEND5 native runs18000/22071 both completed normally with25001/50001 observations. Their complete72-history audit remains failed: source temporal24/72, native temporal19/72, four parity counts[[27,24],[22,26]]. The complete audit and both hashes are retained in target/miniqa-ha8-source-report-native/provenance.json. Reporting corrections are not presented as a physical-parity fix; the next investigation must locate the first physical trajectory divergence. Qualification stays39/49.
+
+
+### HA8 source-state replay and imposed-displacement correction
+
+A diagnostic replay now prescribes all409 original source nodal positions and velocities to the native contact/material operators, retaining their independent histories through END2 and material failure/deletion. Across10001 samples, all120 brick fields have maximum scaled error7.45e-14, free nodal forces differ by at most1.43e-12, internal energy by3.42e-13 and source-acceleration reconstructed kinetic energy by4.80e-14. This is an operator diagnostic, not an independent trajectory or qualification. The ordinary native trajectory binary never reads prescribed source states. Original starter/engine hashes, complete raw history and executed source/binary snapshots are retained.
+
+Source free motion matches ordinary non-FMA velocity and position updates exactly in all3.24million inspected component updates. Rigid motion exposed a separate discrepancy: original FIXVEL computes prescribed velocity using scaled-curve displacement feedback against its master displacement state, then incrementally drifts each rigid node. The former native analytic position reset differed by up to1.46e-11. Native motion now follows the original feedback/kick/drift order and commits its separate displacement state atomically. All6000 master velocities and720000 inspected source rigid component drifts match exactly. A6001-record source regression fixture is retained. Endpoint work now previews the following imposed kick read-only, including its small rounding acceleration.
+
+All58 focused HA8 tests, two observer tests and five auditor tests pass, together with workspace check then clippy, focused/example clippy, inventory and diff checks. The generalized source decoder preserves its prior default reference byte-for-byte; its first unsorted-variable decode rejection is retained, and the completed raw run was decoded again without rerunning source. The new full independent native coarse/fine END5 solves completed, but the coarse trajectory still diverges and its early scalar errors are larger despite the exact imposed boundary correction. No full-parity improvement or case promotion is claimed. Complete failed traces and strict72-history audit are retained under target/miniqa-ha8-motion-feedback-native; evidence is decks/type25_original/hexa8/ha8_motion_feedback_validation.json. Qualification remains39/49.
+
+The completed corrected-motion audit68247 retains every72-history comparison at unchanged limits: source temporal24/72, native temporal19/72, four parity counts[[26,24],[22,26]]. Both native runs completed the full25001/50001 observation grids; fine session14388 and audit68247 exit0 indicate completed diagnostics, not passing qualification. The source-faithful boundary correction does not resolve the full trajectory/convergence failure.
+
+
+### HA8 original force reduction, exact frame arithmetic and caller Gauss constants
+
+Original PARITH/ON ASSPAR4 sorts each node's contact components in descending value order, then adds them individually to its material force. The prior native separately aggregated contact before adding material. Native now retains individual contributions and follows source accumulation; zero-weight main vertices are omitted as in I25ASS2. All96 compiled original controls match exactly, covering one through100 contributions, both source sorting branches, mixed magnitudes, cancellation and nonzero material seeds. Those controls reject the separate-aggregate negative control, and late combined overflow leaves the destination unchanged. The first probe wrapper accidentally selected a thermal block; its failed wrapper/log is retained.
+
+Original SREPISO3 forms opposite-node differences before adding frame directions, and SORTHO3 normalizes by reciprocal-length multiplication. Native previously used algebraically equivalent centroid sums and individual divisions. It now follows the original arithmetic and matches all1083 compiled source frames exactly:123 initial controls plus960 actual deformed original-brick configurations at eight source cycles through1.2. The frame assertion is strengthened from tolerance1e-14 to exact equality. Earlier fixtures remain intact.
+
+Original S8ZFORC3 supplies A_GAUSS=.577350269189625, while native HA8 used the more accurate1/sqrt(3). The clone now uses the original caller's literal, preserving the general FEM quadrature API. A new64-record compiled derivative fixture retains the caller table's source hash and exact point value. The earlier64 component records remain checked: their independently supplied1/sqrt(3) coordinates were valid kernel inputs but did not establish original caller settings. No historical reference or tolerance is changed.
+
+All60 focused HA8 tests, two observer tests and five auditor tests pass, as do workspace check then clippy, focused/example clippy, inventory and diff checks. Force-reduction-only fullEND5 runs82871/94405 still fail: source24/72, native19/72, parity[[25,24],[22,26]]. The exact-frame pair9028/29970 also completes but remains failed: source24/72, native19/72, parity[[27,24],[22,26]]. Each separate binary, executed source snapshot, complete trajectory and audit is retained. The original-caller Gauss pair19128/90903 and audit98007 are tracked in target/miniqa-ha8-original-gauss-native/provenance.json. All source-state operator replays are explicitly diagnostic, never independent native qualification. Evidence:decks/type25_original/hexa8/ha8_source_arithmetic_validation.json. Qualification remains39/49; full source/native temporal convergence and independent physical work remain unresolved.
+
+The completed original-caller Gauss pair19128/90903 and audit98007 all exit0, retaining full25001/50001 grids, but qualification comparisons remain failed: source24/72,native19/72,parity[[25,24],[22,25]]. Prescribed-state replay62742 throughEND2 has maximum material-field scaled error7.45e-14 and nodal-force absolute error1.40e-12; this does not resolve independently accumulated trajectory differences. All three completed arithmetic pairs and their failed audits remain retained. No case promotion or physical-conservation certification.
+
+
+### HA8 first shared-edge contact divergence isolated
+
+Optional all-state observations now retain every409-node/120-brick position, velocity and material observation, without prescribing source kinematics to the independent driver. Full6001-record END1.2 diagnostics locate the first free velocity difference at cycle2, about1e-13, following first loaded-step stress differences about6e-15. All rigid slave coordinates and velocities match source before the endpoint; the existing exact-END closure changes only the final drift. A separate initial mass-center offset about1.4e-14 is recorded rather than misclassified as a motion-update error. Four new Python integrity controls reject missing mesh coverage, abnormal source termination and nonfinite states.
+
+Force decomposition identifies growing error at node408 first in contact at cycle5763 (time1.1526); material-force growth follows one cycle later. Node408's own owner690 and impact class remain unchanged. Individual pair observations identify the responsible main-side contribution: fixed secondary585 selects adjacent solid face417 in the independent trajectory and face415 in the prescribed-source-state replay, first differing at cycle5630 (time1.126). Their force distributions agree near roundoff on the shared edge until the closest projection enters face417 while owner415 stays on the edge. Replay labels are computed native owners on original source states, not directly instrumented source-owner logs. The replay reproduces original nodal forces near roundoff; it is not an independent trajectory qualification.
+
+Ten actual full-mesh source/native state snapshots and20 compiled pinned I25DST3_21 projection controls are retained. At first owner separation, source-input squared distances for415/417 are.5624624904787845/.5624624904787872, whereas independent-native input gives the exact tie.5624624904786087 for both faces. Rust reproduces the compiled source's discrete distance ordering and retained-sector choices on these inputs. Original full new-impact admission, cone filtering and global owner reduction still require a separate caller check before assigning the remaining cause to input sensitivity or implementation.
+
+All61 focused HA8 tests, two observer tests and nine Python auditor tests pass, together with workspace check then clippy, focused/example clippy, inventory and diff checks. All101 short default native observations,10001 default source-state replay observations and231 default projection-probe records remain exactly unchanged. Complete diagnostic traces, executed source/binary provenance, force/pair decompositions and source-input fixtures are retained in decks/type25_original/hexa8/ha8_first_state_validation.json. These observations do not promote the case or certify physical work; qualification remains39/49.
+
+
+### HA8 complete impact arbitration and source centroid correction
+
+The saved shared-edge input capture now checks itself against the ordinary Scene.new_impact constructor. All26 compiled pinned original I25DST3_22 admission/penetration/boundary/cone controls and13 global winner sequences match native results exactly, including the newly captured finer source states. At the original coarse state's first contact, face415 penetration2.5006764369228662e-5 exceeds face417 by about1.8e-15; the independent native state gives both2.500676448635719e-5, so the original exact-tie rule selects larger ID417. No new tie tolerance is introduced. The original finer-state first admission also selects417. These are compiled-operator controls and source-state replays, not directly instrumented installed-engine owner logs.
+
+A fresh original fine full-state run atdt.0001 through1.2 completed normally with12001 observations. All996083 common velocity, brick/global/default-history scalar comparisons match the existing unchanged fullEND5 finer-source prefix exactly. Prescribed-state force replays at both original steps remain near roundoff; source states at the two steps already select different shared-edge branches. This does not establish full source temporal convergence.
+
+Material centroid geometry previously used algebraically equivalent generic Jacobian sums. Native HA8 now follows S8ZDERIC3's opposite-node differences, packed cofactors and explicit first-four gradients, including the original opposite-gradient pairing. The same source centroid volume drives element averaging. All195 compiled source controls match volume and gradients exactly on original, deformed and element-local coordinates. General FEM geometry APIs remain unchanged. All63 focused HA8 tests, two observer tests and nine Python auditor tests pass; root check then clippy and focused/example clippy pass without new QA warnings. Default source-probe regressions preserve all956 impact and10 selection records exactly.
+
+The corrected fullEND5 native25001/50001-record pair48059/79275 completed normally, but the72-history audit80371 remains failed: source24/72,native19/72,parity[[25,24],[22,27]]. Complete traces, binary/source hashes and failed audit remain retained. Further unchanged fullEND5 source/native refinements at1.25e-5/6.25e-6 are running with400001/800001 expected observations and all72 histories: native92196/68498, original source24680, audit waiter68809. No live outcome is assumed. Evidence:decks/type25_original/hexa8/ha8_new_impact_centroid_validation.json. Qualification remains39/49 and physical work is not certified.
+
+
+### HA8 exact Gauss geometry, prepared strain and active caller coordinates
+
+The clone now follows original S8ZDERIPR3 packed Gauss geometry and S8ZDERIM3 paired-node strain arithmetic. All1560 compiled Gauss geometry records and6240 prepared strain records match exactly, including748800 coefficients. Original S8ZDEFO3 also requires primary-rate accumulation before separate cross-normal updates, subtracting complete volume increments for DSV, and forming quadratic strain rates before timestep multiplication. All12480 compiled kinematics controls now match exactly; the existing128 probe records remain unchanged. The generalized probe streams inputs and retains its wrapper, executable, full inputs and outputs.
+
+Active SRCOOR3 rotates absolute gathered nodal coordinates. The prior clone recentered at node8 before rotation, changing cancellation under deformation. Material geometry now follows the original caller. All1083 compiled coordinate controls (25992 components) match exactly, and the controls reject the recentered derivative arithmetic. In the prescribed-source-state replay, second-cycle material scaled error falls from3.50e-14 to3.42e-18 and free-force absolute error from5.25e-13 to1.67e-16. Across all10001 prescribed states throughEND2, maximum errors are2.62e-15 for material and4.67e-14 for free force. This replay is diagnostic, without an independent motion solve.
+
+All67 focused Rust tests,65 transient-example tests (including observer regressions), nine Python integrity/auditor tests, root cargo check then clippy and focused clippy pass. The final executed binaries match the final source rebuild hashes. Full independent END5 runs retain all25001/50001 observations and every72-channel comparison. The Gauss/prepared-strain pair passes source temporal24/72, native temporal19/72 and parity[[25,24],[22,26]]; the kinematics pair gives24/72,19/72,[[27,24],[22,26]]; the absolute-coordinate pair gives24/72,19/72,[[27,24],[24,26]]. All remain failed. The independently refined original source1.25e-5/6.25e-6 pair completes normally but passes only28/72 source temporal histories; its native pair also completes, with the full audit still running. No tolerance, contact tie rule, original physical model or qualification is changed. Qualification remains39/49; physical work is not certified. Complete evidence and immutable run contexts are recorded in decks/type25_original/hexa8/ha8_gauss_strain_validation.json. Internal-force accumulation order remains the next source-arithmetic investigation.
+
+
+### HA8 original internal-force contraction order
+
+S8ZFINT3 first scales stress by point volume, then accumulates three primary products and a separate two-product cross-normal contraction onto each existing nodal force. The clone previously accumulated individual stress/gradient terms. Native now follows the original grouping, including the original z-component shear order. All24960 compiled original controls match exactly across599040 force components, covering195 geometries, eight points, four Poisson settings, two activities and both zero/nonzero force accumulators. All128 prior probe records remain unchanged. The probe now streams runtime inputs and retains its source, wrapper, executable and complete inputs/outputs.
+
+All68 focused Rust tests,66 transient-example tests, nine Python auditor tests, root check then clippy and focused clippy pass. Full independent END5 runs55481/63953 complete with25001/50001 observations, and audit38203 retains every72-channel comparison at unchanged limits. The complete failed audit and prescribed-state diagnostics are recorded in decks/type25_original/hexa8/ha8_force_arithmetic_validation.json. The older immutable source-centroid deep-refinement pair also completes: source temporal28/72, native temporal22/72, parity[[26,26],[26,29]]. These are failed diagnostics, without qualification or physical-work certification. Qualification remains39/49. Original M2LAW rate-based predictor arithmetic is the next material-caller investigation.
+
+
+### HA8 original rate-based LAW2 material update
+
+A new ExplicitLaw2Solid.update_rates entry point preserves original M2LAW arithmetic: G1=DT1*G before the elastic predictor, THIRD multiplication for normal means, source von-Mises product order, and division by the positive plastic-strain power when the exponent is below one. The existing increment entry point retains its arithmetic and shares only the final return mapping. HA8 now retains original corrected rates through kinematics and supplies them directly to material and bulk-viscosity updates. All3456 compiled pinned-source controls match exactly across three shear moduli (including fully faded zero), four old plastic strains, four timesteps, four rate patterns, three stress states, three exponents and two stress caps. All prior component controls remain active.
+
+Validation passes69 focused HA8 tests,67 transient-example tests,2177 FEM library tests (one existing ignored), nine Python auditor tests, root cargo check then clippy and focused/example clippy. The full independent END5 runs71811/13116 and audit93541 complete; every72-channel comparison remains retained at unchanged limits: source temporal24/72, native temporal19/72, parity[[27,24],[22,28]]. Thus the case remains failed. Prescribed-state replay throughEND2 matches all material fields exactly at the first loaded cycle and has second-cycle scaled error2.17e-19; maximum over10001 states is2.38e-15. This diagnostic is separate from independent motion. Independent lateral error stays below1e-8 until the known contact divergence near1.153, removing the earlier drift introduced by the incomplete increment-based material caller. Complete evidence is decks/type25_original/hexa8/ha8_law2_rate_validation.json. Qualification remains39/49, with no physical-work certification.
+
+
+### HA8 source starter mass and rigid-body initialization
+
+An isolated source-engine diagnostic build now exposes actual point states, final element contributions, skyline addresses and nodal mass/force before acceleration. Its baseline and instrumented four-sample startup histories match all19196 common decoded physical fields against the installed original engine exactly. The source-tree comparison identifies only copyright/title and error-shutdown/null-pointer fixes outside the active physical path; no diagnostic executable replaces the original qualification reference. The first loaded material point states and element forces match the clone exactly, and observed material skyline order agrees. Actual nodal masses exposed the first velocity mismatch:132 of180 free nodes had slightly different mass despite identical initial forces.
+
+Starter S8ZINIT3 calls SVALUE0 to average eight point densities before SMASS3 multiplies by centroid volume. Native previously used constant material density and generic geometry volume directly. The clone now follows the source average and centroid arithmetic for all120 bricks, including those later constrained by the rigid body. Initial material feedback and volume reporting use the same initialization. Source INIRBY also replaces an exactly massless primary by EM20=1e-20 before accumulating mass and first moments; that seed changes the final rounded rigid mass and center. All408 retained nodal masses, the rigid aggregate and all three center coordinates now match the actual original starter exactly. The virtual primary remains represented separately from retained slave masses. No measured mass values are consumed by model initialization.
+
+The point trace separately identifies MQVISCB rounding from grouping AD*AL before multiplication by density and QA^2. Native now follows the original separate product order. All72 prior compiled viscosity controls match exactly; their checks are strengthened from tolerance1e-14 to equality. An optional early --material-trace replay emits point/operator/element observations on original source kinematics, without an independent motion or qualification claim. Before the physical initialization correction, its ordinary replay output remains unchanged. Source snapshots, immutable executed binaries, raw diagnostics and hashes are retained.
+
+All70 focused HA8 tests,133 source/contact/replay example tests, nine Python auditor tests, root check then clippy and focused/example clippy pass. Full independent END5 runs85841/38842 complete all25001/50001 observations. Audit6892 remains failed at unchanged limits: source temporal24/72, native temporal19/72, parity[[24,27],[22,26]]. The all-state diagnostic now has exact initial density/volume and zero initial master-coordinate offset, with free positions and velocities bit-identical through cycle57; the first remaining difference is at cycle58/time0.0116. The shared-edge owner divergence near1.126 and growing error near1.153 remain. A final test-only rebuild changes executable hashes but retains all11 independent prefix observations and all10001 source-state replay observations byte-for-byte. Evidence:decks/type25_original/hexa8/ha8_startup_mass_validation.json. Qualification remains39/49; physical work is not certified. The next investigation compares actual source material states around cycles50..60.
+
+
+### HA8 actual material response branch and full matching-step source parity
+
+The extended observational engine trace isolates the old cycle58 motion mismatch to pressure at cycle57: point coordinates, frames, rates, density and plastic feedback agree, while a few normal stresses differ by2.6e-15. The installed engine uses IRESP=0, observed on all54432 captured point records. MMAIN therefore selects its LAW2 density/RHO0-1 pressure expression. Native had incorrectly used the volume-ratio expression belonging to the other response branch. Earlier SRHO3 component checks were valid for that kernel but did not establish the actual MMAIN caller choice. Native now follows the observed response-zero branch; all existing response-one kernel controls remain intact.
+
+All5184 compiled unchanged MMAIN/M2LAW pressure controls match exactly. They include actual source point states around cycles56..60 and reject the former wrong branch on76 records. Across63 full startup states, all4415796 actual source-engine point/element scalar observations now match native prescribed-state reconstruction exactly. The instrumented engine preserves every decoded physical source history sample; active TT is used for diagnostic clocks because TT_DP stays zero in this path. The debug trace also distinguishes fixed response VOL0DP from evolving VOLO. Five new integrity tests reject missing/duplicate observations, changed original identity, changed source physical output, nonfinite values and changed native clocks; no diagnostic is treated as an independent qualification.
+
+The full independent END5 solves41341/57496 now pass all72 histories against each matching original source timestep, with maximum tolerance budgets4.76e-10 and4.18e-10. Audit62416 retains every comparison: source temporal24/72, native temporal19/72, parity[[72,24],[24,72]]. Thus matching-step solver fidelity is established, while cross-timestep and convergence requirements remain failed. Free node coordinates and velocities are bit-identical through5999 cycles of the all-state END1.2 diagnostic; the first tiny difference is the known exact-END closure at cycle6000. The previous face417 shared-edge divergence is removed: the independent trajectory now selects source-consistent face415. Prescribed-state material/force errors throughEND2 fall to1.49e-16 scaled and8.89e-16 absolute, respectively. Internal-energy rounding remains separately reported.
+
+All71 focused Rust tests,64 prescribed-replay example tests,14 Python auditor/integrity tests, root check then clippy and focused/example clippy pass. Original references, all histories and strict limits are unchanged. Full qualification remains39/49 and physical work is not certified. Evidence:decks/type25_original/hexa8/ha8_pressure_caller_validation.json. Further corrected native6.25e-6/3.125e-6 END5 convergence jobs27137/58298 and unchanged-source finer job46661 are running under target/miniqa-ha8-pressure-refinement/provenance.json; completed original source6.25e-6 is reused without rerunning or replacing it.
+
+### Nested TYPE7 dtmin_02: independent original model and two-stage removal fixed (2026-11-02)
+
+The separate original109-node72-shell model now runs independently through END0.0025. It retains the original ball initial velocity1000, stationary plane wall,25 selected rear master quads, both TYPE7 interfaces, per-interface Dtmin0.0002 and global /DT/INTER/DEL0.67/0.00006. The stationary TYPE19 secondaries and fixed masters are admission-checked as separated for the entire trajectory; no live TYPE19 pair is replaced.
+
+Three defects were corrected: the plane wall must reject opening nodes rather than use the parallelogram penetration-recovery rule; TYPE7 has an early closing-time removal that suppresses current force and a later damped-stiffness stability deletion that retains the current impulse; global momentum/kinetic histories observe the force epoch while part histories retain incoming halfstep velocities. The latter two differences are visible at the original one-cycle deletion impulses.
+
+Both complete native1e-6/5e-7 trajectories now pass70/70 histories against their matching original source timesteps. Exact union-knot RMS,1% parity,0.1% native convergence and1e-8 absolute floor remain unchanged. Source and native convergence pass57/70, so the case remains unqualified. Source instrumentation preserves all2501 samples/71 channels exactly and exposes all five original candidate/deletion events. Seventy-five compiled pinned-source timestep controls and a permanent fresh full70-history regression cover the fix. Original executables/decks, dense references, source diagnostics, full native traces and all failed earlier traces are retained. Evidence:goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/native_validation.json.
+
+### onefile final history refinement completed; qualification gate remains (2026-11-02)
+
+The full original END20 native pair1.25e-6/6.25e-7 now passes111/111 physical histories across all six checks, including the previously failing PID1/PID3 Z momenta. Worst native temporal budget is0.606880. Source levels5e-6/2.5e-6, original physical deck, damping, shell quadrature and all tolerances are unchanged. Independently measured source-pairing-adjusted work remainders are1.9361e-8/9.6803e-9 of initial kinetic energy. The raw physical residual remains separately reported at about1.276e-5; physical conservation is not certified. Both complete traces, energy audits, executed engine/source identity and full comparison are retained in native_source_calibrated_endpoint_final_result.json. The permanent fresh-solve qualification gate remains required; fixed-scope qualification stays39/49.
+
+### HA8 finer matrix preserves matched-step fidelity; convergence still fails (2026-11-02)
+
+The full END5 native/source6.25e-6/3.125e-6 matrix completed normally. Both matching-step comparisons pass72/72 histories; source convergence passes27/72, native convergence24/72, and both cross-step comparisons27/72. All full traces and the failed convergence matrix remain under target/miniqa-ha8-pressure-refinement. This confirms source fidelity at four different integration steps without establishing continuum convergence or promoting the case.
+
+### onefile permanent fresh-solve gate registered (2026-11-02)
+
+qa-fem-opencourant-onefile now owns the original851-node768-shell END20 qualification. It independently runs both1.25e-6/6.25e-7 levels through the same shared stepping/output routine used by the diagnostic example. It reads no external response until both trajectories finish. Both full20001-sample native traces, executed binary/compiled-source checksums and final artifact checksums are retained. Existing evidence directories are rejected rather than replayed or overwritten.
+
+The gate has668 thresholds: all111 physical histories across both temporal checks and all four parity comparisons, plus the independently accounted work bound1e-6 at both native levels. Norms integrate squared piecewise-linear histories on the exact union of all knots, with unchanged1% source/parity,0.1% native and1e-8 absolute RMS limits. Original engine/deck identities, normal termination, full duration, all channel names, source shell quadrature, damping, source endpoint integration and observation phases are checked. Raw physical work residuals and independently measured signed source contact defects are separate metrics; the gate does not certify physical conservation.
+
+The retained final pair passes every threshold. Negative controls reject missing histories, incomplete native duration, corrupted native response/work, malformed metadata and replay/overwrite attempts. The registered expensive case allows86400seconds for both fresh solves. A retained-pair comparator pass and registration do not qualify the case: the actual fresh full gate must complete successfully. Qualification remains39/49 pending that run.
+
+### LEAK_MAT gas permeability corrected; full bag mechanics remain incomplete (2026-11-02)
+
+The previous LeakMat helper was exponential mechanical stress relaxation and did not implement either original /LEAK/MAT card. Both original decks use Ileak1 with LC=AC=1 and a default zero covered-fabric area coefficient. AIRBAGB1 scales current fabric leakage area by LC*AC, accounts for structural contact coverage, and sends the resulting area through the gas outflow law. It does not decay constitutive stress. The old helper is now accurately named ExponentialStressRelaxation; its compatibility alias is deprecated and explicitly excludes /LEAK/MAT semantics.
+
+FabricPorosity and PorousSurface now implement the original constant coefficient/contact-area branches. Chambers couples these surfaces into delayed mixture mass and enthalpy outflow, cumulative surface losses, and the shared ordinary-vent/porosity velocity limiter. Geometry changes preserve the previous cycle's pending flux before affecting the next B-phase.972 controls compiled from the pinned original AIRBAGB1 area branches pass. Tests independently check joint limiter behavior, mass/enthalpy accounting, complete blockage, geometry rejection and flux timing. The complete FEM library passes2181 tests with one preexisting ignore; existing isentrope/jetting analytical regressions and both new/renamed API doctests pass.
+
+Both original602-node588-quad24-triangle models and their602-node reference states are now retained byte-for-byte under decks/leak_mat_original, including every source input checksum. Four isolated original-source runs at timestep scales0.45/0.225 retain dense4000-sample END40 observations. All36 physical histories are audited with exact union-knot RMS at the unchanged1%/1e-8 limits. LAW19 source convergence passes21/36 and LAW58 passes20/36. No channels are excluded and no native parity is claimed. Source audits reject changed starter/reference-state/include-file identities, abnormal termination, changed executables, missing/renamed/nonfinite histories and incomplete duration. The full original fabric/reference-state dynamics, pressure loads and TYPE7/11 contact remain required before either case can qualify. Qualification remains39/49.
+
+### LAW19 material and original quadrilateral reference initialization corrected (2026-11-02)
+
+ExplicitFabric19 implements reciprocal Poisson coupling, principal-stress compression reduction, transverse shear and the signed ZEROSTRESS unloading lifecycle. The previous diagonal FabricLaw remains explicitly documented as an approximation. The explicit material matches4032 compiled pinned-source updates across576 loading histories, including original material constants, anisotropy, compression defaults/floors, sensor timing and reference-offset feedback.
+
+FabricQuadReference implements the small-strain CNEPSINI/CPXPYI/CDEFOI initialization. The original zero NITRS input selects100 iterations; LAW19's processed shell formulation changes ISMSTR1 to11 after reference initialization. All588 original LAW19 quadrilaterals and3 warped controls match the compiled original geometry/strain routines. Both source probes retain exact source/deck/reference hashes, wrappers, inputs and outputs. Evidence is in decks/leak_mat_original/mechanical_validation.json. These are material and initial-geometry checks; the full612-shell transient, LAW58 mechanics, pressure coupling and TYPE7/11 contact remain incomplete. No case is promoted and no threshold changes.
+
+### LEAK QBAT ISMSTR11 kinematics and force operators implemented (2026-11-02)
+
+The fabric QBAT path now freezes the flat processed reference shape while evolving its global element frame, recomputes total membrane strain from displacement at every Gauss point, and uses the original constant membrane-shear operator. It does not use the generic evolving-shape rate accumulation for ISMSTR11. The native reference initializer consumes raw unfolded coordinates before supplying the native QBAT geometry; source-processed coordinates are comparison evidence only.
+
+All588 original LAW19 quadrilaterals,3 warped controls and12 evolved shapes match compiled pinned CBACOOR/CBADEF/CBASTRA3/CBAFORI/CBAFORCT/CBAPROJ operators. Every global rate and force component at every Gauss point is checked, alongside geometry and membrane total strain. Worst scaled force error is4.50e-15 at a1e-12 component limit. Existing SMOKE_TEST QBAT operators and rigid-mode checks remain green. Both new diagnostic and existing operator example pass5 tests each; root cargo check then clippy and focused example clippy pass. Exact executable/source/module/include identities, probe inputs/outputs and failed compilation attempts are retained. This establishes operator fidelity, not either full LEAK transient; qualification stays39/49. Evidence:decks/leak_mat_original/qbat_validation.json.
+
+### LAW19 material-axis history, quadrilateral forces and material work coupled (2026-11-02)
+
+Fabric19ShellPoint now keeps constitutive stress/reference offsets in material axes, rotates engineering strains and physical shell stresses with the original ROTOV/UROTOV convention, and integrates material work using independent velocity-operator increments. It does not replace those increments with differences of the ISMSTR11 displacement-based total strain.1008 compiled pinned-source updates across144 rotated loading histories pass, including anisotropy, signed reference-offset unloading and transverse shear. Failed updates preserve committed stress, offsets and work.
+
+Fabric19Quad couples four independent points to the native reference initializer and QBAT force operators, with one through-thickness point as in the original LAW19 deck. It applies CBAENER/CBAENERS's separate constant membrane-shear work quadrature. All588 original quadrilateral geometries pass controlled two-epoch unfolded-to-folded loading against compiled material histories, compiled work corrections and independent compiled force-basis composition. The controls use a deliberately rotated fiber direction; they do not admit the original part axes or reproduce the bag transient. Worst scaled force/work errors are3.61e-16/1.39e-17 at the unchanged1e-12 operator limit. Three new material-point tests, five coupled example tests and the complete2190-test FEM library pass, with one preexisting ignore. Root check/clippy and focused clippy pass with existing warnings only. Evidence:decks/leak_mat_original/fabric19_coupling_validation.json.
+
+The full original602-node612-shell dynamics still require original part-axis/initial-energy/mass admission, finite-timestep velocity kinematics, the separate source NPT1 stabilization,24triangle mechanics,LAW58,gas/pressure and TYPE7/11 contact. Source temporal convergence remains incomplete for both LEAK cases. No physical-work certification or case promotion; qualification stays39/49.

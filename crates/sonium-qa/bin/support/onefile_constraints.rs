@@ -5,8 +5,7 @@
 //! 850 remains independent. Contact reactions must be assembled before reduction.
 
 // Rust guideline compliant 2026-02-21
-use super::State;
-use std::collections::BTreeMap;
+use super::{NodeFields, State};
 
 impl State {
     /// Corrects slave accelerations after all walls, following translation-only RGBODV.
@@ -19,7 +18,7 @@ impl State {
     /// Rejects incomplete/nonfinite accelerations or a nonpositive velocity interval.
     pub fn correct_rigid_acceleration(
         &self,
-        acceleration: &mut BTreeMap<usize, [f64; 6]>,
+        acceleration: &mut NodeFields<6>,
         velocity_dt: f64,
     ) -> Result<(), String> {
         if !velocity_dt.is_finite()
@@ -83,16 +82,13 @@ impl State {
     ///
     /// # Errors
     /// Rejects incomplete/nonfinite force maps or nonfinite accelerations.
-    pub fn constrained_acceleration(
-        &self,
-        force: &BTreeMap<usize, [f64; 6]>,
-    ) -> Result<BTreeMap<usize, [f64; 6]>, String> {
+    pub fn constrained_acceleration(&self, force: &NodeFields<6>) -> Result<NodeFields<6>, String> {
         if force.keys().ne(self.model.nodes.keys())
             || force.values().flatten().any(|v| !v.is_finite())
         {
             return Err("invalid onefile assembled force".into());
         }
-        let mut acceleration: BTreeMap<_, _> =
+        let mut acceleration: NodeFields<6> =
             self.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
         for &(node, d) in &self.independent_dofs {
             acceleration.get_mut(&node).unwrap()[d] =
@@ -125,7 +121,7 @@ mod tests {
         let slave = s.model.node_groups[&9][0];
         s.velocity.insert(slave, [-2., 1., 0., 4., 0., 0.]);
         let before = s.velocity.clone();
-        let mut a: BTreeMap<_, _> = s.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
+        let mut a: NodeFields<6> = s.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
         a.get_mut(&851).unwrap()[0] = 2.;
         s.correct_rigid_acceleration(&mut a, 0.1).unwrap();
         assert_eq!(s.velocity, before);
@@ -167,7 +163,7 @@ mod tests {
             s.velocity.get_mut(&n).unwrap()[d] = (n as f64 + 3. * d as f64) * 1e-4;
         }
         s.project_constraints().unwrap();
-        let f: BTreeMap<_, _> = s
+        let f: NodeFields<6> = s
             .model
             .nodes
             .keys()

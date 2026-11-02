@@ -46,6 +46,11 @@ pub struct GapContactResponse {
     pub elastic: GapPenaltyResponse,
     /// Total outward normal force, including damping against normal velocity.
     pub normal_force: f64,
+    /// Normal damping coefficient before multiplication by relative velocity.
+    ///
+    /// Explicit TYPE7 timestep selection adds this coefficient divided by the
+    /// force-update interval to the elastic tangent stiffness.
+    pub normal_damping_coefficient: f64,
     /// Two tangential force components opposing relative sliding.
     pub tangential_force: [f64; 2],
     /// Nonnegative normal damping power.
@@ -152,6 +157,7 @@ impl GapPenalty {
             return Ok(GapContactResponse {
                 elastic,
                 normal_force: 0.,
+                normal_damping_coefficient: 0.,
                 tangential_force: [0.; 2],
                 normal_dissipation: 0.,
                 friction_dissipation: 0.,
@@ -190,6 +196,7 @@ impl GapPenalty {
         Ok(GapContactResponse {
             elastic,
             normal_force,
+            normal_damping_coefficient: coefficient,
             tangential_force,
             normal_dissipation,
             friction_dissipation,

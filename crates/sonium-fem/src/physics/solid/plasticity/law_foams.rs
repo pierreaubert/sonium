@@ -4,8 +4,9 @@
 //! (`COSSER`), 76 (`SAMP`), 28 (`HONEYCOMB`), 19 (`FABRI`), 58
 //! (nonlinear fabric), 24 (`CONC`), and 33 (`FOAM_PLAS`) as frozen C1
 //! [`StressUpdateModel`](super::update::StressUpdateModel) materials,
-//! plus the FOAM429 tabulated-foam edges and the LEAK_MAT leak-rate
-//! decay used by the W-tier golden tests.
+//! plus the FOAM429 tabulated-foam edges and a generic exponential
+//! stress-relaxation helper. Fabric gas permeability belongs to the
+//! airbag module; it does not scale constitutive stresses.
 //! Honeycomb theory comes from Theory Manual p.304-307 equations
 //! 847-853; concrete from p.345-348 equation 966; foam visco response
 //! from p.365-366 equations 1024-1027; SAMP from Reference Guide
@@ -1615,6 +1616,11 @@ impl FabricDirection {
 /// any failure limit zero the response that step; `yielding`
 /// reports failure only, since fabric has no yield surface.
 ///
+/// This diagonal C1 approximation does not implement LAW19 Poisson coupling,
+/// principal-stress wrinkling, or its reference-state stress offsets. Use
+/// [`ExplicitFabric19`](super::fabric19::ExplicitFabric19) for the original
+/// LAW19 explicit material path.
+///
 /// # Examples
 ///
 /// ```rust
@@ -2069,21 +2075,23 @@ impl StressUpdateModel for Foam429 {
     }
 }
 
-/// Leak-rate decay of a fabric law (`LEAK_MAT`).
+/// Generic exponential relaxation of a fixed-strain stress trial.
 ///
-/// Holds the leak time constant `tau` (s) of the airbag-fabric venting
-/// model: at fixed strain the stress relaxes as
+/// Holds a relaxation time constant `tau`: at fixed strain the stress follows
 /// `sigma(t) = sigma0 exp(-t / tau)`. Drivers reuse the [`FabricLaw`]
 /// elastic legs for the stress trial, then scale the capped stress by
 /// the decay factor; the tangent keeps the instantaneous elastic
 /// moduli, so only the stress scales.
+/// This helper does not implement `/LEAK/MAT`, which controls gas flow
+/// through fabric. Use
+/// [`FabricPorosity`](crate::physics::fluid::airbag::FabricPorosity) for that law.
 ///
 /// # Examples
 ///
 /// ```rust
-/// use sonium_fem::physics::solid::plasticity::law_foams::LeakMat;
+/// use sonium_fem::physics::solid::plasticity::law_foams::ExponentialStressRelaxation;
 ///
-/// let leak = LeakMat::new(0.5).unwrap();
+/// let leak = ExponentialStressRelaxation::new(0.5).unwrap();
 /// assert!((leak.decayed_stress(100.0, 0.0) - 100.0).abs() < 1.0e-12);
 /// assert!((leak.decay_factor(0.5) - (-1.0f64).exp()).abs() < 1.0e-12);
 /// ```
@@ -2092,20 +2100,20 @@ impl StressUpdateModel for Foam429 {
 ///
 /// The constructor rejects a non-positive time constant.
 #[derive(Debug, Clone, Copy)]
-pub struct LeakMat {
-    /// Leak time constant in s.
+pub struct ExponentialStressRelaxation {
+    /// Stress-relaxation time constant in the caller's time units.
     pub tau: f64,
 }
 
-impl LeakMat {
-    /// Builds the decay from the leak time constant in s.
+impl ExponentialStressRelaxation {
+    /// Builds the decay from a stress-relaxation time constant.
     ///
     /// # Errors
     ///
     /// Returns a message when `tau` is not positive and finite.
     pub fn new(tau: f64) -> Result<Self, String> {
         if !tau.is_finite() || tau <= 0.0 {
-            return Err(format!("leakmat tau must be positive, found {tau}"));
+            return Err(format!("stress relaxation tau must be positive, found {tau}"));
         }
         Ok(Self { tau })
     }
@@ -2122,7 +2130,7 @@ impl LeakMat {
 
     /// Scales a [`FabricLaw`] update stress by the decay factor.
     ///
-    /// Applies the fixed-strain leak relaxation to a trial update in
+    /// Applies the fixed-strain exponential relaxation to a trial update in
     /// place; the tangent is untouched (instantaneous moduli).
     pub fn apply_to_update(&self, update: &mut StressUpdate, time: f64) {
         let factor = self.decay_factor(time);
@@ -2131,6 +2139,13 @@ impl LeakMat {
         }
     }
 }
+
+/// Legacy name for exponential stress relaxation; not `/LEAK/MAT` gas permeability.
+#[deprecated(
+    since = "0.7.4",
+    note = "This helper models stress relaxation, not /LEAK/MAT. Use ExponentialStressRelaxation or fluid::airbag::FabricPorosity as appropriate."
+)]
+pub type LeakMat = ExponentialStressRelaxation;
 
 // ---------------------------------------------------------------------------
 // Semi-analytical plasticity with triaxiality (LAW76)
@@ -4118,9 +4133,9 @@ mod tests {
     }
 
     #[test]
-    fn leakmat_decay_follows_exponential() {
-        let leak = LeakMat::new(0.5).unwrap();
-        assert!(LeakMat::new(0.0).is_err());
+    fn exponential_stress_relaxation_follows_declared_law() {
+        let leak = ExponentialStressRelaxation::new(0.5).unwrap();
+        assert!(ExponentialStressRelaxation::new(0.0).is_err());
         let sigma0 = 100.0;
         assert!((leak.decayed_stress(sigma0, 0.0) - sigma0).abs() < 1.0e-12);
         assert!((leak.decayed_stress(sigma0, 0.5) - sigma0 / core::f64::consts::E).abs() < 1.0e-9);

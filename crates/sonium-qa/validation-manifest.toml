@@ -15852,3 +15852,60 @@ timeout_seconds = 1200
 required_hardware = "cpu"
 features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL: 160 physical comparisons, 80 temporal convergence checks, two native work checks and two reference energy identities"
+
+[[case]]
+id = "fem.opencourant.small-boule.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-small-boule"
+entry_point = "original miniqa INTERF/INT_7/small_boule complete ball-impact trajectory"
+method = "BT NPT3 LAW2 shells, original TYPE7 and moving-wall controls; fresh full native solves at both refinements"
+scalar = "f64"
+dimension = "149 original nodes,113 shells,two TYPE7 interfaces,full END0.13"
+reference = "unchanged original physical cards; independently refined original engine histories with verified normal termination and source identity"
+reference_checksum = "goldens/miniqa-refined/INTERF/INT_7/small_boule/native_qualification.json"
+norm = "all64 physical histories: four native/source parity comparisons and native/source temporal convergence on exact union-knot piecewise-linear RMS; independent accounted discrete work and kinetic identities"
+tolerance = "parity/source temporal1%; native temporal0.1%; absolute RMS1e-8; accounted work1e-6; kinetic identity1e-10; physical residual informational with explicit signed source defects"
+tier = "expensive"
+timeout_seconds = 21600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:388 threshold checks; both complete fresh1301-sample traces retained. No physical-conservation certification."
+
+[[case]]
+id = "fem.opencourant.small-boule-igsti.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-small-boule-igsti"
+entry_point = "original miniqa INTERF/INT_7/igsti/small_boule_igsti complete ball-impact trajectory"
+method = "BT NPT3 LAW2 shells, original IGSTI TYPE7 and moving-wall controls; fresh full native solves at both refinements"
+scalar = "f64"
+dimension = "149 original nodes,113 shells,two TYPE7 interfaces,full END0.13"
+reference = "unchanged original physical cards; independently refined original engine histories with verified normal termination and source identity"
+reference_checksum = "goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/native_qualification.json"
+norm = "all76 physical histories: four native/source parity comparisons and native/source temporal convergence on exact union-knot piecewise-linear RMS; independent accounted discrete work and kinetic identities"
+tolerance = "parity/source temporal1%; native temporal0.1%; absolute RMS1e-8; accounted work1e-6; kinetic identity1e-10; physical residual informational with explicit signed source defects"
+tier = "expensive"
+timeout_seconds = 21600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:460 threshold checks; both complete fresh1301-sample traces retained. No physical-conservation certification."
+
+[[case]]
+id = "fem.opencourant.onefile.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-onefile"
+entry_point = "original miniqa onefile_rad complete crash trajectory"
+method = "fresh independent BT NPT3 LAW2 shell solves with original TYPE7, wall, rigid and boundary controls at both native refinements"
+scalar = "f64"
+dimension = "851 original nodes,768 shells,all111 physical histories,full END20"
+reference = "unchanged physical combined deck with timestep/output-only refinements; original executable checksums and normal termination verified"
+reference_checksum = "e8f22b25493fdf1a9d07636a20da8b06e84964c5c5c7fb3bde0b8007191cec4f:0a8e37957e3459a65f70cc75ed6e370847e6be5793d44309339f34ea6c4e4ef5"
+norm = "all111 histories:four parity comparisons and native/source convergence using exact union-knot piecewise-linear RMS; independently measured constraint work and source contact pairing defects"
+tolerance = "parity/source temporal1%;native temporal0.1%;absolute RMS1e-8;independently accounted work1e-6;raw physical residual and signed source defects informational,without physical-conservation certification"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:668 thresholds; both complete fresh20001-sample traces and executed-binary/compiled-source provenance retained. Qualification requires an actual fresh gate pass."

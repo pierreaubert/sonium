@@ -4,7 +4,7 @@
 //! account for output timing before comparing them to external TH records.
 
 // Rust guideline compliant 2026-02-21
-use super::State;
+use super::{NodeFields, State};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -55,7 +55,7 @@ impl State {
     /// Rejects missing/nonfinite accelerations or an invalid previous interval.
     pub fn observe_centered_globals(
         &self,
-        acceleration: &BTreeMap<usize, [f64; 6]>,
+        acceleration: &NodeFields<6>,
         previous_dt: f64,
     ) -> Result<Observation, String> {
         if !previous_dt.is_finite() || previous_dt < 0. {
@@ -65,7 +65,7 @@ impl State {
         observation.translational_kinetic = 0.;
         observation.rotational_kinetic = 0.;
         observation.momentum = [0.; 3];
-        for (&node, velocity) in &self.velocity {
+        for (&node, velocity) in self.velocity.iter() {
             let a = acceleration
                 .get(&node)
                 .ok_or("missing observation acceleration")?;
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn centered_global_energy_uses_half_previous_interval_without_changing_node_history() {
         let s = State::original().unwrap();
-        let mut a: BTreeMap<_, _> = s.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
+        let mut a: NodeFields<6> = s.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
         a.get_mut(&850).unwrap()[0] = 2.;
         a.get_mut(&17).unwrap()[0] = 3.;
         let observed = s.observe_centered_globals(&a, 0.2).unwrap();
@@ -243,8 +243,14 @@ mod tests {
             25000000.
         );
         assert!(s.observe_centered_globals(&a, -0.1).is_err());
-        a.remove(&17);
-        assert!(s.observe_centered_globals(&a, 0.2).is_err());
+        let incomplete = s
+            .model
+            .nodes
+            .keys()
+            .take(850)
+            .map(|&n| (n, [0.; 6]))
+            .collect();
+        assert!(s.observe_centered_globals(&incomplete, 0.2).is_err());
     }
     #[test]
     fn initial_observation_counts_wall_once_and_keeps_original_part_masses() {

@@ -1,7 +1,8 @@
-//! Full original SMOKE_TEST meshes with a native curved corotational MITC4 transient.
+//! Full original SMOKE_TEST meshes with native QBAT development dynamics.
 //!
-//! The vendor selects QBAT (Ishell 12). This independent spatial formulation
-//! is a diagnostic, not a QBAT implementation or a passing parity certificate.
+//! Geometry, strain rates and force operators match independent reference
+//! element probes. Full transient parity remains unverified. The previous
+//! curved MITC4 transient is retained as an explicit negative control.
 
 // Rust guideline compliant 2026-02-21
 use sonium_fem::{
@@ -12,6 +13,9 @@ use sonium_fem::{
     },
 };
 use std::collections::BTreeMap;
+
+#[path = "twisted_beams_qbat.rs"]
+mod qbat;
 
 pub const END: f64 = 0.02001;
 const YOUNG: f64 = 29_000_000.;
@@ -27,6 +31,7 @@ pub struct Model {
     pub fixed: Vec<bool>,
     pub load: Vec<f64>,
     dofs: Vec<[usize; 24]>,
+    reference_corners: Vec<[[f64; 3]; 4]>,
     form: CorotationalQuadShellForm,
 }
 
@@ -37,6 +42,9 @@ pub struct Sample {
     pub displacement: Vec<f64>,
     pub velocity: Vec<f64>,
     pub internal: f64,
+    pub numerical_dissipation: f64,
+    pub material_work: f64,
+    pub reported_numerical_work: f64,
     pub kinetic: f64,
     pub rotation: f64,
     pub external_work: f64,
@@ -113,6 +121,7 @@ impl Model {
         let mut mass = vec![0.; ndof];
         let mut elements = Vec::new();
         let mut dofs = Vec::new();
+        let mut reference_corners = Vec::new();
         for nodes in connectivity {
             let e = QuadShellElement::from_points_with_section(
                 nodes,
@@ -123,6 +132,7 @@ impl Model {
                 ShellSection::new(YOUNG, NU, THICKNESS, RHO),
             );
             let corners = nodes.map(|n| [points[n].x, points[n].y, points[n].z]);
+            reference_corners.push(corners);
             let g = Q4CrashGeom::from_corners_convected_v4(corners, THICKNESS)
                 .map_err(|e| e.to_string())?;
             let nodal_mass = RHO * THICKNESS * g.area / 4.;
@@ -166,6 +176,7 @@ impl Model {
             fixed,
             load,
             dofs,
+            reference_corners,
             form,
         })
     }
@@ -185,7 +196,7 @@ impl Model {
     ///
     /// # Errors
     /// Rejects invalid intervals and nonfinite dynamics; no reference data are read.
-    pub fn solve(&self, dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
+    pub fn solve_mitc4(&self, dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
         if !dt.is_finite() || dt <= 0. || !output_interval.is_finite() || output_interval < dt {
             return Err("invalid integration intervals".into());
         }
@@ -236,6 +247,9 @@ impl Model {
                     // integer time; `v` itself is stored at the preceding half step.
                     velocity: centered.clone(),
                     internal,
+                    numerical_dissipation: 0.,
+                    material_work: internal,
+                    reported_numerical_work: 0.,
                     kinetic,
                     rotation,
                     external_work: work,
@@ -291,7 +305,9 @@ impl Sample {
             "ROTATION ENERGY" => self.rotation,
             "EXTERNAL WORK" => self.external_work,
             "MASS" => self.mass,
-            "NO NAME" => self.work_residual,
+            // The source exports the arithmetic defect of its reported energy
+            // channels. Physical closure additionally includes full dissipation.
+            "NO NAME" => self.internal + self.kinetic + self.rotation - self.external_work,
             "X-MOMENTUM" => self.momentum[0],
             "Y-MOMENTUM" => self.momentum[1],
             "Z-MOMENTUM" => self.momentum[2],
@@ -316,6 +332,32 @@ impl Sample {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reported_energy_defect_remains_distinct_from_physical_closure() {
+        let sample = Sample {
+            time: 0.,
+            ids: vec![],
+            displacement: vec![],
+            velocity: vec![],
+            internal: 3.,
+            material_work: 2.,
+            reported_numerical_work: 1.,
+            numerical_dissipation: 3.,
+            kinetic: 5.,
+            rotation: 7.,
+            external_work: 17.,
+            mass: 1.,
+            momentum: [0.; 3],
+            work_residual: 0.,
+        };
+        assert_eq!(
+            sample.material_work + sample.numerical_dissipation + sample.kinetic + sample.rotation,
+            sample.external_work
+        );
+        assert_eq!(sample.channel("NO NAME"), Some(-2.));
+        assert_eq!(sample.work_residual, 0.);
+    }
+
     #[test]
     fn retains_every_original_mesh_and_load() {
         let m = Model::original().unwrap();

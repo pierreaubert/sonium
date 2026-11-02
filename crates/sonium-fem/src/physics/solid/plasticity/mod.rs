@@ -16,6 +16,7 @@
 
 pub mod crash;
 pub mod eos;
+pub mod fabric19;
 pub mod finite_strain;
 pub mod foam_explicit;
 pub mod foam_plas33;

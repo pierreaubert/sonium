@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument("vendor",type=Path);p.add_argument("output",type=Path);args=p.parse_args()
+p.add_argument("vendor",type=Path);p.add_argument("output",type=Path);p.add_argument("--inputs",type=Path);args=p.parse_args()
 base=args.vendor/"starter/source/interfaces/inter3d1"
 source=(base/"i25neigh.F").read_text()
 start=source.index("      NVERTX=0");end=source.index("C     Compute addresses for Parith/ON",start)
@@ -77,38 +77,41 @@ program=driver+mapping+"""      WRITE(*,*)NADMSR
       ENDDO
       END
 """+"".join(routines)
-folder=args.output.parent
-model=json.loads((folder/"tetra4/model.json").read_text())
-owners=collections.Counter()
-for e in model["elements"]:
-    if e["kind"]!="TETRA4":continue
-    n=e["nodes"]
-    for omit in range(4):owners[tuple(sorted(n[:omit]+n[omit+1:]))]+=1
-listing=json.loads((folder/"starter_segments_reference.json").read_text())["interfaces"]
-mixed=json.loads((folder/"mixed_neighbors_reference.json").read_text())["records"][0]
-# These constructed inputs only mark internal faces. They deliberately exercise
-# the local kernel; actual original initialization also marks exposed junctions.
-# engine_topology_reference.json is the authoritative original-deck map.
-records=[]
-for interface in ["1","2"]:
-    faces=[f[:] for f in listing[interface]]
-    if interface=="2":
-        faces += [[f[1],f[0],f[3],f[2]] for f in faces[1784:]]
-    lookup={tuple(f):i for i,f in enumerate(faces)}
-    neighbors=[[None]*4 for f in faces]
-    for old,f in enumerate(mixed["faces"]):
-        if tuple(f) not in lookup:continue
-        i=lookup[tuple(f)]
-        neighbors[i]=[None if j is None else lookup[tuple(mixed["faces"][j])] for j in mixed["expected_neighbors"][old]]
-    solid=[i<1784 for i in range(len(faces))]
-    internal=[solid[i] and owners[tuple(sorted(f[:3]))]==2 for i,f in enumerate(faces)]
-    records.append(dict(label="original_interface_"+interface,faces=faces,solid=solid,internal=internal,neighbors=neighbors))
-faces=[[1,2,3,3],[2,1,4,4],[2,1,5,5],[1,2,6,6]]
-for reserved in [False,True]:
-    neighbors=[[None]*4 for _ in faces]
-    if reserved:neighbors[1][0]=3;neighbors[3][0]=1
-    records.append(dict(label=f"reserved_{reserved}",faces=faces,solid=[True]*4,internal=[True]*4,neighbors=neighbors))
-records.append(dict(label="quad_multiple_edges",faces=[[1,2,3,4],[3,2,1,5],[2,1,6,6]],solid=[True]*3,internal=[True]*3,neighbors=[[None]*4 for _ in range(3)]))
+if args.inputs:
+    records=json.loads(args.inputs.read_text())["records"]
+else:
+    folder=args.output.parent
+    model=json.loads((folder/"tetra4/model.json").read_text())
+    owners=collections.Counter()
+    for e in model["elements"]:
+        if e["kind"]!="TETRA4":continue
+        n=e["nodes"]
+        for omit in range(4):owners[tuple(sorted(n[:omit]+n[omit+1:]))]+=1
+    listing=json.loads((folder/"starter_segments_reference.json").read_text())["interfaces"]
+    mixed=json.loads((folder/"mixed_neighbors_reference.json").read_text())["records"][0]
+    # These constructed inputs only mark internal faces. They deliberately exercise
+    # the local kernel; actual original initialization also marks exposed junctions.
+    # engine_topology_reference.json is the authoritative original-deck map.
+    records=[]
+    for interface in ["1","2"]:
+        faces=[f[:] for f in listing[interface]]
+        if interface=="2":
+            faces += [[f[1],f[0],f[3],f[2]] for f in faces[1784:]]
+        lookup={tuple(f):i for i,f in enumerate(faces)}
+        neighbors=[[None]*4 for f in faces]
+        for old,f in enumerate(mixed["faces"]):
+            if tuple(f) not in lookup:continue
+            i=lookup[tuple(f)]
+            neighbors[i]=[None if j is None else lookup[tuple(mixed["faces"][j])] for j in mixed["expected_neighbors"][old]]
+        solid=[i<1784 for i in range(len(faces))]
+        internal=[solid[i] and owners[tuple(sorted(f[:3]))]==2 for i,f in enumerate(faces)]
+        records.append(dict(label="original_interface_"+interface,faces=faces,solid=solid,internal=internal,neighbors=neighbors))
+    faces=[[1,2,3,3],[2,1,4,4],[2,1,5,5],[1,2,6,6]]
+    for reserved in [False,True]:
+        neighbors=[[None]*4 for _ in faces]
+        if reserved:neighbors[1][0]=3;neighbors[3][0]=1
+        records.append(dict(label=f"reserved_{reserved}",faces=faces,solid=[True]*4,internal=[True]*4,neighbors=neighbors))
+    records.append(dict(label="quad_multiple_edges",faces=[[1,2,3,4],[3,2,1,5],[2,1,6,6]],solid=[True]*3,internal=[True]*3,neighbors=[[None]*4 for _ in range(3)]))
 with tempfile.TemporaryDirectory(prefix="type25-solid-vertices-") as tmp:
     root=Path(tmp);(root/"probe.f").write_text(program)
     subprocess.run(["gfortran","-ffixed-line-length-none",str(root/"probe.f"),"-o",str(root/"probe")],check=True)

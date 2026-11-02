@@ -5,11 +5,10 @@
 //! remain separate operations and are required before full transient parity.
 
 // Rust guideline compliant 2026-02-21
-use super::State;
+use super::{NodeFields, State};
 use sonium_fem::physics::solid::contact::{
     kinematic_wall::WallStep, moving_wall::TranslatingParallelogram,
 };
-use std::collections::BTreeMap;
 
 impl State {
     /// Applies the preceding moving-wall reaction before reducing nodal forces.
@@ -18,8 +17,8 @@ impl State {
     /// Rejects invalid force maps or nonfinite wall reactions.
     pub fn acceleration_with_wall_reaction(
         &self,
-        force: &BTreeMap<usize, [f64; 6]>,
-    ) -> Result<BTreeMap<usize, [f64; 6]>, String> {
+        force: &NodeFields<6>,
+    ) -> Result<NodeFields<6>, String> {
         if force.keys().ne(self.model.nodes.keys()) {
             return Err("incomplete onefile wall force map".into());
         }
@@ -42,7 +41,7 @@ impl State {
     /// Rejects invalid acceleration maps, geometry, or timestep data.
     pub fn project_moving_wall(
         &mut self,
-        acceleration: &mut BTreeMap<usize, [f64; 6]>,
+        acceleration: &mut NodeFields<6>,
         dt: f64,
         velocity_dt: f64,
         previous_dt: f64,

@@ -1,5 +1,6 @@
 """Compile pinned S8ZDEFO3 to check HA8 strain and assumed-volume updates."""
 import argparse
+import gzip
 import hashlib
 import json
 import math
@@ -35,11 +36,12 @@ def probe(vendor,scratch,derivatives,output):
     assert names[0]=='PXC1' and names[-1]=='JCVT' and len(names)==len(set(names))
     integers={'ICP','ICR','ICS','ICT','NGL','IDEG','NEL','ISMSTR','JCVT'}
     real=[n for n in names if n not in integers]
-    lines=['program oracle','implicit none','real(8) :: DT1','common /QADT/ DT1',
+    lines=['program oracle','implicit none','integer :: record_index','real(8) :: DT1','common /QADT/ DT1',
            'integer :: ICP,ICR,ICS,ICT,NGL(1),IDEG(1),NEL,ISMSTR,JCVT']
     lines += [f'real(8) :: {n}(1)' for n in real]
     records=[]
-    fixture=json.loads(derivatives.read_text())
+    fixture=json.loads(gzip.decompress(derivatives.read_bytes()) if derivatives.suffix=='.gz' else derivatives.read_text())
+    inputs=[]
     for input_index,record in enumerate(fixture['records']):
         for activity in (1.,.4):
             velocity=[[math.sin(3*n+i+.3) for i in range(3)] for n in range(8)]
@@ -48,31 +50,38 @@ def probe(vendor,scratch,derivatives,output):
             values.update(DTI=1/.03,VOLO=record['volume'],VOL0DP=record['volume'],EINT=2.,OFF=activity,OFFS=activity)
             for n,v in enumerate(velocity):
                 for i,axis in enumerate('XYZ'):values[f'V{axis}{n+1}']=v[i]
-            lines += ['DT1=.03D0','ICP=2','ICR=0','ICS=0','ICT=0','NGL=1','IDEG=0','NEL=1','ISMSTR=2','JCVT=2']
-            for name in real:lines.append(f'{name}(1)={values[name]:.17e}'.replace('e','D'))
-            lines.append('call S8ZDEFO3( &\n'+', &\n'.join(names)+')')
-            fields=['DXX','DYY','DZZ','D4','D5','D6','DSV','VOLO','EINT','VOL0DP']
-            lines.append("write(*,'(*(ES26.17E3,1X))') &\n"+', &\n'.join(f'{n}(1)' for n in fields))
+            inputs.append(' '.join(f'{values[name]:.17e}' for name in real))
             records.append({'operator_index':input_index,'velocity':velocity,'dt':.03,'activity':activity})
-    lines.append('end program')
+    lines += [f'do record_index=1,{len(records)}',
+              'DT1=.03D0','ICP=2','ICR=0','ICS=0','ICT=0','NGL=1','IDEG=0','NEL=1','ISMSTR=2','JCVT=2',
+              'read(*,*) &\n'+', &\n'.join(f'{n}(1)' for n in real),
+              'call S8ZDEFO3( &\n'+', &\n'.join(names)+')']
+    fields=['DXX','DYY','DZZ','D4','D5','D6','DSV','VOLO','EINT','VOL0DP']
+    lines += ["write(*,'(*(ES26.17E3,1X))') &\n"+', &\n'.join(f'{n}(1)' for n in fields),
+              'end do','end program']
+    input_path=scratch/'inputs.txt';input_path.write_text('\n'.join(inputs)+'\n')
     wrapper=scratch/'wrapper.f90';wrapper.write_text('\n'.join(lines)+'\n')
     exe=scratch/'oracle'
     subprocess.run(['gfortran','-O0','-ffixed-line-length-none','-ffree-line-length-none','-fcheck=all',
                     str(scratch/'routine.f'),str(wrapper),'-o',str(exe)],check=True)
-    rows=subprocess.check_output([str(exe)],text=True).splitlines()
+    with input_path.open() as stream:
+        result=subprocess.check_output([str(exe)],stdin=stream,text=True)
+    (scratch/'outputs.txt').write_text(result)
+    rows=result.splitlines()
     assert len(rows)==len(records)
     for record,line in zip(records,rows):
         v=list(map(float,line.split()));assert len(v)==10 and all(map(math.isfinite,v))
         record['strain_increment']=[x*record['dt'] for x in v[:6]]
         record['assumed_volume_increment']=v[6]
         record['updated_volume']=v[7];record['updated_specific_energy']=v[8];record['updated_response_volume']=v[9]
-    output.write_text(json.dumps({'verified':False,'stage':'compiled HA8 local kinematics oracle, not transient parity',
+    document=json.dumps({'verified':False,'stage':'compiled HA8 local kinematics oracle, not transient parity',
         'source_commit':COMMIT,'source_file':path,'source_sha256':hashlib.sha256(raw).hexdigest(),
         'operator_fixture_sha256':hashlib.sha256(derivatives.read_bytes()).hexdigest(),
         'wrapper_sha256':hashlib.sha256(wrapper.read_bytes()).hexdigest(),
         'executable_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
         'compiler':subprocess.check_output(['gfortran','--version'],text=True).splitlines()[0],
-        'records':records},indent=2)+'\n')
+        'records':records},indent=2)+'\n'
+    output.write_bytes(gzip.compress(document.encode(),mtime=0) if output.suffix=='.gz' else document.encode())
 
 
 if __name__=='__main__':

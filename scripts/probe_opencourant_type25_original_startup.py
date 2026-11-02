@@ -1,4 +1,4 @@
-"""Verify original tetra4 startup has no retained overlaps, with an overlapping positive control."""
+"""Verify original TYPE25 startup has no retained overlaps, with an overlapping positive control."""
 import argparse
 import gzip
 import hashlib
@@ -8,11 +8,11 @@ from pathlib import Path
 import re
 import subprocess
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('vendor',type=Path);p.add_argument('scratch',type=Path);p.add_argument('output',type=Path)
+p.add_argument('vendor',type=Path);p.add_argument('scratch',type=Path);p.add_argument('output',type=Path);p.add_argument('--case',choices=['tetra4','hexa8'],default='tetra4')
 a=p.parse_args();a.scratch=a.scratch.resolve();a.scratch.mkdir(parents=True,exist_ok=True)
-source=a.vendor/'qa-tests/miniqa/INTERF/INT_25/tetra4/data/model_00_0000.rad'
+source=a.vendor/f'qa-tests/miniqa/INTERF/INT_25/{a.case}/data/model_00_0000.rad'
 raw=source.read_bytes();digest=hashlib.sha256(raw).hexdigest()
-assert digest=='d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0'
+assert digest=={'tetra4':'d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0','hexa8':'6acdc0be3b1c0f033952b6d29b47102ad43a617bf86b6f420b2387ca3a158335'}[a.case]
 original=raw.decode();assert '/IOFLAG' not in original
 verbose=original.replace('/END','/IOFLAG\n         5                             0         0         0         0\n/END')
 start=verbose.index('/PROP/SHELL/4');end=verbose.index('\n/',start+1)
@@ -41,5 +41,5 @@ for name,deck in [('original',verbose),('overlap_control',control)]:
 assert results['original']['warnings']==0,results
 assert results['overlap_control']['warnings']>0,results
 paths=[a.vendor/'starter/source/interfaces/inter3d1'/f for f in ['i25pwr3.F','inint3.F']]
-a.output.write_text(json.dumps(dict(verified=False,description=__doc__,original_deck_sha256=digest,starter_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},results=results),indent=2)+'\n')
+a.output.write_text(json.dumps(dict(verified=False,description=__doc__,case=a.case,original_deck_sha256=digest,starter_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},results=results),indent=2)+'\n')
 print(results)

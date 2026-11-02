@@ -23,7 +23,7 @@
 //!   the gate's per-channel metrics.
 //! * Vanishing TYPE3 small-shell membrane stresses (3): all four
 //!   secondaries receive identical penalty/friction forces, so the
-//!   shell stress vanishes by symmetry (vendor peaks within 1.4% of
+//!   shell stress vanishes by symmetry (vendor peaks within 1.47% of
 //!   the fixture's dominant small-shell stress, vendor temporal
 //!   budgets 41-101). They are certified against that dominant scale
 //!   with relative budgets retained as informational metrics.
@@ -104,13 +104,13 @@ const PEAK_ERROR_LIMIT: f64 = 0.05;
 /// (FRICT41 friction-gate pattern).
 const RINGING_PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
 /// Scaled-peak self-convergence for the frictional ledger (the scaled
-/// peaks of the two native levels agree to 4e-5 measured).
+/// peaks of the two native levels agree to 4.6e-6 measured).
 const FRICTIONAL_PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
 /// Vendor vanishing peaks must stay below this fraction of the
-/// dominant stress peak (measured worst case 1.34%).
+/// dominant stress peak (measured worst case 1.47%).
 const VANISHING_PEAK_RATIO_LIMIT: f64 = 0.02;
 /// Accounted ledger residual bound relative to peak external work
-/// (measured about 8e-10 on both native levels).
+/// (measured below 6.5e-9 on both native levels).
 const LEDGER_LIMIT: f64 = 1e-6;
 
 fn checksum(bytes: &[u8]) -> String {

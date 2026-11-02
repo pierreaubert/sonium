@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('vendor',type=Path);p.add_argument('output',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('vendor',type=Path);p.add_argument('output',type=Path);p.add_argument('--inputs',type=Path);a=p.parse_args()
 source=a.vendor/'engine/source/interfaces/int25/i25dst3_3.F';s=source.read_text()
 start=s.index('      DO I=1,JLT',s.index('      EPSEG ='))
 end=s.index('C cas general',start)
@@ -69,6 +69,8 @@ for source_row,shape,pattern in itertools.product(list(records)[:18],[1,2,3],ran
     elif pattern==4:row['corners'][i]=[[.6,.8,0.],[-.6,-.8,0.]]
     else:row['corners'][i]=[[.123456789,.987654321,0.],[.234567891,.876543219,0.]]
     records.append(row)
+if a.inputs:
+    records=json.loads(a.inputs.read_text())['records']
 with tempfile.TemporaryDirectory(prefix='type25-quad-geometry-') as tmp:
     root=Path(tmp);(root/'probe.f').write_text(program)
     subprocess.run(['gfortran','-ffixed-line-length-none',str(root/'probe.f'),'-o',str(root/'probe')],check=True)

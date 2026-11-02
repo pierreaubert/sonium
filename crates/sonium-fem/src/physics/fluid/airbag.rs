@@ -33,7 +33,10 @@
 //! temperature terms, tabulated injector mass and temperature laws,
 //! pressure- and time-gated vents, directed chamber links, conical
 //! and dihedral jetting, and starter-equivalent initial conditions.
-//! Not implemented: Chemkin venting, fabric porosity and blockage,
+//! Constant `/LEAK/MAT` fabric porosity and contact coverage share the
+//! isentropic vent limiter and gas mixture outflow. Structural surface area
+//! and coverage remain independent inputs from the mechanical solver.
+//! Not implemented: Chemkin venting, tabulated/strain-dependent fabric leakage,
 //! `ITTF` time shifts, Python functions, the FVMBAG family, and the
 //! mechanical side (pressure loads, viscous damping work, timestep).
 //! Those live in the card layer or the structural solver; the gas
@@ -51,6 +54,11 @@
 //! ```
 
 // Rust guideline compliant 2026-02-21
+
+#[path = "airbag_porosity.rs"]
+mod porosity;
+#[doc(inline)]
+pub use porosity::{FabricContact, FabricPorosity, PorousSample, PorousSurface};
 
 /// Default initial temperature in kelvin.
 ///
@@ -1006,6 +1014,8 @@ pub struct Chamber {
     pub injectors: Vec<InjectorState>,
     /// Per-vent running state.
     pub vents: Vec<VentState>,
+    /// Porous fabric surfaces with current structural geometry and gas losses.
+    pub porous_surfaces: Vec<PorousSurface>,
     /// Directed communication links.
     pub links: Vec<Link>,
     /// Lagged initial-gas outflow mass rate (B-phase output).
@@ -1088,6 +1098,7 @@ impl Chamber {
                 .map(|jet| InjectorState::new(jet.clone(), t0))
                 .collect(),
             vents,
+            porous_surfaces: Vec::new(),
             links,
             out_mass_rate: 0.0,
             out_energy_rate: 0.0,
@@ -1443,6 +1454,10 @@ impl Chambers {
                 vent.mass_out += vent.out_mass_rate * dt;
                 vent.energy_out += vent.out_energy_rate * dt;
             }
+            for surface in &mut chamber.porous_surfaces {
+                surface.flow.mass_out += surface.flow.mass_rate * dt;
+                surface.flow.energy_out += surface.flow.energy_rate * dt;
+            }
         }
         for (index, chamber) in self.chambers.iter_mut().enumerate() {
             Self::chamber_step_a(chamber, volumes[index], areas[index], dt, t);
@@ -1554,11 +1569,27 @@ impl Chambers {
     /// ```
     pub fn sample(&self, index: usize) -> ThSample {
         let chamber = &self.chambers[index];
-        let vent_area: f64 = chamber.vents.iter().map(|vent| vent.open_area).sum();
+        let vent_area: f64 = chamber
+            .vents
+            .iter()
+            .map(|vent| vent.open_area)
+            .chain(
+                chamber
+                    .porous_surfaces
+                    .iter()
+                    .map(|surface| surface.flow.open_area),
+            )
+            .sum();
         let flow: f64 = chamber
             .vents
             .iter()
             .map(|vent| vent.open_area * vent.velocity)
+            .chain(
+                chamber
+                    .porous_surfaces
+                    .iter()
+                    .map(|surface| surface.flow.open_area * surface.flow.velocity),
+            )
             .sum();
         ThSample {
             mass: chamber.total_mass,
@@ -1689,6 +1720,13 @@ impl Chambers {
                 .open_area(chamber.pressure, chamber.pext, volume, area);
             open_total += vent.open_area;
         }
+        for surface in &mut chamber.porous_surfaces {
+            surface.flow.open_area = surface.effective_area();
+            surface.flow.velocity = 0.;
+            surface.flow.mass_rate = 0.;
+            surface.flow.energy_rate = 0.;
+            open_total += surface.flow.open_area;
+        }
         if open_total <= 0.0 {
             return;
         }
@@ -1716,6 +1754,11 @@ impl Chambers {
             vent.velocity = flow.velocity;
             vent.out_mass_rate = flow.exit_density * flow.velocity * vent.open_area;
             vent.out_energy_rate = vent.out_mass_rate * hspec;
+        }
+        for surface in &mut chamber.porous_surfaces {
+            surface.flow.velocity = flow.velocity;
+            surface.flow.mass_rate = flow.exit_density * flow.velocity * surface.flow.open_area;
+            surface.flow.energy_rate = surface.flow.mass_rate * hspec;
         }
         let fractions = chamber.gas_fractions();
         let enthalpy = chamber.split_enthalpies();
@@ -1986,6 +2029,111 @@ mod tests {
             pext: 1.0135e-4,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn porous_surface_and_ordinary_vents_share_one_velocity_limiter() {
+        let mut config = tank_config();
+        config.vents = vec![Vent::new(10., 0., 0., 0., 1e30)];
+        let mut ordinary = Chamber::from_config(&config, 1000., 100.);
+        config.vents = vec![Vent::new(5., 0., 0., 0., 1e30)];
+        let mut mixed = Chamber::from_config(&config, 1000., 100.);
+        mixed.porous_surfaces.push(
+            PorousSurface::new(
+                FabricPorosity::new(1., 0.5, 0.).unwrap(),
+                10.,
+                0.,
+                FabricContact::None,
+            )
+            .unwrap(),
+        );
+        for chamber in [&mut ordinary, &mut mixed] {
+            chamber.temperature *= 2.;
+            chamber.pressure *= 2.;
+        }
+        let mut reference = Chambers::new(vec![ordinary]);
+        let mut coupled = Chambers::new(vec![mixed]);
+        // This long interval activates the joint volume/energy outflow cap.
+        // Independently capping each outlet would remove too much gas.
+        reference.step_b(100., 0.);
+        coupled.step_b(100., 0.);
+        let surface = coupled.chamber(0).porous_surfaces[0].sample();
+        assert_eq!(surface.open_area, 5.);
+        assert!(surface.mass_rate > 0.);
+        close(
+            surface.velocity,
+            reference.chamber(0).vents[0].velocity,
+            1e-14,
+        );
+        close(
+            surface.mass_rate,
+            coupled.chamber(0).vents[0].out_mass_rate,
+            1e-20,
+        );
+        close(
+            surface.mass_rate + coupled.chamber(0).vents[0].out_mass_rate,
+            reference.chamber(0).vents[0].out_mass_rate,
+            1e-20,
+        );
+        close(coupled.sample(0).vent_area, 10., 1e-14);
+        close(
+            coupled.sample(0).vent_velocity,
+            reference.sample(0).vent_velocity,
+            1e-14,
+        );
+        let initial = coupled.chamber(0).total_mass;
+        reference.step_a(&[1000.], &[100.], 100., 100.);
+        coupled.step_a(&[1000.], &[100.], 100., 100.);
+        let chamber = coupled.chamber(0);
+        close(chamber.total_mass, reference.chamber(0).total_mass, 1e-20);
+        close(chamber.temperature, reference.chamber(0).temperature, 1e-12);
+        let out = chamber.porous_surfaces[0].sample().mass_out + chamber.vents[0].mass_out;
+        close(chamber.total_mass + out, initial, 1e-20);
+        close(
+            chamber.porous_surfaces[0].sample().energy_out,
+            chamber.vents[0].energy_out,
+            1e-12,
+        );
+    }
+
+    #[test]
+    fn fabric_geometry_update_preserves_lagged_flow_and_closes_next_outflow() {
+        let mut chamber = Chamber::from_config(&tank_config(), 1000., 100.);
+        chamber.temperature *= 2.;
+        chamber.pressure *= 2.;
+        chamber.porous_surfaces.push(
+            PorousSurface::new(
+                FabricPorosity::new(1., 1., 0.).unwrap(),
+                8.,
+                0.,
+                FabricContact::ExcludeBlocked,
+            )
+            .unwrap(),
+        );
+        let mut bags = Chambers::new(vec![chamber]);
+        bags.step_b(0.01, 0.);
+        let initial = bags.chamber(0).total_mass;
+        let before = bags.chamber(0).porous_surfaces[0].sample();
+        assert!(before.mass_rate > 0.);
+        bags.chamber_mut(0).porous_surfaces[0]
+            .update_geometry(8., 1., FabricContact::ExcludeBlocked)
+            .unwrap();
+        assert_eq!(
+            bags.chamber(0).porous_surfaces[0].sample().mass_rate,
+            before.mass_rate
+        );
+        bags.step_a(&[1000.], &[100.], 0.01, 0.01);
+        close(
+            bags.chamber(0).total_mass,
+            initial - before.mass_rate * 0.01,
+            1e-20,
+        );
+        bags.step_b(0.01, 0.01);
+        let after = bags.chamber(0).porous_surfaces[0].sample();
+        assert_eq!(after.open_area, 0.);
+        assert_eq!(after.mass_rate, 0.);
+        assert_eq!(after.energy_rate, 0.);
+        close(after.mass_out, before.mass_rate * 0.01, 1e-20);
     }
 
     #[test]

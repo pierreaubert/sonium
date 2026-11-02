@@ -86,7 +86,8 @@ def interpolate(times, values, time):
 
 def diagnose(native_path, reference_path):
     # A live writer may have a partial final line; snapshot complete records only.
-    raw = native_path.read_bytes()
+    encoded = native_path.read_bytes()
+    raw = gzip.decompress(encoded) if encoded[:2] == b"\x1f\x8b" else encoded
     complete = raw[:raw.rfind(b"\n") + 1]
     records = [json.loads(line) for line in complete.splitlines()]
     metadata, rows = records[0], records[1:]
@@ -150,6 +151,14 @@ def diagnose(native_path, reference_path):
         "native_snapshot_sha256": hashlib.sha256(complete).hexdigest(),
         "reference_sha256": hashlib.sha256(reference_bytes).hexdigest(),
         "native_end": times[-1], "required_end": metadata["end"],
+        "native_material_strain_epoch": metadata.get("material_strain_epoch", "legacy unspecified"),
+        "native_membrane_correction_tag": metadata.get("membrane_transverse_motion_correction"),
+        "native_type7_quadratic_damping_ratio": metadata.get("type7_quadratic_damping_ratio"),
+        "native_contact_velocity_epoch": metadata.get("contact_velocity_epoch", "stored previous halfstep"),
+        "native_hourglass_velocity_epoch": metadata.get("hourglass_velocity_epoch", "stored previous halfstep"),
+        "native_hourglass_elastic_history_epoch": metadata.get("hourglass_elastic_history_epoch", "source endpoint"),
+        "native_contact_parameters_match_source": metadata.get("type7_quadratic_damping_ratio") == .4,
+        "native_shell_npt3_rule": metadata.get("shell_npt3_rule"),
         "native_full_duration": rows[-1]["step"] == metadata["steps"],
         "comparison_end": end, "comparison_knots": len(knots),
         "mapped_channels": len(names),

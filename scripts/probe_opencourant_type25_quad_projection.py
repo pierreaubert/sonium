@@ -1,13 +1,19 @@
 """Execute original I25DST3_21 projections and within-face retained selection."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import itertools
 import json
 from pathlib import Path
 import subprocess
 import tempfile
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('vendor',type=Path);p.add_argument('output',type=Path);a=p.parse_args()
-source=a.vendor/'engine/source/interfaces/int25/i25dst3_21.F';s=source.read_text();start=s.index('      FAR(1:JLT,1:4)');end=s.index('C     PREVENT IMPACT',start)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('vendor',type=Path);p.add_argument('output',type=Path)
+p.add_argument('--cases',type=Path);p.add_argument('--scratch',type=Path);p.add_argument('--source-commit')
+a=p.parse_args()
+source_path='engine/source/interfaces/int25/i25dst3_21.F';source=a.vendor/source_path
+raw=(subprocess.check_output(['git','-C',str(a.vendor),'show',f'{a.source_commit}:{source_path}'])
+     if a.source_commit else source.read_bytes())
+s=raw.decode();start=s.index('      FAR(1:JLT,1:4)');end=s.index('C     PREVENT IMPACT',start)
 block='\n'.join(l for l in s[start:end].splitlines() if not l.startswith('#include'))+'\n'
 header='''      PROGRAM PROBE
       IMPLICIT NONE
@@ -44,12 +50,17 @@ cases=[dict(vertices=q,point=[x,y,z]) for q,x,y,z in itertools.product(quads,[-.
 for q in quads:
     cases.append(dict(vertices=q,point=[.25*sum(p[k] for p in q) for k in range(3)]))
     cases.extend(dict(vertices=q,point=p) for p in q)
-with tempfile.TemporaryDirectory(prefix='type25-quad-projection-') as tmp:
+if a.cases:
+    cases=json.loads(a.cases.read_text())['records']
+if a.scratch:
+    a.scratch=a.scratch.resolve();a.scratch.mkdir(parents=True,exist_ok=False)
+context=nullcontext(str(a.scratch)) if a.scratch else tempfile.TemporaryDirectory(prefix='type25-quad-projection-')
+with context as tmp:
     root=Path(tmp);(root/'probe.f').write_text(program)
     subprocess.run(['gfortran','-ffixed-line-length-none',str(root/'probe.f'),'-o',str(root/'probe')],check=True)
     for row in cases:
         data=' '.join(str(row['vertices'][j][k]) for k in range(3) for j in range(4))+'\n'+' '.join(map(str,row['point']))+'\n'
         out=list(map(float,subprocess.run([str(root/'probe')],input=data,text=True,capture_output=True,check=True).stdout.split()))
         assert len(out)==25;row['selected']=int(out[0])-1 if out[0] else None;row['expected']=[out[1+6*i:1+6*i+6] for i in range(4)]
-a.output.write_text(json.dumps(dict(verified=False,description=__doc__,source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),block_sha256=hashlib.sha256(block.encode()).hexdigest(),records=cases),indent=2)+'\n')
+a.output.write_text(json.dumps(dict(verified=False,description=__doc__,source_sha256=hashlib.sha256(raw).hexdigest(),block_sha256=hashlib.sha256(block.encode()).hexdigest(),records=cases),indent=2)+'\n')
 print(f'Retained {len(cases)} quadrilateral projection cases')

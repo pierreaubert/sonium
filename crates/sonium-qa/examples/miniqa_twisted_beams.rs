@@ -1,9 +1,10 @@
-//! Full original SMOKE_TEST spatial diagnostic; QBAT parity remains unverified.
+//! Full original SMOKE_TEST QBAT transient diagnostic; parity remains unverified.
 
 // Rust guideline compliant 2026-02-21
 #[path = "../bin/support/twisted_beams.rs"]
 mod native;
 use sonium_qa::rad::oc_golden::Golden;
+use std::io::Read;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
@@ -13,13 +14,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(String::as_str)
         .unwrap_or("/tmp/miniqa-twisted-beams.json");
     let model = native::Model::original()?;
-    let samples = model.solve(dt, 1e-5)?;
+    let mitc4 = args.get(4).is_some_and(|mode| mode == "mitc4");
+    let samples = if mitc4 {
+        model.solve_mitc4(dt, 1e-5)?
+    } else {
+        model.solve(dt, 1e-5)?
+    };
     // All native dynamics finish before external response data are read.
     let path = args.get(3).map(String::as_str).unwrap_or(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/goldens/miniqa/SMOKE_TEST.json"
     ));
-    let reference: Golden = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+    let file = std::fs::File::open(path)?;
+    let reader: Box<dyn Read> = if path.ends_with(".gz") {
+        Box::new(flate2::read::GzDecoder::new(file))
+    } else {
+        Box::new(file)
+    };
+    let reference: Golden = serde_json::from_reader(reader)?;
     if reference.case != "SMOKE_TEST"
         || reference.time.len() < 2
         || reference.time[0] != 0.
@@ -89,7 +101,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|s| s.work_residual.abs() / work)
         .fold(0., f64::max);
     let result = serde_json::json!({"case":"SMOKE_TEST","verified":false,
-        "native_formulation":"full curved corotational MITC4 with constant midsurface shear; vendor QBAT12 equivalence is not established",
+        "native_formulation": if mitc4 {"curved corotational MITC4 negative control"}
+            else {"native QBAT12 with evolving geometry, full rigid projection and independent Gauss material states; transient parity unverified"},
         "nodes":model.ids.len(),"dofs":model.mass.len(),"elements_per_part":model.element_counts,
         "dt":dt,"end_time":native::END,"history_budgets":budgets,"native_histories":histories,
         "relative_work_balance":balance,"samples":samples});

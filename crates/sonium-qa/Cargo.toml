@@ -6118,6 +6118,11 @@ path = "bin/fem_opencourant_int357.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]
+name = "qa-fem-opencourant-dmafnlin"
+path = "bin/fem_opencourant_dmafnlin.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
 name = "qa-fem-opencourant-kinematic-joint"
 path = "bin/fem_opencourant_kinematic_joint.rs"
 required-features = ["qa-binaries"]
@@ -6230,4 +6235,24 @@ required-features = ["qa-binaries"]
 [[bin]]
 name = "qa-fem-opencourant-new-box-grshel"
 path = "bin/fem_opencourant_new_box_grshel.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-twisted-beams"
+path = "bin/fem_opencourant_twisted_beams.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-small-boule"
+path = "bin/fem_opencourant_small_boule.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-small-boule-igsti"
+path = "bin/fem_opencourant_small_boule_igsti.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-onefile"
+path = "bin/fem_opencourant_onefile.rs"
 required-features = ["qa-binaries"]

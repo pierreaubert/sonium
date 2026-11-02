@@ -4,9 +4,27 @@
 //! It does not substitute the ISOLID=1 force operator for that formulation.
 
 // Rust guideline compliant 2026-02-21
+use super::{frame::Frame, ha8};
 use serde::Deserialize;
 use sonium_fem::physics::solid::nonlinear_solid::HexExplicitGeom;
 use std::collections::{BTreeMap, BTreeSet};
+
+fn initial_brick_mass(coordinates: &[[f64; 3]; 8]) -> Result<(f64, f64), String> {
+    let frame = Frame::new(coordinates)?;
+    let local = coordinates.map(|x| frame.local(x));
+    let (_, volume) = ha8::centroid_geometry(&local)?;
+    // Starter S8ZINIT3 calls SVALUE0 in r/s/t visit order before SMASS3,
+    // including bricks subsequently constrained by the rigid body.
+    let mut density = 0.;
+    for point in ha8::VISIT_ORDER {
+        let natural = sonium_fem::physics::solid::nonlinear_solid::HEX_NODES[point]
+            .map(|x| x * ha8::GAUSS_POINT);
+        let gauss = ha8::gauss_geometry(&local, natural)?;
+        let weight = gauss.volume / volume;
+        density += weight * 2.7e-6;
+    }
+    Ok((density * volume * 0.125, volume))
+}
 
 #[derive(Debug, Deserialize)]
 struct Element {
@@ -30,9 +48,18 @@ struct Input {
 #[derive(Debug)]
 pub struct Brick {
     pub id: usize,
+    pub part: usize,
     pub nodes: [usize; 8],
     pub geometry: HexExplicitGeom,
     pub rigid: bool,
+}
+
+/// One original fixed steel obstacle, retained for TYPE25 surface construction.
+#[derive(Debug)]
+pub struct Shell {
+    pub id: usize,
+    pub nodes: [usize; 4],
+    pub area: f64,
 }
 
 /// Full original nodal mass and independently moving solid partition.
@@ -41,6 +68,7 @@ pub struct Model {
     pub positions: BTreeMap<usize, [f64; 3]>,
     pub mass: BTreeMap<usize, f64>,
     pub bricks: Vec<Brick>,
+    pub shells: Vec<Shell>,
     pub free: BTreeSet<usize>,
     pub fixed: BTreeSet<usize>,
     pub slaves: BTreeSet<usize>,
@@ -65,6 +93,7 @@ fn load(json: &str) -> Result<Model, String> {
     }
     let mut mass: BTreeMap<_, _> = input.nodes.keys().map(|&id| (id, 0.)).collect();
     let mut bricks = Vec::new();
+    let mut shells = Vec::new();
     let mut solid_nodes = BTreeSet::new();
     let mut shell_nodes = BTreeSet::new();
     let mut identities = BTreeSet::new();
@@ -86,18 +115,19 @@ fn load(json: &str) -> Result<Model, String> {
                     .as_slice()
                     .try_into()
                     .map_err(|_| "brick needs eight nodes")?;
-                let geometry = HexExplicitGeom::new(
+                let mut geometry = HexExplicitGeom::new(
                     coordinates
                         .try_into()
                         .map_err(|_| "brick needs eight coordinates")?,
                 )
                 .map_err(|e| e.to_string())?;
-                // Original aluminum density in kg/mm^3; uniform nodal lumping.
-                let nodal_mass = 2.7e-6 * geometry.volume / 8.;
                 solid_nodes.extend(nodes);
                 let rigid = nodes.iter().all(|n| input.rigid_slave_nodes.contains(n));
+                let (nodal_mass, source_volume) = initial_brick_mass(&geometry.coords)?;
+                geometry.volume = source_volume;
                 bricks.push(Brick {
                     id: element.id,
+                    part: element.part,
                     nodes,
                     geometry,
                     rigid,
@@ -119,6 +149,15 @@ fn load(json: &str) -> Result<Model, String> {
                     return Err("invalid shell area".into());
                 }
                 shell_nodes.extend(element.nodes.iter().copied());
+                shells.push(Shell {
+                    id: element.id,
+                    nodes: element
+                        .nodes
+                        .as_slice()
+                        .try_into()
+                        .map_err(|_| "invalid obstacle nodes")?,
+                    area,
+                });
                 // Original steel density and 1.5 mm shell thickness.
                 7.9e-6 * 1.5 * area / 4.
             }
@@ -144,22 +183,26 @@ fn load(json: &str) -> Result<Model, String> {
         .difference(&input.rigid_slave_nodes)
         .copied()
         .collect();
-    let rigid_mass: f64 = input.rigid_slave_nodes.iter().map(|n| mass[n]).sum();
+    // INIRBY replaces an exactly massless primary by EM20 before accumulating
+    // secondary mass and moments. That seed can survive later rounding.
+    let rigid_mass = input
+        .rigid_slave_nodes
+        .iter()
+        .fold(1e-20, |sum, n| sum + mass[n]);
     if rigid_mass <= 0. {
         return Err("empty rigid mass".into());
     }
     let rigid_center = std::array::from_fn(|i| {
-        input
-            .rigid_slave_nodes
-            .iter()
-            .map(|n| mass[n] * input.nodes[n][i])
-            .sum::<f64>()
-            / rigid_mass
+        input.rigid_slave_nodes.iter().fold(
+            input.nodes[&input.prescribed_master][i] * 1e-20,
+            |sum, n| sum + input.nodes[n][i] * mass[n],
+        ) / rigid_mass
     });
     Ok(Model {
         positions: input.nodes,
         mass,
         bricks,
+        shells,
         free,
         fixed,
         slaves: input.rigid_slave_nodes,
@@ -172,6 +215,35 @@ fn load(json: &str) -> Result<Model, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn original_free_fixed_and_rigid_masses_match_observed_starter_values_exactly() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_initial_mass_reference.json"
+        ))
+        .unwrap();
+        assert_eq!(fixture["normal_termination"], true);
+        assert_eq!(fixture["instrumented_history_prefix_bit_identical"], true);
+        let model = original().unwrap();
+        for (group, count) in [
+            ("free_node_mass", 180),
+            ("fixed_node_mass", 188),
+            ("slave_node_mass", 40),
+        ] {
+            let masses = fixture[group].as_object().unwrap();
+            assert_eq!(masses.len(), count);
+            for (node, mass) in masses {
+                assert_eq!(
+                    model.mass[&node.parse::<usize>().unwrap()],
+                    mass.as_f64().unwrap(),
+                    "node{node}"
+                );
+            }
+        }
+        assert_eq!(model.rigid_mass, fixture["rigid_mass"].as_f64().unwrap());
+        let center: [f64; 3] = serde_json::from_value(fixture["rigid_center"].clone()).unwrap();
+        assert_eq!(model.rigid_center, center);
+    }
 
     #[test]
     fn original_mass_and_constraint_partition() {

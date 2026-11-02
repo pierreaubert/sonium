@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn section_extracts_only_the_listed_side_under_uniform_extension() {
         let mut s = State::original().unwrap();
-        for (&n, v) in &mut s.velocity {
+        for (&n, v) in s.velocity.iter_mut() {
             v[0] = 1e-4 * s.position[&n][0];
         }
         s.shell_forces(1e-4).unwrap();
