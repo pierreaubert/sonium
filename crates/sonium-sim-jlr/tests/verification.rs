@@ -39,12 +39,18 @@ fn poiseuille_centre_velocity_matches_analytic() {
     // BGK halfway bounce-back has a tau-dependent effective wall shift;
     // measured deviation at H = 48 is 1.0%, so the gate is 1.5% here and
     // the Taylor-Green test below carries the tighter viscosity check.
-    assert!(rel < 0.015, "centre {centre:.6} vs analytic {centre_expected:.6} (rel {rel:.4})");
+    assert!(
+        rel < 0.015,
+        "centre {centre:.6} vs analytic {centre_expected:.6} (rel {rel:.4})"
+    );
     // Node z = 12 is 11.5 above the wall plane, 12.5 from the centre.
     let off = lat.macroscopic(lat.index(2, 2, 12)).1[0];
     let expected = u_max * (1.0 - (12.5 / a).powi(2));
     let rel2 = ((off - expected) / expected).abs();
-    assert!(rel2 < 0.02, "off-centre {off:.6} vs {expected:.6} (rel {rel2:.4})");
+    assert!(
+        rel2 < 0.02,
+        "off-centre {off:.6} vs {expected:.6} (rel {rel2:.4})"
+    );
 }
 
 #[test]
@@ -65,7 +71,10 @@ fn poiseuille_central_moment_matches_analytic() {
     let centre = lat.macroscopic(lat.index(2, 2, 16)).1[0];
     let expected = u_max * (1.0 - (0.5 / a).powi(2));
     let rel = ((centre - expected) / expected).abs();
-    assert!(rel < 0.015, "central-moment centre {centre:.6} vs {expected:.6} (rel {rel:.4})");
+    assert!(
+        rel < 0.015,
+        "central-moment centre {centre:.6} vs {expected:.6} (rel {rel:.4})"
+    );
 }
 
 #[test]
@@ -106,7 +115,10 @@ fn taylor_green_central_moment_recovers_viscosity() {
     let e1 = energy(&lat);
     let nu_meas = -(e1 / e0).ln() / (2.0 * 3.0 * k * k * 400.0);
     let rel = ((nu_meas - nu) / nu).abs();
-    assert!(rel < 0.05, "central-moment nu {nu_meas:.5} vs {nu} (rel {rel:.4})");
+    assert!(
+        rel < 0.05,
+        "central-moment nu {nu_meas:.5} vs {nu} (rel {rel:.4})"
+    );
 }
 
 #[test]
@@ -150,7 +162,10 @@ fn taylor_green_decay_recovers_viscosity() {
     // E(t) ~ E0 * exp(-2 nu |k|^2 t) with |k|^2 = 3k^2 for this mode.
     let nu_meas = -(e1 / e0).ln() / (2.0 * 3.0 * k * k * steps as f64);
     let rel = ((nu_meas - nu) / nu).abs();
-    assert!(rel < 0.05, "measured nu {nu_meas:.5} vs {nu} (rel {rel:.4}); e0={e0:.3e} e1={e1:.3e}");
+    assert!(
+        rel < 0.05,
+        "measured nu {nu_meas:.5} vs {nu} (rel {rel:.4}); e0={e0:.3e} e1={e1:.3e}"
+    );
 }
 
 #[test]
@@ -182,8 +197,14 @@ fn lid_driven_cavity_develops_primary_vortex() {
     // Below the lid the flow follows +x; near the bottom it returns -x.
     let upper = lat.macroscopic(lat.index(n / 2, n / 2, n - 3)).1[0];
     let lower = lat.macroscopic(lat.index(n / 2, n / 2, 2)).1[0];
-    assert!(upper > 0.01, "upper flow should follow the lid, got {upper:.4}");
-    assert!(lower < 0.0, "lower flow should return against the lid, got {lower:.4}");
+    assert!(
+        upper > 0.01,
+        "upper flow should follow the lid, got {upper:.4}"
+    );
+    assert!(
+        lower < 0.0,
+        "lower flow should return against the lid, got {lower:.4}"
+    );
 }
 
 #[test]
@@ -196,7 +217,10 @@ fn voxelised_annulus_area_within_bounce_back_band() {
     let rel = (voxel - analytic) / analytic;
     // The paper's artefact is a slightly narrowed effective annulus; the
     // voxel count itself must stay within a few percent at 1.5 mm.
-    assert!(rel.abs() < 0.04, "voxel annulus {voxel:.0} vs analytic {analytic:.0} (rel {rel:.4})");
+    assert!(
+        rel.abs() < 0.04,
+        "voxel annulus {voxel:.0} vs analytic {analytic:.0} (rel {rel:.4})"
+    );
 }
 
 #[test]
@@ -206,7 +230,10 @@ fn jlr_voxelisation_has_inlet_outlet_and_draft_tube() {
     let count = |kind: Cell| cells.iter().filter(|c| **c == kind).count();
     assert!(count(Cell::Inlet) > 20, "feed-pipe inlet cells missing");
     assert!(count(Cell::Outlet) > 100, "bottom outlet cells missing");
-    assert!(count(Cell::Fluid) > 100_000, "fluid volume implausibly small");
+    assert!(
+        count(Cell::Fluid) > 100_000,
+        "fluid volume implausibly small"
+    );
     // Axis point inside the draft tube at mid height is fluid; the
     // draft tube wall ring is solid.
     assert_eq!(geom.classify(0.0, 0.0, 900.0), Cell::Fluid);
@@ -240,7 +267,10 @@ fn d3q19_tables_are_self_consistent() {
                 s += W[i] * c[a][i] as f64 * c[b][i] as f64;
             }
             let expected = if a == b { 1.0 / 3.0 } else { 0.0 };
-            assert!((s - expected).abs() < 1e-15, "second moment [{a}][{b}] = {s}");
+            assert!(
+                (s - expected).abs() < 1e-15,
+                "second moment [{a}][{b}] = {s}"
+            );
         }
     }
 }
@@ -263,7 +293,11 @@ fn moment_basis_roundtrip() {
         for k in 0..19 {
             back += inv[i][k] * mom[k];
         }
-        assert!((back - f[i]).abs() < 1e-10, "roundtrip {i}: {back} vs {}", f[i]);
+        assert!(
+            (back - f[i]).abs() < 1e-10,
+            "roundtrip {i}: {back} vs {}",
+            f[i]
+        );
     }
 }
 
@@ -301,20 +335,29 @@ fn refined_channel_keeps_poiseuille_profile() {
         solver.step(1.0);
     }
     let centre = solver.patch_macroscopic(6, 3, 7).1[0];
-    let coarse_edge = solver.coarse().macroscopic(solver.coarse().index(2, 3, 7)).1[0];
+    let coarse_edge = solver
+        .coarse()
+        .macroscopic(solver.coarse().index(2, 3, 7))
+        .1[0];
     let a = 7.0f64;
     let u_max = force * a * a / (2.0 * nu);
-    assert!(coarse_edge > 0.5 * u_max, "coarse edge {coarse_edge:.5} vs analytic {u_max:.5}");
-    assert!(centre > 0.5 * u_max, "refined centre {centre:.5} vs analytic {u_max:.5}");
-    assert!(centre < 1.6 * u_max, "refined centre {centre:.5} overshoots analytic {u_max:.5}");
+    assert!(
+        coarse_edge > 0.5 * u_max,
+        "coarse edge {coarse_edge:.5} vs analytic {u_max:.5}"
+    );
+    assert!(
+        centre > 0.5 * u_max,
+        "refined centre {centre:.5} vs analytic {u_max:.5}"
+    );
+    assert!(
+        centre < 1.6 * u_max,
+        "refined centre {centre:.5} overshoots analytic {u_max:.5}"
+    );
 }
 
 #[test]
 fn rest_state_is_stable() {
-    let mut lat = Lattice::new(
-        LatticeConfig::new(8, 8, 8, 1.0),
-        vec![Cell::Fluid; 512],
-    );
+    let mut lat = Lattice::new(LatticeConfig::new(8, 8, 8, 1.0), vec![Cell::Fluid; 512]);
     for _ in 0..100 {
         lat.step(1.0);
     }

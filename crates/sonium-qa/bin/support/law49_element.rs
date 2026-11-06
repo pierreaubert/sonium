@@ -284,13 +284,24 @@ mod tests {
         let g = Geometry::new(X).unwrap();
         let stress = [2., -3., 4., 1.5, 0., 0.];
         let dt = 1e-6;
-        let velocity = X.map(|p| [0.2 * p[0] + 0.1 * p[1] + 0.3, -0.05 * p[0] + 0.15 * p[1] + 0.2]);
+        let velocity = X.map(|p| {
+            [
+                0.2 * p[0] + 0.1 * p[1] + 0.3,
+                -0.05 * p[0] + 0.15 * p[1] + 0.2,
+            ]
+        });
         let k = kinematics(X, velocity, velocity, dt).unwrap();
         let trace: f64 = k.strain_increment[..3].iter().sum();
         let dv = g.volume * trace;
-        let [internal, _] =
-            internal_work(stress, stress, k.strain_increment, [0.; 2], g.volume + dv, dv)
-                .unwrap();
+        let [internal, _] = internal_work(
+            stress,
+            stress,
+            k.strain_increment,
+            [0.; 2],
+            g.volume + dv,
+            dv,
+        )
+        .unwrap();
         let forces = g.residual(stress, [0.; 6], 0.).unwrap();
         let force_work: f64 = forces
             .iter()
@@ -313,9 +324,15 @@ mod tests {
         let k = kinematics(X, centered, centered, dt).unwrap();
         let trace: f64 = k.strain_increment[..3].iter().sum();
         let dv = g.volume * trace;
-        let [internal, _] =
-            internal_work(stress, stress, k.strain_increment, [0.; 2], g.volume + dv, dv)
-                .unwrap();
+        let [internal, _] = internal_work(
+            stress,
+            stress,
+            k.strain_increment,
+            [0.; 2],
+            g.volume + dv,
+            dv,
+        )
+        .unwrap();
         let force_work: f64 = forces
             .iter()
             .zip(centered)

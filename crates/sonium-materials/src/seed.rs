@@ -7,7 +7,7 @@
 
 use crate::curves::{BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint};
 use crate::material::{
-    Acoustic, Electric, Elastic, JcaParams, Magnetic, Material, Provenance, ProvenanceClass,
+    Acoustic, Elastic, Electric, JcaParams, Magnetic, Material, Provenance, ProvenanceClass,
     Thermal,
 };
 use crate::{MaterialError, MaterialPack, Quantity};
@@ -53,7 +53,10 @@ fn bh(pts: &[(f64, f64)]) -> BhCurveData {
     BhCurveData {
         points: pts
             .iter()
-            .map(|&(b, h)| BhPoint { b_t: b, h_a_per_m: h })
+            .map(|&(b, h)| BhPoint {
+                b_t: b,
+                h_a_per_m: h,
+            })
             .collect(),
     }
 }

@@ -262,8 +262,7 @@ fn fan_triangle(
         lc = 0.0;
         lb = al_a;
     }
-    let closest: [f64; 3] =
-        std::array::from_fn(|d| center[d] + lb * rel_a[d] + lc * rel_b[d]);
+    let closest: [f64; 3] = std::array::from_fn(|d| center[d] + lb * rel_a[d] + lc * rel_b[d]);
     let delta = sub(secondary, closest);
     if !delta.iter().all(|v| v.is_finite()) {
         return Err("nonfinite quad contact fan evaluation".into());

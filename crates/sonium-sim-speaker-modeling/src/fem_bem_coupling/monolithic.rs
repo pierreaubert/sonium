@@ -727,6 +727,10 @@ pub struct MonolithicSealedProductCoupling {
 #[derive(Debug, thiserror::Error)]
 pub enum MonolithicProductCouplingError {
     #[error(
+        "canonical chamber/indexed-port topology requires its dedicated product coupling adapter"
+    )]
+    UnsupportedCanonicalInterior,
+    #[error(
         "compressed product operator has no active velocity slot for exterior element {element}"
     )]
     InvalidCompressedProductElement { element: usize },
@@ -1078,11 +1082,11 @@ impl MonolithicFemBemCoupling {
             ]] -= Complex64::new(1.0, 0.0);
         }
 
-        let factor = lu_factorize(&matrix)
-            .map_err(|error| MonolithicCouplingError::LuFactor(error.to_string()))?;
-        let state = factor
-            .solve(&rhs)
-            .map_err(|error| MonolithicCouplingError::LuSolve(error.to_string()))?;
+        let factorization =
+            factorize_equilibrated(&matrix).map_err(MonolithicCouplingError::LuFactor)?;
+        let state =
+            equilibrated_solve(&factorization, &rhs).map_err(MonolithicCouplingError::LuSolve)?;
+        let state = refine_equilibrated_solution(&matrix, &factorization, &rhs, state);
         if state.iter().any(|value| !value.is_finite()) {
             return Err(MonolithicCouplingError::NonFiniteState);
         }
@@ -1537,6 +1541,9 @@ impl MonolithicSealedProductCoupling {
         density: f64,
     ) -> Result<Self, MonolithicProductCouplingError> {
         design.validate()?;
+        if coupling_mesh.interior.requires_canonical_product_adapter() {
+            return Err(MonolithicProductCouplingError::UnsupportedCanonicalInterior);
+        }
 
         let ProductCouplingMesh {
             interior,
@@ -1646,6 +1653,9 @@ impl MonolithicSealedProductCoupling {
         density: f64,
     ) -> Result<Self, MonolithicProductCouplingError> {
         design.validate()?;
+        if interior_mesh.requires_canonical_product_adapter() {
+            return Err(MonolithicProductCouplingError::UnsupportedCanonicalInterior);
+        }
         let port_patch = if design.cabinet.port.is_some() {
             Some(
                 interior_mesh
@@ -2011,7 +2021,7 @@ impl MonolithicSealedProductCoupling {
         let zero_columns: Vec<usize> = (0..total)
             .filter(|&column| (0..total).all(|row| matrix[[row, column]].norm_sqr() <= 1.0e-60))
             .collect();
-        let factor = lu_factorize(&matrix).map_err(|error| {
+        let factorization = factorize_equilibrated(&matrix).map_err(|error| {
             MonolithicProductCouplingError::LuFactor(format!(
                 "{error}; n_interior={n_interior}; n_exterior={n_exterior}; n_port={n_port}; \
                  port_velocity_offset={port_velocity_offset}; velocity_offset={velocity_offset}; \
@@ -2019,9 +2029,9 @@ impl MonolithicSealedProductCoupling {
                  zero_rows={zero_rows:?}; zero_columns={zero_columns:?}"
             ))
         })?;
-        let state = factor
-            .solve(&rhs)
-            .map_err(|error| MonolithicProductCouplingError::LuSolve(error.to_string()))?;
+        let state = equilibrated_solve(&factorization, &rhs)
+            .map_err(MonolithicProductCouplingError::LuSolve)?;
+        let state = refine_equilibrated_solution(&matrix, &factorization, &rhs, state);
         if state.iter().any(|value| !value.is_finite()) {
             return Err(MonolithicProductCouplingError::NonFiniteState);
         }
@@ -2348,6 +2358,171 @@ fn triangular_face(mesh: &sonium_fem::mesh::Mesh, face_index: usize) -> Option<(
     (area > 0.0).then_some(([a, b, c], area))
 }
 
+/// One row of `b − A·x` with componentwise Neumaier-compensated dot
+/// products. Plain summation floors near 2e-9 on tilted body-fitted
+/// systems and cannot measure the residuals the coupled gates require;
+/// compensation evaluates the same residual more accurately without
+/// changing any gate.
+fn compensated_row_residual(
+    matrix: &DenseMatrix<Complex64>,
+    state: &[Complex64],
+    row: usize,
+    rhs_value: Complex64,
+) -> Complex64 {
+    fn add_component(sum: f64, compensation: &mut f64, term: f64) -> f64 {
+        let next = sum + term;
+        let error = if sum.abs() >= term.abs() {
+            (sum - next) + term
+        } else {
+            (term - next) + sum
+        };
+        *compensation += error;
+        next
+    }
+    let (mut re, mut im) = (-rhs_value.re, -rhs_value.im);
+    let (mut comp_re, mut comp_im) = (0.0, 0.0);
+    for (column, coefficient) in matrix.row(row).iter().enumerate() {
+        let term = *coefficient * state[column];
+        re = add_component(re, &mut comp_re, term.re);
+        im = add_component(im, &mut comp_im, term.im);
+    }
+    -Complex64::new(re + comp_re, im + comp_im)
+}
+
+/// Power-of-two equilibration scales bringing each row/column maximum
+/// near one. Powers of two scale binary floating-point values exactly,
+/// so equilibration adds no rounding of its own.
+fn pow2_equilibration_scales(matrix: &DenseMatrix<Complex64>) -> (Vec<f64>, Vec<f64>) {
+    fn scale_for(max_abs: f64) -> f64 {
+        if max_abs > 0.0 && max_abs.is_finite() {
+            (-max_abs.log2().round()).exp2()
+        } else {
+            1.0
+        }
+    }
+    // Ruiz-style sweeps: alternately rescale rows and columns of the
+    // already-scaled matrix until every maximum sits near one.
+    let mut row_scales = vec![1.0; matrix.nrows()];
+    let mut column_scales = vec![1.0; matrix.ncols()];
+    for _ in 0..4 {
+        for (row, row_scale) in row_scales.iter_mut().enumerate() {
+            let max_abs = matrix
+                .row(row)
+                .iter()
+                .enumerate()
+                .map(|(column, value)| value.norm() * *row_scale * column_scales[column])
+                .fold(0.0, f64::max);
+            *row_scale *= scale_for(max_abs);
+        }
+        for (column, column_scale) in column_scales.iter_mut().enumerate() {
+            let mut max_abs = 0.0;
+            for (row, row_scale) in row_scales.iter().enumerate() {
+                let scaled = matrix[[row, column]].norm() * row_scale * *column_scale;
+                if scaled > max_abs {
+                    max_abs = scaled;
+                }
+            }
+            *column_scale *= scale_for(max_abs);
+        }
+    }
+    (row_scales, column_scales)
+}
+
+/// LU factorization of `D_r·A·D_c` with its power-of-two scales.
+struct EquilibratedFactorization {
+    factor: sonium_solvers::direct::LuFactorization<Complex64>,
+    row_scales: Vec<f64>,
+    column_scales: Vec<f64>,
+}
+
+/// Factorizes `D_r·A·D_c` with power-of-two equilibration. Coupled
+/// FEM/BEM blocks differ by orders of magnitude; equilibrated LU keeps
+/// tilted-patch exterior rows from dominating pivot growth.
+fn factorize_equilibrated(
+    matrix: &DenseMatrix<Complex64>,
+) -> Result<EquilibratedFactorization, String> {
+    let (row_scales, column_scales) = pow2_equilibration_scales(matrix);
+    let mut scaled = DenseMatrix::zeros(matrix.nrows(), matrix.ncols());
+    for (row, row_scale) in row_scales.iter().enumerate() {
+        for (column, column_scale) in column_scales.iter().enumerate() {
+            scaled[[row, column]] = matrix[[row, column]] * (row_scale * column_scale);
+        }
+    }
+    let factor = lu_factorize(&scaled).map_err(|error| error.to_string())?;
+    Ok(EquilibratedFactorization {
+        factor,
+        row_scales,
+        column_scales,
+    })
+}
+
+/// Solves `A·x = b` through an equilibrated factorization:
+/// `x = D_c·(D_r·A·D_c)⁻¹·D_r·b`.
+fn equilibrated_solve(
+    factorization: &EquilibratedFactorization,
+    rhs: &[Complex64],
+) -> Result<Vec<Complex64>, String> {
+    let scaled_rhs: Vec<Complex64> = rhs
+        .iter()
+        .zip(&factorization.row_scales)
+        .map(|(value, scale)| value * scale)
+        .collect();
+    let scaled_state = factorization
+        .factor
+        .solve(&scaled_rhs)
+        .map_err(|error| error.to_string())?;
+    Ok(scaled_state
+        .iter()
+        .zip(&factorization.column_scales)
+        .map(|(value, scale)| value * scale)
+        .collect())
+}
+
+/// Bounded iterative refinement on the original equations through an
+/// equilibrated factorization. Corrections are kept only while the
+/// compensated relative residual strictly improves. The matrix, RHS
+/// and every acceptance gate stay unchanged.
+fn refine_equilibrated_solution(
+    matrix: &DenseMatrix<Complex64>,
+    factorization: &EquilibratedFactorization,
+    rhs: &[Complex64],
+    state: Vec<Complex64>,
+) -> Vec<Complex64> {
+    let mut best = state;
+    let mut best_residual = relative_residual(matrix, &best, rhs);
+    for _ in 0..6 {
+        if !best_residual.is_finite() || best_residual == 0.0 {
+            break;
+        }
+        let defect: Vec<Complex64> = rhs
+            .iter()
+            .enumerate()
+            .map(|(row, &rhs_value)| compensated_row_residual(matrix, &best, row, rhs_value))
+            .collect();
+        let Ok(correction) = equilibrated_solve(factorization, &defect) else {
+            break;
+        };
+        if correction.len() != best.len() || correction.iter().any(|value| !value.is_finite()) {
+            break;
+        }
+        let candidate: Vec<Complex64> = best
+            .iter()
+            .zip(&correction)
+            .map(|(value, delta)| value + delta)
+            .collect();
+        if candidate.iter().any(|value| !value.is_finite()) {
+            break;
+        }
+        let candidate_residual = relative_residual(matrix, &candidate, rhs);
+        if !candidate_residual.is_finite() || candidate_residual >= best_residual {
+            break;
+        }
+        best = candidate;
+        best_residual = candidate_residual;
+    }
+    best
+}
+
 fn relative_residual(
     matrix: &DenseMatrix<Complex64>,
     state: &[Complex64],
@@ -2356,10 +2531,7 @@ fn relative_residual(
     let mut residual_norm_sq = 0.0;
     let mut rhs_norm_sq = 0.0;
     for (row, rhs_value) in rhs.iter().enumerate() {
-        let mut value = -*rhs_value;
-        for (column, coefficient) in matrix.row(row).iter().enumerate() {
-            value += *coefficient * state[column];
-        }
+        let value = compensated_row_residual(matrix, state, row, *rhs_value);
         residual_norm_sq += value.norm_sqr();
         rhs_norm_sq += rhs_value.norm_sqr();
     }
@@ -2386,10 +2558,7 @@ fn block_relative_residual(
         .skip(row_start)
         .take(row_end - row_start)
     {
-        let mut value = -*rhs_value;
-        for (column, coefficient) in matrix.row(row).iter().enumerate() {
-            value += *coefficient * state[column];
-        }
+        let value = compensated_row_residual(matrix, state, row, *rhs_value);
         residual_norm_sq += value.norm_sqr();
     }
     residual_norm_sq.sqrt() / rhs_norm
@@ -3389,6 +3558,7 @@ mod tests {
 
         let mut waveguide_design = sealed_product();
         waveguide_design.waveguide = Some(crate::ProductWaveguideDesign {
+            phase_plug: None,
             driver_id: "woofer".into(),
             horizontal_spline: vec![[0.0, 0.06], [0.5, 0.052], [1.0, 0.045]],
             vertical_spline: vec![[0.0, 0.055], [0.5, 0.05], [1.0, 0.045]],

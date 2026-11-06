@@ -290,6 +290,18 @@ pub enum ProductInteriorPatchKind {
     PortMouth,
     /// Interior boundary of the explicit solid port tube.
     PortWall,
+    /// Another physical port mouth, indexed in the canonical product.
+    PortMouthIndexed {
+        port_index: usize,
+    },
+    /// The matching physical tube walls, including its inner lip.
+    PortWallIndexed {
+        port_index: usize,
+    },
+    /// Boundary of a named canonical solid or foreign chamber envelope.
+    SolidExclusion {
+        solid_index: usize,
+    },
     /// Interior surface of one explicitly resolved panel-rib brace.
     BraceWall {
         brace_index: usize,
@@ -389,6 +401,11 @@ struct WaveguideStation {
 fn resolve_waveguide_stations(
     waveguide: &crate::waveguide_design::ProductWaveguideDesign,
 ) -> Result<Vec<WaveguideStation>, ProductInteriorMeshError> {
+    if waveguide.phase_plug.is_some() {
+        return Err(ProductInteriorMeshError::InvalidMeshConfig(
+            "Phase plug/ring requires an explicitly supported resolved guide mesh; this product mesh cannot omit it",
+        ));
+    }
     let mut parameters = waveguide
         .horizontal_spline
         .iter()
@@ -477,6 +494,18 @@ pub struct ProductInteriorMesh {
 }
 
 impl ProductInteriorMesh {
+    pub(crate) fn requires_canonical_product_adapter(&self) -> bool {
+        self.geometry_fingerprint
+            .starts_with("canonical-interior-v1:")
+            || self.patches.iter().any(|p| {
+                matches!(
+                    p.kind,
+                    ProductInteriorPatchKind::PortMouthIndexed { .. }
+                        | ProductInteriorPatchKind::PortWallIndexed { .. }
+                        | ProductInteriorPatchKind::SolidExclusion { .. }
+                )
+            })
+    }
     pub fn patch(&self, kind: ProductInteriorPatchKind) -> Option<&ProductInteriorPatch> {
         self.patches.iter().find(|patch| patch.kind == kind)
     }
@@ -3110,8 +3139,11 @@ fn canonical_patch_normal(
         ProductInteriorPatchKind::PortMouth => {
             design.cabinet.port.as_ref().map(|_| [0.0, 0.0, 1.0])
         }
+        ProductInteriorPatchKind::PortMouthIndexed { .. } => Some([0.0, 0.0, 1.0]),
         ProductInteriorPatchKind::WaveguideWall { .. }
         | ProductInteriorPatchKind::PortWall
+        | ProductInteriorPatchKind::PortWallIndexed { .. }
+        | ProductInteriorPatchKind::SolidExclusion { .. }
         | ProductInteriorPatchKind::BraceWall { .. } => None,
     }
 }
@@ -3135,6 +3167,31 @@ fn marker_for(kind: ProductInteriorPatchKind) -> Result<i32, ProductInteriorMesh
         }
         ProductInteriorPatchKind::PortMouth => Ok(PORT_MOUTH_MARKER),
         ProductInteriorPatchKind::PortWall => Ok(PORT_WALL_MARKER),
+        ProductInteriorPatchKind::PortMouthIndexed { port_index }
+        | ProductInteriorPatchKind::PortWallIndexed { port_index } => {
+            // New bounded canonical interfaces occupy their own marker range.
+            let index = i32::try_from(port_index)
+                .ok()
+                .filter(|&i| (1..=32).contains(&i))
+                .ok_or(ProductInteriorMeshError::InvalidMeshConfig(
+                    "canonical port index must be 1..=32",
+                ))?;
+            Ok(25_000
+                + 2 * index
+                + i32::from(matches!(
+                    kind,
+                    ProductInteriorPatchKind::PortWallIndexed { .. }
+                )))
+        }
+        ProductInteriorPatchKind::SolidExclusion { solid_index } => {
+            let index = i32::try_from(solid_index)
+                .ok()
+                .filter(|&i| (0..16).contains(&i))
+                .ok_or(ProductInteriorMeshError::InvalidMeshConfig(
+                    "canonical solid index must be below 16",
+                ))?;
+            Ok(26_000 + index)
+        }
         ProductInteriorPatchKind::BraceWall { brace_index } => {
             let index = i32::try_from(brace_index)
                 .map_err(|_| ProductInteriorMeshError::InvalidMeshConfig("too many braces"))?;
@@ -3232,6 +3289,15 @@ fn patch_name(kind: ProductInteriorPatchKind) -> String {
         }
         ProductInteriorPatchKind::PortMouth => "port_mouth".to_owned(),
         ProductInteriorPatchKind::PortWall => "port_wall".to_owned(),
+        ProductInteriorPatchKind::PortMouthIndexed { port_index } => {
+            format!("port_mouth_{port_index}")
+        }
+        ProductInteriorPatchKind::PortWallIndexed { port_index } => {
+            format!("port_wall_{port_index}")
+        }
+        ProductInteriorPatchKind::SolidExclusion { solid_index } => {
+            format!("solid_exclusion_{solid_index}")
+        }
         ProductInteriorPatchKind::BraceWall { brace_index } => {
             format!("brace_wall_{brace_index}")
         }
@@ -4266,6 +4332,7 @@ mod tests {
 
         let mut waveguide = sealed_product();
         waveguide.waveguide = Some(crate::ProductWaveguideDesign {
+            phase_plug: None,
             driver_id: "woofer".into(),
             horizontal_spline: vec![[0.0, 0.06], [0.5, 0.05], [1.0, 0.045]],
             vertical_spline: vec![[0.0, 0.06], [0.5, 0.05], [1.0, 0.045]],
@@ -4280,9 +4347,36 @@ mod tests {
     }
 
     #[test]
+    fn waveguide_phase_plug_is_rejected_by_unsupported_product_mesh() {
+        let mut design = sealed_product();
+        design.waveguide = Some(crate::ProductWaveguideDesign {
+            driver_id: "woofer".into(),
+            horizontal_spline: vec![[0., 0.06], [1., 0.045]],
+            vertical_spline: vec![[0., 0.06], [1., 0.045]],
+            depth_m: 0.02,
+            surface_specific_impedance_pa_s_per_m: 2.5e6,
+            phase_plug: Some(crate::waveguide_design::PhasePlugDesign {
+                tip_z_m: 0.003,
+                mouth_radius_m: 0.01,
+                exponential_growth: 2.,
+                minimum_clearance_m: 0.001,
+                source_travel_m: 0.0001,
+                annular_ring: None,
+            }),
+        });
+        let error = build_body_fitted_sealed_product_interior_mesh(
+            &design,
+            ProductInteriorMeshConfig::default(),
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("cannot omit"));
+    }
+
+    #[test]
     fn body_fitted_waveguide_lowers_spline_rings_and_typed_surface() {
         let mut design = sealed_product();
         design.waveguide = Some(crate::ProductWaveguideDesign {
+            phase_plug: None,
             driver_id: "woofer".into(),
             horizontal_spline: vec![[0.0, 0.06], [0.4, 0.052], [1.0, 0.045]],
             vertical_spline: vec![[0.0, 0.055], [0.7, 0.048], [1.0, 0.045]],

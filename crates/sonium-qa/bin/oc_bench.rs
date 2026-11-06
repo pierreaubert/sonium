@@ -5039,8 +5039,7 @@ where
             ProbeTarget::ElemStress { comp, elem } => center_stress(elem)[comp],
             ProbeTarget::ElemPlas { elem } => center_ep(elem),
         };
-        if let (Some((t_bore, t_outer)), Some(values)) = (sample_times, probe_values.get(index))
-        {
+        if let (Some((t_bore, t_outer)), Some(values)) = (sample_times, probe_values.get(index)) {
             let sampled = match index {
                 0 => history_lerp(&probe_times, values, t_bore),
                 1 => history_lerp(&probe_times, values, t_outer),

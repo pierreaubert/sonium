@@ -140,7 +140,11 @@ fn budget_scaled(
         || actual.len() != time.len()
         || reference.len() != time.len()
         || scale.len() != time.len()
-        || !actual.iter().chain(reference).chain(scale).all(|x| x.is_finite())
+        || !actual
+            .iter()
+            .chain(reference)
+            .chain(scale)
+            .all(|x| x.is_finite())
         || !time.iter().all(|x| x.is_finite())
         || !time.windows(2).all(|p| p[1] > p[0])
     {
@@ -450,7 +454,9 @@ mod tests {
         assert_eq!(refs[0].channels.len(), 107);
         assert_eq!(refs[1].channels.len(), 107);
         assert!(read_reference(COARSE, FINE_ENGINE, "0.00025").is_err());
-        assert!(read_reference(COARSE, &COARSE_ENGINE.replace("0.0005", "0.0006"), "0.0005").is_err());
+        assert!(
+            read_reference(COARSE, &COARSE_ENGINE.replace("0.0005", "0.0006"), "0.0005").is_err()
+        );
         assert!(read_reference(&COARSE[..COARSE.len() / 2], COARSE_ENGINE, "0.0005").is_err());
         assert!(read_reference(COARSE, COARSE_ENGINE, "0.001").is_err());
     }

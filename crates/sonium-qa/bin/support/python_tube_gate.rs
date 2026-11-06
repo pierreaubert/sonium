@@ -138,7 +138,11 @@ fn budget_scaled(
         || actual.len() != time.len()
         || reference.len() != time.len()
         || scale.len() != time.len()
-        || !actual.iter().chain(reference).chain(scale).all(|x| x.is_finite())
+        || !actual
+            .iter()
+            .chain(reference)
+            .chain(scale)
+            .all(|x| x.is_finite())
         || !time.iter().all(|x| x.is_finite())
         || !time.windows(2).all(|p| p[1] > p[0])
     {
@@ -293,7 +297,9 @@ pub fn compare(model: &Model, native: &[Run; 2]) -> Result<QaResult, String> {
                 .iter()
                 .map(|p| p["EXTERNAL WORK"])
                 .collect();
-            history_budget_scaled(&times[0], &values[0], &times[1], &values[1], &times[1], &scale, 0.001)?
+            history_budget_scaled(
+                &times[0], &values[0], &times[1], &values[1], &times[1], &scale, 0.001,
+            )?
         } else {
             history_budget(&times[0], &values[0], &times[1], &values[1], 0.001)?
         };
@@ -400,8 +406,7 @@ mod tests {
         let tiny = [0.001, 0.001, 0.001];
         let scale = [100., 100.];
         // Error 1e-3 against a work scale of 100 at 1%: budget about 1e-3.
-        let value =
-            history_budget_scaled(&ta, &tiny, &tb, &[0., 0.], &tb, &scale, 0.01).unwrap();
+        let value = history_budget_scaled(&ta, &tiny, &tb, &[0., 0.], &tb, &scale, 0.01).unwrap();
         assert!((value - 1e-3).abs() < 1e-5, "{value}");
         // The unscaled relative budget on a zero reference stays huge.
         assert!(history_budget(&ta, &tiny, &tb, &[0., 0.], 0.01).unwrap() > 1e3);

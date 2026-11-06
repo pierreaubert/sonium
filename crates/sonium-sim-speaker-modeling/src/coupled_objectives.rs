@@ -539,7 +539,8 @@ pub fn coupled_product_constraint_labels(limits: &CoupledProductLimits) -> Vec<S
     labels
 }
 
-/// Evaluate all active coupled product constraints as `limit - value`.
+/// Evaluate active constraints with positive margins denoting feasibility.
+/// Lower bounds use `value - limit`; upper bounds use `limit - value`.
 /// Feasible margins are non-negative. Missing metrics are fail-safe and use
 /// [`MISSING_METRIC_MARGIN`], matching the existing structural contract.
 pub fn coupled_product_constraint_margins(
@@ -551,7 +552,10 @@ pub fn coupled_product_constraint_margins(
         margins.push(lower_bound_margin(metrics.cea_preference_score, limit));
     }
     if let Some(limit) = limits.minimum_impedance_real_ohm {
-        margins.push(optional_margin(metrics.minimum_impedance_real_ohm, limit));
+        margins.push(lower_bound_margin(
+            metrics.minimum_impedance_real_ohm,
+            limit,
+        ));
     }
     if let Some(limit) = limits.maximum_reference_relative_residual {
         margins.push(upper_bound_margin(
@@ -805,7 +809,7 @@ mod tests {
         };
         let report = CoupledProductConstraintReport::evaluate(&metrics, &limits).unwrap();
         assert_eq!(report.labels.len(), 3);
-        assert_eq!(report.margins, vec![1.0, -0.001, MISSING_METRIC_MARGIN]);
+        assert_eq!(report.margins, vec![-1.0, -0.001, MISSING_METRIC_MARGIN]);
         assert!(!report.feasible);
 
         let set = to_coupled_product_constraints(&limits, move |_| metrics.clone());

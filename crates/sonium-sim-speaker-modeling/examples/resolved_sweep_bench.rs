@@ -27,14 +27,16 @@
 //! the mesh (default 10 cells/interval → ~4.3k nodes; override with the
 //! `BENCH_CELLS` env var) so the sweep runs on the iterative FGMRES+ILU
 //! path the PR accelerates.
+//!
+//! All arms now use the corrected cylindrical metric. The reassembly arm
+//! retains the historical assembly pattern, not its former physical operator.
 
 use num_complex::Complex64;
 use sonium_fem::assembly::{RegionMap, assemble_bilinear_by_region};
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::boundary::{FemSystem, apply_homogeneous_dirichlet_complex};
 use sonium_fem::physics::acoustics::pressure::resolved::{
-    AxisymmetricPmlHelmholtzForm, add_axisymmetric_neumann, add_axisymmetric_robin,
-    positive_iomega_axisymmetric_exterior_pml,
+    add_axisymmetric_neumann, add_axisymmetric_robin,
 };
 use sonium_fem::physics::acoustics::pressure::thermal_wall_admittance;
 use sonium_fem::spaces::H1Space;
@@ -161,19 +163,14 @@ fn run_reassembly_arm(model: &ResolvedAcousticModel, frequencies: &[f64]) -> Arm
     for &frequency in frequencies {
         let omega = 2.0 * PI * frequency;
         let wavenumber = omega / config.fluid.speed_of_sound;
-        // Pre-PR: the PML stretch was rebuilt at each frequency's wavenumber
-        // and the full element loop ran through the generic assembler.
-        let pml = positive_iomega_axisymmetric_exterior_pml(
-            config.radial_pml_start_m,
-            config.radial_pml_thickness_m,
-            config.upper_pml_start_m,
-            config.upper_pml_thickness_m,
-            config.lower_pml_start_m,
-            config.lower_pml_thickness_m,
-            wavenumber,
-            config.pml_sigma_max,
-        );
-        let form = AxisymmetricPmlHelmholtzForm::new(Complex64::new(wavenumber, 0.0), pml);
+        // Reassemble the current cylindrical metric with the generic assembler.
+        // The original pre-PR helper omitted the stretched radial volume factor
+        // and is no longer a scientifically equivalent benchmark reference.
+        let form = sonium_sim_speaker_modeling::resolved_pml::AxisymmetricRadiationPmlForm::new(
+            config,
+            Complex64::new(wavenumber, 0.0),
+        )
+        .expect("valid radiation PML");
         let mut forms = RegionMap::new();
         for marker in [REAR_CAVITY, RESOLVED_PORT, PHYSICAL_EXTERIOR, ACOUSTIC_PML] {
             forms.insert(marker, form.clone());

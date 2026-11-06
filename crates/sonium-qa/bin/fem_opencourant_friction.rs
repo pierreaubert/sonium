@@ -29,17 +29,14 @@ use sonium_qa::{QaResult, QaStatus};
 use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.friction.type7-parity.v1";
-const COARSE_REFERENCE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/INTERF/INT_7/friction/quarter_reference.json.gz"
-);
-const FINE_REFERENCE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/INTERF/INT_7/friction/eighth_reference.json.gz"
-);
+const COARSE_REFERENCE: &[u8] =
+    include_bytes!("../goldens/miniqa-refined/INTERF/INT_7/friction/quarter_reference.json.gz");
+const FINE_REFERENCE: &[u8] =
+    include_bytes!("../goldens/miniqa-refined/INTERF/INT_7/friction/eighth_reference.json.gz");
 /// SHA-256 of the retained vendor harvests (provenance alongside them).
 const COARSE_REFERENCE_SHA: &str =
     "dc9a0c42f21146c8b871a1aa320c409bad110cf737e3e2c8bfe7f607cdba9949";
-const FINE_REFERENCE_SHA: &str =
-    "7656464f0f206e0dfb9af4f2296e60d1c843de6d0d115e1e73799f603efaf143";
+const FINE_REFERENCE_SHA: &str = "7656464f0f206e0dfb9af4f2296e60d1c843de6d0d115e1e73799f603efaf143";
 /// Native steps: vendor-eighth mean engine step, then one halving past it.
 const FINE_DT: f64 = 1.5625e-10;
 const FINEST_DT: f64 = 7.8125e-11;
@@ -228,7 +225,10 @@ fn compare(
         let nt = [&natives[0].time, &natives[1].time];
         let nv = [&natives[0].channels[*name], &natives[1].channels[*name]];
         let rt = [&references[0].time, &references[1].time];
-        let rv = [&references[0].channels[*name], &references[1].channels[*name]];
+        let rv = [
+            &references[0].channels[*name],
+            &references[1].channels[*name],
+        ];
         let external_temporal = history_budget(rt[0], rv[0], rt[1], rv[1], 0.01);
         worst_external_temporal = worst_external_temporal.max(external_temporal);
         let parity = [
@@ -250,8 +250,7 @@ fn compare(
                     && peak_convergence <= PEAK_CONVERGENCE_LIMIT,
                 format!(
                     "certified parity {:.4}/{:.4} vs external {:.3} (ratio {:.3}), peak error {:.4}, peak convergence {:.4}",
-                    parity[0], parity[1], external_temporal, ratio, peak_error,
-                    peak_convergence
+                    parity[0], parity[1], external_temporal, ratio, peak_error, peak_convergence
                 ),
             )
         } else {
@@ -305,7 +304,10 @@ fn compare(
         result = result
             .metric(format!("{level}_end_time"), audits[i].end_time)
             .minimum(format!("{level}_end_time"), friction::END - 1e-12)
-            .metric(format!("{level}_ledger_residual"), audits[i].ledger_residual)
+            .metric(
+                format!("{level}_ledger_residual"),
+                audits[i].ledger_residual,
+            )
             .maximum(format!("{level}_ledger_residual"), LEDGER_LIMIT);
     }
     if failing > 0 {
@@ -382,7 +384,9 @@ mod tests {
     /// references differ by 3% in amplitude (external temporal about
     /// 3); natives sit on the vendor mean with matching peaks.
     fn fixture(native_scale: f64, reference_spread: f64) -> ([Series; 2], [Series; 2]) {
-        let t: Vec<f64> = (0..=200).map(|i| i as f64 / 200.0 * friction::END).collect();
+        let t: Vec<f64> = (0..=200)
+            .map(|i| i as f64 / 200.0 * friction::END)
+            .collect();
         let smooth: Vec<f64> = t.iter().map(|x| 1.0 + x).collect();
         let wave: Vec<f64> = t
             .iter()

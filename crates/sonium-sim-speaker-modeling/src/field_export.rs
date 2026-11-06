@@ -5,6 +5,7 @@ use num_complex::Complex64;
 use serde::{Deserialize, Serialize};
 use sonium_fem::io::vtk::{PvdCollection, VtuWriter};
 use sonium_fem::mesh::{Mesh, PhysicalGroup};
+use sonium_xem::io::vtu::{CellKind, MeshView};
 use std::path::{Path, PathBuf};
 
 /// Canonical field names used by speaker study exporters and QA tooling.
@@ -231,19 +232,17 @@ impl SpeakerFieldBundle {
         Ok(())
     }
 
-    fn validate(&self, mesh: &Mesh) -> Result<(), FieldExportError> {
+    fn validate(&self, points: usize, cells: usize) -> Result<(), FieldExportError> {
         for field in &self.fields {
             let (actual, expected) = match &field.values {
-                FieldValues::PointRealScalar(values) => (values.len(), mesh.num_nodes()),
-                FieldValues::PointComplexScalar(values) => (values.len(), mesh.num_nodes()),
-                FieldValues::PointRealVector(values) => (values.len(), mesh.num_nodes()),
-                FieldValues::PointComplexVector(values) => (values.len(), mesh.num_nodes()),
-                FieldValues::CellRealScalar(values) => (values.len(), mesh.num_elements()),
-                FieldValues::CellComplexScalar(values) => (values.len(), mesh.num_elements()),
-                FieldValues::CellRealVector(values) => (values.values.len(), mesh.num_elements()),
-                FieldValues::CellComplexVector(values) => {
-                    (values.values.len(), mesh.num_elements())
-                }
+                FieldValues::PointRealScalar(values) => (values.len(), points),
+                FieldValues::PointComplexScalar(values) => (values.len(), points),
+                FieldValues::PointRealVector(values) => (values.len(), points),
+                FieldValues::PointComplexVector(values) => (values.len(), points),
+                FieldValues::CellRealScalar(values) => (values.len(), cells),
+                FieldValues::CellComplexScalar(values) => (values.len(), cells),
+                FieldValues::CellRealVector(values) => (values.values.len(), cells),
+                FieldValues::CellComplexVector(values) => (values.values.len(), cells),
             };
             if actual != expected {
                 return Err(FieldExportError::LengthMismatch {
@@ -267,6 +266,12 @@ pub struct FieldDescriptor {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpeakerExportManifest {
+    /// Explicit original interpolation ownership; omitted for historical linear exports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interpolation: Option<Interpolation>,
+    /// Explicit geometry/vector ordering; absent in historical sidecars.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinate_system: Option<sonium_speaker_contract::studio_field::CoordinateSystem>,
     pub metadata: StudyMetadata,
     pub physical_groups: Vec<PhysicalGroup>,
     pub fields: Vec<FieldDescriptor>,
@@ -276,7 +281,45 @@ pub struct SpeakerExportManifest {
     pub provenance: ArtifactProvenance,
 }
 
+/// Original straight geometry and quadratic displacement-space identity.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Interpolation {
+    pub degree: usize,
+    pub geometry_nodes: usize,
+    pub interpolation_nodes: usize,
+    pub cells: usize,
+    pub basis: String,
+}
+
+struct QuadraticMesh<'a> {
+    coordinates: &'a [[f64; 3]],
+    cells: &'a [Vec<usize>],
+}
+impl MeshView for QuadraticMesh<'_> {
+    fn num_nodes(&self) -> usize {
+        self.coordinates.len()
+    }
+    fn num_cells(&self) -> usize {
+        self.cells.len()
+    }
+    fn nodes(&self) -> Box<dyn Iterator<Item = [f64; 3]> + '_> {
+        Box::new(self.coordinates.iter().copied())
+    }
+    fn cells(&self) -> Box<dyn Iterator<Item = (CellKind, Vec<u64>)> + '_> {
+        Box::new(self.cells.iter().map(|c| {
+            (
+                CellKind::QuadraticTriangle,
+                c.iter().map(|&i| i as u64).collect(),
+            )
+        }))
+    }
+}
+
 pub struct SpeakerFieldExporter<'a> {
+    f64_fields: bool,
+    quadratic: Option<QuadraticMesh<'a>>,
+    coordinate_system: Option<sonium_speaker_contract::studio_field::CoordinateSystem>,
     mesh: &'a Mesh,
     metadata: StudyMetadata,
     fields: &'a SpeakerFieldBundle,
@@ -286,11 +329,45 @@ pub struct SpeakerFieldExporter<'a> {
 impl<'a> SpeakerFieldExporter<'a> {
     pub fn new(mesh: &'a Mesh, metadata: StudyMetadata, fields: &'a SpeakerFieldBundle) -> Self {
         Self {
+            f64_fields: false,
+            quadratic: None,
+            coordinate_system: None,
             mesh,
             metadata,
             fields,
             provenance: ArtifactProvenance::native_golden(),
         }
+    }
+
+    /// Retain complete original P2 interpolation coordinates and cell ownership.
+    ///
+    /// Mesh geometry and material markers remain those of `new`. Each cell must
+    /// retain its original three corner IDs, followed by the actual H1 edge IDs
+    /// in VTK order (01,12,20). Geometry is affine; curved elements are refused.
+    /// `validate` and `write_snapshot` reject mismatched topology or field lengths.
+    pub fn with_quadratic_interpolation(
+        mut self,
+        coordinates: &'a [[f64; 3]],
+        cells: &'a [Vec<usize>],
+    ) -> Self {
+        self.quadratic = Some(QuadraticMesh { coordinates, cells });
+        self.f64_fields = true;
+        self
+    }
+
+    /// Preserve Float64 fields explicitly; historical exports keep their default storage.
+    pub fn with_f64_fields(mut self) -> Self {
+        self.f64_fields = true;
+        self
+    }
+
+    /// Declare original coordinate and vector order without converting stored arrays.
+    pub fn with_coordinate_system(
+        mut self,
+        system: sonium_speaker_contract::studio_field::CoordinateSystem,
+    ) -> Self {
+        self.coordinate_system = Some(system);
+        self
     }
 
     /// Override the default native golden provenance for an explicitly
@@ -302,8 +379,55 @@ impl<'a> SpeakerFieldExporter<'a> {
 
     pub fn validate(&self) -> Result<(), FieldExportError> {
         self.metadata.validate()?;
+        if let Some(q) = &self.quadratic {
+            if self.coordinate_system
+                != Some(sonium_speaker_contract::studio_field::CoordinateSystem::AxisymmetricRz)
+                || q.coordinates.len() < self.mesh.num_nodes()
+                || q.cells.len() != self.mesh.num_elements()
+                || self
+                    .mesh
+                    .nodes
+                    .iter()
+                    .zip(q.coordinates)
+                    .any(|(p, c)| [p.x, p.y, p.z] != *c)
+                || self
+                    .mesh
+                    .elements
+                    .iter()
+                    .zip(q.cells)
+                    .any(|(e, c)| c.len() != 6 || c[..3] != e.nodes[..])
+            {
+                return Err(FieldExportError::InvalidInterpolation(
+                    "Original P2 geometry/DOF ownership differs".into(),
+                ));
+            }
+            sonium_speaker_contract::studio_field::validate_quadratic(
+                q.coordinates,
+                q.cells,
+                self.mesh.num_nodes(),
+            )
+            .map_err(FieldExportError::InvalidInterpolation)?;
+        }
+        if self.coordinate_system
+            == Some(sonium_speaker_contract::studio_field::CoordinateSystem::AxisymmetricRz)
+            && (self.metadata.sector_angle_degrees.is_some()
+                || self.mesh.dimension != 2
+                || self
+                    .mesh
+                    .nodes
+                    .iter()
+                    .any(|p| !p.x.is_finite() || !p.y.is_finite() || p.x < 0. || p.z != 0.)
+                || self.mesh.elements.iter().any(|e| e.nodes.len() != 3))
+        {
+            return Err(FieldExportError::InvalidAxisymmetricGeometry);
+        }
         self.mesh.validate_physical_groups()?;
-        self.fields.validate(self.mesh)
+        self.fields.validate(
+            self.quadratic
+                .as_ref()
+                .map_or(self.mesh.num_nodes(), |q| q.coordinates.len()),
+            self.mesh.num_elements(),
+        )
     }
 
     pub fn manifest(&self) -> SpeakerExportManifest {
@@ -315,6 +439,14 @@ impl<'a> SpeakerFieldExporter<'a> {
         }];
         fields.extend(self.fields.fields.iter().map(field_descriptor));
         SpeakerExportManifest {
+            interpolation: self.quadratic.as_ref().map(|q| Interpolation {
+                degree: 2,
+                geometry_nodes: self.mesh.num_nodes(),
+                interpolation_nodes: q.coordinates.len(),
+                cells: q.cells.len(),
+                basis: "lagrange_triangle_01_12_20".into(),
+            }),
+            coordinate_system: self.coordinate_system,
             metadata: self.metadata.clone(),
             physical_groups: self.mesh.physical_groups.iter().cloned().collect(),
             fields,
@@ -329,7 +461,14 @@ impl<'a> SpeakerFieldExporter<'a> {
     ) -> Result<ExportedSnapshot, FieldExportError> {
         self.validate()?;
         let vtu_path = vtu_path.as_ref().to_path_buf();
-        let mut writer = VtuWriter::new(self.mesh);
+        let view: &dyn MeshView = self
+            .quadratic
+            .as_ref()
+            .map_or(self.mesh as &dyn MeshView, |q| q as &dyn MeshView);
+        let mut writer = VtuWriter::new(view);
+        if self.f64_fields {
+            writer = writer.with_f64_fields();
+        }
         writer.add_cell_scalar(
             field_names::REGION_MARKER,
             &self
@@ -483,6 +622,12 @@ fn sidecar_path(vtu_path: &Path) -> PathBuf {
 
 #[derive(Debug, thiserror::Error)]
 pub enum FieldExportError {
+    #[error("invalid original interpolation: {0}")]
+    InvalidInterpolation(String),
+    #[error(
+        "Explicit axisymmetric fields require a nonnegative-radius planar P1 mesh without sector metadata"
+    )]
+    InvalidAxisymmetricGeometry,
     #[error(transparent)]
     Convention(#[from] ConventionError),
     #[error(transparent)]

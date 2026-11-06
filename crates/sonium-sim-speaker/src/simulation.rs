@@ -60,7 +60,7 @@ use std::rc::Rc;
 
 use crate::coupling::{RadiationMatrix, RadiationMatrixDiagnostics};
 use crate::mesh_gen::{MeshRegion, PinnedWaveguideMesh, SpeakerMesh};
-use crate::model::LoudspeakerModel;
+use crate::model::{ApertureFace, LoudspeakerModel};
 use sonium_sim_speaker_modeling::conventions::{
     bem_impedance_to_modeling, bem_peak_to_modeling_rms, modeling_rms_to_bem_peak,
 };
@@ -1063,19 +1063,23 @@ impl SimulationControl {
         }
     }
 
-    fn report_frequency(&self, completed: usize, frequency_hz: f64) {
-        self.completed.fetch_max(completed, Ordering::AcqRel);
+    /// Reserves actual additional finalist frequency solves after bounded search.
+    pub(crate) fn reserve_frequency_evaluations(&self, additional: usize) {
+        self.total.fetch_add(additional, Ordering::AcqRel);
+    }
+
+    pub(crate) fn start_frequency(&self, frequency_hz: f64) {
         self.current_frequency_bits
             .store(frequency_hz.to_bits(), Ordering::Release);
     }
 
-    fn complete_frequency(&self, frequency_hz: f64) {
+    pub(crate) fn complete_frequency(&self, frequency_hz: f64) {
         self.completed.fetch_add(1, Ordering::AcqRel);
         self.current_frequency_bits
             .store(frequency_hz.to_bits(), Ordering::Release);
     }
 
-    fn check(&self) -> Result<(), SimulationError> {
+    pub(crate) fn check(&self) -> Result<(), SimulationError> {
         self.is_cancelled()
             .then(SimulationError::cancelled)
             .map_or(Ok(()), Err)
@@ -1294,7 +1298,7 @@ pub(crate) fn estimate_frequency_sweep_live_bytes(
     estimate_frequency_live_bytes(n_dofs, use_hmatrix, config)
 }
 
-fn validate_solver_config(config: &SolverConfig) -> Result<(), SimulationError> {
+pub(crate) fn validate_solver_config(config: &SolverConfig) -> Result<(), SimulationError> {
     config.gpu_validation.validate()?;
     if config.direct_threshold >= config.hmatrix_threshold {
         return Err(SimulationError::new(
@@ -1449,7 +1453,7 @@ pub(crate) fn solve_bem_system(
     )
 }
 
-fn dense_ilu_preconditioner(
+pub(crate) fn dense_ilu_preconditioner(
     matrix: &DenseMatrix<Complex64>,
     config: &SolverConfig,
 ) -> IluPreconditioner<Complex64> {
@@ -1477,7 +1481,7 @@ fn solve_bem_system_with_preconditioner(
     )
 }
 
-fn solve_bem_system_with_preconditioner_control(
+pub(crate) fn solve_bem_system_with_preconditioner_control(
     matrix: &DenseMatrix<Complex64>,
     rhs: &[Complex64],
     x0: Option<&[Complex64]>,
@@ -2139,7 +2143,7 @@ pub(crate) fn solve_bem_system_hmatrix(
     solve_bem_system_hmatrix_with_control(hmatrix, rhs, x0, config, gcro_dr_subspace, None)
 }
 
-fn solve_bem_system_hmatrix_with_control(
+pub(crate) fn solve_bem_system_hmatrix_with_control(
     hmatrix: &sonium_bem::core::assembly::hmatrix::HMatrix,
     rhs: &[Complex64],
     x0: Option<&[Complex64]>,
@@ -2441,6 +2445,7 @@ fn solve_frequency_point(
 ) -> Result<FrequencySweepOutput, SimulationError> {
     if let Some(control) = control {
         control.check()?;
+        control.start_frequency(frequency);
     }
     let frequency_start = Instant::now();
     let exact_residuals_before = state.sentinel.exact_checks();
@@ -3807,7 +3812,7 @@ where
     for (frequency_index, &frequency) in model.simulation.frequencies().iter().enumerate() {
         if let Some(control) = control {
             control.check()?;
-            control.report_frequency(frequency_index, frequency);
+            control.start_frequency(frequency);
         }
         let velocities = model.velocities_at(frequency);
         update_driver_bcs(
@@ -4624,7 +4629,7 @@ where
         }
         has_previous = true;
         if let Some(control) = control {
-            control.report_frequency(frequency_index + 1, frequency);
+            control.complete_frequency(frequency);
             control.check()?;
         }
     }
@@ -5270,6 +5275,74 @@ pub fn run_simulation_with_mesh(
     eval_points: &[[f64; 3]],
     solver_config: &SolverConfig,
 ) -> Result<SimulationResult, SimulationError> {
+    run_simulation_with_mesh_and_control(model, mesh, eval_points, solver_config, None)
+}
+
+/// Runs a supplied mesh with caller-owned progress and cooperative cancellation.
+///
+/// # Errors
+/// Returns geometry, solver, or cancellation errors as in [`run_simulation_with_mesh`].
+pub fn run_simulation_with_mesh_and_control(
+    model: &LoudspeakerModel,
+    mesh: &SpeakerMesh,
+    eval_points: &[[f64; 3]],
+    solver_config: &SolverConfig,
+    control: Option<&SimulationControl>,
+) -> Result<SimulationResult, SimulationError> {
+    validate_mesh_apertures(model, mesh)?;
+    try_run_simulation_with_config_inner(
+        model,
+        eval_points,
+        solver_config,
+        None,
+        None,
+        Some((mesh, None)),
+        control,
+    )
+}
+
+/// Placement faces of the additional apertures in a supplied mesh.
+///
+/// A back aperture is a flat disk whose nodes all lie on the back
+/// panel plane; anything else (front disks, recessed cones, imported
+/// geometry) keeps the legacy front placement. Used only to scope
+/// model validation to the geometry actually being solved.
+fn additional_faces_from_mesh(model: &LoudspeakerModel, mesh: &SpeakerMesh) -> Vec<ApertureFace> {
+    let back_z = -model.cabinet.depth / 2.0;
+    model
+        .additional_drivers
+        .iter()
+        .enumerate()
+        .map(|(offset, _)| {
+            let stable_index = offset + 2;
+            let mut seen = false;
+            let mut on_back_plane = true;
+            for (triangle, region) in mesh.triangles.iter().zip(&mesh.region) {
+                if *region != MeshRegion::DriverAperture(stable_index) {
+                    continue;
+                }
+                seen = true;
+                if triangle
+                    .iter()
+                    .any(|&node| (mesh.nodes[node][2] - back_z).abs() > 1e-9)
+                {
+                    on_back_plane = false;
+                    break;
+                }
+            }
+            if seen && on_back_plane {
+                ApertureFace::Back
+            } else {
+                ApertureFace::Front
+            }
+        })
+        .collect()
+}
+
+fn validate_mesh_apertures(
+    model: &LoudspeakerModel,
+    mesh: &SpeakerMesh,
+) -> Result<(), SimulationError> {
     for (index, _driver) in model.drivers().iter().enumerate() {
         let has_aperture = mesh.region.iter().any(|region| match region {
             MeshRegion::WooferAperture => index == 0,
@@ -5284,14 +5357,45 @@ pub fn run_simulation_with_mesh(
             )));
         }
     }
+    Ok(())
+}
+
+/// Solves an actual explicit frequency grid on a supplied mesh using native CPU.
+///
+/// The model's bounds and point count must describe this grid. No complex
+/// responses are interpolated. This entry point does not qualify GPU sampling.
+///
+/// # Errors
+/// Rejects mismatched/nonfinite/unordered grids, missing apertures and solve failures.
+pub fn run_simulation_with_mesh_frequencies_and_control(
+    model: &LoudspeakerModel,
+    mesh: &SpeakerMesh,
+    eval_points: &[[f64; 3]],
+    solver_config: &SolverConfig,
+    frequencies: &[f64],
+    control: Option<&SimulationControl>,
+) -> Result<SimulationResult, SimulationError> {
+    if frequencies.len() != model.simulation.freq_points
+        || frequencies.is_empty()
+        || frequencies.len() > 65536
+        || frequencies.iter().any(|f| !f.is_finite() || *f <= 0.)
+        || frequencies.windows(2).any(|w| w[0] >= w[1])
+        || frequencies[0] < model.simulation.freq_start * (1. - 1e-12)
+        || frequencies[frequencies.len() - 1] > model.simulation.freq_end * (1. + 1e-12)
+    {
+        return Err(SimulationError::new(
+            "Explicit CPU frequency grid must match the model count and lie within its positive finite bounds",
+        ));
+    }
+    validate_mesh_apertures(model, mesh)?;
     try_run_simulation_with_config_inner(
         model,
         eval_points,
         solver_config,
         None,
         None,
-        Some(mesh),
-        None,
+        Some((mesh, Some(frequencies))),
+        control,
     )
 }
 
@@ -5413,20 +5517,29 @@ fn try_run_simulation_with_config_inner(
     solver_config: &SolverConfig,
     mut warm_start: Option<&mut SimulationWarmStart>,
     pinned_topology: Option<&PinnedWaveguideMesh>,
-    external_mesh: Option<&SpeakerMesh>,
+    supplied_mesh: Option<(&SpeakerMesh, Option<&[f64]>)>,
     control: Option<&SimulationControl>,
 ) -> Result<SimulationResult, SimulationError> {
     let lowered_model = model
         .with_product_design_geometry()
         .map_err(|message| SimulationError::new(format!("invalid product geometry: {message}")))?;
     let model = &lowered_model;
+    // A supplied mesh may place additional apertures on the back panel;
+    // scope overlap validation to those actual faces. Internally
+    // generated meshes are front-only, matching the empty default.
+    let additional_faces = supplied_mesh.map_or_else(Vec::new, |(mesh, _)| {
+        additional_faces_from_mesh(model, mesh)
+    });
     model
-        .validate()
+        .validate_with_faces(&additional_faces)
         .map_err(|message| SimulationError::new(format!("invalid loudspeaker model: {message}")))?;
     validate_evaluation_points(eval_points)?;
     validate_solver_config(solver_config)?;
 
-    let frequencies = model.simulation.frequencies();
+    let (external_mesh, requested_frequencies) =
+        supplied_mesh.map_or((None, None), |(mesh, grid)| (Some(mesh), grid));
+    let frequencies =
+        requested_frequencies.map_or_else(|| model.simulation.frequencies(), |grid| grid.to_vec());
     if let Some(control) = control {
         control.check()?;
     }
@@ -5500,6 +5613,7 @@ fn try_run_simulation_with_config_inner(
         for (fi, &freq) in frequencies.iter().enumerate() {
             if let Some(control) = control {
                 control.check()?;
+                control.start_frequency(freq);
             }
             let freq_start = Instant::now();
             let exact_residuals_before = sentinel.exact_checks();
@@ -5754,7 +5868,7 @@ fn try_run_simulation_with_config_inner(
             prev_solution = Some(surface_pressure);
             prev_frequency = Some(freq);
             if let Some(control) = control {
-                control.report_frequency(fi + 1, freq);
+                control.complete_frequency(freq);
             }
         }
     } else {
@@ -6103,12 +6217,12 @@ pub(crate) fn speaker_mesh_to_bem(
     let y_cabinet = model
         .materials
         .cabinet
-        .try_admittance_at(initial_frequency, rho, c)
+        .try_outward_surface_admittance_at(initial_frequency, rho, c)
         .map_err(SimulationError::new)?;
     let y_waveguide = model
         .materials
         .waveguide
-        .try_admittance_at(initial_frequency, rho, c)
+        .try_outward_surface_admittance_at(initial_frequency, rho, c)
         .map_err(SimulationError::new)?;
 
     let nodes: Vec<[f64; 3]> = mesh.nodes.clone();
@@ -6250,10 +6364,47 @@ fn update_driver_bcs_with_structure(
             .and_then(|velocities| velocities.get(index).copied())
             .unwrap_or_else(|| model_velocities[index])
     };
+    // Piston axis per driver: area-weighted mean outward normal of the
+    // driver's aperture elements, taken from the mesh itself. Flat
+    // front/rear disks recover (0,0,+1)/(0,0,-1) exactly, so a rear
+    // aperture's prescribed velocity stays outward through the back
+    // face; a front cone averages to +z by symmetry, preserving the
+    // legacy n_z projection there.
+    let driver_axes: Vec<[f64; 3]> = {
+        let count = model_velocities.len();
+        let mut sums = vec![[0.0; 3]; count];
+        for (i, elem) in elements.iter().enumerate() {
+            let index = match speaker_mesh.region[i] {
+                MeshRegion::WooferAperture => Some(0),
+                MeshRegion::TweeterAperture => Some(1),
+                MeshRegion::DriverAperture(index) => Some(index),
+                _ => None,
+            };
+            if let Some(index) = index.filter(|index| *index < count) {
+                for axis in 0..3 {
+                    sums[index][axis] += elem.normal[axis] * elem.area;
+                }
+            }
+        }
+        sums.into_iter()
+            .map(|sum| {
+                let len = sum.iter().map(|v| v * v).sum::<f64>().sqrt();
+                if len > 1e-15 {
+                    std::array::from_fn(|axis| sum[axis] / len)
+                } else {
+                    [0.0, 0.0, 1.0]
+                }
+            })
+            .collect()
+    };
+    let projected = |index: usize, normal: [f64; 3]| {
+        let axis = driver_axes.get(index).copied().unwrap_or([0.0, 0.0, 1.0]);
+        velocity_for(index) * (normal[0] * axis[0] + normal[1] * axis[1] + normal[2] * axis[2])
+    };
     let y_cabinet = model
         .materials
         .cabinet
-        .try_admittance_at(
+        .try_outward_surface_admittance_at(
             freq,
             model.simulation.air_density,
             model.simulation.speed_of_sound,
@@ -6262,7 +6413,7 @@ fn update_driver_bcs_with_structure(
     let y_waveguide = model
         .materials
         .waveguide
-        .try_admittance_at(
+        .try_outward_surface_admittance_at(
             freq,
             model.simulation.air_density,
             model.simulation.speed_of_sound,
@@ -6287,19 +6438,18 @@ fn update_driver_bcs_with_structure(
                 };
             }
             MeshRegion::WooferAperture => {
-                // For conical drivers, project piston velocity onto the element normal.
-                // The piston moves rigidly along z, so v_n = v_z * n_z.
-                let n_z = elem.normal[2];
-                elem.boundary_condition = BoundaryCondition::Velocity(vec![velocity_for(0) * n_z]);
+                // Project the rigid piston velocity (along the aperture
+                // axis derived above) onto the element normal.
+                let velocity = projected(0, elem.normal);
+                elem.boundary_condition = BoundaryCondition::Velocity(vec![velocity]);
             }
             MeshRegion::TweeterAperture => {
-                let n_z = elem.normal[2];
-                elem.boundary_condition = BoundaryCondition::Velocity(vec![velocity_for(1) * n_z]);
+                let velocity = projected(1, elem.normal);
+                elem.boundary_condition = BoundaryCondition::Velocity(vec![velocity]);
             }
             MeshRegion::DriverAperture(index) => {
-                let n_z = elem.normal[2];
-                elem.boundary_condition =
-                    BoundaryCondition::Velocity(vec![velocity_for(index) * n_z]);
+                let velocity = projected(index, elem.normal);
+                elem.boundary_condition = BoundaryCondition::Velocity(vec![velocity]);
             }
             MeshRegion::PortAperture => {
                 elem.boundary_condition = BoundaryCondition::VelocityWithAdmittance {
@@ -8359,6 +8509,41 @@ pub(crate) mod tests {
     use super::*;
     use crate::model::*;
 
+    #[test]
+    fn explicit_cpu_frequency_grid_rejects_invalid_requests_before_mesh_or_solver_work() {
+        let mut model = tiny_model();
+        model.simulation.freq_start = 100.;
+        model.simulation.freq_end = 400.;
+        model.simulation.freq_points = 3;
+        let mesh = SpeakerMesh {
+            nodes: vec![],
+            triangles: vec![],
+            region: vec![],
+            node_normals: vec![],
+        };
+        for frequencies in [
+            vec![],
+            vec![100., 200.],
+            vec![100., 200., f64::NAN],
+            vec![100., 300., 200.],
+            vec![0., 200., 400.],
+            vec![90., 200., 400.],
+            vec![100., 200., 401.],
+        ] {
+            let error = run_simulation_with_mesh_frequencies_and_control(
+                &model,
+                &mesh,
+                &[[0., 0., 2.]],
+                &SolverConfig::default(),
+                &frequencies,
+                None,
+            )
+            .err()
+            .expect("invalid explicit grid must fail before the empty mesh");
+            assert!(error.to_string().contains("frequency grid"));
+        }
+    }
+
     pub(crate) fn tiny_model() -> LoudspeakerModel {
         LoudspeakerModel {
             cabinet: CabinetDimensions {
@@ -8756,8 +8941,12 @@ pub(crate) mod tests {
                 frequency_hz: None,
             }
         );
-        control.report_frequency(2, 1000.0);
-        control.report_frequency(1, 500.0);
+        control.start_frequency(1000.0);
+        assert_eq!(control.progress().completed, 0);
+        control.complete_frequency(1000.0);
+        control.start_frequency(500.0);
+        assert_eq!(control.progress().completed, 1);
+        control.complete_frequency(500.0);
         let progress = control.progress();
         assert_eq!(progress.completed, 2);
         assert_eq!(progress.frequency_hz, Some(500.0));
@@ -8775,6 +8964,25 @@ pub(crate) mod tests {
         assert_eq!(control.progress().completed, 1);
         control.complete_frequency(1000.0);
         assert_eq!(control.progress().completed, 2);
+    }
+
+    #[test]
+    fn serial_and_lane_progress_accumulates_across_related_source_solves() {
+        let model = tiny_model();
+        for parallel in [false, true] {
+            let control = SimulationControl::new(2);
+            let config = SolverConfig {
+                parallel_frequency_sweep: parallel,
+                ..Default::default()
+            };
+            for expected in 1..=2 {
+                run_simulation_with_control(&model, &[[0.0, 0.0, 1.0]], &config, Some(&control))
+                    .expect("related field solve");
+                assert_eq!(control.progress().completed, expected);
+                assert_eq!(control.progress().total, 2);
+                assert!(control.progress().frequency_hz.is_some());
+            }
+        }
     }
 
     #[test]
@@ -8862,6 +9070,97 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn rear_aperture_velocity_bc_points_outward() {
+        // A prescribed rear-aperture velocity is outward through the back
+        // face: the element BC must keep the driver velocity sign along
+        // the aperture's own outward axis, not project it onto +z.
+        let mut model = tiny_model();
+        model.waveguide = None;
+        model.additional_drivers.push(DriverConfig {
+            radius: 0.01,
+            x_offset: 0.06,
+            y_offset: -0.175,
+            piston_velocity: 0.0,
+            transfer_function: None,
+            driver_model: None,
+            cone: None,
+        });
+        let mesh = crate::mesh_gen::try_generate_loudspeaker_mesh_with_faces(
+            &model,
+            &[crate::model::ApertureFace::Back],
+        )
+        .expect("rear mesh");
+        let (_nodes, mut elements) = speaker_mesh_to_bem(&mesh, &model).unwrap();
+        let rear_velocity = Complex64::new(0.003, -0.001);
+        update_driver_bcs(
+            &mut elements,
+            &mesh,
+            &model,
+            100.0,
+            Some(&[
+                Complex64::new(0.0, 0.0),
+                Complex64::new(0.0, 0.0),
+                rear_velocity,
+            ]),
+        )
+        .unwrap();
+        let surface = build_surface_velocity(&elements);
+        let mut checked = 0_usize;
+        for (velocity, region) in surface.iter().zip(&mesh.region) {
+            if *region == MeshRegion::DriverAperture(2) {
+                assert!(
+                    (*velocity - rear_velocity).norm() < 1e-12,
+                    "rear BC {velocity} != outward {rear_velocity}"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked > 0, "no rear aperture elements");
+    }
+
+    #[test]
+    fn rear_aperture_solves_through_mesh_supplied_entry() {
+        // The supplied-mesh entry must scope model validation to the
+        // mesh faces: the rear aperture shares baffle xy space with
+        // front drivers without overlapping them physically, and its
+        // field must dominate behind the cabinet.
+        let mut model = tiny_model();
+        model.waveguide = None;
+        model.woofer.piston_velocity = 0.0;
+        model.tweeter.piston_velocity = 0.0;
+        model.additional_drivers.push(DriverConfig {
+            radius: 0.01,
+            x_offset: 0.0,
+            y_offset: model.woofer.y_offset,
+            piston_velocity: 0.01,
+            transfer_function: None,
+            driver_model: None,
+            cone: None,
+        });
+        let mesh = crate::mesh_gen::try_generate_loudspeaker_mesh_with_faces(
+            &model,
+            &[crate::model::ApertureFace::Back],
+        )
+        .expect("rear mesh");
+        let result = run_simulation_with_mesh_frequencies_and_control(
+            &model,
+            &mesh,
+            &[[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]],
+            &SolverConfig::default(),
+            &[1000.0],
+            None,
+        )
+        .expect("rear aperture solve");
+        assert_eq!(result.driver_velocities_bem[0].len(), 3);
+        let front = result.complex_pressure[[0, 0]].norm();
+        let back = result.complex_pressure[[0, 1]].norm();
+        assert!(
+            back > front,
+            "rear source must dominate behind cabinet: back {back} vs front {front}"
+        );
+    }
+
+    #[test]
     fn test_porous_material_admittance_updates_with_frequency() {
         let mut model = tiny_model();
         model.materials.cabinet = SpeakerMaterial::PorousLayer {
@@ -8876,9 +9175,24 @@ pub(crate) mod tests {
         update_driver_bcs(&mut elements, &speaker_mesh, &model, 2_000.0, None).unwrap();
         let high = first_admittance_for_region(&elements, &speaker_mesh, MeshRegion::CabinetWall);
 
-        assert!(low.re >= 0.0);
-        assert!(high.re >= 0.0);
-        assert!((high - low).norm() > 1e-3);
+        let rho_c = model.simulation.air_density * model.simulation.speed_of_sound;
+        let normalized_low = model.materials.cabinet.admittance_at(
+            125.0,
+            model.simulation.air_density,
+            model.simulation.speed_of_sound,
+        );
+        let normalized_high = model.materials.cabinet.admittance_at(
+            2_000.0,
+            model.simulation.air_density,
+            model.simulation.speed_of_sound,
+        );
+        assert!((low + normalized_low / rho_c).norm() < 1e-15);
+        assert!((high + normalized_high / rho_c).norm() < 1e-15);
+        // Outward normal points into the exterior fluid. Passive wall motion
+        // must remove acoustic work, with admittance in m/(Pa s).
+        assert!(low.re <= 0.0);
+        assert!(high.re <= 0.0);
+        assert!((high - low).norm() > 1e-3 / rho_c);
     }
 
     fn first_admittance_for_region(

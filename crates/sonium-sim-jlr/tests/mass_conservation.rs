@@ -53,7 +53,10 @@ fn central_moment_closed_box_conserves_mass() {
     }
     let m1 = total_mass(&lat, n * n * n);
     let drift = ((m1 - m0) / m0).abs();
-    assert!(drift < 1e-9, "closed-box mass drift {drift:e} (m0={m0}, m1={m1})");
+    assert!(
+        drift < 1e-9,
+        "closed-box mass drift {drift:e} (m0={m0}, m1={m1})"
+    );
 }
 
 #[test]
@@ -120,7 +123,10 @@ fn bgk_closed_box_conserves_mass() {
     }
     let m1 = total_mass(&lat, n * n * n);
     let drift = ((m1 - m0) / m0).abs();
-    assert!(drift < 1e-9, "BGK closed-box mass drift {drift:e} (m0={m0}, m1={m1})");
+    assert!(
+        drift < 1e-9,
+        "BGK closed-box mass drift {drift:e} (m0={m0}, m1={m1})"
+    );
 }
 
 #[test]
@@ -155,5 +161,8 @@ fn central_moment_inlet_outlet_box_mass_balance() {
     }
     let m1 = total_mass(&lat, nx * ny * nz);
     let drift = (m1 - m0) / m0;
-    assert!(drift.abs() < 0.02, "inlet/outlet box mass drift {drift:.4} (m0={m0:.1}, m1={m1:.1})");
+    assert!(
+        drift.abs() < 0.02,
+        "inlet/outlet box mass drift {drift:.4} (m0={m0:.1}, m1={m1:.1})"
+    );
 }

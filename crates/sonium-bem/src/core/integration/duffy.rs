@@ -824,6 +824,45 @@ pub fn galerkin_single_layer_self_triangle_with_basis(
     num_field_basis: usize,
     gauss_order: usize,
 ) -> GalerkinIntegrationResult {
+    galerkin_self_triangle_basis_impl(
+        element_coords,
+        physics,
+        num_source_basis,
+        num_field_basis,
+        gauss_order,
+        false,
+    )
+}
+
+/// Integrates reciprocal self-panel basis products before matrix assembly.
+///
+/// Each sampled G(x,y) uses `(phi_i(x)phi_j(y)+phi_j(x)phi_i(y))/2`.
+/// This is the symmetric bilinear quadrature of the same kernel and commutes
+/// with polynomial basis restriction. The legacy directed rule stays separate.
+pub(crate) fn galerkin_reciprocal_self_triangle_with_basis(
+    element_coords: &DenseMatrix<f64>,
+    physics: &PhysicsParams,
+    basis_count: usize,
+    gauss_order: usize,
+) -> GalerkinIntegrationResult {
+    galerkin_self_triangle_basis_impl(
+        element_coords,
+        physics,
+        basis_count,
+        basis_count,
+        gauss_order,
+        true,
+    )
+}
+
+fn galerkin_self_triangle_basis_impl(
+    element_coords: &DenseMatrix<f64>,
+    physics: &PhysicsParams,
+    num_source_basis: usize,
+    num_field_basis: usize,
+    gauss_order: usize,
+    reciprocal: bool,
+) -> GalerkinIntegrationResult {
     assert!(
         matches!(num_source_basis, 1 | 3 | 6) && matches!(num_field_basis, 1 | 3 | 6),
         "Galerkin triangle basis count must be 1, 3, or 6"
@@ -910,7 +949,12 @@ pub fn galerkin_single_layer_self_triangle_with_basis(
                         let field_values = galerkin_basis_values(field_shape, num_field_basis);
                         for (source_basis, &source_value) in source_values.iter().enumerate() {
                             for (field_basis, &field_value) in field_values.iter().enumerate() {
-                                let basis_weight = source_value * field_value;
+                                let basis_weight = if reciprocal {
+                                    0.5 * (source_value * field_value
+                                        + source_values[field_basis] * field_values[source_basis])
+                                } else {
+                                    source_value * field_value
+                                };
                                 let entry = &mut result.basis_results[source_basis][field_basis];
                                 entry.g_integral += zg * basis_weight;
                                 entry.dg_dn_integral += zhh * basis_weight;
@@ -1001,6 +1045,9 @@ pub fn sauter_schwab_galerkin_common_edge(
     let mut result = GalerkinIntegrationResult::new(num_source_basis, num_field_basis);
     let (source_reordered, field_reordered, source_order, field_order) =
         reorder_common_edge_pair(source_coords, field_coords);
+    // Chart permutations are coordinate changes, not physical normal reversals.
+    let (_, source_normal, _, _) = tri_geometry(source_coords, 1.0 / 3.0, 1.0 / 3.0);
+    let (_, field_normal, _, _) = tri_geometry(field_coords, 1.0 / 3.0, 1.0 / 3.0);
     let (pts, wts) = gauss_legendre_01(gauss_order);
 
     for chart in 0..COMMON_EDGE_GALERKIN_CHARTS {
@@ -1019,9 +1066,9 @@ pub fn sauter_schwab_galerkin_common_edge(
                             continue;
                         }
 
-                        let (source_point, source_normal, source_jac, source_shape) =
+                        let (source_point, _, source_jac, source_shape) =
                             tri_geometry(&source_reordered, xi_s, eta_s);
-                        let (field_point, field_normal, field_jac, field_shape) =
+                        let (field_point, _, field_jac, field_shape) =
                             tri_geometry(&field_reordered, xi_f, eta_f);
                         let total_weight = w * chart_jac * source_jac * field_jac;
                         let (zg, zhh, zht, ze) = compute_kernels(
@@ -1068,6 +1115,9 @@ pub fn sauter_schwab_galerkin_common_vertex(
     let mut result = GalerkinIntegrationResult::new(num_source_basis, num_field_basis);
     let (source_reordered, field_reordered, source_order, field_order) =
         reorder_common_vertex_pair(source_coords, field_coords);
+    // Preserve physical orientation independently of the singular chart order.
+    let (_, source_normal, _, _) = tri_geometry(source_coords, 1.0 / 3.0, 1.0 / 3.0);
+    let (_, field_normal, _, _) = tri_geometry(field_coords, 1.0 / 3.0, 1.0 / 3.0);
     let (pts, wts) = gauss_legendre_01(gauss_order);
 
     for chart in 0..COMMON_VERTEX_GALERKIN_CHARTS {
@@ -1086,9 +1136,9 @@ pub fn sauter_schwab_galerkin_common_vertex(
                             continue;
                         }
 
-                        let (source_point, source_normal, source_jac, source_shape) =
+                        let (source_point, _, source_jac, source_shape) =
                             tri_geometry(&source_reordered, xi_s, eta_s);
-                        let (field_point, field_normal, field_jac, field_shape) =
+                        let (field_point, _, field_jac, field_shape) =
                             tri_geometry(&field_reordered, xi_f, eta_f);
                         let total_weight = w * chart_jac * source_jac * field_jac;
                         let (zg, zhh, zht, ze) = compute_kernels(
@@ -1174,6 +1224,9 @@ pub fn sauter_schwab_common_edge(
     //   field vertex 1 = common_edge[1]
     //   field vertex 2 = non-shared vertex
     let field_reorder = [n0, n1, n_free];
+    // A shared-edge permutation may be odd; its normal remains the original
+    // physical field-panel normal, not the normal of the integration chart.
+    let (_, field_normal, _, _) = tri_geometry(field_coords, 1.0 / 3.0, 1.0 / 3.0);
 
     // Build reordered field coordinates
     let mut field_reordered = DenseMatrix::<f64>::zeros(3, 3);
@@ -1209,7 +1262,7 @@ pub fn sauter_schwab_common_edge(
 
                         // Compute geometry on source triangle (for field normal at y)
                         // We only need the field point and normal for the kernel
-                        let (field_point, field_normal, field_jac, _field_shape) =
+                        let (field_point, _, field_jac, _field_shape) =
                             tri_geometry(&field_reordered, xi_f, eta_f);
 
                         // Source is a fixed collocation point, not integrated over.
@@ -1502,6 +1555,10 @@ fn common_vertex_chart(
     eta3: f64,
     eta4: f64,
 ) -> (f64, f64, f64, f64, f64) {
+    // The radial charts parameterize 0 <= eta <= xi <= 1. Convert their
+    // ordered-simplex coordinates to the barycentric reference triangle
+    // xi >= 0, eta >= 0, xi + eta <= 1 used by tri_geometry. The coordinate
+    // change has unit determinant, so the radial Jacobian is unchanged.
     match chart {
         0 => {
             // Chart 1: parameterize source triangle from the common vertex
@@ -1511,7 +1568,7 @@ fn common_vertex_chart(
             let eta_f = eta1 * eta3 * eta4;
             // Jacobian: eta1^3 * eta3 (from the chain of substitutions)
             let jac = eta1 * eta1 * eta1 * eta3;
-            (xi_s, eta_s, xi_f, eta_f, jac)
+            (xi_s - eta_s, eta_s, xi_f - eta_f, eta_f, jac)
         }
         1 => {
             // Chart 2: swap roles of source and field
@@ -1520,7 +1577,7 @@ fn common_vertex_chart(
             let xi_f = eta1;
             let eta_f = eta1 * eta2;
             let jac = eta1 * eta1 * eta1 * eta3;
-            (xi_s, eta_s, xi_f, eta_f, jac)
+            (xi_s - eta_s, eta_s, xi_f - eta_f, eta_f, jac)
         }
         _ => unreachable!("Invalid chart index: {chart}"),
     }
@@ -3673,6 +3730,162 @@ mod tests {
             (linear_sum - constant_g).norm() / constant_g.norm().max(1e-15) < 1e-10,
             "linear source/field basis functions should form a partition of unity"
         );
+    }
+
+    #[test]
+    fn collocation_edge_chart_preserves_physical_field_normal() {
+        let physics = PhysicsParams::new(120., 343., 1.21, false);
+        let source = make_test_triangle();
+        let field =
+            DenseMatrix::from_row_major_vec(3, 3, vec![1., 0., 0., 0., 0., 0., 0., -0.4, 0.6]);
+        let reversed = reorder_triangle(&field, [1, 0, 2]);
+        let point = [0.2, 0.3, 0.2];
+        let normal = [0., 0., 1.];
+        for count in [1, 3] {
+            let reference = sauter_schwab_common_edge(
+                &point,
+                &normal,
+                &source,
+                &field,
+                [1, 0],
+                &physics,
+                count,
+                3,
+            );
+            let actual = sauter_schwab_common_edge(
+                &point,
+                &normal,
+                &source,
+                &reversed,
+                [0, 1],
+                &physics,
+                count,
+                3,
+            );
+            for i in 0..count {
+                let old = if count == 1 { 0 } else { [1, 0, 2][i] };
+                let a = &actual.basis_results[i];
+                let r = &reference.basis_results[old];
+                for (value, expected) in [
+                    (a.g_integral, r.g_integral),
+                    (a.dg_dn_integral, -r.dg_dn_integral),
+                    (a.dg_dnx_integral, r.dg_dnx_integral),
+                    (a.d2g_dnxdny_integral, -r.d2g_dnxdny_integral),
+                ] {
+                    assert!((value - expected).norm() < 1e-12 * expected.norm().max(1e-15));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn common_vertex_galerkin_chart_has_exact_barycentric_product_moments() {
+        let (points, weights) = gauss_legendre_01(4);
+        let mut moments = [[0.0_f64; 3]; 3];
+        for chart in 0..COMMON_VERTEX_GALERKIN_CHARTS {
+            for (i, &u) in points.iter().enumerate() {
+                for (j, &v) in points.iter().enumerate() {
+                    for (k, &w) in points.iter().enumerate() {
+                        for (l, &t) in points.iter().enumerate() {
+                            let (sx, sy, fx, fy, jac) = common_vertex_chart(chart, u, v, w, t);
+                            let source = tri_shape_functions(sx, sy);
+                            let field = tri_shape_functions(fx, fy);
+                            assert!(
+                                source.iter().chain(&field).all(|v| *v >= -1e-15),
+                                "chart left the reference triangle: {source:?} {field:?}"
+                            );
+                            let weight = weights[i] * weights[j] * weights[k] * weights[l] * jac;
+                            for a in 0..3 {
+                                for b in 0..3 {
+                                    moments[a][b] += weight * source[a] * field[b];
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Each barycentric basis integrates to 1/6 over a unit reference
+        // triangle. Product-domain integrals therefore equal (1/6)^2.
+        for row in moments {
+            for value in row {
+                assert!((value - 1. / 36.).abs() < 1e-14, "moment {value}");
+            }
+        }
+    }
+
+    #[test]
+    fn galerkin_touching_derivatives_preserve_original_surface_orientation() {
+        let physics = PhysicsParams::new(120., 343., 1.21, false);
+        let pairs = [
+            (
+                vec![0., 1., 0., 0., 0., 0., 1., 0., 0.],
+                vec![1., 0., 0., 0., 0., 0., 0., -0.4, 0.6],
+                true,
+            ),
+            (
+                vec![0.8, 0., 0.2, 0., 0., 0., 0., 0.7, 0.1],
+                vec![0.3, -0.4, 0.8, 0., 0., 0., -0.6, 0.1, 0.4],
+                false,
+            ),
+        ];
+        for (source, field, edge) in pairs {
+            let source = DenseMatrix::from_row_major_vec(3, 3, source);
+            let field = DenseMatrix::from_row_major_vec(3, 3, field);
+            let integrate = |source: &DenseMatrix<f64>, field: &DenseMatrix<f64>, count| {
+                if edge {
+                    sauter_schwab_galerkin_common_edge(source, field, &physics, count, count, 3)
+                } else {
+                    sauter_schwab_galerkin_common_vertex(source, field, &physics, count, count, 3)
+                }
+            };
+            for count in [1, 3, 6] {
+                let reference = integrate(&source, &field, count);
+                for source_flip in [false, true] {
+                    for field_flip in [false, true] {
+                        let source_order = if source_flip { [1, 0, 2] } else { [0, 1, 2] };
+                        let field_order = if field_flip { [1, 0, 2] } else { [0, 1, 2] };
+                        let actual = integrate(
+                            &reorder_triangle(&source, source_order),
+                            &reorder_triangle(&field, field_order),
+                            count,
+                        );
+                        let basis = |index: usize, flipped: bool| {
+                            if !flipped || count == 1 {
+                                index
+                            } else {
+                                [1, 0, 2, 3, 5, 4][index]
+                            }
+                        };
+                        let source_sign = if source_flip { -1. } else { 1. };
+                        let field_sign = if field_flip { -1. } else { 1. };
+                        for i in 0..count {
+                            for j in 0..count {
+                                let a = &actual.basis_results[i][j];
+                                let r = &reference.basis_results[basis(i, source_flip)]
+                                    [basis(j, field_flip)];
+                                for (name, value, expected) in [
+                                    ("G", a.g_integral, r.g_integral),
+                                    ("dG/dny", a.dg_dn_integral, r.dg_dn_integral * field_sign),
+                                    ("dG/dnx", a.dg_dnx_integral, r.dg_dnx_integral * source_sign),
+                                    (
+                                        "d2G/dnxdny",
+                                        a.d2g_dnxdny_integral,
+                                        r.d2g_dnxdny_integral * source_sign * field_sign,
+                                    ),
+                                ] {
+                                    assert!(
+                                        (value - expected).norm()
+                                            <= 1e-11 * expected.norm().max(1e-15),
+                                        "edge={edge} basis={count} source_flip={source_flip} field_flip={field_flip} {name}: actual {value:?}, expected {expected:?}"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

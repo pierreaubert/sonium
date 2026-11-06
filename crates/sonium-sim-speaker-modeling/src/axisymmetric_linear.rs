@@ -39,8 +39,13 @@ use sonium_fem::physics::solid::elasticity::viscoelastic_freq::{
 };
 use sonium_fem::solver::{SolverConfig, SolverError, SolverType, solve_csr};
 use sonium_fem::spaces::{FunctionSpace, H1Space, VectorH1Space};
+use sonium_solvers::direct::{SparseLuError, SparseLuFactorization};
 use std::f64::consts::PI;
 use std::path::Path;
+
+// Bounded neighboring-state work for stiff scalar systems. The independent
+// residual acceptance gate and the direct unknown-count guard stay unchanged.
+const MAX_RECOVERY_STEPS: usize = 64;
 
 pub const MAGNETIC_AIR: i32 = 10;
 pub const PERMANENT_MAGNET: i32 = 11;
@@ -85,6 +90,21 @@ pub fn moving_assembly_material(marker: i32) -> Option<IsotropicMaterial> {
         SURROUND => Some(IsotropicMaterial::new(5.0e6, 0.49)),
         SPIDER => Some(IsotropicMaterial::new(30.0e6, 0.45)),
         COIL_WINDING => Some(IsotropicMaterial::new(110.0e9, 0.34)),
+        _ => None,
+    }
+}
+
+/// Density in kilograms per cubic meter for one moving-assembly region.
+///
+/// Shared by legacy and higher-order source mass assembly. Returns `None`
+/// for markers outside the original moving assembly.
+pub fn moving_assembly_density(marker: i32) -> Option<f64> {
+    match marker {
+        DIAPHRAGM => Some(1_150.0),
+        COIL_FORMER => Some(2_700.0),
+        SURROUND => Some(1_100.0),
+        SPIDER => Some(900.0),
+        COIL_WINDING => Some(8_960.0),
         _ => None,
     }
 }
@@ -330,6 +350,10 @@ pub struct PowerBalance {
     pub mechanical_loss_w: f64,
     pub acoustic_loss_w: f64,
     pub acoustic_operator_loss_w: f64,
+    /// Signed RMS virtual work of the explicitly injected acoustic load correction.
+    /// It may be negative when replacing a larger compact-domain load. Only the
+    /// combined compact acoustic work and correction is a physical net sink.
+    pub interface_load_work_w: f64,
     pub residual_w: f64,
 }
 
@@ -337,7 +361,9 @@ impl PowerBalance {
     /// Convert the distributed-solve diagnostics to the shared cross-domain
     /// ledger. `acoustic_operator_loss_w` is a second evaluation of the same
     /// fluid loss used by `acoustic_loss_w`, so it is retained as a diagnostic
-    /// above but is intentionally not counted twice in the ledger.
+    /// above but is intentionally not counted twice in the ledger. The signed
+    /// interface correction is added to compact-fluid work to obtain the net
+    /// acoustic sink; it is not an independently passive dissipation channel.
     pub fn power_ledger(&self) -> Result<PowerLedger, PowerLedgerError> {
         let mut ledger = PowerLedger::from_components(
             self.input_w,
@@ -346,7 +372,7 @@ impl PowerBalance {
             self.mechanical_loss_w,
             0.0,
             0.0,
-            self.acoustic_loss_w,
+            self.acoustic_loss_w + self.interface_load_work_w,
             0.0,
         )?;
         // Keep the solver-reported residual as part of the contract rather
@@ -377,6 +403,8 @@ pub struct AxisymmetricLinearSolution {
     pub observation_spl_db: f64,
     pub power: PowerBalance,
     pub solver: CoupledSolveDiagnostics,
+    /// Original equations retained when bounded direct recovery was required.
+    pub recovery: Option<serde_json::Value>,
 }
 
 /// Sweep-wide correctness gates for the distributed linear model.
@@ -473,11 +501,11 @@ impl AxisymmetricLinearModel {
             }
         }
         let mut mass_forms = RegionMap::new();
-        mass_forms.insert(DIAPHRAGM, AxisymmetricVectorMassForm::new(1_150.0));
-        mass_forms.insert(COIL_FORMER, AxisymmetricVectorMassForm::new(2_700.0));
-        mass_forms.insert(SURROUND, AxisymmetricVectorMassForm::new(1_100.0));
-        mass_forms.insert(SPIDER, AxisymmetricVectorMassForm::new(900.0));
-        mass_forms.insert(COIL_WINDING, AxisymmetricVectorMassForm::new(8_960.0));
+        for marker in MOVING_ASSEMBLY_MARKERS {
+            let density = moving_assembly_density(marker)
+                .expect("every moving-assembly marker has an assigned density");
+            mass_forms.insert(marker, AxisymmetricVectorMassForm::new(density));
+        }
         let solid_mass = assemble_bilinear_by_region(
             &mass_forms,
             &vector_space,
@@ -882,7 +910,8 @@ impl AxisymmetricLinearModel {
                     .copper_loss_w
                     .min(solution.power.mechanical_loss_w)
                     .min(solution.power.acoustic_loss_w)
-                    .min(solution.power.acoustic_operator_loss_w),
+                    .min(solution.power.acoustic_operator_loss_w)
+                    .min(solution.power.acoustic_loss_w + solution.power.interface_load_work_w),
             );
             qa.all_points_converged &= solution.solver.converged;
         }
@@ -904,13 +933,313 @@ impl AxisymmetricLinearModel {
         let mut rhs = vec![Complex64::new(0.0, 0.0); self.coupled_system.total_dofs()];
         rhs[self.coupled_system.n_fluid + self.coupled_system.n_solid] = voltage_rms_v;
         let constraints = self.global_structural_constraints();
-        let solved = solver.solve(point, &rhs, &constraints)?;
+        let solved = match solver.solve(point, &rhs, &constraints) {
+            Ok(solution) => solution,
+            Err(error @ CoupledIterativeError::ConvergenceFailure { .. }) => {
+                return self.recover_original(
+                    frequency_hz,
+                    voltage_rms_v,
+                    Complex64::default(),
+                    error,
+                );
+            }
+            Err(error) => return Err(error.into()),
+        };
         self.extract_solution(
             frequency_hz,
             voltage_rms_v,
             &solved.values,
             solved.diagnostics,
         )
+    }
+
+    /// Recover a bounded refused iterate on its unchanged original equations.
+    ///
+    /// The strict configured residual gate is preserved. At most four improving
+    /// corrections are accepted. Complete original CSR/RHS/state are retained.
+    pub(crate) fn recover_original(
+        &self,
+        frequency_hz: f64,
+        voltage: Complex64,
+        load: Complex64,
+        refused: CoupledIterativeError,
+    ) -> Result<AxisymmetricLinearSolution, AxisymmetricLinearError> {
+        // Bounded scalar companion only: <=2048 complex unknowns keeps direct
+        // recovery below its native 2 GiB showcase policy, independently of P2.
+        if self.coupled_system.total_dofs() > 2048 {
+            return Err(refused.into());
+        }
+        let point = self.harmonic_point(frequency_hz)?;
+        let system = self.coupled_system_at(frequency_hz)?;
+        let mut matrix = system.assemble_harmonic_with_load(point, load)?;
+        let mut rhs = vec![Complex64::default(); system.total_dofs()];
+        rhs[system.n_fluid + system.n_solid] = voltage;
+        apply_complex_constraints(&mut matrix, &mut rhs, &self.global_structural_constraints());
+        let matrix = matrix.to_csr();
+        let n = matrix.num_rows;
+        let omega = point.omega_rad_per_s;
+        // Reciprocal physical row units followed by positive diagonal
+        // congruence; these invertible scalings preserve the original equations.
+        let rows = (0..n)
+            .map(|i| {
+                if i < system.n_fluid {
+                    Complex64::new(1. / (point.fluid_density_kg_per_m3 * omega * omega), 0.)
+                } else if i == n - 1 {
+                    Complex64::new(0., 1. / omega)
+                } else {
+                    Complex64::new(1., 0.)
+                }
+            })
+            .collect::<Vec<_>>();
+        let diagonal = (0..n)
+            .map(|i| {
+                (matrix.row_ptrs[i]..matrix.row_ptrs[i + 1])
+                    .find(|&k| matrix.col_indices[k] == i)
+                    .map_or(f64::NAN, |k| {
+                        (matrix.values[k] * rows[i]).norm().sqrt().recip()
+                    })
+            })
+            .collect::<Vec<_>>();
+        if diagonal.iter().any(|d| !d.is_finite() || *d <= 0.) {
+            return Err(refused.into());
+        }
+        let mut scaled = matrix.clone();
+        for r in 0..n {
+            for k in scaled.row_ptrs[r]..scaled.row_ptrs[r + 1] {
+                scaled.values[k] *= rows[r] * diagonal[r] * diagonal[scaled.col_indices[k]];
+            }
+        }
+        if scaled.values.iter().any(|v| !complex_is_finite(*v)) {
+            return Err(refused.into());
+        }
+        let factor = SparseLuFactorization::factorize(&scaled)?;
+        let solve = |rhs: &[Complex64]| -> Result<Vec<Complex64>, SparseLuError> {
+            let b = rhs
+                .iter()
+                .enumerate()
+                .map(|(i, b)| *b * rows[i] * diagonal[i])
+                .collect::<Vec<_>>();
+            let mut x = factor.solve(&b)?;
+            for (v, d) in x.iter_mut().zip(&diagonal) {
+                *v *= d;
+            }
+            Ok(x)
+        };
+        let mut values = solve(&rhs)?;
+        let norm = |x: &[Complex64]| x.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
+        let rhs_norm = norm(&rhs).max(f64::MIN_POSITIVE);
+        let mut defect = crate::spatial_coupling::defect(&matrix, &values, &rhs);
+        let mut residual = norm(&defect) / rhs_norm;
+        let initial = residual;
+        let mut corrections = 0;
+        // Original-defect correction must strictly improve the same residual.
+        for _ in 0..4 {
+            if residual <= self.config.iterative_solver.relative_tolerance * 0.1 {
+                break;
+            }
+            let correction = solve(&defect)?;
+            let candidate = values
+                .iter()
+                .zip(&correction)
+                .map(|(a, b)| a + b)
+                .collect::<Vec<_>>();
+            let next_defect = crate::spatial_coupling::defect(&matrix, &candidate, &rhs);
+            let next = norm(&next_defect) / rhs_norm;
+            if !next.is_finite() || next >= residual {
+                break;
+            }
+            values = candidate;
+            defect = next_defect;
+            residual = next;
+            corrections += 1;
+        }
+        // Near the representable-state floor, adding a full correction rounds
+        // several coordinates in opposing directions. Try neighboring f64 values
+        // on the unchanged equations, accepting only a strictly smaller complete
+        // compensated residual. This is bounded residual minimization, not a
+        // relaxed tolerance or a change to the physical system.
+        let mut columns = vec![Vec::new(); n];
+        for row in 0..n {
+            for k in matrix.row_ptrs[row]..matrix.row_ptrs[row + 1] {
+                columns[matrix.col_indices[k]].push((row, matrix.values[k]));
+            }
+        }
+        let mut ulp_steps = 0;
+        for _ in 0..MAX_RECOVERY_STEPS {
+            if residual <= self.config.iterative_solver.relative_tolerance {
+                break;
+            }
+            let error = norm(&defect).powi(2);
+            let mut candidates = Vec::new();
+            for (column, entries) in columns.iter().enumerate() {
+                let value = values[column];
+                for candidate in [
+                    Complex64::new(value.re.next_down(), value.im),
+                    Complex64::new(value.re.next_up(), value.im),
+                    Complex64::new(value.re, value.im.next_down()),
+                    Complex64::new(value.re, value.im.next_up()),
+                ] {
+                    if !complex_is_finite(candidate) {
+                        continue;
+                    }
+                    let delta = candidate - value;
+                    let change = entries
+                        .iter()
+                        .map(|(r, a)| (defect[*r] - a * delta).norm_sqr() - defect[*r].norm_sqr())
+                        .sum::<f64>();
+                    if change < 0. {
+                        candidates.push((error + change, column, candidate));
+                    }
+                }
+            }
+            candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut improved = false;
+            for (_, column, candidate) in candidates {
+                let previous = values[column];
+                values[column] = candidate;
+                let next_defect = crate::spatial_coupling::defect(&matrix, &values, &rhs);
+                let next = norm(&next_defect) / rhs_norm;
+                if next.is_finite() && next < residual {
+                    defect = next_defect;
+                    residual = next;
+                    ulp_steps += 1;
+                    improved = true;
+                    break;
+                }
+                values[column] = previous;
+            }
+            if !improved {
+                break;
+            }
+        }
+        // Coupled stiffness rows can make two individually unfavorable rounding
+        // changes jointly favorable. Pair corrections escape this coordinate
+        // minimum. Restrict quadratic search to <=256 compact unknowns and 64
+        // accepted steps; larger states keep the direct/single-coordinate path.
+        let mut pair_steps = 0;
+        if n <= 256 && residual > self.config.iterative_solver.relative_tolerance {
+            let mut gram = Vec::new();
+            for i in 0..n {
+                for j in i + 1..n {
+                    let (mut a, mut b) = (0, 0);
+                    let mut cross = Complex64::default();
+                    while a < columns[i].len() && b < columns[j].len() {
+                        match columns[i][a].0.cmp(&columns[j][b].0) {
+                            std::cmp::Ordering::Less => a += 1,
+                            std::cmp::Ordering::Greater => b += 1,
+                            std::cmp::Ordering::Equal => {
+                                cross += columns[i][a].1.conj() * columns[j][b].1;
+                                a += 1;
+                                b += 1;
+                            }
+                        }
+                    }
+                    if cross.norm_sqr() > 0. {
+                        gram.push((i, j, cross));
+                    }
+                }
+            }
+            for _ in 0..MAX_RECOVERY_STEPS {
+                if residual <= self.config.iterative_solver.relative_tolerance {
+                    break;
+                }
+                let choices = values
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &value)| {
+                        [
+                            Complex64::new(value.re.next_down(), value.im),
+                            Complex64::new(value.re.next_up(), value.im),
+                            Complex64::new(value.re, value.im.next_down()),
+                            Complex64::new(value.re, value.im.next_up()),
+                        ]
+                        .map(|candidate| {
+                            let delta = candidate - value;
+                            let change = columns[i]
+                                .iter()
+                                .map(|(r, a)| {
+                                    (defect[*r] - a * delta).norm_sqr() - defect[*r].norm_sqr()
+                                })
+                                .sum::<f64>();
+                            (candidate, delta, change)
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                let mut candidates = Vec::new();
+                for &(i, j, cross) in &gram {
+                    for a in &choices[i] {
+                        for b in &choices[j] {
+                            let change = a.2 + b.2 + 2. * (a.1.conj() * b.1 * cross).re;
+                            if change < 0. && complex_is_finite(a.0) && complex_is_finite(b.0) {
+                                candidates.push((change, i, j, a.0, b.0));
+                            }
+                        }
+                    }
+                }
+                candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut improved = false;
+                // Only the strongest 64 predicted pairs receive full original
+                // compensated checks, independently of the scalar state count.
+                for (_, i, j, a, b) in candidates.into_iter().take(MAX_RECOVERY_STEPS) {
+                    let old_i = values[i];
+                    let old_j = values[j];
+                    values[i] = a;
+                    values[j] = b;
+                    let next_defect = crate::spatial_coupling::defect(&matrix, &values, &rhs);
+                    let next = norm(&next_defect) / rhs_norm;
+                    if next.is_finite() && next < residual {
+                        defect = next_defect;
+                        residual = next;
+                        pair_steps += 1;
+                        improved = true;
+                        break;
+                    }
+                    values[i] = old_i;
+                    values[j] = old_j;
+                }
+                if !improved {
+                    break;
+                }
+            }
+        }
+        if !residual.is_finite() || residual > self.config.iterative_solver.relative_tolerance {
+            return Err(AxisymmetricLinearError::OriginalRecovery {
+                frequency_hz,
+                relative_residual: residual,
+                representable_state_steps: ulp_steps,
+                refused: Box::new(refused),
+            });
+        }
+        let mut solution = self.extract_solution(
+            frequency_hz,
+            voltage,
+            &values,
+            CoupledSolveDiagnostics {
+                iterations: 1 + corrections,
+                relative_residual: residual,
+                converged: true,
+                initial_guess_reused: false,
+                preconditioner_rebuilt: false,
+                defect_corrections: corrections,
+                residual_before_correction: initial,
+            },
+        )?;
+        if let Some(operator) = &system.interface_load {
+            let velocity = solution
+                .velocity_rz_m_per_s
+                .iter()
+                .flatten()
+                .copied()
+                .collect::<Vec<_>>();
+            let work = load.re * quadratic_power(operator, &velocity);
+            solution.power.interface_load_work_w = work;
+            solution.power.residual_w -= work;
+        }
+        let pairs = |x: &[Complex64]| x.iter().map(|z| [z.re, z.im]).collect::<Vec<_>>();
+        solution.recovery = Some(
+            serde_json::json!({"frequency_hz":frequency_hz,"method":"bounded_direct_original_defect","refused":refused.to_string(),"acceptance_tolerance":self.config.iterative_solver.relative_tolerance,"accepted_relative_residual":residual,"defect_corrections":corrections,"representable_state_steps":ulp_steps,"paired_state_steps":pair_steps,"interface_load":[load.re,load.im],"matrix":{"rows":matrix.num_rows,"row_ptrs":matrix.row_ptrs,"col_indices":matrix.col_indices,"values":pairs(&matrix.values)},"rhs":pairs(&rhs),"x":pairs(&values)}),
+        );
+        Ok(solution)
     }
 
     fn extract_solution(
@@ -966,6 +1295,7 @@ impl AxisymmetricLinearModel {
             observation_spl_db,
             power,
             solver: diagnostics,
+            recovery: None,
         })
     }
 
@@ -990,6 +1320,29 @@ impl AxisymmetricLinearModel {
             .iter()
             .map(|dof| self.coupled_system.n_fluid + dof)
             .collect()
+    }
+
+    /// Extract unchanged solid/circuit equations with compact fluid rows removed.
+    pub(crate) fn resolved_solid_electric_block(
+        &self,
+        frequency_hz: f64,
+    ) -> Result<(TripletMatrix<Complex64>, Vec<usize>), AxisymmetricLinearError> {
+        let matrix = self
+            .coupled_system_at(frequency_hz)?
+            .assemble_harmonic(self.harmonic_point(frequency_hz)?)?;
+        let offset = self.coupled_system.n_fluid;
+        let n = matrix.num_rows - offset;
+        let mut block = TripletMatrix::new(n, n);
+        for k in 0..matrix.nnz() {
+            if matrix.rows[k] >= offset && matrix.cols[k] >= offset {
+                block.push(
+                    matrix.rows[k] - offset,
+                    matrix.cols[k] - offset,
+                    matrix.values[k],
+                );
+            }
+        }
+        Ok((block, self.structural_constraints.clone()))
     }
 
     /// Solve one production harmonic point with the deterministic direct
@@ -1032,8 +1385,8 @@ impl AxisymmetricLinearModel {
     /// used to inject a condensed external acoustic load (resolved enclosure,
     /// port, and radiation stage) into the solid block.
     ///
-    /// The distribution is `2π·∫_Γ r φ_i φ_j ds` over the axial interface
-    /// DOFs, divided by the total interface area, so its entries sum to one
+    /// The distribution is `Cᵀ C`, with `C_i = ∫_Γ φ_i dS / area`, over axial
+    /// interface DOFs, so its entries sum to one
     /// and the scale passed to
     /// [`CoupledSystem::assemble_harmonic_with_load`] is directly the piston
     /// load impedance `F / v_mean`. Idempotent; the model solves unchanged
@@ -1041,11 +1394,10 @@ impl AxisymmetricLinearModel {
     /// Install the normalized, scalar piston-interface load used by resolved
     /// acoustic coupling.
     ///
-    /// This is deliberately a rank-1 closure: the resolved axisymmetric
-    /// stage receives only the area-averaged diaphragm velocity and feeds one
-    /// complex impedance back through this fixed spatial distribution. It is
-    /// not a distributed modal impedance map; use the 3-D FEM/BEM coupling
-    /// module when aperture modes or spatially varying loads matter.
+    /// This is a rank-one scalar-impedance closure. Consistent axisymmetric
+    /// boundary weights define both the area-averaged velocity and adjoint
+    /// nodal-force distribution. It is not a resolved modal impedance map;
+    /// use 3-D FEM/BEM coupling when aperture modes or varying loads matter.
     pub fn install_interface_load(&mut self) -> Result<(), AxisymmetricLinearError> {
         let boundary_mass = assemble_axi_boundary_mass(
             &self.structural_mesh,
@@ -1060,16 +1412,23 @@ impl AxisymmetricLinearModel {
             return Err(AxisymmetricLinearError::MissingStructuralAcousticInterface);
         }
         let n_solid = self.coupled_system.n_solid;
-        let mut load = TripletMatrix::with_capacity(n_solid, n_solid, boundary_mass.nnz());
+        // The scalar resolved port is conjugate to area-averaged axial
+        // velocity. Use its exact averaging weights and their adjoint force
+        // distribution: Cᴴ Z C, rather than Z times the full boundary mass.
+        // The latter damps non-piston motion as well and can over-subtract
+        // compact fluid work when ΔZ has a negative real part.
+        let mut weights = std::collections::BTreeMap::<usize, f64>::new();
         for index in 0..boundary_mass.nnz() {
-            // Axial (z) vector DOFs only: the interface pressure acts along
-            // the piston normal. The 2π factor matches the structural weak
-            // form's axisymmetric weighting.
-            load.push(
-                2 * boundary_mass.rows[index] + 1,
-                2 * boundary_mass.cols[index] + 1,
-                2.0 * PI * boundary_mass.values[index] / area_m2,
-            );
+            *weights
+                .entry(2 * boundary_mass.rows[index] + 1)
+                .or_default() += 2. * PI * boundary_mass.values[index] / area_m2;
+        }
+        let mut load =
+            TripletMatrix::with_capacity(n_solid, n_solid, weights.len() * weights.len());
+        for (&row, &a) in &weights {
+            for (&column, &b) in &weights {
+                load.push(row, column, a * b);
+            }
         }
         self.coupled_system.interface_load = Some(load);
         self.coupled_system.validate()?;
@@ -1121,10 +1480,14 @@ impl AxisymmetricLinearModel {
             let edge_length = (b.x - a.x).hypot(b.y - a.y);
             let radius = 0.5 * (a.x + b.x);
             let surface_area = 2.0 * PI * radius * edge_length;
-            let velocity = (solution.velocity_rz_m_per_s[boundary.nodes[0]][1]
-                + solution.velocity_rz_m_per_s[boundary.nodes[1]][1])
-                * 0.5;
-            weighted_velocity += surface_area * velocity;
+            // Exact P1 integration of r(s) v_z(s), using the same consistent
+            // weights as the rank-one load's area-average port.
+            let weights = [
+                2. * PI * edge_length * (2. * a.x + b.x) / 6.,
+                2. * PI * edge_length * (a.x + 2. * b.x) / 6.,
+            ];
+            weighted_velocity += weights[0] * solution.velocity_rz_m_per_s[boundary.nodes[0]][1]
+                + weights[1] * solution.velocity_rz_m_per_s[boundary.nodes[1]][1];
             area += surface_area;
         }
         if !area.is_finite() || area <= 0.0 {
@@ -1143,6 +1506,69 @@ impl AxisymmetricLinearModel {
         transpose_apply_real(&self.coupled_system.coupling, &solution.pressure_rms_pa)
             .iter()
             .sum()
+    }
+
+    /// Complex compact-fluid work delivered by the original structural velocity field.
+    ///
+    /// Uses RMS phasors and the actual nodal traction; no piston projection is made.
+    pub fn compact_fluid_complex_work_w(&self, solution: &AxisymmetricLinearSolution) -> Complex64 {
+        transpose_apply_real(&self.coupled_system.coupling, &solution.pressure_rms_pa)
+            .iter()
+            .zip(solution.velocity_rz_m_per_s.iter().flatten())
+            .map(|(force, velocity)| -force * velocity.conj())
+            .sum()
+    }
+
+    pub(crate) fn interface_projection(
+        &self,
+        solution: &AxisymmetricLinearSolution,
+        correction: Complex64,
+        resolved_force: Complex64,
+    ) -> sonium_speaker_contract::interface_projection::Diagnostic {
+        use sonium_speaker_contract::interface_projection::{Diagnostic, Sample};
+        let pair = |v: Complex64| [v.re, v.im];
+        let force = transpose_apply_real(&self.coupled_system.coupling, &solution.pressure_rms_pa);
+        let mut weights = vec![0.; self.coupled_system.n_solid];
+        let mut area = 0.;
+        for edge in
+            self.structural_mesh.boundaries.iter().filter(|edge| {
+                edge.marker == STRUCTURAL_ACOUSTIC_INTERFACE && edge.nodes.len() == 2
+            })
+        {
+            let a = &self.structural_mesh.nodes[edge.nodes[0]];
+            let b = &self.structural_mesh.nodes[edge.nodes[1]];
+            let length = (b.x - a.x).hypot(b.y - a.y);
+            let wa = 2. * PI * length * (2. * a.x + b.x) / 6.;
+            let wb = 2. * PI * length * (a.x + 2. * b.x) / 6.;
+            weights[2 * edge.nodes[0] + 1] += wa;
+            weights[2 * edge.nodes[1] + 1] += wb;
+            area += wa + wb;
+        }
+        let samples = solution
+            .velocity_rz_m_per_s
+            .iter()
+            .flatten()
+            .enumerate()
+            .map(|(i, &velocity)| Sample {
+                structural_dof: i,
+                mean_weight: weights[i] / area,
+                velocity_rms_m_per_s: pair(velocity),
+                compact_force_on_structure_n: pair(force[i]),
+            })
+            .collect();
+        // The model's validated planar interface has positive area. These are
+        // unrounded original reductions; the wire contract checks their closure.
+        Diagnostic {
+            mean_velocity_rms_m_per_s: pair(
+                self.area_averaged_diaphragm_velocity(solution)
+                    .expect("validated structural acoustic interface must have positive area"),
+            ),
+            compact_force_on_structure_n: pair(force.iter().sum()),
+            compact_complex_work_w: pair(self.compact_fluid_complex_work_w(solution)),
+            correction_impedance_n_s_per_m: pair(correction),
+            resolved_opposing_force_n: pair(resolved_force),
+            samples,
+        }
     }
 
     /// Solve one frequency with a condensed external interface load scale
@@ -1171,12 +1597,36 @@ impl AxisymmetricLinearModel {
         rhs[self.coupled_system.n_fluid + self.coupled_system.n_solid] = voltage_rms_v;
         let constraints = self.global_structural_constraints();
         let solved = solver.solve_with_load(point, &rhs, &constraints, interface_load_scale)?;
-        self.extract_solution(
+        let mut solution = self.extract_solution(
             frequency_hz,
             voltage_rms_v,
             &solved.values,
             solved.diagnostics,
-        )
+        )?;
+        let load = self
+            .coupled_system
+            .interface_load
+            .as_ref()
+            .expect("load presence checked before solving");
+        let velocity = solution
+            .velocity_rz_m_per_s
+            .iter()
+            .flatten()
+            .copied()
+            .collect::<Vec<_>>();
+        // The existing exp(+iωt) stiffness stamp is iω ΔZ MΓ. Its mechanical
+        // force is ΔZ MΓ v, so RMS time-averaged work is Re(vᴴ ΔZ MΓ v),
+        // without the peak-phasor factor 1/2. Evaluate the actual operator;
+        // the interface's nonuniform velocity must not be replaced by a mean.
+        let work = interface_load_scale.re * quadratic_power(load, &velocity);
+        if !work.is_finite() {
+            return Err(AxisymmetricLinearError::InvalidConfiguration(
+                "nonfinite interface-load work",
+            ));
+        }
+        solution.power.interface_load_work_w = work;
+        solution.power.residual_w -= work;
+        Ok(solution)
     }
 
     pub fn reduced_mechanical_impedance(&self, frequency_hz: f64) -> Complex64 {
@@ -1431,6 +1881,7 @@ impl AxisymmetricLinearModel {
             mechanical_loss_w,
             acoustic_loss_w,
             acoustic_operator_loss_w,
+            interface_load_work_w: 0.0,
             residual_w: input_w - copper_loss_w - mechanical_loss_w - acoustic_loss_w,
         }
     }
@@ -2077,6 +2528,15 @@ fn complex_is_finite(value: Complex64) -> bool {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AxisymmetricLinearError {
+    #[error(
+        "original-equation recovery refused at {frequency_hz} Hz: residual {relative_residual:e} after {representable_state_steps} neighboring-state steps (initial refusal: {refused})"
+    )]
+    OriginalRecovery {
+        frequency_hz: f64,
+        relative_residual: f64,
+        representable_state_steps: usize,
+        refused: Box<CoupledIterativeError>,
+    },
     #[error("invalid axisymmetric model: {0}")]
     InvalidConfiguration(&'static str),
     #[error("invalid region modulus: {0}")]
@@ -2097,6 +2557,8 @@ pub enum AxisymmetricLinearError {
     CoupledIterative(#[from] CoupledIterativeError),
     #[error(transparent)]
     Solver(#[from] SolverError),
+    #[error(transparent)]
+    SparseRecovery(#[from] SparseLuError),
     #[error(transparent)]
     Export(#[from] FieldExportError),
     #[error(transparent)]

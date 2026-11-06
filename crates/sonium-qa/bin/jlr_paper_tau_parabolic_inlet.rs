@@ -18,7 +18,9 @@ const CASE_ID: &str = "sim-jlr.paper-tau-parabolic-inlet-shakedown.v1";
 
 fn main() {
     let started = Instant::now();
-    let outcome = catch_unwind(AssertUnwindSafe(packet::run_coarse_jlr_paper_tau_parabolic_inlet));
+    let outcome = catch_unwind(AssertUnwindSafe(
+        packet::run_coarse_jlr_paper_tau_parabolic_inlet,
+    ));
     let mut result = match outcome {
         Ok(max_velocity_lb) => QaResult::passed(CASE_ID)
             .requested_backend("cpu")
@@ -32,7 +34,9 @@ fn main() {
             .reference_checksum("analytic/invariant:jlr-paper-tau-parabolic-inlet-v1")
             .reference("finite stabilised LBM shakedown at the paper operating point")
             .dimension("3-D coarse 4.5 mm JLR lattice; 11,111 steps; parabolic feed-pipe inlet")
-            .formulation("D3Q19 LBM, tau = 0.500005, Smagorinsky 0.1, central-moment regularised collision")
+            .formulation(
+                "D3Q19 LBM, tau = 0.500005, Smagorinsky 0.1, central-moment regularised collision",
+            )
             .tolerance("all velocities finite; peak lattice speed in (0.005, 0.35)")
             .seed("sim-jlr-paper-tau-parabolic-inlet:cpu:v1")
             .elapsed_ms(started.elapsed().as_millis().try_into().unwrap_or(u64::MAX)),

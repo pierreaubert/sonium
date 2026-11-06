@@ -50,6 +50,8 @@ pub fn validate_vtu_file(path: impl AsRef<Path>) -> std::io::Result<()> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellKind {
     Triangle,
+    /// Six-node Lagrange triangle: vertices, then edges (0,1), (1,2), (2,0).
+    QuadraticTriangle,
     Quad,
     Tetra,
     Hexahedron,
@@ -169,6 +171,7 @@ impl CellKind {
     fn to_vtk(self) -> CellType {
         match self {
             CellKind::Triangle => CellType::Triangle,
+            CellKind::QuadraticTriangle => CellType::QuadraticTriangle,
             CellKind::Quad => CellType::Quad,
             CellKind::Tetra => CellType::Tetra,
             CellKind::Hexahedron => CellType::Hexahedron,
@@ -203,6 +206,7 @@ enum CellData {
 
 /// Writer that accumulates point/cell data and serializes a `.vtu`.
 pub struct VtuWriter<'m> {
+    f64_fields: bool,
     mesh: &'m dyn MeshView,
     point_data: Vec<PointData>,
     cell_data: Vec<CellData>,
@@ -211,9 +215,27 @@ pub struct VtuWriter<'m> {
 impl<'m> VtuWriter<'m> {
     pub fn new(mesh: &'m dyn MeshView) -> Self {
         Self {
+            f64_fields: false,
             mesh,
             point_data: Vec::new(),
             cell_data: Vec::new(),
+        }
+    }
+
+    /// Preserve input field precision with Float64 point and cell arrays.
+    ///
+    /// Coordinates are always Float64. Omitting this option retains historical
+    /// Float32 field output, including its original ordering and file semantics.
+    pub fn with_f64_fields(mut self) -> Self {
+        self.f64_fields = true;
+        self
+    }
+
+    fn field_buffer(&self, values: impl Iterator<Item = f64>) -> IOBuffer {
+        if self.f64_fields {
+            IOBuffer::F64(values.collect())
+        } else {
+            IOBuffer::F32(values.map(|v| v as f32).collect())
         }
     }
 
@@ -373,6 +395,7 @@ impl<'m> VtuWriter<'m> {
         for (cell, (kind, vertices)) in cells.iter().enumerate() {
             let valid_arity = match kind {
                 CellKind::Triangle => vertices.len() == 3,
+                CellKind::QuadraticTriangle => vertices.len() == 6,
                 CellKind::Quad => vertices.len() == 4,
                 CellKind::Tetra => vertices.len() == 4,
                 CellKind::Hexahedron => vertices.len() == 8,
@@ -710,14 +733,11 @@ impl<'m> VtuWriter<'m> {
                 PointData::Scalar { name, values } => {
                     point_attrs.push(Attribute::DataArray(
                         DataArray::scalars(name.clone(), 1)
-                            .with_data(values.iter().map(|&v| v as f32).collect::<Vec<f32>>()),
+                            .with_data(self.field_buffer(values.iter().copied())),
                     ));
                 }
                 PointData::Vector { name, values } => {
-                    let flat: Vec<f32> = values
-                        .iter()
-                        .flat_map(|v| [v[0] as f32, v[1] as f32, v[2] as f32])
-                        .collect();
+                    let flat = self.field_buffer(values.iter().flatten().copied());
                     point_attrs.push(Attribute::DataArray(
                         DataArray::vectors(name.clone()).with_data(flat),
                     ));
@@ -731,14 +751,11 @@ impl<'m> VtuWriter<'m> {
                 CellData::Scalar { name, values } => {
                     cell_attrs.push(Attribute::DataArray(
                         DataArray::scalars(name.clone(), 1)
-                            .with_data(values.iter().map(|&v| v as f32).collect::<Vec<f32>>()),
+                            .with_data(self.field_buffer(values.iter().copied())),
                     ));
                 }
                 CellData::Vector { name, values } => {
-                    let flat: Vec<f32> = values
-                        .iter()
-                        .flat_map(|value| [value[0] as f32, value[1] as f32, value[2] as f32])
-                        .collect();
+                    let flat = self.field_buffer(values.iter().flatten().copied());
                     cell_attrs.push(Attribute::DataArray(
                         DataArray::vectors(name.clone()).with_data(flat),
                     ));

@@ -140,7 +140,11 @@ fn budget_scaled(
         || actual.len() != time.len()
         || reference.len() != time.len()
         || scale.len() != time.len()
-        || !actual.iter().chain(reference).chain(scale).all(|x| x.is_finite())
+        || !actual
+            .iter()
+            .chain(reference)
+            .chain(scale)
+            .all(|x| x.is_finite())
         || !time.iter().all(|x| x.is_finite())
         || !time.windows(2).all(|p| p[1] > p[0])
     {
@@ -270,7 +274,12 @@ fn compare(
                 0.01,
             )?
         } else {
-            budget(grid, &observed, &refs[1].channels[name].values[..count], 0.01)?
+            budget(
+                grid,
+                &observed,
+                &refs[1].channels[name].values[..count],
+                0.01,
+            )?
         };
         let key = format!("reference_temporal:{name}");
         result = result.metric(&key, reference_temporal).maximum(key, 1.);

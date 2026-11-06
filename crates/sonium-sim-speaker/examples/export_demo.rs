@@ -1,14 +1,6 @@
 //! Export native BEM fields for the GPUI browser prototype.
 
 // Rust guideline compliant 2026-02-21
-#[expect(
-    dead_code,
-    reason = "shared browser module includes playback helpers unused by the exporter"
-)]
-#[path = "../../../../apps/speaker-demo/src/data.rs"]
-mod data;
-
-use data::{Dataset, Design, Mesh};
 use num_complex::Complex64;
 use sonium_sim_speaker::mesh_gen::{MeshRegion, generate_loudspeaker_mesh};
 use sonium_sim_speaker::mlg_loader::load_model;
@@ -16,6 +8,7 @@ use sonium_sim_speaker::model::TransferPoint;
 use sonium_sim_speaker::simulation::try_run_simulation_with_config;
 use sonium_sim_speaker::{ExecutionProfile, SolverConfig};
 use sonium_sim_speaker_modeling::SpeakerDriverStudy;
+use sonium_speaker_contract::speaker_lab_result::{Dataset, Design, Mesh};
 use std::error::Error;
 
 fn main() -> Result<(), Box<dyn Error>> {

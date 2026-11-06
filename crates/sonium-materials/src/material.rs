@@ -56,10 +56,16 @@ impl Provenance {
             return Err(bad("provenance.source", "source must not be empty".into()));
         }
         if self.citation.trim().is_empty() {
-            return Err(bad("provenance.citation", "citation must not be empty".into()));
+            return Err(bad(
+                "provenance.citation",
+                "citation must not be empty".into(),
+            ));
         }
         if self.license.trim().is_empty() {
-            return Err(bad("provenance.license", "license must not be empty".into()));
+            return Err(bad(
+                "provenance.license",
+                "license must not be empty".into(),
+            ));
         }
         if let Some(t) = self.reference_temperature_k
             && (!t.is_finite() || t <= 0.0)
@@ -141,7 +147,10 @@ impl Elastic {
         };
         let check_nu = |nu: f64, field: &'static str| -> Result<(), MaterialError> {
             if !nu.is_finite() || !(-1.0..0.5).contains(&nu) {
-                return Err(bad(field, format!("Poisson ratio {nu} must lie in (-1, 0.5)")));
+                return Err(bad(
+                    field,
+                    format!("Poisson ratio {nu} must lie in (-1, 0.5)"),
+                ));
             }
             Ok(())
         };
@@ -149,7 +158,10 @@ impl Elastic {
             if let Some(e) = eta
                 && (!e.is_finite() || e < 0.0)
             {
-                return Err(bad("elastic.loss_factor", format!("loss factor {e} must be finite and >= 0")));
+                return Err(bad(
+                    "elastic.loss_factor",
+                    format!("loss factor {e} must be finite and >= 0"),
+                ));
             }
             Ok(())
         };
@@ -205,8 +217,12 @@ impl Elastic {
     /// The tabulated complex-modulus curve, if present.
     pub fn complex_modulus(&self) -> Option<&ComplexModulusCurve> {
         match self {
-            Elastic::Isotropic { complex_modulus, .. } => complex_modulus.as_ref(),
-            Elastic::Orthotropic { complex_modulus, .. } => complex_modulus.as_ref(),
+            Elastic::Isotropic {
+                complex_modulus, ..
+            } => complex_modulus.as_ref(),
+            Elastic::Orthotropic {
+                complex_modulus, ..
+            } => complex_modulus.as_ref(),
         }
     }
 
@@ -262,7 +278,10 @@ impl Magnetic {
         if let Some(mu) = self.relative_permeability
             && (!mu.is_finite() || mu <= 0.0)
         {
-            return Err(bad("magnetic.relative_permeability", format!("µr {mu} must be finite and > 0")));
+            return Err(bad(
+                "magnetic.relative_permeability",
+                format!("µr {mu} must be finite and > 0"),
+            ));
         }
         if let Some(c) = &self.bh_curve {
             c.validate(material_id)?;
@@ -273,12 +292,18 @@ impl Magnetic {
         if let Some(hc) = self.coercivity_a_per_m
             && (!hc.is_finite() || hc <= 0.0)
         {
-            return Err(bad("magnetic.coercivity_a_per_m", format!("Hc {hc} must be finite and > 0")));
+            return Err(bad(
+                "magnetic.coercivity_a_per_m",
+                format!("Hc {hc} must be finite and > 0"),
+            ));
         }
         if let Some(bs) = self.saturation_t
             && (!bs.is_finite() || bs <= 0.0)
         {
-            return Err(bad("magnetic.saturation_t", format!("Bs {bs} must be finite and > 0")));
+            return Err(bad(
+                "magnetic.saturation_t",
+                format!("Bs {bs} must be finite and > 0"),
+            ));
         }
         if let Some(l) = &self.core_loss_w_per_kg {
             l.validate(material_id, "magnetic.core_loss_w_per_kg", "W/kg", true)?;
@@ -286,7 +311,10 @@ impl Magnetic {
         if let Some(tc) = self.curie_temperature_k
             && (!tc.is_finite() || tc <= 0.0)
         {
-            return Err(bad("magnetic.curie_temperature_k", format!("Tc {tc} K must be finite and > 0")));
+            return Err(bad(
+                "magnetic.curie_temperature_k",
+                format!("Tc {tc} K must be finite and > 0"),
+            ));
         }
         Ok(())
     }
@@ -359,12 +387,18 @@ impl Thermal {
         if let Some(a) = self.expansion_per_k
             && !a.is_finite()
         {
-            return Err(bad("thermal.expansion_per_k", format!("expansion {a} must be finite")));
+            return Err(bad(
+                "thermal.expansion_per_k",
+                format!("expansion {a} must be finite"),
+            ));
         }
         if let Some(e) = self.emissivity
             && (!e.is_finite() || !(0.0..=1.0).contains(&e))
         {
-            return Err(bad("thermal.emissivity", format!("emissivity {e} must lie in [0, 1]")));
+            return Err(bad(
+                "thermal.emissivity",
+                format!("emissivity {e} must lie in [0, 1]"),
+            ));
         }
         if let Some(c) = &self.speed_of_sound {
             c.validate(material_id, "thermal.speed_of_sound", "m/s", true)?;
@@ -401,21 +435,44 @@ impl JcaParams {
             field,
             reason,
         };
-        if !self.flow_resistivity_pa_s_per_m2.is_finite() || self.flow_resistivity_pa_s_per_m2 <= 0.0 {
-            return Err(bad("acoustic.jca.flow_resistivity", "flow resistivity must be finite and > 0".into()));
+        if !self.flow_resistivity_pa_s_per_m2.is_finite()
+            || self.flow_resistivity_pa_s_per_m2 <= 0.0
+        {
+            return Err(bad(
+                "acoustic.jca.flow_resistivity",
+                "flow resistivity must be finite and > 0".into(),
+            ));
         }
-        if !self.porosity.is_finite() || !(0.0..=1.0).contains(&self.porosity) || self.porosity == 0.0 {
-            return Err(bad("acoustic.jca.porosity", format!("porosity {} must lie in (0, 1]", self.porosity)));
+        if !self.porosity.is_finite()
+            || !(0.0..=1.0).contains(&self.porosity)
+            || self.porosity == 0.0
+        {
+            return Err(bad(
+                "acoustic.jca.porosity",
+                format!("porosity {} must lie in (0, 1]", self.porosity),
+            ));
         }
         if !self.tortuosity.is_finite() || self.tortuosity < 1.0 {
-            return Err(bad("acoustic.jca.tortuosity", format!("tortuosity {} must be >= 1", self.tortuosity)));
+            return Err(bad(
+                "acoustic.jca.tortuosity",
+                format!("tortuosity {} must be >= 1", self.tortuosity),
+            ));
         }
         for (v, f) in [
-            (self.viscous_characteristic_length_m, "acoustic.jca.viscous_length"),
-            (self.thermal_characteristic_length_m, "acoustic.jca.thermal_length"),
+            (
+                self.viscous_characteristic_length_m,
+                "acoustic.jca.viscous_length",
+            ),
+            (
+                self.thermal_characteristic_length_m,
+                "acoustic.jca.thermal_length",
+            ),
         ] {
             if !v.is_finite() || v <= 0.0 {
-                return Err(bad(f, format!("characteristic length {v} must be finite and > 0")));
+                return Err(bad(
+                    f,
+                    format!("characteristic length {v} must be finite and > 0"),
+                ));
             }
         }
         Ok(())
@@ -439,11 +496,15 @@ pub struct Acoustic {
 impl Acoustic {
     /// Validate acoustic fields.
     pub fn validate(&self, material_id: &str) -> Result<(), MaterialError> {
-        if self.flow_resistivity.is_none() && self.jca.is_none() && self.specific_impedance.is_none() {
+        if self.flow_resistivity.is_none()
+            && self.jca.is_none()
+            && self.specific_impedance.is_none()
+        {
             return Err(MaterialError::InvalidField {
                 material_id: material_id.to_owned(),
                 field: "acoustic",
-                reason: "acoustic block needs flow_resistivity, jca, and/or specific_impedance".into(),
+                reason: "acoustic block needs flow_resistivity, jca, and/or specific_impedance"
+                    .into(),
             });
         }
         if let Some(q) = &self.flow_resistivity {
@@ -459,7 +520,8 @@ impl Acoustic {
                 return Err(MaterialError::InvalidField {
                     material_id: material_id.to_owned(),
                     field: "acoustic.flow_resistivity",
-                    reason: "flow_resistivity disagrees with jca.flow_resistivity_pa_s_per_m2".into(),
+                    reason: "flow_resistivity disagrees with jca.flow_resistivity_pa_s_per_m2"
+                        .into(),
                 });
             }
         }

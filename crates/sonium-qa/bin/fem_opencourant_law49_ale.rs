@@ -320,7 +320,10 @@ fn compare(
         return Err("missing native work ledgers".into());
     }
     result = result
-        .metric("pairing_defect_consistency", (defects[0] - defects[1]).abs())
+        .metric(
+            "pairing_defect_consistency",
+            (defects[0] - defects[1]).abs(),
+        )
         .maximum("pairing_defect_consistency", 1e-5);
     for name in refs[0]
         .channels

@@ -37,8 +37,7 @@ const FINE_REFERENCE: &[u8] = include_bytes!(
 /// to them, worst decimation budget below 0.05).
 const COARSE_REFERENCE_SHA: &str =
     "d0ea3847f3aee138b1d814dac6044074c2c78f38ac028de5fda786e12da539fb";
-const FINE_REFERENCE_SHA: &str =
-    "8b048b8a8917cf418bc78e8f2aed3fb0df7b0cc469c5a1929f52da1d30bcc98e";
+const FINE_REFERENCE_SHA: &str = "8b048b8a8917cf418bc78e8f2aed3fb0df7b0cc469c5a1929f52da1d30bcc98e";
 const COARSE_DT: f64 = 1e-6;
 const FINE_DT: f64 = 5e-7;
 const CHANNEL_COUNT: usize = 177;
@@ -117,15 +116,9 @@ fn history_budget(ta: &[f64], a: &[f64], tb: &[f64], b: &[f64], relative: f64) -
     grid.sort_by(|x, y| x.partial_cmp(y).unwrap());
     grid.dedup_by(|x, y| (*x - *y).abs() == 0.0);
     let (mut error, mut norm) = (0.0, 0.0);
-    let mut prev = (
-        interpolate(ta, a, grid[0]),
-        interpolate(tb, b, grid[0]),
-    );
+    let mut prev = (interpolate(ta, a, grid[0]), interpolate(tb, b, grid[0]));
     for i in 1..grid.len() {
-        let cur = (
-            interpolate(ta, a, grid[i]),
-            interpolate(tb, b, grid[i]),
-        );
+        let cur = (interpolate(ta, a, grid[i]), interpolate(tb, b, grid[i]));
         let w = 0.5 * (grid[i] - grid[i - 1]);
         error += w * ((cur.0 - cur.1).powi(2) + (prev.0 - prev.1).powi(2));
         norm += w * (cur.1.powi(2) + prev.1.powi(2));
@@ -168,8 +161,7 @@ fn mapped(run: &dynamics::Run, spatial: &model::Model) -> Result<Series, String>
         initial_area_mass += density(q.part) * area;
     }
     let physical_mass: f64 = spatial.nodal_mass.values().sum();
-    let quads: BTreeMap<usize, &model::Quad> =
-        spatial.quads.iter().map(|q| (q.id, q)).collect();
+    let quads: BTreeMap<usize, &model::Quad> = spatial.quads.iter().map(|q| (q.id, q)).collect();
     let mut channels: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let push = |channels: &mut BTreeMap<String, Vec<f64>>, name: String, value: f64| {
         channels.entry(name).or_default().push(value);
@@ -216,7 +208,11 @@ fn mapped(run: &dynamics::Run, spatial: &model::Model) -> Result<Series, String>
             push(&mut channels, name.into(), 0.0);
         }
         for (part, summary) in &sample.parts {
-            let label = if *part == 1 { "ALU 2024 T1" } else { "acier 1006" };
+            let label = if *part == 1 {
+                "ALU 2024 T1"
+            } else {
+                "acier 1006"
+            };
             let suffix = if *part == 1 {
                 String::new()
             } else {
@@ -304,7 +300,9 @@ struct Audit {
 /// Independent ledger audit on one native run.
 fn audit(run: &dynamics::Run) -> Audit {
     let ledger = |s: &dynamics::Sample| {
-        s.kinetic + s.internal + s.mass_weighted_hourglass_work
+        s.kinetic
+            + s.internal
+            + s.mass_weighted_hourglass_work
             + s.radius_weighted_penalty_potential
             - s.contact_work
     };
@@ -318,12 +316,9 @@ fn audit(run: &dynamics::Run) -> Audit {
             max_segment_drift = max_segment_drift.max(drift / scale);
             let jump: f64 = REACTIVATED
                 .iter()
-                .map(|e| {
-                    run.history[i].elements[e].energy - run.history[i - 1].elements[e].energy
-                })
+                .map(|e| run.history[i].elements[e].energy - run.history[i - 1].elements[e].energy)
                 .sum();
-            let identity =
-                ((ledger(&run.history[i]) - ledger(&run.history[i - 1])) - jump).abs();
+            let identity = ((ledger(&run.history[i]) - ledger(&run.history[i - 1])) - jump).abs();
             max_switch_identity = max_switch_identity.max(identity / scale);
             start = i;
         }
@@ -372,7 +367,10 @@ fn compare(
         let nt = [&natives[0].time, &natives[1].time];
         let nv = [&natives[0].channels[*name], &natives[1].channels[*name]];
         let rt = [&references[0].time, &references[1].time];
-        let rv = [&references[0].channels[*name], &references[1].channels[*name]];
+        let rv = [
+            &references[0].channels[*name],
+            &references[1].channels[*name],
+        ];
         let parity = [
             history_budget(nt[0], nv[0], rt[0], rv[0], 0.01),
             history_budget(nt[1], nv[1], rt[1], rv[1], 0.01),
@@ -400,8 +398,12 @@ fn compare(
             if first_failure.is_none() {
                 first_failure = Some(format!(
                     "{name}: parity {:.4}/{:.4}, native temporal {:.3} (strict {:.2}), external {:.3}, ratio {:.3}",
-                    parity[0], parity[1], native_temporal, native_temporal_strict,
-                    external_temporal, ratio
+                    parity[0],
+                    parity[1],
+                    native_temporal,
+                    native_temporal_strict,
+                    external_temporal,
+                    ratio
                 ));
             }
         }
@@ -465,20 +467,14 @@ fn run() -> Result<QaResult, String> {
         read_reference(FINE_REFERENCE, FINE_REFERENCE_SHA)?,
     ];
     let spatial = model::Model::original()?;
-    let (coarse, fine) = rayon::join(
-        || dynamics::run(COARSE_DT),
-        || dynamics::run(FINE_DT),
-    );
+    let (coarse, fine) = rayon::join(|| dynamics::run(COARSE_DT), || dynamics::run(FINE_DT));
     let runs = [coarse?, fine?];
     for run in &runs {
         if (run.end, run.nodes, run.quads, run.independent_dofs) != (1.017, 1144, 1020, 2182) {
             return Err("original spatial/time scope changed".into());
         }
     }
-    let natives = [
-        mapped(&runs[0], &spatial)?,
-        mapped(&runs[1], &spatial)?,
-    ];
+    let natives = [mapped(&runs[0], &spatial)?, mapped(&runs[1], &spatial)?];
     if natives[0].channels.len() != CHANNEL_COUNT {
         return Err("mapped native channel count changed".into());
     }

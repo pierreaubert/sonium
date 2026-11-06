@@ -113,8 +113,8 @@ impl MaterialPack {
 
     /// Parse JSON and verify (checksum + validation). Fail closed.
     pub fn from_json(text: &str) -> Result<Self, MaterialError> {
-        let pack: Self =
-            serde_json::from_str(text).map_err(|e| MaterialError::Deserialisation(e.to_string()))?;
+        let pack: Self = serde_json::from_str(text)
+            .map_err(|e| MaterialError::Deserialisation(e.to_string()))?;
         pack.verify()?;
         Ok(pack)
     }

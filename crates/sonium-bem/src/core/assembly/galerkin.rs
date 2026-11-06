@@ -43,9 +43,33 @@ use crate::core::types::{
     QuadratureConvergenceError, QuadratureOrderError, detect_adjacency,
 };
 
+mod radiation;
+#[doc(inline)]
+pub use radiation::{
+    RadiationConsistentOperators, RadiationConsistentP1Operators, RadiationConsistentQuadrature,
+    RadiationReferenceLimits, SeparatedPairQuadrature, assemble_radiation_consistent_p1,
+    assemble_radiation_consistent_p2, assemble_radiation_consistent_with_limits,
+    assemble_radiation_consistent_with_quadrature, continuous_triangle_trace_values,
+};
+
 /// Errors returned by bounded single-layer Galerkin assembly.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum GalerkinAssemblyError {
+    /// A dense reference exceeded declared trace/panel or planned storage bounds.
+    #[error(
+        "dense radiation reference exceeds declared capacity/storage; limits must be within 900 trace DOFs, 1800 panels and 256 MiB planned dense payload"
+    )]
+    RadiationReferenceCapacity,
+    /// An explicit separated-pair rule has invalid order or distance ratio.
+    #[error(
+        "separated-pair quadrature requires far order 2..near order and finite separation ratio at least one"
+    )]
+    InvalidSeparatedPairQuadrature,
+    /// The bounded shared radiation quadrature exceeded its admitted workload.
+    #[error(
+        "shared radiation assembly requires triangle order 2..10, angular order 2..24, at most 200 million basis-weighted unordered-pair work units and 200 million Gram work units; trace/panel capacity is checked separately"
+    )]
+    RadiationAssemblyBudget,
     /// No positive quadrature order was supplied.
     #[error("Galerkin quadrature order must be positive")]
     InvalidQuadratureOrder,
@@ -5836,6 +5860,44 @@ mod tests {
     use sonium_solvers::dense::DenseMatrix;
 
     use super::{dense_relative_residual, quadratic_curl_coefficients};
+
+    #[test]
+    fn closed_sphere_constant_laplace_double_layer_has_negative_half_jump() {
+        use super::assemble_galerkin_double_layer_with_global_dofs;
+        use crate::core::types::{BasisOrder, PhysicsParams};
+        let mesh = crate::core::mesh::generators::generate_icosphere_mesh(0.1, 0);
+        let mut elements = mesh.elements;
+        for element in &mut elements {
+            element.dof_addresses = element.connectivity.clone();
+        }
+        let physics = PhysicsParams::new(0.001, 343., 1.21, false);
+        let matrix = assemble_galerkin_double_layer_with_global_dofs(
+            &elements,
+            &mesh.nodes,
+            &physics,
+            BasisOrder::Linear,
+            5,
+            mesh.nodes.len(),
+        )
+        .expect("closed sphere")
+        .double_layer;
+        let mut half_mass = vec![0.; mesh.nodes.len()];
+        for element in &elements {
+            for &i in &element.connectivity {
+                half_mass[i] += element.area / 6.;
+            }
+        }
+        for i in 0..mesh.nodes.len() {
+            let value = (0..mesh.nodes.len())
+                .map(|j| matrix[[i, j]])
+                .sum::<Complex64>();
+            assert!(
+                (value + half_mass[i]).norm() < 5e-4 * half_mass[i],
+                "node {i}: {value:?}, expected {}",
+                -half_mass[i]
+            );
+        }
+    }
 
     #[test]
     fn dense_residual_does_not_hide_tiny_nonzero_rhs() {

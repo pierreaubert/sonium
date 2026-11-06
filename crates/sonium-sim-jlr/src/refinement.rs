@@ -45,7 +45,12 @@ impl RefinedSolver {
                 && origin[2] + extent[2] <= cc.nz,
             "fine patch leaves the coarse grid"
         );
-        Self { coarse, fine, origin, extent }
+        Self {
+            coarse,
+            fine,
+            origin,
+            extent,
+        }
     }
 
     /// Returns the coarse lattice.
@@ -79,20 +84,29 @@ impl RefinedSolver {
     #[must_use]
     pub fn patch_macroscopic(&self, cx: usize, cy: usize, cz: usize) -> (f64, [f64; 3]) {
         assert!(
-            cx >= self.origin[0] && cx < self.origin[0] + self.extent[0]
-                && cy >= self.origin[1] && cy < self.origin[1] + self.extent[1]
-                && cz >= self.origin[2] && cz < self.origin[2] + self.extent[2],
+            cx >= self.origin[0]
+                && cx < self.origin[0] + self.extent[0]
+                && cy >= self.origin[1]
+                && cy < self.origin[1] + self.extent[1]
+                && cz >= self.origin[2]
+                && cz < self.origin[2] + self.extent[2],
             "coordinate outside the fine patch"
         );
-        let (lx, ly, lz) = (cx - self.origin[0], cy - self.origin[1], cz - self.origin[2]);
+        let (lx, ly, lz) = (
+            cx - self.origin[0],
+            cy - self.origin[1],
+            cz - self.origin[2],
+        );
         let mut rho = 0.0;
         let mut mom = [0.0; 3];
         for dz in 0..2 {
             for dy in 0..2 {
                 for dx in 0..2 {
-                    let (r, u) = self
-                        .fine
-                        .macroscopic(self.fine.index(2 * lx + dx, 2 * ly + dy, 2 * lz + dz));
+                    let (r, u) = self.fine.macroscopic(self.fine.index(
+                        2 * lx + dx,
+                        2 * ly + dy,
+                        2 * lz + dz,
+                    ));
                     rho += r;
                     for a in 0..3 {
                         mom[a] += r * u[a];
@@ -101,7 +115,14 @@ impl RefinedSolver {
             }
         }
         rho /= 8.0;
-        (rho, [mom[0] / (8.0 * rho), mom[1] / (8.0 * rho), mom[2] / (8.0 * rho)])
+        (
+            rho,
+            [
+                mom[0] / (8.0 * rho),
+                mom[1] / (8.0 * rho),
+                mom[2] / (8.0 * rho),
+            ],
+        )
     }
 
     fn impose_fine_halo(&mut self) {

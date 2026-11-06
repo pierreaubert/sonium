@@ -134,7 +134,12 @@ impl Material {
     pub fn try_panel_material(&self, thickness_m: f64) -> Result<PanelMaterialView, MaterialError> {
         const A: &str = "PanelMaterial";
         if !thickness_m.is_finite() || thickness_m <= 0.0 {
-            return Err(gap(A, self, "invalid_thickness", "thickness must be finite and > 0"));
+            return Err(gap(
+                A,
+                self,
+                "invalid_thickness",
+                "thickness must be finite and > 0",
+            ));
         }
         let (e, nu, eta) = match &self.elastic {
             Some(Elastic::Isotropic {
@@ -151,10 +156,22 @@ impl Material {
                     "PanelMaterial is isotropic; record is orthotropic — homogenise explicitly first",
                 ));
             }
-            None => return Err(gap(A, self, "missing_elastic", "record has no elastic block")),
+            None => {
+                return Err(gap(
+                    A,
+                    self,
+                    "missing_elastic",
+                    "record has no elastic block",
+                ));
+            }
         };
         let loss_factor = eta.ok_or_else(|| {
-            gap(A, self, "missing_loss_factor", "PanelMaterial requires a structural loss factor η")
+            gap(
+                A,
+                self,
+                "missing_loss_factor",
+                "PanelMaterial requires a structural loss factor η",
+            )
         })?;
         Ok(PanelMaterialView {
             youngs_modulus: e,
@@ -183,7 +200,12 @@ impl Material {
                 "anisotropy_mismatch",
                 "record is orthotropic; IsotropicMaterial cannot represent it",
             )),
-            None => Err(gap(A, self, "missing_elastic", "record has no elastic block")),
+            None => Err(gap(
+                A,
+                self,
+                "missing_elastic",
+                "record has no elastic block",
+            )),
         }
     }
 
@@ -209,7 +231,12 @@ impl Material {
             .as_ref()
             .and_then(|t| t.speed_of_sound.as_ref())
             .ok_or_else(|| {
-                gap(A, self, "missing_speed_of_sound", "record has no thermal.speed_of_sound (not a characterised fluid)")
+                gap(
+                    A,
+                    self,
+                    "missing_speed_of_sound",
+                    "record has no thermal.speed_of_sound (not a characterised fluid)",
+                )
             })?;
         Ok(AmbientMediumView {
             density: self.density.value,
@@ -239,7 +266,12 @@ impl Material {
             .as_ref()
             .ok_or_else(|| gap(A, self, "missing_magnetic", "record has no magnetic block"))?;
         m.bh_curve.clone().ok_or_else(|| {
-            gap(A, self, "missing_bh_curve", "record has µr only; no tabulated B-H curve")
+            gap(
+                A,
+                self,
+                "missing_bh_curve",
+                "record has µr only; no tabulated B-H curve",
+            )
         })
     }
 
@@ -252,10 +284,20 @@ impl Material {
     ) -> Result<PorousLayerView, MaterialError> {
         const A: &str = "PorousLayer";
         if !thickness_m.is_finite() || thickness_m <= 0.0 {
-            return Err(gap(A, self, "invalid_thickness", "thickness must be finite and > 0"));
+            return Err(gap(
+                A,
+                self,
+                "invalid_thickness",
+                "thickness must be finite and > 0",
+            ));
         }
         if !air_gap_m.is_finite() || air_gap_m < 0.0 {
-            return Err(gap(A, self, "invalid_air_gap", "air gap must be finite and >= 0"));
+            return Err(gap(
+                A,
+                self,
+                "invalid_air_gap",
+                "air gap must be finite and >= 0",
+            ));
         }
         let a = self
             .acoustic
@@ -267,7 +309,12 @@ impl Material {
             .map(|q| q.value)
             .or_else(|| a.jca.map(|j| j.flow_resistivity_pa_s_per_m2))
             .ok_or_else(|| {
-                gap(A, self, "missing_flow_resistivity", "record has neither flow_resistivity nor JCA parameters")
+                gap(
+                    A,
+                    self,
+                    "missing_flow_resistivity",
+                    "record has neither flow_resistivity nor JCA parameters",
+                )
             })?;
         Ok(PorousLayerView {
             thickness: thickness_m,

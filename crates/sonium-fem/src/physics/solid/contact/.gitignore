@@ -1,0 +1,2 @@
+# This module is referenced by tracked mod.rs and must ship with the crate.
+!type25_triangle_impact.rs

@@ -40,6 +40,7 @@ members = [
     "crates/sonium-meshlang/crates/meshlang-compiler",
     "crates/sonium-wasm",
     "crates/sonium-materials",
+    "crates/sonium-speaker-contract",
 ]
 
 # Native crates only — excludes WASM-only targets
@@ -81,6 +82,7 @@ default-members = [
     "crates/sonium-meshlang/crates/meshlang-parser",
     "crates/sonium-meshlang/crates/meshlang-compiler",
     "crates/sonium-materials",
+    "crates/sonium-speaker-contract",
 ]
 
 [workspace.package]
@@ -140,6 +142,7 @@ hound = "3.5"
 delaunator = "1.0"
 num-complex = "0.4"
 num-traits = "0.2"
+libm = { version = "0.2.16", default-features = false }
 
 # --- BLAS/LAPACK ---
 # `oxiblas-blas` is a dev-dependency of sonium-compute only — it's the

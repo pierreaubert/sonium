@@ -87,7 +87,8 @@ impl ScreeningDraft {
         Err(MaterialError::ScreeningPromotionRefused {
             source_name: self.source.name().to_owned(),
             external_id: self.external_id.clone(),
-            detail: "computed screening values are not datasheets; human re-sourcing required".into(),
+            detail: "computed screening values are not datasheets; human re-sourcing required"
+                .into(),
         })
     }
 }

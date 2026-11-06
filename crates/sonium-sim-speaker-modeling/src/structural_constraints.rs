@@ -76,6 +76,10 @@ pub enum StructuralConstraintError {
     MeshMismatch,
     #[error("cavity pressure sweep must contain at least one frequency")]
     EmptySweep,
+    #[error("probe location lies outside the panel (or the panel index is unknown)")]
+    ProbeOutsidePanel,
+    #[error("probe spectra must share an identical non-empty frequency grid")]
+    ProbeGridMismatch,
 }
 
 /// Moving-assembly limits consumed by the constraint evaluators.
@@ -513,6 +517,190 @@ where
     }
 }
 
+/// One accelerometer-probe sample on a cabinet panel.
+///
+/// Displacement and acceleration are complex RMS phasors in the pressure's
+/// amplitude convention, with `a = −ω²·w`. Peak magnitudes use `√2·RMS`.
+/// Coordinates are panel-local meters from the `(0, 0)` corner; the model
+/// remains the simply-supported modal panel — not a joined-cabinet FEM —
+/// so probe comparisons qualify that reduced model only.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PanelProbeSample {
+    /// Frequency (Hz).
+    pub frequency_hz: f64,
+    /// Complex RMS normal displacement at the probe (m).
+    pub displacement_rms_m: Complex64,
+    /// Complex RMS normal acceleration at the probe (m/s²).
+    pub acceleration_rms_m_per_s2: Complex64,
+    /// Peak displacement magnitude `√2·|w_rms|` (m).
+    pub displacement_peak_m: f64,
+    /// Peak acceleration magnitude `√2·|a_rms|` (m/s²).
+    pub acceleration_peak_m_per_s2: f64,
+}
+
+/// Displacement of the modal expansion at an arbitrary panel point:
+/// `w(x, y) = Σ X_mn·sin(mπx/a)·sin(nπy/b)`.
+///
+/// At the panel center this reduces to the signed sum behind
+/// [`cabinet_panel_response`]; at any supported edge it is exactly zero.
+///
+/// # Errors
+/// Returns [`StructuralConstraintError::ProbeOutsidePanel`] when the probe
+/// lies outside `[0, width] × [0, height]` or is non-finite.
+pub fn panel_probe_displacement_rms(
+    panel: &CabinetPanel,
+    modes: &[PanelModeDisplacement],
+    x_m: f64,
+    y_m: f64,
+) -> Result<Complex64, StructuralConstraintError> {
+    if !x_m.is_finite()
+        || !y_m.is_finite()
+        || !(0.0..=panel.width).contains(&x_m)
+        || !(0.0..=panel.height).contains(&y_m)
+    {
+        return Err(StructuralConstraintError::ProbeOutsidePanel);
+    }
+    let mut displacement = Complex64::new(0.0, 0.0);
+    for mode in modes {
+        let shape = (mode.m as f64 * std::f64::consts::PI * x_m / panel.width).sin()
+            * (mode.n as f64 * std::f64::consts::PI * y_m / panel.height).sin();
+        displacement += mode.displacement_m * shape;
+    }
+    Ok(displacement)
+}
+
+/// Probe displacement/acceleration spectra of one panel over a cavity
+/// pressure sweep `(frequency_hz, pressure_rms_pa)`.
+///
+/// Mode retention matches [`cabinet_panel_response`]: modes span up to
+/// `10 × max(max sweep frequency, panel fundamental)` with per-axis order
+/// capped by `max_mode_order`.
+///
+/// # Errors
+/// Empty sweeps, unknown panel indices and out-of-panel probes are errors;
+/// no spectrum is fabricated for them.
+pub fn cabinet_panel_probe_spectra(
+    cavity_pressure_rms_pa: &[(f64, Complex64)],
+    cabinet: &Cabinet,
+    panel_index: usize,
+    x_m: f64,
+    y_m: f64,
+    max_mode_order: usize,
+) -> Result<Vec<PanelProbeSample>, StructuralConstraintError> {
+    if cavity_pressure_rms_pa.is_empty() {
+        return Err(StructuralConstraintError::EmptySweep);
+    }
+    let panel = cabinet
+        .panels
+        .get(panel_index)
+        .ok_or(StructuralConstraintError::ProbeOutsidePanel)?;
+    // Validate the probe once up front so a bad location fails before work.
+    panel_probe_displacement_rms(panel, &[], x_m, y_m)?;
+    let max_frequency = cavity_pressure_rms_pa
+        .iter()
+        .map(|(frequency, _)| *frequency)
+        .fold(0.0, f64::max);
+    let cutoff = 10.0 * max_frequency.max(panel.mode_frequency(1, 1));
+    let mut spectra = Vec::with_capacity(cavity_pressure_rms_pa.len());
+    for &(frequency, pressure) in cavity_pressure_rms_pa {
+        let modes = panel.modal_displacements(frequency, pressure, cutoff, max_mode_order);
+        let displacement = panel_probe_displacement_rms(panel, &modes, x_m, y_m)?;
+        let omega = 2.0 * std::f64::consts::PI * frequency;
+        let acceleration = displacement * (-(omega * omega));
+        spectra.push(PanelProbeSample {
+            frequency_hz: frequency,
+            displacement_rms_m: displacement,
+            acceleration_rms_m_per_s2: acceleration,
+            displacement_peak_m: RMS_TO_PEAK * displacement.norm(),
+            acceleration_peak_m_per_s2: RMS_TO_PEAK * acceleration.norm(),
+        });
+    }
+    Ok(spectra)
+}
+
+/// Baseline/candidate comparison of two probe spectra on a shared grid.
+///
+/// Reports the peak-acceleration frequency of each spectrum (mode tracking
+/// beyond nearest-peak matching remains the caller's responsibility), the
+/// acceleration change at the baseline peak frequency, and per-frequency
+/// acceleration differences `20·log10(|a_cand|/|a_base|)` where both
+/// magnitudes are non-zero.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PanelProbeComparison {
+    /// Frequency of the baseline peak acceleration (Hz).
+    pub baseline_peak_frequency_hz: f64,
+    /// Frequency of the candidate peak acceleration (Hz).
+    pub candidate_peak_frequency_hz: f64,
+    /// Candidate-minus-baseline peak-frequency shift (Hz).
+    pub peak_frequency_shift_hz: f64,
+    /// Acceleration change at the baseline peak frequency (dB);
+    /// negative means the candidate is quieter there. `None` when either
+    /// magnitude is zero at that frequency.
+    pub change_at_baseline_peak_db: Option<f64>,
+    /// Per-frequency acceleration differences (dB), aligned with the input
+    /// grid; `None` wherever either magnitude is zero.
+    pub acceleration_difference_db: Vec<Option<f64>>,
+}
+
+/// Compares two probe spectra that share an identical frequency grid.
+///
+/// # Errors
+/// Rejects empty spectra and grids that differ in length or any frequency.
+pub fn compare_panel_probe_spectra(
+    baseline: &[PanelProbeSample],
+    candidate: &[PanelProbeSample],
+) -> Result<PanelProbeComparison, StructuralConstraintError> {
+    if baseline.is_empty()
+        || baseline.len() != candidate.len()
+        || baseline
+            .iter()
+            .zip(candidate)
+            .any(|(a, b)| a.frequency_hz != b.frequency_hz)
+    {
+        return Err(StructuralConstraintError::ProbeGridMismatch);
+    }
+    let peak_index = |spectra: &[PanelProbeSample]| {
+        spectra
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| {
+                a.acceleration_peak_m_per_s2
+                    .total_cmp(&b.acceleration_peak_m_per_s2)
+            })
+            .map(|(index, _)| index)
+            .unwrap_or(0)
+    };
+    let ratio_db = |numerator: f64, denominator: f64| -> Option<f64> {
+        if numerator > 0.0 && denominator > 0.0 {
+            Some(20.0 * (numerator / denominator).log10())
+        } else {
+            None
+        }
+    };
+    let baseline_peak = peak_index(baseline);
+    let candidate_peak = peak_index(candidate);
+    Ok(PanelProbeComparison {
+        baseline_peak_frequency_hz: baseline[baseline_peak].frequency_hz,
+        candidate_peak_frequency_hz: candidate[candidate_peak].frequency_hz,
+        peak_frequency_shift_hz: candidate[candidate_peak].frequency_hz
+            - baseline[baseline_peak].frequency_hz,
+        change_at_baseline_peak_db: ratio_db(
+            candidate[baseline_peak].acceleration_peak_m_per_s2,
+            baseline[baseline_peak].acceleration_peak_m_per_s2,
+        ),
+        acceleration_difference_db: baseline
+            .iter()
+            .zip(candidate)
+            .map(|(base, cand)| {
+                ratio_db(
+                    cand.acceleration_peak_m_per_s2,
+                    base.acceleration_peak_m_per_s2,
+                )
+            })
+            .collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -529,6 +717,7 @@ mod tests {
         node_count: usize,
     ) -> AxisymmetricLinearSolution {
         AxisymmetricLinearSolution {
+            recovery: None,
             frequency_hz,
             voltage_rms_v: Complex64::new(1.0, 0.0),
             current_rms_a: Complex64::new(1.0, 0.0),
@@ -549,6 +738,7 @@ mod tests {
                 mechanical_loss_w: 0.0,
                 acoustic_loss_w: 0.0,
                 acoustic_operator_loss_w: 0.0,
+                interface_load_work_w: 0.0,
                 residual_w: 0.0,
             },
             solver: CoupledSolveDiagnostics {
@@ -832,6 +1022,100 @@ mod tests {
             StructuralEvaluation::default()
         });
         assert!(set.constraints.is_empty() && set.labels.is_empty());
+    }
+
+    #[test]
+    fn probe_at_center_reproduces_center_response_and_edges_are_zero() {
+        let panel = CabinetPanel {
+            width: 0.20,
+            height: 0.30,
+            material: PanelMaterial::mdf_18mm(),
+        };
+        let cabinet = Cabinet {
+            panels: vec![panel.clone()],
+        };
+        let cavity = vec![(120.0, Complex64::new(50.0, 0.0))];
+        let center_peak =
+            cabinet_panel_response(&cavity, &cabinet, 12).unwrap()[0].peak_displacement_m;
+        let center = cabinet_panel_probe_spectra(&cavity, &cabinet, 0, 0.10, 0.15, 12).unwrap();
+        assert!(
+            (center[0].displacement_peak_m - center_peak).abs() / center_peak < 1e-12,
+            "probe {} vs center {center_peak}",
+            center[0].displacement_peak_m
+        );
+        // Acceleration is exactly −ω²·w.
+        let omega = 2.0 * PI * 120.0;
+        assert_eq!(
+            center[0].acceleration_rms_m_per_s2,
+            center[0].displacement_rms_m * (-(omega * omega))
+        );
+        // Simply-supported edges do not move.
+        let edge = cabinet_panel_probe_spectra(&cavity, &cabinet, 0, 0.0, 0.15, 12).unwrap();
+        assert!(edge[0].displacement_peak_m < 1e-15 * center_peak.max(1.0));
+        // Quarter point of the (1,1) shape: sin(π/4)·sin(π/4) = 1/2 of the
+        // fundamental's center value; higher modes perturb it only slightly
+        // under quasi-static load.
+        let static_cavity = vec![(1.0, Complex64::new(50.0, 0.0))];
+        let quarter =
+            cabinet_panel_probe_spectra(&static_cavity, &cabinet, 0, 0.05, 0.075, 12).unwrap();
+        let static_center =
+            cabinet_panel_probe_spectra(&static_cavity, &cabinet, 0, 0.10, 0.15, 12).unwrap();
+        let ratio = quarter[0].displacement_peak_m / static_center[0].displacement_peak_m;
+        assert!((ratio - 0.5).abs() < 0.08, "quarter/center ratio {ratio}");
+        // Out-of-panel probes and unknown panels refuse.
+        assert!(cabinet_panel_probe_spectra(&cavity, &cabinet, 0, 0.21, 0.15, 12).is_err());
+        assert!(cabinet_panel_probe_spectra(&cavity, &cabinet, 3, 0.10, 0.15, 12).is_err());
+    }
+
+    #[test]
+    fn stiffer_panel_shifts_probe_peak_up_and_reduces_baseline_peak() {
+        // Doubling thickness multiplies D by 8 and ρ_s by 2, so every mode
+        // frequency doubles: the probe peak must move up by ~2× and the
+        // acceleration at the old peak must fall.
+        let thin = CabinetPanel {
+            width: 0.20,
+            height: 0.30,
+            material: PanelMaterial::mdf_18mm(),
+        };
+        let mut thick_material = PanelMaterial::mdf_18mm();
+        thick_material.thickness *= 2.0;
+        let thick = CabinetPanel {
+            width: 0.20,
+            height: 0.30,
+            material: thick_material,
+        };
+        assert!((thick.mode_frequency(1, 1) / thin.mode_frequency(1, 1) - 2.0).abs() < 1e-9);
+        // Sweep across both fundamentals at fixed cavity pressure.
+        let f_thin = thin.mode_frequency(1, 1);
+        let cavity: Vec<_> = (0..=40)
+            .map(|k| {
+                let frequency = f_thin * (0.4 + 0.08 * k as f64);
+                (frequency, Complex64::new(10.0, 0.0))
+            })
+            .collect();
+        let baseline =
+            cabinet_panel_probe_spectra(&cavity, &Cabinet { panels: vec![thin] }, 0, 0.10, 0.15, 8)
+                .unwrap();
+        let candidate = cabinet_panel_probe_spectra(
+            &cavity,
+            &Cabinet {
+                panels: vec![thick],
+            },
+            0,
+            0.10,
+            0.15,
+            8,
+        )
+        .unwrap();
+        let comparison = compare_panel_probe_spectra(&baseline, &candidate).unwrap();
+        assert!(comparison.peak_frequency_shift_hz > 0.0);
+        assert!(
+            comparison.change_at_baseline_peak_db.unwrap() < 0.0,
+            "change {:?}",
+            comparison.change_at_baseline_peak_db
+        );
+        // Mismatched grids refuse.
+        assert!(compare_panel_probe_spectra(&baseline, &candidate[..3]).is_err());
     }
 
     #[test]

@@ -40,65 +40,10 @@ fn empty_product() -> ProductDesign {
     }
 }
 
-/// Current Workbench project schema version.
-pub const WORKBENCH_SCHEMA_VERSION: u32 = 1;
-
-/// Study kinds in the unified model tree.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WorkbenchStudyKind {
-    /// Stationary magnetic bias plus motor extraction.
-    Motor,
-    /// Coupled small-signal frequency sweep.
-    DriverLinear,
-    /// Eigenfrequency and breakup check.
-    Breakup,
-    /// Lumped or resolved enclosure system study.
-    EnclosureSystem,
-    /// BEM radiation and CEA-2034 product study.
-    ProductRadiation,
-    /// Large-signal lumped or resolved-port study.
-    LargeSignal,
-    /// Port campaign, sweep, and optimisation study.
-    PortOptimisation,
-    /// Parametric sweep or optimiser study.
-    Optimise,
-}
-
-/// Fidelity label carried by every study and result.
-///
-/// The label is part of provenance: a result never hides which tier
-/// produced it, and lower tiers are never promoted silently.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FidelityLabel {
-    /// Lumped-parameter model.
-    Lumped,
-    /// Reduced-order or DtN-coupled model.
-    Reduced,
-    /// Distributed FEM/BEM model.
-    Distributed,
-    /// Monolithic coupled model.
-    Monolithic,
-}
-
-/// One study in the Workbench model tree.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct WorkbenchStudy {
-    /// Stable study identifier within the project.
-    pub id: String,
-    /// Study kind.
-    pub kind: WorkbenchStudyKind,
-    /// Declared fidelity tier for this study.
-    pub fidelity: FidelityLabel,
-    /// Whether the study is enabled in the tree.
-    #[serde(default = "default_enabled")]
-    pub enabled: bool,
-}
-
-fn default_enabled() -> bool {
-    true
-}
+#[doc(inline)]
+pub use sonium_speaker_contract::{
+    FidelityLabel, WORKBENCH_SCHEMA_VERSION, WorkbenchStudy, WorkbenchStudyKind,
+};
 
 /// Reference to one material in the unified library.
 ///
@@ -420,3 +365,7 @@ mod tests {
         assert!(project.validate().is_err());
     }
 }
+
+/// Canonical physical project contract shared with the native application.
+#[doc(inline)]
+pub use sonium_speaker_contract::document::ProjectDocument;

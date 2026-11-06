@@ -9,7 +9,7 @@ use std::io::Write as IoWrite;
 
 use sonium_mesher::mesh::triangulate_points_2d;
 
-use crate::model::LoudspeakerModel;
+use crate::model::{ApertureFace, DriverConfig, LoudspeakerModel, resolve_additional_faces};
 use crate::spline::CubicSpline;
 
 // ---------------------------------------------------------------------------
@@ -27,6 +27,224 @@ pub struct SpeakerMesh {
     pub region: Vec<MeshRegion>,
     /// Per-node normals for curved surfaces. `[0,0,0]` means flat (use element normal).
     pub node_normals: Vec<[f64; 3]>,
+}
+
+/// Roundoff-only seam conversion evidence for a flat surface mesh.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PlanarConformityReport {
+    /// Vertex count before coincident seams share indices.
+    pub input_nodes: usize,
+    /// Vertex count after conversion.
+    pub output_nodes: usize,
+    /// Roundoff-derived maximum allowed Euclidean displacement in meters.
+    pub merge_tolerance_m: f64,
+    /// Actual largest displacement in meters; no geometric features are fitted.
+    pub maximum_node_displacement_m: f64,
+}
+
+/// Shares planar seam vertices only within a floating-point roundoff bound.
+///
+/// Triangle order, regions and winding are retained. This is not a repair for
+/// finite gaps, intersections, reversed panels or curved-normal discretizations.
+/// It does not itself certify a closed manifold; consumers must check topology.
+///
+/// # Errors
+/// Rejects malformed/curved geometry, excessive size, unresolvable coordinate
+/// scales and a merge that would collapse a triangle.
+pub fn conform_planar_surface_mesh(
+    mesh: &SpeakerMesh,
+) -> Result<(SpeakerMesh, PlanarConformityReport), String> {
+    use std::collections::BTreeMap;
+    if mesh.nodes.is_empty()
+        || mesh.nodes.len() > 100_000
+        || mesh.triangles.len() > 200_000
+        || mesh.triangles.len() != mesh.region.len()
+        || mesh.node_normals.len() != mesh.nodes.len()
+        || mesh.nodes.iter().flatten().any(|v| !v.is_finite())
+        || mesh.node_normals.iter().flatten().any(|v| *v != 0.)
+        || mesh
+            .triangles
+            .iter()
+            .flatten()
+            .any(|i| *i >= mesh.nodes.len())
+    {
+        return Err(
+            "planar conformity requires bounded finite flat-normal geometry and valid connectivity"
+                .into(),
+        );
+    }
+    let minimum: [f64; 3] = std::array::from_fn(|axis| {
+        mesh.nodes
+            .iter()
+            .map(|p| p[axis])
+            .fold(f64::INFINITY, f64::min)
+    });
+    let maximum: [f64; 3] = std::array::from_fn(|axis| {
+        mesh.nodes
+            .iter()
+            .map(|p| p[axis])
+            .fold(f64::NEG_INFINITY, f64::max)
+    });
+    let extent = (0..3)
+        .map(|i| maximum[i] - minimum[i])
+        .fold(0.0_f64, f64::max);
+    let coordinate_scale = mesh
+        .nodes
+        .iter()
+        .flatten()
+        .map(|x| x.abs())
+        .fold(extent, f64::max);
+    // Sixty-four ulps cover independent face interpolation roundoff. The
+    // relative cap rejects poorly conditioned global coordinates, rather than
+    // closing physical gaps with a tolerance enlarged by a distant origin.
+    let tolerance = 64. * f64::EPSILON * coordinate_scale;
+    if !tolerance.is_finite() || tolerance <= 0. || tolerance > 1e-10 * extent {
+        return Err(
+            "translate the planar mesh to resolvable local coordinates before conforming seams"
+                .into(),
+        );
+    }
+    let mut buckets = BTreeMap::<[i64; 3], Vec<usize>>::new();
+    let mut nodes = Vec::<[f64; 3]>::new();
+    let mut mapping = Vec::with_capacity(mesh.nodes.len());
+    let mut displacement = 0.0_f64;
+    for point in &mesh.nodes {
+        let key: [i64; 3] =
+            std::array::from_fn(|i| ((point[i] - minimum[i]) / tolerance).floor() as i64);
+        let mut nearest = None;
+        for x in -1..=1 {
+            for y in -1..=1 {
+                for z in -1..=1 {
+                    if let Some(candidates) = buckets.get(&[key[0] + x, key[1] + y, key[2] + z]) {
+                        for &i in candidates {
+                            let distance = (0..3)
+                                .map(|a| (point[a] - nodes[i][a]).powi(2))
+                                .sum::<f64>()
+                                .sqrt();
+                            if distance <= tolerance && nearest.is_none_or(|(_, d)| distance < d) {
+                                nearest = Some((i, distance));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let index = if let Some((i, distance)) = nearest {
+            displacement = displacement.max(distance);
+            i
+        } else {
+            let i = nodes.len();
+            nodes.push(*point);
+            buckets.entry(key).or_default().push(i);
+            i
+        };
+        mapping.push(index);
+    }
+    let triangles: Vec<_> = mesh
+        .triangles
+        .iter()
+        .map(|t| t.map(|i| mapping[i]))
+        .collect();
+    if triangles
+        .iter()
+        .any(|t| t[0] == t[1] || t[1] == t[2] || t[0] == t[2])
+    {
+        return Err("roundoff seam conversion would collapse a triangle".into());
+    }
+    let report = PlanarConformityReport {
+        input_nodes: mesh.nodes.len(),
+        output_nodes: nodes.len(),
+        merge_tolerance_m: tolerance,
+        maximum_node_displacement_m: displacement,
+    };
+    Ok((
+        SpeakerMesh {
+            node_normals: vec![[0.; 3]; nodes.len()],
+            nodes,
+            triangles,
+            region: mesh.region.clone(),
+        },
+        report,
+    ))
+}
+
+/// Refines planar triangles without changing geometry, regions, or winding.
+///
+/// Each level replaces every triangle with four midpoint triangles. Existing
+/// shared edges retain shared midpoint nodes. This separates discretization
+/// convergence from changes in aperture polygon shape during remeshing.
+/// Curved surfaces require a geometry-aware refinement and are rejected.
+///
+/// # Errors
+/// Rejects invalid connectivity, non-finite geometry, curved node normals, or
+/// a projected triangle count exceeding `max_triangles`, before allocation.
+pub fn refine_planar_surface_mesh(
+    mesh: &SpeakerMesh,
+    levels: u8,
+    max_triangles: usize,
+) -> Result<SpeakerMesh, String> {
+    let count = 4_usize
+        .checked_pow(u32::from(levels))
+        .and_then(|factor| mesh.triangles.len().checked_mul(factor))
+        .ok_or("planar refinement triangle count overflow")?;
+    if count > max_triangles {
+        return Err(format!(
+            "planar refinement requires {count} triangles, exceeding max_triangles {max_triangles}"
+        ));
+    }
+    if mesh.triangles.is_empty()
+        || mesh.region.len() != mesh.triangles.len()
+        || mesh.node_normals.len() != mesh.nodes.len()
+        || mesh.nodes.iter().flatten().any(|x| !x.is_finite())
+        || mesh.node_normals.iter().any(|normal| *normal != [0.0; 3])
+    {
+        return Err(
+            "planar refinement requires finite flat geometry and complete region tags".into(),
+        );
+    }
+    for triangle in &mesh.triangles {
+        if triangle.iter().any(|&i| i >= mesh.nodes.len()) {
+            return Err("planar refinement triangle references a missing node".into());
+        }
+        let [a, b, c] = triangle.map(|i| mesh.nodes[i]);
+        let u: [f64; 3] = std::array::from_fn(|i| b[i] - a[i]);
+        let v: [f64; 3] = std::array::from_fn(|i| c[i] - a[i]);
+        let cross = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        if cross.iter().any(|x| !x.is_finite()) || cross.iter().all(|x| *x == 0.0) {
+            return Err("planar refinement requires nondegenerate finite triangles".into());
+        }
+    }
+    let mut refined = mesh.clone();
+    for _ in 0..levels {
+        let mut midpoints = std::collections::BTreeMap::new();
+        let mut triangles = Vec::with_capacity(refined.triangles.len() * 4);
+        let mut regions = Vec::with_capacity(triangles.capacity());
+        for (triangle, &region) in refined.triangles.iter().zip(&refined.region) {
+            let [a, b, c] = *triangle;
+            let mut midpoint = |i: usize, j: usize| {
+                *midpoints.entry((i.min(j), i.max(j))).or_insert_with(|| {
+                    let index = refined.nodes.len();
+                    refined.nodes.push(std::array::from_fn(|axis| {
+                        0.5 * refined.nodes[i][axis] + 0.5 * refined.nodes[j][axis]
+                    }));
+                    refined.node_normals.push([0.0; 3]);
+                    index
+                })
+            };
+            let ab = midpoint(a, b);
+            let bc = midpoint(b, c);
+            let ca = midpoint(c, a);
+            triangles.extend([[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]);
+            regions.extend([region; 4]);
+        }
+        refined.triangles = triangles;
+        refined.region = regions;
+    }
+    Ok(refined)
 }
 
 /// Region identifier for boundary condition assignment.
@@ -90,7 +308,7 @@ impl PinnedWaveguideMesh {
             baffle_exclusion_horizontal,
             baffle_exclusion_vertical,
         };
-        let mesh = try_generate_loudspeaker_mesh_with_counts(envelope, Some(counts))?;
+        let mesh = try_generate_loudspeaker_mesh_with_counts(envelope, Some(counts), &[])?;
         let mut waveguide_nodes = vec![false; mesh.nodes.len()];
         let mut tweeter_nodes = vec![false; mesh.nodes.len()];
         for (triangle, region) in mesh.triangles.iter().zip(&mesh.region) {
@@ -289,13 +507,46 @@ pub fn generate_loudspeaker_mesh(model: &LoudspeakerModel) -> SpeakerMesh {
 /// spline returns `Err` instead of panicking the caller (or an optimiser
 /// worker thread).
 pub fn try_generate_loudspeaker_mesh(model: &LoudspeakerModel) -> Result<SpeakerMesh, String> {
-    try_generate_loudspeaker_mesh_with_counts(model, None)
+    try_generate_loudspeaker_mesh_with_counts(model, None, &[])
+}
+
+/// Generate the mesh with explicit placement faces for additional drivers.
+///
+/// An empty slice is identical to [`try_generate_loudspeaker_mesh`]
+/// (every additional aperture on the front baffle). Back-face apertures
+/// become holes in the back panel with outward (-z) aperture disks.
+/// The model is validated with the same faces first, so unsupported
+/// rear geometry (cone shells, typed driver models) fails closed here
+/// even for callers that do not validate separately.
+pub fn try_generate_loudspeaker_mesh_with_faces(
+    model: &LoudspeakerModel,
+    additional_faces: &[ApertureFace],
+) -> Result<SpeakerMesh, String> {
+    model.validate_with_faces(additional_faces)?;
+    try_generate_loudspeaker_mesh_with_counts(model, None, additional_faces)
 }
 
 fn try_generate_loudspeaker_mesh_with_counts(
     model: &LoudspeakerModel,
     pinned_waveguide_counts: Option<PinnedWaveguideCounts>,
+    additional_faces: &[ApertureFace],
 ) -> Result<SpeakerMesh, String> {
+    let faces = resolve_additional_faces(additional_faces, model.additional_drivers.len())?;
+    // Stable driver indices: 0 = woofer, 1 = tweeter, then additionals.
+    let front_extras: Vec<(usize, &DriverConfig)> = model
+        .additional_drivers
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| faces[*index] == ApertureFace::Front)
+        .map(|(index, driver)| (index + 2, driver))
+        .collect();
+    let back_extras: Vec<(usize, &DriverConfig)> = model
+        .additional_drivers
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| faces[*index] == ApertureFace::Back)
+        .map(|(index, driver)| (index + 2, driver))
+        .collect();
     let h_max = model.simulation.max_element_size();
     let mut b = MeshBuilder::new();
 
@@ -310,23 +561,66 @@ fn try_generate_loudspeaker_mesh_with_counts(
     let n_woofer_ring = ring_count(model.woofer.radius, h_max);
 
     // --- 1. Five box faces (back, top, bottom, left, right) ---
-    // Back face: z = -d2, normal = (0,0,-1)
-    add_rect_face(
-        &mut b,
-        [-w2, -h2, -d2],
-        [w2, -h2, -d2],
-        [w2, h2, -d2],
-        [-w2, h2, -d2],
-        h_max,
-        MeshRegion::CabinetWall,
-    );
+    // Back face: z = -d2, normal = (0,0,-1). With rear apertures it is a
+    // holed panel; without them it stays the legacy plain rectangle.
+    let mut back_rings: Vec<Vec<(f64, f64)>> = Vec::new();
+    let mut back_ring_starts: Vec<usize> = Vec::new();
+    for (_, driver) in &back_extras {
+        let ring = circle_points_2d(
+            driver.x_offset,
+            driver.y_offset,
+            driver.radius,
+            ring_count(driver.radius, h_max),
+        );
+        let start = b.nodes.len();
+        for &(x, y) in &ring {
+            b.add_node([x, y, -d2]);
+        }
+        back_ring_starts.push(start);
+        back_rings.push(ring);
+    }
+    if back_extras.is_empty() {
+        add_rect_face(
+            &mut b,
+            [-w2, -h2, -d2],
+            [-w2, h2, -d2],
+            [w2, h2, -d2],
+            [w2, -h2, -d2],
+            h_max,
+            MeshRegion::CabinetWall,
+        );
+    } else {
+        let holes: Vec<ExtraBaffleHole<'_>> = back_extras
+            .iter()
+            .enumerate()
+            .map(|(index, (_, driver))| ExtraBaffleHole {
+                ring: &back_rings[index],
+                ring_start: back_ring_starts[index],
+                center: [driver.x_offset, driver.y_offset],
+                radius: driver.radius,
+            })
+            .collect();
+        add_back_face_with_holes(&mut b, [-w2, -h2], [w2, h2], &holes, -d2, h_max);
+        for (index, (stable_index, driver)) in back_extras.iter().enumerate() {
+            add_disk(
+                &mut b,
+                &back_rings[index],
+                back_ring_starts[index],
+                [driver.x_offset, driver.y_offset],
+                -d2,
+                h_max,
+                MeshRegion::DriverAperture(*stable_index),
+                false,
+            );
+        }
+    }
     // Top face: y = +h2, normal = (0,+1,0)
     add_rect_face(
         &mut b,
         [-w2, h2, -d2],
-        [w2, h2, -d2],
-        [w2, h2, d2],
         [-w2, h2, d2],
+        [w2, h2, d2],
+        [w2, h2, -d2],
         h_max,
         MeshRegion::CabinetWall,
     );
@@ -334,9 +628,9 @@ fn try_generate_loudspeaker_mesh_with_counts(
     add_rect_face(
         &mut b,
         [-w2, -h2, d2],
-        [w2, -h2, d2],
-        [w2, -h2, -d2],
         [-w2, -h2, -d2],
+        [w2, -h2, -d2],
+        [w2, -h2, d2],
         h_max,
         MeshRegion::CabinetWall,
     );
@@ -344,9 +638,9 @@ fn try_generate_loudspeaker_mesh_with_counts(
     add_rect_face(
         &mut b,
         [-w2, -h2, d2],
-        [-w2, -h2, -d2],
-        [-w2, h2, -d2],
         [-w2, h2, d2],
+        [-w2, h2, -d2],
+        [-w2, -h2, -d2],
         h_max,
         MeshRegion::CabinetWall,
     );
@@ -354,9 +648,9 @@ fn try_generate_loudspeaker_mesh_with_counts(
     add_rect_face(
         &mut b,
         [w2, -h2, -d2],
-        [w2, -h2, d2],
-        [w2, h2, d2],
         [w2, h2, -d2],
+        [w2, h2, d2],
+        [w2, -h2, d2],
         h_max,
         MeshRegion::CabinetWall,
     );
@@ -410,7 +704,7 @@ fn try_generate_loudspeaker_mesh_with_counts(
 
         let mut extra_rings = Vec::new();
         let mut extra_ring_starts = Vec::new();
-        for driver in &model.additional_drivers {
+        for (_, driver) in &front_extras {
             let ring = circle_points_2d(
                 driver.x_offset,
                 driver.y_offset,
@@ -424,17 +718,14 @@ fn try_generate_loudspeaker_mesh_with_counts(
             extra_ring_starts.push(start);
             extra_rings.push(ring);
         }
-        let mut extra_holes: Vec<_> = extra_rings
+        let mut extra_holes: Vec<_> = front_extras
             .iter()
             .enumerate()
-            .map(|(index, ring)| ExtraBaffleHole {
-                ring,
+            .map(|(index, (_, driver))| ExtraBaffleHole {
+                ring: &extra_rings[index],
                 ring_start: extra_ring_starts[index],
-                center: [
-                    model.additional_drivers[index].x_offset,
-                    model.additional_drivers[index].y_offset,
-                ],
-                radius: model.additional_drivers[index].radius,
+                center: [driver.x_offset, driver.y_offset],
+                radius: driver.radius,
             })
             .collect();
         if let Some(port) = &port_geometry {
@@ -505,7 +796,7 @@ fn try_generate_loudspeaker_mesh_with_counts(
         )?;
         add_additional_apertures(
             &mut b,
-            &model.additional_drivers,
+            &front_extras,
             &extra_rings,
             &extra_ring_starts,
             d2,
@@ -529,7 +820,7 @@ fn try_generate_loudspeaker_mesh_with_counts(
         // Baffle with two circular holes
         let mut extra_rings = Vec::new();
         let mut extra_ring_starts = Vec::new();
-        for driver in &model.additional_drivers {
+        for (_, driver) in &front_extras {
             let ring = circle_points_2d(
                 driver.x_offset,
                 driver.y_offset,
@@ -543,17 +834,14 @@ fn try_generate_loudspeaker_mesh_with_counts(
             extra_ring_starts.push(start);
             extra_rings.push(ring);
         }
-        let mut extra_holes: Vec<_> = extra_rings
+        let mut extra_holes: Vec<_> = front_extras
             .iter()
             .enumerate()
-            .map(|(index, ring)| ExtraBaffleHole {
-                ring,
+            .map(|(index, (_, driver))| ExtraBaffleHole {
+                ring: &extra_rings[index],
                 ring_start: extra_ring_starts[index],
-                center: [
-                    model.additional_drivers[index].x_offset,
-                    model.additional_drivers[index].y_offset,
-                ],
-                radius: model.additional_drivers[index].radius,
+                center: [driver.x_offset, driver.y_offset],
+                radius: driver.radius,
             })
             .collect();
         if let Some(port) = &port_geometry {
@@ -638,7 +926,7 @@ fn try_generate_loudspeaker_mesh_with_counts(
         }
         add_additional_apertures(
             &mut b,
-            &model.additional_drivers,
+            &front_extras,
             &extra_rings,
             &extra_ring_starts,
             d2,
@@ -712,8 +1000,11 @@ fn add_rect_face(
     let edge01 = dist(p0, p1);
     let edge12 = dist(p1, p2);
 
-    let nx = (edge01 / h_max).ceil().max(1.0) as usize;
-    let ny = (edge12 / h_max).ceil().max(1.0) as usize;
+    // Match the front baffle's minimum edge partition. A single coarse face
+    // edge against two baffle segments forms a T-junction even when all
+    // vertex coordinates coincide geometrically.
+    let nx = (edge01 / h_max).ceil().max(2.0) as usize;
+    let ny = (edge12 / h_max).ceil().max(2.0) as usize;
 
     let base = b.nodes.len();
 
@@ -907,18 +1198,118 @@ fn add_baffle_with_holes(
     }
 }
 
+/// Back panel with circular aperture holes (Delaunay, outward normal -z).
+///
+/// Mirrors [`add_baffle_with_holes`] point generation and centroid
+/// rejection, with triangle winding flipped so normals point out of
+/// the back face.
+fn add_back_face_with_holes(
+    b: &mut MeshBuilder,
+    rect_min: [f64; 2],
+    rect_max: [f64; 2],
+    holes: &[ExtraBaffleHole<'_>],
+    z: f64,
+    h_max: f64,
+) {
+    let mut pts_2d: Vec<(f64, f64)> = Vec::new();
+    let mut node_map: Vec<Option<usize>> = Vec::new();
+
+    let nx = ((rect_max[0] - rect_min[0]) / h_max).ceil().max(2.0) as usize;
+    let ny = ((rect_max[1] - rect_min[1]) / h_max).ceil().max(2.0) as usize;
+    for i in 0..nx {
+        let x = rect_min[0] + (rect_max[0] - rect_min[0]) * i as f64 / nx as f64;
+        pts_2d.push((x, rect_min[1]));
+        node_map.push(None);
+    }
+    for j in 0..ny {
+        let y = rect_min[1] + (rect_max[1] - rect_min[1]) * j as f64 / ny as f64;
+        pts_2d.push((rect_max[0], y));
+        node_map.push(None);
+    }
+    for i in (1..=nx).rev() {
+        let x = rect_min[0] + (rect_max[0] - rect_min[0]) * i as f64 / nx as f64;
+        pts_2d.push((x, rect_max[1]));
+        node_map.push(None);
+    }
+    for j in (1..=ny).rev() {
+        let y = rect_min[1] + (rect_max[1] - rect_min[1]) * j as f64 / ny as f64;
+        pts_2d.push((rect_min[0], y));
+        node_map.push(None);
+    }
+
+    let step = h_max * 0.9;
+    let mut y = rect_min[1] + step;
+    while y < rect_max[1] - step * 0.5 {
+        let mut x = rect_min[0] + step;
+        while x < rect_max[0] - step * 0.5 {
+            if !holes
+                .iter()
+                .any(|hole| inside_circle(x, y, hole.center, hole.radius + h_max * 0.3))
+            {
+                pts_2d.push((x, y));
+                node_map.push(None);
+            }
+            x += step;
+        }
+        y += step;
+    }
+
+    for hole in holes {
+        for (i, &pt) in hole.ring.iter().enumerate() {
+            pts_2d.push(pt);
+            node_map.push(Some(hole.ring_start + i));
+        }
+    }
+
+    let mut global_indices = vec![0usize; pts_2d.len()];
+    for (i, map_entry) in node_map.iter().enumerate() {
+        if let Some(global) = *map_entry {
+            global_indices[i] = global;
+        } else {
+            let (x, y) = pts_2d[i];
+            global_indices[i] = b.add_node([x, y, z]);
+        }
+    }
+
+    for [i0, i1, i2] in triangulate_points_2d(&pts_2d) {
+        let cx = (pts_2d[i0].0 + pts_2d[i1].0 + pts_2d[i2].0) / 3.0;
+        let cy = (pts_2d[i0].1 + pts_2d[i1].1 + pts_2d[i2].1) / 3.0;
+        if holes
+            .iter()
+            .any(|hole| inside_circle(cx, cy, hole.center, hole.radius))
+        {
+            continue;
+        }
+        let g0 = global_indices[i0];
+        let g1 = global_indices[i1];
+        let g2 = global_indices[i2];
+        let ax = pts_2d[i1].0 - pts_2d[i0].0;
+        let ay = pts_2d[i1].1 - pts_2d[i0].1;
+        let bx = pts_2d[i2].0 - pts_2d[i0].0;
+        let by = pts_2d[i2].1 - pts_2d[i0].1;
+        let cross_z = ax * by - ay * bx;
+        // Back-face outward normal is -z, so the retained winding is the
+        // mirror of the front baffle's.
+        if cross_z < 0.0 {
+            b.add_tri(g0, g1, g2, MeshRegion::CabinetWall);
+        } else {
+            b.add_tri(g0, g2, g1, MeshRegion::CabinetWall);
+        }
+    }
+}
+
 fn add_additional_apertures(
     b: &mut MeshBuilder,
-    drivers: &[crate::model::DriverConfig],
+    drivers: &[(usize, &DriverConfig)],
     rings: &[Vec<(f64, f64)>],
     ring_starts: &[usize],
     z: f64,
     h_max: f64,
 ) {
-    for (offset, ((driver, ring), &ring_start)) in
-        drivers.iter().zip(rings).zip(ring_starts).enumerate()
+    for ((stable_index, driver), (ring, &ring_start)) in
+        drivers.iter().zip(rings.iter().zip(ring_starts))
     {
-        let region = MeshRegion::DriverAperture(offset + 2);
+        let region = MeshRegion::DriverAperture(*stable_index);
         if let Some(cone) = driver.cone {
             add_cone_shell(
                 b,
@@ -1554,6 +1945,33 @@ mod tests {
         CabinetDesign, CrossoverBranch, CrossoverNetwork, ProductDesign, ProductDriver,
     };
 
+    #[test]
+    fn planar_refinement_preserves_source_area_and_shared_edges_with_budget_checks() {
+        let mesh = SpeakerMesh {
+            nodes: vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]],
+            triangles: vec![[0, 1, 2]],
+            region: vec![MeshRegion::WooferAperture],
+            node_normals: vec![[0.0; 3]; 3],
+        };
+        assert!(refine_planar_surface_mesh(&mesh, 2, 15).is_err());
+        assert!(refine_planar_surface_mesh(&mesh, 255, usize::MAX).is_err());
+        let refined = refine_planar_surface_mesh(&mesh, 2, 16).expect("bounded refinement");
+        assert_eq!(refined.nodes.len(), 15, "midpoints must be shared");
+        assert_eq!(refined.triangles.len(), 16);
+        assert_eq!(refined.region, vec![MeshRegion::WooferAperture; 16]);
+        let mut area = 0.0;
+        for triangle in &refined.triangles {
+            let [a, b, c] = triangle.map(|i| refined.nodes[i]);
+            let signed_area = ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2.0;
+            assert!(signed_area > 0.0);
+            area += signed_area;
+        }
+        assert_eq!(area, 2.0);
+        let mut curved = mesh.clone();
+        curved.node_normals[0] = [0.0, 0.0, 1.0];
+        assert!(refine_planar_surface_mesh(&curved, 1, 4).is_err());
+    }
+
     fn sample_model() -> LoudspeakerModel {
         LoudspeakerModel {
             cabinet: CabinetDimensions {
@@ -1616,6 +2034,73 @@ mod tests {
             assert!(tri[0] < mesh.nodes.len());
             assert!(tri[1] < mesh.nodes.len());
             assert!(tri[2] < mesh.nodes.len());
+        }
+    }
+
+    #[test]
+    fn coarse_flat_cabinet_has_matching_face_and_baffle_edge_partitions() {
+        let mut model = sample_model();
+        model.waveguide = None;
+        model.simulation.freq_start = 30.;
+        model.simulation.freq_end = 60.;
+        model.simulation.max_mesh_frequency = Some(60.);
+        let mesh = try_generate_loudspeaker_mesh(&model).expect("coarse box");
+        let (mesh, _) = conform_planar_surface_mesh(&mesh).expect("roundoff seams");
+        let mut edges = std::collections::BTreeMap::<(usize, usize), (usize, i32)>::new();
+        for t in mesh.triangles {
+            for [a, b] in [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]] {
+                let e = edges.entry((a.min(b), a.max(b))).or_default();
+                e.0 += 1;
+                e.1 += if a < b { 1 } else { -1 };
+            }
+        }
+        assert!(
+            edges.values().all(|v| *v == (2, 0)),
+            "coarse box contains open/T-junction face edges"
+        );
+    }
+
+    #[test]
+    fn flat_cabinet_has_outward_normals_and_exact_enclosed_box_volume() {
+        // Closed-boundary invariants are independent of BEM solve residuals.
+        // Exercise both coarse and refined meshes with five real apertures.
+        for mesh_frequency in [250.0, 1250.0] {
+            let mut model = sample_model();
+            model.waveguide = None;
+            model.simulation.freq_end = mesh_frequency;
+            model.simulation.max_mesh_frequency = Some(mesh_frequency);
+            for (x, y) in [(-0.06, -0.175), (0.06, -0.175), (0.06, 0.08)] {
+                let mut source = model.tweeter.clone();
+                source.radius = 0.01;
+                source.x_offset = x;
+                source.y_offset = y;
+                model.additional_drivers.push(source);
+            }
+            let mesh = generate_loudspeaker_mesh(&model);
+            let mut net_area = [0.0; 3];
+            let mut volume = 0.0;
+            for triangle in &mesh.triangles {
+                let [a, b, c] = triangle.map(|i| mesh.nodes[i]);
+                let u: [f64; 3] = std::array::from_fn(|i| b[i] - a[i]);
+                let v: [f64; 3] = std::array::from_fn(|i| c[i] - a[i]);
+                let cross = [
+                    u[1] * v[2] - u[2] * v[1],
+                    u[2] * v[0] - u[0] * v[2],
+                    u[0] * v[1] - u[1] * v[0],
+                ];
+                let outward: f64 = (0..3).map(|i| a[i] * cross[i]).sum();
+                assert!(
+                    outward > 0.0,
+                    "inward or degenerate box triangle {triangle:?}"
+                );
+                volume += outward / 6.0;
+                for i in 0..3 {
+                    net_area[i] += cross[i] / 2.0;
+                }
+            }
+            assert!(net_area.iter().all(|x| x.abs() < 1e-12), "{net_area:?}");
+            let exact = model.cabinet.width * model.cabinet.height * model.cabinet.depth;
+            assert!((volume - exact).abs() < 1e-12, "{volume} != {exact}");
         }
     }
 
@@ -1747,6 +2232,78 @@ mod tests {
         let count = nodes.len() as f64;
         assert!((center[0] / count - 0.08).abs() < 0.01);
         assert!((center[1] / count - 0.10).abs() < 0.01);
+    }
+
+    #[test]
+    fn rear_additional_aperture_is_meshed_on_back_face() {
+        let mut model = sample_model();
+        model.waveguide = None;
+        model.simulation.freq_end = 250.0;
+        model.simulation.max_mesh_frequency = Some(250.0);
+        model.additional_drivers.push(DriverConfig {
+            radius: 0.02,
+            x_offset: 0.05,
+            y_offset: -0.12,
+            piston_velocity: 0.0,
+            transfer_function: None,
+            driver_model: None,
+            cone: None,
+        });
+        model.validate_with_faces(&[ApertureFace::Back]).unwrap();
+        let mesh = try_generate_loudspeaker_mesh_with_faces(&model, &[ApertureFace::Back])
+            .expect("rear aperture mesh");
+        let back_z = -model.cabinet.depth / 2.0;
+        let mut area = 0.0;
+        let mut centroid = [0.0; 3];
+        let mut count = 0_usize;
+        let mut volume = 0.0;
+        for (triangle, region) in mesh.triangles.iter().zip(&mesh.region) {
+            let [a, b, c] = triangle.map(|i| mesh.nodes[i]);
+            let u: [f64; 3] = std::array::from_fn(|i| b[i] - a[i]);
+            let v: [f64; 3] = std::array::from_fn(|i| c[i] - a[i]);
+            let cross = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            let outward: f64 = (0..3).map(|i| a[i] * cross[i]).sum();
+            assert!(outward > 0.0, "inward or degenerate triangle {triangle:?}");
+            volume += outward / 6.0;
+            if *region == MeshRegion::DriverAperture(2) {
+                count += 1;
+                area += 0.5 * cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+                for node in [a, b, c] {
+                    assert!((node[2] - back_z).abs() < 1e-12, "rear node off back plane");
+                    for i in 0..3 {
+                        centroid[i] += node[i];
+                    }
+                }
+            }
+        }
+        assert!(count > 0, "rear aperture was not meshed");
+        let exact = model.cabinet.width * model.cabinet.height * model.cabinet.depth;
+        assert!((volume - exact).abs() < 1e-12, "{volume} != {exact}");
+        let n = (3 * count) as f64;
+        assert!((centroid[0] / n - 0.05).abs() < 0.01);
+        assert!((centroid[1] / n + 0.12).abs() < 0.01);
+        let disk = std::f64::consts::PI * 0.02_f64.powi(2);
+        assert!(
+            (0.85 * disk..=1.01 * disk).contains(&area),
+            "rear aperture area {area} vs disk {disk}"
+        );
+        // Face-count mismatch and unsupported rear geometry fail closed.
+        assert!(
+            try_generate_loudspeaker_mesh_with_faces(
+                &model,
+                &[ApertureFace::Back, ApertureFace::Back]
+            )
+            .is_err()
+        );
+        model.additional_drivers[0].cone = Some(crate::model::ConeConfig {
+            cone_depth: 0.004,
+            dustcap_radius: 0.004,
+        });
+        assert!(try_generate_loudspeaker_mesh_with_faces(&model, &[ApertureFace::Back]).is_err());
     }
 
     #[test]
@@ -1995,5 +2552,55 @@ mod tests {
 
     fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
         a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    }
+}
+
+#[cfg(test)]
+mod planar_conformity_tests {
+    use super::*;
+
+    fn seam(gap: f64) -> SpeakerMesh {
+        SpeakerMesh {
+            nodes: vec![
+                [0., 0., 0.],
+                [1., 0., 0.],
+                [0., 1., 0.],
+                [1. + gap, 0., 0.],
+                [1., 1., 0.],
+                [0., 1. + f64::EPSILON, 0.],
+            ],
+            triangles: vec![[0, 1, 2], [3, 4, 5]],
+            region: vec![MeshRegion::CabinetWall, MeshRegion::DriverAperture(0)],
+            node_normals: vec![[0.; 3]; 6],
+        }
+    }
+
+    #[test]
+    fn roundoff_seams_share_vertices_and_preserve_order_regions_and_input() {
+        let input = seam(f64::EPSILON);
+        let (mesh, report) = conform_planar_surface_mesh(&input).expect("roundoff seam");
+        assert_eq!(mesh.nodes.len(), 4);
+        assert_eq!(mesh.region, input.region);
+        assert_eq!(mesh.triangles, vec![[0, 1, 2], [1, 3, 2]]);
+        assert!(report.maximum_node_displacement_m <= report.merge_tolerance_m);
+        assert!(report.maximum_node_displacement_m < 1e-15);
+        assert_eq!(input.nodes.len(), 6);
+        assert_eq!(input.nodes[3][0], 1. + f64::EPSILON);
+    }
+
+    #[test]
+    fn physical_gaps_and_curved_normals_are_never_silently_repaired() {
+        let input = seam(1e-9);
+        let (mesh, _) = conform_planar_surface_mesh(&input).expect("finite gap retained");
+        assert_eq!(mesh.nodes.len(), 5);
+        assert_ne!(mesh.triangles[1][0], mesh.triangles[0][1]);
+        let mut curved = input.clone();
+        curved.node_normals[0] = [0., 0., 1.];
+        assert!(conform_planar_surface_mesh(&curved).is_err());
+        let mut far = input;
+        for p in &mut far.nodes {
+            p[0] += 1e12;
+        }
+        assert!(conform_planar_surface_mesh(&far).is_err());
     }
 }

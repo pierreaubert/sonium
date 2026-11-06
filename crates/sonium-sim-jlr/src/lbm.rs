@@ -27,9 +27,25 @@ pub const CY: [i32; Q] = [0, 0, 1, -1, 0, 0, 1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1,
 pub const CZ: [i32; Q] = [0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1, 0];
 /// Quadrature weights: 1/3 rest, 1/18 axial, 1/36 diagonal.
 pub const W: [f64; Q] = [
-    1.0 / 18.0, 1.0 / 18.0, 1.0 / 18.0, 1.0 / 18.0, 1.0 / 18.0, 1.0 / 18.0, 1.0 / 36.0, 1.0 / 36.0,
-    1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0, 1.0 / 36.0,
-    1.0 / 36.0, 1.0 / 36.0, 1.0 / 3.0,
+    1.0 / 18.0,
+    1.0 / 18.0,
+    1.0 / 18.0,
+    1.0 / 18.0,
+    1.0 / 18.0,
+    1.0 / 18.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 36.0,
+    1.0 / 3.0,
 ];
 /// Opposite direction index for each velocity.
 pub const OPP: [usize; Q] = [
@@ -113,7 +129,10 @@ pub fn viscosity_lattice(tau: f64) -> f64 {
 /// Panics if `nu` is not positive and finite.
 #[must_use]
 pub fn tau_for_viscosity(nu: f64) -> f64 {
-    assert!(nu.is_finite() && nu > 0.0, "viscosity must be positive, got {nu}");
+    assert!(
+        nu.is_finite() && nu > 0.0,
+        "viscosity must be positive, got {nu}"
+    );
     nu / CS2 + 0.5
 }
 
@@ -142,10 +161,24 @@ pub fn equilibrium(i: usize, rho: f64, u: [f64; 3]) -> f64 {
 /// verified numerically by [`moment_inverse`] and a round-trip test.
 pub const MOMENT_EXP: [(u32, u32, u32); Q] = [
     (0, 0, 0),
-    (1, 0, 0), (0, 1, 0), (0, 0, 1),
-    (2, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0), (1, 0, 1), (0, 1, 1),
-    (2, 1, 0), (2, 0, 1), (1, 2, 0), (0, 2, 1), (1, 0, 2), (0, 1, 2),
-    (2, 2, 0), (0, 2, 2), (2, 0, 2),
+    (1, 0, 0),
+    (0, 1, 0),
+    (0, 0, 1),
+    (2, 0, 0),
+    (0, 2, 0),
+    (0, 0, 2),
+    (1, 1, 0),
+    (1, 0, 1),
+    (0, 1, 1),
+    (2, 1, 0),
+    (2, 0, 1),
+    (1, 2, 0),
+    (0, 2, 1),
+    (1, 0, 2),
+    (0, 1, 2),
+    (2, 2, 0),
+    (0, 2, 2),
+    (2, 0, 2),
 ];
 
 /// Raw moment matrix M[k][i] = cx^a · cy^b · cz^c for basis moment k.
@@ -180,7 +213,10 @@ pub fn moment_inverse() -> [[f64; Q]; Q] {
         let piv = (col..Q)
             .max_by(|&a, &b| aug[a][col].abs().partial_cmp(&aug[b][col].abs()).unwrap())
             .unwrap();
-        assert!(aug[piv][col].abs() > 1e-12, "moment basis is singular at column {col}");
+        assert!(
+            aug[piv][col].abs() > 1e-12,
+            "moment basis is singular at column {col}"
+        );
         aug.swap(col, piv);
         let d = aug[col][col];
         for v in &mut aug[col] {
@@ -272,8 +308,15 @@ impl Lattice {
     /// Panics on zero dimensions, a cell mask of the wrong length, or a
     /// relaxation time at or below the stability limit τ = ½.
     pub fn new(cfg: LatticeConfig, cells: Vec<Cell>) -> Self {
-        assert!(cfg.nx > 0 && cfg.ny > 0 && cfg.nz > 0, "grid dimensions must be positive");
-        assert_eq!(cells.len(), cfg.nx * cfg.ny * cfg.nz, "cell mask length mismatch");
+        assert!(
+            cfg.nx > 0 && cfg.ny > 0 && cfg.nz > 0,
+            "grid dimensions must be positive"
+        );
+        assert_eq!(
+            cells.len(),
+            cfg.nx * cfg.ny * cfg.nz,
+            "cell mask length mismatch"
+        );
         assert!(cfg.tau > 0.5, "tau must exceed 0.5, got {}", cfg.tau);
         let n = cells.len();
         let inlet_default = cfg.inlet_velocity;
@@ -809,9 +852,10 @@ impl Lattice {
                         // Halfway bounce-back with moving-wall momentum term.
                         let uw = wall_velocity[sidx];
                         let base = f_col[idx * Q + OPP[i]];
-                        let corr = 2.0 * W[i] * rho_self * (CX[i] as f64 * uw[0]
-                            + CY[i] as f64 * uw[1]
-                            + CZ[i] as f64 * uw[2])
+                        let corr = 2.0
+                            * W[i]
+                            * rho_self
+                            * (CX[i] as f64 * uw[0] + CY[i] as f64 * uw[1] + CZ[i] as f64 * uw[2])
                             / CS2;
                         dst[i] = base + corr;
                     } else {

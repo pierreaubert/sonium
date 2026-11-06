@@ -14,12 +14,18 @@ fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let dt: f64 = args
         .first()
-        .map(|a| a.parse().map_err(|e: std::num::ParseFloatError| e.to_string()))
+        .map(|a| {
+            a.parse()
+                .map_err(|e: std::num::ParseFloatError| e.to_string())
+        })
         .transpose()?
         .unwrap_or(5e-6);
     let interval: f64 = args
         .get(1)
-        .map(|a| a.parse().map_err(|e: std::num::ParseFloatError| e.to_string()))
+        .map(|a| {
+            a.parse()
+                .map_err(|e: std::num::ParseFloatError| e.to_string())
+        })
         .transpose()?
         .unwrap_or(0.001);
     let model = native::Model::original()?;

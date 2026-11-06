@@ -35,6 +35,7 @@ pub mod linear_reference;
 pub mod measure;
 pub mod optim_gate;
 pub mod optimize;
+pub mod outlet_velocity;
 pub mod profile;
 pub mod promotion;
 pub mod runtime;

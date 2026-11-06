@@ -169,6 +169,7 @@ fn require_product_configuration_rejections(
 
     let mut body_fitted = two_driver_product();
     body_fitted.waveguide = Some(ProductWaveguideDesign {
+        phase_plug: None,
         driver_id: "tweeter".into(),
         horizontal_spline: vec![[0.0, 0.05], [0.5, 0.035], [1.0, 0.025]],
         vertical_spline: vec![[0.0, 0.04], [0.5, 0.03], [1.0, 0.025]],

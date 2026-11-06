@@ -23,8 +23,7 @@ const ID: &str = "fem.opencourant.rigid-rotation.native-parity.v1";
 const CASE: &str = "KIN_CONSTRAINTS/RBODY/ROTA";
 const STARTER_SHA: &str = "566c17427fafd1432fcbc7926faf3d96a5a57f00c4c151176c65d379a261911d";
 const ENGINE_SHA: &str = "6d49836a587fde5e46f520b860b3982261c1ea8de213fa7509a978efc73facfc";
-const REFINED_ENGINE_SHA: &str =
-    "9a393d455ee0bb88ca0aab27c817678550e2fb9ae45f5d9df6099a1a90d23c65";
+const REFINED_ENGINE_SHA: &str = "9a393d455ee0bb88ca0aab27c817678550e2fb9ae45f5d9df6099a1a90d23c65";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/KIN_CONSTRAINTS/RBODY/ROTA.json");
 const REFINED: &str =
     include_str!("../goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference.json");
@@ -101,7 +100,12 @@ fn native_at(run: &[native::State], h: f64, t: f64, name: &str) -> Result<f64, S
 }
 
 /// Duration-weighted RMS budget of one native run against one golden.
-fn channel_budget(run: &[native::State], h: f64, golden: &Golden, name: &str) -> Result<f64, String> {
+fn channel_budget(
+    run: &[native::State],
+    h: f64,
+    golden: &Golden,
+    name: &str,
+) -> Result<f64, String> {
     let channel = &golden.channels[name];
     let mut error = 0.;
     let mut norm = 0.;

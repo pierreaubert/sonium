@@ -36,7 +36,7 @@ pub use element3d::*;
 pub use fiber::*;
 pub use fiber_beam::*;
 #[doc(inline)]
-pub use planar_spring_beam::{PlanarSpringBeam,PlanarSpringBeamResponse,PlanarSpringBeamState};
+pub use planar_spring_beam::{PlanarSpringBeam, PlanarSpringBeamResponse, PlanarSpringBeamState};
 #[doc(inline)]
 pub use pretension_spring::{PretensionSpring, PretensionSpringState};
 pub use props::*;

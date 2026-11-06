@@ -148,8 +148,8 @@ impl EnclosureFrame {
     fn apply(&self, point: MeshPoint) -> MeshPoint {
         let p = [point.x, point.y, point.z];
         let mut out = [0.0; 3];
-        for i in 0..3 {
-            out[i] = self.rotation_rows[i][0] * p[0]
+        for (i, value) in out.iter_mut().enumerate() {
+            *value = self.rotation_rows[i][0] * p[0]
                 + self.rotation_rows[i][1] * p[1]
                 + self.rotation_rows[i][2] * p[2]
                 + self.translation_m[i];

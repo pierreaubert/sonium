@@ -16,7 +16,15 @@ fn run_case(use_direct_solver: bool, label: &str) {
     const NY: usize = 18;
     let (cylinder_x, cylinder_y) = (0.2, 0.2);
     let mesh = channel_with_cylinder_triangles(
-        0.0, CHANNEL_LENGTH_M, 0.0, CHANNEL_HEIGHT_M, NX, NY, cylinder_x, cylinder_y, 0.05,
+        0.0,
+        CHANNEL_LENGTH_M,
+        0.0,
+        CHANNEL_HEIGHT_M,
+        NX,
+        NY,
+        cylinder_x,
+        cylinder_y,
+        0.05,
     );
     let velocity_space = VectorH1Space::new(PolynomialDegree::P1, 2);
     let pressure_space = H1Space::new(PolynomialDegree::P1);
@@ -24,9 +32,11 @@ fn run_case(use_direct_solver: bool, label: &str) {
 
     let mut constrained_dofs =
         locate_dofs_geometrical(&mesh, &velocity_space, |x, _, _| x < tolerance);
-    constrained_dofs.extend(locate_dofs_geometrical(&mesh, &velocity_space, |_, y, _| {
-        y < tolerance || CHANNEL_HEIGHT_M - y < tolerance
-    }));
+    constrained_dofs.extend(locate_dofs_geometrical(
+        &mesh,
+        &velocity_space,
+        |_, y, _| y < tolerance || CHANNEL_HEIGHT_M - y < tolerance,
+    ));
     constrained_dofs.extend(locate_dofs_geometrical(
         &mesh,
         &velocity_space,
@@ -37,11 +47,18 @@ fn run_case(use_direct_solver: bool, label: &str) {
     ));
     constrained_dofs.sort_unstable();
     constrained_dofs.dedup();
-    eprintln!("{label}: bc_dofs={} nodes={}", constrained_dofs.len(), mesh.num_nodes());
+    eprintln!(
+        "{label}: bc_dofs={} nodes={}",
+        constrained_dofs.len(),
+        mesh.num_nodes()
+    );
 
     let boundary_values = move |x: f64, y: f64, _: f64| {
         if x < tolerance {
-            vec![4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2), 0.0]
+            vec![
+                4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2),
+                0.0,
+            ]
         } else {
             vec![0.0, 0.0]
         }
@@ -84,16 +101,26 @@ fn probe_direct_full() {
     const NY: usize = 18;
     let (cylinder_x, cylinder_y) = (0.2, 0.2);
     let mesh = channel_with_cylinder_triangles(
-        0.0, CHANNEL_LENGTH_M, 0.0, CHANNEL_HEIGHT_M, NX, NY, cylinder_x, cylinder_y, 0.05,
+        0.0,
+        CHANNEL_LENGTH_M,
+        0.0,
+        CHANNEL_HEIGHT_M,
+        NX,
+        NY,
+        cylinder_x,
+        cylinder_y,
+        0.05,
     );
     let velocity_space = VectorH1Space::new(PolynomialDegree::P1, 2);
     let pressure_space = H1Space::new(PolynomialDegree::P1);
     let tolerance = CHANNEL_LENGTH_M / NX as f64 * 0.6;
     let mut constrained_dofs =
         locate_dofs_geometrical(&mesh, &velocity_space, |x, _, _| x < tolerance);
-    constrained_dofs.extend(locate_dofs_geometrical(&mesh, &velocity_space, |_, y, _| {
-        y < tolerance || CHANNEL_HEIGHT_M - y < tolerance
-    }));
+    constrained_dofs.extend(locate_dofs_geometrical(
+        &mesh,
+        &velocity_space,
+        |_, y, _| y < tolerance || CHANNEL_HEIGHT_M - y < tolerance,
+    ));
     constrained_dofs.extend(locate_dofs_geometrical(
         &mesh,
         &velocity_space,
@@ -106,7 +133,10 @@ fn probe_direct_full() {
     constrained_dofs.dedup();
     let boundary_values = move |x: f64, y: f64, _: f64| {
         if x < tolerance {
-            vec![4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2), 0.0]
+            vec![
+                4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2),
+                0.0,
+            ]
         } else {
             vec![0.0, 0.0]
         }
@@ -135,10 +165,15 @@ fn probe_direct_full() {
         result.converged, result.iterations, result.residual
     );
     assert!(result.converged);
-    let (drag, lift) =
-        compute_drag_lift_variational(&mesh, &result.velocity, &result.pressure, 0.001, 1.0, 4, |_| {
-            vec![0.0, 0.0]
-        });
+    let (drag, lift) = compute_drag_lift_variational(
+        &mesh,
+        &result.velocity,
+        &result.pressure,
+        0.001,
+        1.0,
+        4,
+        |_| vec![0.0, 0.0],
+    );
     let scale = 2.0 / (1.0 * 0.2_f64.powi(2) * 0.1);
     let front = interpolate_scalar_at_point(
         &mesh,
@@ -172,16 +207,26 @@ fn probe_schur() {
     const NY: usize = 18;
     let (cylinder_x, cylinder_y) = (0.2, 0.2);
     let mesh = channel_with_cylinder_triangles(
-        0.0, CHANNEL_LENGTH_M, 0.0, CHANNEL_HEIGHT_M, NX, NY, cylinder_x, cylinder_y, 0.05,
+        0.0,
+        CHANNEL_LENGTH_M,
+        0.0,
+        CHANNEL_HEIGHT_M,
+        NX,
+        NY,
+        cylinder_x,
+        cylinder_y,
+        0.05,
     );
     let velocity_space = VectorH1Space::new(PolynomialDegree::P1, 2);
     let pressure_space = H1Space::new(PolynomialDegree::P1);
     let tolerance = CHANNEL_LENGTH_M / NX as f64 * 0.6;
     let mut constrained_dofs =
         locate_dofs_geometrical(&mesh, &velocity_space, |x, _, _| x < tolerance);
-    constrained_dofs.extend(locate_dofs_geometrical(&mesh, &velocity_space, |_, y, _| {
-        y < tolerance || CHANNEL_HEIGHT_M - y < tolerance
-    }));
+    constrained_dofs.extend(locate_dofs_geometrical(
+        &mesh,
+        &velocity_space,
+        |_, y, _| y < tolerance || CHANNEL_HEIGHT_M - y < tolerance,
+    ));
     constrained_dofs.extend(locate_dofs_geometrical(
         &mesh,
         &velocity_space,
@@ -194,7 +239,10 @@ fn probe_schur() {
     constrained_dofs.dedup();
     let boundary_values = move |x: f64, y: f64, _: f64| {
         if x < tolerance {
-            vec![4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2), 0.0]
+            vec![
+                4.0 * 0.3 * y * (CHANNEL_HEIGHT_M - y) / CHANNEL_HEIGHT_M.powi(2),
+                0.0,
+            ]
         } else {
             vec![0.0, 0.0]
         }

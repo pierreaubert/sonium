@@ -14,14 +14,14 @@ use sonium_fem::{
     basis::PolynomialDegree,
     mesh::generators::unit_square_triangles,
     physics::fluid::{
-        ale::{ale_rusanov_flux, ale_step, remap_donor, swept_gain, QuadGrid},
+        ale::{QuadGrid, ale_rusanov_flux, ale_step, remap_donor, swept_gain},
         compressible_flow::{
             CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgOperator,
             CompressibleDgState, ConservativeState, IdealGas, ViscosityModel,
         },
         stokes::{
             time_stepping::{AdaptiveStepController, BdfCoefficients},
-            turbulence::{smagorinsky_eddy_viscosity, wale_eddy_viscosity, TurbulenceModel},
+            turbulence::{TurbulenceModel, smagorinsky_eddy_viscosity, wale_eddy_viscosity},
         },
     },
 };

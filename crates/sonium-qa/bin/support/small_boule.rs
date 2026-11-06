@@ -111,7 +111,9 @@ impl Model {
                         "part"
                     }
                     _ if line.starts_with("/GRNOD/NODE/") => {
-                        group_id = line[12..].parse().map_err(|e: std::num::ParseIntError| e.to_string())?;
+                        group_id = line[12..]
+                            .parse()
+                            .map_err(|e: std::num::ParseIntError| e.to_string())?;
                         "group"
                     }
                     _ if line.starts_with("/RWALL/PLANE/") => "wall",
@@ -128,10 +130,11 @@ impl Model {
                     if fields.len() != 4 {
                         return Err(format!("malformed /NODE row: {line}"));
                     }
-                    let id: usize = fields[0].parse().map_err(|e: std::num::ParseIntError| e.to_string())?;
-                    let xyz: [f64; 3] = std::array::from_fn(|i| {
-                        fields[1 + i].parse().unwrap_or(f64::NAN)
-                    });
+                    let id: usize = fields[0]
+                        .parse()
+                        .map_err(|e: std::num::ParseIntError| e.to_string())?;
+                    let xyz: [f64; 3] =
+                        std::array::from_fn(|i| fields[1 + i].parse().unwrap_or(f64::NAN));
                     if !xyz.iter().all(|v| v.is_finite()) || index.contains_key(&id) {
                         return Err(format!("invalid or duplicate node {id}"));
                     }
@@ -145,10 +148,7 @@ impl Model {
                         return Err(format!("malformed /SHELL row: {line}"));
                     }
                     let nodes: [usize; 4] = std::array::from_fn(|i| {
-                        index
-                            .get(&fields[1 + i])
-                            .copied()
-                            .unwrap_or(usize::MAX)
+                        index.get(&fields[1 + i]).copied().unwrap_or(usize::MAX)
                     });
                     if nodes.contains(&usize::MAX) || part > 1 {
                         return Err(format!("shell {} references an unknown node", fields[0]));
@@ -226,9 +226,7 @@ impl Model {
         if wall_secondary.len() != 40 {
             return Err("unexpected wall secondary count".into());
         }
-        let wall_master = *index
-            .get(&1148)
-            .ok_or("missing wall master node 1148")?;
+        let wall_master = *index.get(&1148).ok_or("missing wall master node 1148")?;
         Ok(Self {
             node_ids,
             reference,
@@ -264,9 +262,7 @@ use sonium_fem::physics::solid::{
         law_metals::{Law2, Law2Flow, Law2State, MaxRateEffect},
         update::StressUpdateModel,
     },
-    shell::crash::{
-        DefShell, LayerStates, Q4CrashGeom, ShellResultants, plane_stress_step,
-    },
+    shell::crash::{DefShell, LayerStates, Q4CrashGeom, ShellResultants, plane_stress_step},
 };
 
 #[path = "shell_law2.rs"]
@@ -464,7 +460,8 @@ pub fn part_mass(model: &Model, part: usize) -> f64 {
             let tri = |a: [f64; 3], b: [f64; 3], c: [f64; 3]| {
                 let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
                 let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-                0.5 * (u[1] * v[2] - u[2] * v[1]).hypot(u[2] * v[0] - u[0] * v[2])
+                0.5 * (u[1] * v[2] - u[2] * v[1])
+                    .hypot(u[2] * v[0] - u[0] * v[2])
                     .hypot(u[0] * v[1] - u[1] * v[0])
             };
             RHO * THICKNESS * (tri(p[0], p[1], p[2]) + tri(p[0], p[2], p[3]))
@@ -556,7 +553,11 @@ fn solve_with(
         for (k, &node) in shell.nodes.iter().enumerate() {
             for d in 0..6 {
                 mass[node][d] += lumped[6 * k + d]
-                    + if d >= 3 { lumped[6 * k] * g.area / 9. } else { 0. };
+                    + if d >= 3 {
+                        lumped[6 * k] * g.area / 9.
+                    } else {
+                        0.
+                    };
             }
         }
         reference_geoms.push(g);
@@ -634,7 +635,10 @@ fn solve_with(
         }
         interface_gap.push(THICKNESS.min(0.5 * min_edge));
     }
-    if interface_gap.iter().any(|gap| !gap.is_finite() || *gap <= 0.) {
+    if interface_gap
+        .iter()
+        .any(|gap| !gap.is_finite() || *gap <= 0.)
+    {
         return Err("invalid starter-computed interface gap".into());
     }
     let mut samples = Vec::new();
@@ -667,8 +671,7 @@ fn solve_with(
             let mut lv = [0.; 24];
             for (k, &node) in shell.nodes.iter().enumerate() {
                 for block in 0..2 {
-                    let values =
-                        std::array::from_fn(|d| v[node][3 * block + d]);
+                    let values = std::array::from_fn(|d| v[node][3 * block + d]);
                     lv[6 * k + 3 * block..6 * k + 3 * block + 3]
                         .copy_from_slice(&local(&g, values));
                 }
@@ -682,7 +685,8 @@ fn solve_with(
                         * (g.membrane_b[8 * row + 2 * k] * lv[6 * k]
                             + g.membrane_b[8 * row + 2 * k + 1] * lv[6 * k + 1]);
                     for d in 0..3 {
-                        curvature[row] += dt * g.bending_b[12 * row + 3 * k + d] * lv[6 * k + 2 + d];
+                        curvature[row] +=
+                            dt * g.bending_b[12 * row + 3 * k + d] * lv[6 * k + 2 + d];
                     }
                 }
                 for row in 0..2 {
@@ -750,7 +754,8 @@ fn solve_with(
             let mut local_force = [0.; 24];
             for k in 0..4 {
                 for row in 0..3 {
-                    local_force[6 * k] += g.area * g.membrane_b[8 * row + 2 * k] * resultants.membrane[row];
+                    local_force[6 * k] +=
+                        g.area * g.membrane_b[8 * row + 2 * k] * resultants.membrane[row];
                     local_force[6 * k + 1] +=
                         g.area * g.membrane_b[8 * row + 2 * k + 1] * resultants.membrane[row];
                     for d in 0..3 {
@@ -867,9 +872,7 @@ fn solve_with(
                     let gap = interface_gap[ii];
                     let evaluated = quad_gap_response(
                         shell.nodes.map(|n| x[n]),
-                        shell
-                            .nodes
-                            .map(|n| std::array::from_fn(|d| v[n][d])),
+                        shell.nodes.map(|n| std::array::from_fn(|d| v[n][d])),
                         x[secondary],
                         std::array::from_fn(|d| v[secondary][d]),
                         mass[secondary][0],
@@ -896,7 +899,8 @@ fn solve_with(
                             break;
                         }
                         active_pairs[ii] += 1;
-                        pair_force_sum[ii] += dot(pair.secondary_force, pair.secondary_force).sqrt();
+                        pair_force_sum[ii] +=
+                            dot(pair.secondary_force, pair.secondary_force).sqrt();
                         contact_elastic += pair.response.elastic.energy;
                         step_damping += pair.response.normal_dissipation * dt;
                         step_geometric += pair.geometric_power_defect * dt;
@@ -988,7 +992,11 @@ fn solve_with(
         let wall_origin = std::array::from_fn(|d| {
             model.reference[model.wall_master][d] + model.wall_velocity[d] * time
         });
-        let wall_secondary: &[usize] = if wall_enabled { &model.wall_secondary } else { &[] };
+        let wall_secondary: &[usize] = if wall_enabled {
+            &model.wall_secondary
+        } else {
+            &[]
+        };
         for &n in wall_secondary {
             let dp0 = dot(sub3(x[n], wall_origin), normal);
             let vn_rel = dot(
@@ -1006,8 +1014,7 @@ fn solve_with(
                 v_correction[n][..3].fill(0.);
                 for d in 0..3 {
                     wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
-                    wall_loss +=
-                        0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                    wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
                 }
             }
         }
@@ -1057,14 +1064,18 @@ mod tests {
         assert_eq!(model.shells.iter().filter(|s| s.part == 0).count(), 32);
         assert_eq!(model.shells.iter().filter(|s| s.part == 1).count(), 81);
         assert_eq!(model.fixed.len(), 100);
-        assert!(model.fixed.iter().all(|&n| (1040..=1139).contains(&model.node_ids[n])));
+        assert!(
+            model
+                .fixed
+                .iter()
+                .all(|&n| (1040..=1139).contains(&model.node_ids[n]))
+        );
         assert_eq!(model.interfaces[0].master_part, 1);
         assert_eq!(model.interfaces[1].master_part, 0);
-        assert!(model
-            .interfaces
-            .iter()
-            .all(|i| i.secondary.len() == 40
-                && i.secondary.iter().all(|&n| model.node_ids[n] < 1040)));
+        assert!(
+            model.interfaces.iter().all(|i| i.secondary.len() == 40
+                && i.secondary.iter().all(|&n| model.node_ids[n] < 1040))
+        );
         assert_eq!(model.wall_secondary.len(), 40);
         assert_eq!(model.node_ids[model.wall_master], 1148);
         let normal = model.wall_normal();
@@ -1096,7 +1107,10 @@ mod tests {
             "NO NAME",
             "EXTERNAL WORK",
         ] {
-            assert!(last.channel(name, &model).is_some_and(|v| v.is_finite()), "{name}");
+            assert!(
+                last.channel(name, &model).is_some_and(|v| v.is_finite()),
+                "{name}"
+            );
         }
         assert!(last.channel("unexpected", &model).is_none());
         // Both interfaces activate, and no secondary is PREC-removed

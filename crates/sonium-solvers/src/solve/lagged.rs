@@ -232,8 +232,8 @@ impl PreconditionerReuseController {
                 return PreconditionerAction::PatternChanged;
             }
             if build.frobenius_norm > 0.0 && fingerprint.frobenius_norm.is_finite() {
-                let drift =
-                    (fingerprint.frobenius_norm - build.frobenius_norm).abs() / build.frobenius_norm;
+                let drift = (fingerprint.frobenius_norm - build.frobenius_norm).abs()
+                    / build.frobenius_norm;
                 if drift > self.policy.max_relative_value_drift {
                     return PreconditionerAction::ValueDrift;
                 }

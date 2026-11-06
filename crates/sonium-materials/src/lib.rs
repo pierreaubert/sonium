@@ -75,7 +75,7 @@ pub use adapters::{
 pub use curves::{BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint};
 pub use error::MaterialError;
 pub use material::{
-    Acoustic, Electric, Elastic, JcaParams, Magnetic, Material, Provenance, ProvenanceClass,
+    Acoustic, Elastic, Electric, JcaParams, Magnetic, Material, Provenance, ProvenanceClass,
     Thermal,
 };
 pub use pack::{MaterialPack, SCHEMA_VERSION};
@@ -158,11 +158,16 @@ mod tests {
     fn complex_modulus_interpolation_and_no_extrapolation() {
         let pack = seed();
         let rubber = pack.get("surround-rubber").expect("rubber");
-        let Elastic::Isotropic { complex_modulus, .. } = rubber.elastic.as_ref().expect("elastic") else {
+        let Elastic::Isotropic {
+            complex_modulus, ..
+        } = rubber.elastic.as_ref().expect("elastic")
+        else {
             panic!("rubber must be isotropic");
         };
         let curve = complex_modulus.as_ref().expect("curve");
-        let mid = curve.interpolate("surround-rubber", 100.0, 293.15).expect("inside");
+        let mid = curve
+            .interpolate("surround-rubber", 100.0, 293.15)
+            .expect("inside");
         assert!((mid.re - 5.0e6).abs() < 1.0);
         assert!(matches!(
             curve.interpolate("surround-rubber", 1.0e9, 293.15),
@@ -176,7 +181,10 @@ mod tests {
         let mdf = pack.get("mdf-18mm").expect("mdf");
         let panel = mdf.try_panel_material(0.018).expect("panel");
         assert!((panel.density - 750.0).abs() < 1e-9);
-        assert_eq!(mdf.try_cabinet_kind().expect("kind"), CabinetMaterialKind::Mdf18mm);
+        assert_eq!(
+            mdf.try_cabinet_kind().expect("kind"),
+            CabinetMaterialKind::Mdf18mm
+        );
         let air = pack.get("air").expect("air");
         let medium = air.try_ambient_medium().expect("medium");
         assert!((medium.speed_of_sound - 343.0).abs() < 1e-9);
@@ -195,29 +203,44 @@ mod tests {
         let paper = pack.get("cone-paper").expect("paper");
         assert!(matches!(
             paper.try_panel_material(0.001),
-            Err(MaterialError::AdapterGap { gap: "anisotropy_mismatch", .. })
+            Err(MaterialError::AdapterGap {
+                gap: "anisotropy_mismatch",
+                ..
+            })
         ));
         assert!(matches!(
             paper.try_isotropic(),
-            Err(MaterialError::AdapterGap { gap: "anisotropy_mismatch", .. })
+            Err(MaterialError::AdapterGap {
+                gap: "anisotropy_mismatch",
+                ..
+            })
         ));
         // Air has no elastic block.
         let air = pack.get("air").expect("air");
         assert!(matches!(
             air.try_isotropic(),
-            Err(MaterialError::AdapterGap { gap: "missing_elastic", .. })
+            Err(MaterialError::AdapterGap {
+                gap: "missing_elastic",
+                ..
+            })
         ));
         // Ferrite has µr/Br but no B–H table.
         let ferrite = pack.get("ferrite-y30").expect("ferrite");
         assert!(matches!(
             ferrite.try_bh_curve(),
-            Err(MaterialError::AdapterGap { gap: "missing_bh_curve", .. })
+            Err(MaterialError::AdapterGap {
+                gap: "missing_bh_curve",
+                ..
+            })
         ));
         // Copper is not a cabinet sheet good.
         let copper = pack.get("copper").expect("copper");
         assert!(matches!(
             copper.try_cabinet_kind(),
-            Err(MaterialError::AdapterGap { gap: "unmapped_cabinet_material", .. })
+            Err(MaterialError::AdapterGap {
+                gap: "unmapped_cabinet_material",
+                ..
+            })
         ));
     }
 
@@ -233,7 +256,10 @@ mod tests {
             screening_note: "computed inorganic screening only".into(),
         };
         draft.validate().expect("draft validates");
-        assert_eq!(draft.source.docs_url(), "https://docs.materialsproject.org/");
+        assert_eq!(
+            draft.source.docs_url(),
+            "https://docs.materialsproject.org/"
+        );
         assert!(matches!(
             draft.auto_promote(),
             Err(MaterialError::ScreeningPromotionRefused { .. })
