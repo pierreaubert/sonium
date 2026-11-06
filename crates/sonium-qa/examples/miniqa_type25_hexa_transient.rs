@@ -1,6 +1,6 @@
 //! Full original HA8 physical transient diagnostic; qualification uses independent audits.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 #[path = "../bin/support/type25_hexa_assembly.rs"]
 mod assembly;
 #[path = "../bin/support/type25_hexa_contact.rs"]
@@ -60,6 +60,8 @@ mod search;
 mod stage;
 #[path = "../bin/support/type25_hexa_transient.rs"]
 mod transient;
+#[path = "../bin/support/type25_hexa_work.rs"]
+mod work;
 
 use std::{
     collections::BTreeMap,
@@ -97,10 +99,43 @@ fn element_values(
 
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().collect();
-    if !(args.len() == 3 || (args.len() == 4 && args[3] == "--all-state")) {
-        return Err("usage: miniqa_type25_hexa_transient DT END [--all-state] (END<=5)".into());
+    if args.len() < 3
+        || args[3..].iter().any(|s| {
+            !s.starts_with("--damage-step=")
+                && !matches!(
+                    s.as_str(),
+                    "--all-state" | "--failure-adaptive" | "--audit-work"
+                )
+        })
+        || args[3..]
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != args.len() - 3
+        || args[3..]
+            .iter()
+            .filter(|s| s.starts_with("--damage-step="))
+            .count()
+            > 1
+    {
+        return Err("usage: miniqa_type25_hexa_transient DT END [--all-state] [--failure-adaptive [--damage-step=LIMIT]] [--audit-work] (END<=5)".into());
     }
-    let all_state = args.len() == 4;
+    let all_state = args.iter().any(|s| s == "--all-state");
+    let adaptive = args.iter().any(|s| s == "--failure-adaptive");
+    let audit_work = args.iter().any(|s| s == "--audit-work");
+    let damage = args[3..]
+        .iter()
+        .find_map(|s| s.strip_prefix("--damage-step="))
+        .map(|s| {
+            s.parse::<f64>()
+                .map_err(|e| format!("damage increment: {e}"))
+        })
+        .transpose()?;
+    if damage.is_some_and(|value| !adaptive || !value.is_finite() || value <= 0. || value > 1.) {
+        return Err(
+            "damage resolution requires adaptive mode and a finite increment in (0,1]".into(),
+        );
+    }
     let dt: f64 = args[1].parse().map_err(|e| format!("dt: {e}"))?;
     let end: f64 = args[2].parse().map_err(|e| format!("end: {e}"))?;
     if !dt.is_finite() || dt <= 0. || !end.is_finite() || end <= 0. || end > 5. {
@@ -112,6 +147,7 @@ fn main() -> Result<(), String> {
     }
     let steps = ratio.round() as usize;
     let mut driver = transient::Transient::original()?;
+    let mut ledger = audit_work.then(|| work::Ledger::new(&driver)).transpose()?;
     let initial = driver.assembly.model.positions.clone();
     let node_ids: Vec<_> = if all_state {
         initial.keys().copied().collect()
@@ -125,7 +161,13 @@ fn main() -> Result<(), String> {
     };
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
-    for cycle in 0..=steps {
+    let mut cycle = 0;
+    loop {
+        let finished = if adaptive {
+            driver.time >= end
+        } else {
+            cycle == steps
+        };
         let positions: BTreeMap<_, _> = node_ids
             .iter()
             .copied()
@@ -164,8 +206,15 @@ fn main() -> Result<(), String> {
                 (id, driver.assembly.failure[i].activity() > 0.)
             })
             .collect();
-        let output = if cycle == steps {
+        let capture = ledger.as_ref().map(|l| l.capture(&driver)).transpose()?;
+        let output = if finished {
             driver.finish()?
+        } else if adaptive {
+            if let Some(damage) = damage {
+                driver.step_adaptive_damage(dt, end, damage)?
+            } else {
+                driver.step_adaptive(dt, end)?
+            }
         } else {
             // Close END exactly; only the final drift may differ by accumulated roundoff.
             driver.step(if cycle + 1 == steps {
@@ -174,6 +223,9 @@ fn main() -> Result<(), String> {
                 dt
             })?
         };
+        if let (Some(ledger), Some(capture)) = (&mut ledger, capture) {
+            ledger.record(capture, &driver, &output, finished)?;
+        }
         let nodes: BTreeMap<_, _> = node_ids.iter().copied().map(|n| {
             let displacement: [f64;3] = std::array::from_fn(|k| positions[&n][k]-initial[&n][k]);
             let v = velocities[&n];
@@ -227,6 +279,16 @@ fn main() -> Result<(), String> {
             "motion":{"kinetic_before":output.motion.kinetic_before,"kinetic_after":output.motion.kinetic_after,
                 "force_work":output.motion.force_work,"constraint_work":output.motion.constraint_work,
                 "constraint_impulses":output.motion.constraint_impulses}});
+        if adaptive {
+            row["adaptive_failure_timestep"] = serde_json::json!(true);
+            row["actual_next_dt"] = serde_json::json!(driver.time - output.force_time);
+            if let Some(damage) = damage {
+                row["adaptive_damage_increment_limit"] = serde_json::json!(damage);
+            }
+        }
+        if finished && let Some(ledger) = &ledger {
+            row["independent_coupled_work"] = ledger.summary(end)?;
+        }
         if all_state {
             row["force_probe"] = force_probe::sample(
                 &output.nodal_forces,
@@ -254,6 +316,10 @@ fn main() -> Result<(), String> {
         if cycle % 100 == 0 {
             out.flush().map_err(|e| e.to_string())?;
         }
+        if finished {
+            break;
+        }
+        cycle += 1;
     }
     out.flush().map_err(|e| e.to_string())?;
     Ok(())

@@ -1,0 +1,114 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "scope": "Actual original LAW58 CFORC3/MHVIS3 controls over all588 quads and six startup epochs. Unchanged37-channel startup history. No full END40 or conservation claim.",
+  "original_quads": 588,
+  "epochs": 6,
+  "cforc_records": 7056,
+  "mhvis_records": 3528,
+  "unchanged_history_values": 222,
+  "observed_controls": {
+    "strain_mode": 4,
+    "formulation": 4,
+    "integration_points": 1,
+    "frame_mode": 0,
+    "material_frame": 2,
+    "density": 8e-07,
+    "poisson": 0.0,
+    "processed_young": 0.38,
+    "processed_shear": 0.19,
+    "membrane_damping": 0.07500000000000001,
+    "thickness": 0.3,
+    "shear_factor": 0.0,
+    "hourglass_h1": 0.01,
+    "hourglass_h2": 0.01,
+    "hourglass_h3": 0.01,
+    "hvisc": 0.5,
+    "helas": 0.5,
+    "v_shape": 0.0,
+    "invstr": 110,
+    "nodadt": 0,
+    "idt1sh": 0,
+    "idtmins": 0
+  },
+  "material_sound_speed_association": "All3528 post-material shell sound speeds and areas exactly match independently retained actual material observations. MHVIS records match post-material shell sound, area and epoch.",
+  "inactive_fields": "CFORC six SMSTR slots are unused/uninitialized in ISMSTR4; semantic records mask them with null. Raw trace bytes remain hashed and retained.",
+  "source_context": "target/miniqa-law58-numerical-controls-v2",
+  "provenance": [
+    {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "material": 58,
+      "source": "engine/source/elements/shell/coque/cforc3.F",
+      "compatibility": {
+        "pinned_source_sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6",
+        "build_source_sha256": "ae188d4760be931f970bcfc97870fdc34e5ed9bd8cffefe74377865d0da8b584",
+        "executable_payload_sha256": "be3dd4438b75e299ed8a627beeef9d475218c096ba90410189b5bdbc3e52bc4f",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "source_sha256": "7cf4ca401bf2c73f9325b10442e5bcc948ab2be81671091385f5e7f248170b9b",
+      "scope": "Observation-only original CFORC controls;no solver-data changes."
+    },
+    {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "material": 58,
+      "source": "engine/source/airbag/mhvis3.F",
+      "compatibility": {
+        "pinned_source_sha256": "5571a8344fc4a2d5e82407556048fce669b70fa77d6e544764bff5b6c4e37499",
+        "build_source_sha256": "39a512dd09558b98feb6d030adb4892531779ff0d1863f593fea63293f0b8c5e",
+        "executable_payload_sha256": "8e7d55f556edf778646f4a6691bec115485327b99e0c51fe3178fef3ca074bb1",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "source_sha256": "e0c5f7a97694bc849e5e845dfa70e62d676900954fa47b6cbf979df994c3ac7b",
+      "scope": "Observation-only original MHVIS3 controls;no solver-data changes."
+    }
+  ],
+  "input_sha256": {
+    "REFSTA_file": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+    "test_files.json": "97c67b79d4fd748cd900b50ddd9809b3857fe30448309477fadc8cde091a7828",
+    "qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+    "ref.extract": "6cd7144dc38e4554c5d865bf8b27dce2897432f5ed01bcc75d567611d8f2b5db",
+    "RBPLI_0000.rad": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+    "RBPLI_0001.rad": "fc7115fd1ffbc1a7b548c28a60004ccbdf2de0b386846d44b9ce6cfdaa0b4d8e",
+    "readme.txt": "44aee4d7156e8f61d24018e4ae938cce4c07505ec012c62527284a9b00373507"
+  },
+  "executable_sha256": {
+    "starter_linux64_gf": "122c09311ecf6155fb998cd980d4c478c01734fdd1d4287e6f7a817b62e39db8",
+    "engine_linux64_gf": "9421a5eade659f9da25c36b78ebfdc0122c2cb83a6d6cbaa8a8eb58d83d315cb",
+    "th_to_csv_linux64_gf": "704d647331ae4befd329d18b991d644f2af930abd117c5d204c23925f75fc8db"
+  },
+  "trace_sha256": {
+    "cforc": "402c660662fd7c4b3779a609a4c1afcd658f761204577fc7633bb348171a6b13",
+    "mhvis": "0ac6c6d7e7eb82b39c0840bf060d3c8fee63c5c4558930c4d03fc354882610f5"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_numerical_controls.json.gz": "5679ccb692b9554d36a73275524bbfea86f02a16c97c0dab19528f9bef2cfa7a",
+    "scripts/probe_leak_cforc_controls.py": "063c5d7d214c62596c9ba261df1ea669cb94c858afc540821d3c79bd868910ba",
+    "scripts/probe_leak_mhvis_controls.py": "c7d854514100fe4faea545c32419ddaf2f5f55b3f34980d6c7ed26e476aa5ccb",
+    "scripts/audit_fabric58_numerical_controls.py": "6778a2310aa1e706a2c0d7b704ed5a2c8eedafde1b71cafc534f5ec1d9dc7c31",
+    "scripts/test_audit_fabric58_numerical_controls.py": "4ad0d40511f18ea1d7d83c3b7b1659a17e6aa1f56819b4faaaa7118cb4bb7214"
+  },
+  "check_logs": {
+    "target/miniqa-law58-numerical-controls-v2/build.log": "d2e43b9644f6a63a8da1c1326370c077dfe2689ab7084402b3b52d3b17814748",
+    "target/miniqa-law58-numerical-controls-v2/harvest.log": "90af20e0961db76688308a2f276c5eabb13acfac3bb6b28e69598de13110eecc",
+    "target/miniqa-law58-numerical-controls-v2/python-tests.log": "9431c1aa316e435811d865a24cfbb10c032d82e4dd69a70f245ffab3b80737c5",
+    "target/miniqa-law58-numerical-controls-v2/cargo-check.log": "250a6e34fbb8c3c74164633863cbac16bf0349255e89e7f001d83d4f0a5d3a77",
+    "target/miniqa-law58-numerical-controls-v2/cargo-clippy.log": "b60e582755d98d039355682669380c17f9db10da24567646498d7d2dd2b9f7eb"
+  },
+  "checks": {
+    "observer_normal_termination": true,
+    "physical_input_and_executable_audit": "passed",
+    "unchanged_startup": "passed",
+    "python_tests": 6,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed",
+    "shared_build_restored": true
+  },
+  "retained_attempts": "v1 failed compilation because TT is not declared in these caller routines. v2 uses the actual declared NCYCLE counter and retains every zero-through-five epoch. Initial audit rejected nonfinite inactive SMSTR slots; final audit excludes only those six unused mode4 slots and checks every active field. Raw traces remain unchanged and hashed.",
+  "remaining": "Validate native MHVIS3 and timestep behavior with these LAW58 processed controls; connect finite mode4 geometry and shell material point to stabilization, then integrate original quads/triangles, gas and contact through END40 and pass all full-case gates."
+}

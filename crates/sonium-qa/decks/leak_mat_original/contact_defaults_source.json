@@ -1,0 +1,253 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "scope": "Unchanged selected TYPE7/TYPE11 DEFINTER cases and default-processing block,explicit solver and no DEFAULT/INTER overrides. Original TYPE7 Ibag0 processes to0;LECTUR initializes INTBAG0 andthe TYPE7 reader takes MAX(INTBAG,IBAG). TYPE11 hasno Ibag control;therefore original bag contact-dependent porosity is disabled.",
+  "source": {
+    "path": "starter/source/interfaces/interf1/definter.F",
+    "sha256": "be655a12555d1dd4e9d4871d9babed8a0a025d0bc2105a2010b9e094381eded0"
+  },
+  "related_sources": [
+    {
+      "path": "starter/source/starter/lectur.F",
+      "sha256": "af21a77b42f099e4a51894333fa62885c9d0d9cb7d84660f3fa5e834f6057d3f"
+    },
+    {
+      "path": "starter/source/interfaces/int07/hm_read_inter_type07.F",
+      "sha256": "d0dc30764cdc868c4a2f25254b6a514af72c5519cdb5f8ed4a50850944122809"
+    },
+    {
+      "path": "engine/source/airbag/get_volume_area.F90",
+      "sha256": "4ee6f4489ddbf70c5bf8f68a516adb051f6605e9b3e4a125c43d9d19d2a8419d"
+    },
+    {
+      "path": "engine/source/airbag/airbagb1.F",
+      "sha256": "f125086abed7b3f5d88ca7c2aed01b104f24164c2feffc813348c4552b52eeee"
+    }
+  ],
+  "wrapper_sha256": "ebcffaca5fa1de90772cfa2dfe4cf856864797fd614f726621b5f4f9fefb4012",
+  "executable_sha256": "0380e5d1ac3af421afd47012dde99b1d5ef4843e617127702ece09b5b94ad80a",
+  "compiler_flags": [
+    "-O0",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "controls": [
+    {
+      "kind": 7,
+      "key": "IBAG",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "IBAG",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "IBAG",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 7,
+      "key": "IBAG",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "IGSTI",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "IGSTI",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "IGSTI",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 7,
+      "key": "IGSTI",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "IGAP",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "IGAP",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "IGAP",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 7,
+      "key": "IGAP",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "INACTI",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "INACTI",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "INACTI",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 7,
+      "key": "INACTI",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 7,
+      "key": "FLAGREMNOD",
+      "input": 0,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "FLAGREMNOD",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 7,
+      "key": "FLAGREMNOD",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 7,
+      "key": "FLAGREMNOD",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "IGSTI",
+      "input": 0,
+      "output": 5
+    },
+    {
+      "kind": 11,
+      "key": "IGSTI",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 11,
+      "key": "IGSTI",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 11,
+      "key": "IGSTI",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "IGAP",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "IGAP",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 11,
+      "key": "IGAP",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 11,
+      "key": "IGAP",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "INACTI",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "INACTI",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 11,
+      "key": "INACTI",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 11,
+      "key": "INACTI",
+      "input": 1000,
+      "output": 0
+    },
+    {
+      "kind": 11,
+      "key": "FLAGREMNOD",
+      "input": 0,
+      "output": 1
+    },
+    {
+      "kind": 11,
+      "key": "FLAGREMNOD",
+      "input": 1,
+      "output": 1
+    },
+    {
+      "kind": 11,
+      "key": "FLAGREMNOD",
+      "input": 5,
+      "output": 5
+    },
+    {
+      "kind": 11,
+      "key": "FLAGREMNOD",
+      "input": 1000,
+      "output": 0
+    }
+  ],
+  "original_intbag": 0
+}

@@ -37,5 +37,6 @@
   "failed_attempts_preserved": [
     "target/miniqa-qbat-small-strain-source"
   ],
-  "remaining": "Full602-node588-quad24-triangle dynamics, material-axis rotation and LAW19 state/work coupling, LAW58, pressure and TYPE7/11 contact. No full case or physical-work qualification."
+  "remaining": "Full602-node588-quad24-triangle dynamics, material-axis rotation and LAW19 state/work coupling, LAW58, pressure and TYPE7/11 contact. No full case or physical-work qualification.",
+  "original_quad_formulation_correction": "quad_formulation_validation.json:actualoriginalquadsIHBE4/CFORC3,NPT1,MHVIS3;QBATinactive;originalrotationalinertiadivisor9. Prior QBAT and divisor12 evidence remains conditional,not original runtime/inertia admission."
 }

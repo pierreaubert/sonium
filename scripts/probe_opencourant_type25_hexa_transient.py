@@ -16,9 +16,15 @@ p.add_argument('--engine',type=Path,help='Diagnostic engine override; its actual
 p.add_argument('--cases',nargs='+',choices=['coarse','fine'],default=['coarse','fine'])
 p.add_argument('--full-histories',action='store_true',help='Decode original default TH/INTER and TH/RBODY cumulative histories, validating their exact variable IDs.')
 p.add_argument('--decode-only',action='store_true',help='Validate and decode completed runs without executing them again.')
+p.add_argument('--compact-reference',action='store_true',help='Retain every END5 72-channel epoch as a bounded-memory float64 cache instead of a large JSON object.')
+p.add_argument('--parith',action='store_true',help='Use original deterministic node-ordered parallel-arithmetic force reduction, including with one thread.')
 a=p.parse_args();a.vendor=a.vendor.resolve();a.scratch=a.scratch.resolve()
 assert 0<a.end_time<=5 and 0<a.coarse_dt<=a.end_time
 assert abs(a.end_time/a.coarse_dt-round(a.end_time/a.coarse_dt))<1e-8
+if a.compact_reference:
+    assert (a.end_time==5 and a.material and a.full_histories and a.engine is None
+            and not (a.positions or a.accelerations or a.reactions)
+            and set(a.nodes)=={13,14,170} and set(a.elements)=={81,79,41,277}), 'Compact references require the original full72-channel diagnostic schema'
 source=a.vendor/'qa-tests/miniqa/INTERF/INT_25/hexa8/data/model_00_0000.rad'
 raw=source.read_bytes()
 assert hashlib.sha256(raw).hexdigest()=='6acdc0be3b1c0f033952b6d29b47102ad43a617bf86b6f420b2387ca3a158335'
@@ -42,6 +48,8 @@ for name,dt in [('coarse',a.coarse_dt),('fine',a.coarse_dt/2)]:
         continue
     root=a.scratch/name;root.mkdir(parents=True,exist_ok=True)
     engine=f'/RUN/model_00/1\n{a.end_time+a.coarse_dt:.12g}\n/DTIX\n{dt:.12g} {dt:.12g}\n/TFILE/1\n{dt:.12g}\n/PRINT/1\n'
+    if a.parith:
+        engine += '/PARITH/ON\n'
     if a.decode_only:
         assert (root/source.name).read_text()==deck
         assert (root/'model_00_0001.rad').read_text()==engine
@@ -57,10 +65,21 @@ for name,dt in [('coarse',a.coarse_dt),('fine',a.coarse_dt/2)]:
     converter=outer/'exec/th_to_csv_linux64_gf'
     # Read the native double-precision sequential records directly.
     provenance=dict(verified=False,normal_termination=True,description=__doc__,original_sha256=hashlib.sha256(raw).hexdigest(),starter_deck_sha256=hashlib.sha256(deck.encode()).hexdigest(),engine_deck_sha256=hashlib.sha256(engine.encode()).hexdigest(),dt=dt,end_time=a.end_time,history_format="native-dp-sequential",executables={k:hashlib.sha256(path.read_bytes()).hexdigest() for k,path in executables.items()})
+    if a.parith:
+        provenance['parallel_arithmetic'] = 'ON'
     if a.decode_only:
         previous=json.loads((root/'provenance.json').read_text())
         assert all(previous[key]==provenance[key] for key in ['original_sha256','starter_deck_sha256','engine_deck_sha256','dt','end_time','executables'])
     (root/'provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
+    if a.compact_reference:
+        from compact_type25_histories import sha as stream_sha, source as compact_source
+        provenance['history_sha256']=stream_sha(root/'model_00T01')
+        (root/'provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
+        cache=root/'reference.npy'
+        compact=compact_source(root,cache)
+        cache.with_suffix('.meta.json').write_text(json.dumps(compact,indent=2,allow_nan=False)+'\n')
+        print(name,compact['rows'],'validated complete float64 history epochs',flush=True)
+        continue
     data=(root/'model_00T01').read_bytes();records=[];offset=0
     while offset<len(data):
         size=struct.unpack_from('<I',data,offset)[0]

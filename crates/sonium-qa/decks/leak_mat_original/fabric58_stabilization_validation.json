@@ -1,0 +1,140 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "scope": "LAW58 ordinary quad stabilization operators with audited processed controls. Carried hourglass history and standalone timestep/stiffness validation on complete original588-quad folded/reference/distorted geometry. Supplied sound speeds from actual material observations; not a full bag trajectory.",
+  "mhvis_updates": 21168,
+  "mhvis_histories": 1764,
+  "mhvis_epochs": 12,
+  "mhvis_scope": "Original MHVIS3 with LAW58 YM.38/nu0/ISMSTR4/IGTYP51, active ordinary shells, no nodal/mass scaling. Twelve carried-state controls per current geometry; original folded/reference geometry and separately distorted copies. Nonzero V-shape damping only on distorted copies. Sound speeds supplied from audited actual startup material observations; no full trajectory claim.",
+  "mhvis_worst_scaled_error": {
+    "hourglass history": 0.0,
+    "increment coefficient": 0.0,
+    "local force": 0.0,
+    "local moment": 0.0,
+    "reported work": 0.0,
+    "work increment": 6.617444900424222e-24
+  },
+  "timestep_controls": 10584,
+  "timestep_scope": "Full CDLEN3 and selected default CDT3 blocks on LAW58 current geometry with processed YM.38, audited actual startup sound speeds, original damping.075 and separate undamped/material-dominant damping.35 controls. Original hourglass.01 and strong-hourglass2 controls; no full transient claim.",
+  "timestep_worst_scaled_error": 0.0,
+  "component_gate": "abs(native-source)/max(1,abs(source)) <= 1e-12; unchanged full-case gates remain separate",
+  "law19_regression": {
+    "mhvis_updates": 21276,
+    "timestep_controls": 2364
+  },
+  "source_context": [
+    "target/miniqa-law58-mhvis-source-v1",
+    "target/miniqa-law58-timestep-source-v1"
+  ],
+  "source_provenance": {
+    "mhvis": {
+      "sources": [
+        {
+          "path": "engine/source/airbag/mhvis3.F",
+          "sha256": "5571a8344fc4a2d5e82407556048fce669b70fa77d6e544764bff5b6c4e37499"
+        }
+      ],
+      "dependency": {
+        "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_cforc_source.json.gz",
+        "sha256": "19773547304d06f668536a066814a62000e59afc8842548de2b8f14a51e83261"
+      },
+      "actual_material_dependency": {
+        "path": "crates/sonium-fem/tests/fixtures/fabric58_runtime_source.json",
+        "sha256": "7cf5bcd201230aa4937cedc030eedbdcccfec0dd64be852a1699a41d5330c6df"
+      },
+      "wrapper_sha256": "4d8d177b604027859e04d8d488a1dbb86d79a1a85175a27b255f83c02415b11b",
+      "executable_sha256": "82efab94fae402d1bab088fa11b1a8397dc4ea3b7c1de08ba0fa5f4929ef85a9",
+      "input_sha256": "0cf4c9c3073f45e84c823094e50bdba459b18683b18ef1b40d0ae51da49aa02b",
+      "output_sha256": "95f21809c1aa43f3c9f081dde2ce8bf5d6bb2bb6fda048056b5ecf968bc6fffd",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all"
+      ],
+      "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+    },
+    "timestep": {
+      "sources": [
+        {
+          "path": "engine/source/elements/shell/coque/cdlen3.F",
+          "sha256": "a590d781ecd98980a99e88ee74fc3840d2306892fc716eec5945c69f82e9c1ce"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cdt3.F",
+          "sha256": "a9a78a782c0997f5dc11363c20921924cc2087f77eeec79d7076cfacffe4327a"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cforc3.F",
+          "sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6"
+        },
+        {
+          "path": "common_source/modules/constant_mod.F",
+          "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+        }
+      ],
+      "constants": {
+        "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+        "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+        "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "dependency": {
+        "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_cforc_source.json.gz",
+        "sha256": "19773547304d06f668536a066814a62000e59afc8842548de2b8f14a51e83261"
+      },
+      "actual_material_dependency": {
+        "path": "crates/sonium-fem/tests/fixtures/fabric58_runtime_source.json",
+        "sha256": "7cf5bcd201230aa4937cedc030eedbdcccfec0dd64be852a1699a41d5330c6df"
+      },
+      "wrapper_sha256": "0e2ef390fbab3f5aa3fba541e303f8a9b10a7249c790ec518d5ea4131266c8bc",
+      "executable_sha256": "8f719a78b96e66672ad9c358c2bad68244ff00373e24d8a03cbb4201c2450afb",
+      "input_sha256": "dc4f03fc08107199808514e5b0d1cadbd742627a33b5eefe3627242ca27a85c5",
+      "output_sha256": "2ed838bb851b938c76ac8ab624ff8993f7ca20ab9a7bd495c1905ee630c609a7",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all",
+        "-Itarget/opencourant-reference-diagnostic/engine/cbuild_engine_linux64_gf/CMakeFiles/modules"
+      ],
+      "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+    }
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/bin/support/cforc_hourglass.rs": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2",
+    "crates/sonium-qa/bin/support/cforc_timestep.rs": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58",
+    "crates/sonium-qa/examples/miniqa_leak_mhvis.rs": "ad9af2e73e51c5a22290dfbe94f9d43ec6ef477771fb99a3695c5f97ac56fc8f",
+    "crates/sonium-qa/examples/miniqa_leak_cforc_timestep.rs": "79b459313909d1c8eacbe5dabd61c0c0e08d9449f3dd3fb0f23d7747ece17224",
+    "scripts/probe_opencourant_mhvis.py": "71377162276d3a9fbfccc53a442b7e50c00e19fc65d800c0894974350df5ca69",
+    "scripts/probe_opencourant_cforc_timestep.py": "332cd6e8c2ca719a7febccf472f8e3c5e66d8745eab4439a216874cda8493e12",
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_mhvis_source.json.gz": "2e9d7f1dcd10041c329b0b60602befed38c23325ebb25aadbf52c3e67edbe7ef",
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_timestep_source.json.gz": "00709d9002820c588910c9390ab646846c8cafd447bff2015e58c49840651525"
+  },
+  "check_logs": {
+    "target/miniqa-law58-mhvis-tests-v1.log": "d909b2509a89d356305e06044a86656fed2bfb5448ed5da9416f775e7d5c1fa4",
+    "target/miniqa-law58-timestep-tests-v1.log": "1096fb7ac5f70c5a0757273c2722ae771d5b90ccf451a13994bd7c6da1a693be",
+    "target/miniqa-law58-quad-startup-tests-v3.log": "933a5c8904ecb0071e430cc81a9a618eb6cd3f011cac85d8f488037feed20c00",
+    "target/miniqa-law58-stabilization-check-v2.log": "0d72a26ef3d04edd20c196db176e98c3ad43a5248aae0f0a0c8531c375724e6e",
+    "target/miniqa-law58-stabilization-clippy-v2.log": "b60e582755d98d039355682669380c17f9db10da24567646498d7d2dd2b9f7eb",
+    "target/miniqa-law58-stabilization-focused-check-v1.log": "f3d4e88d9e061908d7f87b3b6ae2784d9dfb1486ae678e0d08508845b84b3c72",
+    "target/miniqa-law58-stabilization-focused-clippy-v1.log": "ea1747cb0ab17375c79adbf2e5b7ef9c88d32714ab99abbf0145e4a9ff02cd4d",
+    "target/miniqa-law58-mhvis-native-v1.log": "d8f91d94c90ae904098c195f233adac865e129d0bb999dd434d6efc68525b4de",
+    "target/miniqa-law58-timestep-native-v1.log": "c0bb7e732bff864269e49cc0e1da62c2fbf1a248fd788f5178d3ade0cbea6ac7",
+    "target/miniqa-law58-quad-startup-native-v1.log": "2d31bc60a8c6a4dff492946f3492280017aef1d448849e28f5f158e1a845f34f"
+  },
+  "checks": {
+    "focused_operator_tests": 10,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_check": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "rustfmt": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Validate coupled nonzero-time LAW58 quad force/stability/work callers and fixed VOL0, implement matching finite-strain triangles, integrate original gas/contact and qualify complete END40 histories with all strict temporal/cross/work gates."
+}

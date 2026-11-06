@@ -6248,8 +6248,38 @@ path = "bin/fem_opencourant_small_boule.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]
+name = "qa-fem-opencourant-idel"
+path = "bin/fem_opencourant_idel.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-boxbeam"
+path = "bin/fem_opencourant_boxbeam.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-leak19"
+path = "bin/fem_opencourant_leak19.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-leak58"
+path = "bin/fem_opencourant_leak58.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-auto-selection"
+path = "bin/fem_opencourant_auto_selection.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
 name = "qa-fem-opencourant-small-boule-igsti"
 path = "bin/fem_opencourant_small_boule_igsti.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
+name = "qa-fem-opencourant-small-boule-dtmin"
+path = "bin/fem_opencourant_small_boule_dtmin.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]

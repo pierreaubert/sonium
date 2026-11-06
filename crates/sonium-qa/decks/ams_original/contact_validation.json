@@ -1,0 +1,134 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "contact_pairs": 92,
+    "error_fields": [
+      "overlap",
+      "weights",
+      "normal",
+      "tangent_and_nodal_stiffness",
+      "AMS_coefficients",
+      "pair_and_nodal_force"
+    ],
+    "force_controls": 1380,
+    "full_case_qualified": false,
+    "master_faces": 869,
+    "native_coupled_matrices": 3,
+    "nodes": 979,
+    "physical_work_certified": false,
+    "scope": "Complete native both-group contact search,force/stiffness scatter,and evolving AMS coefficients against six controlled original nodal states. First three full979-node nonlocal mass matrices assemble native physical masses,native evolving shell histories and natively detected contact coefficients. No independent full-case trajectory/history/work qualification.",
+    "self_contact_pairs": 26,
+    "source_history_values_unchanged": 30438,
+    "worst_scaled_errors": [
+      0.0,
+      0.0,
+      0.0,
+      1.4072338602301748e-16,
+      3.0258328397700363e-16,
+      0.0
+    ],
+    "worst_scaled_matrix_error": 4.200185501658736e-16
+  },
+  "source_context": "target/miniqa-boxbeam-contact-runtime-source-v2",
+  "source_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "legacy_prepare": {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "full_case_qualified": false,
+      "main_compatibility": {
+        "pinned_source_sha256": "07e7b89bc36632e4e76ba6e12e542786d922b50b3d399d708ee534f97d05328f",
+        "build_source_sha256": "3c10c79d6b2b6de06d801c150935c533eb9cddfee564cdb707791ecf2685b807",
+        "executable_payload_sha256": "2d133fe0074356fd490c52cf3d0f6ce5920c3bdb911f58d62c6678cd027e72f0",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "scope": "Single-thread observation-only TYPE7 original topology and final force records for first three contact cycles;existing earlier observations preserved.",
+      "main_sha256": "146e6edca457dfb99acb7375cbe4585091e730e52d70d438bb19d8c2f7463007",
+      "force_sha256": "0643939bdcd5d15b4e4e5a16b055e0ff4e6eeac2734bdb1304ccdb7850221667"
+    },
+    "files": {
+      "engine/source/interfaces/int07/i7mainf.F": {
+        "before_sha256": "146e6edca457dfb99acb7375cbe4585091e730e52d70d438bb19d8c2f7463007",
+        "instrumented_sha256": "f4248f8f35d47643230a3784aa4c670e722f620c27194d7ff8726558a68c7895"
+      },
+      "engine/source/interfaces/int07/i7for3.F": {
+        "before_sha256": "0643939bdcd5d15b4e4e5a16b055e0ff4e6eeac2734bdb1304ccdb7850221667",
+        "instrumented_sha256": "16154ed9bfa9b3c72e66606bc4e7d9340b0fbb3a0016920701c3218eafdf60dc"
+      }
+    },
+    "scope": "Single-thread observation-only original TYPE7 processed topology/defaults for both BOXBEAM groups and complete force/coefficient outputs at six epochs. Existing observers retained. No native trajectory qualification."
+  },
+  "source_engine_sha256": "4fbed077945f67db24b18be36ac29bde3e1838c136cefad4b8bd1194a5869e9b",
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "source_probe_reproduction": "target/miniqa-boxbeam-contact-probe-reproduction-v1/result.json",
+  "source_proof": {
+    "exact_instrumented_sources_reproduced": true,
+    "exact_prepare_metadata_reproduced": true,
+    "exact_contact_fixture_reproduced": true,
+    "unchanged_prior_traces": {
+      "miniqa_boxbeam_shell.txt": "eb1f63bccc062a56f2f60556bfc036169efbf7f24674c114a4390eefbcc0a4e5",
+      "miniqa_boxbeam_material.txt": "e11a6adf02e3a48cd11d7ea4f6905b7b267a7d550b249e39a33500986f420458",
+      "miniqa_ams_matrix.txt": "ae1713a74cf86ddb22c1260368b766820089fbef8f5cb8d03a43ec2e18a37ef0",
+      "miniqa_ams_contact.txt": "1b26f425dde1801aadcbc09ed58e4195c6d0ac9f666c64102f948a19af418228"
+    },
+    "pinned_gap_stiffness_inertia_sources": {
+      "starter/source/interfaces/inter3d1/i7sti3.F": "b333f1675fd3137b3145c0a89afcf0ec4c4db6a6e9e63239d5eff9819a7b87ea",
+      "starter/source/interfaces/inter3d1/i4gmx3.F": "bf8393ec3abbee406d55f1c2279dc7112d3d13f79da8ff9a5984cdae99d4e1b6",
+      "engine/source/interfaces/int07/i7cor3.F": "c0e9e8028a322417449fc6a7ce8d8e389d52444807d51223a1ec95c5b15a91ec",
+      "engine/source/interfaces/int07/i7sms2.F": "1d02ffa4716a20e1faa4c0f684b2c0ec47a43ff6f86eb1108e38a624c20369f1"
+    },
+    "full_case_qualified": false
+  },
+  "snapshot": "target/miniqa-boxbeam-contact-native-v1",
+  "compiled_executable_sha256": "b01f4c70fd063e2e213876cbf658b030871f4fd96f77cf169062236bce13b78d",
+  "files": {
+    "scripts/test_audit_boxbeam_contact.py": "463a43700b6515354b4a95330a973d51f50b4753eef05ad901f17b0db0d8fa29",
+    "scripts/probe_boxbeam_contact_runtime.py": "4291477c1f602569825cc97149a78bd83e32f7127291e313199df3fc0cad7557",
+    "scripts/audit_boxbeam_contact.py": "e927e905dbbf054a7f27fa0c4c6785131f25e0ecee755b09ca193b6826eb87d6",
+    "crates/sonium-qa/examples/miniqa_boxbeam_contact.rs": "cd7cb5da23f3256b18711ea0c8a86d4a50c0cb61a92e2b9f1695892821683c3f",
+    "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+    "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+    "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+    "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+    "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+    "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+    "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime_source.json.gz": "a6b3ca399cb2fc0d04042b03f914d72c55dfa239bdecb479bbdf295defc406ef",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/forces.txt.gz": "e30cbee0a724ace6ee26f2db67202e4599bb0d9c710e8dd9d7910771d6f5b563",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/source_reference.json.gz": "03bd6f530b43255a0160f77dca6b9192866b7e18e7968c245049f64a663c911a",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/prepare.json": "5d4f7968cb23accca2014c5f49d7b0c76e05fb19e213aba946dda78ceebf98a5",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/executables.json": "beda258b90806a38db77a97c17723ceaa31bcca119fdf49b19b4566fcebd301f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime/topology.txt.gz": "c8f630f362282f08fe6e635f828892f556a97d7b68aec3180377cf75e38871cb"
+  },
+  "checks": {
+    "contact_rust_tests": 3,
+    "related_rust_regression_tests": 33,
+    "contact_source_negative_tests": 5,
+    "python_regression_tests": 48,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "diff_check": "passed"
+  },
+  "findings": [
+    "Both original groups resolve natively:868 self-contact masters/945 secondaries and one impactor master/975 secondaries. Native E*physical-thickness stiffness and both source constant gaps match exactly.",
+    "I7STI3 automatic self gap is sequential mean868 master thicknesses,limited by half minimum I4GMX3 master edge. Native source-order averaging preserves the actual0.9139999750000155 gap;impactor uses the original1mm gap.",
+    "Original engine IGAP/IGSTI/INACTI/IVIS2/ITIED/IBAG all0;friction0,VISC.05. Five actual startup penetrations451,453,968,971,975 remain active. Startup contact velocities are0 before prescribed-motion integration.",
+    "Native sorted-coordinate broad phase and all four fan distances reproduce every92 original pair at six epochs,including26 later self-contact pairs. Pair geometry and1380 force components match exactly;stiffness error1.41e-16 and AMS coefficient error3.03e-16.",
+    "First three complete979-node AMS matrices derive from native physical initialization,native sequential shell histories,native detected contacts and evolved coefficients. Worst scaled matrix error4.21e-16;captured contact or matrix entries are never assembly inputs. Nodal kinematics remain controlled inputs in this check.",
+    "Shared TYPE7 force-only API remains intact;all22032 LEAK pair controls and complete LEAK assembly regressions pass after exposing KT/C/CF. Frozen running LEAK binaries were not changed or restarted.",
+    "New observation-only original fullEND8.01 run preserves30438 decoded values and prior shell/material/matrix/contact-inertia traces byte-for-byte. Source preparation,metadata and canonical fixture reproduce exactly."
+  ],
+  "remaining": "Couple full native shell/contact forces and nonlocal mass to source-faithful constrained acceleration,rotational inertia,imposed velocity and time integration. Implement all37 original physical history channels and separate physical-work accounting,then run independent native/source refinements through original END8.01 with unchanged strict budgets. Current six-epoch nodal states are validation inputs only;they cannot drive production trajectories."
+}

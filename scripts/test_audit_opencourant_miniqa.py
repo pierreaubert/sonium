@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 import tempfile
+import tomllib
 import unittest
 
-from audit_opencourant_miniqa import audit
+from audit_opencourant_miniqa import audit, scope
 
 
 class MiniqaAuditTests(unittest.TestCase):
@@ -45,6 +46,36 @@ class MiniqaAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 audit(Path(tmp), Path(tmp))
+
+    def test_every_implemented_original_case_is_runnable_from_the_manifest(self):
+        qa = Path(__file__).resolve().parents[1] / 'crates/sonium-qa'
+        original = set(json.loads((qa/'miniqa-native-scope.json').read_text())['cases'])
+        inventory = json.loads((qa/'miniqa-coverage.json').read_text())['cases']
+        binaries = {target['path']: target['name']
+                    for target in tomllib.loads((qa/'Cargo.toml').read_text())['bin']}
+        manifest = tomllib.loads((qa/'validation-manifest.toml').read_text())['case']
+        for row in inventory:
+            if (row['case'] not in original or row['native_coverage'] not in {
+                    'spatial-parity-implemented', 'original-constrained-parity-implemented'}):
+                continue
+            with self.subTest(case=row['case']):
+                self.assertIn(row['reviewed_entry'], binaries)
+                binary = binaries[row['reviewed_entry']]
+                entries = [case for case in manifest
+                           if case.get('crate') == 'sonium-qa' and case.get('bin') == binary]
+                self.assertEqual(len(entries), 1, f'{binary} needs one runnable manifest entry')
+                self.assertIn('qa-binaries', entries[0]['features'])
+                self.assertTrue(entries[0]['reference_checksum'])
+
+    def test_corrected_source_baselines_are_explicit_full_case_entries(self):
+        for case in ['SMOKE_TEST', 'LOIS/LOI38/DMAFNLIN/input_44/isolid_1']:
+            with self.subTest(case=case):
+                status, entry, note = scope(case)
+                self.assertEqual(status, 'spatial-parity-implemented')
+                self.assertTrue(entry.startswith('bin/fem_opencourant_'))
+                self.assertIn('corrected source baseline', note.lower())
+                self.assertIn('original', note.lower())
+                self.assertIn('reference_adoption.json', note)
 
 
 if __name__ == "__main__":

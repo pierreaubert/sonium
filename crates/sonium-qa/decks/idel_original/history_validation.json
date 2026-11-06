@@ -1,0 +1,158 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "corrections": [
+    "DTNODA I7KGLO uses full assembled shell+contact stiffness; original clocks through cycle12 now agree within3e-14 relative.",
+    "Actual C3FORC3 IPARG(41) is IDRIL0 for all eight original ISH3N2 triangles. Removed inactive drilling forces/work. Previous active-drilling operator checks remain valid isolated controls, not evidence for the selected original branch.",
+    "C3BILAN reports uniform triangle thirds, while physical C3INMAS nodal masses are angle weighted. Separate reporting weights correct part/subset kinetic energy and momentum without changing physical motion."
+  ],
+  "source_observations": {
+    "nodes": 450,
+    "consecutive_epochs": 101,
+    "nodal_records": 45450,
+    "triangle_flag_controls": 16,
+    "processed_triangle_flags": {
+      "idril": 0,
+      "ish3n": 2,
+      "legacy_frame": 1
+    },
+    "original_history_values_unchanged": 92726,
+    "plastic_work_controls": 23628,
+    "active_yielding_sections": 6
+  },
+  "replay": {
+    "source_response_drives_motion": true,
+    "full_case_qualified": false,
+    "maximum_force_relative_l2_error": 1.5390258442516973e-14,
+    "maximum_mass_relative_error": 5.664517454851577e-16,
+    "maximum_inertia_relative_error": 1.023208626540429e-15,
+    "result": "target/miniqa-idel-nodal-replay-fixed-v1.json"
+  },
+  "adaptive_history_comparison": {
+    "passed_histories": 70,
+    "physical_histories": 70,
+    "worst_budget": 0.0008038654202605559,
+    "relative_tolerance": 0.01,
+    "absolute_tolerance": 1e-08,
+    "original_end": 0.05,
+    "steps": 1306,
+    "source_response_drives_motion": false,
+    "result": "target/miniqa-idel-history-no-drilling-adaptive-comparison-v2.json",
+    "job": {
+      "case": "INTERF/INT_7/idel7=2",
+      "level": "no-drilling-adaptive-v2",
+      "end": 0.05,
+      "physical_histories": 70,
+      "complete": true,
+      "normal_exit": 0,
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "maximum_dt": 0.0001,
+      "factor": 0.9,
+      "executed_input_sha256": {
+        "IDEL8_0000.rad": "09b44c301de00a7af48368e8331393a1e21cfebd3b5edec575d1082208784c48",
+        "IDEL8_0001.rad": "be29e17d343154c233883b9b1befab34db9a9ac340acfb9811e54bc1e8976257"
+      },
+      "history_sha256": "de2828090eeff98287b5d9a4b5cdbf8bc4d61fef856926faf19b1f246e8e134d",
+      "executable": "target/miniqa-idel-history-no-drilling-v2-exec",
+      "executable_sha256": "798931faf99cc1dd86f8a45c2d4f523fbc3e07b48864bda46fa232c77d067782",
+      "source_response_drives_motion": false,
+      "summary": {
+        "case": "INTERF/INT_7/idel7=2",
+        "contact_pair_evaluations": 2943,
+        "full_case_qualified": false,
+        "maximum_dt": 0.0001,
+        "physical_histories": 70,
+        "physical_work_certified": false,
+        "samples": 1307,
+        "scope": "All70 original physical histories, every native force epoch through END0.05, from virgin physical shell/rigid/contact state. Source/native refinement and independent physical-work gates remain required.",
+        "steps": 1306,
+        "time": 0.05,
+        "work_audit": {
+          "last": {
+            "contact_balance": 1.485111572304298,
+            "contact_nodal_work_removed": 9.377816193207769,
+            "contact_potential": 0.0,
+            "friction_work": 3.529846252488217,
+            "initial_energy": 69.08184957062494,
+            "internal_energy": 14.20900262547689,
+            "kinetic_energy": 38.385805832808025,
+            "nodal_balance": 6.591478280117457,
+            "normal_damping": 7.33308151302385,
+            "raw_total_balance": 21.43540132584991,
+            "relative_raw_total_balance": 0.3102899163684913,
+            "reported_hourglass_energy": 27.05951467267786,
+            "shell_balance": 13.35881147342814,
+            "shell_nodal_work": 27.909705824726608
+          },
+          "physical_work_certified": false,
+          "worst_relative_raw_total_balance": 0.3102899163684913
+        }
+      },
+      "source_code_sha256": {
+        "crates/sonium-qa/bin/support/idel_dynamics.rs": "59e9315d64cbe86563e440d264d24afe574d59281d70809c5947c2f14d9dfe7b",
+        "crates/sonium-qa/bin/support/idel_history.rs": "f6f9e183db898a53bb5dd471350830198a4efb00c2f4906af64964464c29ba7a",
+        "crates/sonium-qa/bin/support/idel_shells.rs": "8eed799218295a4aef4ec111a4428a5a2e90114f91efc1da6f651ffce912b643",
+        "crates/sonium-qa/bin/support/idel_contact.rs": "352283b7c6be3cdc1c5797c3daa77981d51dc197b9ef03bb7f093b88dc592c02",
+        "crates/sonium-qa/bin/support/idel_rigid.rs": "98007b4b3564c061f5ce27d8d1b83b0d9100053ef49d16331943f54988d584ac",
+        "crates/sonium-qa/bin/support/idel_model.rs": "dfb0ed4adbe53c3836d157d0e664ab09f5c70c3b2c4fa37dbdf2ad03b21f8e60",
+        "crates/sonium-qa/bin/support/boxbeam_material.rs": "6cc4302ec83526c9123c15b580a707cb8844c45f0180942993e3c2d4cb26dcc8",
+        "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "ed231165c995d4769b34d814cc4e1fb44f79d58455507bcfb51be1a22429983c",
+        "crates/sonium-qa/bin/support/cforc_geometry.rs": "fa69d216dd497f8ff2570f45e11db52e32b6d203a63ea02f79e1caaf8d8e2a12",
+        "crates/sonium-qa/bin/support/cforc_timestep.rs": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58",
+        "crates/sonium-qa/bin/support/tr3_geometry.rs": "259be01e070883a3b7b0fc7145fb9dc0abf1c40d731055a4beae765cad369028",
+        "crates/sonium-qa/bin/support/tr3_drilling.rs": "c818ffe0e1cd0d2cd1aaf16e61b46de53352f672d3f4b7d7e74d5556a0b1c3f8",
+        "crates/sonium-qa/bin/support/chsti_hourglass.rs": "9c5122b3442e99161a9e5cc2ce3cfb2ef9719d3e02aab457d9ba137705f9fdcf",
+        "crates/sonium-qa/bin/support/leak_type7_pair.rs": "e8868b810ccdc1d72f38c8728fc0c4b7748b6d40e7e0772448d9b5d8fb615802",
+        "crates/sonium-qa/examples/miniqa_idel_history.rs": "54cf707bb777e0a791fcbd16a5ebe7a7e9a39a8e41ff46bfe3d2325932f99b51"
+      },
+      "work_enabled": true
+    }
+  },
+  "source_refinement": {
+    "passed_histories": 70,
+    "physical_histories": 70,
+    "factors": [
+      0.0140625,
+      0.00703125
+    ],
+    "relative_tolerance": 0.01,
+    "absolute_tolerance": 1e-08,
+    "record": "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_refinement_validation_v5.json"
+  },
+  "native_refinement_jobs": "target/miniqa-idel-drilling-fix-jobs-v1.json",
+  "earlier_failing_native_runs_retained": {
+    "finest_result": "target/miniqa-idel-history-cap625e-10-comparison-v1.json",
+    "physical_bug": "Inactive triangle drilling was enabled",
+    "passed_vs_newest_source": 62,
+    "native_temporal": "target/miniqa-idel-native-temporal-v2.json",
+    "native_temporal_passed": 65,
+    "superseded_physics": true
+  },
+  "checks": {
+    "rust_tests": "target/miniqa-idel-drilling-fix-tests-v1.log",
+    "rust_passed": 15,
+    "additional_nodal_tests": "target/miniqa-idel-nodal-tests-v2.log",
+    "additional_nodal_passed": 3,
+    "python_tests": "target/miniqa-idel-drilling-fix-python-tests-v3.log",
+    "workspace_check": "target/miniqa-idel-drilling-fix-check-v2.log",
+    "workspace_clippy": "target/miniqa-idel-drilling-fix-clippy-v2.log",
+    "focused_clippy": "target/miniqa-idel-drilling-fix-focused-clippy-v2.log",
+    "python_passed": 23
+  },
+  "artifacts": {
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/nodal_runtime_source.json.gz": "b83576e8001da03afd9e8fec054078d52e54289c08d5b339a5fc13155b2cc571",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/triangle_runtime_source.json.gz": "3431b0d9cc1bbcc6ade18dcb1163e85a059017c2569c2e638fc68313f873c207",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/dense_original_reference.json.gz": "854f2b0d78437e39fe0e3601f9c1b2eddf92bec2bf0ecbe6c1b840801ed5f7c0",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/plastic_runtime_source.json.gz": "8df1cb1cf0a1aa66f5cb5ec68f0068efc5c32fdc802cc3a22fd2041193b14329",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_refinement_validation_v5.json": "9aa0f5f80fb864479b13196bded88c9ef3db9b0e96ac95aba03f5c054f103ae4"
+  },
+  "remaining": [
+    "Complete corrected native timestep refinement with all70 channels at unchanged0.1% relative+1e-8 absolute.",
+    "Pass all four cross comparisons against the admitted refined sources.",
+    "Complete independent physical work audit and permanent original-case registration."
+  ]
+}

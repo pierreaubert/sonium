@@ -1,0 +1,178 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "actual_controls": 35,
+    "actual_coupling_controls": 140,
+    "compiled_controls": 432,
+    "compiled_coupling_controls": 512,
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Complete original I7SMS2 local positive-node mass coefficients and all140 actual startup matrix couplings only. Native contact geometry,initial-overlap treatment,force coefficients and full transient/history/work qualification remain required.",
+    "source_history_values_unchanged": 30438,
+    "worst_scaled_runtime_error": 0.0,
+    "worst_scaled_source_error": 0.0
+  },
+  "source_context": "target/miniqa-ams-contact-runtime-source-v1",
+  "source_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "source": "engine/source/interfaces/int07/i7ass3.F",
+    "compatibility": {
+      "pinned_source_sha256": "dbd11dc01a2fcf650c24a77415743356357f2cf5a4a4db304f65b6ab8403db5c",
+      "build_source_sha256": "cd6d21416485c20836eb58ee17ccede3d9c5021a47ee6c6013a19328b5a2bf6a",
+      "executable_payload_sha256": "a101f4ee667146f73096a3d60105af3b4a1b2f7162236dd890883e12f7ef58de",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "before_sha256": "cd6d21416485c20836eb58ee17ccede3d9c5021a47ee6c6013a19328b5a2bf6a",
+    "instrumented_sha256": "96bc628e4052e7b88ebc07c99878342543430d63338c2dbadbf92cac64810f49",
+    "scope": "Single-thread observation-only actual I7SMS2 inputs and emitted positive-node couplings for both BOXBEAM TYPE7 groups at cycles0-2. No simulation-variable mutation or native trajectory qualification."
+  },
+  "source_engine_sha256": "f3a0b34ba1f2fc2a900b01e5d789ef4426da21a395360044f3b9d63bf969bcf3",
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "compiled_source": {
+    "path": "engine/source/interfaces/int07/i7sms2.F",
+    "sha256": "1d02ffa4716a20e1faa4c0f684b2c0ec47a43ff6f86eb1108e38a624c20369f1"
+  },
+  "compiled_dependency_compatibility": {
+    "engine/share/includes/parit_c.inc": {
+      "pinned_source_sha256": "aef339176a28d3f3212f55bf3bcbeda3916458e539e6e29f6142a0f4ac5716da",
+      "build_source_sha256": "7fbd1c3843cfd2060c8e3af764adcb9400134466c16a4b6fd0111e90ec588abd",
+      "executable_payload_sha256": "5bb4b261732b0e2b2d7d54b55af3003c58bdeedc3423e743bf2592a4ef9fa23d",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/includes/sms_c.inc": {
+      "pinned_source_sha256": "f95904664529c1189a474640c20966e83bc1656ef4430c4dbad5be01c37e955a",
+      "build_source_sha256": "5e9bc1864c29b49e32a93d3ad96e2d10a003b7fd1197ff8dd05a8e25013df635",
+      "executable_payload_sha256": "ca8f3058324630beab1d320ebd0707bec2fa699169d973b9455438371da024b5",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/includes/task_c.inc": {
+      "pinned_source_sha256": "ce56949e4968ee24bfb68191e00a2178c5c4d4a94f7177605bc60299e1e86be0",
+      "build_source_sha256": "84acea4e17d83af03d92029d229de27cf406c6bb97b0f725e98fba9c19ea39ac",
+      "executable_payload_sha256": "a8ba89fdeea0405a290807d07a1ff89b9239e55a2b920d676837b87d72640b0f",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/r8/my_real.inc": {
+      "pinned_source_sha256": "b2b61dbf62a940a49f92f8458e72e6c7ab92fbae48a72e5a7fce5d6d6bbaf8df",
+      "build_source_sha256": "8f1c488880db98bf5f90533612f6217ff47809f594a38c7100e55b3fed4823ea",
+      "executable_payload_sha256": "84fe3e4d7d83480cc22c23f4e5d48afc3be02e1ec5e2e1b39eee060012693448",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/comlock.inc": {
+      "pinned_source_sha256": "470ae1ea6af07d8464cf0a36c65bbb40ba32d40b4e301097b0e33de390424aff",
+      "build_source_sha256": "6a3ddf989e53550b7560a5b8e87426fd16f96d8ae7dee593a76f51416da29645",
+      "executable_payload_sha256": "a3d19034c7863599adaebfa62e603a2ee92332802975cc867d47efcd5186cdca",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/hardware.inc": {
+      "pinned_source_sha256": "10a8e3d40d430fd92ed33b2d1b6fda43262e8c4901340ee740db0f1479ee0b00",
+      "build_source_sha256": "10a8e3d40d430fd92ed33b2d1b6fda43262e8c4901340ee740db0f1479ee0b00",
+      "executable_payload_sha256": "10a8e3d40d430fd92ed33b2d1b6fda43262e8c4901340ee740db0f1479ee0b00",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": false
+    },
+    "engine/share/spe_inc/implicit_f.inc": {
+      "pinned_source_sha256": "336888d703e8eb082459dfd5f9ed8689b8374bcc6940ab2d53f0df91a0a39cf2",
+      "build_source_sha256": "ddeaf549840c54b4620306c0f9c18f7d01c2391f6c3bd4438a9bcd569c947224",
+      "executable_payload_sha256": "278351cad0f1787bd8bc9b7242537eee6df76b42017f324e60934852ec4f27db",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/lockoff.inc": {
+      "pinned_source_sha256": "6bbf602b6b6c6a8eacecf1c6fb97ac8ff4c05a967f56b5b1aebf65ffe24af639",
+      "build_source_sha256": "2d7ffe2244c3e85fe7062754e39ac1d1a65ef9e52ee2b9f055061af742dff0f0",
+      "executable_payload_sha256": "30989b2bd148e0f6fd814b72337fbe55647939dac915c961e477b700afbe61c0",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/lockon.inc": {
+      "pinned_source_sha256": "9f3ca126afe6c73e6083bbcac4c5f9c9259ffd3edfb771ebc006c68ff15457bb",
+      "build_source_sha256": "8399adb058c7030e165ffbd81b897c05eca9020420eee1f0a4473861774b4b6f",
+      "executable_payload_sha256": "68e233867e3bb998db145683fdb4b9109a05013813d826361b152a76e1d947e7",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/mvsiz_p.inc": {
+      "pinned_source_sha256": "8a0f587350f7738e0f40e375fc1b2c8cb775e4c7540d41762c427cd42724ced7",
+      "build_source_sha256": "a3b5a1f22d60b12cb31a54993fab23c30fc2eab42db71323c8327817eb727b7f",
+      "executable_payload_sha256": "9d328aa163ddc1832abeb91bfa6a1ce058d9e470fc603791af06653313f43dc0",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/share/spe_inc/tlock_c.inc": {
+      "pinned_source_sha256": "c8f6f9a8405c173182acdf114060ec4a9a073e4886b6431da1a1f4fb145b33e4",
+      "build_source_sha256": "b3c455183557d846395ecf89f322f5de360499aebc0ce30689f32da128cb24f9",
+      "executable_payload_sha256": "b1bc69719fbaff5d1889f4fdec31563dc3f9d97c67ac3036c8a1cb3f3aede62a",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "common_source/modules/constant_mod.F": {
+      "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+      "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+      "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    }
+  },
+  "compiled_controls_reproduction": "target/miniqa-ams-contact-controls-reproduction-v1/result.json",
+  "source_probe_reproduction": "target/miniqa-ams-contact-runtime-reproduction-v1/result.json",
+  "prior_trace_proof": {
+    "exact_instrumented_source_reproduced": true,
+    "exact_prepare_metadata_reproduced": true,
+    "exact_contact_fixture_reproduced": true,
+    "unchanged_prior_traces": {
+      "miniqa_boxbeam_shell.txt": "eb1f63bccc062a56f2f60556bfc036169efbf7f24674c114a4390eefbcc0a4e5",
+      "miniqa_boxbeam_material.txt": "e11a6adf02e3a48cd11d7ea4f6905b7b267a7d550b249e39a33500986f420458",
+      "miniqa_ams_matrix.txt": "ae1713a74cf86ddb22c1260368b766820089fbef8f5cb8d03a43ec2e18a37ef0"
+    },
+    "full_case_qualified": false
+  },
+  "snapshot": "target/miniqa-ams-contact-native-v1",
+  "compiled_executable_sha256": "3b99d9fb5e442f33f8e4e810fc38e6a05988322a48b002f43999a0bea335a719",
+  "files": {
+    "scripts/probe_ams_contact.py": "0728bd86e46b65446c8cf66083202573ec3bfd4c50c0ce03e25a465446227ea4",
+    "scripts/audit_ams_contact.py": "ad64b660ae5a4debe0da98f7e0aeca018fe0588c6a771ae17393b5bd48bceec7",
+    "scripts/probe_ams_contact_runtime.py": "fb1ddba379f2fd2257ad8681e141da49c2f0770cb438fcdf2eb06fca0b861736",
+    "scripts/test_audit_ams_contact.py": "5f22b389d02461e4c9c5fc5f408c41890a52ef7ece0d8fc5d53928a188ee4b3a",
+    "crates/sonium-qa/examples/miniqa_ams_contact.rs": "9918e6d6dcf1ae78aa5cff37332ebf0105013a20c75ac6d04d95796ba561fcc3",
+    "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_source.json.gz": "0f2e16531f68b788019a9f510007913965677d2bf7aa32ad941ae04e6bd9f668",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime_source.json.gz": "54047c1e550b8049ff4e26b3bcbd103721ef716c33182072a19ea3afdb66c626",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/contact.txt.gz": "f192f9209f4e8be43ba6211ceb989c9805273f74ea25d403e865a5d176c8b157",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/source_reference.json.gz": "04d71add285e6384887a69fdb6434eeb1df202722eeb3c1aaf7b2b1c07912b9f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/prepare.json": "848246ae43cde1b58ee94b8e1c7d90b13994b535d01e004a428333d3db10dbc6",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_mass_runtime/executables.json": "ae1a74d04d41e3aa246e769294c52b9b1fc574a4cea311b48e7cc0c036e6bf2a"
+  },
+  "checks": {
+    "contact_rust_tests": 3,
+    "related_rust_regression_tests": 21,
+    "source_negative_tests": 5,
+    "python_regression_tests": 29,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "diff_check": "passed"
+  },
+  "findings": [
+    "Full unchanged I7SMS2 local physical-node branch matches432 controlled inputs/512 emitted coupling values exactly,including signed selection,zero tangent skip,absolute nonzero weights,friction bound and interface override.",
+    "All35 actual original contacts generate140 native inertia coefficients exactly,joined to every original startup AMS matrix entry at cycles0-2. Positive selection tags5/6 use global controls;interface-only controls are0 and remain unused.",
+    "A positive global AMS selection generates contact inertia even with IDTMINS_INT0. Each undirected contribution is abs(H)*.5*max(DTS*(DTS*KT+C),DTS*CF).",
+    "All30438 fullEND8.01 decoded histories remain unchanged. Complete previous shell,material,and AMS matrix observation traces are byte-identical. Source preparation and runtime fixture reproduce exactly.",
+    "Full compiled routine uses explicit stand-in remote-node tables and message interfaces. Remote/MPI lookup is outside the implemented local operator."
+  ],
+  "remaining": "Implement original TYPE7 search,processed gap/stiffness and startup penetration treatment for both BOXBEAM groups;derive KT/C/CF from native force evolution and connect these mass contributions to nonlocal AMS acceleration. Complete imposed-motion integration,original momentum/energy reports,and independent fullEND8.01 history/convergence/work qualification. Captured contacts and coefficients remain validation inputs only."
+}

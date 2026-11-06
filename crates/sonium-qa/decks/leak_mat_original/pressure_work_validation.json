@@ -1,0 +1,944 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "physical_input_sha256": "711c8a0e161594946445d7d9f0ccbd1433b2eb3dc6d8bc06b215b84a0cfaf495",
+  "results": {
+    "LOIS/LEAK_MAT/run2_LAW19_quads": {
+      "case": "LOIS/LEAK_MAT/run2_LAW19_quads",
+      "force_epochs": 23,
+      "nodes_per_epoch": 602,
+      "pressure_faces": 612,
+      "source_saved_values_unchanged": 141192,
+      "epochs": [
+        {
+          "cycle": 0,
+          "time": 0.0,
+          "volume": 298999.9998906,
+          "unit_pressure_nodal_power": 0.0,
+          "analytic_volume_rate": 0.0,
+          "complex_step_volume_rate": 0.0,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.0,
+          "relative_pressure_geometry_power_defect": 0.0,
+          "finite_virtual_drift": {
+            "dt": 0.010873031408226647,
+            "explicit_applied_work": 0.0,
+            "physical_volume_work": 0.0,
+            "spatial_lumping_defect": 0.0,
+            "explicit_time_quadrature_defect": 0.0,
+            "component_closure_error": 0.0
+          }
+        },
+        {
+          "cycle": 1,
+          "time": 0.010873031408226647,
+          "volume": 298999.9998906,
+          "unit_pressure_nodal_power": 3.8020110328819315e-10,
+          "analytic_volume_rate": 3.8018613126017847e-10,
+          "complex_step_volume_rate": 3.8018613126017847e-10,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 1.497202801467776e-14,
+          "relative_pressure_geometry_power_defect": 3.871037950973847e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010871955448107998,
+            "explicit_applied_work": 4.133529456270743e-12,
+            "physical_volume_work": 4.1333666810491996e-12,
+            "spatial_lumping_defect": 1.6277522154311623e-16,
+            "explicit_time_quadrature_defect": 3.9216324787997325e-28,
+            "component_closure_error": -3.282362404219166e-28
+          }
+        },
+        {
+          "cycle": 2,
+          "time": 0.021744986856334643,
+          "volume": 299026.2687486067,
+          "unit_pressure_nodal_power": 2416.29920883877,
+          "analytic_volume_rate": 2416.2040591810246,
+          "complex_step_volume_rate": 2416.2040591810246,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.09514965774542361,
+          "relative_pressure_geometry_power_defect": 3.870942332849018e-05,
+          "finite_virtual_drift": {
+            "dt": 0.01087206050961661,
+            "explicit_applied_work": 26.27015120783385,
+            "physical_volume_work": 26.269121613351672,
+            "spatial_lumping_defect": 0.0010344602372599303,
+            "explicit_time_quadrature_defect": -4.865755079204987e-06,
+            "component_closure_error": 7.945169045245337e-17
+          }
+        },
+        {
+          "cycle": 3,
+          "time": 0.03261704736595125,
+          "volume": 299077.11892747687,
+          "unit_pressure_nodal_power": 4677.337607320091,
+          "analytic_volume_rate": 4677.1440800362325,
+          "complex_step_volume_rate": 4677.1440800362325,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.19352728385820228,
+          "relative_pressure_geometry_power_defect": 4.06853765305555e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010871658102450126,
+            "explicit_applied_work": 50.850415296516154,
+            "physical_volume_work": 50.84832591312146,
+            "spatial_lumping_defect": 0.002103919765313849,
+            "explicit_time_quadrature_defect": -1.453637061871505e-05,
+            "component_closure_error": -2.162559817634954e-15
+          }
+        },
+        {
+          "cycle": 10,
+          "time": 0.10872220850908346,
+          "volume": 300494.5734412235,
+          "unit_pressure_nodal_power": 28496.09338531213,
+          "analytic_volume_rate": 28494.581159328493,
+          "complex_step_volume_rate": 28494.581159328493,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 1.5122259836389276,
+          "relative_pressure_geometry_power_defect": 5.205388422584421e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010873582548754855,
+            "explicit_applied_work": 309.8546237422187,
+            "physical_volume_work": 309.83808869266977,
+            "spatial_lumping_defect": 0.01644314663154397,
+            "explicit_time_quadrature_defect": 9.190291736294086e-05,
+            "component_closure_error": -1.8654348898916595e-14
+          }
+        },
+        {
+          "cycle": 50,
+          "time": 0.5441466424656405,
+          "volume": 324218.2506279424,
+          "unit_pressure_nodal_power": 63894.802234463015,
+          "analytic_volume_rate": 63892.74296794082,
+          "complex_step_volume_rate": 63892.74296794082,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 2.059266522192047,
+          "relative_pressure_geometry_power_defect": 3.160383850036512e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010899332085645003,
+            "explicit_applied_work": 696.4106681000247,
+            "physical_volume_work": 696.3851386926029,
+            "spatial_lumping_defect": 0.0224275764104222,
+            "explicit_time_quadrature_defect": 0.003101831011451489,
+            "component_closure_error": -5.2044252154409554e-14
+          }
+        },
+        {
+          "cycle": 118,
+          "time": 1.286717766464368,
+          "volume": 372585.36311605293,
+          "unit_pressure_nodal_power": 65071.7718174428,
+          "analytic_volume_rate": 65073.24247643015,
+          "complex_step_volume_rate": 65073.24247643015,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -1.4706589873458142,
+          "relative_pressure_geometry_power_defect": 2.1987651537125234e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010939826745113401,
+            "explicit_applied_work": 711.8739096803772,
+            "physical_volume_work": 711.887145182734,
+            "spatial_lumping_defect": -0.016102916528441074,
+            "explicit_time_quadrature_defect": 0.002867414171758594,
+            "component_closure_error": -3.8317818969874073e-14
+          }
+        },
+        {
+          "cycle": 119,
+          "time": 1.2976575932094816,
+          "volume": 373297.11388532055,
+          "unit_pressure_nodal_power": 65058.78448794514,
+          "analytic_volume_rate": 65060.25546286664,
+          "complex_step_volume_rate": 65060.25546286664,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -1.4709749215035117,
+          "relative_pressure_geometry_power_defect": 2.199382041763422e-05,
+          "finite_virtual_drift": {
+            "dt": 0.007466747468701531,
+            "explicit_applied_work": 485.7775143921628,
+            "physical_volume_work": 485.787171757937,
+            "spatial_lumping_defect": -0.010989978824042332,
+            "explicit_time_quadrature_defect": 0.001332613049846913,
+            "component_closure_error": -2.967645660462148e-14
+          }
+        },
+        {
+          "cycle": 120,
+          "time": 1.3051243406781832,
+          "volume": 373779.95166130783,
+          "unit_pressure_nodal_power": 64663.4251275514,
+          "analytic_volume_rate": 64664.89665875297,
+          "complex_step_volume_rate": 64664.89665875297,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -1.4715312015687232,
+          "relative_pressure_geometry_power_defect": 2.1834256301745257e-05,
+          "finite_virtual_drift": {
+            "dt": 0.007097394970862371,
+            "explicit_applied_work": 458.94186829901884,
+            "physical_volume_work": 458.9511173989699,
+            "spatial_lumping_defect": -0.010450138996838023,
+            "explicit_time_quadrature_defect": 0.0012010390457634092,
+            "component_closure_error": -1.864312740643137e-14
+          }
+        },
+        {
+          "cycle": 121,
+          "time": 1.3122217356490455,
+          "volume": 374170.9889764663,
+          "unit_pressure_nodal_power": 55094.23634368819,
+          "analytic_volume_rate": 55095.7287904667,
+          "complex_step_volume_rate": 55095.7287904667,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -1.4924467785094748,
+          "relative_pressure_geometry_power_defect": 1.7411108934016033e-05,
+          "finite_virtual_drift": {
+            "dt": 0.00704604598075381,
+            "explicit_applied_work": 388.19652255214464,
+            "physical_volume_work": 388.205888498519,
+            "spatial_lumping_defect": -0.010522716581524033,
+            "explicit_time_quadrature_defect": 0.0011567702072097492,
+            "component_closure_error": -2.3559902943490196e-14
+          }
+        },
+        {
+          "cycle": 150,
+          "time": 1.5162558973461089,
+          "volume": 376309.64947120275,
+          "unit_pressure_nodal_power": 17724.236892173496,
+          "analytic_volume_rate": 17720.964767205267,
+          "complex_step_volume_rate": 17720.964767205267,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 3.2721249682290363,
+          "relative_pressure_geometry_power_defect": 4.917443534020681e-05,
+          "finite_virtual_drift": {
+            "dt": 0.007863545049663563,
+            "explicit_applied_work": 139.37533527251517,
+            "physical_volume_work": 139.34971143223657,
+            "spatial_lumping_defect": 0.025721567610992226,
+            "explicit_time_quadrature_defect": -9.772733237215342e-05,
+            "component_closure_error": -6.508837008095597e-15
+          }
+        },
+        {
+          "cycle": 200,
+          "time": 1.8885824536059777,
+          "volume": 387800.9819020198,
+          "unit_pressure_nodal_power": 35289.56978329328,
+          "analytic_volume_rate": 35275.61301922643,
+          "complex_step_volume_rate": 35275.61301922643,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 13.956764066846517,
+          "relative_pressure_geometry_power_defect": 0.00019767241480127498,
+          "finite_virtual_drift": {
+            "dt": 0.00712484793617149,
+            "explicit_applied_work": 251.4328184388769,
+            "physical_volume_work": 251.33173219675086,
+            "spatial_lumping_defect": 0.0994393538386616,
+            "explicit_time_quadrature_defect": 0.001646888287401452,
+            "component_closure_error": -1.7093569817335743e-14
+          }
+        },
+        {
+          "cycle": 300,
+          "time": 2.6222826391673673,
+          "volume": 413130.56349870295,
+          "unit_pressure_nodal_power": 39365.33501497422,
+          "analytic_volume_rate": 39389.36677391696,
+          "complex_step_volume_rate": 39389.36677391696,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -24.03175894274318,
+          "relative_pressure_geometry_power_defect": 0.0003946437710160817,
+          "finite_virtual_drift": {
+            "dt": 0.0101171561107802,
+            "explicit_applied_work": 398.2652396996562,
+            "physical_volume_work": 398.50248990066336,
+            "spatial_lumping_defect": -0.24315190230307124,
+            "explicit_time_quadrature_defect": 0.005901701295900984,
+            "component_closure_error": -9.181289440209988e-15
+          }
+        },
+        {
+          "cycle": 400,
+          "time": 3.5872555939526176,
+          "volume": 458046.03063868085,
+          "unit_pressure_nodal_power": 69060.77639906679,
+          "analytic_volume_rate": 69043.44185254734,
+          "complex_step_volume_rate": 69043.44185254734,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 17.334546519443393,
+          "relative_pressure_geometry_power_defect": 0.0001719927957765384,
+          "finite_virtual_drift": {
+            "dt": 0.007107652596176257,
+            "explicit_applied_work": 490.86000666677506,
+            "physical_volume_work": 490.7337522031842,
+            "spatial_lumping_defect": 0.12318180052406547,
+            "explicit_time_quadrature_defect": 0.0030726630667806914,
+            "component_closure_error": -3.103523281598872e-14
+          }
+        },
+        {
+          "cycle": 500,
+          "time": 4.482885958026839,
+          "volume": 580432.9962994376,
+          "unit_pressure_nodal_power": 192823.37272754218,
+          "analytic_volume_rate": 192832.41758212348,
+          "complex_step_volume_rate": 192832.41758212348,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -9.044854581297841,
+          "relative_pressure_geometry_power_defect": 3.737750845986346e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010236378253249655,
+            "explicit_applied_work": 1973.8129793064654,
+            "physical_volume_work": 1973.6777613004601,
+            "spatial_lumping_defect": -0.09309141646943613,
+            "explicit_time_quadrature_defect": 0.22830942247482822,
+            "component_closure_error": -1.0795421816367311e-13
+          }
+        },
+        {
+          "cycle": 750,
+          "time": 6.829206485897409,
+          "volume": 1144790.7020963344,
+          "unit_pressure_nodal_power": 250746.54545813505,
+          "analytic_volume_rate": 250863.5624439912,
+          "complex_step_volume_rate": 250863.5624439912,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -117.01698585614213,
+          "relative_pressure_geometry_power_defect": 0.0003201738309532115,
+          "finite_virtual_drift": {
+            "dt": 0.007310005142126971,
+            "explicit_applied_work": 1832.9585366695414,
+            "physical_volume_work": 1833.382135518586,
+            "spatial_lumping_defect": -0.8570665893259412,
+            "explicit_time_quadrature_defect": 0.4334677402815203,
+            "component_closure_error": -1.4254480284235521e-13
+          }
+        },
+        {
+          "cycle": 1000,
+          "time": 8.867387282460136,
+          "volume": 1580823.0580458734,
+          "unit_pressure_nodal_power": 172214.73802718002,
+          "analytic_volume_rate": 172460.51149562938,
+          "complex_step_volume_rate": 172460.51149562938,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -245.77346844936255,
+          "relative_pressure_geometry_power_defect": 0.0005823545399533926,
+          "finite_virtual_drift": {
+            "dt": 0.010346146817631914,
+            "explicit_applied_work": 1781.7589637892224,
+            "physical_volume_work": 1783.856678303972,
+            "spatial_lumping_defect": -2.5444209882272406,
+            "explicit_time_quadrature_defect": 0.44670647347770503,
+            "component_closure_error": -1.1893415929840406e-14
+          }
+        },
+        {
+          "cycle": 1250,
+          "time": 11.521813753370976,
+          "volume": 1975007.5230898769,
+          "unit_pressure_nodal_power": 131272.6250683578,
+          "analytic_volume_rate": 131363.7680836457,
+          "complex_step_volume_rate": 131363.7680836457,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -91.14301528790384,
+          "relative_pressure_geometry_power_defect": 0.00016467051498508553,
+          "finite_virtual_drift": {
+            "dt": 0.010410482586111793,
+            "explicit_applied_work": 1366.6113773073214,
+            "physical_volume_work": 1367.4519708096045,
+            "spatial_lumping_defect": -0.9512721497065041,
+            "explicit_time_quadrature_defect": 0.11067864742343425,
+            "component_closure_error": -8.173904091319668e-14
+          }
+        },
+        {
+          "cycle": 1500,
+          "time": 14.249893440796052,
+          "volume": 2308141.53844032,
+          "unit_pressure_nodal_power": 118514.4626263966,
+          "analytic_volume_rate": 118413.19457422302,
+          "complex_step_volume_rate": 118413.19457422302,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 101.26805217358924,
+          "relative_pressure_geometry_power_defect": 0.00015918142070547116,
+          "finite_virtual_drift": {
+            "dt": 0.010270082725619929,
+            "explicit_applied_work": 1217.1533353554844,
+            "physical_volume_work": 1216.2037219734214,
+            "spatial_lumping_defect": 1.035435690506404,
+            "explicit_time_quadrature_defect": -0.08582230844346359,
+            "component_closure_error": 4.8473561236106527e-14
+          }
+        },
+        {
+          "cycle": 1750,
+          "time": 17.00082046058503,
+          "volume": 2543173.58988693,
+          "unit_pressure_nodal_power": 22469.36332263704,
+          "analytic_volume_rate": 22429.06599745852,
+          "complex_step_volume_rate": 22429.06599745852,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 40.297325178518804,
+          "relative_pressure_geometry_power_defect": 5.523830703302705e-05,
+          "finite_virtual_drift": {
+            "dt": 0.011175389632803042,
+            "explicit_applied_work": 251.10388993148294,
+            "physical_volume_work": 250.6429136062478,
+            "spatial_lumping_defect": 0.4448248415913357,
+            "explicit_time_quadrature_defect": 0.016151483643822705,
+            "component_closure_error": -2.2890007849134318e-15
+          }
+        },
+        {
+          "cycle": 2000,
+          "time": 19.77371171202189,
+          "volume": 2536389.9208853277,
+          "unit_pressure_nodal_power": -5358.878468880491,
+          "analytic_volume_rate": -5303.244497326065,
+          "complex_step_volume_rate": -5303.244497326069,
+          "normalized_derivative_error": 4.698606228516183e-18,
+          "pressure_geometry_power_defect": -55.63397155442544,
+          "relative_pressure_geometry_power_defect": 7.185366906292855e-05,
+          "finite_virtual_drift": {
+            "dt": 0.011175202075919693,
+            "explicit_applied_work": -59.886549790034536,
+            "physical_volume_work": -59.33273358129534,
+            "spatial_lumping_defect": -0.6250342410240102,
+            "explicit_time_quadrature_defect": 0.07121803228487321,
+            "component_closure_error": -2.3965603918721535e-14
+          }
+        },
+        {
+          "cycle": 2500,
+          "time": 25.35989481450793,
+          "volume": 2534236.8471977264,
+          "unit_pressure_nodal_power": 13878.2262044559,
+          "analytic_volume_rate": 13870.474139412521,
+          "complex_step_volume_rate": 13870.474139412525,
+          "normalized_derivative_error": 4.4266650455499864e-18,
+          "pressure_geometry_power_defect": 7.752065043378025,
+          "relative_pressure_geometry_power_defect": 9.432654003222275e-06,
+          "finite_virtual_drift": {
+            "dt": 0.01117497447794822,
+            "explicit_applied_work": 155.08882363398692,
+            "physical_volume_work": 154.9100283252273,
+            "spatial_lumping_defect": 0.08427977797865212,
+            "explicit_time_quadrature_defect": 0.09451553078105512,
+            "component_closure_error": -5.024622245173275e-14
+          }
+        },
+        {
+          "cycle": 3000,
+          "time": 30.947267319243156,
+          "volume": 2489421.1380107324,
+          "unit_pressure_nodal_power": -10400.546948607182,
+          "analytic_volume_rate": -10408.602131010875,
+          "complex_step_volume_rate": -10408.602131010872,
+          "normalized_derivative_error": 4.500545264511317e-18,
+          "pressure_geometry_power_defect": 8.055182403693834,
+          "relative_pressure_geometry_power_defect": 9.965069876451661e-06,
+          "finite_virtual_drift": {
+            "dt": 0.011174099029384378,
+            "explicit_applied_work": -116.21674156349813,
+            "physical_volume_work": -116.23277586409255,
+            "spatial_lumping_defect": 0.08848962280133221,
+            "explicit_time_quadrature_defect": -0.07245532220696708,
+            "component_closure_error": 4.423837598327429e-14
+          }
+        }
+      ],
+      "worst": {
+        "cycle": 1000,
+        "time": 8.867387282460136,
+        "volume": 1580823.0580458734,
+        "unit_pressure_nodal_power": 172214.73802718002,
+        "analytic_volume_rate": 172460.51149562938,
+        "complex_step_volume_rate": 172460.51149562938,
+        "normalized_derivative_error": 0.0,
+        "pressure_geometry_power_defect": -245.77346844936255,
+        "relative_pressure_geometry_power_defect": 0.0005823545399533926,
+        "finite_virtual_drift": {
+          "dt": 0.010346146817631914,
+          "explicit_applied_work": 1781.7589637892224,
+          "physical_volume_work": 1783.856678303972,
+          "spatial_lumping_defect": -2.5444209882272406,
+          "explicit_time_quadrature_defect": 0.44670647347770503,
+          "component_closure_error": -1.1893415929840406e-14
+        }
+      },
+      "source": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_runtime_source_v1.json.gz",
+      "source_sha256": "49b4655af7d46ae6828d33f30008c4c785913a5f319802c7b2cc591e326551d4"
+    },
+    "LOIS/LEAK_MAT/run2_LAW58_quads": {
+      "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+      "force_epochs": 23,
+      "nodes_per_epoch": 602,
+      "pressure_faces": 612,
+      "source_saved_values_unchanged": 123247,
+      "epochs": [
+        {
+          "cycle": 0,
+          "time": 0.0,
+          "volume": 298999.9998906,
+          "unit_pressure_nodal_power": 0.0,
+          "analytic_volume_rate": 0.0,
+          "complex_step_volume_rate": 0.0,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.0,
+          "relative_pressure_geometry_power_defect": 0.0,
+          "finite_virtual_drift": {
+            "dt": 0.012726127874574208,
+            "explicit_applied_work": 0.0,
+            "physical_volume_work": 0.0,
+            "spatial_lumping_defect": 0.0,
+            "explicit_time_quadrature_defect": 0.0,
+            "component_closure_error": 0.0
+          }
+        },
+        {
+          "cycle": 1,
+          "time": 0.012726127874574208,
+          "volume": 298999.9998906,
+          "unit_pressure_nodal_power": 4.449989774552562e-10,
+          "analytic_volume_rate": 4.449814537366259e-10,
+          "complex_step_volume_rate": 4.449814537366259e-10,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 1.7523718630284222e-14,
+          "relative_pressure_geometry_power_defect": 3.871037950963895e-05,
+          "finite_virtual_drift": {
+            "dt": 0.01272410891427821,
+            "explicit_applied_work": 5.6622154558831136e-12,
+            "physical_volume_work": 5.6619924821786785e-12,
+            "spatial_lumping_defect": 2.229737044351377e-16,
+            "explicit_time_quadrature_defect": 1.3006960472413636e-28,
+            "component_closure_error": -2.8205012923957743e-28
+          }
+        },
+        {
+          "cycle": 2,
+          "time": 0.02545023678885242,
+          "volume": 299042.1146117912,
+          "unit_pressure_nodal_power": 3309.9679088829953,
+          "analytic_volume_rate": 3309.837570051383,
+          "complex_step_volume_rate": 3309.8375700513834,
+          "normalized_derivative_error": 1.3505373037046117e-16,
+          "pressure_geometry_power_defect": 0.13033883161233462,
+          "relative_pressure_geometry_power_defect": 3.8708846543161114e-05,
+          "finite_virtual_drift": {
+            "dt": 0.012724307991093163,
+            "explicit_applied_work": 42.11705111326182,
+            "physical_volume_work": 42.115405180855426,
+            "spatial_lumping_defect": 0.0016584390523508236,
+            "explicit_time_quadrature_defect": -1.2506645950661536e-05,
+            "component_closure_error": -3.639666693033838e-15
+          }
+        },
+        {
+          "cycle": 3,
+          "time": 0.038174544779945585,
+          "volume": 299123.1568152969,
+          "unit_pressure_nodal_power": 6369.346037899505,
+          "analytic_volume_rate": 6369.088622412949,
+          "complex_step_volume_rate": 6369.088622412949,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.25741548655605584,
+          "relative_pressure_geometry_power_defect": 3.97373772396588e-05,
+          "finite_virtual_drift": {
+            "dt": 0.01272354662795985,
+            "explicit_applied_work": 81.04067130282567,
+            "physical_volume_work": 81.03743780832008,
+            "spatial_lumping_defect": 0.003275118606978507,
+            "explicit_time_quadrature_defect": -4.162410137383808e-05,
+            "component_closure_error": -4.812227107412175e-15
+          }
+        },
+        {
+          "cycle": 10,
+          "time": 0.1272451066660312,
+          "volume": 301292.0370639815,
+          "unit_pressure_nodal_power": 36376.93319675536,
+          "analytic_volume_rate": 36375.09192830322,
+          "complex_step_volume_rate": 36375.09192830322,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 1.8412684521390474,
+          "relative_pressure_geometry_power_defect": 4.9657549449113536e-05,
+          "finite_virtual_drift": {
+            "dt": 0.012726710529810085,
+            "explicit_applied_work": 462.9586987573445,
+            "physical_volume_work": 462.9353069874892,
+            "spatial_lumping_defect": 0.02343002380807203,
+            "explicit_time_quadrature_defect": -3.825395275239979e-05,
+            "component_closure_error": -2.1770845692078815e-14
+          }
+        },
+        {
+          "cycle": 50,
+          "time": 0.6371019254368326,
+          "volume": 331634.53734475997,
+          "unit_pressure_nodal_power": 65369.30396488497,
+          "analytic_volume_rate": 65368.81253840014,
+          "complex_step_volume_rate": 65368.81253840015,
+          "normalized_derivative_error": 1.089653310729768e-16,
+          "pressure_geometry_power_defect": 0.49142648483393714,
+          "relative_pressure_geometry_power_defect": 7.359642875540427e-06,
+          "finite_virtual_drift": {
+            "dt": 0.012770433938346176,
+            "explicit_applied_work": 834.7943778792343,
+            "physical_volume_work": 834.7827844821302,
+            "spatial_lumping_defect": 0.00625039335048596,
+            "explicit_time_quadrature_defect": 0.005343003753690684,
+            "component_closure_error": -5.3822874383427236e-14
+          }
+        },
+        {
+          "cycle": 118,
+          "time": 1.4171581652762484,
+          "volume": 375820.82006453397,
+          "unit_pressure_nodal_power": 15812.724049106748,
+          "analytic_volume_rate": 15812.651224312136,
+          "complex_step_volume_rate": 15812.651224312136,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.07282479461173352,
+          "relative_pressure_geometry_power_defect": 1.0694934502607877e-06,
+          "finite_virtual_drift": {
+            "dt": 0.0076486436620251605,
+            "explicit_applied_work": 120.94589157755316,
+            "physical_volume_work": 120.94500435611383,
+            "spatial_lumping_defect": 0.0005351612870115431,
+            "explicit_time_quadrature_defect": 0.00035206015232912524,
+            "component_closure_error": -1.1198840327784302e-14
+          }
+        },
+        {
+          "cycle": 119,
+          "time": 1.4248068089382735,
+          "volume": 375930.8260697643,
+          "unit_pressure_nodal_power": 14382.713387724298,
+          "analytic_volume_rate": 14382.402756592935,
+          "complex_step_volume_rate": 14382.402756592935,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.31063113136224274,
+          "relative_pressure_geometry_power_defect": 4.598699191676831e-06,
+          "finite_virtual_drift": {
+            "dt": 0.007679979961359052,
+            "explicit_applied_work": 110.45895060769317,
+            "physical_volume_work": 110.45643234811037,
+            "spatial_lumping_defect": 0.0023738129712989643,
+            "explicit_time_quadrature_defect": 0.00014444661150512202,
+            "component_closure_error": -1.4065508275288914e-15
+          }
+        },
+        {
+          "cycle": 120,
+          "time": 1.4324867888996327,
+          "volume": 376044.79809902876,
+          "unit_pressure_nodal_power": 14840.640030296989,
+          "analytic_volume_rate": 14840.1335132243,
+          "complex_step_volume_rate": 14840.1335132243,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.5065170726884389,
+          "relative_pressure_geometry_power_defect": 7.75335862513642e-06,
+          "finite_virtual_drift": {
+            "dt": 0.0077852608488661905,
+            "explicit_applied_work": 115.5382537999875,
+            "physical_volume_work": 115.5342063811216,
+            "spatial_lumping_defect": 0.0039335345480259794,
+            "explicit_time_quadrature_defect": 0.00011388431788657742,
+            "component_closure_error": -9.606393887510835e-15
+          }
+        },
+        {
+          "cycle": 121,
+          "time": 1.4402720497484989,
+          "volume": 376167.2832978295,
+          "unit_pressure_nodal_power": 15733.643788207311,
+          "analytic_volume_rate": 15732.949983953675,
+          "complex_step_volume_rate": 15732.949983953675,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 0.6938042536366993,
+          "relative_pressure_geometry_power_defect": 1.056180125972315e-05,
+          "finite_virtual_drift": {
+            "dt": 0.007693480606889204,
+            "explicit_applied_work": 121.04648336027573,
+            "physical_volume_work": 121.04106819752691,
+            "spatial_lumping_defect": 0.0053259875331764265,
+            "explicit_time_quadrature_defect": 8.917521565158334e-05,
+            "component_closure_error": -6.5824319829124646e-15
+          }
+        },
+        {
+          "cycle": 150,
+          "time": 1.6656657628408136,
+          "volume": 382492.6121809429,
+          "unit_pressure_nodal_power": 37131.5965982279,
+          "analytic_volume_rate": 37114.28519149353,
+          "complex_step_volume_rate": 37114.28519149353,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 17.311406734370394,
+          "relative_pressure_geometry_power_defect": 0.000259598315979836,
+          "finite_virtual_drift": {
+            "dt": 0.007800196002911877,
+            "explicit_applied_work": 289.63373136723357,
+            "physical_volume_work": 289.4982525613869,
+            "spatial_lumping_defect": 0.13501970310501588,
+            "explicit_time_quadrature_defect": 0.00045910274167381587,
+            "component_closure_error": -1.9829990605744445e-14
+          }
+        },
+        {
+          "cycle": 200,
+          "time": 2.0527454701798677,
+          "volume": 394534.59191699873,
+          "unit_pressure_nodal_power": 33069.77858668379,
+          "analytic_volume_rate": 33067.584098231775,
+          "complex_step_volume_rate": 33067.584098231775,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 2.1944884520125925,
+          "relative_pressure_geometry_power_defect": 3.476340488468882e-05,
+          "finite_virtual_drift": {
+            "dt": 0.007812223074359385,
+            "explicit_applied_work": 258.34848733884695,
+            "physical_volume_work": 258.3284196653286,
+            "spatial_lumping_defect": 0.017127382758743398,
+            "explicit_time_quadrature_defect": 0.0029402907596239388,
+            "component_closure_error": -4.444027283654053e-15
+          }
+        },
+        {
+          "cycle": 300,
+          "time": 3.0101722120851737,
+          "volume": 433303.7465869364,
+          "unit_pressure_nodal_power": 47398.52500579593,
+          "analytic_volume_rate": 47407.250210995684,
+          "complex_step_volume_rate": 47407.250210995684,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -8.725205199756601,
+          "relative_pressure_geometry_power_defect": 0.00011387753275762065,
+          "finite_virtual_drift": {
+            "dt": 0.011316791397546521,
+            "explicit_applied_work": 536.399220041985,
+            "physical_volume_work": 536.4875625218951,
+            "spatial_lumping_defect": -0.09876046409621374,
+            "explicit_time_quadrature_defect": 0.010417984186205173,
+            "component_closure_error": -3.609216016323389e-14
+          }
+        },
+        {
+          "cycle": 400,
+          "time": 4.037867167930183,
+          "volume": 515774.71826319495,
+          "unit_pressure_nodal_power": 152227.6300928687,
+          "analytic_volume_rate": 152266.05894221467,
+          "complex_step_volume_rate": 152266.05894221467,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -38.42884934597532,
+          "relative_pressure_geometry_power_defect": 0.00020003209160161486,
+          "finite_virtual_drift": {
+            "dt": 0.009904743946041905,
+            "explicit_applied_work": 1507.7756975826478,
+            "physical_volume_work": 1508.01283916915,
+            "spatial_lumping_defect": -0.38079641787925905,
+            "explicit_time_quadrature_defect": 0.14365483137708,
+            "component_closure_error": -3.4600946249401965e-14
+          }
+        },
+        {
+          "cycle": 500,
+          "time": 5.121652967578159,
+          "volume": 744110.2354228466,
+          "unit_pressure_nodal_power": 245974.44956980867,
+          "analytic_volume_rate": 245964.81199924788,
+          "complex_step_volume_rate": 245964.81199924788,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 9.637570560793392,
+          "relative_pressure_geometry_power_defect": 3.035029540762322e-05,
+          "finite_virtual_drift": {
+            "dt": 0.010832050252382696,
+            "explicit_applied_work": 2664.4075985423406,
+            "physical_volume_work": 2663.826143127041,
+            "spatial_lumping_defect": 0.10346348512626836,
+            "explicit_time_quadrature_defect": 0.47799193017338126,
+            "component_closure_error": -8.229105914018163e-14
+          }
+        },
+        {
+          "cycle": 750,
+          "time": 7.565993098801812,
+          "volume": 1363956.4927730085,
+          "unit_pressure_nodal_power": 238258.5622122885,
+          "analytic_volume_rate": 238546.07131795833,
+          "complex_step_volume_rate": 238546.07131795833,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -287.5091056698293,
+          "relative_pressure_geometry_power_defect": 0.0006851188592554159,
+          "finite_virtual_drift": {
+            "dt": 0.010324940672164168,
+            "explicit_applied_work": 2460.005519477014,
+            "physical_volume_work": 2462.1822364872082,
+            "spatial_lumping_defect": -2.9772408726238164,
+            "explicit_time_quadrature_defect": 0.8005238624297423,
+            "component_closure_error": -5.033895084762038e-14
+          }
+        },
+        {
+          "cycle": 1000,
+          "time": 9.942833516106553,
+          "volume": 1795522.0460584015,
+          "unit_pressure_nodal_power": 149976.73853727832,
+          "analytic_volume_rate": 150309.23043882175,
+          "complex_step_volume_rate": 150309.23043882175,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": -332.49190154342796,
+          "relative_pressure_geometry_power_defect": 0.0006600265626982071,
+          "finite_virtual_drift": {
+            "dt": 0.0074066855539863495,
+            "explicit_applied_work": 1110.8305427580472,
+            "physical_volume_work": 1113.1479050570472,
+            "spatial_lumping_defect": -2.46929867405657,
+            "explicit_time_quadrature_defect": 0.15193637505674018,
+            "component_closure_error": -1.0547010155564805e-13
+          }
+        },
+        {
+          "cycle": 1250,
+          "time": 12.634413574843073,
+          "volume": 2145623.929901856,
+          "unit_pressure_nodal_power": 115779.82052547552,
+          "analytic_volume_rate": 115895.52835632105,
+          "complex_step_volume_rate": 115895.52835632107,
+          "normalized_derivative_error": 2.3348589601421752e-17,
+          "pressure_geometry_power_defect": -115.70783084553841,
+          "relative_pressure_geometry_power_defect": 0.00018565354550834645,
+          "finite_virtual_drift": {
+            "dt": 0.011108369707823628,
+            "explicit_applied_work": 1286.1250511024484,
+            "physical_volume_work": 1287.3517988826795,
+            "spatial_lumping_defect": -1.2928060454991688,
+            "explicit_time_quadrature_defect": 0.06605826526831196,
+            "component_closure_error": -7.336273561264442e-14
+          }
+        },
+        {
+          "cycle": 1500,
+          "time": 15.697816410390406,
+          "volume": 2484032.243431483,
+          "unit_pressure_nodal_power": 62325.09429127325,
+          "analytic_volume_rate": 62151.58910310528,
+          "complex_step_volume_rate": 62151.58910310529,
+          "normalized_derivative_error": 9.30935029151522e-18,
+          "pressure_geometry_power_defect": 173.5051881679683,
+          "relative_pressure_geometry_power_defect": 0.00022199422532399586,
+          "finite_virtual_drift": {
+            "dt": 0.012727361073079268,
+            "explicit_applied_work": 793.2339789587461,
+            "physical_volume_work": 790.5541218731358,
+            "spatial_lumping_defect": 2.175404704645931,
+            "explicit_time_quadrature_defect": 0.5044523809641925,
+            "component_closure_error": 1.0891003485554701e-13
+          }
+        },
+        {
+          "cycle": 1750,
+          "time": 18.9245192088911,
+          "volume": 2527311.167316546,
+          "unit_pressure_nodal_power": -4303.116510406941,
+          "analytic_volume_rate": -4319.750370692149,
+          "complex_step_volume_rate": -4319.7503706921525,
+          "normalized_derivative_error": 4.250013386431824e-18,
+          "pressure_geometry_power_defect": 16.633860285207447,
+          "relative_pressure_geometry_power_defect": 1.9432254179810053e-05,
+          "finite_virtual_drift": {
+            "dt": 0.011793472367428923,
+            "explicit_applied_work": -50.748685659311384,
+            "physical_volume_work": -51.315804172713975,
+            "spatial_lumping_defect": 0.18341008167077752,
+            "explicit_time_quadrature_defect": 0.3837084317318522,
+            "component_closure_error": -9.259496144327813e-14
+          }
+        },
+        {
+          "cycle": 2000,
+          "time": 22.081542449771558,
+          "volume": 2481721.328396761,
+          "unit_pressure_nodal_power": -7026.139609906423,
+          "analytic_volume_rate": -7117.206271366658,
+          "complex_step_volume_rate": -7117.206271366648,
+          "normalized_derivative_error": 1.171791962133008e-17,
+          "pressure_geometry_power_defect": 91.06666146023508,
+          "relative_pressure_geometry_power_defect": 0.00010666380484717428,
+          "finite_virtual_drift": {
+            "dt": 0.014135036135320647,
+            "explicit_applied_work": -99.314737277835,
+            "physical_volume_work": -100.56079989122453,
+            "spatial_lumping_defect": 1.272518481137945,
+            "explicit_time_quadrature_defect": -0.02645586774852913,
+            "component_closure_error": 1.1778086612244688e-13
+          }
+        },
+        {
+          "cycle": 2500,
+          "time": 28.962176160367115,
+          "volume": 2517546.7583146594,
+          "unit_pressure_nodal_power": -15992.434955926103,
+          "analytic_volume_rate": -15998.190729178566,
+          "complex_step_volume_rate": -15998.190729178563,
+          "normalized_derivative_error": 3.958465889222929e-18,
+          "pressure_geometry_power_defect": 5.755773252463769,
+          "relative_pressure_geometry_power_defect": 6.262827051538995e-06,
+          "finite_virtual_drift": {
+            "dt": 0.012893681652110418,
+            "explicit_applied_work": -206.20136516379372,
+            "physical_volume_work": -206.02379841810438,
+            "spatial_lumping_defect": 0.06292965923122992,
+            "explicit_time_quadrature_defect": -0.2404964049205412,
+            "component_closure_error": -1.8594500938995395e-14
+          }
+        },
+        {
+          "cycle": 3000,
+          "time": 35.88080236806185,
+          "volume": 2361567.440964613,
+          "unit_pressure_nodal_power": -33912.83002190914,
+          "analytic_volume_rate": -33941.94013662536,
+          "complex_step_volume_rate": -33941.94013662536,
+          "normalized_derivative_error": 0.0,
+          "pressure_geometry_power_defect": 29.11011471621896,
+          "relative_pressure_geometry_power_defect": 3.447322521784587e-05,
+          "finite_virtual_drift": {
+            "dt": 0.014119463964828313,
+            "explicit_applied_work": -478.8309814396939,
+            "physical_volume_work": -479.3533097416884,
+            "spatial_lumping_defect": 0.3995227076746293,
+            "explicit_time_quadrature_defect": 0.12280559431982357,
+            "component_closure_error": 8.669454043541691e-14
+          }
+        }
+      ],
+      "worst": {
+        "cycle": 750,
+        "time": 7.565993098801812,
+        "volume": 1363956.4927730085,
+        "unit_pressure_nodal_power": 238258.5622122885,
+        "analytic_volume_rate": 238546.07131795833,
+        "complex_step_volume_rate": 238546.07131795833,
+        "normalized_derivative_error": 0.0,
+        "pressure_geometry_power_defect": -287.5091056698293,
+        "relative_pressure_geometry_power_defect": 0.0006851188592554159,
+        "finite_virtual_drift": {
+          "dt": 0.010324940672164168,
+          "explicit_applied_work": 2460.005519477014,
+          "physical_volume_work": 2462.1822364872082,
+          "spatial_lumping_defect": -2.9772408726238164,
+          "explicit_time_quadrature_defect": 0.8005238624297423,
+          "component_closure_error": -5.033895084762038e-14
+        }
+      },
+      "source": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/law58_nodal_runtime_source_v1.json.gz",
+      "source_sha256": "7f11c237f0403694b0fefcaa03d53efd42607c8ff494264f2a64ece2e92f440f"
+    }
+  },
+  "scope": "Independent unit-pressure virtual work and differentiated geometric volume at23 actual original force epochs per fabric. Product-rule rates are checked by complex differentiation of the cubic volume polynomial. The measured geometry/load defect is retained explicitly. Finite virtual drifts along incoming velocities separate spatial lumping and explicit time-quadrature terms using exact cubic integration; they are not the actual constrained outgoing drifts or a complete energy certificate."
+}

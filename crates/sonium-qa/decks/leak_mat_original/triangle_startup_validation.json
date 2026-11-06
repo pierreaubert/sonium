@@ -1,0 +1,149 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Short END0.05 source startup observation only. Original physical starter/reference unchanged. All185 decoded history values and5 times match the original engine exactly.",
+  "original_triangles": 24,
+  "selected_formulation": "ISH3N=2 TR3/C3FORC3",
+  "processed_ismstr": 11,
+  "integration_points": 1,
+  "supersedes": "Prior DKT-based claims about the active LEAK triangle path. DKT controls remain independent operator evidence only.",
+  "samples": 5,
+  "histories": 37,
+  "compared_history_fields": 185,
+  "trace_records": 144,
+  "trace_columns": [
+    "stage",
+    "cycle",
+    "DT1",
+    "integration_point",
+    "processed_ISMSTR",
+    "element_id",
+    "global_strain_xx",
+    "global_strain_yy",
+    "global_strain_xy",
+    "material_strain_xx",
+    "material_strain_yy",
+    "material_strain_xy",
+    "shell_stress_xx",
+    "shell_stress_yy",
+    "shell_stress_xy",
+    "reference_stress_xx",
+    "reference_stress_yy",
+    "reference_stress_xy"
+  ],
+  "observations": [
+    {
+      "stage": "before_material",
+      "cycle": 0,
+      "triangles": 24,
+      "max_abs_strain": 5.31414544309671e-16,
+      "max_abs_shell_stress": 3.077711319966833e-16,
+      "max_abs_reference_offset": 0.0
+    },
+    {
+      "stage": "before_material",
+      "cycle": 1,
+      "triangles": 24,
+      "max_abs_strain": 5.31414544309671e-16,
+      "max_abs_shell_stress": 0.0,
+      "max_abs_reference_offset": 2.905012593541221e-16
+    },
+    {
+      "stage": "before_material",
+      "cycle": 2,
+      "triangles": 24,
+      "max_abs_strain": 9.470511883111403e-07,
+      "max_abs_shell_stress": 4.939108813594092e-20,
+      "max_abs_reference_offset": 2.905012593541221e-16
+    },
+    {
+      "stage": "before_internal_force",
+      "cycle": 0,
+      "triangles": 24,
+      "max_abs_strain": 5.31414544309671e-16,
+      "max_abs_shell_stress": 0.0,
+      "max_abs_reference_offset": 2.905012593541221e-16
+    },
+    {
+      "stage": "before_internal_force",
+      "cycle": 1,
+      "triangles": 24,
+      "max_abs_strain": 5.31414544309671e-16,
+      "max_abs_shell_stress": 4.939108813594092e-20,
+      "max_abs_reference_offset": 2.905012593541221e-16
+    },
+    {
+      "stage": "before_internal_force",
+      "cycle": 2,
+      "triangles": 24,
+      "max_abs_strain": 9.470511883111403e-07,
+      "max_abs_shell_stress": 7.88031597354882e-07,
+      "max_abs_reference_offset": 2.905012593541221e-16
+    }
+  ],
+  "original_engine_sha256": "9e2a9c0a674765c20d997f2205431477ad871839268f26b46b700bca3d2b20df",
+  "instrumented_engine_sha256": "4b7ee55c1889c3a88b06937b69b68d4bfe95ce0c7bd28f4d44183683039102c8",
+  "artifacts": [
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/original.json",
+      "sha256": "f35259e1dce0a9ea7fa8055ed1020287a03694ba6918d79acb232a73ae10dc9c"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/instrumented.json",
+      "sha256": "cf76730c32cd980373fdd549b19a590b730dab92070cbef9af609567d2b344ca"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/trace.txt",
+      "sha256": "80c060b6b7dde5cc2b6043c8a8d2e5f2a3b057eae725e016bd50b4e40b5d1974"
+    }
+  ],
+  "remaining": "Implement/validate selected TR3 reference,kinematic,strain,force and numerical stabilization paths. DKT runtime rules and three-point history must not be substituted.",
+  "source_preparation": {
+    "scope": "Observational instrumented engine only; no qualification reference replacement.",
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "source": "engine/source/elements/sh3n/coque3n/c3forc3.F",
+    "formulation": "tr3",
+    "compatibility": {
+      "pinned_source_sha256": "311455e0ce9c40399f7651b5dbc3937725edd1494753c15b9975e0fcdf842b7f",
+      "build_source_sha256": "2e0f531ec9ea84ac004e93e2dfab7350c310eb5b1e080e13367bd7957f0ce20b",
+      "executable_payload_sha256": "98c1cb0b83e0f08749823e2f7187f8868bbab78ab96125bfab769011e6a8ef9a",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "source_sha256": "d9714cfeaff6d0f512fcb8486c0d99eb56cc2a8e3e201ae7de10b4216228781e",
+    "prior_engine_sha256": "605150747cb6d1ecb297b029d4b2301938d9c0e75a032cb17ea84ac6bba3cb98",
+    "build_root": "target/miniqa-ha8-instrumented-source"
+  },
+  "instrumented_binary": "target/miniqa-leak-triangle-startup-tr3-v2/exec/engine_linux64_gf",
+  "instrumented_source_snapshot": "target/miniqa-leak-triangle-startup-tr3-v2/cdkforc3.instrumented.F",
+  "source_build_log": "target/miniqa-leak-triangle-startup-tr3-v2/build.log",
+  "startup_engine_end": 0.05,
+  "source_output_interval_request": 0.001,
+  "checks": {
+    "history_integrity": "All185 decoded values and5 times match the pinned original engine exactly",
+    "negative_controls": "4 tests reject changed history,wrong original engine,incomplete triangle coverage,wrong processed formulation",
+    "rust_regression": "4 DKT tests plus1 provisional preload diagnostic test passed; no TR3 implementation claim",
+    "workspace": "cargo check then cargo clippy passed with preexisting warnings",
+    "python": "py_compile passed"
+  },
+  "executed_input_sha256": {
+    "RBPLI_0000.rad": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+    "RBPLI_0001.rad": "adb5a172cb0de6fb9339ceda6d2b5c1cf91a815b181f8b83a3e981a8e018cb1b",
+    "REFSTA_file": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+    "qadiags.inc": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6"
+  },
+  "probes": [
+    {
+      "path": "scripts/probe_leak_triangle_startup.py",
+      "sha256": "6a9b9b0f23773fc28d655a7860a051c19dc640d06ae2428a73991870e9c31fa8"
+    },
+    {
+      "path": "scripts/audit_leak_triangle_startup.py",
+      "sha256": "696a2d2090c9c37820521934d6ec771ba9299b66d2b0c3541dc2b79ce6ccbe6a"
+    },
+    {
+      "path": "scripts/test_audit_leak_triangle_startup.py",
+      "sha256": "0b587e30f6299b92b37b68b60ea17a6b4f87983432862e56f0e5dff3f290eb47"
+    }
+  ]
+}

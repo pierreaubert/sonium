@@ -1,0 +1,163 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Selected original isentropic porous B-phase and current per-element LC*AC/contact-covered flow area,source common cap,mole-weighted six-bucket mass/enthalpy loss split,cumulative consumed losses,andcomputed-pressure fullmesh mechanical coupling. Explicit contact coverage is required;actual contact dynamics/coverage andfull originalcase remain incomplete.",
+  "flow_controls": 432,
+  "worst_scaled_flow_error": 0.0,
+  "porous_coupled_result": {
+    "consumed_outlet_mass": 7.679582292807271e-06,
+    "consumed_species_enthalpy": 2.1935919790011025,
+    "end": 0.10000000000000007,
+    "final_gas_mass": 0.0003530245110270532,
+    "final_pressure": 0.00010137905308776562,
+    "final_volume": 299111.1788896488,
+    "full_case_qualified": false,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "porous_mass_rate": 7.566145812778414e-05,
+    "porous_open_area": 230028.98840609624,
+    "scope": "Original LC*AC permeability,full six-bucket A/B flow and computed-pressure mechanical coupling;explicit zero-contact-coverage diagnostic,actual TYPE7/11/wall dynamics remain missing",
+    "shells": 612,
+    "steps": 200,
+    "worst_absolute_mass_balance_defect": 4.174178364069192e-18
+  },
+  "source_metadata": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Selected AIRBAGB1 one isentropic porous outlet;unchanged complete mixture enthalpy,common velocity cap,isentropic flow and mole-weighted species mass/enthalpy split. Six compiled A-phase compositions,six pressure ratios,four areas andthree timesteps;no source contact/area gating or complete bag qualification.",
+    "source": {
+      "path": "engine/source/airbag/airbagb1.F",
+      "sha256": "f125086abed7b3f5d88ca7c2aed01b104f24164c2feffc813348c4552b52eeee"
+    },
+    "dependency": {
+      "path": "target/miniqa-leak-outflow-source-v1/thermo.json.gz",
+      "sha256": "18af05b0d5359e2ccb30aa05f7eb0fd8249b0b46db09786bdad3d0f19eff954b"
+    },
+    "wrapper_sha256": "b6feecf3779c95c744331f2fea1a76f3f523301849ed0c8a53aea5e5c13379ee",
+    "executable_sha256": "5a4bdd8163e1cbbee94af6df1e9f37323fe225945e61e708415cfff816cc659c",
+    "input_sha256": "f92972b1c92fd2040d8eb9564039921b5f338958e4704fa58d5abd2f88518351",
+    "output_sha256": "44076b63f142b8c9a8fccc72d9a759df236f77e39a2b5d29e6061072bff15c42",
+    "compiler_flags": [
+      "-O0",
+      "-ffp-contract=off",
+      "-ffixed-line-length-none",
+      "-fcheck=all",
+      "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+    ]
+  },
+  "area_operator_evidence": "crates/sonium-qa/decks/leak_mat_original/porosity_validation.json",
+  "source_rules": [
+    "The shared cap uses source DT1 (completed drift),andthe rates are consumed over the following drift.",
+    "Outgoing species mass uses (bucket_mass*gas_constant)/RNM,not its mass fraction.",
+    "The source vent nominal enthalpy rate DMOUT*HSPEC differs from the sum of species enthalpy losses for a mixture;both observations are retained.",
+    "Every original surface face needs explicit current coverage;missing coverage fails atomically.",
+    "Original LC=1,AC=1,blank contact coefficient=0,andIform_ps=1 are parsed from the physical deck."
+  ],
+  "source_scratch": "target/miniqa-leak-outflow-source-v1",
+  "retained_attempts": "Initial native float literal typo and misplaced struct-field patch compile diagnostics retained;corrected final source/operator andcoupled tests pass.",
+  "native_snapshot": "target/miniqa-leak-outflow-coupled-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_outflow.rs",
+      "sha256": "96fc364b6818e19684a0f23d64659cce5889a745c9e43a9a600128e59d7446b4"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_permeability.rs",
+      "sha256": "b59427edd7fc77df562b36fd04a1112fda28189c29df8bfaa2725344b5f105dc"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_gas_mechanics.rs",
+      "sha256": "1a71d07746ac077ba753dce7a8e933ca15e0c13c6445c5b19d40272f720edd40"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_thermo.rs",
+      "sha256": "3d98d9fe52aa35a77e4e547852e609891489b59df84dde29e7a79ed51448ca85"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "42b04c1193e9b50cc84353aedc31f37b9a600774a7bb1f3753890e231f1b2747"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "17e0d1d168df26f72a727d337a6aea927e91d678b4c915025a69d01bf69bd0bf"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "744d8619cf4146bad52648a3d1aea3eb27657cef2bc9ae2e8aee15cffd1dc6af"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_outflow.rs",
+      "sha256": "082dfb0452a63ba7b434ef7716b3e303847ef184688f6d4505ad12dbde71f683"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_porous_mechanics.rs",
+      "sha256": "e473488a71a63547e020b497494d3d2ca6ec07df0b883e470ddded876530a616"
+    },
+    {
+      "path": "scripts/probe_opencourant_airbag_outflow.py",
+      "sha256": "72b715af4e41e1608a80ca90101e950c63114e516fd49d76b994cc3904836980"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/outflow_source.json.gz",
+      "sha256": "f52a99330496a580e1f1b865bd4da91b71297a0169da2f0e92f4da239e290d20"
+    }
+  ],
+  "binaries": [
+    {
+      "name": "miniqa_leak_outflow",
+      "sha256": "b2a76fb6a4cc849939eebe95e0b031594d3775e478e43efd6e8b38dee54c0391"
+    },
+    {
+      "name": "miniqa_leak_porous_mechanics",
+      "sha256": "f7cbfceaf112d603baef9bbd78767ec549c7af1c92316d5b61523bf0cde3742f"
+    }
+  ],
+  "checks": "All432 AIRBAGB1 common-cap/isentropic/species mass+enthalpy controls match exactly. Fifteen focused Rust tests pass:four outflow,four porous coupling,four A-phase andthree sealed-coupling regressions. Root cargo check then clippy,focused clippy,py_compile and git diff --check pass.",
+  "remaining": "Implement original TYPE7 self-contact,TYPE11 self-edge contact and plane-wall forces,including original startup controls/initial-penetration handling and structural coverage flags;feed actual contact coverage to coupled porous gas/mechanics. Then distinct LAW58 and complete END40 native/source strict convergence/parity. Original49 scope and39/49 qualification unchanged."
+}

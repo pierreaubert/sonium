@@ -15908,4 +15908,137 @@ tier = "expensive"
 timeout_seconds = 86400
 required_hardware = "cpu"
 features = ["qa-binaries"]
-artifacts = "QA_RESULT JSONL:668 thresholds; both complete fresh20001-sample traces and executed-binary/compiled-source provenance retained. Qualification requires an actual fresh gate pass."
+artifacts = "QA_RESULT JSONL:668 thresholds passed in actual fresh END20 solves;both complete20001-sample traces and verified executed-binary/compiled-source provenance retained in goldens/miniqa-refined/onefile_rad/native_qualification.json. No physical-conservation certification."
+
+[[case]]
+id = "fem.opencourant.dmafnlin.full-history.v2"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-dmafnlin"
+entry_point = "independent complete original DMAFNLIN trajectory with corrected source baseline"
+method = "spatial nodal RK4 and objective LAW28/33/34/35/38 histories; independent material, kinetic and external work"
+scalar = "f64"
+dimension = "15 original HEX8 bricks,120 nodes,360 translations,END0.0201;1042 histories"
+reference = "original physical cards; audited SIGEPS33 inactive-cap identity fix; original buggy-engine references retained as negative controls"
+reference_checksum = "32509d90e7e648474db2692515f02e599d34916d9cb9e479d101b1b048d7f25a:4e1f73d8a9ced6a82c7b6d6b89033daf3dc0ab2f0beabf67aac134b9b3126f74"
+norm = "exact union-knot piecewise-linear RMS; native/source temporal convergence and all four parity comparisons; separate certification of numerical NO NAME residual"
+tolerance = "1041 strict histories:parity/source1%,native0.1%,absolute RMS1e-8; native work1e-8,source residual1e-6,CSV energy identity2e-6"
+tier = "expensive"
+timeout_seconds = 3600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL; reference_adoption.json and source patch/provenance under goldens/miniqa-refined/LOIS/LOI38/DMAFNLIN/input_44/isolid_1"
+
+[[case]]
+id = "fem.opencourant.twisted-beams.full-history.v2"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-twisted-beams"
+entry_point = "independent complete original SMOKE_TEST QBAT transient with corrected source baseline"
+method = "QBAT projected strain/force operators and independent elastic Gauss states; numerical damping excluded from persistent material history"
+scalar = "f64"
+dimension = "172 original nodes,1032 DOFs,3/24/96 quads,END0.02001;46 physical and reported histories"
+reference = "original physical cards; audited numerical-moment memory correction; --original-reference retains the failing source regression control"
+reference_checksum = "33647968efba5aa4b4d24206ca10a5b1ec62d78a63d6e1606161d08908916ac6:43f71f600c9b71f4735b900a4d49082b4624247d99f0f63c55cc3dbf12cb11e3"
+norm = "exact union-knot piecewise-linear RMS; native/source temporal convergence and all four parity comparisons; separate physical and reporting work ledgers"
+tolerance = "all46 histories:parity/source1%,native0.1%,absolute RMS1e-8;native physical work1e-8,reporting identity1e-12"
+tier = "expensive"
+timeout_seconds = 3600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL; reference_adoption.json and viscosity_state_memory.patch/provenance under goldens/miniqa-refined/SMOKE_TEST"
+
+[[case]]
+id = "fem.opencourant.idel.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-idel"
+entry_point = "original miniqa INTERF/INT_7/idel7=2 complete impact trajectory"
+method = "fresh original adaptive solve and two independent full-model refinements; LAW2 NPT3 shells, original rigid inertia and both TYPE7 interfaces; independently evaluated discrete work"
+scalar = "f64"
+dimension = "450 original nodes,350 quads,8 triangles,24 rigid bricks,all70 physical histories,END0.05"
+reference = "pinned original adaptive source plus complete dense source factor0.0140625/0.00703125 refinements; original physical cards and DEL1e-10 retained; admitted refined CST1e-12 targets enforced without floor activation"
+reference_checksum = "854f2b0d78437e39fe0e3601f9c1b2eddf92bec2bf0ecbe6c1b840801ed5f7c0:75d7adba4737815c1e47e331e2a8923ceae5b6b5e0105e5d1db7e85df2cfee78:d1a631fe05e9b976422e40aa71f8d085dc3a65f2bcd668d2c575796732f38c85"
+norm = "all70 original-control histories,source/native convergence and all four refined parity comparisons using exact union-knot piecewise-linear RMS; independent shell/contact/kinetic work identities at every force epoch"
+tolerance = "parity/source temporal1%;native temporal0.1%;absolute RMS1e-8;accounted discrete work1e-6;kinetic local1e-10/cumulative1e-9;raw physical residual retained without physical-conservation certification"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:499 mandatory thresholds;original adaptive1307 and fresh refined3200001/6400001 force epochs,including END;provenance retained in goldens/miniqa-refined/INTERF/INT_7/idel7=2/native_qualification.json. MINIQA_IDEL_ARTIFACT_DIR optionally retains full traces."
+
+[[case]]
+id = "fem.opencourant.small-boule-dtmin.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-small-boule-dtmin"
+entry_point = "original miniqa INTERF/INT_7/igsti/small_boule_igsti/dtmin_02 full trajectory"
+method = "two fresh original-model variable-step leapfrog solves on geometry-only event grids; original LAW2 shells and TYPE7 deletion; independent operator work and impulse identities"
+scalar = "f64"
+dimension = "109 original nodes,72 shells,70 physical histories,END0.0025"
+reference = "two complete pinned original physical source trajectories with timestep-only staged restarts; observer-only read-only text format precision change recovers distinct actual epochs; every field roundtrips to the original binary output"
+reference_checksum = "d32dcd48f8b22a17c54d9385c8f0b749c6253a8171624b8c27125985f50c8a20:dee86153da2c214afd925147d537806af4b8c177d6d13208e2f2265288af9424:d4ec8a34cd5c6edab18922b67da0135032b458ab8e14e6a216e937b806d556d4"
+norm = "exact piecewise-linear union-knot RMS over original END; source/native convergence and all four crosses; independent work/kinetic/impulse on every native epoch"
+tolerance = "source/parity1%;native temporal0.1%;absolute RMS1e-8;independent accounted work,kinetic and impulse absolute1e-8;raw physical residual retained without physical-conservation certification"
+tier = "expensive"
+timeout_seconds = 3600
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:426 mandatory thresholds;179895/359784 fresh native force epochs. Full109-node native archives, all source epochs, observer byte proof, retained failures and qualification provenance are linked in goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/native_qualification.json."
+
+[[case]]
+id = "fem.opencourant.leak19.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-leak19"
+entry_point = "original miniqa LOIS/LEAK_MAT/run2_LAW19_quads complete coupled trajectory"
+method = "two fresh full original-input structural/gas trajectories;all shells and both contact families;independent operator-level coupled-work accounting"
+scalar = "f64"
+dimension = "602 original nodes,612 original shells,both contact families,all36 physical histories,END40ms"
+reference = "complete pinned source numerical-subcycling variant with unchanged original thermal/outlet kernels and physical decks;default-disabled and N=1 byte-equivalence controls retained;source engine is explicitly modified numerically"
+reference_checksum = "8101502829830ea90de249c637624b6699c6f7e45f2270ce018c7911d2515f0a:acfd5ddf47c253060f27cb06a2d8ee2a4f069ca1214915c822cdb232b05e2a0a:1487e899d65b289b966373580d82219d5c14cc93c3ea434c77d79469f92df5d7"
+norm = "all36 source/native temporal and four cross comparisons by exact union-knot piecewise-linear RMS;every native drift and gas substep included in independent coupled work"
+tolerance = "source/cross1%;native temporal0.1%;absolute RMS1e-8;absolute independent coupled accounted work1e-8;all10 physical and23 signed numerical terms retained;no physical-conservation certification"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:218 mandatory thresholds;full40ms fresh original-model native trajectories and independent Rust/Python work ledgers. Complete pinned provenance in goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/native_qualification.json;MINIQA_LEAK_ARTIFACT_DIR optionally retains full traces."
+
+[[case]]
+id = "fem.opencourant.int357.type35-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-int357"
+entry_point = "original miniqa INTERF/int357 complete TYPE3/TYPE5/TYPE7 trajectory"
+method = "native fixed-step leapfrog with initial half kick, force-epoch loading and retained wall-impulse knots; explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-ported TYPE3/TYPE5 penalty and anchored Coulomb friction (i3cst3/i3dis3/i3for3/i5for3/i3fri3), TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing, vanishing-stress and frictional-ledger certification and ledger audit"
+scalar = "f64"
+dimension = "9 Q4 shells (36 nodes, 216 DOF) in three independent stacks: TYPE3 (fixed main), TYPE5, TYPE7 plus Slide=2 plane rigid wall; 334 physical histories, END=0.001"
+reference = "OpenCourant INT357 original starter; global /DT scales 0.0025/0.00125, shell-only scales 0.0003125/0.00015625, dense 1e-8 history output; both full-duration harvests retained in goldens"
+reference_checksum = "quarter-dense-sha256:ce71c8508bd841697ab91bf82a38d4f404e5fd9d064aee63732e9d7b010fa2ae;eighth-dense-sha256:909dd75ff8e102a20c8336c406a8052ec50d737a32d72ec9efcc0c6b67a1b5b3"
+norm = "all334 physical histories:320 strict weighted piecewise-linear RMS comparisons and14 explicitly recorded ringing,symmetry-vanishing and frictional-ledger certifications;independent work ledgers at both native levels"
+tolerance = "finest-step (9.765625e-12) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 2.89-4.72) certified at parity <= vendor temporal budget, peak error <=5%, native peak convergence <=1% (runtime status and per-channel evidence are reported in metrics); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with334 physical histories,320 strict comparisons,14 explicit certifications and both independent work-ledger audits. Retained passing result and dense source provenance in goldens/miniqa-refined/INTERF/int357;fresh execution and source fingerprints in goldens/miniqa-refined/INTERF/int357/native_qualification.json."
+
+[[case]]
+id = "fem.opencourant.auto-selection.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-auto-selection"
+entry_point = "original miniqa AMS/auto_element_selection complete spatial trajectory"
+method = "three fresh original-input spatial trajectories: original adaptive controls and two fixed-target native refinements; independent work and kinetic ledgers at every force epoch"
+scalar = "f64"
+dimension = "786 original nodes,322 shells,7 springs,all175 physical histories,END0.015"
+reference = "pinned original source trajectory and two complete fixed-AMS-target source refinements; original physical inputs and all175 histories retained"
+reference_checksum = "7c646e748a6b3a4b719091fd90c68c81f8919117374430b5dce12785e9a221d2:4b31358090cf2e222fde66b8b698a997edb30f8e38eabce5de1f39722adfddf0:52c5c245b876e063ad33c2400ddac2e929b1ffea6b51333ff862830f507a74bf"
+norm = "all original physical histories compared by exact union-knot piecewise-linear RMS over the complete original duration; independent work checks retain every force epoch"
+tolerance = "source/original-controls/cross1%;native temporal0.1%;absolute RMS1e-8;field work1e-4;local kinetic1e-10;cumulative kinetic1e-9;all1234 thresholds mandatory"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL: 1234 mandatory thresholds. MINIQA_AUTO_SELECTION_ARTIFACT_DIR optionally retains full native trajectories and independent work ledgers."

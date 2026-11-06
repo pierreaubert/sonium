@@ -1,0 +1,211 @@
+diff --git a/engine/source/airbag/airbagb1.F b/engine/source/airbag/airbagb1.F
+index d1f86c732..73424593d 100644
+--- a/engine/source/airbag/airbagb1.F
++++ b/engine/source/airbag/airbagb1.F
+@@ -43,7 +43,7 @@ Copyright>        https://www.siemens.com/en-us/products/simcenter/mechanical-si
+      4                 IGRSURF ,PORO    ,IVOLUV   ,RBAGVJET,
+      5                 FR_MV   ,IPARG   ,IPART    ,IPARTC  ,IPARTTG , 
+      6                 IPM     ,PM      ,ELBUF_TAB,IGROUPC ,IGROUPTG,
+-     7                 IGEO    ,GEO     )
++     7                 IGEO    ,GEO     ,MQ_MODE,MQ_A,MQ_B)
+ C-----------------------------------------------
+ C      STRUCTURES AIRBAG
+ C-----------------------------------------------
+@@ -92,7 +92,8 @@ C-----------------------------------------------
+      .   ITTF,IDTPDEF,
+      .   NG,IM,IFVENT,NFUNC,ITY,MTN,
+      .   IVENTYP,ILEAKAGE,IBLOCKAGE
+-      INTEGER NEL,TITREVENT(20)
++      INTEGER NEL,TITREVENT(20),MQ_MODE
++      my_real MQ_A(*),MQ_B(*)
+       INTEGER IK, I_INJ, I_TYPINJ, I_GAS, NGASES
+ C     REAL
+       my_real
+@@ -318,6 +319,13 @@ C-----------------------------------
+ C--------------------------------
+ C VENTING AREA GIVEN BY A SURFACE
+ C--------------------------------
++        IF(MQ_MODE/=0.AND.IPVENT/=0)THEN
++          IF(MQ_A(IV)>=ZERO)THEN
++            AOUT=MQ_A(IV)
++            AOUT1=MQ_B(IV)
++            GOTO 9200
++          ENDIF
++        ENDIF
+         IF(IPVENT/=0)THEN
+            IF(IVENTYP==0)THEN
+ C-------------
+@@ -360,9 +368,13 @@ C
+                  GO TO 200
+                ENDIF
+                MTN   = IPM(2,IM)
++               IF(MQ_MODE/=0.AND.MTN/=19.AND.MTN/=58)
++     .           ERROR STOP 'Unsupported MINIQA permeable material'
+                IF (MTN/=19.AND.MTN/=58) GOTO 200
+ C
+                ILEAKAGE = IPM(4,IM)
++               IF(MQ_MODE/=0.AND.ILEAKAGE/=1)
++     .           ERROR STOP 'MINIQA geometry cache needs constant permeability' 
+                NFUNC    = IPM(10,IM)+IPM(6,IM)
+                IF(ILEAKAGE==0) THEN
+                   SVTFAC=ZERO
+@@ -477,6 +489,11 @@ C---------------------------------
+            ENDIF
+         ENDIF
+ C
++        IF(MQ_MODE/=0.AND.IPVENT/=0)THEN
++          MQ_A(IV)=AOUT
++          MQ_B(IV)=AOUT1
++        ENDIF
++ 9200   CONTINUE
+          IF(IVENTYP==0) THEN
+ C-------------
+ C VENT HOLES
+diff --git a/engine/source/airbag/monvol0.F b/engine/source/airbag/monvol0.F
+index fbc4da6b3..c2ec22335 100644
+--- a/engine/source/airbag/monvol0.F
++++ b/engine/source/airbag/monvol0.F
+@@ -80,6 +80,8 @@ C-----------------------------------------------
+ #include      "param_c.inc"
+ #include      "com01_c.inc"
+ #include      "com04_c.inc"
++#include      "com08_c.inc"
++#include      "units_c.inc"
+ #include      "parit_c.inc"
+ #include      "task_c.inc"
+ C-----------------------------------------------
+@@ -110,8 +112,32 @@ C-----------------------------------------------
+       INTEGER  I,ITYP,NCA,NN,IS,K1,K2,K6,KK1,KK2,PMAIN,KIBJET,KRBJET,KIBHOL,KRBHOL,NJET,IADJET,RADJET,NVENT,IADHOL,RADHOL
+       my_real, dimension(nvolu) :: vol
+       integer :: uid
++C     Opt-in numerical-only gas subcycling for one serial AIRBAG1.
++      INTEGER MQ_INIT,MQ_STATUS,MQ_NSUB,MQ_J,MQ_MODE,MQ_II
++      INTEGER MQ_MACROS,MQ_MICROS
++      my_real MQ_CAP,MQ_H,MQ_T,MQ_V0,MQ_VTARGET,MQ_V,MQ_EPS
++      my_real MQ_PS,MQ_QS,MQ_PFINAL,MQ_QFINAL,MQ_A(128),MQ_B(128)
++      LOGICAL MQ_SUBCYCLED
++      CHARACTER*80 MQ_ENV
++      SAVE MQ_INIT,MQ_CAP,MQ_MACROS,MQ_MICROS
++      DATA MQ_INIT/0/,MQ_CAP/0.D0/,MQ_MACROS/0/,MQ_MICROS/0/
++
+       
+ C
++      IF(MQ_INIT==0)THEN
++        MQ_ENV=' '
++        CALL GET_ENVIRONMENT_VARIABLE('MINIQA_GAS_SUBCYCLE_DT_MS',
++     .       MQ_ENV,STATUS=MQ_STATUS)
++        IF(MQ_STATUS==0.AND.LEN_TRIM(MQ_ENV)>0)THEN
++          READ(MQ_ENV,*,IOSTAT=MQ_STATUS) MQ_CAP
++          IF(MQ_STATUS/=0)ERROR STOP 'Invalid MINIQA gas timestep'
++          IF(.NOT.(MQ_CAP>ZERO.AND.MQ_CAP<=HUGE(MQ_CAP)))
++     .      ERROR STOP 'Finite positive MINIQA gas timestep required'
++        ENDIF
++        MQ_INIT=1
++      ENDIF
++      MQ_SUBCYCLED=.FALSE.
++      MQ_MODE=0
+       K1 = 1
+       KK1= 1
+       DO I=1,NVOLU
+@@ -198,10 +224,74 @@ C=======================================================================
+ C=======================================================================
+ C         AIRBAGS1 (NOUVEAUX INJECTEURS)
+ C=======================================================================
++           IF(MQ_CAP>ZERO.AND.DT1>MQ_CAP)THEN
++             IF(NVOLU/=1.OR.NSPMD/=1.OR.NTHREAD/=1.OR.NCA/=0)
++     .         ERROR STOP 'MINIQA subcycling requires one serial unlinked bag'
++             IF(NVENT<1.OR.NVENT>128)
++     .         ERROR STOP 'Unsupported MINIQA vent count'
++             MQ_H=DT1
++             MQ_T=TT
++             IF(MQ_H/MQ_CAP>100000.D0)
++     .         ERROR STOP 'Unsupported MINIQA subcycle count'
++             MQ_NSUB=CEILING(MQ_H/MQ_CAP)
++             IF(MQ_NSUB<2.OR.MQ_NSUB>100000)
++     .         ERROR STOP 'Unsupported MINIQA subcycle count'
++             MQ_EPS=VOLMON(KK1+17-1)
++             MQ_V0=VOLMON(KK1+16-1)
++             MQ_VTARGET=VOL(I)+MQ_EPS
++             MQ_PS=ZERO
++             MQ_QS=ZERO
++             DO MQ_II=1,NVENT
++               MQ_A(MQ_II)=-ONE
++               MQ_B(MQ_II)=-ONE
++             ENDDO
++             DO MQ_J=1,MQ_NSUB
++               DT1=MQ_H/MQ_NSUB
++               TT=MQ_T-MQ_H+MQ_H*MQ_J/MQ_NSUB
++               MQ_V=MQ_V0+(MQ_VTARGET-MQ_V0)*MQ_J/MQ_NSUB
++               MQ_V=MQ_V-MQ_EPS
++               IF(MQ_J==MQ_NSUB)THEN
++                 TT=MQ_T
++                 MQ_V=MQ_VTARGET-MQ_EPS
++               ENDIF
++           CALL AIRBAGA1(MONVOL(K1),NJET ,MONVOL(IADJET),NVENT ,MONVOL(IADHOL),
++     2 MONVOL(K2),VOLMON(KK1),VOLMON(RADJET),VOLMON(RADHOL),VOLMON(KK2),
++     3 VOLMON  ,NPC     ,TF      ,NSENSOR ,SENSOR_TAB ,
++     4 MQ_V       ,PMAIN ,GEO     ,IGEO    ,PM, OUTPUT%TH%WFEXT,PYTHON)
++               MQ_MODE=2
++             CALL AIRBAGB1(MONVOL(K1),MONVOL(K2),NJET ,MONVOL(IADJET),NVENT,
++     2 MONVOL(IADHOL),VOLMON(KK1),VOLMON ,VOLMON(KK2),VOLMON(RADJET),
++     3 VOLMON(RADHOL),FSAV(1,I)  ,NORMAL ,NN      ,
++     4 IGRSURF       ,PORO       ,MONVOL  ,VOLMON(KRBJET),
++     5 FR_MV(1,I)    ,IPARG      ,IPART   ,IPARTC  ,IPARTTG,
++     6 IPM           ,PM         ,ELBUF_TAB,IGROUPC ,IGROUPTG,
++     7 IGEO          ,GEO        ,MQ_MODE,MQ_A,MQ_B)
++               MQ_PS=MQ_PS+VOLMON(KK1+12-1)
++               MQ_QS=MQ_QS+VOLMON(KK1+23-1)
++             ENDDO
++             TT=MQ_T
++             DT1=MQ_H
++             MQ_MODE=0
++             VOL(I)=MQ_VTARGET
++             MQ_PFINAL=VOLMON(KK1+12-1)
++             MQ_QFINAL=VOLMON(KK1+23-1)
++C            Mean loads act only during structural pressure assembly. Keep
++C            final gas EOS and flow observations intact after assembly.
++             VOLMON(KK1+12-1)=MQ_PS/MQ_NSUB
++             VOLMON(KK1+23-1)=MQ_QS/MQ_NSUB
++             MQ_SUBCYCLED=.TRUE.
++             MQ_MACROS=MQ_MACROS+1
++             MQ_MICROS=MQ_MICROS+MQ_NSUB
++             IF(MOD(MQ_MACROS,1000)==0.OR.MQ_MACROS==1)THEN
++               WRITE(IOUT,*)'MINIQA_GAS_SUBCYCLE',MQ_MACROS,
++     .          MQ_MICROS,TT,MQ_H,MQ_NSUB,MQ_H/MQ_NSUB
++             ENDIF
++           ELSE
+            CALL AIRBAGA1(MONVOL(K1),NJET ,MONVOL(IADJET),NVENT ,MONVOL(IADHOL),
+      2 MONVOL(K2),VOLMON(KK1),VOLMON(RADJET),VOLMON(RADHOL),VOLMON(KK2),
+      3 VOLMON  ,NPC     ,TF      ,NSENSOR ,SENSOR_TAB ,
+      4 VOL(I)     ,PMAIN ,GEO     ,IGEO    ,PM, OUTPUT%TH%WFEXT,PYTHON)
++           ENDIF
+         ELSEIF(ITYP==10)THEN
+ C=======================================================================
+ C         LINEAIRE FLUIDE
+@@ -227,6 +317,10 @@ C=======================================================================
+      7                 T_MONVOL(I)%OMP_OUTPUT%NODE_ID,T_MONVOL(I)%OMP_OUTPUT%CONTRIBUTION,OUTPUT%TH%WFEXT,PYTHON)
+          ENDIF
+         ENDIF
++        IF(MQ_SUBCYCLED)THEN
++          VOLMON(KK1+12-1)=MQ_PFINAL
++          VOLMON(KK1+23-1)=MQ_QFINAL
++        ENDIF
+         T_MONVOL(I)%UID = UID ! store the uid of the monitored volume
+         T_MONVOL(I)%volume = VOL(I)
+         T_MONVOL(I)%pressure = VOLMON(KK1+12-1)
+@@ -287,13 +381,14 @@ C=======================================================================
+ C        AIRBAGS /AIRBAG1 /COMMU1
+ C=======================================================================
+          IF (ITYP==7.OR.ITYP==9) THEN
++             IF(MQ_SUBCYCLED)GOTO 150
+              CALL AIRBAGB1(MONVOL(K1),MONVOL(K2),NJET ,MONVOL(IADJET),NVENT,
+      2 MONVOL(IADHOL),VOLMON(KK1),VOLMON ,VOLMON(KK2),VOLMON(RADJET),
+      3 VOLMON(RADHOL),FSAV(1,I)  ,NORMAL ,NN      ,
+      4 IGRSURF       ,PORO       ,MONVOL  ,VOLMON(KRBJET),
+      5 FR_MV(1,I)    ,IPARG      ,IPART   ,IPARTC  ,IPARTTG,
+      6 IPM           ,PM         ,ELBUF_TAB,IGROUPC ,IGROUPTG,
+-     7 IGEO          ,GEO        )
++     7 IGEO          ,GEO        ,MQ_MODE,MQ_A,MQ_B)
+          ELSE
+ C=======================================================================
+ C        AIRBAGS /AIRBAG /COMMU

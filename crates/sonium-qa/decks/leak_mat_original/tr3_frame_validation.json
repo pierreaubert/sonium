@@ -1,0 +1,139 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "scope": "Corrected original TR3 reference/preload frame and observed active runtime settings. No complete transient force/stabilization implementation.",
+  "actual_source_controls": {
+    "ish3n": 2,
+    "processed_ismstr": 11,
+    "drilling": 0,
+    "legacy_frame": 1,
+    "irep": 0,
+    "igtyp": 9,
+    "npt": 1,
+    "npt_total": 1,
+    "material_viscosity": 0.25,
+    "poisson": 0.35
+  },
+  "observed_original_triangles": 24,
+  "original_history_values_unchanged": 185,
+  "original_output_times_unchanged": 5,
+  "material_directions_and_initial_stresses_checked_against_actual_engine": true,
+  "native": {
+    "actual_triangle_legacy_frame": true,
+    "actual_triangle_source_controls_checked": 24,
+    "compiled_original_shell_energy": 4.470748992290622,
+    "engine_printed_initial_internal_energy": 4.470749,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "mesh_shells": 612,
+    "physical_work_certified": false,
+    "scope": "All588 original quads and24 selectedTR3 triangles; actual legacy initializer offsets and computed preload energy; no full transient qualification",
+    "triangle_reference_preload_admitted": true,
+    "worst_scaled_component_error": 2.7755575615628914e-17
+  },
+  "reference_controls": 54,
+  "preload_controls": 618,
+  "distorted_preload_controls": 6,
+  "correction": "The earlier modern-frame assumption was incorrect for originalLEAK. Source flagsIFRAM_OLD1 select first-edge material axes. Native API now requires explicitTr3Frame and mesh selectsLegacyFirstEdge. Modern-frame source controls remain conditional regression evidence.",
+  "source_scratch": "target/miniqa-leak-selected-initial-source-v3",
+  "reference_source_scratch": "target/miniqa-tr3-reference-source-v3",
+  "observational_engine_root": "target/miniqa-leak-tr3-flags-v2",
+  "observational_engine_sha256": "c2207f94b0df32cfa8e46be86177286f14e2260686ce4952387f5f3823d76107",
+  "observational_source_sha256": "96eafe4061ae562a8f195dffc0e600c9e561bdf2b3e683289fc45e04eff7859b",
+  "source_provenance": [
+    {
+      "path": "starter/source/elements/shell/coque/corthini.F",
+      "sha256": "16c998fcaec52ba33a7de286fc58df4e9edca36198bb68f7d087675ec5fd66ba"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corthdir.F",
+      "sha256": "bfc4fc9e1ea72d2193f5da223c991bf47ca9268b33794f23f8b59c53a88bc528"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cepsini.F",
+      "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3epsini.F",
+      "sha256": "2a50e7741a7d7eb25bb5178c3e39fdcdf5648de2dd8bcde94498d72e9d52de16"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3evec3.F",
+      "sha256": "c73e6cf20803c6010dc21a03b2a5b9ca65c6346cd05c38d46fe6259e0cecffea"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coquedk/cdkevec3.F",
+      "sha256": "a6cf4a4a90ba55af815d4933b3432472bf6e14c470509c71b027b00270f9dedb"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/clskew.F",
+      "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+    },
+    {
+      "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+      "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+    }
+  ],
+  "source_wrapper_sha256": "ee467a4defcaa8f6f4ef7569c4bbae853e56b2396b091ea67882595c3b1c0de1",
+  "source_executable_sha256": "e4b441e0a23676a992f4b3438a5a7f59180b741f90aed25b9c39b13304e66706",
+  "source_input_sha256": "c410b4695bd0202199053b5a3a40e979f3757ae8df0f0881d5e04cf3825f47a0",
+  "source_output_sha256": "13e07201e51bee77848a074646e9743f156961eacbd017ab7e67a8349d66f48f",
+  "native_snapshot": "target/miniqa-tr3-legacy-native",
+  "native_executable_sha256": "46926e930ef3555e245bed4d97dba7d02bf67d9765f1dd0d47ed89ad15f999e0",
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/tr3_reference.rs",
+      "sha256": "114b842f9161191c72fb1abee3cdac67f68b13e02d0eef0dcad2bbddec2a2033"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "b14adacf84e3a3f49916441d8dce59914e7a8973aa56f2b5d548b464bf49f7b6"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_preload.rs",
+      "sha256": "6d5b992468fc79973a586c5ebda796184172573b15dd7de96fe00d24c2254c07"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_reference.py",
+      "sha256": "372cd3b3e95e1c3b8f463d8b861807ae7fc278b094151ea9abaf91cc999470c5"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_initial_state.py",
+      "sha256": "b95d233d10d090237ea6697c81eb23a877755428b7880902fabeb39237e040b7"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/tr3_reference_source.json",
+      "sha256": "f98dabd1e00148a9d6674b6626d055ee68c077c680c74a953fe128fbe6da4c0f"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/tr3_preload_source.json",
+      "sha256": "533bb323e56b4cae580e3843fdaf03992270c7fee4640d89864689d383fb2513"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/initial_state_source.json.gz",
+      "sha256": "4211cb982e638de297e9b06e9836e425459b08022e196bad90241e4fbaeaec49"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/flags_and_directions.json",
+      "sha256": "1db84170d51ae18c97cdd3a85ba234d620e08bb8f8bc911d7bf88c22876e2389"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/flags_and_directions.txt",
+      "sha256": "9871dca4ed5c1b85860f71fb86a77fa7f7b58b2fd441ff79e4de3ae7354821dc"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/flags_instrumented.json",
+      "sha256": "cb24630594c0cdc9c44075abb5c170636efc37183a61f4229c094c44686e38e9"
+    }
+  ],
+  "checks": {
+    "fem": "3 selectedTR3 tests passed;54 reference and30 triangle preload source controls",
+    "qa": "Original mass and selected preload tests passed,including all24 actual engine directions,initial stresses and saved offsets",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and focusedQA example clippy passed; existing warnings only",
+    "python": "py_compile passed; probes executed pinned source",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Implement active legacy-frame TR3 runtime C3EVEC3/C3DERI3/C3DEFO3/C3CURV3/C3STRA3/C3FINT3/C3FCUM3/C3MCUM3,plus original C3DT3 stabilization/work. Then full612-shell pressure/contact dynamics,LAW58,and strict full-case convergence/parity."
+}

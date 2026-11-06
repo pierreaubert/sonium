@@ -10,6 +10,19 @@ from probe_opencourant_qbat import DRIVER, routine
 from probe_opencourant_qbat_small_strain import COMMIT, probe as geometry_probe
 
 
+def constant_provenance(pinned, built):
+    """Allow only the non-executable fixed-form Copyright> header to differ."""
+    def payload(raw):
+        return b"".join(line for line in raw.splitlines(keepends=True) if not line.startswith(b"Copyright>"))
+    a,b=payload(pinned),payload(built)
+    if a!=b:
+        raise ValueError("Build-root constants differ from the pinned executable source")
+    return dict(pinned_source_sha256=hashlib.sha256(pinned).hexdigest(),
+                build_source_sha256=hashlib.sha256(built).hexdigest(),
+                executable_payload_sha256=hashlib.sha256(a).hexdigest(),
+                executable_payload_identical=True, copyright_header_only_difference=pinned!=built)
+
+
 def probe(vendor, build_root, reference, scratch, output):
     scratch.mkdir(parents=True, exist_ok=False)
     base_path = scratch / "geometry.json.gz"
@@ -129,6 +142,10 @@ def probe(vendor, build_root, reference, scratch, output):
                 build_root / "engine/share/includes", build_root / "engine/share/r8",
                 build_root / "engine/share/spe_inc", build / "includes_engine_linux64_gf", build / "modules"]
     objects = [next(build.rglob(name)) for name in ["elbufdef_mod.F90.o", "plyxfem_mod.F.o"]]
+    constant_path="common_source/modules/constant_mod.F"
+    constant_source=subprocess.check_output(["git","-C",str(vendor),"show",f"{COMMIT}:{constant_path}"])
+    constant_identity=constant_provenance(constant_source,(build_root/constant_path).read_bytes())
+    module_interfaces={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (build/"modules").glob("*.mod")}
     exe = scratch / "probe"
     command = ["gfortran", *base["compiler_flags"], *[f"-I{p}" for p in includes], str(scratch/"driver.F"),
                str(scratch/"extracted.F"), str(scratch/"base/cortdir3.F"), *map(str, objects), "-o", str(exe)]
@@ -233,7 +250,9 @@ def probe(vendor, build_root, reference, scratch, output):
              coupled_reference_scope="Same-shape reference initialization then a prescribed velocity epoch. Analytic equal-modulus LAW19 transverse response and compiled QBAT force-basis composition; not original bag dynamics or part-axis admission.",
              history_reference_scope="Twelve consecutive prescribed velocity epochs per fixed geometry. Analytic transverse elastic energy and compiled force/stress/rate composition with the literal source old-normal/constant-shear numerical energy-report rule; not a full engine trajectory.",
              base_geometry_fixture_sha256=hashlib.sha256(base_path.read_bytes()).hexdigest(),
-             source_sha256=base["source_sha256"],includes_sha256=base["includes_sha256"],
+             source_sha256={**base["source_sha256"],constant_path:hashlib.sha256(constant_source).hexdigest()},
+             includes_sha256=base["includes_sha256"],module_interface_sha256=module_interfaces,
+             build_constant_source_provenance=constant_identity,
              module_object_sha256=base["module_object_sha256"],compiler_flags=base["compiler_flags"],
              driver_sha256=hashlib.sha256(driver.encode()).hexdigest(),executable_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),
              density=8e-7,shear_modulus=.14,poisson=.35,sound_speed=(.38/(1-.35*.35)/8e-7)**.5,

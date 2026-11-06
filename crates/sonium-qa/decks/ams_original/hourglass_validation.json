@@ -1,0 +1,126 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "actual_errors": [
+      0.0,
+      0.0,
+      0.0,
+      1.734723475976807e-18,
+      5.551115123125783e-17
+    ],
+    "actual_nonzero_force_controls": 366,
+    "actual_runtime_controls": 2691,
+    "compiled_controls": 288,
+    "controlled_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "error_fields": [
+      "force",
+      "history",
+      "stiffness",
+      "reported_work",
+      "mass_increment"
+    ],
+    "full_case_qualified": false,
+    "original_hourglass_coefficients": [
+      0.01,
+      0.01,
+      0.01
+    ],
+    "original_igtyp": 1,
+    "original_shells": 897,
+    "physical_work_certified": false,
+    "scope": "Pinned full CHVIS3 IHBE1 isotropic AMS kernel and all original shells at cycles0-2 only;full independent BOXBEAM shell/contact evolution and transient/work qualification remain incomplete.",
+    "source_history_values_unchanged": 30438
+  },
+  "source_compiled_context": "target/miniqa-boxbeam-hourglass-source-v1",
+  "source_runtime_context": "target/miniqa-boxbeam-runtime-source-v2",
+  "source_probe_reproduction": "target/miniqa-boxbeam-runtime-probe-reproduction-v1/result.json",
+  "source_compiled_sha256": {
+    "engine/source/elements/shell/coque/chvis3.F": "c39f092edcbb8d3fba1d590c77d6cdcefe8f5eccfaad666593240d2b2b7ca2d4",
+    "common_source/modules/constant_mod.F": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+    "common_source/modules/elements/element_mod.F90": "03033344fe32907fe10ef1f32819b62445861d603c7efef9c8fe719c261fae83",
+    "engine/share/includes/com04_c.inc": "5e848151056a669919bacdb52ae28938bd869978be6de8461f619e6d19585525",
+    "engine/share/includes/com06_c.inc": "2cbaca20f5a944c2a90ed55299928a0fae55abf242bfdc6fcedff244ddee5ad5",
+    "engine/share/includes/param_c.inc": "fdf61d11b957fc3415d8367e45722ffbbfcab7d5a630fc24f57a683ea3d54045",
+    "engine/share/includes/remesh_c.inc": "a78cd9813944003d08b9fb3743764d9386aa6151d79b22bc532573b602007865",
+    "engine/share/includes/scr02_c.inc": "53a70351e6c9e46fb5ec08e199827df5129deec0dd81a06b8532c9bd3fceb8b2",
+    "engine/share/includes/scr06_c.inc": "b739a1c8ea7cfad791682945c271d0d32a9f3fa080c4cdbd4dd813591a974c6d",
+    "engine/share/includes/scr14_c.inc": "a7ec6a97dd3b5113a179d979d0d9ff66a4c8859415636feb5006f86c3939f57d",
+    "engine/share/includes/scr16_c.inc": "88451e40791ebb08e9bdd1990dbca40fad5f50328aef775d15a7437eaf95cf25",
+    "engine/share/includes/scr17_c.inc": "db56f0562b25b05803aba448236fa228c7ea6151e22000540e84d9ce2d9f80ee",
+    "engine/share/includes/sms_c.inc": "f95904664529c1189a474640c20966e83bc1656ef4430c4dbad5be01c37e955a",
+    "engine/share/r8/my_real.inc": "b2b61dbf62a940a49f92f8458e72e6c7ab92fbae48a72e5a7fce5d6d6bbaf8df",
+    "engine/share/spe_inc/comlock.inc": "470ae1ea6af07d8464cf0a36c65bbb40ba32d40b4e301097b0e33de390424aff",
+    "engine/share/spe_inc/hardware.inc": "10a8e3d40d430fd92ed33b2d1b6fda43262e8c4901340ee740db0f1479ee0b00",
+    "engine/share/spe_inc/implicit_f.inc": "336888d703e8eb082459dfd5f9ed8689b8374bcc6940ab2d53f0df91a0a39cf2",
+    "engine/share/spe_inc/mvsiz_p.inc": "8a0f587350f7738e0f40e375fc1b2c8cb775e4c7540d41762c427cd42724ced7",
+    "engine/share/spe_inc/tlock_c.inc": "c8f6f9a8405c173182acdf114060ec4a9a073e4886b6431da1a1f4fb145b33e4"
+  },
+  "source_runtime_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "compatibility": {
+      "pinned_source_sha256": "c39f092edcbb8d3fba1d590c77d6cdcefe8f5eccfaad666593240d2b2b7ca2d4",
+      "build_source_sha256": "b8f387a8ab0aa812960ebd7136ccd7d31817bb6e197f8ae4ed18d317e4a51788",
+      "executable_payload_sha256": "299091e17fb40d6eb6379be55438eae702898898dd3e7e94427bf97dc8089c7c",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "source": "engine/source/elements/shell/coque/chvis3.F",
+    "before_sha256": "b8f387a8ab0aa812960ebd7136ccd7d31817bb6e197f8ae4ed18d317e4a51788",
+    "instrumented_sha256": "c02297c6921a9a488be829765a82d6c24c7fc2c1cb7e7aadaf2dcd062f1cfb04",
+    "scope": "Observation-only original CHVIS3 input/output histories,force contributions,stiffness and work;no physical state mutation or native case qualification."
+  },
+  "source_engine_sha256": "4fb05a9ca74fca5e6ad85d34aed8446571559904563c658634f3da1dacba3fe6",
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "snapshot": "target/miniqa-boxbeam-hourglass-native-v1",
+  "compiled_executable_sha256": "86aec9662391e45d324f9c9d5f1d9332268ddc1faefb3e2d72c06035ae1e3352",
+  "files": {
+    "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+    "crates/sonium-qa/examples/miniqa_boxbeam_hourglass.rs": "c55ce1d4373cadc5f9927a2f13a4e6636014416e9e08677ef288186d87fce3d9",
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+    "scripts/probe_boxbeam_hourglass.py": "37df0b0cbe9c9f744915dc2888460812400fca029fead5caf46894a97d3407e4",
+    "scripts/probe_boxbeam_runtime.py": "d936844da0947036ce1e5a0828d97f14aa2e0ec2c7f36a2ab1e11c3b3f963f4f",
+    "scripts/audit_boxbeam_hourglass.py": "9e599c572608cdedb46401a9d39491063eea30128de40f813faabb9c3f066e9a",
+    "scripts/test_audit_boxbeam_hourglass.py": "68516e9125e0c18597fe011eceaf4f2f603340d59019e3ef8127778a398d023c"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_source.json.gz": "5833450978ef0400f12699c947be6958b0cff455f0031c1ec9d846efa1627575",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime_source.json.gz": "d1dadbfadc0d4908167d80292482c5e83d41a45e24ac184bac4982ced00dc59a",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/chvis.txt.gz": "04370832a91c9084d7b9262f73c2ba89351d55f826907baf768049bfcd2b02e3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/source_reference.json.gz": "a7b5b2bc4d029f547bf063cc85e15f086e30c1accdc284bce07ffeb91d87838c",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/prepare.json": "a2bdac90f2387f4b78df0707ddd2c99cea5009d270b4e28e7d28e0070684a56e",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/hourglass_runtime/executables.json": "c6bc5457a7e46f0bbae219de2a8ad85c3525e546d977aa7f276d5ab605f1a789"
+  },
+  "checks": {
+    "rust_tests": 15,
+    "runtime_negative_tests": 5,
+    "ams_mass_audit_regression_tests": 8,
+    "source_provenance_regression_tests": 3,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "findings": [
+    "Original processed Hm/Hf/Hr are all0.01;ONEFILE Hr1e-5 is inappropriate for BOXBEAM.",
+    "Original IHBE1,ISMSTR2,IGTYP1,NADMESH0,IDTMINS2 use the isotropic CHVIS3 stiffness branch.",
+    "Engine shell offsets are solver-group order,not physical element IDs. Validation maps exact unchanged connectivity.",
+    "Native hourglass state evolves across three source-observed epochs per element. STI then feeds native CDT3 with physical per-corner mass computed from the native original mesh. Every2691 increment agrees within5.56e-17 scaled error.",
+    "These are controlled/observed-state kernel tests;native full geometry,material,contact and trajectory evolution remain incomplete."
+  ],
+  "remaining": "Implement full native CDEFO3/LAW2 shell kinematics/material history/force assembly using confirmed original defaults,then evolving TYPE7 coefficients,nonlocal AMS acceleration,prescribed velocity and original momentum/energy conventions. Validate all37 physical histories through END8.01 with strict source/native temporal convergence and independent work. No captured geometry/velocity/coefficient histories may drive production evolution."
+}

@@ -1,0 +1,217 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "compared_epochs": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "contact_pair_evaluations": 50,
+    "error_fields": [
+      "position",
+      "old_velocity",
+      "force",
+      "rotational_stiffness",
+      "scaled_inertia",
+      "acceleration",
+      "next_velocity"
+    ],
+    "full_case_qualified": false,
+    "original_end": 8.01,
+    "pcg_iterations": 217,
+    "physical_work_certified": false,
+    "relative_l2_errors": [
+      3.928945542134863e-07,
+      0.019234090079599662,
+      0.01100479878902142,
+      4.2504757437136974e-07,
+      4.1387597058430916e-09,
+      0.03839361426798373,
+      0.014337660138308603
+    ],
+    "rotational_controls": 6853,
+    "scaled_rotational_states": 1989,
+    "scope": "Independent full979-node897-shell native evolution from physical inputs only. Original source nodal states are comparisons after evolution,never trajectory inputs. Sparse original PCG tolerance.001 differs from tighter native solves. Motion diagnostics only;all37 full-duration history/convergence and independent work gates remain required.",
+    "startup_free_residual_source_native": [
+      0.026734424882328467,
+      2.3934927700933114e-11
+    ],
+    "steps": 4,
+    "target": 0.0015,
+    "time": 0.005999999999999999,
+    "worst_rotational_kernel_error": 0.0,
+    "worst_scaled_errors": [
+      3.370601234565295e-06,
+      0.2578502173128452,
+      13.255913587817185,
+      5.213764103242019e-05,
+      2.6052709961810313e-05,
+      208.97579076375325,
+      0.2578502173128452
+    ]
+  },
+  "source_context": "target/miniqa-boxbeam-motion-runtime-source-v2",
+  "source_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "files": {
+      "engine/source/time_step/dtnodams.F": {
+        "compatibility": {
+          "pinned_source_sha256": "56c11c70b0ac4261120ee0d74216c250729f4dc7bceae8911bad87b6056f035d",
+          "build_source_sha256": "9f7ac348979975f3912f45b6a9b10eb7656521dadc7e13e942d73d35b532f458",
+          "executable_payload_sha256": "35c462bc56612418441ee85178b52c7d8a01f6f656582c28193a2f9db5f31090",
+          "executable_payload_identical": true,
+          "copyright_header_only_difference": true
+        },
+        "before_sha256": "9f7ac348979975f3912f45b6a9b10eb7656521dadc7e13e942d73d35b532f458",
+        "instrumented_sha256": "119ebe0572847fcdbfce04184a7e3e920a5338d73eb78f3dd358fae704e358a3"
+      },
+      "engine/source/ams/sms_mass_scale_2.F": {
+        "compatibility": {
+          "pinned_source_sha256": "a07077c1a648faf424f409ebdf5e7adbc6def1fdf5d1f6e7cbd9acf7a6f8ce3e",
+          "build_source_sha256": "27014a04f24acc5a52e89bc63fb61f461cc9c904da7e72522ff834960ed321b3",
+          "executable_payload_sha256": "6e3482aef41cd54e41a45a8bb634fb565190972c0e0cff517c7a6795585d0bcb",
+          "executable_payload_identical": true,
+          "copyright_header_only_difference": true
+        },
+        "before_sha256": "27014a04f24acc5a52e89bc63fb61f461cc9c904da7e72522ff834960ed321b3",
+        "instrumented_sha256": "03b4305e9046168b2f8b1a78c92bca6720d309c5f21af920ed8cdf15cb23f189"
+      },
+      "engine/source/assembly/velocity.F": {
+        "compatibility": {
+          "pinned_source_sha256": "e0bc3a753ed59ca688f63ef147d94bfb694c5e976c0ee1b927452f709ebb9371",
+          "build_source_sha256": "63d3116c511d36acbef24b98e81aece3c9fbf4d856b0319151b5a84cb1ae623a",
+          "executable_payload_sha256": "c107957d27c5a94e33cfb7569bf4be8574c020ea52aec931c61b81753087ea57",
+          "executable_payload_identical": true,
+          "copyright_header_only_difference": true
+        },
+        "before_sha256": "63d3116c511d36acbef24b98e81aece3c9fbf4d856b0319151b5a84cb1ae623a",
+        "instrumented_sha256": "c3572c9a66e1cbf9840d81955a063d049b0d85be3a2ef7615b00cd27d855db62"
+      }
+    },
+    "scope": "Single-thread observation-only before/after rotational AMS and constrained mass solve,and before/after velocity update for all979 physical nodes at cycles0-3,100,1000,4000. No physical-variable mutation or native trajectory qualification."
+  },
+  "source_engine_sha256": "51035733f9c0131f2ea527c732481ef8603224fb59c02996a10ed3509658c9e3",
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "source_probe_reproduction": "target/miniqa-boxbeam-motion-probe-reproduction-v1/result.json",
+  "unchanged_prior_traces": {
+    "miniqa_boxbeam_shell.txt": "eb1f63bccc062a56f2f60556bfc036169efbf7f24674c114a4390eefbcc0a4e5",
+    "miniqa_boxbeam_material.txt": "e11a6adf02e3a48cd11d7ea4f6905b7b267a7d550b249e39a33500986f420458",
+    "miniqa_ams_matrix.txt": "ae1713a74cf86ddb22c1260368b766820089fbef8f5cb8d03a43ec2e18a37ef0",
+    "miniqa_ams_contact.txt": "1b26f425dde1801aadcbc09ed58e4195c6d0ac9f666c64102f948a19af418228",
+    "miniqa_boxbeam_contact_topology.txt": "0c13d6a2a77b6881d0152b2a6686ab5f39bd313fab468b0e0ee62e2cc932bc13",
+    "miniqa_boxbeam_contact_forces.txt": "41679ed5da8d507406c820c970d2dfd5d247af39ac03810fdcbed1220fd61af6"
+  },
+  "snapshot": "target/miniqa-boxbeam-dynamics-native-v1",
+  "compiled_executable_sha256": "6ea90b467f4cbc91aa4e3b813844fbb9cf2ecc1f1c3ddb93fc43ccc3907b14bc",
+  "files": {
+    "scripts/audit_boxbeam_motion.py": "09da9e9acdc93f45acf66b5a572cee8fbb9673d30fce127e580c9089b2fde554",
+    "scripts/test_audit_boxbeam_motion.py": "a69168caae45353b4ed264e80f1cd4227885c8d2198fef822244924a96ac86ce",
+    "scripts/probe_boxbeam_motion_runtime.py": "7e120945ecc7233b30faaff506dcfdba89c45f02b5be00d526e32c5f754db17b",
+    "crates/sonium-qa/examples/miniqa_boxbeam_dynamics.rs": "5803760c5b7a6443a1bbae2f99e109e291fcabf7d34d8f9e1cacb9ce8bd2a3ce",
+    "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+    "crates/sonium-qa/bin/support/ams_rotation.rs": "b7b33440d95e2bd2b86aef08f50e7c3b19eb2de898faa66c71cafed186121ad9",
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+    "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+    "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+    "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+    "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+    "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+    "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "499427bd4b8ecb4e98612241047119a64f870c78af0c9153cfd7b39d5482cc40",
+    "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime_source.json.gz": "faed604a562625c3b2f462db2fd791545d4b2272683c034b68d892e55cf49b07",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/motion.txt.gz": "8d8e593f56f5bcd5249f949d2b75b5dcaf3a47a6046ff33337eccdbe78681a4f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/source_reference.json.gz": "09658d6aad235de7e609dbd54b1d7c3dad0b758e81053cf53950ec9060edd5fe",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/prepare.json": "d3a71bd2a1847ea746f1380534bba08ad9bd5a1d6f8809c07a3667372f170e96",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/motion_runtime/executables.json": "cf87f94eaab323de8d6f57bb1cddc7b8c8239ddcc1894f67e624bf57b06f4c90"
+  },
+  "checks": {
+    "new_rust_tests": 4,
+    "related_rust_regression_tests": 36,
+    "motion_source_negative_tests": 5,
+    "python_regression_tests": 53,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "diff_check": "passed"
+  },
+  "full_native_job": "target/miniqa-boxbeam-full-native-v1/job.json",
+  "full_native_session": 89059,
+  "findings": [
+    "Independent native physical-state driver now computes897-shell/contact forces,nonlocal translational mass,selected rotational inertia,constrained acceleration,original imposed velocity,and variable-halfstep kick/drift. Source trajectories and coefficients are comparisons only.",
+    "DTNODAMS rotational inertia includes ONEP00001 and persists through unloading. All6853 original node updates match exactly,including1989 inertia increases and source accumulated fractional-inertia reporting.",
+    "Ordinary CUPDT3 scatters each element STI/STIR to allfour corners. The first driver attempt incorrectly indexed element stiffness by node ID;the corrected explicit nodal scatter reproduces startup rotational stiffness within4.65e-16. Failed startup trace v1 is retained.",
+    "Source RESOL increments NCYCLE before VELOCITY. Observationv2 labels velocity by NCYCLE-1,then verifies all six complete979-node phases at seven epochs,including exact kicks and acceleration normalization. Sourcev1 misaligned observations remain retained.",
+    "Independent startup position/velocity inputs match exactly. Startup force error5.43e-20 and scaled-inertia error5.31e-16 match the original. Full original source acceleration has2.6734425% free-equation residual on the same matrix;native residual2.40e-11. Initial velocity/acceleration L2 difference3.02967% is retained,not promoted or hidden.",
+    "After four independent steps,old/next velocity L2 differences1.9234%/1.4338% andforce L2 difference1.1005% remain versus the original coarse PCG branch. Original source TOL_SMS=.001 uses a joint projected solve;tighter native CG is retained. No full-history or convergence pass is claimed.",
+    "Observation-only original fullEND8.01 run preserves all30438 decoded values and complete prior shell,material,matrix,contact-inertia,topology andforce traces byte-for-byte. Probe/metadata/fixture reproduce exactly.",
+    "Frozen release5340-step native run completes normally through8.010000000000247 with133673 contact-pair evaluations and291136 PCG iterations. Executable,snapshot,and executed physical-input hashes are verified. All seven observed epochs remain finite. Sparse coarse-source velocity/force L2 differences4.0353%/19.8793% are retained;no full-history or convergence pass is claimed."
+  ],
+  "remaining": "Implement all37 physical history observers and source momentum/kinetic/reporting conventions with separate independent work accounting. Extend native CLI controls for original-enabled AMS target and independent timestep refinements,then require strict native/source convergence and all cross comparisons. Keep original coarse-PCG motion differences visible;current diagnostics do not qualify the case.",
+  "full_native_complete": true,
+  "full_native_diagnostic": {
+    "compared_epochs": [
+      0,
+      1,
+      2,
+      3,
+      100,
+      1000,
+      4000
+    ],
+    "contact_pair_evaluations": 133673,
+    "error_fields": [
+      "position",
+      "old_velocity",
+      "force",
+      "rotational_stiffness",
+      "scaled_inertia",
+      "acceleration",
+      "next_velocity"
+    ],
+    "full_case_qualified": false,
+    "original_end": 8.01,
+    "pcg_iterations": 291136,
+    "physical_work_certified": false,
+    "relative_l2_errors": [
+      0.0006298763095924934,
+      0.040353235193747124,
+      0.1987932088558727,
+      5.3618264697477926e-05,
+      7.045003215404409e-07,
+      0.10789149156542469,
+      0.03868297319584468
+    ],
+    "rotational_controls": 6853,
+    "scaled_rotational_states": 1989,
+    "scope": "Independent full979-node897-shell native evolution from physical inputs only. Original source nodal states are comparisons after evolution,never trajectory inputs. Sparse original PCG tolerance.001 differs from tighter native solves. Motion diagnostics only;all37 full-duration history/convergence and independent work gates remain required.",
+    "startup_free_residual_source_native": [
+      0.026734424882328467,
+      2.3934927700933114e-11
+    ],
+    "steps": 5340,
+    "target": 0.0015,
+    "time": 8.010000000000247,
+    "worst_rotational_kernel_error": 0.0,
+    "worst_scaled_errors": [
+      0.03298602877009895,
+      1.6372459479765826,
+      120.09189833057593,
+      0.02137475571862898,
+      0.021374755718629044,
+      208.97579076375325,
+      1.6240454939722904
+    ]
+  },
+  "full_native_trace_sha256": "3b2c007980b8ec8e5f7d603e06f2da95d0a1e4b6c0b6f89532744f9e95f03490"
+}

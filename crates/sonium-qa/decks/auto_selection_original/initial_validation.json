@@ -1,0 +1,105 @@
+{
+  "case": "AMS/auto_element_selection",
+  "declared_nodes": 786,
+  "driven_nodes": [
+    790
+  ],
+  "end": 0.015,
+  "fixed_dofs": 11,
+  "formulation": 24,
+  "full_case_qualified": false,
+  "mass_comparisons": {
+    "MASS": {
+      "native": 8.498412150412398e-05,
+      "relative_error": 1.769888273020629e-08,
+      "source": 8.498412e-05
+    },
+    "SHELL_5mm_1 MASS": {
+      "native": 4.0379921224487225e-05,
+      "relative_error": 3.0324161789044545e-08,
+      "source": 4.037992e-05
+    },
+    "SHELL_5mm_2 MASS": {
+      "native": 4.037992122448725e-05,
+      "relative_error": 3.032416246029536e-08,
+      "source": 4.037992e-05
+    }
+  },
+  "orphan_nodes": 386,
+  "physical_work_certified": false,
+  "rigid_grips": {
+    "5": {
+      "center": [
+        -0.05000000069999999,
+        -80.99999612764303,
+        1.754999935
+      ],
+      "mass": 9.186003372814117e-07,
+      "master": 789,
+      "members": [
+        793,
+        794,
+        977,
+        978,
+        979,
+        980,
+        981,
+        982
+      ]
+    },
+    "6": {
+      "center": [
+        171.71000700070002,
+        -81.00000387235738,
+        1.7549999350000003
+      ],
+      "mass": 9.186003372814092e-07,
+      "master": 790,
+      "members": [
+        985,
+        986,
+        1169,
+        1170,
+        1171,
+        1172,
+        1173,
+        1174
+      ]
+    }
+  },
+  "scope": "Only virgin physical geometry, material, mass/inertia, original element order, groups and loading curves. No response inputs, force evolution, trajectory or qualification.",
+  "shells": 322,
+  "springs": 7,
+  "thickness_points": 5,
+  "schema": "sonium-miniqa-auto-selection-initialization-v1",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_model.rs": "ae632921363238d25d8c31c4efdbc89e73f4a2736318167aa190dc5d9024f489",
+    "crates/sonium-qa/examples/miniqa_auto_selection_model.rs": "c56954e3d8726d1fd4e6ab087f31a9d1d273bd1e12eb3d48701feff8dfa9c4dc",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_starter.rad": "f4c964496dfc979e779ef8dd82e53d41682e5b30d6e2a4639299941e17ab978c",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_engine.rad": "9f56b5bec59917e6e09a4f1b9a5612385d4a91c1311745f920b5179cbec41b53",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_reference.json.gz": "7c646e748a6b3a4b719091fd90c68c81f8919117374430b5dce12785e9a221d2"
+  },
+  "validation": {
+    "focused_tests": {
+      "passed": 5,
+      "log": "target/miniqa-auto-selection-and-idel-tests-v3.log",
+      "scope": "2 initializer tests and3 IDEL gate tests"
+    },
+    "cargo_check": "target/miniqa-auto-selection-model-check-v1.log",
+    "cargo_clippy": "target/miniqa-auto-selection-model-clippy-v1.log",
+    "focused_clippy": "target/miniqa-auto-selection-model-focused-clippy-v1.log",
+    "all_exit_codes": 0
+  },
+  "remaining": [
+    "Full shell element composition and assembled native trajectory",
+    "Both TYPE2 kinematic ties and TYPE7 contact",
+    "All175 histories, native/source convergence and physical work"
+  ],
+  "processed_controls_validation": "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/initial_runtime_validation.json",
+  "spring_operator_validation": "crates/sonium-qa/decks/auto_selection_original/spring_validation.json",
+  "material_operator_validation": "crates/sonium-qa/decks/auto_selection_original/material_validation.json",
+  "stabilization_operator_validation": "crates/sonium-qa/decks/auto_selection_original/stabilization_validation.json"
+}

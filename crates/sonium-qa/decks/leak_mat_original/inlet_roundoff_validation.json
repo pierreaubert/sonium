@@ -1,0 +1,977 @@
+{
+  "results": {
+    "coarse": {
+      "replay": {
+        "actual_increment_sum": 4333.768833977872,
+        "end": 40.0,
+        "examples": [
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 2.689216705496316e-07,
+            "new_counter": 2.689216705496316e-07,
+            "old_counter": 0.0,
+            "roundoff": -0.0,
+            "species": 0,
+            "time": 1.2498437695288087e-07
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 1.3170888636887096e-06,
+            "new_counter": 1.5860105342383411e-06,
+            "old_counter": 2.689216705496316e-07,
+            "roundoff": -5.293955920339377e-23,
+            "species": 1,
+            "time": 1.2498437695288087e-07
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 9.269748098030734e-07,
+            "new_counter": 2.5129853440414145e-06,
+            "old_counter": 1.5860105342383411e-06,
+            "roundoff": -0.0,
+            "species": 2,
+            "time": 1.2498437695288087e-07
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 3.0716544874076215e-07,
+            "new_counter": 2.820150792782177e-06,
+            "old_counter": 2.5129853440414145e-06,
+            "roundoff": 1.5881867761018131e-22,
+            "species": 3,
+            "time": 1.2498437695288087e-07
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 1.4177601733440508e-07,
+            "new_counter": 2.961926810116582e-06,
+            "old_counter": 2.820150792782177e-06,
+            "roundoff": -7.940933880509066e-23,
+            "species": 4,
+            "time": 1.2498437695288087e-07
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 2.689216705496043e-07,
+            "new_counter": 0.023694202439202124,
+            "old_counter": 0.023693933517531574,
+            "roundoff": 4.886850710065279e-19,
+            "species": 0,
+            "time": 0.001
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 1.317088863687381e-06,
+            "new_counter": 0.02369551952806581,
+            "old_counter": 0.023694202439202124,
+            "roundoff": 5.397717456378029e-19,
+            "species": 1,
+            "time": 0.001
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 9.269748098023967e-07,
+            "new_counter": 0.023696446502875616,
+            "old_counter": 0.02369551952806581,
+            "roundoff": 1.7130182567034156e-18,
+            "species": 2,
+            "time": 0.001
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 3.071654487403767e-07,
+            "new_counter": 0.023696753668324355,
+            "old_counter": 0.023696446502875616,
+            "roundoff": -8.607972326471827e-19,
+            "species": 3,
+            "time": 0.001
+          },
+          {
+            "dt": 1.249843769528809e-07,
+            "increment": 1.4177601733446747e-07,
+            "new_counter": 0.02369689544434169,
+            "old_counter": 0.023696753668324355,
+            "roundoff": 1.3698640339470172e-18,
+            "species": 4,
+            "time": 0.001
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 2.6892167054111866e-07,
+            "new_counter": 2.3698334667964955,
+            "old_counter": 2.369833197874825,
+            "roundoff": 1.6856887386602556e-16,
+            "species": 0,
+            "time": 0.1
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 1.3170888637892344e-06,
+            "new_counter": 2.3698347838853593,
+            "old_counter": 2.3698334667964955,
+            "roundoff": -3.886356568592181e-17,
+            "species": 1,
+            "time": 0.1
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 9.269748096940406e-07,
+            "new_counter": 2.369835710860169,
+            "old_counter": 2.3698347838853593,
+            "roundoff": 1.0659973168666414e-16,
+            "species": 2,
+            "time": 0.1
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 3.0716544873085764e-07,
+            "new_counter": 2.3698360180256177,
+            "old_counter": 2.369835710860169,
+            "roundoff": -9.889459060284699e-17,
+            "species": 3,
+            "time": 0.1
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 1.4177601735287715e-07,
+            "new_counter": 2.369836159801635,
+            "old_counter": 2.3698360180256177,
+            "roundoff": -2.0438995014496913e-16,
+            "species": 4,
+            "time": 0.1
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 2.689216709031725e-07,
+            "new_counter": 23.698372231479464,
+            "old_counter": 23.698371962557793,
+            "roundoff": -1.9348498328422125e-16,
+            "species": 0,
+            "time": 1.0
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 1.3170888631373729e-06,
+            "new_counter": 23.698373548568327,
+            "old_counter": 23.698372231479464,
+            "roundoff": -2.7518046401395126e-16,
+            "species": 1,
+            "time": 1.0
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 9.269748102780233e-07,
+            "new_counter": 23.698374475543137,
+            "old_counter": 23.698373548568327,
+            "roundoff": -4.773830045121954e-16,
+            "species": 2,
+            "time": 1.0
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 3.071654484354777e-07,
+            "new_counter": 23.698374782708584,
+            "old_counter": 23.698374475543137,
+            "roundoff": -1.5798715065981769e-15,
+            "species": 3,
+            "time": 1.0
+          },
+          {
+            "dt": 1.24984376952881e-07,
+            "increment": 1.417760173718807e-07,
+            "new_counter": 23.6983749244846,
+            "old_counter": 23.698374782708584,
+            "roundoff": -6.674827147435964e-16,
+            "species": 4,
+            "time": 1.0
+          },
+          {
+            "dt": 1.2498437695292262e-07,
+            "increment": 1.9480709175752356e-06,
+            "new_counter": 340.45115509953246,
+            "old_counter": 340.45115315146154,
+            "roundoff": -5.513659326198198e-16,
+            "species": 0,
+            "time": 5.0
+          },
+          {
+            "dt": 1.2498437695292262e-07,
+            "increment": 9.54100314919769e-06,
+            "new_counter": 340.4511646405356,
+            "old_counter": 340.45115509953246,
+            "roundoff": -2.5638923289669248e-14,
+            "species": 1,
+            "time": 5.0
+          },
+          {
+            "dt": 1.2498437695292262e-07,
+            "increment": 6.715013572473285e-06,
+            "new_counter": 340.45117135554915,
+            "old_counter": 340.4511646405356,
+            "roundoff": -3.2814886468919904e-15,
+            "species": 2,
+            "time": 5.0
+          },
+          {
+            "dt": 1.2498437695292262e-07,
+            "increment": 2.225109167895084e-06,
+            "new_counter": 340.4511735806583,
+            "old_counter": 340.45117135554915,
+            "roundoff": -2.5621943243692115e-14,
+            "species": 3,
+            "time": 5.0
+          },
+          {
+            "dt": 1.2498437695292262e-07,
+            "increment": 1.0270267001344976e-06,
+            "new_counter": 340.451174607685,
+            "old_counter": 340.4511735806583,
+            "roundoff": 1.2428886070767957e-14,
+            "species": 4,
+            "time": 5.0
+          },
+          {
+            "dt": 1.2499999999993072e-07,
+            "increment": 2.907090207705389e-06,
+            "new_counter": 1507.634901752256,
+            "old_counter": 1507.6348988451657,
+            "roundoff": 1.2400212523195741e-14,
+            "species": 0,
+            "time": 10.0
+          },
+          {
+            "dt": 1.2499999999993072e-07,
+            "increment": 1.4237960562122855e-05,
+            "new_counter": 1507.6349159902165,
+            "old_counter": 1507.634901752256,
+            "roundoff": 5.104976262949954e-14,
+            "species": 1,
+            "time": 10.0
+          },
+          {
+            "dt": 1.2499999999993072e-07,
+            "increment": 1.0020759532056424e-05,
+            "new_counter": 1507.634926010976,
+            "old_counter": 1507.6349159902165,
+            "roundoff": -1.1336235464611596e-13,
+            "species": 2,
+            "time": 10.0
+          },
+          {
+            "dt": 1.2499999999993072e-07,
+            "increment": 3.3205121375036417e-06,
+            "new_counter": 1507.6349293314881,
+            "old_counter": 1507.634926010976,
+            "roundoff": 4.0602941066844936e-14,
+            "species": 3,
+            "time": 10.0
+          },
+          {
+            "dt": 1.2499999999993072e-07,
+            "increment": 1.5326234987180866e-06,
+            "new_counter": 1507.6349308641115,
+            "old_counter": 1507.6349293314881,
+            "roundoff": -9.808288422344911e-14,
+            "species": 4,
+            "time": 10.0
+          },
+          {
+            "dt": 1.2498437695303363e-07,
+            "increment": 1.1016748490760285e-06,
+            "new_counter": 3437.0113631982776,
+            "old_counter": 3437.0113620966026,
+            "roundoff": 1.7590767743531997e-13,
+            "species": 0,
+            "time": 20.0
+          },
+          {
+            "dt": 1.2498437695303363e-07,
+            "increment": 5.3956370813617184e-06,
+            "new_counter": 3437.0113685939145,
+            "old_counter": 3437.0113631982776,
+            "roundoff": -1.9119085553295518e-13,
+            "species": 1,
+            "time": 20.0
+          },
+          {
+            "dt": 1.2498437695303363e-07,
+            "increment": 3.797480708459304e-06,
+            "new_counter": 3437.011372391395,
+            "old_counter": 3437.0113685939145,
+            "roundoff": -1.7753886553305504e-13,
+            "species": 2,
+            "time": 20.0
+          },
+          {
+            "dt": 1.2498437695303363e-07,
+            "increment": 1.2583458449148781e-06,
+            "new_counter": 3437.011373649741,
+            "old_counter": 3437.011372391395,
+            "roundoff": 1.0163828511427478e-13,
+            "species": 3,
+            "time": 20.0
+          },
+          {
+            "dt": 1.2498437695303363e-07,
+            "increment": 5.808050982287641e-07,
+            "new_counter": 3437.011374230546,
+            "old_counter": 3437.011373649741,
+            "roundoff": 3.731283142449491e-14,
+            "species": 4,
+            "time": 20.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 4.3837065651685434e-07,
+            "new_counter": 4135.42476919293,
+            "old_counter": 4135.424768754559,
+            "roundoff": 3.327694864323765e-13,
+            "species": 0,
+            "time": 30.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 2.146994202015461e-06,
+            "new_counter": 4135.4247713399245,
+            "old_counter": 4135.42476919293,
+            "roundoff": -8.174870700958605e-14,
+            "species": 1,
+            "time": 30.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 1.5110668026258876e-06,
+            "new_counter": 4135.424772850992,
+            "old_counter": 4135.4247713399245,
+            "roundoff": 4.367089192422864e-13,
+            "species": 2,
+            "time": 30.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 5.007121201125001e-07,
+            "new_counter": 4135.424773351704,
+            "old_counter": 4135.424772850992,
+            "roundoff": 1.8350686602650127e-13,
+            "species": 3,
+            "time": 30.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 2.311098515823752e-07,
+            "new_counter": 4135.424773582814,
+            "old_counter": 4135.424773351704,
+            "roundoff": 2.809574005030952e-14,
+            "species": 4,
+            "time": 30.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 1.2584802117256483e-07,
+            "new_counter": 4324.63687984444,
+            "old_counter": 4324.636879718592,
+            "roundoff": -3.297935429777592e-13,
+            "species": 0,
+            "time": 39.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 6.163619399323683e-07,
+            "new_counter": 4324.636880460802,
+            "old_counter": 4324.63687984444,
+            "roundoff": -1.090249601270118e-13,
+            "species": 1,
+            "time": 39.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 4.3379873016154287e-07,
+            "new_counter": 4324.636880894601,
+            "old_counter": 4324.636880460802,
+            "roundoff": 2.292589853894838e-13,
+            "species": 2,
+            "time": 39.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 1.4374501761014415e-07,
+            "new_counter": 4324.636881038346,
+            "old_counter": 4324.636880894601,
+            "roundoff": -2.894896346109647e-13,
+            "species": 3,
+            "time": 39.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 6.634725505079302e-08,
+            "new_counter": 4324.636881104693,
+            "old_counter": 4324.636881038346,
+            "roundoff": 3.8344354209240725e-13,
+            "species": 4,
+            "time": 39.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 8.143126152973666e-08,
+            "new_counter": 4333.768842909623,
+            "old_counter": 4333.768842828192,
+            "roundoff": 3.465935024711169e-13,
+            "species": 0,
+            "time": 40.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 3.9882298143199033e-07,
+            "new_counter": 4333.768843308447,
+            "old_counter": 4333.768842909623,
+            "roundoff": 4.49737158203235e-13,
+            "species": 1,
+            "time": 40.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 2.8069382363243874e-07,
+            "new_counter": 4333.7688435891405,
+            "old_counter": 4333.768843308447,
+            "roundoff": -1.1180306699304813e-13,
+            "species": 2,
+            "time": 40.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 9.301173107520086e-08,
+            "new_counter": 4333.768843682152,
+            "old_counter": 4333.7688435891405,
+            "roundoff": -4.3640898880642593e-13,
+            "species": 3,
+            "time": 40.0
+          },
+          {
+            "dt": 1.2499999999970867e-07,
+            "increment": 4.293069126604541e-08,
+            "new_counter": 4333.768843725083,
+            "old_counter": 4333.768843682152,
+            "roundoff": 1.8714174211956112e-13,
+            "species": 4,
+            "time": 40.0
+          }
+        ],
+        "full_case_qualified": false,
+        "gas_dt": 1.25e-07,
+        "gas_or_mechanical_response_used": false,
+        "independent_addition_roundoff": 9.74721033164954e-06,
+        "macrosteps": 40000,
+        "microsteps": 320020076,
+        "physical_work_certified": false,
+        "reported_inlet": 4333.768843725083,
+        "roundoff_identity": -8.91550644210393e-14,
+        "structural_dt": 0.001
+      },
+      "comparisons": {
+        "law19": {
+          "reported_counter_bit_exact": true,
+          "previous_gas_closure": -9.667900606828248e-06,
+          "closure_after_inlet_rounding_only": 7.930972482129113e-08,
+          "remaining_exceeds_absolute_1e_minus_8": true,
+          "coupled_summary_sha256": "83043a40170e820718d91ab0c53c293753bcb53d9f42b4da7f1a8ec0148ea17d"
+        },
+        "law58": {
+          "reported_counter_bit_exact": true,
+          "previous_gas_closure": -9.74150097443933e-06,
+          "closure_after_inlet_rounding_only": 5.709357210209609e-09,
+          "remaining_exceeds_absolute_1e_minus_8": false,
+          "coupled_summary_sha256": "82a6ad281da5262f67808f3439f0214f085a84b6ebdaa28af3ec1fac22a151a4"
+        }
+      },
+      "replay_sha256": "a6cc5137826ccd40d5d9c39a0bd676c20e6a4a2871f667984a52186ed01156f0"
+    },
+    "fine": {
+      "replay": {
+        "actual_increment_sum": 4333.768834202122,
+        "end": 40.0,
+        "examples": [
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 1.344608352748158e-07,
+            "new_counter": 1.344608352748158e-07,
+            "old_counter": 0.0,
+            "roundoff": -0.0,
+            "species": 0,
+            "time": 6.249218847644044e-08
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 6.585444318443548e-07,
+            "new_counter": 7.930052671191706e-07,
+            "old_counter": 1.344608352748158e-07,
+            "roundoff": -2.6469779601696886e-23,
+            "species": 1,
+            "time": 6.249218847644044e-08
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 4.634874049015367e-07,
+            "new_counter": 1.2564926720207073e-06,
+            "old_counter": 7.930052671191706e-07,
+            "roundoff": -0.0,
+            "species": 2,
+            "time": 6.249218847644044e-08
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 1.5358272437038108e-07,
+            "new_counter": 1.4100753963910884e-06,
+            "old_counter": 1.2564926720207073e-06,
+            "roundoff": 7.940933880509066e-23,
+            "species": 3,
+            "time": 6.249218847644044e-08
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 7.088800866720254e-08,
+            "new_counter": 1.480963405058291e-06,
+            "old_counter": 1.4100753963910884e-06,
+            "roundoff": -3.970466940254533e-23,
+            "species": 4,
+            "time": 6.249218847644044e-08
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 1.3446083527527357e-07,
+            "new_counter": 0.02369628942348401,
+            "old_counter": 0.023696154962648736,
+            "roundoff": -2.270842392029576e-19,
+            "species": 0,
+            "time": 0.001
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 6.585444318462369e-07,
+            "new_counter": 0.023696947967915858,
+            "old_counter": 0.02369628942348401,
+            "roundoff": 1.1929400270892752e-18,
+            "species": 1,
+            "time": 0.001
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 4.634874049017687e-07,
+            "new_counter": 0.02369741145532076,
+            "old_counter": 0.023696947967915858,
+            "roundoff": -1.4485322189232604e-18,
+            "species": 2,
+            "time": 0.001
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 1.5358272437119796e-07,
+            "new_counter": 0.02369756503804513,
+            "old_counter": 0.02369741145532076,
+            "roundoff": 2.9471452608529312e-19,
+            "species": 3,
+            "time": 0.001
+          },
+          {
+            "dt": 6.249218847644045e-08,
+            "increment": 7.088800866738219e-08,
+            "new_counter": 0.023697635926053798,
+            "old_counter": 0.02369756503804513,
+            "roundoff": 5.364762580773916e-19,
+            "species": 4,
+            "time": 0.001
+          },
+          {
+            "dt": 6.24921884764405e-08,
+            "increment": 1.3446083525044523e-07,
+            "new_counter": 2.369835553797083,
+            "old_counter": 2.3698354193362476,
+            "roundoff": 1.0439853128476663e-16,
+            "species": 0,
+            "time": 0.1
+          },
+          {
+            "dt": 6.24921884764405e-08,
+            "increment": 6.585444317316518e-07,
+            "new_counter": 2.369836212341515,
+            "old_counter": 2.369835553797083,
+            "roundoff": 1.4353365043962224e-16,
+            "species": 1,
+            "time": 0.1
+          },
+          {
+            "dt": 6.24921884764405e-08,
+            "increment": 4.634874048470203e-07,
+            "new_counter": 2.3698366758289198,
+            "old_counter": 2.369836212341515,
+            "roundoff": 5.329986584333207e-17,
+            "species": 2,
+            "time": 0.1
+          },
+          {
+            "dt": 6.24921884764405e-08,
+            "increment": 1.535827243285063e-07,
+            "new_counter": 2.369836829411644,
+            "old_counter": 2.3698366758289198,
+            "roundoff": -1.252478502347372e-17,
+            "species": 3,
+            "time": 0.1
+          },
+          {
+            "dt": 6.24921884764405e-08,
+            "increment": 7.088800864793324e-08,
+            "new_counter": 2.369836900299653,
+            "old_counter": 2.369836829411644,
+            "roundoff": 1.4835496197539372e-16,
+            "species": 4,
+            "time": 0.1
+          },
+          {
+            "dt": 6.249999999999312e-08,
+            "increment": 1.3447764247443853e-07,
+            "new_counter": 23.698374323486437,
+            "old_counter": 23.698374189008796,
+            "roundoff": -1.0075371939597381e-15,
+            "species": 0,
+            "time": 1.0
+          },
+          {
+            "dt": 6.249999999999312e-08,
+            "increment": 6.586267486505439e-07,
+            "new_counter": 23.698374982113187,
+            "old_counter": 23.698374323486437,
+            "roundoff": 9.328469139318176e-16,
+            "species": 1,
+            "time": 1.0
+          },
+          {
+            "dt": 6.249999999999312e-08,
+            "increment": 4.6354533914415386e-07,
+            "new_counter": 23.698375445658527,
+            "old_counter": 23.698374982113187,
+            "roundoff": 1.6344833205976874e-15,
+            "species": 2,
+            "time": 1.0
+          },
+          {
+            "dt": 6.249999999999312e-08,
+            "increment": 1.5360192214160012e-07,
+            "new_counter": 23.698375599260448,
+            "old_counter": 23.698375445658527,
+            "roundoff": -1.6254336205892225e-15,
+            "species": 3,
+            "time": 1.0
+          },
+          {
+            "dt": 6.249999999999312e-08,
+            "increment": 7.0896869587628e-08,
+            "new_counter": 23.69837567015732,
+            "old_counter": 23.698375599260448,
+            "roundoff": 1.0088427628990326e-15,
+            "species": 4,
+            "time": 1.0
+          },
+          {
+            "dt": 6.249999999996536e-08,
+            "increment": 9.741572221667193e-07,
+            "new_counter": 340.4511701152643,
+            "old_counter": 340.4511691411071,
+            "roundoff": -5.051584642262611e-15,
+            "species": 0,
+            "time": 5.0
+          },
+          {
+            "dt": 6.249999999996536e-08,
+            "increment": 4.7710979184429205e-06,
+            "new_counter": 340.4511748863622,
+            "old_counter": 340.4511701152643,
+            "roundoff": -1.2356268453892188e-14,
+            "species": 1,
+            "time": 5.0
+          },
+          {
+            "dt": 6.249999999996536e-08,
+            "increment": 3.357926487605401e-06,
+            "new_counter": 340.45117824428866,
+            "old_counter": 340.4511748863622,
+            "roundoff": -2.8048053127700508e-14,
+            "species": 2,
+            "time": 5.0
+          },
+          {
+            "dt": 6.249999999996536e-08,
+            "increment": 1.112693665364867e-06,
+            "new_counter": 340.4511793569823,
+            "old_counter": 340.45117824428866,
+            "roundoff": 1.6176556876115007e-15,
+            "species": 3,
+            "time": 5.0
+          },
+          {
+            "dt": 6.249999999996536e-08,
+            "increment": 5.135775401238534e-07,
+            "new_counter": 340.4511798705599,
+            "old_counter": 340.4511793569823,
+            "roundoff": 2.0799441732508863e-14,
+            "species": 4,
+            "time": 5.0
+          },
+          {
+            "dt": 6.249218847651682e-08,
+            "increment": 1.4533634294102087e-06,
+            "new_counter": 1507.6349247335752,
+            "old_counter": 1507.6349232802118,
+            "roundoff": 9.075912925325387e-15,
+            "species": 0,
+            "time": 10.0
+          },
+          {
+            "dt": 6.249218847651682e-08,
+            "increment": 7.118090620360453e-06,
+            "new_counter": 1507.634931851666,
+            "old_counter": 1507.6349247335752,
+            "roundoff": 8.672068410733392e-14,
+            "species": 1,
+            "time": 10.0
+          },
+          {
+            "dt": 6.249218847651682e-08,
+            "increment": 5.009753624434125e-06,
+            "new_counter": 1507.6349368614194,
+            "old_counter": 1507.634931851666,
+            "roundoff": -1.0218926077646415e-13,
+            "species": 2,
+            "time": 10.0
+          },
+          {
+            "dt": 6.249218847651682e-08,
+            "increment": 1.66004855607289e-06,
+            "new_counter": 1507.634938521468,
+            "old_counter": 1507.6349368614194,
+            "roundoff": 5.450155932065651e-14,
+            "species": 3,
+            "time": 10.0
+          },
+          {
+            "dt": 6.249218847651682e-08,
+            "increment": 7.662159690085617e-07,
+            "new_counter": 1507.634939287684,
+            "old_counter": 1507.634938521468,
+            "roundoff": -1.0669515979493035e-13,
+            "species": 4,
+            "time": 10.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 5.509063209736034e-07,
+            "new_counter": 3437.0113678777852,
+            "old_counter": 3437.011367326879,
+            "roundoff": 8.574190884354048e-14,
+            "species": 0,
+            "time": 20.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 2.698155798223963e-06,
+            "new_counter": 3437.011370575941,
+            "old_counter": 3437.0113678777852,
+            "roundoff": -1.5797784917926565e-13,
+            "species": 1,
+            "time": 20.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 1.8989775353050463e-06,
+            "new_counter": 3437.0113724749185,
+            "old_counter": 3437.011370575941,
+            "roundoff": 1.0827233567211345e-13,
+            "species": 2,
+            "time": 20.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 6.292514887955675e-07,
+            "new_counter": 3437.01137310417,
+            "old_counter": 3437.0113724749185,
+            "roundoff": 1.557727174857017e-13,
+            "species": 3,
+            "time": 20.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 2.904388316140718e-07,
+            "new_counter": 3437.011373394609,
+            "old_counter": 3437.01137310417,
+            "roundoff": 1.1594479690133655e-13,
+            "species": 4,
+            "time": 20.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 2.1918532825842717e-07,
+            "new_counter": 4135.424771874715,
+            "old_counter": 4135.424771655529,
+            "roundoff": 1.6638474321618826e-13,
+            "species": 0,
+            "time": 30.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 1.0734966003780278e-06,
+            "new_counter": 4135.424772948211,
+            "old_counter": 4135.424771874715,
+            "roundoff": 5.0079984443792726e-15,
+            "species": 1,
+            "time": 30.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 7.555334760627312e-07,
+            "new_counter": 4135.424773703745,
+            "old_counter": 4135.424772948211,
+            "roundoff": 1.4360467224642539e-13,
+            "species": 2,
+            "time": 30.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 2.5035606005625006e-07,
+            "new_counter": 4135.424773954101,
+            "old_counter": 4135.424773703745,
+            "roundoff": -3.629939178732135e-13,
+            "species": 3,
+            "time": 30.0
+          },
+          {
+            "dt": 6.249999999985433e-08,
+            "increment": 1.1555496471046858e-07,
+            "new_counter": 4135.4247740696555,
+            "old_counter": 4135.424773954101,
+            "roundoff": -2.4871410960173484e-14,
+            "species": 4,
+            "time": 30.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 6.291610139905783e-08,
+            "new_counter": 4324.636892435596,
+            "old_counter": 4324.6368923726795,
+            "roundoff": 1.3585488027077998e-14,
+            "species": 0,
+            "time": 39.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 3.08142588355638e-07,
+            "new_counter": 4324.636892743738,
+            "old_counter": 4324.636892435596,
+            "roundoff": -3.2642675925127925e-13,
+            "species": 1,
+            "time": 39.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 2.168724551573104e-07,
+            "new_counter": 4324.636892960611,
+            "old_counter": 4324.636892743738,
+            "roundoff": 1.9445925143276278e-13,
+            "species": 2,
+            "time": 39.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 7.186362377645793e-08,
+            "new_counter": 4324.636893032474,
+            "old_counter": 4324.636892960611,
+            "roundoff": 1.0008412999117638e-13,
+            "species": 3,
+            "time": 39.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 3.3169541000894044e-08,
+            "new_counter": 4324.636893065644,
+            "old_counter": 4324.636893032474,
+            "roundoff": -2.6922723535158867e-13,
+            "species": 4,
+            "time": 39.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 4.071048155443565e-08,
+            "new_counter": 4333.76885421392,
+            "old_counter": 4333.76885417321,
+            "roundoff": 3.2028632416456206e-13,
+            "species": 0,
+            "time": 40.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 1.9938679298399155e-07,
+            "new_counter": 4333.768854413307,
+            "old_counter": 4333.76885421392,
+            "roundoff": -8.850371604281456e-14,
+            "species": 1,
+            "time": 40.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 1.4032956986554447e-07,
+            "new_counter": 4333.768854553637,
+            "old_counter": 4333.768854413307,
+            "roundoff": 5.649807722840489e-15,
+            "species": 2,
+            "time": 40.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 4.6500080816843136e-08,
+            "new_counter": 4333.768854600136,
+            "old_counter": 4333.768854553637,
+            "roundoff": -3.451992986344106e-13,
+            "species": 3,
+            "time": 40.0
+          },
+          {
+            "dt": 6.249218847673883e-08,
+            "increment": 2.1462660202635374e-08,
+            "new_counter": 4333.768854621599,
+            "old_counter": 4333.768854600136,
+            "roundoff": -4.042301978129465e-13,
+            "species": 4,
+            "time": 40.0
+          }
+        ],
+        "full_case_qualified": false,
+        "gas_dt": 6.25e-08,
+        "gas_or_mechanical_response_used": false,
+        "independent_addition_roundoff": 2.0419476259516734e-05,
+        "macrosteps": 80000,
+        "microsteps": 640038572,
+        "physical_work_certified": false,
+        "reported_inlet": 4333.768854621599,
+        "roundoff_identity": 3.815924796469767e-13,
+        "structural_dt": 0.0005
+      },
+      "comparisons": {
+        "law19": {
+          "reported_counter_bit_exact": true,
+          "previous_gas_closure": -2.026625914429176e-05,
+          "closure_after_inlet_rounding_only": 1.5321711522497196e-07,
+          "remaining_exceeds_absolute_1e_minus_8": true,
+          "coupled_summary_sha256": "ef010665b86830c76b57b3c40046eb733f233a78b7a98a2e5a80ef621bcc22d5"
+        },
+        "law58": {
+          "reported_counter_bit_exact": true,
+          "previous_gas_closure": -2.0352757813233092e-05,
+          "closure_after_inlet_rounding_only": 6.671844628364161e-08,
+          "remaining_exceeds_absolute_1e_minus_8": true,
+          "coupled_summary_sha256": "fca361247fb923be7a01e4658f1b110cd8d58bca7fc41d0c274f191221425bf7"
+        }
+      },
+      "replay_sha256": "7e5a37b9a770c1340b3e287ce43260ce570276a4a6d609b5794a893dc9f6a1e6"
+    }
+  },
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "FullEND40 prescribed-input additions only; no gas/mechanical response used. Exact rational controls validate independently measured counter rounding. Residual remaining after this correction is explicitly retained, not qualified."
+}

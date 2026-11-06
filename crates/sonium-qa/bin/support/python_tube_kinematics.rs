@@ -4,7 +4,7 @@
 //! Finite-step correction, constitutive stabilization, and global frame updates
 //! remain separate; this operator alone is not a complete transient element.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 #[derive(Debug)]
 pub struct Operators {
     pub area: f64,
@@ -25,7 +25,8 @@ impl Operators {
     /// # Errors
     /// Rejects invalid local geometry or nonfinite operators.
     pub fn with_drilling(local: [[f64; 3]; 4], drilling_enabled: bool) -> Result<Self, String> {
-        let rest = super::projection::project(local, [0.; 24])?;
+        let projector = super::projection::Projector::new(local)?;
+        let rest = projector.apply([0.; 24])?;
         // CZCORP5 explicitly sets Z1 to zero below its warp threshold.
         let base_local = if rest.warped {
             local
@@ -33,17 +34,31 @@ impl Operators {
             local.map(|p| [p[0], p[1], 0.])
         };
         let base = super::qeph::Operators::new(base_local)?;
-        let drilling = super::drilling::Operators::new(base_local)?;
+        let drilling = if drilling_enabled {
+            Some(super::drilling::Operators::new(base_local)?)
+        } else {
+            None
+        };
         let mut out = Self {
             area: base.area,
             matrix: [[0.; 24]; 25],
         };
+        // Flat ISROT0 projection is identity on all base strain rows. Copy
+        // those rows directly instead of applying them to24 unit vectors.
+        if !rest.warped && !drilling_enabled {
+            out.matrix[..8].copy_from_slice(&base.constant);
+            out.matrix[8..14].copy_from_slice(&base.hourglass);
+            if out.matrix.iter().flatten().any(|v| !v.is_finite()) {
+                return Err("nonfinite composed QEPH operator".into());
+            }
+            return Ok(out);
+        }
         for dof in 0..24 {
             let mut v = [0.; 24];
             v[dof] = 1.;
-            let projection = super::projection::project(local, v)?;
+            let projection = projector.apply(v)?;
             let r = base.rates(projection.velocity)?;
-            let d = if drilling_enabled {
+            let d = if let Some(drilling) = &drilling {
                 drilling.rates(projection.velocity, projection.drilling, r.hourglass)?
             } else {
                 super::drilling::Rates {

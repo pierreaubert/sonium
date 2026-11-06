@@ -1,0 +1,72 @@
+{
+  "schema": "sonium-miniqa-auto-selection-material-v1",
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "controls": 2898,
+    "full_case_qualified": false,
+    "material_point_updates": 14490,
+    "maximum_scaled_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_work_certified": false,
+    "scope": "Original IPLA1/ITHK1 section/material/viscosity/work and QEPH yield/plastic factors; full coupled shell trajectory remains separate.",
+    "source_values_preserved": 26400,
+    "yielding_controls": 107
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_material.rs": "fed719618c509240eda5c7c92ffb967893bc43d34cda2620114f76b3209e69e1",
+    "crates/sonium-qa/examples/miniqa_auto_selection_material.rs": "c8b12969f445823e9e4ee8e813affede3486bc342eae9abe75b0bad0fc6d4496",
+    "scripts/probe_boxbeam_material_runtime.py": "056961c4b5ae7fb232de902d69267d146b3155f48a9510cefd80d10d8a12f92d",
+    "scripts/audit_auto_selection_material.py": "6f9af45a98a99f0e8011108b8e0246c01fa5ad0224126c5cb2731a1cb3add528",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/material_runtime_source.json.gz": "1fbf0f946b82fe3ab5b9fea6f04e6b45a75ab6b74f3b1a1cb8d95c07c0361dc4"
+  },
+  "source_job": "target/miniqa-auto-selection-material-source-v2/job.json",
+  "processed_controls": {
+    "IPLA": 1,
+    "ITHK": 1,
+    "JHBE": 23,
+    "ISMSTR": 2,
+    "NPT": 5,
+    "NLAY": 1,
+    "IFAILURE": 0,
+    "C": 0.0,
+    "membrane_viscosity": 0.015000000000000003,
+    "young": 210000.0,
+    "poisson": 0.3,
+    "hardening": [
+      270.0,
+      350.0,
+      0.59
+    ],
+    "yield_limit": 1e+20,
+    "initial_thickness": 1.17
+  },
+  "checks": {
+    "focused_rust_tests_passed": 15,
+    "rust_tests": "target/miniqa-auto-selection-material-final-tests-v3.log",
+    "cargo_check": "target/miniqa-auto-selection-material-check-v3.log",
+    "cargo_clippy": "target/miniqa-auto-selection-material-clippy-v3.log",
+    "focused_clippy": "target/miniqa-auto-selection-material-focused-clippy-v3.log",
+    "python_regression": "target/miniqa-auto-selection-material-python-regression-v3.log",
+    "all_exit_codes": 0
+  },
+  "source_element_order": "Engine optimization reorders shell IDs across part groups. All322 physical IDs are checked exactly once per epoch, independent of card order; the native model retains its original physical card order.",
+  "remaining": [
+    "QEPH shell kinematics,frame transport,stabilization and global forces",
+    "Virgin complete shell/spring/TYPE2/TYPE7 trajectory",
+    "All175 original physical histories with native/source refinement and independent transient work"
+  ]
+}

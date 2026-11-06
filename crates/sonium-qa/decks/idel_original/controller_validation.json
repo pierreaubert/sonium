@@ -1,0 +1,318 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "controller_admitted_for_saved_trajectories": true,
+  "controller_scope": "Original hash-checked physical cards and engine controls. Every force epoch verifies that shell CST freezing, nodal CST added mass and unscaled contact DEL bounds require no state change. Any active floor branch rejects before commit. No claim of implementing the activated branches. Final finer runs require fresh enforcement of the same guard.",
+  "source_control_mapping": {
+    "FREFORM": "/DT/INTER/DEL remains IDTMIN(10)=2 despite later CST; /DT/INTER/CST selects IDTMIN(11)=8 with NODADT=0",
+    "CDT3_C3DT3": "Element CST activates at dt<=floor; original shells remain OFF1",
+    "DTNODA": "I7KGLO branch checks translation after rigid stiffness condensation; added mass activates at nodal_dt<floor",
+    "I7FOR3": "DEL checks unscaled half clearance/closing-speed time <= floor",
+    "rigid_bricks": "All24 bricks belong to the active70-member rigid plate; Model::from_decks verifies exact membership"
+  },
+  "pinned_source_identity": {
+    "engine/source/input/freform.F": {
+      "pinned_sha256": "5a81e1e540d78b462744bd9413f271204124444b7fbd97923e4c20974dda6d25",
+      "current_equals_pinned": false,
+      "current_sha256": "1c001cfbce430484b7a22fb7f4cd4ab11ba7dc04dda54fe595fe4ff89fb19b04",
+      "equals_pinned_excluding_copyright_comment_lines": true
+    },
+    "engine/source/elements/shell/coque/cdt3.F": {
+      "pinned_sha256": "a9a78a782c0997f5dc11363c20921924cc2087f77eeec79d7076cfacffe4327a",
+      "current_equals_pinned": false,
+      "current_sha256": "7a793c495c781d9aa0291a4539dea694fb600757de3e6b4d5c5d01f870b6f858",
+      "equals_pinned_excluding_copyright_comment_lines": true
+    },
+    "engine/source/elements/sh3n/coque3n/c3dt3.F": {
+      "pinned_sha256": "a8dfdfad230aec3619854c11665d4d50a7be57a7012f8279109f90b20518f926",
+      "current_equals_pinned": false,
+      "current_sha256": "a3943ecf54143a030822e0cddf7e25f9fd3b456c65c9481550f5a83403b602a0",
+      "equals_pinned_excluding_copyright_comment_lines": true
+    },
+    "engine/source/interfaces/int07/i7for3.F": {
+      "pinned_sha256": "21dd82deaf056011d8d2bf73069f32c67b879b039d40fcd203c1c6dcbc1d2787",
+      "current_equals_pinned": false,
+      "current_sha256": "68577fe84f2ff3885698edc45268484a09dee8e3a6e6aaf7940d27250dec685a",
+      "equals_pinned_excluding_copyright_comment_lines": true
+    },
+    "engine/source/time_step/dtnoda.F": {
+      "pinned_sha256": "447e00437a6aa81130ff77565d11eb85a506fafc80588d63214f181c7983ae49",
+      "current_equals_pinned": false,
+      "current_sha256": "498a912d2cd8f55bdfb2543cd4d851b07b9d18412e6ad4576c1e3a01e84499d9",
+      "equals_pinned_excluding_copyright_comment_lines": true
+    }
+  },
+  "runs": [
+    {
+      "maximum_dt": 0.0001,
+      "summary": {
+        "case": "INTERF/INT_7/idel7=2",
+        "contact_pair_evaluations": 2943,
+        "controller_audit": {
+          "admitted_without_floor_activation": true,
+          "epochs": 1307,
+          "minimum_nodal_dt": 1.4360646723449182e-05,
+          "minimum_shell_dt": 3.931904341378814e-05,
+          "minimum_unscaled_contact_kinematic_dt": 0.0006622056841336299
+        },
+        "full_case_qualified": false,
+        "maximum_dt": 0.0001,
+        "physical_histories": 70,
+        "physical_work_certified": false,
+        "samples": 1307,
+        "scope": "All70 original physical histories, every native force epoch through END0.05, from virgin physical shell/rigid/contact state. Source/native refinement and independent physical-work gates remain required.",
+        "steps": 1306,
+        "time": 0.05,
+        "work_audit": {
+          "last": {
+            "accounted_total_balance": 6.59147828011757,
+            "component_accounting_identity": 1.1368683772161603e-13,
+            "contact_balance": 1.485111572304298,
+            "contact_nodal_work_removed": 9.377816193207769,
+            "contact_potential": 0.0,
+            "contact_terms": {
+              "arithmetic_work": -8.82545138437689e-13,
+              "component_identity_error": 7.105427357601002e-14,
+              "force_time": -26.366855335614076,
+              "friction_time": 0.30364677575156085,
+              "geometric_work": 0.01782497211774189,
+              "interpolation_work": -0.01262765417342317,
+              "normal_time": 0.8628687629039975,
+              "potential_quadrature": -26.05345661990884,
+              "source_potential_difference": 0.0
+            },
+            "friction_work": 3.529846252488217,
+            "fully_accounted_total_balance": 1.2878587085651816e-13,
+            "independent_contact": {
+              "arithmetic_power": 0.0,
+              "force_roundoff_ratio": 0.0,
+              "friction": 0.0,
+              "geometric": 0.0,
+              "interpolation": 0.0,
+              "nodal_power": 0.0,
+              "normal_damping": 0.0,
+              "potential": 0.0,
+              "potential_rate": 0.0,
+              "power_identity_error": 0.0,
+              "source_potential_difference": 0.0
+            },
+            "initial_energy": 69.08184957062494,
+            "internal_energy": 14.20900262547689,
+            "kinetic_energy": 38.385805832808025,
+            "kinetic_terms": {
+              "local": {
+                "applied_work": 0.012198494206067827,
+                "arithmetic": -1.0865041832172877e-16,
+                "force_error": 1.9457590103480066e-16,
+                "force_roundoff": -2.2816339394579926e-18,
+                "identity": 2.2235583871117043e-14,
+                "inertial_time": -1.7996009571056382e-05,
+                "kinetic_change": 0.01218049821410716,
+                "rigid_constraint": 0.0,
+                "rigid_frame": -1.6867117294674122e-15,
+                "rigid_load": 1.758995223620269e-11
+              },
+              "total": {
+                "applied_work": -37.2875220179343,
+                "arithmetic": 6.040363633303894e-15,
+                "force_error": 2.196931492205159e-16,
+                "force_roundoff": 1.909518208434863e-15,
+                "identity": -5.595524044110789e-14,
+                "inertial_time": 6.591475405336653,
+                "kinetic_change": -30.696043737816915,
+                "rigid_constraint": 3.930700226858035e-06,
+                "rigid_frame": -2.0459210069814192e-07,
+                "rigid_load": -8.513273451015024e-07
+              }
+            },
+            "nodal_balance": 6.591478280117457,
+            "normal_damping": 7.33308151302385,
+            "raw_total_balance": 21.43540132584991,
+            "relative_accounted_total_balance": 0.09541548642786203,
+            "relative_fully_accounted_total_balance": 1.8642504747192036e-15,
+            "relative_raw_total_balance": 0.3102899163684913,
+            "reported_hourglass_energy": 27.05951467267786,
+            "shell_balance": 13.35881147342814,
+            "shell_force_work_identity": -1.2434497875801753e-14,
+            "shell_nodal_work": 27.909705824726608,
+            "shell_terms": {
+              "hourglass_identity": 9.627541106605895e-16,
+              "hourglass_increment": 27.05951467267782,
+              "hourglass_kinematic": 0.3143940431054767,
+              "hourglass_restoring": 13.709305851396685,
+              "hourglass_time": 13.035814778175684,
+              "material_finite": -0.08242373656570354,
+              "material_frame": 0.0910263887126549,
+              "material_identity": -5.2762297229292735e-15,
+              "material_increment": 14.209002625476831,
+              "material_restoring": 14.200399973329935
+            }
+          },
+          "physical_work_certified": false,
+          "worst_relative_accounted_total_balance": 0.13853697804396628,
+          "worst_relative_fully_accounted_total_balance": 2.2242436698373946e-15,
+          "worst_relative_raw_total_balance": 0.3102899163684913
+        }
+      },
+      "history": "target/miniqa-idel-controller-admission-v2/adaptive.jsonl",
+      "history_sha256": "e61cebfacfd5fc118a8ddab7357cb2739d4e30d234e32fea2e5e06e825719843",
+      "previous_history": "target/miniqa-idel-fully-accounted-adaptive-v2.jsonl",
+      "previous_history_sha256": "e61cebfacfd5fc118a8ddab7357cb2739d4e30d234e32fea2e5e06e825719843",
+      "byte_identical": true
+    },
+    {
+      "maximum_dt": 1e-06,
+      "summary": {
+        "case": "INTERF/INT_7/idel7=2",
+        "contact_pair_evaluations": 127673,
+        "controller_audit": {
+          "admitted_without_floor_activation": true,
+          "epochs": 50001,
+          "minimum_nodal_dt": 3.7293097018795674e-06,
+          "minimum_shell_dt": 3.932035814384087e-05,
+          "minimum_unscaled_contact_kinematic_dt": 0.0008123828823817874
+        },
+        "full_case_qualified": false,
+        "maximum_dt": 1e-06,
+        "physical_histories": 70,
+        "physical_work_certified": false,
+        "samples": 50001,
+        "scope": "All70 original physical histories, every native force epoch through END0.05, from virgin physical shell/rigid/contact state. Source/native refinement and independent physical-work gates remain required.",
+        "steps": 50000,
+        "time": 0.05,
+        "work_audit": {
+          "last": {
+            "accounted_total_balance": 9.13327853352408e-06,
+            "component_accounting_identity": -1.7580381594939354e-13,
+            "contact_balance": 0.0632867690125698,
+            "contact_nodal_work_removed": 7.243828831387945,
+            "contact_potential": 0.0,
+            "contact_terms": {
+              "arithmetic_work": -1.8272210650094272e-13,
+              "component_identity_error": -1.4210854715202004e-14,
+              "force_time": -0.4746981381831663,
+              "friction_time": 1.5987211554602254e-14,
+              "geometric_work": 0.05207775972434245,
+              "interpolation_work": -0.005686521710495188,
+              "normal_time": -1.2434497875801753e-14,
+              "potential_quadrature": -0.4578026071842504,
+              "source_potential_difference": 0.0
+            },
+            "friction_work": 2.8898024014939208,
+            "fully_accounted_total_balance": -7.699968253608268e-15,
+            "independent_contact": {
+              "arithmetic_power": 0.0,
+              "force_roundoff_ratio": 0.0,
+              "friction": 0.0,
+              "geometric": 0.0,
+              "interpolation": 0.0,
+              "nodal_power": 0.0,
+              "normal_damping": 0.0,
+              "potential": 0.0,
+              "potential_rate": 0.0,
+              "power_identity_error": 0.0,
+              "source_potential_difference": 0.0
+            },
+            "initial_energy": 69.08184957062494,
+            "internal_energy": 14.279848990113265,
+            "kinetic_energy": 36.800321131723514,
+            "kinetic_terms": {
+              "local": {
+                "applied_work": 0.0003788247649198532,
+                "arithmetic": 7.100264465021193e-16,
+                "force_error": 1.8007299526437703e-16,
+                "force_roundoff": 7.418179893813672e-20,
+                "identity": -8.44132400086222e-15,
+                "inertial_time": 7.925106860912606e-10,
+                "kinetic_change": 0.0003788255574548316,
+                "rigid_constraint": 0.0,
+                "rigid_frame": -2.0995651667106516e-16,
+                "rigid_load": 3.2233488209751496e-14
+              },
+              "total": {
+                "applied_work": -32.281537572179964,
+                "arithmetic": -5.2446176492086586e-14,
+                "force_error": 2.2109491305566146e-16,
+                "force_roundoff": 1.9843180676875348e-17,
+                "identity": -2.4264088866387742e-15,
+                "inertial_time": 9.127794103990172e-06,
+                "kinetic_change": -32.281528438901425,
+                "rigid_constraint": -1.4064148070100837e-09,
+                "rigid_frame": -9.726675801015754e-14,
+                "rigid_load": 6.8910017339777945e-09
+              }
+            },
+            "nodal_balance": 9.133278709327897e-06,
+            "normal_damping": 4.4173131989065935,
+            "raw_total_balance": 0.4021639384005198,
+            "relative_accounted_total_balance": 1.3220952522683676e-07,
+            "relative_fully_accounted_total_balance": 1.1146152428556946e-16,
+            "relative_raw_total_balance": 0.005821557194837013,
+            "reported_hourglass_energy": 11.096727786788165,
+            "shell_balance": 0.33886803610923977,
+            "shell_force_work_identity": 2.948752353404416e-13,
+            "shell_nodal_work": 25.03770874079219,
+            "shell_terms": {
+              "hourglass_identity": -5.855653069764301e-16,
+              "hourglass_increment": 11.09672778678807,
+              "hourglass_kinematic": 0.12590132855108468,
+              "hourglass_restoring": 10.757947175086127,
+              "hourglass_time": 0.21287928315089613,
+              "material_finite": -0.001377263631368733,
+              "material_frame": 0.0014646880387902083,
+              "material_identity": -1.1908999894211642e-14,
+              "material_increment": 14.279848990113486,
+              "material_restoring": 14.279761565705769
+            }
+          },
+          "physical_work_certified": false,
+          "worst_relative_accounted_total_balance": 3.1619079648405814e-05,
+          "worst_relative_fully_accounted_total_balance": 2.5597628784249093e-15,
+          "worst_relative_raw_total_balance": 0.005855815805966683
+        }
+      },
+      "history": "target/miniqa-idel-controller-admission-v2/cap1e-6.jsonl",
+      "history_sha256": "0a8e7453dfa0c5aa91b76b524cf47ad50038d5281274c1c90089752de084753f",
+      "previous_history": "target/miniqa-idel-fully-accounted-cap1e-6-v2.jsonl",
+      "previous_history_sha256": "0a8e7453dfa0c5aa91b76b524cf47ad50038d5281274c1c90089752de084753f",
+      "byte_identical": true
+    }
+  ],
+  "job": "target/miniqa-idel-controller-admission-v2/job.json",
+  "source_snapshot": "target/miniqa-idel-controller-admission-v2/snapshot",
+  "source_sha256": {
+    "crates/sonium-qa/bin/support/boxbeam_material.rs": "6cc4302ec83526c9123c15b580a707cb8844c45f0180942993e3c2d4cb26dcc8",
+    "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "ed231165c995d4769b34d814cc4e1fb44f79d58455507bcfb51be1a22429983c",
+    "crates/sonium-qa/bin/support/cforc_geometry.rs": "fa69d216dd497f8ff2570f45e11db52e32b6d203a63ea02f79e1caaf8d8e2a12",
+    "crates/sonium-qa/bin/support/cforc_timestep.rs": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58",
+    "crates/sonium-qa/bin/support/chsti_hourglass.rs": "9c5122b3442e99161a9e5cc2ce3cfb2ef9719d3e02aab457d9ba137705f9fdcf",
+    "crates/sonium-qa/bin/support/idel_contact.rs": "c39b2e67b089a624547238d089035bce7c642e3a8f7b1d5f739f3e29a2cf6c37",
+    "crates/sonium-qa/bin/support/idel_contact_work.rs": "e689332e47667831c6d57568630d38557ad0e0edf87d4e686be057d4990c8742",
+    "crates/sonium-qa/bin/support/idel_controls.rs": "54296c272c97dd11820a86034000dac6532eec9e66f045fac45e4aa7655efdd4",
+    "crates/sonium-qa/bin/support/idel_dynamics.rs": "ab51b30317f1d540879f75e71422fc16c4c5d787f900c14b19d5866998f16c24",
+    "crates/sonium-qa/bin/support/idel_history.rs": "f6f9e183db898a53bb5dd471350830198a4efb00c2f4906af64964464c29ba7a",
+    "crates/sonium-qa/bin/support/idel_kinetic_work.rs": "f1af3985d0fc8e45601fd8dd358526b7d602eba9159ea9233791f44ab2aaf120",
+    "crates/sonium-qa/bin/support/idel_model.rs": "dfb0ed4adbe53c3836d157d0e664ab09f5c70c3b2c4fa37dbdf2ad03b21f8e60",
+    "crates/sonium-qa/bin/support/idel_rigid.rs": "98007b4b3564c061f5ce27d8d1b83b0d9100053ef49d16331943f54988d584ac",
+    "crates/sonium-qa/bin/support/idel_shell_work.rs": "3de694652cea29732a2e8822b4ac23f3dcac2b9285c68f905b38baf2effeb144",
+    "crates/sonium-qa/bin/support/idel_shells.rs": "8eed799218295a4aef4ec111a4428a5a2e90114f91efc1da6f651ffce912b643",
+    "crates/sonium-qa/bin/support/idel_work.rs": "b83d0a3cb9295afca416705e7b91c270ea55981688735e58d48d59c136b12046",
+    "crates/sonium-qa/bin/support/leak_type7_pair.rs": "e8868b810ccdc1d72f38c8728fc0c4b7748b6d40e7e0772448d9b5d8fb615802",
+    "crates/sonium-qa/bin/support/tr3_drilling.rs": "c818ffe0e1cd0d2cd1aaf16e61b46de53352f672d3f4b7d7e74d5556a0b1c3f8",
+    "crates/sonium-qa/bin/support/tr3_geometry.rs": "259be01e070883a3b7b0fc7145fb9dc0abf1c40d731055a4beae765cad369028",
+    "crates/sonium-qa/examples/miniqa_idel_controller.rs": "eac4e757eba1cc481629a226b18529a787d0b8ab4509f9b73e2fe08a0703c6e2",
+    "crates/sonium-qa/examples/miniqa_idel_history.rs": "ec7e09ca80c18eae62f419b7d4ccccba68bd471c60b2dca9cfcf2b5841246806",
+    "crates/sonium-qa/examples/miniqa_idel_kinetic_work.rs": "301bfe04aca5f01d0edb194e01549ce4e3823b8d581b4ed5a1386c368eedaf7d"
+  },
+  "executable": "target/miniqa-idel-controller-admission-v2/native",
+  "executable_sha256": "9b514cf6df62acda7e65e41f6681982239842be2fe292db5690844d7f502a72d",
+  "checks": {
+    "focused_tests": "target/miniqa-idel-controller-tests-v2.log",
+    "focused_tests_passed": 21,
+    "workspace_check": "target/miniqa-idel-controller-workspace-check-v2.log",
+    "workspace_clippy": "target/miniqa-idel-controller-workspace-clippy-v2.log",
+    "focused_clippy": "target/miniqa-idel-controller-focused-clippy-v2.log",
+    "diff_check": "target/miniqa-idel-controller-diff-check-v2.log"
+  }
+}

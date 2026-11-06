@@ -1,0 +1,19 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "fixed_step": {
+    "end": 0.003,
+    "maximum_dt": 5e-07,
+    "samples": 6001,
+    "history_bytes_identical": true,
+    "baseline_seconds": 14.98,
+    "optimized_seconds": 11.51
+  },
+  "full_original_adaptive": {
+    "end": 0.05,
+    "samples": 1307,
+    "history_bytes_identical": true
+  },
+  "scope": "X-sorted secondary broadphase followed by original physical-node ID order. Full saved histories,clock and work bytes identical; no changed physical kernel or tolerance."
+}

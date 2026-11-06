@@ -3,6 +3,7 @@
 //! The Conjugate Gradient method for symmetric positive definite systems.
 //! This is the method of choice for SPD matrices as it has optimal convergence.
 
+// Rust guideline compliant 2026-10-09
 use num_traits::{Float, FromPrimitive, One, ToPrimitive, Zero};
 use sonium_solvers_core::blas_helpers::{axpy, inner_product, scale_inplace, vector_norm};
 use sonium_solvers_core::traits::{
@@ -345,10 +346,6 @@ where
         initial_residual_norm
     };
 
-    let scaled = b_norm * T::Real::from_f64(1e-20).unwrap();
-    let floor = T::Real::from_f64(1e-30).unwrap();
-    let breakdown_threshold = if scaled > floor { scaled } else { floor };
-
     for iter in 0..config.max_iterations {
         // q = A * p (zero allocation via apply_into)
         operator.apply_into(&p, &mut q);
@@ -358,7 +355,10 @@ where
         let pq = inner_product(&p, &q);
         op_counts.dot_reductions += 1;
         op_counts.synchronization_points += 1;
-        if pq.norm() < breakdown_threshold {
+        // SPD curvature stays positive even when the search direction is tiny.
+        // An absolute dot-product threshold breaks invariance under RHS/matrix
+        // scaling and can stop CG before its requested relative tolerance.
+        if pq.re() <= T::Real::zero() {
             op_counts.norm_count += 1;
             return CgSolution {
                 x,
@@ -413,7 +413,7 @@ where
             };
         }
 
-        if rho_new.norm() < breakdown_threshold {
+        if rho_new.re() <= T::Real::zero() {
             return CgSolution {
                 x,
                 iterations: iter + 1,
@@ -618,10 +618,6 @@ where
         initial_residual_norm
     };
 
-    let scaled = b_norm * T::Real::from_f64(1e-20).unwrap();
-    let floor = T::Real::from_f64(1e-30).unwrap();
-    let breakdown_threshold = if scaled > floor { scaled } else { floor };
-
     for iter in 0..config.max_iterations {
         // q = A * p (zero allocation via apply_into)
         operator.apply_into(&p, &mut q);
@@ -630,7 +626,9 @@ where
         let pq = inner_product(&p, &q);
         op_counts.dot_reductions += 1;
         op_counts.synchronization_points += 1;
-        if pq.norm() < breakdown_threshold {
+        // A small positive curvature is valid; only nonpositive curvature
+        // indicates breakdown for an SPD operator.
+        if pq.re() <= T::Real::zero() {
             op_counts.norm_count += 1;
             return CgSolution {
                 x,
@@ -691,7 +689,7 @@ where
             };
         }
 
-        if rho_new.norm() < breakdown_threshold {
+        if rho_new.re() <= T::Real::zero() {
             return CgSolution {
                 x,
                 iterations: iter + 1,
@@ -734,6 +732,87 @@ where
 mod tests {
     use super::*;
     use sonium_solvers_sparse::CsrMatrix;
+
+    #[test]
+    fn cg_and_pcg_keep_positive_curvature_under_rhs_and_matrix_scaling() {
+        use sonium_solvers_preconditioners::DiagonalPreconditioner;
+        for matrix_scale in [1e-8, 1., 1e8] {
+            let dense = sonium_solvers_core::array![
+                [4. * matrix_scale, -matrix_scale, 0.],
+                [-matrix_scale, 3. * matrix_scale, -matrix_scale],
+                [0., -matrix_scale, 2. * matrix_scale]
+            ];
+            let a = CsrMatrix::from_dense(&dense, 0.);
+            let precond = DiagonalPreconditioner::from_csr(&a);
+            for rhs_scale in [1e-12, 1., 1e12] {
+                let expected = [rhs_scale, -2. * rhs_scale, 3. * rhs_scale];
+                let b = a.matvec(&expected);
+                let config = CgConfig {
+                    max_iterations: 30,
+                    tolerance: 1e-13,
+                    print_interval: 0,
+                };
+                for got in [
+                    try_cg(&a, &b, &config).unwrap(),
+                    try_pcg(&a, &precond, &b, &config).unwrap(),
+                ] {
+                    assert!(
+                        got.converged,
+                        "matrix scale {matrix_scale},RHS scale {rhs_scale},status {:?},residual {}",
+                        got.status, got.residual
+                    );
+                    for (actual, expected) in got.x.iter().zip(expected) {
+                        assert!((actual - expected).abs() < 1e-11 * rhs_scale);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cg_and_pcg_keep_small_hermitian_positive_curvature() {
+        use num_complex::Complex64;
+        use sonium_solvers_preconditioners::DiagonalPreconditioner;
+        let c = Complex64::new;
+        let dense = sonium_solvers_core::array![[c(4., 0.), c(0., 1.)], [c(0., -1.), c(3., 0.)]];
+        let a = CsrMatrix::from_dense(&dense, 0.);
+        let preconditioner = DiagonalPreconditioner::from_csr(&a);
+        let expected = [c(1e-12, -2e-12), c(3e-12, 1e-12)];
+        let b = a.matvec(&expected);
+        let config = CgConfig {
+            max_iterations: 20,
+            tolerance: 1e-13,
+            print_interval: 0,
+        };
+        for got in [
+            try_cg(&a, &b, &config).unwrap(),
+            try_pcg(&a, &preconditioner, &b, &config).unwrap(),
+        ] {
+            assert!(got.converged);
+            for (actual, expected) in got.x.iter().zip(expected) {
+                assert!((*actual - expected).norm() < 1e-24);
+            }
+        }
+    }
+
+    #[test]
+    fn cg_and_pcg_reject_nonpositive_curvature() {
+        use sonium_solvers_preconditioners::DiagonalPreconditioner;
+        let a = CsrMatrix::from_dense(&sonium_solvers_core::array![[-1., 0.], [0., 1.]], 0.);
+        let preconditioner = DiagonalPreconditioner::from_diagonal(&[1., 1.]);
+        let config = CgConfig {
+            max_iterations: 20,
+            tolerance: 1e-13,
+            print_interval: 0,
+        };
+        for got in [
+            try_cg(&a, &[1., 0.], &config).unwrap(),
+            try_pcg(&a, &preconditioner, &[1., 0.], &config).unwrap(),
+        ] {
+            assert!(!got.converged);
+            assert_eq!(got.status, SolverStatus::Breakdown);
+        }
+    }
 
     #[test]
     fn test_cg_spd() {

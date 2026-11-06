@@ -1,0 +1,54 @@
+{
+  "schema": "sonium-miniqa-auto-selection-spring-loads-v1",
+  "case": "AMS/auto_element_selection",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "compiled_source_controls": 1484,
+    "direct_power_maximum_net_scaled_residual": 4.611242928865092e-12,
+    "force_torque_power_maximum_errors": [
+      0.0,
+      1.2807386025548185e-16,
+      2.5460451173475075e-16
+    ],
+    "full_case_qualified": false,
+    "maximum_scaled_error": 0.0,
+    "physical_work_certified": false,
+    "relative_velocity_power_maximum_net_scaled_residual": 2.9495106030655665e-12,
+    "scope": "Original spring nodal load operator, angular balance and instantaneous virtual power; full transient physical-work accounting remains separate."
+  },
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_spring_loads.rs": "bcbaa65cbfe75571c9830e1103e2546a1c3fd76c53e2e592ad1198020532d121",
+    "crates/sonium-qa/examples/miniqa_auto_selection_spring_loads.rs": "cff76251b9df27da410aefd86f54ef1ee58e7754d0b604b4f99ab38411dba6df",
+    "scripts/probe_auto_selection_spring_loads.py": "ea60e78d7a86ada518450e77e475d7d9045a24d28591a10a75d9a7e71bc68613",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_load_source.json.gz": "f0fa0f656817d2b3f6687e97b6c44aff81de311cfb3c93d74af80b5016d58748"
+  },
+  "source_build": "target/miniqa-auto-selection-spring-load-source-v3",
+  "checks": {
+    "rust_tests_passed": 11,
+    "rust_tests": "target/miniqa-auto-selection-spring-load-final-tests-v3.log",
+    "cargo_check": "target/miniqa-auto-selection-spring-load-check-v3.log",
+    "cargo_clippy": "target/miniqa-auto-selection-spring-load-clippy-v3.log",
+    "focused_clippy": "target/miniqa-auto-selection-spring-load-focused-clippy-v3.log",
+    "all_exit_codes": 0
+  },
+  "work_metric": {
+    "direct_nodal_power_residual_retained": true,
+    "relative_velocity_evaluation": "Equal-and-opposite nodal forces permit shifting translational velocities to the first node. Moments retain both nodes.",
+    "normalization": "Absolute individual generalized, relative-velocity nodal force, and nodal moment work terms. Prevents an ill-conditioned relative error when net work cancels.",
+    "tolerance": 2e-12,
+    "rejected_direct_net_scale_log": "target/miniqa-auto-selection-spring-load-tests-v1.log",
+    "decimal_cancellation_diagnostic": "target/miniqa-auto-selection-spring-load-power-cancellation-v1.json",
+    "full_transient_work_certified": false
+  },
+  "failure_epoch_assembly": "R4CUM3 assembles current stored forces without multiplying a new OFF flag. The following constitutive update applies inactivity. The original source run contained no rupture.",
+  "remaining": [
+    "Compose spring/frame/load states into the virgin full-model driver",
+    "Implement original QEPH shell, TYPE2 kinematic ties and TYPE7 contact evolution",
+    "All175 original full-duration histories, native/source convergence and independent transient work"
+  ]
+}

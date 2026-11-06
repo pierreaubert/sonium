@@ -1,0 +1,119 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Independent selected IHBE4/ISMSTR4/ISHFRAM0 quadrilateral geometry, warped finite-step kinematics, accumulated eight-component strain, and global internal force/moment operators. Compiled original routines use supplied stresses and hourglass loads; coupled LAW58 material, MHVIS3 history, gas, contact and full END40 trajectory remain unqualified.",
+  "runtime_controls": 21168,
+  "runtime_shapes": 1764,
+  "original_quad_geometries": 588,
+  "geometries_per_quad": [
+    "folded",
+    "reference",
+    "distorted folded"
+  ],
+  "timesteps": [
+    0.0,
+    0.0002,
+    0.005
+  ],
+  "velocity_modes": 4,
+  "operator_components_per_control": 98,
+  "component_comparisons": 2074464,
+  "component_gate": "abs(native-source)/max(1,abs(source)) <= 1e-12; separate from unchanged full-case qualification gates",
+  "worst_scaled_errors": {
+    "geometry": 0.0,
+    "deformation and local velocities": 0.0,
+    "increment and total strains": 0.0,
+    "global forces and moments": 0.0
+  },
+  "law19_regression_controls": 21276,
+  "focused_tests_passed": 7,
+  "source_scratch": "target/miniqa-law58-cforc-source-v3",
+  "source_provenance": [
+    {
+      "path": "engine/source/elements/shell/coque/cnvec3.F",
+      "sha256": "36ef3dee87d10a7d0028806caed682b1d71c51dc6a851f20012daf261a405817"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cderi3.F",
+      "sha256": "5fbb016e4b1b63fa1e2e74b6a043a4ebae6f1c3efe16c0eb23b979004aa46a16"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cdefo3.F",
+      "sha256": "c55f96ca47c49e7f35c94d7e12613449d0e29dac3e8931cee64b5122d6a74c7a"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/ccurv3.F",
+      "sha256": "a3c43614e512e78b51c80c886e6aaaad13295c46fed008fb8c5de7d6efe6190e"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cstra3.F",
+      "sha256": "9c290232b307cedfb3937055a3fda112bee42157bca1991751b4959a3b8cc1db"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cfint3.F",
+      "sha256": "d9ff86ef27304a7375f8cff00dc7a9b4bacae41beb460a36926cab72b4c9ec67"
+    }
+  ],
+  "source_dependency": {
+    "path": "crates/sonium-fem/tests/fixtures/fabric58_reference_inputs.json",
+    "sha256": "711c8a0e161594946445d7d9f0ccbd1433b2eb3dc6d8bc06b215b84a0cfaf495"
+  },
+  "source_wrapper_sha256": "7be2d1d3cca1ed5f577bcbf49b028b7a72c515e277c37e3da6ac026cffba2f81",
+  "source_executable_sha256": "b65b69150e448e175f8bbc86863f8ec26f6eaf374a3d28a93bd19cbbede168b0",
+  "source_input_sha256": "a1c5af9d34e870ce61f0586adfa4644d3a67dd007890141c668547ad35ba9936",
+  "source_output_sha256": "a0d0923587751aa963212aba71a9c0609243f5d2dca762d3f3e4a67b1d0784e2",
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "b0c2ac9dd09ffc292cb7c58c4c4648cc46b2db634c957910c76999a852f1532d"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_cforc.rs",
+      "sha256": "b120bc68a513d5b58c06f1793b1590a30a14555d758aca8b6b69fc8214961494"
+    },
+    {
+      "path": "scripts/probe_opencourant_cforc_runtime.py",
+      "sha256": "1fa74116b94bdde30f00ee345180dca6ab22c3c86ba102ccd993c9262dcd24aa"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_cforc_source.json.gz",
+      "sha256": "19773547304d06f668536a066814a62000e59afc8842548de2b8f14a51e83261"
+    }
+  ],
+  "verification": [
+    {
+      "path": "target/miniqa-law58-cforc-tests-v3.log",
+      "sha256": "703a831d01368af714c6a90d169396e2e8faa43937f2373a196272167128b630"
+    },
+    {
+      "path": "target/miniqa-law58-cforc-native-v1.log",
+      "sha256": "e02c74b4bda164fcc591c277e3f1ae0f55ba3b6ecff56b0b0c245c396c3d77bb"
+    },
+    {
+      "path": "target/miniqa-law58-cforc-check-v2.log",
+      "sha256": "efa829f4f2558d7ed0be2b4a72cc1c556b6fe33d5b5a26c19d6f7e5ce75aa52e"
+    },
+    {
+      "path": "target/miniqa-law58-cforc-clippy-v2.log",
+      "sha256": "b60e582755d98d039355682669380c17f9db10da24567646498d7d2dd2b9f7eb"
+    },
+    {
+      "path": "target/miniqa-law58-cforc-focused-check-v1.log",
+      "sha256": "097a9d13ab5b62784d5e69313cad2b0f7ecba1410a45dad0bcde12744f0765d8"
+    },
+    {
+      "path": "target/miniqa-law58-cforc-focused-clippy-v1.log",
+      "sha256": "e3d28802ee7e37fb7cc0f943d9a231193d83261ba69ae1f5e1c110007e956525"
+    }
+  ],
+  "retained_attempts": "v1 exposed uninitialized unused UX/UY wrapper output in the finite-strain branch. v2 explicitly initialized those unused arrays; v3 also rejects nonfinite observations. All retained scratch traces remain available. The final fixture is v3.",
+  "remaining": "Connect mode4 geometry and fixed parametric yarn directions to LAW58 material updates; validate original numerical damping, hourglass, timestep and force callers, then integrate all quads/triangles, gas and contact through END40 and pass every full-case temporal/cross/work gate."
+}

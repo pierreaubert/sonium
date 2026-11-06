@@ -1,0 +1,63 @@
+{
+  "case": "AMS/boxbeam",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_completed": true,
+  "source_passed_histories": 37,
+  "source_worst_budget": 0.32660941436647783,
+  "native_completed": true,
+  "native_passed_histories": 34,
+  "native_failed_histories": {
+    "NO NAME": 29.1669382640098,
+    "Wall 3 impacteur ~1": 7.183089844644184,
+    "Wall 3 impacteur ~2": 7.282251990799593
+  },
+  "native_fine_source_passed_histories": 34,
+  "native_fine_source_failed_histories": {
+    "NO NAME": 1.8564215106280397,
+    "Wall 3 impacteur ~1": 1.491542673760982,
+    "Wall 3 impacteur ~2": 1.512331714853692
+  },
+  "scope": "Complete original END8.01 and all37 physical histories. Source1%,native0.1%,cross1%,absolute1e-8 unchanged. Completed history-only native levels provide no fine-level work certificate.",
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/source_convergence_0p00000146484375_0p000000732421875.json": "d5c06b24fe824791f59e4fa991a97604454e947981c21b47df0d19140f877d84",
+    "target/miniqa-boxbeam-history-native-refinement-v1/temporal_validation.json": "ddba147ae8897d812a621e0169d167c1a9f68b620f3cc61d639bbe3d32c6e235",
+    "target/miniqa-boxbeam-history-native-refinement-v1/latest_completed_source_comparison.json": "1333c22759115d47ee3de6e0c686e0224cfa9289a8a59e89e81b28ef96341a15",
+    "target/miniqa-boxbeam-history-native-refinement-v1/fine/job.json": "828754c16af173fa8962935023c61e565545f4f38661e07364880ea9bb9c8b8a",
+    "target/miniqa-boxbeam-history-native-refinement-v1/fine/history.jsonl": "8cb6f6b3193942a04ccc1048850c76f1920bbdc582bce9191d394e791876b4e1",
+    "target/miniqa-boxbeam-original-refinement-v6/jobs.json": "b67ec17404840bb72cdba41c026b50868261e7a21bc4bb4f9b0757a4f3e61fc0"
+  },
+  "next_run": {
+    "context": "target/miniqa-boxbeam-history-native-refinement-v2/jobs.json",
+    "session": 10819,
+    "maximum_dt": 2.9296875e-06,
+    "target": 1.171875e-05,
+    "work_enabled": true,
+    "full_original_scope": true
+  },
+  "remaining": "Complete next native refinement and independent work audit, then pass every native temporal/cross gate before qualification.",
+  "completed_finer_native_v2": {
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "jobs": "target/miniqa-boxbeam-history-native-refinement-v2/jobs.json",
+    "temporal_validation": "target/miniqa-boxbeam-history-native-refinement-v2/temporal_validation.json",
+    "temporal_sha256": "fbdddffc851e0febf86512f7d297f9f0a4d04d39c95a63f9708a1a6dc5f36dd4",
+    "native_convergence_passed_histories": 34,
+    "physical_histories": 37,
+    "failed_native_histories": {
+      "NO NAME": 14.183491151275419,
+      "Wall 3 impacteur ~1": 3.4756414757813787,
+      "Wall 3 impacteur ~2": 3.5236399295329934
+    },
+    "cross_validation": "target/miniqa-boxbeam-history-native-refinement-v2/latest_completed_source_comparison.json",
+    "cross_passed_histories": {
+      "native_0_source_0": 34,
+      "native_0_source_1": 34,
+      "native_1_source_0": 35,
+      "native_1_source_1": 35
+    },
+    "end": 8.01,
+    "steps": 2734081,
+    "scope": "Complete frozen native run, same AMS target/factor and solver tolerance, maximum timestep halved. All37 histories retained. Accounted work decomposition is not physical-work certification."
+  }
+}

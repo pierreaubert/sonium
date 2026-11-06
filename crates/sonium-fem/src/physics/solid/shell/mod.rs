@@ -14,6 +14,9 @@ pub mod elastoplastic;
 mod element;
 pub mod explicit;
 pub mod fabric19_point;
+pub mod fabric58_geometry;
+pub mod fabric58_point;
+pub mod fabric_mass;
 pub mod fabric_reference;
 pub mod layered;
 pub mod mitc4;
@@ -23,6 +26,7 @@ pub mod probe;
 pub mod revolution;
 mod section;
 pub mod thickness;
+pub mod tr3_reference;
 
 pub use elastoplastic::ElastoplasticShellForm;
 pub use element::*;

@@ -1,0 +1,132 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "nodal_component_only": true,
+  "native_short_diagnostic": {
+    "completed_drifts": 100,
+    "end": null,
+    "full_case_qualified": false,
+    "last": {
+      "accounted_kinetic_balance": 1.8208083929494023e-09,
+      "centered_kinetic": 8328.484755101199,
+      "cross_kinetic": 8328.455767902164,
+      "cycle": 100,
+      "raw_kinetic_balance": -6236.843147070536,
+      "staggering_energy": 0.028987199037253806,
+      "staggering_identity_error": -1.9261571504447517e-12,
+      "time": 0.11250000000000009,
+      "work": {
+        "added_inertia": -76.77666181960106,
+        "constraint": 27826.299581566313,
+        "contact": -79.04877462752262,
+        "free_residual": -4.923879257776561e-09,
+        "shell": -13181.951891966091,
+        "timestep": -6313.619808887034
+      }
+    },
+    "physical_work_certified": false,
+    "scope": "Independent physical-inertia nodal work over actual completed drifts. Original constraint reactions,nonlocal/rotary added-inertia work,variable-kick work and free solve residual remain separate. Full constitutive/frame,hourglass and contact-potential balance and full-duration work qualification remain required.",
+    "worst_relative_nodal_balance": 6.907658926582257e-14,
+    "worst_relative_staggering_error": 1.3636819527016478e-15
+  },
+  "full_duration_job": {
+    "case": "AMS/boxbeam",
+    "end": 8.01,
+    "target": 0.0015,
+    "factor": 0.67,
+    "maximum_timesteps": [
+      0.0015,
+      0.00075
+    ],
+    "executable_sha256": "cfbef3b73051ae5083ef1958c723049141cd6d41910daaaa4060294d7f450530",
+    "files": {
+      "crates/sonium-qa/bin/support/boxbeam_history.rs": "da0835764ca7cfb2a06d4bdfc8a9b1a2330b08adabcd2dca63c4b94bc2a9b49a",
+      "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "02a1a5961df61d2b78bd4738c4cfc4be0380be035fbe17978b58b34682ca342f",
+      "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "499427bd4b8ecb4e98612241047119a64f870c78af0c9153cfd7b39d5482cc40",
+      "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36",
+      "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+      "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+      "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+      "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+      "crates/sonium-qa/bin/support/ams_rotation.rs": "b7b33440d95e2bd2b86aef08f50e7c3b19eb2de898faa66c71cafed186121ad9",
+      "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+      "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+      "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+      "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+      "crates/sonium-qa/examples/miniqa_boxbeam_work.rs": "677654b73636300d34bdb0fdac4d2598663067f48e8e15965cf54b8a6de9cc09",
+      "crates/sonium-qa/bin/support/boxbeam_work.rs": "739a8178eb553e88dea0827333853103730c1b04a7d6a1678a40b13e5278907f"
+    },
+    "input_sha256": {
+      "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+    },
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Full original END8.01 independent physical-inertia nodal work with variable timesteps. Constitutive/frame,hourglass and contact-potential work still required;this diagnostic cannot certify full physical work.",
+    "session": 13913,
+    "complete": true,
+    "normal_exit": 0,
+    "executed_input_sha256": {
+      "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+    },
+    "summary": {
+      "completed_drifts": 7120,
+      "end": 8.01,
+      "full_case_qualified": false,
+      "last": {
+        "accounted_kinetic_balance": 3.1013769330456853e-09,
+        "centered_kinetic": 9724.682491272537,
+        "cross_kinetic": 9724.675234562046,
+        "cycle": 7120,
+        "raw_kinetic_balance": -6060.116748065047,
+        "staggering_energy": 0.007256710497171942,
+        "staggering_identity_error": -6.407124830687394e-12,
+        "time": 8.01,
+        "work": {
+          "added_inertia": -254.78041378884373,
+          "constraint": 414075.19898719416,
+          "contact": -80.5974009152687,
+          "free_residual": -1.292038100518419e-08,
+          "shell": -398209.8096036518,
+          "timestep": -6314.897161844072
+        }
+      },
+      "physical_work_certified": false,
+      "scope": "Independent physical-inertia nodal work over actual completed drifts. Original constraint reactions,nonlocal/rotary added-inertia work,variable-kick work and free solve residual remain separate. Full constitutive/frame,hourglass and contact-potential balance and full-duration work qualification remain required.",
+      "worst_relative_nodal_balance": 6.907658926582257e-14,
+      "worst_relative_staggering_error": 2.8395162426867683e-15
+    },
+    "output_sha256": "66760fe26b1335d2373e717b007be4accd475ebacba429872035c394ccddf70c"
+  },
+  "full_duration_complete": true,
+  "derivation": {
+    "physical_inertia": "D uses unchanged physical nodal masses and rotary inertias;all six DOFs retained.",
+    "cross_kinetic": "Kx = .5 * incoming_velocity^T D outgoing_velocity",
+    "nodal_balance": "Delta Kx = Wshell + Wcontact + Wconstraint - Wadded + Wfree + Wtime",
+    "added_inertia": "Wadded = sum_over_drifts .5*dq^T*((Mprevious-D)*aprevious + (Mcurrent-D)*acurrent)",
+    "timestep": "Wtime = sum_over_drifts .5*dq^T*((hprevious/dt-1)*D*aprevious + (hcurrent/dt-1)*D*acurrent), h=.5*(previous_dt+next_dt)",
+    "solver_residual": "Retained separately on every unconstrained DOF;not silently assigned to constraint reactions.",
+    "validation": "Nodal work uses actual completed translations/rotations,independent inertia products and force/acceleration fields. No source external-work history or global energy residual defines a correction."
+  },
+  "checks": {
+    "rust_tests": 49,
+    "python_audit_tests": 62,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed"
+  },
+  "files": {
+    "crates/sonium-qa/bin/support/boxbeam_work.rs": "739a8178eb553e88dea0827333853103730c1b04a7d6a1678a40b13e5278907f",
+    "crates/sonium-qa/examples/miniqa_boxbeam_work.rs": "677654b73636300d34bdb0fdac4d2598663067f48e8e15965cf54b8a6de9cc09"
+  },
+  "tests": [
+    "Analytical constant force with physical diagonal mass and initial halfkick",
+    "Variable timesteps with full original nonlocal AMS and scaled rotary inertia",
+    "Corrupted outgoing velocity produces independent kinetic-balance failure",
+    "Skipped,repeated and nonfinite epochs rejected without changing old ledger"
+  ],
+  "remaining": "Independent constitutive/frame,hourglass and contact-potential work defects,full strict history convergence and cross comparisons remain required. Full-duration nodal closure alone is not a full energy or case certificate."
+}

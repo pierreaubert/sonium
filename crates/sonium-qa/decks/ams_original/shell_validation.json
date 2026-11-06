@@ -1,0 +1,115 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "error_fields": [
+      "frame",
+      "gradient",
+      "area_checkerboard",
+      "strain_curvature_shear",
+      "material_resultants_work",
+      "global_force_moment",
+      "stiffness",
+      "mass_increment",
+      "hourglass_work"
+    ],
+    "full_case_qualified": false,
+    "nodal_force_moment_controls": 129168,
+    "nodes": 979,
+    "physical_work_certified": false,
+    "scope": "Full897-shell native kinematics,material/hourglass histories,global restoring forces/moments and AMS increments. Six-epoch observed-state operator controls and complete979-node assembly only;contact,nonlocal acceleration,prescribed-motion integration and original full-case history/work qualification remain incomplete.",
+    "shell_controls": 5382,
+    "shells": 897,
+    "source_history_values_unchanged": 30438,
+    "startup_force_roundoff": 1.0692485030731971e-32,
+    "worst_relative_corner_mass_error": 5.801691057410766e-16,
+    "worst_scaled_errors": [
+      1.2537713922622373e-15,
+      1.4381512162645642e-15,
+      6.069792148667978e-16,
+      1.8431436932253575e-18,
+      9.336975637097567e-14,
+      4.2588155224621005e-13,
+      8.406680911523755e-16,
+      3.3306690738754696e-16,
+      2.1647957505604183e-16
+    ]
+  },
+  "source_context": "target/miniqa-boxbeam-shell-runtime-source-v1",
+  "source_probe_reproduction": "target/miniqa-boxbeam-shell-probe-reproduction-v1/result.json",
+  "source_engine_sha256": "85a69fd9c79532b52b70720001467970e8b7e8d3b26cc82b37186849e55f6424",
+  "source_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "source": "engine/source/elements/shell/coque/cforc3.F",
+    "compatibility": {
+      "pinned_source_sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6",
+      "build_source_sha256": "ae188d4760be931f970bcfc97870fdc34e5ed9bd8cffefe74377865d0da8b584",
+      "executable_payload_sha256": "be3dd4438b75e299ed8a627beeef9d475218c096ba90410189b5bdbc3e52bc4f",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "legacy_prepare": {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "source": "engine/source/elements/shell/coque/cforc3.F",
+      "compatibility": {
+        "pinned_source_sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6",
+        "build_source_sha256": "ae188d4760be931f970bcfc97870fdc34e5ed9bd8cffefe74377865d0da8b584",
+        "executable_payload_sha256": "be3dd4438b75e299ed8a627beeef9d475218c096ba90410189b5bdbc3e52bc4f",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "source_sha256": "5f9cec0aaaf39755603ae75d47aa7f5c393be0bf13dc71f0b673385e8f8c485c",
+      "scope": "Observation-only original CFORC controls;no solver-data changes.",
+      "engine_sha256": "7b77a21a92b6ccbaf797d60fcd9c4de77cd8bf9b6d7a9e9c52b35a36258bb8b4"
+    },
+    "before_sha256": "5f9cec0aaaf39755603ae75d47aa7f5c393be0bf13dc71f0b673385e8f8c485c",
+    "instrumented_sha256": "441cb2079cfd22c90ccf37e476ad3333d3a3c027e8689225dd1801c694ebe209",
+    "scope": "Observation-only all original shell corners,global velocities,old hourglass/mass histories,frames,complete nodal forces/moments and new AMS coefficients at six epochs. Existing LAW19 observations retained. No native trajectory qualification."
+  },
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "snapshot": "target/miniqa-boxbeam-shells-native-v1",
+  "compiled_executable_sha256": "6bd811048721425f92a1ef432f488c4ca794015d71375821b733e428b3d2bb99",
+  "files": {
+    "scripts/audit_boxbeam_shells.py": "a0c1944c076576b1890152ed380aab6154797581a1e599db0b5d82ea765ba811",
+    "scripts/probe_boxbeam_shell_runtime.py": "45e408b033058d722d3f41a4bd89dc318aae3a9108126c461dbbec8ce63ee597",
+    "scripts/test_audit_boxbeam_shells.py": "38c110d50527c3141c41cfd38e5e7e3b78380caf37f5b5a3447d86a910ee186a",
+    "scripts/diagnose_boxbeam_source.py": "3b949071914cc7e0fd64d76139d3a8b8caa545fbe1ea50117bdd8f46ba744682",
+    "scripts/test_diagnose_boxbeam_source.py": "b306a70bbfa04866aec706251e8173793518a9c1f2d96734b3c53dd19d8ddeaf",
+    "crates/sonium-qa/examples/miniqa_boxbeam_shells.rs": "2bcc04688c1c6660573a0bb2e270aaa57d2ae5c409e3b1317b5dad5b853ae02f",
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+    "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+    "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+    "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime_source.json.gz": "2bedcf2ebd36874a83d0cf9495d91b9194a24a82d6de4fbe590968ec849dbc9b",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/source_reference.json.gz": "7b2bb8566119fbec6da757f8f925554649c26d22249313bef07752208181f2d2",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/prepare.json": "c30cac33fbc15195febcdf8343cf92c6ca6efad0bafecece05799c28eb739b63",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/executables.json": "fa0917ae93fda343449018d03499489a8cbf867d247e451f454296a5d1445c32",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/shell_runtime/shell.txt.gz": "2261ab3ab3f125cbe708c110f7ccb3f1d9d70e954c08e4cfafe4a728564cb661"
+  },
+  "checks": {
+    "shell_rust_tests": 3,
+    "related_rust_regression_tests": 18,
+    "shell_source_negative_tests": 3,
+    "python_regression_tests": 23,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed"
+  },
+  "findings": [
+    "Native full897-shell kinematics derive V4 frames,corrected membrane strains,curvatures and transverse shear from physical global corners and nodal velocities.",
+    "Five-point material and CHVIS3 histories feed complete CFINT3 global restoring forces/moments and CDT3 increments. Production assembly reads no captured controls or response histories.",
+    "Six source epochs cover5382 shell operations and129168 force/moment scalar controls. Worst scaled force/moment error4.26e-13;physical mass relative error5.81e-16.",
+    "Observation-only fullEND8.01 run leaves all30438 decoded histories and complete earlier material trace unchanged. Source/prepare/fixture reproduce exactly.",
+    "Full979-node native assembly passes virgin startup,analytical membrane traction/energy and atomic invalid-state rollback checks."
+  ],
+  "remaining": "Implement original TYPE7 contact for both groups,including startup penetration treatment and evolving mass-coupling coefficients;couple nonlocal AMS acceleration,constraints,imposed velocities and original momentum/energy conventions. Complete native END8.01 trajectories and all37 physical histories with unchanged source/native temporal convergence and independent physical-work accounting."
+}

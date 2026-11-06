@@ -1,0 +1,158 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Native physical-deck AIRBAG1/INJECT2 configuration and initialization,original five predefined gases with six-term caloric laws,and two-endpoint cumulative mass/molar conversion/inlet enthalpy point evaluation. No thermodynamic time history,porosity B-phase or full transient qualification.",
+  "point_controls": 832,
+  "worst_scaled_error": 0.0,
+  "native_result": {
+    "full_case_qualified": false,
+    "initial_enthalpy": 282634.4493182484,
+    "initial_gamma": 1.401087979609049,
+    "initial_mass": 0.00035779709331986456,
+    "initial_temperature": 295.0,
+    "point_controls": 832,
+    "scope": "Physical deck gas/injector configuration,source initial state and cumulative mass/enthalpy point controls;thermodynamic A/B evolution and full native case remain incomplete",
+    "species": 5,
+    "worst_scaled_error": 0.0
+  },
+  "source_metadata": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "scope": "Selected original five predefined gases and kg/mm/ms units;source AIRBAG1 initial gas and INJECT2 two-endpoint cumulative mass/molar splitting/inflow enthalpy blocks. Complete unchanged FINTER via regular-table adapter;not thermodynamic A/B or full-case qualification.",
+    "sources": [
+      {
+        "path": "starter/source/materials/mat/matgas/hm_read_matgas.F",
+        "sha256": "b7546121cda3546d4ff7667573c6f9b653c4847529a467dae3321587c012c777"
+      },
+      {
+        "path": "starter/source/airbag/hm_read_monvol_type7.F",
+        "sha256": "8ae4d80e75e1be272b645253d1c28ff66aa4daf7145c715118609960915493a2"
+      },
+      {
+        "path": "engine/source/airbag/airbaga1.F",
+        "sha256": "6a88ac0042f2bb4078570a625937a8a41d9d7bdc56674504219f0508fd3666df"
+      },
+      {
+        "path": "engine/source/tools/curve/finter.F",
+        "sha256": "13bc780c34d89dbf4e43b69f4cb2f04e10cb3fce0b58138d14cc918179d9f048"
+      },
+      {
+        "path": "common_source/modules/constant_mod.F",
+        "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+      }
+    ],
+    "constants": {
+      "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+      "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+      "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "deck_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+    "wrapper_sha256": "01f33d547714e51eed443d8a7d7e4c65c08b5be8f1bf282190d80f0fc023eee2",
+    "executable_sha256": "402cd552cdb5c556c8d5d0e27bbd75844ad2a03f2160fddfe08ac1d6a1e7ac46",
+    "input_sha256": "7673ff3a81667340c930ca6b959f0404337fa919ef25eb2aa4b210808fd0189e",
+    "output_sha256": "cdd4dd8e35a66ca7777df88130b80fab04f4254830ca9f9429cca3336132d7b6",
+    "compiler_flags": [
+      "-O0",
+      "-ffp-contract=off",
+      "-ffixed-line-length-none",
+      "-fcheck=all",
+      "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+    ],
+    "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "gas_parameters": [
+      [
+        0.028960000723600388,
+        925.0367312842436,
+        0.26661946057643465,
+        -6.224792704882479e-05,
+        5.077693145881906e-09,
+        392230.6531830714,
+        0.0,
+        8.314472198486328
+      ],
+      [
+        0.02800999954342842,
+        931.5244369604663,
+        0.2934237719276429,
+        -7.054980714083033e-05,
+        5.686183597377891e-09,
+        1586362.0394247705,
+        0.0,
+        8.314472198486328
+      ],
+      [
+        0.04400999844074249,
+        567.9925375686356,
+        1.25396509383398,
+        -0.000765530624494449,
+        1.8060441812957156e-07,
+        -3104749.0306999143,
+        0.0,
+        8.314472198486328
+      ],
+      [
+        0.01802000030875206,
+        1669.922227434137,
+        0.3791620350338532,
+        0.00037699223488659106,
+        -1.406492730203214e-07,
+        4558213.018459619,
+        0.0,
+        8.314472198486328
+      ],
+      [
+        0.0020200000144541264,
+        16369.394619583547,
+        -5.625247324925765,
+        0.005659900751328345,
+        -1.3727227177450673e-06,
+        -78495048.94327854,
+        0.0,
+        8.314472198486328
+      ]
+    ],
+    "initial_volume": 298999.9998906,
+    "initial_area": 230028.89863522613,
+    "initial_veps": 0.0,
+    "initial_values": [
+      1.401087979609049,
+      287.10193338188043,
+      0.00035779709331986456,
+      282634.4493182484
+    ]
+  },
+  "important_source_rules": [
+    "AIRBAG1 selects ITYPE7/HM_READ_MONVOL_TYPE7 and runtime AIRBAGA1. Legacy HM_READ_MONVOL_TYPE4/AIRBAG differs.",
+    "Predefined gas coefficients and R_IGC use default-REAL literal rounding before conversion;preserved as f32-to-f64.",
+    "cp(T)=a+bT+cT^2+dT^3+e/T^2+fT^4;enthalpy uses the complete integrated six-term expression.",
+    "INJECT2 cumulative law uses HALF*FMASS*(FINTER(TSG)+FINTER(TSG2));a nonpositive previous relative time selects current TSG.",
+    "Species cumulative mass=mixture cumulative mass*MW*molar_fraction/mixture_MW.",
+    "Existing Gas/Chambers has a three-term caloric model and a single endpoint cumulative-mass evaluation;it cannot directly implement this original INJECT2 deck."
+  ],
+  "source_scratch": "target/miniqa-leak-inject2-source-v1",
+  "native_snapshot": "target/miniqa-leak-inject2-native-v1",
+  "binary_sha256": "45a2af7b55029d46a9df09ea4768f7f47a5b3664c9b47af4608d2f10efcd460a",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_inject2.rs",
+      "sha256": "6d90470de43ac2858fc6e3d335cca3dbc0ede045b07722781e2917c70f631c01"
+    },
+    {
+      "path": "scripts/probe_opencourant_airbag_inject2.py",
+      "sha256": "93f974fcc0232daa5756a5c495d0e5895f3c729311a5a316480f3c5000c8aaa6"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/inject2_source.json.gz",
+      "sha256": "719f59ee6aa7c94392990335106fcfea75ccea4a0f98e2b2c9a6d75c18dbb747"
+    }
+  ],
+  "checks": "All832 original INJECT2 mass/enthalpy controls and5 predefined-gas coefficient sets/initial AIRBAG1 gas values match compiled source exactly. Nine focused Rust tests pass:four injector/configuration and five pressure/surface regressions. Root cargo check then clippy,focused clippy,py_compile and diff checks pass.",
+  "remaining": "Implement full AIRBAGA1 six-term gas thermodynamic A-phase,compression-viscosity/work/timestep limits,and five-species B-phase lagged porosity loss;couple computed pressure to native surface/mechanics. Then TYPE7/TYPE11/plane-wall contact,distinct LAW58 and strict full-case source/native convergence/parity. Qualification remains39/49."
+}

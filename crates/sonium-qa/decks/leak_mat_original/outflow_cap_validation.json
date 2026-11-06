@@ -1,0 +1,459 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "results": {
+    "LOIS/LEAK_MAT/run2_LAW19_quads": {
+      "analysis": {
+        "observations": 40000,
+        "energy_cap_binding_observations": 39999,
+        "maximum_velocity_reconstruction_error": 3.3102186321539175e-15,
+        "minimum_frozen_release": {
+          "time_ms": 39.996062499486214,
+          "completed_dt_ms": 6.25e-05,
+          "energy_cap_velocity": 0.09032301137094723,
+          "physical_isentropic_velocity": 1.4235478239832007,
+          "observed_exit_velocity": 0.09032301137094714,
+          "cap_is_binding": true,
+          "normalized_velocity_error": 8.326672684688674e-17,
+          "physical_required_overpressure": 2.220461425065282e-12,
+          "physical_required_speed": 0.090323115788592,
+          "energy_cap_release_dt_ms": 2.516125428865146e-07,
+          "volume_cap_release_dt_ms": 12.546101388678379,
+          "release_dt_ms": 2.516125428865146e-07
+        },
+        "frozen_release_quantiles_ms": {
+          "0.0": 2.516125428865146e-07,
+          "0.1": 4.3010645517786573e-07,
+          "0.5": 2.717865959199118e-06,
+          "0.9": 5.2664735549735465e-06,
+          "1.0": 5.661681611743761e-06
+        },
+        "samples": [
+          {
+            "time_ms": 0.09999999999999591,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.2872720446036172,
+            "physical_isentropic_velocity": 2.518997402080821,
+            "observed_exit_velocity": 0.28727204460361716,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 5.551115123125783e-17,
+            "physical_required_overpressure": 4.8688882052470376e-11,
+            "physical_required_speed": 0.28727503824377626,
+            "energy_cap_release_dt_ms": 8.1284957120716e-07,
+            "volume_cap_release_dt_ms": 2.262446733206922,
+            "release_dt_ms": 8.1284957120716e-07
+          },
+          {
+            "time_ms": 0.9999999999997857,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.2698096397718395,
+            "physical_isentropic_velocity": 2.5694444452657907,
+            "observed_exit_velocity": 0.2698096397718395,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 3.8204190299871044e-11,
+            "physical_required_speed": 0.269812208560838,
+            "energy_cap_release_dt_ms": 6.891525032782138e-07,
+            "volume_cap_release_dt_ms": 2.4180953431803816,
+            "release_dt_ms": 6.891525032782138e-07
+          },
+          {
+            "time_ms": 5.000000000001121,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 1.6211427629709652,
+            "physical_isentropic_velocity": 7.515008454044607,
+            "observed_exit_velocity": 1.6211427629709652,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 7.429137704860366e-10,
+            "physical_required_speed": 1.6211978400395926,
+            "energy_cap_release_dt_ms": 2.9083931592788613e-06,
+            "volume_cap_release_dt_ms": 0.4488678844252458,
+            "release_dt_ms": 2.9083931592788613e-06
+          },
+          {
+            "time_ms": 10.000000000024995,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 2.4741605444049086,
+            "physical_isentropic_velocity": 8.433847249585982,
+            "observed_exit_velocity": 2.4741605444049086,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 1.6550618802299756e-09,
+            "physical_required_speed": 2.474252504053853,
+            "energy_cap_release_dt_ms": 5.378620037476074e-06,
+            "volume_cap_release_dt_ms": 0.3608593662778627,
+            "release_dt_ms": 5.378620037476074e-06
+          },
+          {
+            "time_ms": 20.000062499959053,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.9151019833303796,
+            "physical_isentropic_velocity": 4.40123307488325,
+            "observed_exit_velocity": 0.9151019833303796,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 2.2610553548142555e-10,
+            "physical_required_speed": 0.9151116764054581,
+            "energy_cap_release_dt_ms": 2.701882468936973e-06,
+            "volume_cap_release_dt_ms": 1.3276215418401536,
+            "release_dt_ms": 2.701882468936973e-06
+          },
+          {
+            "time_ms": 30.000062499722585,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.3995256606622332,
+            "physical_isentropic_velocity": 2.8678667675487457,
+            "observed_exit_velocity": 0.39952566066223283,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 3.885780586188048e-16,
+            "physical_required_overpressure": 4.324656285955154e-11,
+            "physical_required_speed": 0.39952750397666853,
+            "energy_cap_release_dt_ms": 1.2129691490944864e-06,
+            "volume_cap_release_dt_ms": 3.11154367245128,
+            "release_dt_ms": 1.2129691490944864e-06
+          },
+          {
+            "time_ms": 39.99906249948614,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.09032668152511063,
+            "physical_isentropic_velocity": 1.4235951038656889,
+            "observed_exit_velocity": 0.09032668152511054,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 8.326672684688674e-17,
+            "physical_required_overpressure": 2.2206453134466302e-12,
+            "physical_required_speed": 0.09032678595398023,
+            "energy_cap_release_dt_ms": 2.51616277182553e-07,
+            "volume_cap_release_dt_ms": 12.545240715119984,
+            "release_dt_ms": 2.51616277182553e-07
+          }
+        ]
+      },
+      "source": {
+        "job": "target/miniqa-leak-corrected-refinement-v2/law19/coarse/source-job.json",
+        "reference_sha256": "6180591835dd397578a4d86b81e61542584867aa58c222b89e0a28562c7fd8d2"
+      },
+      "native": {
+        "job": "target/miniqa-leak-corrected-refinement-v2/law19/coarse/native/job.json",
+        "history_sha256": "287c555aae41d348060df5600aa4f7e9379f725ba8ff33c55d6fb4220d943c80",
+        "nodal_work": {
+          "drift_work": [
+            0.0033048597939210334,
+            -0.0010504951463669626,
+            -0.000284640740635553,
+            -0.0003500758476199404,
+            0.0,
+            0.0
+          ],
+          "impulse": [
+            [
+              2.547406100244505e-21,
+              -2.066638147395136e-21,
+              1.3690780055699387e-19
+            ],
+            [
+              -3.1803406264108996e-21,
+              -7.828143381317681e-21,
+              9.587653378471809e-21
+            ],
+            [
+              1.5813897247309948e-22,
+              3.026653006206307e-23,
+              9.752165303100294e-21
+            ],
+            [
+              1.1824663986512738e-22,
+              3.6427955772423465e-24,
+              1.103131942309839e-20
+            ],
+            [
+              0.00027854040531977983,
+              3.21660526318715e-05,
+              0.0004914482653171497
+            ],
+            [
+              0.0,
+              0.0,
+              0.008525204555284504
+            ]
+          ],
+          "kick_drift_difference": [
+            -1.9653066513151108e-09,
+            -2.065545194370947e-07,
+            -3.824050009959203e-06,
+            -3.896271946976283e-06,
+            0.0,
+            -1.2829748656826796e-05
+          ],
+          "kick_work": [
+            0.0033048578286216175,
+            -0.0010507017008897794,
+            -0.0002884647906457071,
+            -0.0003539721195671171,
+            0.0,
+            -1.2829748656826796e-05
+          ],
+          "kinetic_change": 0.0015988894688477296,
+          "momentum_change": [
+            0.00027854040531989367,
+            3.216605263179166e-05,
+            0.009016652820611844
+          ],
+          "steps": 640001,
+          "worst_local_impulse_defect": 5.4081585436599795e-21,
+          "worst_local_kinetic_defect": 5.299177497956118e-21
+        },
+        "physical_work_certified": false,
+        "executable_sha256": "2d961a803bf229b51bd2ec13826ad7aa7dedfbc8253ef1af9bc0aab3a34f369b"
+      },
+      "representative_observation": {
+        "time": 0.0010000000000000005,
+        "previous_dt": 6.25e-05,
+        "gas_temperature": 295.04431691149745,
+        "volume": 299000.0008499682,
+        "gas_pressure": 0.00010135378393302374,
+        "gas_mass": 0.00035775751185837713,
+        "porous_open_area": 230028.898638154,
+        "exit_velocity": 0.2900624041536743,
+        "outflow_mass_rate": 7.98325205661063e-05,
+        "outflow_nominal_energy_rate": 22.56701483162309,
+        "outflow_mass_by_species": [
+          7.982640055763978e-05,
+          6.120408348268772e-10,
+          3.0601938755054524e-09,
+          1.5301540069098545e-09,
+          6.120039671486589e-10,
+          3.056157821241023e-10
+        ]
+      }
+    },
+    "LOIS/LEAK_MAT/run2_LAW58_quads": {
+      "analysis": {
+        "observations": 40000,
+        "energy_cap_binding_observations": 39999,
+        "maximum_velocity_reconstruction_error": 2.9976021664879227e-15,
+        "minimum_frozen_release": {
+          "time_ms": 39.64906249949442,
+          "completed_dt_ms": 6.25e-05,
+          "energy_cap_velocity": 0.1310371864339824,
+          "physical_isentropic_velocity": 1.7584781800912037,
+          "observed_exit_velocity": 0.1310371864339824,
+          "cap_is_binding": true,
+          "normalized_velocity_error": 0.0,
+          "physical_required_overpressure": 4.689499844420012e-12,
+          "physical_required_speed": 0.1310374174757709,
+          "energy_cap_release_dt_ms": 3.4705197330953023e-07,
+          "volume_cap_release_dt_ms": 8.182157791597113,
+          "release_dt_ms": 3.4705197330953023e-07
+        },
+        "frozen_release_quantiles_ms": {
+          "0.0": 3.4705197330953023e-07,
+          "0.1": 4.02859772120966e-07,
+          "0.5": 2.7806295881887535e-06,
+          "0.9": 5.291694723797148e-06,
+          "1.0": 5.713371810126454e-06
+        },
+        "samples": [
+          {
+            "time_ms": 0.09999999999999591,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.28726883333032494,
+            "physical_isentropic_velocity": 2.518983213945132,
+            "observed_exit_velocity": 0.2872688333303251,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 1.6653345369377348e-16,
+            "physical_required_overpressure": 4.8687793519722446e-11,
+            "physical_required_speed": 0.2872718269037352,
+            "energy_cap_release_dt_ms": 8.128405549931811e-07,
+            "volume_cap_release_dt_ms": 2.262472220060186,
+            "release_dt_ms": 8.128405549931811e-07
+          },
+          {
+            "time_ms": 0.9999999999997857,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.2698050774632475,
+            "physical_isentropic_velocity": 2.5694158564691505,
+            "observed_exit_velocity": 0.2698050774632476,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 1.1102230246251565e-16,
+            "physical_required_overpressure": 3.820290705687429e-11,
+            "physical_required_speed": 0.269807646152681,
+            "energy_cap_release_dt_ms": 6.891445326377863e-07,
+            "volume_cap_release_dt_ms": 2.418148689705282,
+            "release_dt_ms": 6.891445326377863e-07
+          },
+          {
+            "time_ms": 5.000000000001121,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 1.6203751903835655,
+            "physical_isentropic_velocity": 7.510625721683701,
+            "observed_exit_velocity": 1.6203751903835655,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 7.422264931856647e-10,
+            "physical_required_speed": 1.6204301803127026,
+            "energy_cap_release_dt_ms": 2.9090318783736633e-06,
+            "volume_cap_release_dt_ms": 0.4493950768715513,
+            "release_dt_ms": 2.9090318783736633e-06
+          },
+          {
+            "time_ms": 10.000000000024995,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 2.467791001978154,
+            "physical_isentropic_velocity": 8.39607639818049,
+            "observed_exit_velocity": 2.4677910019781546,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 1.7995414096821227e-16,
+            "physical_required_overpressure": 1.64628361532813e-09,
+            "physical_required_speed": 2.4678818692314137,
+            "energy_cap_release_dt_ms": 5.3992158886073285e-06,
+            "volume_cap_release_dt_ms": 0.3641998721596872,
+            "release_dt_ms": 5.3992158886073285e-06
+          },
+          {
+            "time_ms": 20.000062499959053,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.8942402517798943,
+            "physical_isentropic_velocity": 4.254022605964927,
+            "observed_exit_velocity": 0.8942402517798951,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 7.771561172376096e-16,
+            "physical_required_overpressure": 2.1571832350932517e-10,
+            "physical_required_speed": 0.8942490900446181,
+            "energy_cap_release_dt_ms": 2.76175596683911e-06,
+            "volume_cap_release_dt_ms": 1.4229615249729388,
+            "release_dt_ms": 2.76175596683911e-06
+          },
+          {
+            "time_ms": 30.000062499722585,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.4210799457659082,
+            "physical_isentropic_velocity": 2.9601303461336457,
+            "observed_exit_velocity": 0.4210799457659082,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 4.814923948255121e-11,
+            "physical_required_speed": 0.42108201542619433,
+            "energy_cap_release_dt_ms": 1.264694618652562e-06,
+            "volume_cap_release_dt_ms": 2.911245361207313,
+            "release_dt_ms": 1.264694618652562e-06
+          },
+          {
+            "time_ms": 39.99906249948614,
+            "completed_dt_ms": 6.25e-05,
+            "energy_cap_velocity": 0.1332324015021977,
+            "physical_isentropic_velocity": 1.7824316278252441,
+            "observed_exit_velocity": 0.1332324015021977,
+            "cap_is_binding": true,
+            "normalized_velocity_error": 0.0,
+            "physical_required_overpressure": 4.851649967262467e-12,
+            "physical_required_speed": 0.13323264291309272,
+            "energy_cap_release_dt_ms": 3.4919924838003383e-07,
+            "volume_cap_release_dt_ms": 7.95521142974883,
+            "release_dt_ms": 3.4919924838003383e-07
+          }
+        ]
+      },
+      "source": {
+        "job": "target/miniqa-leak-corrected-refinement-v2/law58/coarse/source-job.json",
+        "reference_sha256": "fb33f9a8bb208f95af7347eadcaac5d3f4b61901ce0da511c05c743b8a764f76"
+      },
+      "native": {
+        "job": "target/miniqa-leak-corrected-refinement-v2/law58/coarse/native/job.json",
+        "history_sha256": "c1c94d2bcdae893d137e679b48c9182ad1c328f60bccbd1c26321d2a208b525c",
+        "nodal_work": {
+          "drift_work": [
+            0.0022874954301410977,
+            0.05256824325909396,
+            -0.0027548019286132404,
+            -0.0032501443794554085,
+            0.0,
+            0.0
+          ],
+          "impulse": [
+            [
+              1.5212723046788442e-21,
+              -1.6368465692568784e-21,
+              1.4933510358604914e-19
+            ],
+            [
+              -1.142887793512786e-19,
+              -2.230365859717942e-20,
+              -1.885506507526342e-21
+            ],
+            [
+              -1.5079709361994833e-20,
+              3.5710291772709185e-22,
+              1.1408888598637634e-21
+            ],
+            [
+              3.634468275698767e-20,
+              2.1018788611943145e-24,
+              -1.6334232158508068e-21
+            ],
+            [
+              -0.0014149775203932274,
+              7.951893789701153e-05,
+              0.00708156624705033
+            ],
+            [
+              0.0,
+              0.0,
+              0.042711877041431985
+            ]
+          ],
+          "kick_drift_difference": [
+            -1.0017554905865153e-08,
+            -2.2356431979839538e-05,
+            -2.9208798316265374e-05,
+            -2.6295501734852024e-05,
+            0.0,
+            -0.0010899327009310765
+          ],
+          "kick_work": [
+            0.0022874854125860284,
+            0.05254588682711695,
+            -0.0027840107269296176,
+            -0.003276439881190536,
+            0.0,
+            -0.0010899327009310765
+          ],
+          "kinetic_change": 0.04768298893062904,
+          "momentum_change": [
+            -0.0014149775203931333,
+            7.951893789720721e-05,
+            0.04979344328848994
+          ],
+          "steps": 640001,
+          "worst_local_impulse_defect": 4.3146774726531615e-20,
+          "worst_local_kinetic_defect": 2.2043370707803124e-19
+        },
+        "physical_work_certified": false,
+        "executable_sha256": "5a6aced157596163030269711ed53807580fc044b45dc2d80e78a47bd52909ff"
+      },
+      "representative_observation": {
+        "time": 0.0010000000000000005,
+        "previous_dt": 6.25e-05,
+        "gas_temperature": 295.04431691149307,
+        "volume": 299000.000850003,
+        "gas_pressure": 0.0001013537839330182,
+        "gas_mass": 0.00035775751185840456,
+        "porous_open_area": 230028.8986381644,
+        "exit_velocity": 0.2900624037287944,
+        "outflow_mass_rate": 7.983252044917213e-05,
+        "outflow_nominal_energy_rate": 22.56701479856785,
+        "outflow_mass_by_species": [
+          7.982640044071457e-05,
+          6.120408339303833e-10,
+          3.0601938710230032e-09,
+          1.5301540046685124e-09,
+          6.120039662522406e-10,
+          3.056157816766864e-10
+        ]
+      }
+    }
+  },
+  "scope": "Pinned complete source/native coarse6.25e-5ms trajectories. Independent six-species caloric reconstruction measures AIRBAGB1 outlet energy-cap binding. Frozen-state unchoked flux inversion estimates when that cap releases for the observed flow, not a timestep that guarantees full coupled convergence. No physics, source references, thresholds or qualification claims changed."
+}

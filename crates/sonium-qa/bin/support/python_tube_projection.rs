@@ -3,7 +3,7 @@
 //! This stage consumes centered local coordinates and local nodal velocities.
 //! Finite-step velocity correction and drilling strain operators are separate.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 use super::{cross, dot};
 
 #[derive(Debug)]
@@ -15,99 +15,153 @@ pub struct Projection {
     pub drilling: [f64; 4],
 }
 
-fn solve(a: [[f64; 3]; 3], b: [f64; 3]) -> Result<[f64; 3], String> {
-    let c = [cross(a[1], a[2]), cross(a[2], a[0]), cross(a[0], a[1])];
-    let det = dot(a[0], c[0]);
-    if !det.is_finite() || det <= 1e-20 {
-        return Err("singular QEPH rotation projection".into());
+#[derive(Debug)]
+struct System {
+    cofactor: [[f64; 3]; 3],
+    determinant: f64,
+}
+impl System {
+    fn new(a: [[f64; 3]; 3]) -> Result<Self, String> {
+        let cofactor = [cross(a[1], a[2]), cross(a[2], a[0]), cross(a[0], a[1])];
+        let determinant = dot(a[0], cofactor[0]);
+        if !determinant.is_finite() || determinant <= 1e-20 {
+            return Err("singular QEPH rotation projection".into());
+        }
+        Ok(Self {
+            cofactor,
+            determinant,
+        })
     }
-    Ok(std::array::from_fn(|i| {
-        (0..3).map(|j| c[j][i] * b[j]).sum::<f64>() / det
-    }))
+    fn solve(&self, b: [f64; 3]) -> [f64; 3] {
+        std::array::from_fn(|i| {
+            (0..3).map(|j| self.cofactor[j][i] * b[j]).sum::<f64>() / self.determinant
+        })
+    }
+}
+
+/// Caches current geometry for repeated projections on one physical element.
+#[derive(Debug)]
+pub struct Projector {
+    area: f64,
+    position: [[f64; 3]; 4],
+    normal: [[f64; 3]; 4],
+    systems: Option<[System; 2]>,
+}
+impl Projector {
+    /// Prepares the original explicit, five-point CZCORP5 projection geometry.
+    ///
+    /// # Errors
+    /// Rejects invalid geometry, normals, or singular projection systems.
+    pub fn new(local: [[f64; 3]; 4]) -> Result<Self, String> {
+        let area = super::qeph::Operators::area(local)?;
+        let center: [f64; 3] =
+            std::array::from_fn(|d| local.iter().map(|p| p[d]).sum::<f64>() / 4.);
+        let p = local.map(|p| std::array::from_fn::<_, 3, _>(|d| p[d] - center[d]));
+        let x13 = (p[0][0] - p[2][0]) * 0.5;
+        let x24 = (p[1][0] - p[3][0]) * 0.5;
+        let y13 = (p[0][1] - p[2][1]) * 0.5;
+        let y24 = (p[1][1] - p[3][1]) * 0.5;
+        let mx = (p[0][0] + p[2][0]) * 0.5;
+        let my = (p[0][1] + p[2][1]) * 0.5;
+        let z = p[0][2];
+        // Preserve the pinned double-precision warp threshold.
+        let warped = z * z >= (x13 * x13 + y13 * y13).max(x24 * x24 + y24 * y24) * 1e-8;
+        let mut out = Self {
+            area,
+            position: p,
+            normal: [[0., 0., 1.]; 4],
+            systems: None,
+        };
+        if !warped {
+            return Ok(out);
+        }
+        for (i, (x, y, s)) in [
+            (x24, y24, 1.),
+            (x13, y13, 1.),
+            (x24, y24, -1.),
+            (x13, y13, -1.),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let n = [-s * z * y, s * z * x, area * 0.25 + s * (mx * y - my * x)];
+            let norm = dot(n, n).sqrt();
+            if !norm.is_finite() || norm <= 0. {
+                return Err("invalid QEPH nodal normal".into());
+            }
+            out.normal[i] = n.map(|v| v / norm);
+        }
+        // Geometry-only sums keep their original operation order. The same
+        // two systems serve all24 velocity basis vectors on this element.
+        let mut d = [[0.; 3]; 3];
+        let mut unprojected_d = [[0.; 3]; 3];
+        for (i, p) in p.iter().enumerate() {
+            let n = out.normal[i];
+            for j in 0..3 {
+                for k in 0..3 {
+                    let a = if j == k { dot(*p, *p) + 1. } else { 0. } - p[j] * p[k];
+                    unprojected_d[j][k] += a;
+                    d[j][k] += a - n[j] * n[k];
+                }
+            }
+        }
+        out.systems = Some([System::new(d)?, System::new(unprojected_d)?]);
+        Ok(out)
+    }
+    /// Projects velocities using the retained current-element geometry.
+    ///
+    /// # Errors
+    /// Rejects nonfinite velocity input.
+    pub fn apply(&self, velocity: [f64; 24]) -> Result<Projection, String> {
+        if velocity.iter().any(|v| !v.is_finite()) {
+            return Err("nonfinite QEPH projection velocity".into());
+        }
+        let mut out = Projection {
+            warped: self.systems.is_some(),
+            normal: self.normal,
+            velocity,
+            drilling: std::array::from_fn(|i| velocity[6 * i + 5] / self.area),
+        };
+        let Some(systems) = &self.systems else {
+            return Ok(out);
+        };
+        let mut rhs = [0.; 3];
+        let mut unprojected_rhs = [0.; 3];
+        for i in 0..4 {
+            let v = std::array::from_fn(|j| velocity[6 * i + j]);
+            let r = std::array::from_fn(|j| velocity[6 * i + 3 + j]);
+            let n = self.normal[i];
+            let angular = cross(self.position[i], v);
+            for j in 0..3 {
+                unprojected_rhs[j] += angular[j] + r[j];
+                rhs[j] += angular[j] + r[j] - n[j] * dot(n, r);
+            }
+        }
+        let omega = systems[0].solve(rhs);
+        let drilling_omega = systems[1].solve(unprojected_rhs)[2];
+        for i in 0..4 {
+            let rotation_velocity = cross(omega, self.position[i]);
+            let r: [f64; 3] = std::array::from_fn(|j| velocity[6 * i + 3 + j] - omega[j]);
+            let drilling = dot(out.normal[i], r);
+            for j in 0..3 {
+                out.velocity[6 * i + j] -= rotation_velocity[j];
+                out.velocity[6 * i + 3 + j] = r[j] - out.normal[i][j] * drilling;
+            }
+            out.drilling[i] -= drilling_omega / self.area;
+        }
+        Ok(out)
+    }
 }
 
 /// Projects warped-shell velocities onto the deformational tangent space.
 ///
-/// Uses the explicit, five-point CZCORP5 branch with double-precision warp
-/// tolerance. The returned translational mean is preserved; only rotation and
-/// nodal drilling are removed. Flat elements retain their original velocities.
+/// The returned translational mean is preserved; only rigid rotation and nodal
+/// drilling are removed. Flat elements retain their original velocities.
 ///
 /// # Errors
 /// Rejects invalid geometry, nonfinite velocity, and singular projection systems.
 pub fn project(local: [[f64; 3]; 4], velocity: [f64; 24]) -> Result<Projection, String> {
-    let area = super::qeph::Operators::area(local)?;
-    if velocity.iter().any(|v| !v.is_finite()) {
-        return Err("nonfinite QEPH projection velocity".into());
-    }
-    let center: [f64; 3] = std::array::from_fn(|d| local.iter().map(|p| p[d]).sum::<f64>() / 4.);
-    let p = local.map(|p| std::array::from_fn::<_, 3, _>(|d| p[d] - center[d]));
-    let x13 = (p[0][0] - p[2][0]) * 0.5;
-    let x24 = (p[1][0] - p[3][0]) * 0.5;
-    let y13 = (p[0][1] - p[2][1]) * 0.5;
-    let y24 = (p[1][1] - p[3][1]) * 0.5;
-    let mx = (p[0][0] + p[2][0]) * 0.5;
-    let my = (p[0][1] + p[2][1]) * 0.5;
-    let z = p[0][2];
-    let warped = z * z >= (x13 * x13 + y13 * y13).max(x24 * x24 + y24 * y24) * 1e-8;
-    let mut out = Projection {
-        warped,
-        normal: [[0., 0., 1.]; 4],
-        velocity,
-        drilling: std::array::from_fn(|i| velocity[6 * i + 5] / area),
-    };
-    if !warped {
-        return Ok(out);
-    }
-    for (i, (x, y, s)) in [
-        (x24, y24, 1.),
-        (x13, y13, 1.),
-        (x24, y24, -1.),
-        (x13, y13, -1.),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let n = [-s * z * y, s * z * x, area * 0.25 + s * (mx * y - my * x)];
-        let norm = dot(n, n).sqrt();
-        if !norm.is_finite() || norm <= 0. {
-            return Err("invalid QEPH nodal normal".into());
-        }
-        out.normal[i] = n.map(|v| v / norm);
-    }
-    // D = sum (|p|² I - p pᵀ + I - n nᵀ). Eliminating each
-    // independent drilling component gives this coupled 3x3 rigid-mode solve.
-    let mut d = [[0.; 3]; 3];
-    let mut unprojected_d = [[0.; 3]; 3];
-    let mut rhs = [0.; 3];
-    let mut unprojected_rhs = [0.; 3];
-    for i in 0..4 {
-        let v = std::array::from_fn(|j| velocity[6 * i + j]);
-        let r = std::array::from_fn(|j| velocity[6 * i + 3 + j]);
-        let n = out.normal[i];
-        let angular = cross(p[i], v);
-        for j in 0..3 {
-            unprojected_rhs[j] += angular[j] + r[j];
-            rhs[j] += angular[j] + r[j] - n[j] * dot(n, r);
-            for k in 0..3 {
-                let a = if j == k { dot(p[i], p[i]) + 1. } else { 0. } - p[i][j] * p[i][k];
-                unprojected_d[j][k] += a;
-                d[j][k] += a - n[j] * n[k];
-            }
-        }
-    }
-    let omega = solve(d, rhs)?;
-    let drilling_omega = solve(unprojected_d, unprojected_rhs)?[2];
-    for i in 0..4 {
-        let rotation_velocity = cross(omega, p[i]);
-        let r: [f64; 3] = std::array::from_fn(|j| velocity[6 * i + 3 + j] - omega[j]);
-        let drilling = dot(out.normal[i], r);
-        for j in 0..3 {
-            out.velocity[6 * i + j] -= rotation_velocity[j];
-            out.velocity[6 * i + 3 + j] = r[j] - out.normal[i][j] * drilling;
-        }
-        out.drilling[i] -= drilling_omega / area;
-    }
-    Ok(out)
+    Projector::new(local)?.apply(velocity)
 }
 
 #[cfg(test)]

@@ -1,0 +1,146 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "source_fixture": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz",
+  "original_quad_reference_components_exact": 3528,
+  "original_quad_direction_components_exact": 1176,
+  "original_initial_material_reference_components_exact": 1764,
+  "cycle_two_material_reference_components_exact": 1761,
+  "cycle_two_material_reference_components": 1764,
+  "cycle_two_material_reference_maximum_error": 1.744224315124307e-23,
+  "cycle_two_raw_nodal_force_maximum_error": 5.421010862427522e-20,
+  "previous_cycle_two_raw_nodal_force_maximum_error": 1.24e-15,
+  "diagnostic": "target/miniqa-leak-material-startup-v7.json",
+  "freely_evolved_checkpoint_report": "target/miniqa-leak-nodal-runtime-reference-fix-v1.json",
+  "sources": [
+    {
+      "path": "starter/source/elements/shell/coque/cinit3.F",
+      "sha256": "c626e452a8bcd226835fb9d2d77fdb3a629bc9d6497a95a9aad2483a81d1ccda"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/ceveci.F",
+      "sha256": "b23691f82f0876988c7c41d72f64346d452ee15d18b7c7a8a56a4ca596b66cea"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cepsini.F",
+      "sha256": "8479d1a3d8739c3a6b6eca2854b06585fcd5ff36a7ca6a590885916e420b67b3"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cupdt3.F",
+      "sha256": "d078451dbc5246aa8b50fe1f9a51db934d864654921e1980263762f27e772fea"
+    },
+    {
+      "path": "starter/share/spe_inc/archloops.inc",
+      "sha256": "a1acdff56ae7ecb57c881d956564636ac3d2a65b8b4e37ddc2040a87da8b1984"
+    }
+  ],
+  "native_jobs": {
+    "law19": "target/miniqa-leak-reference-fix-v1/law19/job.json",
+    "law58": "target/miniqa-leak-reference-fix-v1/law58/job.json"
+  },
+  "comparisons": {
+    "law19": {
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "comparison": {
+        "passed_histories": 31,
+        "physical_histories": 36,
+        "relative_tolerance": 0.01,
+        "absolute_rms_tolerance": 1e-08,
+        "budgets": {
+          "ADDED MASS": 6.938893999951853e-10,
+          "Airbags 1 DAB ~1": 0.007622630973593576,
+          "Airbags 1 DAB ~2": 0.007982799579971226,
+          "Airbags 1 DAB ~3": 0.0028400008850729603,
+          "Airbags 1 DAB ~4": 0.0018920736137194591,
+          "Airbags 1 DAB ~5": 0.0006572939758945414,
+          "Airbags 1 DAB ~6": 0.0018920736137194591,
+          "Airbags 1 DAB ~7": 1.7089742737687408,
+          "Airbags 1 DAB ~8": 0.0,
+          "Airbags 1 DAB ~9": 0.0,
+          "CONTACT ENERGY": 27.92777077453446,
+          "DAMPING CONTACT ENERGY": 0.0,
+          "ELASTIC CONTACT ENERGY": 27.92777077453446,
+          "EXTERNAL WORK": 0.0033598329027878823,
+          "FRICTIONAL CONTACT ENERGY": 0.0,
+          "HOURGLASS ENERGY": 0.031994476144496874,
+          "INLET ENERGY": 0.0,
+          "INLET MASS": 0.0,
+          "INTERNAL ENERGY": 0.005674988411072799,
+          "KINETIC ENERGY": 0.016778810878239396,
+          "MASS": 1.3619439858120293e-06,
+          "NO NAME": 0.0033927824795582386,
+          "OUTLET ENERGY": 0.0,
+          "OUTLET MASS": 0.0,
+          "PERCENTAGE ADDED MASS": 1.2008249855801935e-06,
+          "PLASTIC WORK": 0.0,
+          "ROTATION ENERGY": 0.0,
+          "SPRING ENERGY": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~1": 0.0018920736137194591,
+          "VENT Airbags 1000000001 DAB 1 ~2": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~3": 1.7089742737687408,
+          "VENT Airbags 1000000001 DAB 1 ~4": 0.002898982186872757,
+          "VENT Airbags 1000000001 DAB 1 ~5": 0.003039682904071351,
+          "X-MOMENTUM": 0.25903667821793197,
+          "Y-MOMENTUM": 1.0304247182845117,
+          "Z-MOMENTUM": 0.013371526875181353
+        }
+      }
+    },
+    "law58": {
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "comparison": {
+        "passed_histories": 31,
+        "physical_histories": 36,
+        "relative_tolerance": 0.01,
+        "absolute_rms_tolerance": 1e-08,
+        "budgets": {
+          "ADDED MASS": 6.938893999951853e-10,
+          "Airbags 1 DAB ~1": 0.037245046188519745,
+          "Airbags 1 DAB ~2": 0.039735355911189284,
+          "Airbags 1 DAB ~3": 0.008343586530807563,
+          "Airbags 1 DAB ~4": 0.0011596901304669997,
+          "Airbags 1 DAB ~5": 0.0019298212472957212,
+          "Airbags 1 DAB ~6": 0.0011596901304669997,
+          "Airbags 1 DAB ~7": 3.8643862369953283,
+          "Airbags 1 DAB ~8": 0.0,
+          "Airbags 1 DAB ~9": 0.0,
+          "CONTACT ENERGY": 9.096873416897473,
+          "DAMPING CONTACT ENERGY": 0.0,
+          "ELASTIC CONTACT ENERGY": 9.096873416897473,
+          "EXTERNAL WORK": 0.027381157316083368,
+          "FRICTIONAL CONTACT ENERGY": 0.0,
+          "HOURGLASS ENERGY": 0.1576437815255157,
+          "INLET ENERGY": 0.0,
+          "INLET MASS": 0.0,
+          "INTERNAL ENERGY": 0.03355524671288981,
+          "KINETIC ENERGY": 0.04354537128830397,
+          "MASS": 1.3619439858120291e-06,
+          "NO NAME": 0.08031011454559628,
+          "OUTLET ENERGY": 0.0,
+          "OUTLET MASS": 0.0,
+          "PERCENTAGE ADDED MASS": 1.2008249855801935e-06,
+          "PLASTIC WORK": 0.0,
+          "ROTATION ENERGY": 0.0,
+          "SPRING ENERGY": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~1": 0.0011596901304669997,
+          "VENT Airbags 1000000001 DAB 1 ~2": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~3": 3.8643862369953283,
+          "VENT Airbags 1000000001 DAB 1 ~4": 0.014008692681114857,
+          "VENT Airbags 1000000001 DAB 1 ~5": 0.014650045652421638,
+          "X-MOMENTUM": 0.4763310438149325,
+          "Y-MOMENTUM": 2.8796530405066227,
+          "Z-MOMENTUM": 0.023410158146617864
+        }
+      }
+    }
+  },
+  "rust_tests": 135,
+  "python_tests": 40,
+  "scope": "Ordinary CINIT3 translated reference coordinates and unshifted CEVECI material direction replace QBAT rounding in LAW19 initialization. Quad load assembly follows corner-major NVSIZ128 groups. Actual freely evolved material startup is checked against all588 original source quads. FullEND40 runs retain31/36 matches for each law;late contact differences,temporal convergence and independent physical energy qualification remain unfinished. Triangle group order remains provisional.",
+  "source_fixture_sha256": "dfc0c6cf971d15cce5befa9b58ff7bd275676ff2d62b9acbded542f629fa925e",
+  "superseded_force_assembly_assumption": "The original usesPARITH/ON skyline gathering,not direct corner-major CUPDT3. See parith_assembly_validation.json. All historical native runs and their failed results remain retained."
+}

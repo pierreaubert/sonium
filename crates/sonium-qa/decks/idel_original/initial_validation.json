@@ -1,0 +1,60 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "initialization": {
+    "bricks": 24,
+    "end": 0.05,
+    "full_case_qualified": false,
+    "mass": 0.0005389625901470377,
+    "nodes": 450,
+    "quads": 350,
+    "rigid_center": [
+      1494.0433114117056,
+      -344.8244047047047,
+      590.4494772610293
+    ],
+    "rigid_inertia": [
+      [
+        0.5228427176183864,
+        -0.000501588230913088,
+        -0.1215119475955084
+      ],
+      [
+        -0.000501588230913088,
+        0.3424432295742574,
+        -0.0009843288237193228
+      ],
+      [
+        -0.1215119475955084,
+        -0.0009843288237193228,
+        0.29019851365544763
+      ]
+    ],
+    "rigid_mass": 0.00013816369914124987,
+    "triangles": 8
+  },
+  "executed_engine_stages": [
+    "IDEL8_0001.rad"
+  ],
+  "excluded_supplied_stage": "IDEL8_0002.rad is not listed in the original pinned test_files.json",
+  "source_startup_comparison": "Original converted global MASS,X-MOMENTUM and KINETIC ENERGY agree within printed precision. All physical nodes/elements retained. Physical rigid-member masses remain uncondensed; the massless master is relocated to computed center of mass and all70 plate members receive the original1000 velocity.",
+  "source_refinement_context": "target/miniqa-remaining-source-refinement-v4/jobs.json",
+  "checks": {
+    "rust_tests_passed": 2,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_check": "passed",
+    "focused_clippy": "passed"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/bin/support/idel_model.rs": "746a319f65baba6128c35bedcfac72039645d2a8ad38522d5a61dd52f10f2a24",
+    "crates/sonium-qa/examples/miniqa_idel_model.rs": "5c6b733a5d226909d989f07a9b2e940c7f34b7d7dab091e882206a3b19c1c185",
+    "crates/sonium-qa/decks/idel_original/IDEL8_0000.rad": "09b44c301de00a7af48368e8331393a1e21cfebd3b5edec575d1082208784c48",
+    "crates/sonium-qa/decks/idel_original/IDEL8_0001.rad": "be29e17d343154c233883b9b1befab34db9a9ac340acfb9811e54bc1e8976257",
+    "crates/sonium-qa/decks/idel_original/test_files.json": "72af9dad57bf4884f4868ebef9431803a6ab6af6c94e641cdf4e1b28de996be8",
+    "target/miniqa-idel-initial-result-v1.log": "ef722ec4d99f7f45f7adcd5641655ea9dffca5bfccd9e124ed2c0da711c5c0a8",
+    "target/miniqa-idel-initial-tests-v1.log": "bf9b2e5e56437cadbf5ef51591c6fb369040a76ba194a3ed08ce5c783b16e750"
+  },
+  "remaining": "Full independent358-shell material/force/contact evolution, rigid motion, all70 physical histories, temporal convergence and work qualification remain required. Initializer does not qualify the case."
+}

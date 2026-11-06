@@ -92,6 +92,33 @@ impl ExplicitFabric19 {
         })
     }
 
+    /// Evaluates CM19INI's unshifted membrane stress and saved reference offset.
+    ///
+    /// The starter retains trial stress for preload work even with ZEROSTRESS.
+    /// Its runtime offset subtraction belongs to `update`, after initialization.
+    pub(crate) fn preload_stress(&self, strain: [f64; 3]) -> Result<([f64; 3], [f64; 3]), String> {
+        // Reuse the same reduced constitutive trial, bypassing only the runtime
+        // offset lifecycle. This implements CM19INI, without changing deck data.
+        let trial = Self {
+            zero_stress: 0.,
+            ..*self
+        };
+        let response = trial.update(
+            &mut Fabric19State::default(),
+            [strain[0], strain[1], strain[2], 0., 0.],
+            0.,
+            0.,
+            0.,
+        )?;
+        let stress = [response.stress[0], response.stress[1], response.stress[2]];
+        let reference = if self.zero_stress != 0. {
+            stress
+        } else {
+            [0.; 3]
+        };
+        Ok((stress, reference))
+    }
+
     /// Updates stress from current material-axis total engineering strains.
     ///
     /// `reference_start` is zero without a sensor, or the sensor's TSTART.

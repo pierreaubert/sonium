@@ -10,6 +10,60 @@ pub struct Fabric19Frame {
 }
 
 impl Fabric19Frame {
+    /// Projects a defined global material vector into the reference shell plane.
+    ///
+    /// Follows CORTHINI/CORTHDIR for ordinary SH_ORTH properties, with `phi`
+    /// in radians. `axes` are the orthonormal reference shell axes in global
+    /// coordinates. This does not implement local orthotropy overrides or draping.
+    ///
+    /// # Errors
+    /// Rejects nonfinite inputs, nonorthonormal axes, or a projected vector
+    /// shorter than the starter's defined-direction threshold of `1e-3`.
+    pub fn from_global_vector(
+        axes: [[f64; 3]; 3],
+        vector: [f64; 3],
+        phi: f64,
+    ) -> Result<Self, String> {
+        fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+            a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+        }
+        if !phi.is_finite()
+            || vector
+                .iter()
+                .chain(axes.iter().flatten())
+                .any(|v| !v.is_finite())
+        {
+            return Err("nonfinite fabric material direction inputs".into());
+        }
+        for i in 0..3 {
+            for j in 0..3 {
+                let expected = if i == j { 1. } else { 0. };
+                if (dot(axes[i], axes[j]) - expected).abs() > 1e-12 {
+                    return Err("fabric material direction requires orthonormal shell axes".into());
+                }
+            }
+        }
+        let normal_component = dot(vector, axes[2]);
+        let projected: [f64; 3] =
+            std::array::from_fn(|i| vector[i] - normal_component * axes[2][i]);
+        let norm = dot(projected, projected).sqrt();
+        // CORTHINI rejects defined orthotropy vectors below EM3 after projection.
+        if !norm.is_finite() || norm < 1e-3 {
+            return Err("defined fabric material vector collapses in the reference plane".into());
+        }
+        let projected = projected.map(|v| v / norm);
+        let r = dot(projected, axes[0]);
+        let s = dot(projected, axes[1]);
+        let cosine = phi.cos();
+        let sine = phi.sin();
+        Self::new([r * cosine - s * sine, s * cosine + r * sine])
+    }
+
+    /// Returns the processed local material direction without renormalization.
+    pub fn direction(self) -> [f64; 2] {
+        self.direction
+    }
+
     /// Accepts the starter's normalized local material direction without renormalization.
     ///
     /// # Errors
@@ -47,6 +101,86 @@ impl Fabric19Frame {
             s * stress[4] + r * stress[3],
             r * stress[4] - s * stress[3],
         ]
+    }
+}
+
+/// Reference preload stresses, offsets, and work before the runtime reference reset.
+///
+/// This is CM19INI membrane initialization. Unshifted stress does preload work.
+/// The law supplied here uses the legacy initializer PM55 offset flag. The
+/// modern LAW19 reader instead assigns runtime ZEROSTRESS to UPARAM14 and does
+/// not assign PM55; actual source startup therefore has zero saved offsets.
+/// Runtime shell points normally start their material work at zero afterward.
+#[derive(Debug, Clone, Copy)]
+pub struct Fabric19Preload {
+    /// Accumulated reference-plane engineering membrane strain `[xx, yy, xy]`.
+    pub strain: [f64; 3],
+    /// Final unshifted membrane stress in shell axes.
+    pub shell_stress: [f64; 3],
+    /// Saved material-axis membrane reference offset, zero when legacy PM55 is zero.
+    pub reference_stress: [f64; 3],
+    /// Initial membrane work per reference volume.
+    pub work_density: f64,
+}
+
+impl Fabric19Preload {
+    /// Integrates fixed reference preload increments using the starter's stress lifecycle.
+    ///
+    /// `iterations=0` selects the original default of 100. Multiply the resulting
+    /// work density by reference area and thickness to obtain element energy.
+    ///
+    /// # Errors
+    /// Rejects nonfinite increments or overflowing strain, stress, or work.
+    pub fn from_increment(
+        law: ExplicitFabric19,
+        frame: Fabric19Frame,
+        increment: [f64; 3],
+        iterations: usize,
+    ) -> Result<Self, String> {
+        if increment.iter().any(|v| !v.is_finite()) {
+            return Err("nonfinite fabric reference preload increment".into());
+        }
+        let iterations = if iterations == 0 { 100 } else { iterations };
+        let mut result = Self {
+            strain: [0.; 3],
+            shell_stress: [0.; 3],
+            reference_stress: [0.; 3],
+            work_density: 0.,
+        };
+        for _ in 0..iterations {
+            let strain = std::array::from_fn(|i| result.strain[i] + increment[i]);
+            result.advance_reference(law, frame, strain, increment)?;
+        }
+        Ok(result)
+    }
+
+    // CM19INI accepts independently evaluated total strains and work increments.
+    pub(super) fn advance_reference(
+        &mut self,
+        law: ExplicitFabric19,
+        frame: Fabric19Frame,
+        strain: [f64; 3],
+        increment: [f64; 3],
+    ) -> Result<(), String> {
+        if strain.iter().chain(&increment).any(|v| !v.is_finite()) {
+            return Err("nonfinite fabric reference preload state".into());
+        }
+        let total = frame.strain_to_material([strain[0], strain[1], strain[2], 0., 0.]);
+        let (stress, reference) = law.preload_stress([total[0], total[1], total[2]])?;
+        let shell = frame.stress_to_shell([stress[0], stress[1], stress[2], 0., 0.]);
+        let mut work = self.shell_stress[0] * increment[0]
+            + self.shell_stress[1] * increment[1]
+            + self.shell_stress[2] * increment[2];
+        work = work + shell[0] * increment[0] + shell[1] * increment[1] + shell[2] * increment[2];
+        let work_density = self.work_density + 0.5 * work;
+        if !work_density.is_finite() || shell.iter().any(|v| !v.is_finite()) {
+            return Err("overflowing fabric reference preload work".into());
+        }
+        self.strain = strain;
+        self.shell_stress.copy_from_slice(&shell[..3]);
+        self.reference_stress = reference;
+        self.work_density = work_density;
+        Ok(())
     }
 }
 
@@ -179,6 +313,142 @@ impl Fabric19ShellPoint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn original_mesh_and_anisotropic_preloads_match_compiled_starter() {
+        use super::super::fabric_reference::{FabricQuadReference, FabricTriReference};
+        #[derive(serde::Deserialize)]
+        struct Control {
+            element: Option<i64>,
+            folded: Vec<[f64; 3]>,
+            reference: Vec<[f64; 3]>,
+            iterations: usize,
+            increment: [f64; 3],
+            vector: [f64; 3],
+            phi: f64,
+            young: [f64; 2],
+            poisson12: f64,
+            shear: f64,
+            compression_ratio: f64,
+            zero_stress: f64,
+            thickness: f64,
+            area: f64,
+            direction: [f64; 2],
+            shell_stress: [f64; 3],
+            reference_stress: [f64; 3],
+            energy: f64,
+            accumulated_strain: [f64; 3],
+        }
+        #[derive(serde::Deserialize)]
+        struct Fixture {
+            commit: String,
+            original_shell_energy: f64,
+            controls: Vec<Control>,
+        }
+        let data: Fixture = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/fabric_preload_source.json"
+        ))
+        .unwrap();
+        assert_eq!(data.commit, "33e685176cccf0c539a3ce07aa2096985a284e2a");
+        assert_eq!(data.controls.len(), 618);
+        let mut original_energy = 0.;
+        let mut original_count = 0;
+        for (id, c) in data.controls.iter().enumerate() {
+            let (axes, increment, area) = match c.folded.len() {
+                4 => {
+                    let r = FabricQuadReference::from_corners(
+                        c.folded.clone().try_into().unwrap(),
+                        c.reference.clone().try_into().unwrap(),
+                        c.iterations,
+                    )
+                    .unwrap();
+                    (r.frame, r.increment, r.area)
+                }
+                3 => {
+                    let r = FabricTriReference::from_corners(
+                        c.folded.clone().try_into().unwrap(),
+                        c.reference.clone().try_into().unwrap(),
+                        c.iterations,
+                    )
+                    .unwrap();
+                    (r.frame, r.increment, r.area)
+                }
+                _ => panic!("unexpected preload geometry"),
+            };
+            let frame = Fabric19Frame::from_global_vector(axes, c.vector, c.phi).unwrap();
+            let law = ExplicitFabric19::new(
+                c.young,
+                c.poisson12,
+                [c.shear; 3],
+                8e-7,
+                c.compression_ratio,
+                c.zero_stress,
+            )
+            .unwrap();
+            let actual_increment = if c.element.is_some() {
+                increment
+            } else {
+                c.increment
+            };
+            let preload =
+                Fabric19Preload::from_increment(law, frame, actual_increment, c.iterations)
+                    .unwrap();
+            let energy = preload.work_density * c.thickness * area;
+            for (a, b) in frame
+                .direction()
+                .iter()
+                .zip(c.direction)
+                .chain(preload.strain.iter().zip(c.accumulated_strain))
+                .chain(preload.shell_stress.iter().zip(c.shell_stress))
+                .chain(preload.reference_stress.iter().zip(c.reference_stress))
+                .chain([(&energy, c.energy), (&area, c.area)])
+            {
+                assert!(
+                    (a - b).abs() <= 1e-12 * b.abs().max(1.),
+                    "preload {id}: {a} != {b}"
+                );
+            }
+            if c.element.is_some() {
+                original_count += 1;
+                original_energy += energy;
+                for (a, b) in increment.iter().zip(c.increment) {
+                    assert!((a - b).abs() <= 5e-13 * b.abs().max(1.));
+                }
+            }
+        }
+        assert_eq!(original_count, 612);
+        assert!((original_energy - data.original_shell_energy).abs() < 1e-12);
+        // Independent aggregate compared only with the engine's printed precision.
+        assert!((original_energy - 4.470749).abs() < 5e-7);
+    }
+
+    #[test]
+    fn preload_retains_work_before_runtime_zero_stress_reset() {
+        let law = ExplicitFabric19::new([100.; 2], 0., [40.; 3], 1., 1., 1.).unwrap();
+        let frame = Fabric19Frame::new([1., 0.]).unwrap();
+        let preload = Fabric19Preload::from_increment(law, frame, [0.001, 0., 0.], 0).unwrap();
+        assert!(preload.work_density > 0.);
+        assert!((preload.shell_stress[0] - 10.).abs() < 1e-12);
+        assert_eq!(preload.shell_stress, preload.reference_stress);
+        let mut runtime = Fabric19ShellPoint::new(law, frame);
+        let stress = runtime
+            .update(Fabric19ShellStep {
+                total_strain: [preload.strain[0], 0., 0., 0., 0.],
+                strain_increment: [0.; 5],
+                time: 0.,
+                reference_start: 0.,
+                shear_factor: 1.,
+            })
+            .unwrap()
+            .stress;
+        assert_eq!(stress, [0.; 5]);
+        assert_eq!(runtime.work_density(), 0.);
+        assert!(Fabric19Preload::from_increment(law, frame, [f64::NAN; 3], 0).is_err());
+        let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+        assert!(Fabric19Frame::from_global_vector(axes, [0., 0., 1.], 0.).is_err());
+        assert!(Fabric19Frame::from_global_vector([[0.; 3]; 3], [1., 0., 0.], 0.).is_err());
+        assert!(Fabric19Frame::from_global_vector(axes, [1., 0., 0.], f64::NAN).is_err());
+    }
 
     #[test]
     fn rotations_reference_offsets_and_independent_work_match_compiled_source() {

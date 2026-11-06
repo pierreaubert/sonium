@@ -1,0 +1,82 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "native_dynamic_shell_point_implemented": true,
+  "source_histories": 72,
+  "source_updates": 504,
+  "zero_timestep_updates": 72,
+  "component_checks": 28728,
+  "comparison_fields": [
+    "5 shell stresses",
+    "5 material elastic stresses",
+    "5 material viscous stresses",
+    "sound speed",
+    "maximum material viscosity",
+    "40 material history variables"
+  ],
+  "component_tolerance": {
+    "absolute": 1e-14,
+    "relative": 1e-12
+  },
+  "scope": "Original analytic material plus selected no-failure ISMSTR4 MULAWC projection, damping and shell stress transform. Supplied evolving yarn directions and shell increments; no geometry/hourglass/full transient claim.",
+  "source_files": [
+    {
+      "path": "engine/source/materials/mat/mat058/sigeps58c.F",
+      "sha256": "08d90ba53c548ff6584b1a7c5fa28ae2c60894825e83c56df010369450ae533a"
+    },
+    {
+      "path": "starter/source/materials/mat/mat058/hm_read_mat58.F",
+      "sha256": "45be3ebe7aaca6f77e7428c75315eb70646b982595e07a7a537769234e4f82fe"
+    },
+    {
+      "path": "common_source/modules/constant_mod.F",
+      "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+    },
+    {
+      "path": "engine/source/materials/mat_share/mulawc.F90",
+      "sha256": "75db2308925c7c78a2c83deebcc14af75505c7ce05dc6f9f33f984f2242a7137"
+    }
+  ],
+  "source_context": "target/miniqa-law58-shell-source-v3",
+  "source_wrapper_sha256": "df354e9c1ea1df2a95de3722f718eb89fde9aa39f41f0b327a25f0142788bf87",
+  "source_executable_sha256": "730de60760c79480d1cc8c596c585cc28bd92686a93fd5bd0156815cba8d65be",
+  "source_input_sha256": "16a5b83ca471fec33e39f7b19fec6dcd2f5725d26957b63f9031d3434e597a41",
+  "source_output_sha256": "3289b93cfe0e7cbc67e2969b2965f2c1da67bc754a5533dec9f439c1910248bc",
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all",
+    "-finit-real=snan",
+    "-ffpe-trap=invalid,zero,overflow"
+  ],
+  "checks": {
+    "focused_rust_tests": 15,
+    "existing_point_and_startup_updates": 4968,
+    "reference_material_updates": 144,
+    "invalid_update_atomicity": "verified at every504 shell updates",
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "rustfmt": "passed",
+    "diff_check": "passed"
+  },
+  "artifact_sha256": {
+    "crates/sonium-fem/src/physics/solid/shell/fabric58_point.rs": "ac496ac2c012b9746d7966c2e62c51554d0bfd50873546c1f530c4fce271b068",
+    "crates/sonium-fem/tests/fabric58_source.rs": "ad1649da753e9ea70c68a1d659f310f39c5e9f1ae2b0b7cd856f3ee82b5695f2",
+    "crates/sonium-fem/tests/fixtures/fabric58_shell_source.json": "5baf7db724fdadcd6a07a776ebfc05dbec255ab6ebb22dbf8854601b045b7834",
+    "scripts/probe_opencourant_fabric58_shell.py": "53e32127ffa1700d501ab7ff063509d6a8f1a176981eb29672fd35d31b363e8f",
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_shell_source.json.gz": "fef29dce7253ba35d51cb4cc3689464486266a527a9d9b0d437f2afccbf2f786"
+  },
+  "check_logs": {
+    "target/miniqa-law58-shell-tests-v2.log": "c96954c22071b6a8501143aef7d2b036c03d8ed9f7858670c1bbbf54e57b2e4d",
+    "target/miniqa-law58-shell-check-v1.log": "b5f590fb6956a7151a09abe5b6744a58a4bdc3ec47a462b845f1364e8af6f252",
+    "target/miniqa-law58-shell-clippy-v1.log": "1cb373c436da1bee80c4e96882e224f074ff9d818b2e22298d848e3d273cebc9",
+    "target/miniqa-law58-shell-focused-clippy-v1.log": "600f59563a62d23a442225031f3d0168780b3e96c5811adffd24c7faff5b5a24"
+  },
+  "retained_attempts": "v1 wrapper compilation failed because it selected the total-strain branch and omitted constants. v2 selects the original increment branch, compiles and passes504 updates. v3 confines compiler module outputs to scratch; v2/v3 numerical inputs and outputs are byte-identical. All scratch attempts retained.",
+  "remaining": "Validate original LAW58 numerical shell damping, MHVIS3 controls and timestep callers, connect native reference initialization/convected directions to the dynamic quad and triangle force paths, then complete full END40 gas/contact histories and every strict case gate."
+}

@@ -1,0 +1,193 @@
+{
+  "case": "AMS/boxbeam",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Execution performance controls only. Ordered independent shell force/work evaluation in a dedicated pool;original serial reductions and single-worker mass-solver context retained. Current-epoch corner/velocity arrays reuse values already checked against original nodal order. All full-control/refined-prefix history/work and final summary bytes match the prior checked serial build. Unchanged full gate remains required.",
+  "threads_per_trajectory": {
+    "mass_solver": 1,
+    "shell_force_and_work": 4
+  },
+  "controls": {
+    "full": {
+      "end": 8.01,
+      "maximum_dt": 0.0015,
+      "ams_target": 0.0015
+    },
+    "refined_prefix": {
+      "end": 0.012,
+      "maximum_dt": 1.46484375e-06,
+      "ams_target": 1.46484375e-06
+    },
+    "ams_factor": 0.67,
+    "native_tolerance": 1e-11,
+    "checked_work": true
+  },
+  "runs": {
+    "full-workers1": {
+      "wall_seconds": 55.1,
+      "user_seconds": 54.67,
+      "system_seconds": 0.41,
+      "normal_exit": 0,
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_sha256": "d0bbfae3f4bdebeb9260e3db1b9bf805958367bb2fbf15e0772ad26913e1f82e",
+      "history_bytes_exact": true,
+      "summary_bytes_exact": true,
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+        "-o",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/full-workers1.timing.json",
+        "nice",
+        "-n",
+        "10",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/native",
+        "--end",
+        "8.01",
+        "--dt",
+        ".0015",
+        "--target",
+        ".0015",
+        "--work",
+        "true",
+        "--output",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/full-workers1-history.jsonl"
+      ]
+    },
+    "full-workers4": {
+      "wall_seconds": 50.76,
+      "user_seconds": 68.02,
+      "system_seconds": 2.6,
+      "normal_exit": 0,
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_sha256": "d0bbfae3f4bdebeb9260e3db1b9bf805958367bb2fbf15e0772ad26913e1f82e",
+      "history_bytes_exact": true,
+      "summary_bytes_exact": true,
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+        "-o",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/full-workers4.timing.json",
+        "nice",
+        "-n",
+        "10",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/native",
+        "--end",
+        "8.01",
+        "--dt",
+        ".0015",
+        "--target",
+        ".0015",
+        "--work",
+        "true",
+        "--output",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/full-workers4-history.jsonl"
+      ]
+    },
+    "refined-workers1": {
+      "wall_seconds": 57.38,
+      "user_seconds": 57.19,
+      "system_seconds": 0.03,
+      "normal_exit": 0,
+      "history_sha256": "3d08f12039c30f7c04d989d5a71860ced893125ac619e46545d4b2fa39de06e6",
+      "summary_sha256": "8f8728bf9fac0e34029935aa0e752aba34e86c7add2530139d2475d7e6a4f833",
+      "history_bytes_exact": true,
+      "summary_bytes_exact": true,
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+        "-o",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/refined-workers1.timing.json",
+        "nice",
+        "-n",
+        "10",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/native",
+        "--end",
+        ".012",
+        "--dt",
+        ".00000146484375",
+        "--target",
+        ".00000146484375",
+        "--work",
+        "true",
+        "--output",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/refined-workers1-history.jsonl"
+      ]
+    },
+    "refined-workers4": {
+      "wall_seconds": 49.32,
+      "user_seconds": 75.42,
+      "system_seconds": 4.05,
+      "normal_exit": 0,
+      "history_sha256": "3d08f12039c30f7c04d989d5a71860ced893125ac619e46545d4b2fa39de06e6",
+      "summary_sha256": "8f8728bf9fac0e34029935aa0e752aba34e86c7add2530139d2475d7e6a4f833",
+      "history_bytes_exact": true,
+      "summary_bytes_exact": true,
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+        "-o",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/refined-workers4.timing.json",
+        "nice",
+        "-n",
+        "10",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/native",
+        "--end",
+        ".012",
+        "--dt",
+        ".00000146484375",
+        "--target",
+        ".00000146484375",
+        "--work",
+        "true",
+        "--output",
+        "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/refined-workers4-history.jsonl"
+      ]
+    }
+  },
+  "same_build_wall_reduction": {
+    "full": 0.07876588021778586,
+    "refined": 0.14046706169397005
+  },
+  "wall_reduction_against_previous_best": {
+    "full": 0.09486447931526387,
+    "refined": 0.12397868561278858
+  },
+  "production": {
+    "production_executable_sha256": "08512bfa50cb36581e388dce694d72ce4e1d71ac8d81fe3364983af4c59ee659",
+    "source_gate_entry_sha256": "e079225cdb5bc6fa7b1fdbb63601df04f3b05fc5d6b87f67a3bf7f299e81342b",
+    "source_gate_support_sha256": "2bffb0b138bc0ad35435872045c206678640bc93e24a3663506cd1496efe221c",
+    "source_shells_sha256": "c9a767c8fbba1077401bea8eb4d722bcedb2a529dba842b28b36ec60af152133",
+    "source_work_sha256": "a4cdd37e77c67d808c722bc399da50d5b30edf40975b22e2dac1dc87f6339002",
+    "production_entry_expected_guard_failure": true,
+    "guard_native_trajectories_started": 0,
+    "root_tests_passed": 26,
+    "production_tests_passed": 8,
+    "root_check_exit": 0,
+    "root_clippy_exit": 0,
+    "root_focused_clippy_exit": 0,
+    "production_check_exit": 0,
+    "production_clippy_exit": 0,
+    "full_case_qualified": false
+  },
+  "source_snapshots": [
+    "target/miniqa-boxbeam-parallel-v1/parallel-only/source-snapshot.json",
+    "target/miniqa-boxbeam-parallel-v1/candidate2/source-snapshot.json"
+  ],
+  "initial_temporary_wrapper_test_failure": "Checked-only benchmark wrapper rejected the observer-passivity work=false control. Preserved failed log;fixed wrapper selects original unchecked run only when work=false,then all7 diagnostic tests pass. Production gate always requires checked work.",
+  "evidence_sha256": {
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2/benchmark.json": "dc6ca020cbbe75e2c6ba5658e25da63ae732619c2de8963054a8e83b8c0ea4b2",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/candidate2-tests-v2.log": "8f3d82034e70386b91e861df23c56d25eac86a05f38941ccce39964e512168d7",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/root-check.log": "403a78dc7ead02de6e69a9dc607ea33148ad6e5543eefeaf49a5a77591be8128",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/root-clippy.log": "b60e582755d98d039355682669380c17f9db10da24567646498d7d2dd2b9f7eb",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/root-focused-clippy.log": "c8372091b4e6ae46fafb00cf8fb614777e91f10b5ce96d58e81f4a44bdb9a4c9",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/root-tests.log": "9ff3923d6615138d36400ea3a6ef673339ab032df0780a32d3d7b3c836af8588",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/production-check.log": "3ff0fa9f8970f5319d1ae36ce194eed49fd89766b96c8531fab3ddc779791fab",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/production-clippy.log": "92efbaba78d9d3900c069fc52ff8b655376e78a0dede8dd237f688f08a0abfcf",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/production-tests.log": "500f583b3cdfd89a786a66450e7958df40dd37618a3dbb020797ca67025e0f9f",
+    "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-parallel-v1/production.json": "3dcfee35e08ab82717d43bc0e00912a312cf64fbc91f838f89abf32658796238"
+  }
+}

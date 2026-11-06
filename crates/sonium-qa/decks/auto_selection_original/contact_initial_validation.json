@@ -1,0 +1,51 @@
+{
+  "schema": "sonium-miniqa-auto-selection-contact-initial-v1",
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_job": "target/miniqa-auto-selection-contact-source-v2/job.json",
+  "source_observation": {
+    "secondary_nodes": 384,
+    "main_faces": 322,
+    "preserved_source_values": 26400,
+    "all_initial_half_gaps": 0.585,
+    "all_initial_stiffness": 245699.99999999997,
+    "force_controls": 0,
+    "source_contact_energy_ranges": {
+      "CONTACT ENERGY": [
+        0.0,
+        0.0
+      ],
+      "DAMPING CONTACT ENERGY": [
+        0.0,
+        0.0
+      ],
+      "ELASTIC CONTACT ENERGY": [
+        0.0,
+        0.0
+      ],
+      "FRICTIONAL CONTACT ENERGY": [
+        0.0,
+        0.0
+      ]
+    },
+    "full_case_qualified": false,
+    "physical_work_certified": false
+  },
+  "sha256": {
+    "scripts/probe_auto_selection_contact.py": "e501195b7344498283573177cb986292e5bb8c60f7f91cb2921d5c4955d8c410",
+    "scripts/audit_auto_selection_contact.py": "dae184461a1e4123e7ed0370a7e9653512446f86aa3197fcc7783b59f468a6b0",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/contact_initial_runtime_source.json.gz": "6103b8a7eeec133034b4a489b26c7a4a5408555426618539ac28e1f947d6cabb"
+  },
+  "corrected_controls": {
+    "IGAP": 1,
+    "INACTI": 6,
+    "IGSTI": 4,
+    "FLAGREMNODE": 1,
+    "DEACT_type2_conflict": 3
+  },
+  "limitation": "Initial engine warmup uses INACTI=-6. All384 secondary nodes remain in processed topology. The possible-impact count280 is not an admitted-node count. No I7FOR3 input/output rows were observed at selected force epochs; zero full-source contact-energy histories do not by themselves prove a complete native contact implementation."
+}

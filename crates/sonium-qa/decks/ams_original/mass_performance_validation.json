@@ -1,0 +1,161 @@
+{
+  "case": "AMS/boxbeam",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "nodes": 979,
+  "shells": 897,
+  "end": 8.01,
+  "samples": 801,
+  "physical_histories": 37,
+  "steps": 5340,
+  "retained_changes": [
+    "Constrained CSR is built directly in sorted unique row/column order",
+    "Immutable indexed traversal avoids repeated node-key lookups in mass products and constraint elimination",
+    "One Rayon thread for the new small-mass-system refinement jobs; PCG tolerance remains1e-11"
+  ],
+  "baseline_to_retained_wall_speedup": 2.45007378258731,
+  "baseline_to_retained_cpu_speedup": 130.29380568519304,
+  "runs": [
+    {
+      "name": "csr-baseline",
+      "history": "target/miniqa-boxbeam-csr-baseline-v1.jsonl",
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_log": "target/miniqa-boxbeam-csr-baseline-v1.log",
+      "timing_log": "target/miniqa-boxbeam-csr-baseline-v1-timing.txt",
+      "timing_seconds": {
+        "elapsed": 199.24,
+        "user": 11351.4,
+        "system": 932.7
+      },
+      "all_histories_clocks_work_and_completion_summary_bit_identical": true
+    },
+    {
+      "name": "direct-csr",
+      "history": "target/miniqa-boxbeam-direct-csr-v1.jsonl",
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_log": "target/miniqa-boxbeam-direct-csr-v1.log",
+      "timing_log": "target/miniqa-boxbeam-direct-csr-v1-timing.txt",
+      "timing_seconds": {
+        "elapsed": 194.32,
+        "user": 10999.91,
+        "system": 858.13
+      },
+      "all_histories_clocks_work_and_completion_summary_bit_identical": true
+    },
+    {
+      "name": "csr-baseline-serial",
+      "history": "target/miniqa-boxbeam-csr-baseline-serial-v1.jsonl",
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_log": "target/miniqa-boxbeam-csr-baseline-serial-v1.log",
+      "timing_log": "target/miniqa-boxbeam-csr-baseline-serial-v1-timing.txt",
+      "timing_seconds": {
+        "elapsed": 118.3,
+        "user": 115.21,
+        "system": 7.61
+      },
+      "all_histories_clocks_work_and_completion_summary_bit_identical": true
+    },
+    {
+      "name": "direct-csr-serial",
+      "history": "target/miniqa-boxbeam-direct-csr-serial-v1.jsonl",
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_log": "target/miniqa-boxbeam-direct-csr-serial-v1.log",
+      "timing_log": "target/miniqa-boxbeam-direct-csr-serial-v1-timing.txt",
+      "timing_seconds": {
+        "elapsed": 115.09,
+        "user": 111.86,
+        "system": 7.74
+      },
+      "all_histories_clocks_work_and_completion_summary_bit_identical": true
+    },
+    {
+      "name": "indexed-mass-serial",
+      "history": "target/miniqa-boxbeam-indexed-mass-serial-v1.jsonl",
+      "history_sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+      "summary_log": "target/miniqa-boxbeam-indexed-mass-serial-v1.log",
+      "timing_log": "target/miniqa-boxbeam-indexed-mass-serial-v1-timing.txt",
+      "timing_seconds": {
+        "elapsed": 81.32,
+        "user": 81.46,
+        "system": 12.82
+      },
+      "all_histories_clocks_work_and_completion_summary_bit_identical": true
+    }
+  ],
+  "last_work": {
+    "full_case_qualified": false,
+    "last": {
+      "accounted_contact_balance": -1.4916493873434384e-12,
+      "accounted_kinetic_balance": 8.676579454913735e-10,
+      "accounted_total_balance": 3.0411229090532288e-12,
+      "centered_kinetic": 10194.287806882156,
+      "centered_total_balance": -7930.181660374725,
+      "contact_force_error": 3.1436076247422526e-15,
+      "contact_potential": 47.22534847927389,
+      "contact_work": {
+        "arithmetic": -4.694485633544382e-13,
+        "damping": 198.3128138464331,
+        "force_time": 2707.816387245166,
+        "geometric": 12.037585936176113,
+        "interpolation": -151.38250978405705,
+        "potential_quadrature": -2748.123676343853
+      },
+      "cross_kinetic": 10194.160354930194,
+      "cycle": 5340,
+      "internal_energy": 350819.783316839,
+      "raw_contact_balance": -179.65221294656973,
+      "raw_kinetic_balance": -6501.306936331559,
+      "raw_total_balance": -6351.556456477498,
+      "reported_hourglass": 20054.119735812754,
+      "reported_hourglass_identity_error": 1.057486542777042e-09,
+      "shell_work": {
+        "hourglass_drift": -6.600689818819521e-10,
+        "hourglass_endpoint": 183.13439727516132,
+        "hourglass_frame": -9.673999377560598,
+        "hourglass_time": 0.04425000744770333,
+        "material_drift": 1.5207549702894676e-10,
+        "material_finite": 657.8313143982303,
+        "material_frame": -318.79887222611546,
+        "physical_hourglass": 19870.985338536535,
+        "viscous_hourglass": 14.215477623603249
+      },
+      "staggering_energy": 0.12745195197411197,
+      "staggering_identity_error": -1.2991607789558657e-11,
+      "time": 8.01,
+      "work": {
+        "added_inertia": 186.29631293202303,
+        "constraint": 387481.9964401266,
+        "contact": -425.16318628987597,
+        "free_residual": -5.1281418580571794e-09,
+        "shell": -370361.36596257496,
+        "timestep": -6315.010623395276
+      }
+    },
+    "physical_work_certified": false,
+    "worst_relative_accounted_total_balance": 6.907145041505412e-14
+  },
+  "current_source": "crates/sonium-qa/bin/support/ams_mass.rs",
+  "current_source_sha256": "b65d1f384a73e50bd6c1e5b53e35357034dd0fbc0d5bc1d79d1069769d8bfed1",
+  "retained_executable": "target/miniqa-boxbeam-indexed-mass-v1-exec",
+  "retained_executable_sha256": "815fb41365946f016503731838987a7145b93cb437cd9e5be6be31a8cd0cd31f",
+  "current_release_executable_identical": true,
+  "profile": "target/miniqa-boxbeam-direct-csr-profile-v1.callgrind",
+  "profile_exclusive": "target/miniqa-boxbeam-direct-csr-profile-exclusive-v1.txt",
+  "profiling_only_feature": "sha2/force-soft enables Valgrind execution without unsupported hardware SHA; all input hash checks retained. Production validation uses the normal SHA feature configuration.",
+  "checks": {
+    "tests": "target/miniqa-boxbeam-indexed-mass-final-tests-v1.log",
+    "focused_tests_passed": 19,
+    "workspace_check": "target/miniqa-boxbeam-indexed-mass-final-check-v1.log",
+    "workspace_clippy": "target/miniqa-boxbeam-indexed-mass-final-clippy-v1.log",
+    "focused_clippy": "target/miniqa-boxbeam-indexed-mass-final-focused-clippy-v1.log",
+    "diff_check": "target/miniqa-boxbeam-indexed-mass-final-diff-check-v1.log"
+  },
+  "lazy_diagnostic_map_trial": {
+    "retained_in_worktree": false,
+    "elapsed_seconds": 81.93,
+    "history": "target/miniqa-boxbeam-indexed-mass-serial-v2.jsonl",
+    "bit_identical": true,
+    "note": "No additional speed improvement. Current branch retains the simpler original diagnostic row map. Both new long studies froze this numerically identical storage-only trial before it was removed."
+  },
+  "matching_target_study": "target/miniqa-boxbeam-matching-target-native-v3/jobs.json"
+}

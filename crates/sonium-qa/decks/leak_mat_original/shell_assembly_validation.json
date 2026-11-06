@@ -1,0 +1,84 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "result": {
+    "actual_original_startup_limits_checked": 588,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "minimum_shell_dt": 0.013525991063363283,
+    "nodes": 602,
+    "ordinary_quads": 588,
+    "scope": "Independent shell histories and nodal force/stiffness assembly; no nodal transient,gas or contact qualification",
+    "shells": 612,
+    "tr3_triangles": 24,
+    "worst_scaled_limit_error": 4.163336342344337e-17
+  },
+  "scope": "Independent original LAW19 shell histories on all612 shells and602 physical nodes. Atomic deterministic internal-resistance/scalar-stiffness scatter includes constrained-node reactions. Controlled nodal motion is a shell assembly diagnostic,not an independently integrated bag trajectory.",
+  "parameters": "Parse each element material/property: density,orthotropic E11/E22/nu pair,processed PM20 and A11,HM/HF default EM02. Only original zero property DM/DN branch admitted;LAW19 PM17 defaults FOURTH. Original observed GEO17=0,HELAS/HVISC=.5 retained.",
+  "assembly": "Positive internal resistance retained;subtract it from external load for nodal dynamics,as CUPDT3 subtracts CFINT loads. Scalar stiffness adds to each corner. Element-ID ordered f64 sums;no claim of reproducing original integer superaccumulator bit patterns.",
+  "tests": "19 focused Rust tests pass:4 assembly,7 coupledquad,3 ordinary timestep,3 TR3 timestep,1 mass,1 preload. Five negative CDT audit tests passed earlier. Root cargo check then clippy and all focused examples pass;git diff --check passes.",
+  "source_provenance": [
+    {
+      "path": "starter/source/properties/shell/hm_read_prop09.F",
+      "sha256": "65ea5b3a79e299df74a43a50efbfe2d040f816c2f4b1e674eca6b13a3c500725"
+    },
+    {
+      "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+      "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cupdt3.F",
+      "sha256": "e188945b8f984ad5748c64629ce8a6c8d6a08481a83e1491e844d24c3e129570"
+    }
+  ],
+  "native_snapshot": "target/miniqa-leak-shell-assembly-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_shell_assembly.rs",
+      "sha256": "90b049f740a07aa24ac13cdddc7060d5d975526c6c8c0f1855037542e92f7021"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "01cec24edea5936b68e17453564a8a6ec37ae252be6245a397b6dc4d2bf2b681"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "744d8619cf4146bad52648a3d1aea3eb27657cef2bc9ae2e8aee15cffd1dc6af"
+    }
+  ],
+  "binary_sha256": "37acc28dee793b7173b13a44f30c709c92117cd33a308a7e23233f30cdc22833",
+  "remaining": "Implement full nodal kick/drift and translation constraints,gas/injection/pressure,TYPE7/TYPE11 contact,LAW58,and full original-case history convergence/parity. Both LEAK cases remain unqualified;39/49 unchanged."
+}

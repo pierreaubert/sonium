@@ -1,0 +1,145 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Original612-shell LAW19 reference preload and ordinary mass assembly,including selectedTR3 initialization and actual legacy/startup offset mapping. No complete transient or gas/contact admission.",
+  "original_quads": 588,
+  "original_tr3_triangles": 24,
+  "compiled_controls": 615,
+  "distorted_tr3_controls": 3,
+  "native": {
+    "compiled_original_shell_energy": 4.470748992290622,
+    "engine_printed_initial_internal_energy": 4.470749,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "mesh_shells": 612,
+    "physical_work_certified": false,
+    "scope": "All588 original quads and24 selectedTR3 triangles; actual legacy initializer offsets and computed preload energy; no full transient qualification",
+    "triangle_reference_preload_admitted": true,
+    "worst_scaled_component_error": 2.7755575615628914e-17
+  },
+  "semantics": [
+    "TR3 integrates CM19INI against rotated total strains while retaining independent first-edge work increments.",
+    "Original modern reader runtimeUPARAM14 remains enabled; legacy initializerPM55 is zero. Native mesh stores a separate unchanged runtime law and a zero-offset starter preload law.",
+    "Every native triangle uses Tr3Reference; no provisionalDKT triangle state remains in the mesh initializer.",
+    "Reference shape,original runtime law,thickness,nodal mass/inertia and fixed nodes remain available for the full dynamic driver."
+  ],
+  "source_provenance": [
+    {
+      "path": "starter/source/elements/shell/coque/corthini.F",
+      "sha256": "16c998fcaec52ba33a7de286fc58df4e9edca36198bb68f7d087675ec5fd66ba"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corthdir.F",
+      "sha256": "bfc4fc9e1ea72d2193f5da223c991bf47ca9268b33794f23f8b59c53a88bc528"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cepsini.F",
+      "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3epsini.F",
+      "sha256": "2a50e7741a7d7eb25bb5178c3e39fdcdf5648de2dd8bcde94498d72e9d52de16"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3evec3.F",
+      "sha256": "c73e6cf20803c6010dc21a03b2a5b9ca65c6346cd05c38d46fe6259e0cecffea"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coquedk/cdkevec3.F",
+      "sha256": "a6cf4a4a90ba55af815d4933b3432472bf6e14c470509c71b027b00270f9dedb"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/clskew.F",
+      "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+    },
+    {
+      "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+      "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+    }
+  ],
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "source_wrapper_sha256": "65228a2f61554e8bb3161e75413f1f9103abed250fb7c621b136d917399400cd",
+  "source_executable_sha256": "ef2ea9dea7868d943f61e15fd6d8cc7b92cc912b552801728e5c018fa642589e",
+  "source_input_sha256": "08f40fb9977c215c00960aa7e33f15b8ce66c5e9cd93780bc4bfa14b5d028e71",
+  "source_output_sha256": "b6f50e5a14afadc40ebc8860c6f4cf400ce605a9cb81d9728e54a88b890c5003",
+  "source_scratch": "target/miniqa-leak-selected-initial-source-v1",
+  "native_snapshot": "target/miniqa-selected-initial-native",
+  "native_executable_sha256": "03d4196a003ace89bd76dff6a22826a24e10b10a8dbe05020add02418f928be1",
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/tr3_reference.rs",
+      "sha256": "348134ec9cc02fcb808f040f5aeb2969a724ada4b24249f01a7bc031012785cb"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric19_point.rs",
+      "sha256": "82f20d656a7c79fa86ebe280f890245165cbaf5e5b9f42fde593b5162f660aa0"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/plasticity/fabric19.rs",
+      "sha256": "f14096849362171bf36df16be565da6d37e233082223d095cf099bb039fd7fb4"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+      "sha256": "0edfc1dee2bd039a9845600bba8ed69112730b51f06bc13b7af85a786f7f9d22"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_mass.rs",
+      "sha256": "5d520529bf5b7497020a7b690e26079079862313afa5ecfd5a01d997588bff0b"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "b39aff137ad616d9e0f2e4f5b86e62074b93ea58850ab862b6285f037d22634d"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_preload.rs",
+      "sha256": "e8e4bcfd27b4216e16f33d189ed96d0e76cb1b933630812a6abb84352d24e9f6"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_initial_mass.rs",
+      "sha256": "24f902ca281dee7a6b3870a7cba3447ba02b81859860188db8496f874d970fa4"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_initial_state.py",
+      "sha256": "aaff03b6e8bd588a2c24544338c76ae1d675e77a78133e2ba2f830bbd626a1e7"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_preload.py",
+      "sha256": "51935e43a619433009e1784dc7a19c486054d49c7d8f8d63813cd02d5437dd6e"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_reference.py",
+      "sha256": "2af60ca8bb9a59e71a871b92fff564681abced9e94ce9e636d8520f3a53dd364"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/initial_state_source.json.gz",
+      "sha256": "5f39669c4b85f832b69a7b0a7f9677af0a065866d0501d70cbb343c97a7100b5"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/tr3_preload_source.json",
+      "sha256": "6e9b6433dedf5b19ce6d043b77b47dbf869722708570be90272fd906b085d30d"
+    }
+  ],
+  "supersedes": "ProvisionalDKT triangle preload and supplied legacyPM55=1 assumptions in earlier preload composition reports; their isolated conditional controls remain retained.",
+  "checks": {
+    "fem": "3 selectedTR3 reference/preload tests and9 existingLAW19 material/shell tests passed",
+    "qa": "Both original mass and selected quad/TR3 preload diagnostics passed",
+    "startup_audit": "4 integrity negative controls passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and focusedQA example clippy passed; existing warnings only",
+    "python": "py_compile passed;615 compiled pinned-source controls executed",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Implement selectedTR3 runtime C3COOR3/C3STRA3/C3FINT3 and original stabilization. Then complete all612-shell gas/pressure and TYPE7/11 contact dynamics,LAW58,and all strict source/native convergence gates.",
+  "actual_frame_correction": {
+    "legacy_frame": 1,
+    "previous_modern_frame_original_case_claim_superseded": true,
+    "current_validation": "crates/sonium-qa/decks/leak_mat_original/tr3_frame_validation.json"
+  }
+}

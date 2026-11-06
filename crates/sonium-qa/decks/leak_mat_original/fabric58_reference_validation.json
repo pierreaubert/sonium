@@ -1,0 +1,120 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "independent_reference_initializer_implemented": true,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "source_routines_consulted": [
+    {
+      "path": "starter/source/elements/shell/coque/ceveci.F",
+      "sha256": "7400e4830a2e75526c2b716200ef2763c135ec5680502d8b0e342c4811fa8183"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corthini.F",
+      "sha256": "16c998fcaec52ba33a7de286fc58df4e9edca36198bb68f7d087675ec5fd66ba"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corthdir.F",
+      "sha256": "bfc4fc9e1ea72d2193f5da223c991bf47ca9268b33794f23f8b59c53a88bc528"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corth3.F",
+      "sha256": "af80135ee2e2541acba5c9806a294bb3b92289ea20307728d116c05ad2dbff9a"
+    },
+    {
+      "path": "starter/source/materials/mat/mat058/cm58in3.F",
+      "sha256": "3396c73ca2af3e6f27bb69c964eb2e192419031ff6943a82330512653f3976c1"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cepsini.F",
+      "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cdleni.F",
+      "sha256": "8c942187c9790a8bd092ad284d8a0f6d9f339dcd2faa037ca93313863b786d63"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3evec3.F",
+      "sha256": "c73e6cf20803c6010dc21a03b2a5b9ca65c6346cd05c38d46fe6259e0cecffea"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3epsini.F",
+      "sha256": "2a50e7741a7d7eb25bb5178c3e39fdcdf5648de2dd8bcde94498d72e9d52de16"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3derii.F",
+      "sha256": "cd8936f7f57e2043e07ac88b63f4f7c3ee01324cd9c111a778ec8fb201cdecc8"
+    },
+    {
+      "path": "starter/source/materials/mat/mat058/cm58_refsta.F",
+      "sha256": "6c6ad00492100375281892e5236d5315644d6ac1ad9823086222739e06aef9c8"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cortdir3.F",
+      "sha256": "c295e484a265e093ff7122a038418428742a4936ab2fcb164db7312e5b74d4e5"
+    }
+  ],
+  "original_nodes": 602,
+  "original_quadrilaterals": 588,
+  "original_triangles": 24,
+  "original_material_points": 612,
+  "initial_components_checked": 29376,
+  "checked_fields": "All40 retained material variables,5 runtime elastic stresses and3 shell membrane strains for each original shell, including independently computed characteristic lengths.",
+  "state_tolerances": {
+    "absolute": 1e-12,
+    "relative": 1e-10
+  },
+  "initial_reported_energy_reference": 0.9086841,
+  "initial_reported_energy_check": {
+    "passed": true,
+    "absolute": 1e-08,
+    "relative": 1e-06,
+    "scope": "Aggregate source reference-work observation;the converted original startup history carries seven significant digits. This does not certify physical energy conservation."
+  },
+  "physical_input_sha256": {
+    "starter": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+    "reference_coordinates": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15"
+  },
+  "original_startup_reference_sha256": "4775f33c8062439c2727bedb51c225c0e4f69b2ce935c27da0402fb0053d4a0c",
+  "scope": "Reference states are reconstructed independently from original physical mesh/reference coordinates,original analytic material parameters and property directions. Source initial states and energy are used only for final comparisons. No source trajectory or material preload state drives native reconstruction. Quad geometry follows ordinary CEVECI/CDLENI/CEPSINI mode4;triangles use legacy first-edge C3EPSINI with native altitude length.",
+  "additional_checks": [
+    "Parametric material yarns follow affine shear without orthogonalization.",
+    "Triangle affine expansion matches an independent incremental-strain sum.",
+    "Triangle shear matches analytical total shear angle at the source final interpolation epoch.",
+    "Runtime three-step and reference five-step source controls remain passing."
+  ],
+  "checks": {
+    "focused_rust_tests": 15,
+    "runtime_source_updates": 4968,
+    "reference_material_updates": 144,
+    "python_audit_tests": 3,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "rustfmt": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "artifact_sha256": {
+    "crates/sonium-fem/src/physics/solid/shell/fabric58_geometry.rs": "934d3a6670dea3cfa1b41e847bcda4ebc9b4f4f42fb6d69946573235a6a68765",
+    "crates/sonium-fem/src/physics/solid/shell/fabric58_point.rs": "ac496ac2c012b9746d7966c2e62c51554d0bfd50873546c1f530c4fce271b068",
+    "crates/sonium-fem/src/physics/solid/plasticity/fabric58.rs": "bf5fc0a14f836e3a730d986f38e80f2e53c6577da755403f64f0a754b09df8c5",
+    "crates/sonium-fem/tests/fabric58_source.rs": "ad1649da753e9ea70c68a1d659f310f39c5e9f1ae2b0b7cd856f3ee82b5695f2",
+    "crates/sonium-fem/tests/fixtures/fabric58_reference_inputs.json": "711c8a0e161594946445d7d9f0ccbd1433b2eb3dc6d8bc06b215b84a0cfaf495",
+    "scripts/retain_fabric58_reference_inputs.py": "ed4189478af0de2244c3b08a2787843f274d9d5fa2045595efeb18419aa28a98",
+    "crates/sonium-fem/tests/fixtures/fabric58_runtime_source.json": "7cf5bcd201230aa4937cedc030eedbdcccfec0dd64be852a1699a41d5330c6df"
+  },
+  "check_logs": {
+    "target/miniqa-law58-reference-native-tests-v5.log": "c54daede6647c19820dd158174895225cc8b3ce11da736383cb8f0d16b540811",
+    "target/miniqa-law58-reference-final-check-v2.log": "6f823a8d8988f879e11a039633bd095ca762392e81967778947c9faa30fe6efb",
+    "target/miniqa-law58-reference-final-clippy-v1.log": "838dbefa3111a69012de3ef7fd0d0beddfe72e682c3b2870d3bbf5c6ee399256",
+    "target/miniqa-law58-reference-focused-clippy-v1.log": "eb79116d7deed7fa73039636e6471c2a9ee297753a85e0e2c64258d88935f30b",
+    "target/miniqa-law58-reference-python-tests-v1.log": "252d7231af920fa962cc126cebf263ce4a3097f6917c6bb29efd6bd9f9a768b4",
+    "target/miniqa-law58-shell-tests-v2.log": "c96954c22071b6a8501143aef7d2b036c03d8ed9f7858670c1bbbf54e57b2e4d",
+    "target/miniqa-law58-shell-check-v1.log": "b5f590fb6956a7151a09abe5b6744a58a4bdc3ec47a462b845f1364e8af6f252",
+    "target/miniqa-law58-shell-clippy-v1.log": "1cb373c436da1bee80c4e96882e224f074ff9d818b2e22298d848e3d273cebc9",
+    "target/miniqa-law58-shell-focused-clippy-v1.log": "600f59563a62d23a442225031f3d0168780b3e96c5811adffd24c7faff5b5a24"
+  },
+  "remaining": "Connect independent LAW58 initialization/material states and fixed parametric yarn axes to finite-strain-mode4 dynamic shell forces, viscosity/stabilization, evolving contact and gas/leakage coupling. Validate actual force callers, then complete original END40 independent native/source trajectories, all36 physical histories, strict source/native temporal/cross gates and independent full work qualification.",
+  "dynamic_shell_caller_validation": "crates/sonium-qa/decks/leak_mat_original/fabric58_shell_validation.json"
+}

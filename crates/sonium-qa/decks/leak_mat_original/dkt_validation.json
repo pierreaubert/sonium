@@ -1,0 +1,108 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Active explicit DKT geometry, finite-step velocity, membrane-increment, bending and internal-force operators only. No complete material/stabilization history, contact, element-deletion or independent dynamics admission.",
+  "original_triangles": 24,
+  "distorted_triangle_controls": 3,
+  "geometries": 81,
+  "operator_controls": 1944,
+  "gauss_points_per_triangle": 3,
+  "source_provenance": [
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkcoor3.F",
+      "sha256": "6be02f7e07db6c6f024fde19c8097068bf93959b61daff3d84661c65aea183ed"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkderi3.F",
+      "sha256": "9801ce6696dbb8623fc4294fcc7170389b43e1f7921b99e1529b0a21c6058e87"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkdefo3.F",
+      "sha256": "441d9067a84d86ff44df26bf5a103a2602b67112f1ea7eb3033dc6ec9adb79ff"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkfint3.F",
+      "sha256": "4f8ecfbea7bc8ded21233ac70193b4ffd8d209e372c096a16802915836dfb7f5"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkfcum3.F",
+      "sha256": "0643927d3fe945ed18247378e24f39b27436fa9dda58884c68f6d92174d6614a"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coquedk/cdkforc3.F",
+      "sha256": "93b8ebca8f0f62fe1b6a02cd02b3c7bc62ceb7f374dc319ba679d6c293c91135"
+    }
+  ],
+  "caller_proof": [
+    {
+      "path": "starter/source/elements/sh3n/coquedk/cdkinit3.F",
+      "sha256": "80380208c9c86c2ac9324da86a4d2f33f5c5fe9c1f878fc45561d9eabf4571ab",
+      "verified_expression": "IF(ISMSTR==1)IPARG(9)=11"
+    },
+    {
+      "path": "engine/source/elements/forintc.F",
+      "sha256": "e5e31a9138e0b6f6ac673f9b4227236af35e57e7af24190477ad19d3dd90956b",
+      "verified_expression": "ISMSTR=IPARG(9,NG)"
+    }
+  ],
+  "caller_semantics": "Prior conditional CDK caller reading did not prove the active formulation. The executed original starter selects ISH3N2, and TR3/C3FORC3 supplies144 actual startup records. Do not apply DKT mode11 evolving-shape rules to original LEAK.",
+  "quadrature_semantics": "Original A_HAMMER literals use default Fortran REAL rounding before storage as double precision. CDKDERIC3 also retains default-REAL0.6. Native preserves both.",
+  "coordinate_scope": "Compiled original coordinate blocks omit material-direction CORTDIR3 and inactive/deletion handling. Operator forces use supplied shell-axis stresses/moments, so material rotation/history is outside this diagnostic.",
+  "worst_scaled_errors": {
+    "bending/curvature": 0.0,
+    "geometry/velocity/increments": 0.0,
+    "global force/moment": 0.0
+  },
+  "source_scratch": "target/miniqa-dkt-source-v1",
+  "native_snapshot": "target/miniqa-dkt-native",
+  "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "source_wrapper_sha256": "776bcea4fff65828f01b9b121faec9a898a9e296765babd275c1aebc6d14ce61",
+  "source_executable_sha256": "3d852327072d4c59bbd77bb0b923853a47ae35ee8a0766471cba0add803c2d40",
+  "source_input_sha256": "b3e80000b41d58f9d1cbf85e893d23df564b94780ef5a68a1dac5589bc4544db",
+  "source_output_sha256": "32fc26b9edd50f8b653ef84514b8812b3630b87a38fc4742b98477a6064b8527",
+  "native_executable_sha256": "0e1f9cec49463297b47112a2a34c411d901ed1dc1a2357090549fc7cf785ede4",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/dkt_geometry.rs",
+      "sha256": "508280d18ffc5a52e8ae36457fc15f8acabb12e6333ff9a7a79956d2411d4679"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_triangles.rs",
+      "sha256": "6263d43d2f2c3e6b1768b14ddb237f4e50d257b170c4b93058c47c02b80d501c"
+    },
+    {
+      "path": "scripts/probe_opencourant_dkt.py",
+      "sha256": "31e791451765593dd6682d3e85aaf9ba8e641bdc67050d1039315781c7fee387"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/dkt_source.json.gz",
+      "sha256": "c4cf8bc60feb06619cbf5818c8ee79847a41c62ef495d64afb94f5db4eacdeab"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_triangle_reference_source.json",
+      "sha256": "7b739b1b54103e69e27834d403ba467d8183a534299a489e6dfec3b4ccd3c218"
+    }
+  ],
+  "checks": {
+    "tests": "4 passed:1944 compiled controls,rigid motions,force/curvature virtual-work duality,frozen-versus-evolving geometry and invalid inputs",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and focused example clippy passed; existing warnings only",
+    "python": "py_compile passed; pinned source probe compiled and ran",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Couple original three-point LAW19 triangle material histories and primary NPT1 membrane numerical stress, including original startup strain/reference state and carried numerical work. Then full original602-node pressure/contact dynamics, LAW58, source convergence and strict full-case parity remain incomplete.",
+  "triangle_formulation_correction": {
+    "active_formulation": "ISH3N=2 TR3",
+    "dkt_is_active_leak_formulation": false,
+    "evidence": "crates/sonium-qa/decks/leak_mat_original/triangle_startup_validation.json",
+    "scope": "DKT source controls remain valid for their conditional operators. They do not establish original LEAK triangle initialization or mechanics. Native triangle preload in the existing composition helper is provisional until C3EPSINI is implemented and checked."
+  },
+  "original_leak_triangle_formulation_admitted": false
+}

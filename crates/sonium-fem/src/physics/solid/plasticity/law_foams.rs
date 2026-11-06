@@ -1620,6 +1620,9 @@ impl FabricDirection {
 /// principal-stress wrinkling, or its reference-state stress offsets. Use
 /// [`ExplicitFabric19`](super::fabric19::ExplicitFabric19) for the original
 /// LAW19 explicit material path.
+/// The diagonal `law58` option also omits convected yarn crimp and coupling;
+/// [`ExplicitFabric58`](super::fabric58::ExplicitFabric58) implements the
+/// analytic LAW58 explicit yarn update.
 ///
 /// # Examples
 ///

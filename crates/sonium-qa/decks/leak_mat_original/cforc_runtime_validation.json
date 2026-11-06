@@ -1,0 +1,178 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "OriginalLAW19 selected IHBE4/ISMSTR11/ISHFRAM0 ordinary-quad operators and active NPT1 MHVIS3 state;independent controlled operators,not coupled material histories or full bag dynamics.",
+  "runtime_controls": 21276,
+  "runtime_shapes": 1773,
+  "original_quad_geometries": 588,
+  "distorted_reference_controls": 3,
+  "runtime_worst_scaled_error": {
+    "deformation and local velocities": 0.0,
+    "geometry": 0.0,
+    "global forces and moments": 0.0,
+    "increment and total strains": 0.0
+  },
+  "hourglass_updates": 21276,
+  "hourglass_histories": 1773,
+  "hourglass_epochs": 12,
+  "hourglass_worst_scaled_error": {
+    "hourglass history": 0.0,
+    "increment coefficient": 0.0,
+    "local force": 0.0,
+    "local moment": 0.0,
+    "reported work": 0.0,
+    "work increment": 6.617444900424222e-24
+  },
+  "observed_mhvis_controls": {
+    "ismstr": 11,
+    "ihbe": 4,
+    "invstr": 110,
+    "hvisc": 0.5,
+    "helas": 0.5,
+    "nodadt": 0,
+    "idt1sh": 0,
+    "idtmins": 0,
+    "geo17": 0,
+    "h1": 0.01,
+    "h2": 0.01,
+    "off": 1,
+    "young": 0.43304843304843305,
+    "poisson": 0.35,
+    "thickness": 0.3
+  },
+  "observed_quads": 588,
+  "observational_records": 1764,
+  "unchanged_original_history_values": 185,
+  "unchanged_times": 5,
+  "material_coefficient_mapping": "HM_READ_MAT19 assigns PM20=MAX(E11,E22)/(1-nu12*nu21). Actual MHVIS3 YM=0.43304843304843305,not raw0.38. Corrected source controls use this processed value.",
+  "work_scope": "MHVIS3 reported work is dt times the current hourglass force contracted with its corrected local velocity. Kept separate from independent physical energy balance;no conservation certificate.",
+  "runtime_operator_scope": "Copied unchanged selected CNVEC3 frame blocks plus complete CDERI3,CDEFO3,CCURV3,CSTRA3,CFINT3 routines. CFINT3 covers supplied hourglass loads and ISIGI0;initial balancing/deletion branches excluded.",
+  "hourglass_scope": "Active quadrilateral,INVSTR110,NODADT0,IDT1SH0,IDTMINS0. Original V-shape coefficient0;nonzero controls additionally exercise9 distorted shapes. No nodal or mass-scaled stiffness branch claim.",
+  "source_scratch": [
+    "target/miniqa-cforc-runtime-source-v1",
+    "target/miniqa-mhvis-source-v2"
+  ],
+  "observational_engine_root": "target/miniqa-leak-mhvis-controls-v1",
+  "observed_engine_sha256": "fb1fa85cac8c4193593a119f9d9ba1113a46be0734062b9fbab6d97841d46175",
+  "source_provenance": [
+    {
+      "path": "engine/source/elements/shell/coque/cnvec3.F",
+      "sha256": "36ef3dee87d10a7d0028806caed682b1d71c51dc6a851f20012daf261a405817"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cderi3.F",
+      "sha256": "5fbb016e4b1b63fa1e2e74b6a043a4ebae6f1c3efe16c0eb23b979004aa46a16"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cdefo3.F",
+      "sha256": "c55f96ca47c49e7f35c94d7e12613449d0e29dac3e8931cee64b5122d6a74c7a"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/ccurv3.F",
+      "sha256": "a3c43614e512e78b51c80c886e6aaaad13295c46fed008fb8c5de7d6efe6190e"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cstra3.F",
+      "sha256": "9c290232b307cedfb3937055a3fda112bee42157bca1991751b4959a3b8cc1db"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cfint3.F",
+      "sha256": "d9ff86ef27304a7375f8cff00dc7a9b4bacae41beb460a36926cab72b4c9ec67"
+    },
+    {
+      "path": "engine/source/airbag/mhvis3.F",
+      "sha256": "5571a8344fc4a2d5e82407556048fce669b70fa77d6e544764bff5b6c4e37499"
+    }
+  ],
+  "runtime_source_wrapper_sha256": "5345d31ec6a7bca6baf4ec4435d0a0e34911861b954b03984f2c18118652c90c",
+  "runtime_source_executable_sha256": "2e787cea739aeaed13f72daf885b7e39dc38a0bc15a4ac7f93f8cfab69a751cb",
+  "mhvis_source_wrapper_sha256": "09cccae0cb9dd7bc98c523e33111c01d8b1352e6c39d79f9d9ea18c3cfd35815",
+  "mhvis_source_executable_sha256": "bd14f5cc5f1c55753527470e09adda982e91efc6329635c1dca51573ee77151c",
+  "retained_attempts": "Initial native syntax failure retained in target/miniqa-cforc-runtime-native-tests.log. Earlier supplied-raw-YM controls retained in target/miniqa-mhvis-source-v1;superseded by v2 processed-PM20 controls.",
+  "native_snapshot": "target/miniqa-cforc-mhvis-native-v1",
+  "binaries": [
+    {
+      "name": "miniqa_leak_cforc",
+      "sha256": "c1dc33cab3a03eb2abda0b808c6f40c331b5d8c1eb35f0edf20ff997c3153d13"
+    },
+    {
+      "name": "miniqa_leak_mhvis",
+      "sha256": "12fa6d6599c62c503196191b0ba3e7e448fc63b190a3e027bda95f9ea7bb933c"
+    }
+  ],
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_cforc.rs",
+      "sha256": "087d461a37485a8535c1106b16b89ea7d1337734a0d4746a14feb747413edf77"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_mhvis.rs",
+      "sha256": "8c8543a21d33c6bee8204404c2cb25f660427efecf349e354060b5a18a47d4c5"
+    },
+    {
+      "path": "scripts/probe_opencourant_cforc_runtime.py",
+      "sha256": "2cc969ea6050936586757b0ef58b1dfe9cae2e6553320ed812be424188e197b1"
+    },
+    {
+      "path": "scripts/probe_opencourant_mhvis.py",
+      "sha256": "3046543c4b2d9222a733b1b6c2535fe169dded13369e40ae7c70e6ab639e9878"
+    },
+    {
+      "path": "scripts/probe_leak_mhvis_controls.py",
+      "sha256": "d05568fbe0600b8e1dd4db3961fcbd9d84aff0e930f3e3a9feab38d907618fde"
+    },
+    {
+      "path": "scripts/audit_leak_mhvis_controls.py",
+      "sha256": "5d8009556eba49fa3a0f53fafa3f572a735aeb1f1b6c3c154ba60bda4de69fcd"
+    },
+    {
+      "path": "scripts/test_audit_leak_mhvis_controls.py",
+      "sha256": "54fcea5ca8a088dde9917e055bfc90a56390ba77e0c3a3a13538a1c1de33a18c"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_runtime.py",
+      "sha256": "8f1612d8fc744e6c8635a5bfa02ae33828c6376741971618bc77b77a58061648"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_reference.py",
+      "sha256": "4f1d186f23805d558063dba72e94a3be7c23253932db929d11ffab1ea9b56aea"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/cforc_runtime_source.json.gz",
+      "sha256": "8ed2a46d324a7b3ea05bc745b719cbc218b2ba69a0a7fc0e5f1e9e153a217fb3"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/mhvis_source.json.gz",
+      "sha256": "f220ebd75561010807847c955ade9d5a0afe128a74fc5d3557b3fbec8dfb60d5"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/mhvis_controls.json.gz",
+      "sha256": "e8c4739d1db56fa1ceb0622869915b37078e724a41a4f548815739f40d673a74"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/mhvis_trace.txt.gz",
+      "sha256": "4f70b2c9c281f623e90913ab86941e37d2bfdf3e2a9853d10f9a8750095950ec"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/mhvis_instrumented.json",
+      "sha256": "0f2c78f4cddddbae958f16c3e30032cb34014afe789db7b5be363fd1b4d0b115"
+    }
+  ],
+  "checks": {
+    "rust": "10 focused Rust tests passed",
+    "python": "4 negative actual-engine observation audit tests and positive retained audit passed;py_compile passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and both focused examples passed with existing warnings",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Couple actual ordinary IHBE4 geometry/strain/force operators,LAW19 shell-point reference-offset history,ordinary MULAWC membrane viscosity and MHVIS3 history into atomic quad updates;compile combined loading histories. Implement original CDLEN3/CDT3 timestep. Then assemble612 shells,gas/injection/pressure,TYPE7/11 contact,LAW58 and strict full-case convergence/parity."
+}

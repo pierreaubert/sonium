@@ -1,0 +1,92 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "native_assembly": {
+    "nodes": 450,
+    "quads": 350,
+    "triangles": 8,
+    "shells": 358,
+    "mode": "IHBE2/ISMSTR2/NPT3/IPLA0/ITHK0, IDRIL2 triangles",
+    "prescribed_motion_steps": 16,
+    "maximum_net_internal_force": 2.9815559743351372e-18,
+    "result_log": "target/miniqa-idel-shell-assembly-result-v2.log",
+    "scope": "Native virgin shell histories evolved from physical prescribed nodal inputs. Assembly composition check only; no original coupled impact trajectory or source force-assembly parity claim."
+  },
+  "hourglass": {
+    "kernel": "CHSTI3",
+    "controls": 96,
+    "source_component_error": 0,
+    "active_caps_per_history": [
+      16,
+      16,
+      16
+    ],
+    "actual_caller_records": 2800,
+    "actual_runtime_ihbe": 2,
+    "unchanged_source_values": 92726,
+    "result_log": "target/miniqa-idel-hourglass-result-v1.log",
+    "correction": "Replaced the preliminary CHVIS3 call with actual yield-limited CHSTI3. Shared stabilized CDEFO3/CFINT3 operators had been validated with IHBE3, which shares those operator branches with IHBE2."
+  },
+  "triangle_drilling": {
+    "triangles": 8,
+    "compiled_controls": 576,
+    "point_states": "zero and nonzero histories, three affine shapes, four motion patterns, three timesteps",
+    "result_log": "target/miniqa-idel-drilling-result-v1.log"
+  },
+  "friction": {
+    "compiled_controls": 15048,
+    "original_faces": 418,
+    "active_controls": 7638,
+    "positive_work_controls": 7638,
+    "source_component_error": 0,
+    "actual_caller_records": 164,
+    "unchanged_source_values": 92726,
+    "actual_first_cycles": {
+      "1": 10,
+      "2": 8
+    },
+    "processed": {
+      "inacti": 1,
+      "ifq": 0,
+      "friction": 0.1,
+      "visc": 0.05,
+      "viscf": 1,
+      "gap": 1.5
+    },
+    "result_log": "target/miniqa-idel-friction-result-v1.log",
+    "scope": "All original interface face geometries with synthetic secondary motion validate selected I7FOR3 friction/normal/stiffness/work operators. Actual caller observations separately establish processed flags; native startup admission and contact search are still required."
+  },
+  "checks": {
+    "workspace_check": "target/miniqa-idel-shell-assembly-check-v3.log",
+    "workspace_clippy": "target/miniqa-idel-shell-assembly-clippy-v3.log",
+    "focused_clippy": "target/miniqa-idel-shell-assembly-focused-clippy-v3.log",
+    "rust_tests": "target/miniqa-idel-shell-assembly-tests-v4.log",
+    "rust_passed": 35,
+    "followup_rust_tests": "target/miniqa-idel-shell-assembly-tests-v5.log",
+    "followup_rust_passed": 8,
+    "python_tests": "target/miniqa-idel-shell-assembly-python-tests-v1.log",
+    "python_passed": 8
+  },
+  "artifacts": {
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/drilling_source.json.gz": "cf411d20b3b66d75748db6cae33b3b2c3a99c77f544762c0ae8c589878fd5b3a",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/hourglass_source.json.gz": "a5cc0722b8cda00bdc5a423c7480fd7c8ae9e990a3bbc6eea441a835212994f0",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/quad_caller_source.json.gz": "d0ca16d0d48fb84dac43e6f850a1c6f6b63b17ce6ebcca659ef1e73e1180d21f",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/friction_source.json.gz": "c155ed64668285786d75be05e96df08abc644d527b75834ec1b0c95afbf32cc3",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/contact_controls_source.json.gz": "1fc707b4ef490fce8e05cd495e4ef220af4e674d3597d348e47ee8f94cf14255",
+    "crates/sonium-qa/bin/support/idel_shells.rs": "a59f36e2933f65b69fb1a36ebd00c4ba8921f1bdf251361bbd60fba5d50386f6",
+    "crates/sonium-qa/bin/support/chsti_hourglass.rs": "9c5122b3442e99161a9e5cc2ce3cfb2ef9719d3e02aab457d9ba137705f9fdcf",
+    "crates/sonium-qa/bin/support/tr3_drilling.rs": "c818ffe0e1cd0d2cd1aaf16e61b46de53352f672d3f4b7d7e74d5556a0b1c3f8",
+    "crates/sonium-qa/bin/support/leak_type7_pair.rs": "c9a7967ce9447b42fb5913c6427b53418eabf32867315cc6605142b723692f0a"
+  },
+  "remaining": [
+    "Implement all70 original physical histories: split translation/rotation energies, interface impulses/friction, part/subset accounting, plastic work and total reported energy.",
+    "Audit post-contact force epochs and original timestep/controller branch; native/source next-step clocks differ after contact.",
+    "Run full native/source refinement and all unchanged history tolerances, plus independent physical-work gates."
+  ],
+  "next_validation_record": "coupled_validation.json",
+  "artifact_correction": "Contact observer now maps through ITAB to original physical IDs; prior raw internal-index observation preserved under target.",
+  "timestep_followup": "The coupled driver now uses CDLEN3/CDT3 element-length stability and overwritten scalar stiffness, not the CHSTI3 nodal bound; see coupled_validation.json."
+}

@@ -1,0 +1,105 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "type11_pair": {
+    "active_controls": 1098,
+    "actual_runtime_pairs": 1805,
+    "actual_runtime_worst_scaled_error": 0.0,
+    "full_case_qualified": false,
+    "scope": "Selected TYPE11 I11DST3 geometry,IGSTI5 harmonic pair stiffness,INACTI0/IVIS2=0 frictionless force/tangent/energy/scatter. Also audits1805 actual original pair force inputs/outputs. Near-closure flags match source;original edge construction,initial exclusions and full-case assembly remain incomplete.",
+    "source_controls": 1944,
+    "worst_scaled_component_error": 0.0
+  },
+  "actual_source_observations": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "source_end": 40.0,
+    "all_history_values_unchanged": 136382,
+    "channels": 37,
+    "samples": 3686,
+    "interfaces": {
+      "7": {
+        "paired_controls": 994,
+        "first_cycle": 119,
+        "cycles": [
+          119,
+          120,
+          121
+        ],
+        "flags": [
+          [
+            -5.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "source_trace_sha256": "2da6a550aef8f60a6f88806ed8043fc651fa6e0a4264c1a2462c053ac1cb4dc8"
+      },
+      "11": {
+        "paired_controls": 1805,
+        "first_cycle": 119,
+        "cycles": [
+          119,
+          120,
+          121
+        ],
+        "flags": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "source_trace_sha256": "63eebb3b26e5c2486702f7ca1feeecd56fe9ae7025df3f70faa8415b257bbdc7"
+      }
+    },
+    "scope": "Observation-only original full-END40 regression;TYPE7 INACTI=-5 skips original offset-history branch because no initial impacts,IBAG0;TYPE11 INACTI0/IVIS2=0,VISC.05/friction0. Full native contact assembly is not yet qualified."
+  },
+  "source_initialization": {
+    "path": "starter/source/interfaces/inter3d1/inint3.F",
+    "sha256": "3043a8abd2f0e33d8f5ae387b494dba5c0cfadc2d72e555e799e002536d174fc",
+    "rule": "When original IWPENE=0,ININT3 stores negative INACTI. Actual TYPE7 force entry reports -5 and CAND_P=0 for994 captured pairs;positive-five initial-overlap-history branch is inactive."
+  },
+  "source_scratch": [
+    "target/miniqa-leak-type11-source-v4",
+    "target/miniqa-leak-contact-controls-v3"
+  ],
+  "native_snapshot": "target/miniqa-leak-type11-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type11_pair.rs",
+      "sha256": "82eea723d0d3282687ae2440de5a8ea170d6882358acc2da0f25969776093740"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type11.rs",
+      "sha256": "574a21b02a833fa4aed57fe510c28d7b6a94c465bdfee82bd8cd172b3ee0f223"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_type11.py",
+      "sha256": "d3ed9901d09965246ecc9eb6e4f1f8ae72f0a030920986646a51813d91a7ea4b"
+    },
+    {
+      "path": "scripts/probe_leak_contact_controls.py",
+      "sha256": "5f43e185d2e4d9fd8e55ea898d558362c2f22c5eec33aaac3b61e0485317e4a7"
+    },
+    {
+      "path": "scripts/audit_leak_contact_controls.py",
+      "sha256": "b9d918a83491943da21571a7e61c55f3469242b03ba52c3300bb81dc878a6b7c"
+    },
+    {
+      "path": "scripts/test_audit_leak_contact_controls.py",
+      "sha256": "d2c7ac561857be5e797b9128eaf1a84f71d8a5ec732ea272a792c19aa0e47835"
+    }
+  ],
+  "native_executable_sha256": "548b497ca5efcfadd0f01fd7a49c258224602ebe3328c4262e77e553ab9ec013",
+  "checks": {
+    "focused_rust_tests": 28,
+    "source_audit_tests": 7,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed"
+  },
+  "remaining": "Implement original TYPE7 full-mesh assembly and TYPE11 edge initialization/search/neighbor exclusion with persistent requested deactivation;native initial-pair admission must reproduce the source zero initial impacts. Then distinct LAW58 and full END40 strict native/source convergence/parity. No case promotion."
+}

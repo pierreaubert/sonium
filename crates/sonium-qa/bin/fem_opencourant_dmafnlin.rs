@@ -1,15 +1,16 @@
 //! Full original DMAFNLIN history and work validation.
 //!
-//! Default references are the retained, unmodified engine harvests. Optional
-//! reference paths allow an explicitly identified reference diagnostic; they do
-//! not change coverage status. Every physical history uses 1% parity and source
+//! Default references include the audited inactive-cap identity correction in
+//! SIGEPS33. Physical cards and active yielding are unchanged; the original
+//! engine harvests remain available as negative controls. Optional reference
+//! paths select a distinct diagnostic. Every physical history uses 1% parity and source
 //! convergence, and 0.1% native convergence, on exact union-knot L2 integrals.
 //! `NO NAME` is a numerical energy residual, certified by its energy identity
 //! and physical work scale rather than relative error against numerical noise.
 //! Native work closure uses 1e-8. Reference residuals use 1e-6 of physical work,
 //! and their CSV identity uses 2e-6 to accommodate seven-digit printed energies.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 #[expect(
     dead_code,
     reason = "The shared driver also supports sparse diagnostic output"
@@ -21,13 +22,13 @@ use sha2::{Digest, Sha256};
 use sonium_qa::{QaResult, QaStatus, rad::oc_golden::Golden};
 use std::{io::Read, path::PathBuf, process::ExitCode};
 
-const ID: &str = "fem.opencourant.dmafnlin.full-history.v1";
+const ID: &str = "fem.opencourant.dmafnlin.full-history.v2";
 const DIAGNOSTIC_ID: &str = "fem.opencourant.dmafnlin.reference-diagnostic.v1";
 const CASE: &str = "LOIS/LOI38/DMAFNLIN/input_44/isolid_1";
 const STARTER_SHA: &str = "52e55d772ed545213bbb32da4bbfe48f78682f4555a99c187577ce3337fec833";
 const REFERENCE_SHA: [&str; 2] = [
-    "54a5ab08f53006c4a8e7ea33312da43d5c736958dbaa5e9ba016382df1b29ac8",
-    "07b534bf03e18735bdb48f12f0677ed347b1b8f6fe8c8164ffc88268e06913d2",
+    "32509d90e7e648474db2692515f02e599d34916d9cb9e479d101b1b048d7f25a",
+    "4e1f73d8a9ced6a82c7b6d6b89033daf3dc0ab2f0beabf67aac134b9b3126f74",
 ];
 const STEPS: [f64; 2] = [5e-8, 2.5e-8];
 const OBSERVATION_PERIOD: f64 = 1e-7;
@@ -185,8 +186,8 @@ fn run() -> Result<QaResult, String> {
             .join("goldens/miniqa-refined")
             .join(CASE);
         [
-            root.join("dense_coarse_reference.json.gz"),
-            root.join("dense_fine_reference.json.gz"),
+            root.join("identity_fixed_coarse_reference.json.gz"),
+            root.join("identity_fixed_fine_reference.json.gz"),
         ]
     } else {
         args.try_into()
@@ -385,7 +386,7 @@ mod tests {
             .join(CASE);
         for (level, sha) in ["coarse", "fine"].into_iter().zip(REFERENCE_SHA) {
             let mut r = load(
-                &root.join(format!("dense_{level}_reference.json.gz")),
+                &root.join(format!("identity_fixed_{level}_reference.json.gz")),
                 Some(sha),
             )
             .unwrap();

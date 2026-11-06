@@ -8,8 +8,8 @@
 //! includes S8ZDEFO3's quadratic correction. Frame evolution, material updates,
 //! and failure remain separate operations.
 
-// Rust guideline compliant 2026-02-21
-use sonium_fem::physics::solid::nonlinear_solid::{HEX_NODES, hex_jacobian, hex_shape_derivatives};
+// Rust guideline compliant 2026-10-09
+use sonium_fem::physics::solid::nonlinear_solid::{hex_jacobian, hex_shape_derivatives, HEX_NODES};
 
 /// S8ZFORC3 visits t fastest, although point storage indexes r fastest.
 pub const VISIT_ORDER: [usize; 8] = [0, 4, 2, 6, 1, 5, 3, 7];
@@ -420,7 +420,7 @@ fn source_corotated_rate(
 /// # Errors
 /// Rejects nonfinite coordinates or nonpositive centroid/Gauss Jacobians.
 pub fn points(coordinates: &[[f64; 3]; 8]) -> Result<[Point; 8], &'static str> {
-    points_with_poisson(coordinates, 0.)
+    points_with_poisson(coordinates, 0.).map(|operators| *operators)
 }
 
 /// Computes the original HA8 timestep stability length at each point visit.
@@ -519,13 +519,15 @@ pub fn effective_poisson(
 ///
 /// `poisson` is the effective coefficient supplied by S8ZSIGP3 for ICP=2,
 /// rather than the elastic material constant once plastic flow begins.
+/// Fixed-size heap storage avoids copying the large operator array through
+/// each caller's stack; all point values and their construction order are retained.
 ///
 /// # Errors
 /// Rejects invalid geometry or coefficients outside (-1, .5].
 pub fn points_with_poisson(
     coordinates: &[[f64; 3]; 8],
     poisson: f64,
-) -> Result<[Point; 8], &'static str> {
+) -> Result<Box<[Point; 8]>, &'static str> {
     if !poisson.is_finite() || poisson <= -1. || poisson > 0.5 {
         return Err("invalid HA8 assumed Poisson coefficient");
     }
@@ -614,7 +616,12 @@ pub fn points_with_poisson(
                     + modes[a][coupled] * coupled_correction;
             }
         }
-        if strain.iter().flatten().flatten().any(|v| !v.is_finite()) {
+        if strain
+            .as_flattened()
+            .as_flattened()
+            .iter()
+            .any(|v| !v.is_finite())
+        {
             return Err("nonfinite HA8 assumed-strain operator");
         }
         result.push(Point {
@@ -622,7 +629,10 @@ pub fn points_with_poisson(
             strain,
         });
     }
-    result.try_into().map_err(|_| "HA8 requires eight points")
+    result
+        .into_boxed_slice()
+        .try_into()
+        .map_err(|_| "HA8 requires eight points")
 }
 
 #[cfg(test)]
@@ -986,7 +996,7 @@ mod tests {
     fn volume_correction_rejects_invalid_activity_and_vanishes_for_affine_motion() {
         let coordinates = warped();
         let velocity = coordinates.map(|[x, y, z]| [x + y, y - z, 2. * z]);
-        for point in points_with_poisson(&coordinates, 0.49).unwrap() {
+        for point in points_with_poisson(&coordinates, 0.49).unwrap().iter() {
             for activity in [-1., 1.1, f64::NAN] {
                 assert!(point.kinematics(&velocity, 0.01, activity).is_err());
             }
@@ -1024,7 +1034,7 @@ mod tests {
             ]
         });
         for nu in [0.15, 0.49, 0.5] {
-            for point in points_with_poisson(&x, nu).unwrap() {
+            for point in points_with_poisson(&x, nu).unwrap().iter() {
                 for (actual, expected) in point.rate(&velocity).iter().zip([2., 4., 5., 2., 1., 2.])
                 {
                     assert!((actual - expected).abs() < 1e-13);
@@ -1065,13 +1075,11 @@ mod tests {
             std::array::from_fn(|n| std::array::from_fn(|i| (current[n][i] - old[n][i]) / dt));
         for point in points(&current).unwrap() {
             assert!(point.rate(&velocity)[0].abs() > 1.);
-            assert!(
-                point
-                    .corotated_increment(&velocity, dt)
-                    .unwrap()
-                    .iter()
-                    .all(|v| v.abs() < 1e-13)
-            );
+            assert!(point
+                .corotated_increment(&velocity, dt)
+                .unwrap()
+                .iter()
+                .all(|v| v.abs() < 1e-13));
         }
     }
 
@@ -1185,7 +1193,7 @@ mod tests {
         let stress = [0.3, -0.2, 0.1, 0.17, -0.07, 0.09];
         let mut force = [[0.; 3]; 8];
         let mut power = 0.;
-        for point in points_with_poisson(&x, 0.49).unwrap() {
+        for point in points_with_poisson(&x, 0.49).unwrap().iter() {
             power += point.volume
                 * point
                     .rate(&v)
@@ -1205,6 +1213,28 @@ mod tests {
         for i in 0..3 {
             assert!(force.iter().map(|f| f[i]).sum::<f64>().abs() < 1e-12);
         }
+    }
+
+    #[test]
+    fn extreme_aspect_ratio_preserves_affine_extension_and_overflow_checks() {
+        // Finite operators span450 orders of geometric scale. Extending only
+        // the thin axis gives a unit strain rate without overflowing the field.
+        let x = HEX_NODES.map(|[r, s, t]| [r * 1e-300, s * 1e150, t * 1e150]);
+        let velocity = x.map(|p| [p[0], 0., 0.]);
+        for point in points_with_poisson(&x, 0.3).unwrap().iter() {
+            for (value, expected) in point
+                .rate(&velocity)
+                .into_iter()
+                .zip([1., 0., 0., 0., 0., 0.])
+            {
+                assert!((value - expected).abs() < 1e-13);
+            }
+        }
+        let thinner = HEX_NODES.map(|[r, s, t]| [r * 1e-310, s * 1e150, t * 1e150]);
+        assert_eq!(
+            points_with_poisson(&thinner, 0.3).unwrap_err(),
+            "HA8 source inverse overflow"
+        );
     }
 
     #[test]

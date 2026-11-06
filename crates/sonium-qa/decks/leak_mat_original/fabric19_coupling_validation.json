@@ -67,5 +67,6 @@
   "validation": "Three material-point tests and five coupled example tests pass. Complete FEM2190pass/1preexistingignore;root cargo check then clippy and focused FEM/example clippy pass with existing warnings only. Python syntax and three static inventory tests pass.",
   "remaining": "Complete original602-node588-quad24-triangle dynamics: original fiber axes,starter energies/masses,finite-timestep velocity kinematics,NPT1 stabilization,triangles,LAW58,gas/pressure and TYPE7/11. Strict source convergence/native parity remain incomplete.",
   "qualified_cases": 39,
-  "original_scope": 49
+  "original_scope": 49,
+  "original_quad_formulation_correction": "quad_formulation_validation.json:actualoriginalquadsIHBE4/CFORC3,NPT1,MHVIS3;QBATinactive;originalrotationalinertiadivisor9. Prior QBAT and divisor12 evidence remains conditional,not original runtime/inertia admission."
 }

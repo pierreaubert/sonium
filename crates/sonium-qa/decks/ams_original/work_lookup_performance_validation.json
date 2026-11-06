@@ -1,0 +1,100 @@
+{
+  "case": "AMS/boxbeam",
+  "recorded_unix": 1793855536.1940956,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "changes": [
+    "Fetch immutable nodal work map entries once per node rather than once per vector component; arithmetic and accumulation order unchanged.",
+    "Validate all quad and contact increments/connectivity, then avoid creating zero sparse entries otherwise discarded at assembly end. Positive contributions retain original order."
+  ],
+  "instructions": {
+    "baseline": 7041590452,
+    "lookups_only": 5258677641,
+    "lookups_and_zero_entries": 4806280965
+  },
+  "instruction_reduction_fraction": 0.31744383633744455,
+  "profile": {
+    "end": 0.0001,
+    "dt": 1.46484375e-06,
+    "ams_target": 1.46484375e-06,
+    "steps": 69,
+    "whole_summary_byte_identical": true,
+    "backend": "sha2/force-soft for all profile builds; separate equality control proves same output as frozen hardware-SHA binary",
+    "artifact_root": "target/miniqa-boxbeam-runtime-profile-v1"
+  },
+  "controls": [
+    {
+      "end": 8.01,
+      "dt": 0.0015,
+      "ams_target": 0.0015,
+      "normal_exit": 0,
+      "job": "target/miniqa-boxbeam-runtime-profile-v1/combined-full-control-job.json",
+      "files": {
+        "history.jsonl": {
+          "before": "target/miniqa-boxbeam-runtime-profile-v1/frozen-full-control-history.jsonl",
+          "after": "target/miniqa-boxbeam-runtime-profile-v1/combined-full-control-history.jsonl",
+          "sha256": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+          "bytes_identical": true
+        },
+        "summary.log": {
+          "before": "target/miniqa-boxbeam-runtime-profile-v1/frozen-full-control-summary.log",
+          "after": "target/miniqa-boxbeam-runtime-profile-v1/combined-full-control-summary.log",
+          "sha256": "d0bbfae3f4bdebeb9260e3db1b9bf805958367bb2fbf15e0772ad26913e1f82e",
+          "bytes_identical": true
+        }
+      },
+      "actual_steps": 5340,
+      "actual_end": 8.01,
+      "observations": 801,
+      "physical_history_channels": 37,
+      "work_observed_every_epoch": true,
+      "final_work_and_all_observed_channels_byte_identical": true
+    },
+    {
+      "end": 0.012,
+      "dt": 1.46484375e-06,
+      "ams_target": 1.46484375e-06,
+      "normal_exit": 0,
+      "job": "target/miniqa-boxbeam-runtime-profile-v1/combined-refined-prefix-job.json",
+      "files": {
+        "history.jsonl": {
+          "before": "target/miniqa-boxbeam-runtime-profile-v1/frozen-history.jsonl",
+          "after": "target/miniqa-boxbeam-runtime-profile-v1/combined-refined-prefix-history.jsonl",
+          "sha256": "3d08f12039c30f7c04d989d5a71860ced893125ac619e46545d4b2fa39de06e6",
+          "bytes_identical": true
+        },
+        "summary.log": {
+          "before": "target/miniqa-boxbeam-runtime-profile-v1/frozen-summary.log",
+          "after": "target/miniqa-boxbeam-runtime-profile-v1/combined-refined-prefix-summary.log",
+          "sha256": "8f8728bf9fac0e34029935aa0e752aba34e86c7add2530139d2475d7e6a4f833",
+          "bytes_identical": true
+        }
+      },
+      "actual_steps": 8192,
+      "actual_end": 0.012,
+      "observations": 2,
+      "physical_history_channels": 37,
+      "work_observed_every_epoch": true,
+      "final_work_and_all_observed_channels_byte_identical": true
+    }
+  ],
+  "retained_source_sha256": {
+    "crates/sonium-qa/bin/support/boxbeam_work.rs": "d93f1bad731a52a2b734617883c05055630767c0f7fa1fe47fce3318da2b27c6",
+    "crates/sonium-qa/bin/support/ams_mass.rs": "3d067861b5d52505af88de15bd96660eef56e6a3e08820877cea82b1fd3bd7c3",
+    "crates/sonium-qa/examples/miniqa_ams_mass.rs": "a1b5688d01312325671a1235ec2696bb2ae75987924ba376dc742b14fed7c65a"
+  },
+  "executables": {
+    "native-soft-sha": "15f84fac20e7ed59af9a3bf0467be27576bd4a05c606f477f7b9a93b923be1c4",
+    "native-optimized-soft-sha": "96da9993a62f9d5db64efbe1218772963f0107de20b2115e563dbc3fbb818fd1",
+    "native-combined-soft-sha": "ab26e5a55ab6f0065beba30b4f3640ef300a2d2fb85c7e22a62872d098856673"
+  },
+  "tests": {
+    "ams_mass_contact_boxbeam": 24,
+    "auto_selection_shared_mass": 76,
+    "original_49_scope": 4,
+    "cargo_check": true,
+    "cargo_clippy": true,
+    "focused_clippy": true
+  },
+  "scope": "Numerically equivalent runtime optimization, verified on a complete original-duration control and a fine-step prefix. These controls do not establish timestep convergence or complete case qualification."
+}

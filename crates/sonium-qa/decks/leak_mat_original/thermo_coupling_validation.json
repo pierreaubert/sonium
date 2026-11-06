@@ -1,0 +1,244 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Complete selected active original AIRBAGA1 A-phase with original five-species INJECT2,cumulative species mass/energy,lagged supplied mass/enthalpy losses,temperature/pressure/gamma,compression viscosity,pressure/reported work and timestep. Computed pressure couples to full original LAW19 shell/nodal mechanics. B-phase/contact still external;sealed coupling diagnostic is not original LEAK qualification.",
+  "updates": 1328,
+  "histories": 8,
+  "response_fields": 21,
+  "thermodynamic_result": {
+    "field_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "full_case_qualified": false,
+    "histories": 8,
+    "physical_work_certified": false,
+    "scope": "Complete selected active AIRBAGA1 A-phase on controlled geometry and lagged species loss inputs;not an original coupled gas/contact trajectory",
+    "updates": 1328,
+    "worst_scaled_error": 0.0
+  },
+  "coupled_result": {
+    "end": 0.10000000000000007,
+    "final_gas_mass": 0.0003607040933198594,
+    "final_pressure": 0.00010290985520105351,
+    "final_temperature": 300.4888255199159,
+    "final_volume": 302314.608651276,
+    "full_case_qualified": false,
+    "initial_gas_mass": 0.00035779709331986456,
+    "initial_volume": 298999.9998906,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "scope": "Original five-species injection and computed AIRBAGA1 pressure drive independent612-shell mechanics;sealed coupling control without actual porosity/contact,not the full original case",
+    "shells": 612,
+    "steps": 200,
+    "surface_density": 2.399999999999993e-07,
+    "worst_absolute_momentum_defect": 4.065758146820642e-18
+  },
+  "source_metadata": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Complete selected AIRBAGA1 mole mixture,injection,lagged mass/enthalpy loss,temperature,pressure,gamma,compression viscosity,work and timestep blocks. Original five species and curves on8 controlled geometric histories;no actual B-phase/contact or full bag trajectory.",
+    "source": {
+      "path": "engine/source/airbag/airbaga1.F",
+      "sha256": "6a88ac0042f2bb4078570a625937a8a41d9d7bdc56674504219f0508fd3666df"
+    },
+    "dependency": {
+      "path": "target/miniqa-leak-thermo-source-v4/inject2.json.gz",
+      "sha256": "9c3b9a4c7271f1779bef561016897b7a01dfdfe837a81940c08bf33ebde2a2ee"
+    },
+    "base_source_metadata": {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "full_case_qualified": false,
+      "scope": "Selected original five predefined gases and kg/mm/ms units;source AIRBAG1 initial gas and INJECT2 two-endpoint cumulative mass/molar splitting/inflow enthalpy blocks. Complete unchanged FINTER via regular-table adapter;not thermodynamic A/B or full-case qualification.",
+      "sources": [
+        {
+          "path": "starter/source/materials/mat/matgas/hm_read_matgas.F",
+          "sha256": "b7546121cda3546d4ff7667573c6f9b653c4847529a467dae3321587c012c777"
+        },
+        {
+          "path": "starter/source/airbag/hm_read_monvol_type7.F",
+          "sha256": "8ae4d80e75e1be272b645253d1c28ff66aa4daf7145c715118609960915493a2"
+        },
+        {
+          "path": "engine/source/airbag/airbaga1.F",
+          "sha256": "6a88ac0042f2bb4078570a625937a8a41d9d7bdc56674504219f0508fd3666df"
+        },
+        {
+          "path": "engine/source/tools/curve/finter.F",
+          "sha256": "13bc780c34d89dbf4e43b69f4cb2f04e10cb3fce0b58138d14cc918179d9f048"
+        },
+        {
+          "path": "common_source/modules/constant_mod.F",
+          "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+        }
+      ],
+      "constants": {
+        "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+        "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+        "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      },
+      "deck_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "wrapper_sha256": "01f33d547714e51eed443d8a7d7e4c65c08b5be8f1bf282190d80f0fc023eee2",
+      "executable_sha256": "7d51ad7c5b8a5d2ef357ddbfcb475862e588b6582ce2db8dc58e9b184d085059",
+      "input_sha256": "7673ff3a81667340c930ca6b959f0404337fa919ef25eb2aa4b210808fd0189e",
+      "output_sha256": "cdd4dd8e35a66ca7777df88130b80fab04f4254830ca9f9429cca3336132d7b6",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all",
+        "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+      ],
+      "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "initial_volume": 298999.9998906,
+      "initial_area": 230028.89863522613,
+      "initial_veps": 0.0,
+      "initial_values": [
+        1.401087979609049,
+        287.10193338188043,
+        0.00035779709331986456,
+        282634.4493182484
+      ]
+    },
+    "wrapper_sha256": "c9196cadd7cb8613d5f832c7db24d42534c797a75d002ce00dba98a5a87262ea",
+    "executable_sha256": "2c6f827145449611ca3374065718868cc3a68004b55bc9916e48264371278512",
+    "input_sha256": "9aae27b6d8c16edf91e39c4a0866b9a1ca45b1f912bf66d7449f88e9d2cc22b8",
+    "output_sha256": "143f965f360a3835eba7e61466d95502c0be12958e028be66f59b696dfd2c319",
+    "compiler_flags": [
+      "-O0",
+      "-ffp-contract=off",
+      "-ffixed-line-length-none",
+      "-fcheck=all",
+      "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+    ],
+    "initial_volume": 298999.9998906,
+    "initial_area": 230028.89863522613,
+    "surface_mass_density": 2.4e-07,
+    "timestep_factor": 0.8999999761581421,
+    "updates": 1328
+  },
+  "source_scratch": "target/miniqa-leak-thermo-source-v4",
+  "retained_attempts": "v1/v2 wrapper missing declarations/newline and v3 incomplete startup RVOLU16 storage are retained,including failed source outputs and diagnostics. V4 uses unchanged phase body and complete selected startup state;all source history outputs finite.",
+  "native_snapshot": "target/miniqa-leak-thermo-coupled-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_thermo.rs",
+      "sha256": "75cbf575f071b763a6f04b0d456a900f07803ed217ab7ac0aca62adbf0669069"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_gas_mechanics.rs",
+      "sha256": "c2849e2390f7c8d19a14016e28f189eb1fa3b77849a57db7fcc47406b7359116"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "42b04c1193e9b50cc84353aedc31f37b9a600774a7bb1f3753890e231f1b2747"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "17e0d1d168df26f72a727d337a6aea927e91d678b4c915025a69d01bf69bd0bf"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "744d8619cf4146bad52648a3d1aea3eb27657cef2bc9ae2e8aee15cffd1dc6af"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_thermo.rs",
+      "sha256": "9a56c21ea05ba3125c712ce8eb6f5ddb50ead5dfa2736600a84d3f04360a76cc"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_gas_mechanics.rs",
+      "sha256": "204099bf5875f0631f638e29efbd5acdfd9b7c930c5c7cf25ae0f67d31e775c7"
+    },
+    {
+      "path": "scripts/probe_opencourant_airbag_thermo.py",
+      "sha256": "f24258cbaa5828b92036a57716084e20e4fecff4d986a710749e27885c93e6aa"
+    },
+    {
+      "path": "scripts/probe_opencourant_airbag_inject2.py",
+      "sha256": "93f974fcc0232daa5756a5c495d0e5895f3c729311a5a316480f3c5000c8aaa6"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/thermo_source.json.gz",
+      "sha256": "e5c061db681956b3ea723e7499ce3f5ae420262143a88c0945a80524d4feccac"
+    }
+  ],
+  "binaries": [
+    {
+      "name": "miniqa_leak_thermo",
+      "sha256": "5043cd145848af7234f88c1bde0e1953163844ee56ddefc711a778a4aea5689a"
+    },
+    {
+      "name": "miniqa_leak_gas_mechanics",
+      "sha256": "c5141712119847451849c4f3917c5e1b0eef5d623bd1d66aee4744def05f538d"
+    }
+  ],
+  "checks": "All1328 AIRBAGA1 updates across8 controlled histories and all21 response fields match compiled source exactly. Seven focused tests pass:four gas/history/rollback and three fullmesh coupled mechanics/rollback. Root cargo check then clippy,focused clippy,py_compile and git diff --check pass.",
+  "remaining": "Implement actual AIRBAGB1 five-species porosity outflow/enthalpy split and shared velocity cap from current contact-blocked surface areas,then connect B-phase losses to existing computed-pressure mechanical coupling. Add TYPE7/TYPE11/plane-wall contact,distinct LAW58,and strict full-case source/native convergence/parity. Original49 scope and39/49 qualification unchanged."
+}

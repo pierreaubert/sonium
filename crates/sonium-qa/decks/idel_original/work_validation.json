@@ -1,0 +1,101 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "operators": {
+    "adaptive_run": {
+      "end": 0.05,
+      "epochs": 1307,
+      "full_case_qualified": false,
+      "pair_evaluations": 2943,
+      "physical_work_certified": false,
+      "worst_force_roundoff_ratio": 0.0043977702426923546,
+      "worst_scaled_power_identity_error": 3.785737306319655e-16
+    },
+    "operators": {
+      "active_controls": 7638,
+      "active_triangle_controls": 120,
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "scope": "Independent nearest-triangle and library quad-fan potential derivatives,normal damping,unfiltered Coulomb friction and signed spatial power defects. Source pair forces checked; full transient physical work remains separate.",
+      "source_controls": 15048,
+      "worst_force_roundoff_ratio": 0.03849197970703796,
+      "worst_scaled_power_identity_error": 2.5958996501963135e-16
+    }
+  },
+  "full_adaptive_work": {
+    "end": 0.05,
+    "steps": 1306,
+    "samples": 1307,
+    "bit_identical_original_histories_and_clocks": true,
+    "previous": "target/miniqa-idel-history-no-drilling-adaptive-v2.jsonl",
+    "current": "target/miniqa-idel-history-independent-contact-adaptive-v2.jsonl",
+    "worst_contact_component_identity_error": 7.105427357601002e-14,
+    "last": {
+      "contact_balance": 1.485111572304298,
+      "contact_nodal_work_removed": 9.377816193207769,
+      "contact_potential": 0.0,
+      "contact_terms": {
+        "arithmetic_work": -8.82545138437689e-13,
+        "component_identity_error": 7.105427357601002e-14,
+        "force_time": -26.366855335614076,
+        "friction_time": 0.30364677575156085,
+        "geometric_work": 0.01782497211774189,
+        "interpolation_work": -0.01262765417342317,
+        "normal_time": 0.8628687629039975,
+        "potential_quadrature": -26.05345661990884,
+        "source_potential_difference": 0.0
+      },
+      "friction_work": 3.529846252488217,
+      "independent_contact": {
+        "arithmetic_power": 0.0,
+        "force_roundoff_ratio": 0.0,
+        "friction": 0.0,
+        "geometric": 0.0,
+        "interpolation": 0.0,
+        "nodal_power": 0.0,
+        "normal_damping": 0.0,
+        "potential": 0.0,
+        "potential_rate": 0.0,
+        "power_identity_error": 0.0,
+        "source_potential_difference": 0.0
+      },
+      "initial_energy": 69.08184957062494,
+      "internal_energy": 14.20900262547689,
+      "kinetic_energy": 38.385805832808025,
+      "nodal_balance": 6.591478280117457,
+      "normal_damping": 7.33308151302385,
+      "raw_total_balance": 21.43540132584991,
+      "relative_raw_total_balance": 0.3102899163684913,
+      "reported_hourglass_energy": 27.05951467267786,
+      "shell_balance": 13.35881147342814,
+      "shell_nodal_work": 27.909705824726608
+    },
+    "worst_raw_total_balance": 0.3102899163684913
+  },
+  "scope": "Independent contact geometry/potential derivative/normal damping/friction/spatial power identities and separately derived contact time quadratures. No term is defined from the global energy residual. Raw physical and shell residuals retained; full shell/frame/hourglass accounted work remains incomplete.",
+  "checks": {
+    "rust_tests": "target/miniqa-idel-contact-work-tests-v7.log",
+    "rust_passed": 20,
+    "python_tests": "target/miniqa-idel-contact-work-python-tests-v4.log",
+    "python_passed": 28,
+    "workspace_check": "target/miniqa-idel-contact-work-check-v3.log",
+    "workspace_clippy": "target/miniqa-idel-contact-work-clippy-v3.log",
+    "focused_clippy": "target/miniqa-idel-contact-work-focused-clippy-v3.log",
+    "precision_tests": "target/miniqa-idel-time-precision-tests-v3.log",
+    "precision_passed": 3
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/bin/support/idel_contact_work.rs": "e689332e47667831c6d57568630d38557ad0e0edf87d4e686be057d4990c8742",
+    "crates/sonium-qa/bin/support/idel_work.rs": "1051907fe6e0717c87d7eddc3ecc3977378428620a87a259a8aba1560891f54d",
+    "crates/sonium-qa/examples/miniqa_idel_contact_work.rs": "5f7b7e0217a872075b84ee09634d7393c2f5f7d717d4ea8719cdc3205c1e866e",
+    "crates/sonium-qa/decks/idel_original/history_validation.json": "ffbed1d018d9bdc43f16798aa57871a4b69f4a1a15b8284b60098a8575dc09f4"
+  },
+  "remaining": [
+    "Account independently for shell material/frame/nonlinear kinematic work and hourglass time work.",
+    "Retain raw residuals and complete native/source temporal and parity gates at unchanged tolerances.",
+    "Register the original case only after all required gates pass."
+  ]
+}

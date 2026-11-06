@@ -1,0 +1,144 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "error_fields": [
+      "stress",
+      "plastic_strain",
+      "membrane_shear_resultants",
+      "bending_resultants",
+      "reported_energy",
+      "reported_thickness"
+    ],
+    "full_case_qualified": false,
+    "original_ipla": 0,
+    "original_ithk": 0,
+    "original_membrane_viscosity": 0,
+    "physical_work_certified": false,
+    "plastic_point_states": 13625,
+    "point_controls": 26910,
+    "scope": "All897 original five-point LAW2 shells at six source epochs,including plastic loading/unloading. Native material and reported-work kernel only;independent frame/strain/force/contact/transient evolution and full-case qualification remain incomplete.",
+    "shell_controls": 5382,
+    "source_history_values_unchanged": 30438,
+    "worst_scaled_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yielding_point_updates": 5630
+  },
+  "source_context": "target/miniqa-boxbeam-material-runtime-source-v2",
+  "source_probe_reproduction": "target/miniqa-boxbeam-material-probe-reproduction-v1/result.json",
+  "source_executable_payload_compatibility": {
+    "engine/source/materials/mat_share/mulawc.F90": {
+      "pinned_source_sha256": "75db2308925c7c78a2c83deebcc14af75505c7ce05dc6f9f33f984f2242a7137",
+      "build_source_sha256": "e99709c89b5fdd6c8798dbbf23c9a6db33e1980bcd676acc92de1444a11bb50c",
+      "executable_payload_sha256": "6cbdfd2d43892f04e2c4d24c9e4aa8ce3fd5bd8c66258910f90ae8081a81b6fd",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/source/materials/mat/mat002/sigeps02c.F": {
+      "pinned_source_sha256": "272c538eb54b6c15daa843eeff68667686b6d8891ed60e3258b37ec49ee3c072",
+      "build_source_sha256": "f9a6503779475ac13817998d8bc5cbb27167f80eb751c32b0e869a15ad601809",
+      "executable_payload_sha256": "0f34cb0d34759008de4ad8b3a2763c9584acdab12b0969c2b062709e5a91cfc7",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/source/materials/mat/mat002/m2cplr.F": {
+      "pinned_source_sha256": "e2dd71d9a2e9001cc299816e5e0d61de5fcb95ed2062518582a683b008ca2da7",
+      "build_source_sha256": "9e671ac4705f63edb1f7ee34034df67bcb165fd1ccaf14f4d3937c03790ebfa4",
+      "executable_payload_sha256": "5e5bcfbfc6b6d6d58765e380e2b83c831cb189290dd32016aa8a621ce8f42eac",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "engine/source/elements/shell/coqini.F": {
+      "pinned_source_sha256": "610d39a9c2280e5fdd2a0a0c58586e17d20fcb96c4c54bda47d8eec8fcd0d769",
+      "build_source_sha256": "0b3337426f6fdd4b000cabc93666d3165dc489a33fdf9f479626b844107ffd5a",
+      "executable_payload_sha256": "3bb4262f86bebde47f9cf5e6d222bedd1cd0f71c648e55d3a38ab8a02207dce8",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "common_source/modules/constant_mod.F": {
+      "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+      "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+      "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    }
+  },
+  "source_engine_sha256": "384d750a91cbfe163edd8101cb92f4db39d29a51f527711c5db05cea9fe3dd2d",
+  "source_prepare": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "source": "engine/source/materials/mat_share/cmain3.F",
+    "compatibility": {
+      "pinned_source_sha256": "90fa56e45564d4f6dd74fb58ed689846a70c9d3b167858911ad59cf885ca3cd9",
+      "build_source_sha256": "98cd65bff1e71817b8b6bb4b4ccdf6d4531b362c8e0d6127585e8ac25c01d2d2",
+      "executable_payload_sha256": "1402593b1ed0be78ca189c05e263918c402d9226caea0dbdc439f0ba0cb12a4f",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "before_sha256": "98cd65bff1e71817b8b6bb4b4ccdf6d4531b362c8e0d6127585e8ac25c01d2d2",
+    "instrumented_sha256": "6136623ab14d1fd88613a4d817fb193fade95149eb23dcdf35da6b96bcfffb9c",
+    "scope": "Observation-only original CMAIN3 inputs,processed flags,all five material-point states,resultants and work at cycles0-2,100,1000,4000. No physical mutation or native trajectory qualification."
+  },
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "snapshot": "target/miniqa-boxbeam-material-native-v1",
+  "compiled_executable_sha256": "22c97045bc551935e9265ad2e700f575383390b0827d156f415ad73954f0297d",
+  "files": {
+    "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+    "crates/sonium-qa/examples/miniqa_boxbeam_material.rs": "f4f95e1e055b14ece4c10b454e54873b998e6e0a3e2bc47a91743253350bd1ae",
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "scripts/probe_boxbeam_material_runtime.py": "3b3723e9701cb3678881eb1265edafc5ca997674ca07db032619850af9bd1616",
+    "scripts/audit_boxbeam_material.py": "34d6894a690684b8fbe887d9bc83f70db6f2e72bf51cde915c31433ba15b11f3",
+    "scripts/test_audit_boxbeam_material.py": "67e65a2ded4c009809e2c33b5ebe74c71154119b1f15fe72a13208aaf5ea43c8"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime_source.json.gz": "c701d9152d0133c07f0099fce4f817e91240ec29cbe5ff3fb5deb8aa8121cce0",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/source_reference.json.gz": "87842e8c6ac9bfb50d28987962d87057bbfb31be6a77c49b6b57cf42e1c5438f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/material.txt.gz": "1ee0e58d82bca032812e21be05b36a3391a292c123dda4df2257e886740cfb39",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/prepare.json": "db8b03f7559d6221af338370cc9ca2e9f72e454cda54e937d8bfcb599fd845eb",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/material_runtime/executables.json": "d65e9ab087819d4cbabe1e1aa9a9c636c3fc2aa457dea2c0acdcae945bcea182"
+  },
+  "checks": {
+    "material_rust_tests": 3,
+    "related_rust_regression_tests": 15,
+    "material_source_negative_tests": 5,
+    "hourglass_source_negative_regression_tests": 5,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "original_processed_controls": {
+    "ipla": 0,
+    "ithk": 0,
+    "ihbe": 1,
+    "ismstr": 2,
+    "npt": 5,
+    "nlay": 1,
+    "membrane_viscosity": 0,
+    "thermal": 0,
+    "failure": 0,
+    "yield_limit": 1e+20,
+    "rupture_limit": 1e+20
+  },
+  "findings": [
+    "Full original material/table source payloads match pinned commit;copyright comments are the only build-tree differences.",
+    "Original IPLA0 uses explicit radial projection with EM15 denominator and retained previous plastic strain for hardening;source hardening uses exp(n*log(ep)).",
+    "Five-point membrane/shear and legacy-f32 bending weights preserve source arithmetic exactly.",
+    "ITHK0 keeps physical section thickness constant while SIGEPS02C still advances a diagnostic thickness.",
+    "All5382 observed original shell updates and26910 point states match exactly,including13625 plastified states and5630 active yielding increments.",
+    "Input strains and prior states remain controlled/observed validation data. No independent native full-mesh transient qualification is claimed."
+  ],
+  "remaining": "Implement full897-shell native CDEFO3/CCURV3/CSTRA3 kinematics and CFINT3 nodal force/moment assembly,then original TYPE7 contact coefficients,nonlocal AMS acceleration,prescribed velocity and original momentum/energy conventions. Verify all37 original physical histories through END8.01 with unchanged native/source convergence thresholds and independent physical-work accounting. Observed strains/prior states are validation inputs only;production evolution must compute them independently."
+}

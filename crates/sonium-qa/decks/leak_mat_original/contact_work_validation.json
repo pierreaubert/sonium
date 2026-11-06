@@ -1,0 +1,47 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "source_sha256": {
+    "type11_source.json.gz": "0e884a695d14b6da41c50f7a447fcbff15c863418ba38017694798c2539a9617",
+    "contact_startup/type11_runtime.json.gz": "7986142c51985b1265a312adfdc5065b7d462abbd9395ccef04e28047606ebfc",
+    "fabric58_type7_runtime.json.gz": "0ee56178ca2fc807b2f7815b1486cfb882556db9c81907e1ba6edacb20f2866b"
+  },
+  "results": {
+    "type11_source.json.gz": {
+      "controls": 1944,
+      "active": 738,
+      "deactivated": 360,
+      "inactive": 846,
+      "maximum_force_error": 1.8933700370369128e-16,
+      "maximum_energy_error": 5.551115123125783e-16,
+      "maximum_power_error": 4.0178601713911985e-16,
+      "minimum_damping_power": 5.2339533834793484e-08,
+      "deactivation_energy_certified": false
+    },
+    "contact_startup/type11_runtime.json.gz": {
+      "controls": 1805,
+      "maximum_force_error": 1.0842021724855044e-19,
+      "maximum_power_error": 1.6263032587282567e-19,
+      "minimum_damping_power": 3.7462084339819987e-07
+    },
+    "fabric58_type7_runtime.json.gz": {
+      "controls": 1640,
+      "maximum_force_error": 1.0842021724855044e-19,
+      "maximum_power_error": 1.7563443228277181e-19,
+      "minimum_damping_power": 9.32461616291337e-09,
+      "worst_interpolation_defect": {
+        "cycle": 101.0,
+        "node": 400.0,
+        "raw_power_defect": 1.7696301838956703e-07,
+        "predicted_interpolation_defect": 1.769630183895226e-07,
+        "force_error": 0.0,
+        "power_error": 4.4416290171647374e-20,
+        "damping_power": 0.00014349768651174665,
+        "independent_potential": 1.2273585958653635e-06
+      }
+    }
+  },
+  "scope": "Independent 70-digit finite-gap force primitive and original point-force power audits. TYPE11 elastic energy is checked against the force integral; actual TYPE7 and TYPE11 nodal powers separate elastic and damping terms. TYPE7 pre/post-hourglass interpolation power defects remain explicit. No moving-geometry finite-drift, contact deactivation energy or full coupled-trajectory certification."
+}

@@ -1,0 +1,205 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "groups": [
+    {
+      "kind": "quad",
+      "position": 1,
+      "group": 1,
+      "elements": 99,
+      "material": 1,
+      "property": 1,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "quad",
+      "position": 2,
+      "group": 2,
+      "elements": 91,
+      "material": 1,
+      "property": 2,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "quad",
+      "position": 3,
+      "group": 3,
+      "elements": 99,
+      "material": 1,
+      "property": 3,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "quad",
+      "position": 4,
+      "group": 4,
+      "elements": 100,
+      "material": 1,
+      "property": 4,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "quad",
+      "position": 5,
+      "group": 5,
+      "elements": 100,
+      "material": 1,
+      "property": 5,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "quad",
+      "position": 6,
+      "group": 6,
+      "elements": 99,
+      "material": 1,
+      "property": 6,
+      "cost": 5.776000193691289e-07
+    },
+    {
+      "kind": "triangle",
+      "position": 1,
+      "group": 7,
+      "elements": 2,
+      "material": 1,
+      "property": 1,
+      "cost": 5.526943823497277e-06
+    },
+    {
+      "kind": "triangle",
+      "position": 2,
+      "group": 9,
+      "elements": 2,
+      "material": 1,
+      "property": 3,
+      "cost": 5.526943823497277e-06
+    },
+    {
+      "kind": "triangle",
+      "position": 3,
+      "group": 10,
+      "elements": 2,
+      "material": 1,
+      "property": 6,
+      "cost": 5.526943823497277e-06
+    },
+    {
+      "kind": "triangle",
+      "position": 4,
+      "group": 8,
+      "elements": 18,
+      "material": 1,
+      "property": 2,
+      "cost": 1.5182862398432917e-06
+    }
+  ],
+  "source_restored": true,
+  "observer": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "source": "engine/source/system/sort_mid_pid.F",
+    "compatibility": {
+      "pinned_source_sha256": "10535d02d5af4f3e6bf1fef0fe5bdeb70c6770fda31572cf2823aabb8cdf6e8a",
+      "build_source_sha256": "1f208b389d7c8881c8ff22a5daa0e5a6d872b9d82fe69e0566a78a730b910300",
+      "executable_payload_sha256": "0caa346450198db02b6f3efaec42e376c9fb46f74298e62cdad8a810fe6e8c98",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "before_sha256": "1f208b389d7c8881c8ff22a5daa0e5a6d872b9d82fe69e0566a78a730b910300",
+    "observed_sha256": "9b8a0377a270c6bf224a0cbca12e9686e3c0148d528c50cad87b2ce73a78d4ad",
+    "full_case_qualified": false,
+    "scope": "Observation-only completed group order and input costs; no solver-data changes.",
+    "engine_sha256": "a2385a5d83144ab2089a4e204f8238cb6b49f911df64734e545bd926083a3998"
+  },
+  "sources": [
+    {
+      "path": "starter/source/spmd/domain_decomposition/initwg_tri.F",
+      "sha256": "8a68349a8e704618f32eec57fffb4e8c6a946b32e13216d4fbc25989202e7b46",
+      "compatibility": {
+        "pinned_source_sha256": "25d9b034408f37725bc3695e7bb6905a5a0c6a96c022251b14f4757e2c7cfef1",
+        "build_source_sha256": "8a68349a8e704618f32eec57fffb4e8c6a946b32e13216d4fbc25989202e7b46",
+        "executable_payload_sha256": "debdad289b7a1840fd46f439935fbc380cf76b1696e587d835d1307a993f5ecf",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    },
+    {
+      "path": "starter/source/restart/ddsplit/w_tabmat_prop.F",
+      "sha256": "1eac43f03dcfc45936460ea8843bd85c80dbc463a4c46fa983e58905616b23fa",
+      "compatibility": {
+        "pinned_source_sha256": "4f6f0c4383c48743f9f204156637476f0fc2e664ebdc41d796f9a68a61333fb5",
+        "build_source_sha256": "1eac43f03dcfc45936460ea8843bd85c80dbc463a4c46fa983e58905616b23fa",
+        "executable_payload_sha256": "e7188b9ec58809edfb9efaf49b7218bf3bf76d7bb34c60bc23dedbd07b0e0510",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    },
+    {
+      "path": "engine/source/system/sort_mid_pid.F",
+      "sha256": "1f208b389d7c8881c8ff22a5daa0e5a6d872b9d82fe69e0566a78a730b910300",
+      "compatibility": {
+        "pinned_source_sha256": "10535d02d5af4f3e6bf1fef0fe5bdeb70c6770fda31572cf2823aabb8cdf6e8a",
+        "build_source_sha256": "1f208b389d7c8881c8ff22a5daa0e5a6d872b9d82fe69e0566a78a730b910300",
+        "executable_payload_sha256": "0caa346450198db02b6f3efaec42e376c9fb46f74298e62cdad8a810fe6e8c98",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3updt3.F",
+      "sha256": "04ba7b0a377774258c821e1895a7478f2a8506e06ab721303565b2c7de72ded2",
+      "compatibility": {
+        "pinned_source_sha256": "09ef59836fe603b482e01edf1fcdc54eb26f0a0d5b2c0860dd8e60e732e072fd",
+        "build_source_sha256": "04ba7b0a377774258c821e1895a7478f2a8506e06ab721303565b2c7de72ded2",
+        "executable_payload_sha256": "14aca329b5dc4cff14d65404bf40eac9df94f19efa6e4446bfa23dcdb2b20c9c",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    },
+    {
+      "path": "starter/source/elements/initia/spmd_msin.F",
+      "sha256": "a091bcae2570ec23bbc7e81ebef9747b3b9dc97e3faf147adbe52105137d7a6a",
+      "compatibility": {
+        "pinned_source_sha256": "9a597cdc079b49ce010dd6ebfdf7d41236bda8ebe86ae14373b249be2825a942",
+        "build_source_sha256": "a091bcae2570ec23bbc7e81ebef9747b3b9dc97e3faf147adbe52105137d7a6a",
+        "executable_payload_sha256": "7f8519be9ee12c4a3be005a101c77697ec733b8e5c4bfe69ad2c17c058212cf2",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    }
+  ],
+  "trace_sha256": "11859371f861e782d0ff9271268690e7d0434baf7ae07ded28347cd09999eae3",
+  "source_run": {
+    "history": "target/miniqa-leak-group-order-source-v1/output/miniqa/LOIS/LEAK_MAT/run2_LAW19_quads.json",
+    "history_sha256": "49688cd388ec3bd2d91053600d94276e394306905ebdab437e3baa0262bce3f5",
+    "input_sha256": {
+      "RBPLI_0000.rad": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "RBPLI_0001.rad": "e95410b62b2956da2a6504b121c65b8da9059498f76676444b5041180f06c85b",
+      "REFSTA_file": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26"
+    },
+    "executable_sha256": {
+      "starter": "122c09311ecf6155fb998cd980d4c478c01734fdd1d4287e6f7a817b62e39db8",
+      "engine": "a2385a5d83144ab2089a4e204f8238cb6b49f911df64734e545bd926083a3998",
+      "th_to_csv": "704d647331ae4befd329d18b991d644f2af930abd117c5d204c23925f75fc8db"
+    }
+  },
+  "baseline_run": {
+    "history": "target/miniqa-leak-nodal-runtime-source-v1/output/miniqa/LOIS/LEAK_MAT/run2_LAW19_quads.json",
+    "history_sha256": "5a2065cebfda52565d8793ad63e1dbd012f1e5b94490268fcd602afd68ec4611",
+    "input_sha256": {
+      "RBPLI_0000.rad": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "RBPLI_0001.rad": "e95410b62b2956da2a6504b121c65b8da9059498f76676444b5041180f06c85b",
+      "REFSTA_file": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26"
+    },
+    "executable_sha256": {
+      "starter": "122c09311ecf6155fb998cd980d4c478c01734fdd1d4287e6f7a817b62e39db8",
+      "engine": "2be13b59861d6357934947732c8d29d3dce598ce3168da6b11fe2870595ab4bb",
+      "th_to_csv": "704d647331ae4befd329d18b991d644f2af930abd117c5d204c23925f75fc8db"
+    }
+  },
+  "unchanged_saved_values": 141192,
+  "scope": "Original completeEND40 group observer preserves every saved source value. Native order derives from connectivity and source cost rules,never from this trace. Mass/inertia assembly is independently sorted by external IDs in SPMD_MSIN."
+}

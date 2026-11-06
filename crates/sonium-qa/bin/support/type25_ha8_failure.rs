@@ -5,7 +5,7 @@
 //! Current-point force retains the computed stress.
 //! Contact topology changes remain the caller's responsibility.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 use super::ha8::VISIT_ORDER;
 use sonium_fem::physics::solid::fracture::{
     ductile::JohnsonCookDamage,
@@ -17,6 +17,9 @@ use sonium_fem::physics::solid::fracture::{
 pub struct ElementFailure {
     points: [JohnsonFailureState; 8],
     activity: f64,
+    interval_limit: f64,
+    damage_increments: [f64; 8],
+    damage_dt: f64,
 }
 
 impl Default for ElementFailure {
@@ -24,6 +27,9 @@ impl Default for ElementFailure {
         Self {
             points: [JohnsonFailureState::default(); 8],
             activity: 1.,
+            interval_limit: f64::INFINITY,
+            damage_increments: [0.; 8],
+            damage_dt: 0.,
         }
     }
 }
@@ -37,6 +43,30 @@ pub struct FailureUpdate {
 }
 
 impl ElementFailure {
+    /// Returns the read-only failure proposal for the next motion interval.
+    ///
+    /// Zero requests the caller's independently refined event floor. Infinity
+    /// means no current damage-rate constraint, including unloading.
+    pub fn interval_limit(&self) -> f64 {
+        self.interval_limit
+    }
+
+    pub(super) fn reset_interval(&mut self) {
+        self.interval_limit = f64::INFINITY;
+        self.damage_increments = [0.; 8];
+        self.damage_dt = 0.;
+    }
+
+    /// Predicts an interval resolving the latest positive plastic damage increments.
+    pub(super) fn damage_interval(&self, increment_limit: f64) -> f64 {
+        self.damage_increments
+            .iter()
+            .copied()
+            .filter(|d| *d > 0.)
+            .map(|increment| increment_limit * self.damage_dt / increment)
+            .fold(f64::INFINITY, f64::min)
+    }
+
     /// Returns the activity entering the next source visit.
     pub fn activity(&self) -> f64 {
         self.activity
@@ -66,6 +96,7 @@ impl ElementFailure {
             return Err("invalid HA8 failure interval");
         }
         let mut next = *self;
+        next.reset_interval();
         for i in VISIT_ORDER {
             next.visit(i, stress[i], plastic_increment[i], dt, time)?;
         }
@@ -107,6 +138,33 @@ impl ElementFailure {
             0.,
             time,
         )?;
+        // Observe the completed original visit without changing constitutive
+        // state. This matches the declared source controller's postpass.
+        let limit = if point.activity() > 0. && point.activity() < 1. {
+            0.
+        } else if point.activity() == 1.
+            && point.damage() > 0.
+            && point.damage() < 1.
+            && plastic_increment > 0.
+        {
+            let p = (stress[0] + stress[1] + stress[2]) / 3.;
+            let vm = (3.
+                * (0.5
+                    * ((stress[0] - p).powi(2)
+                        + (stress[1] - p).powi(2)
+                        + (stress[2] - p).powi(2))
+                    + stress[3].powi(2)
+                    + stress[4].powi(2)
+                    + stress[5].powi(2)))
+            .sqrt();
+            let eps = 0.1 + 0.1 * (-0.1 * p / vm.max(1e-20)).exp();
+            self.damage_increments[i] = plastic_increment / eps;
+            self.damage_dt = dt;
+            0.5 * (1. - point.damage()) * dt / (plastic_increment / eps)
+        } else {
+            f64::INFINITY
+        };
+        self.interval_limit = self.interval_limit.min(limit);
         self.points[i] = point;
         self.activity = self.activity.min(point.activity());
         Ok(point.activity())
@@ -116,6 +174,129 @@ impl ElementFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn damage_resolution_matches_compiled_source_on_every_original_visit() {
+        let original: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_failure_reference.json"
+        ))
+        .unwrap();
+        let controls: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/damage_resolution_controller_reference.json"
+        ))
+        .unwrap();
+        assert_eq!(
+            controls["source_module_sha256"],
+            "c3486d0ce0be1f73c7d7d9e34bf541629608f172cc15c3edc57acdb0c56427ba"
+        );
+        let mut count = 0;
+        for control in controls["cases"].as_array().unwrap() {
+            let case = original["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["name"] == control["name"])
+                .unwrap();
+            let dt = control["dt"].as_f64().unwrap();
+            let maximum = control["maximum"].as_f64().unwrap();
+            let damage = control["damage_increment_limit"].as_f64().unwrap();
+            let mut state = ElementFailure::default();
+            for (i, cycle) in case["cycles"].as_array().unwrap().iter().enumerate() {
+                state
+                    .advance(
+                        serde_json::from_value(cycle["stress"].clone()).unwrap(),
+                        serde_json::from_value(cycle["plastic_increment"].clone()).unwrap(),
+                        dt,
+                        cycle["time"].as_f64().unwrap(),
+                    )
+                    .unwrap();
+                let actual = state
+                    .interval_limit()
+                    .min(state.damage_interval(damage))
+                    .max(maximum / 65536.)
+                    .min(maximum);
+                let expected = control["limits"][i].as_f64().unwrap();
+                assert!(
+                    (actual - expected).abs() <= 1e-14 * expected,
+                    "{}:cycle{i}: {actual} vs{expected}",
+                    control["name"]
+                );
+                count += 1;
+            }
+        }
+        assert_eq!(count, 432);
+    }
+
+    #[test]
+    fn next_interval_matches_compiled_source_collector_on_all_original_visits() {
+        let original =
+            include_bytes!("../../decks/type25_original/hexa8/ha8_failure_reference.json");
+        let source: serde_json::Value = serde_json::from_slice(original).unwrap();
+        let controls: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/failure_timestep_controller_reference.json"
+        ))
+        .unwrap();
+        use sha2::{Digest, Sha256};
+        assert_eq!(
+            controls["original_failure_controls_sha256"],
+            format!("{:x}", Sha256::digest(original))
+        );
+        assert_eq!(
+            controls["source_module_sha256"],
+            "ebc3afc24be07f6ee9c8361536b3b5239b5c470f74d8b37b2dbe7a6aefd6d532"
+        );
+        let mut count = 0;
+        for control in controls["cases"].as_array().unwrap() {
+            let case = source["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|case| case["name"] == control["name"])
+                .unwrap();
+            let dt = control["dt"].as_f64().unwrap();
+            let maximum = control["maximum"].as_f64().unwrap();
+            let mut state = ElementFailure::default();
+            for (i, cycle) in case["cycles"].as_array().unwrap().iter().enumerate() {
+                state
+                    .advance(
+                        serde_json::from_value(cycle["stress"].clone()).unwrap(),
+                        serde_json::from_value(cycle["plastic_increment"].clone()).unwrap(),
+                        dt,
+                        cycle["time"].as_f64().unwrap(),
+                    )
+                    .unwrap();
+                let actual = state.interval_limit().max(maximum / 65536.).min(maximum);
+                let expected = control["limits"][i].as_f64().unwrap();
+                assert!(
+                    (actual - expected).abs() <= 1e-14 * expected,
+                    "{} cycle{i},dt{dt},cap{maximum}: {actual} vs{expected}",
+                    control["name"]
+                );
+                count += 1;
+            }
+        }
+        assert_eq!(count, 216);
+    }
+
+    #[test]
+    fn controller_releases_unloading_and_keeps_original_fading_visits() {
+        let mut state = ElementFailure::default();
+        state.advance([[0.; 6]; 8], [0.01; 8], 0.1, 0.).unwrap();
+        assert!(state.interval_limit().is_finite());
+        assert!(state.interval_limit() > 0.);
+        let before = state.points().map(|point| point.damage());
+        state.advance([[0.; 6]; 8], [0.; 8], 0.1, 0.1).unwrap();
+        assert!(state.interval_limit().is_infinite());
+        assert_eq!(state.points().map(|point| point.damage()), before);
+        let fading = state.advance([[0.; 6]; 8], [1.; 8], 0.1, 0.2).unwrap();
+        assert!(fading.next_activity > 0. && fading.next_activity < 1.);
+        assert_eq!(state.interval_limit(), 0.);
+        let deleted = state.advance([[0.; 6]; 8], [0.; 8], 0.1, 0.3).unwrap();
+        assert_eq!(deleted.next_activity, 0.);
+        // The visit that finishes deletion still retains earlier fading requests.
+        state.advance([[0.; 6]; 8], [0.; 8], 0.1, 0.4).unwrap();
+        assert!(state.interval_limit().is_infinite());
+    }
 
     #[test]
     fn localized_rupture_matches_compiled_failure_and_shared_minimum() {

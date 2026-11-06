@@ -1,0 +1,84 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "actual_runtime": {
+      "contact_pair_counts": [
+        20,
+        60,
+        60
+      ],
+      "full_case_qualified": false,
+      "nodes": 979,
+      "quads": 897,
+      "scope": "Actual original shell/contact AMS matrices at cycles0-2;captured runtime input coefficients validate the operator only. No native full-case trajectory or contact-coefficient evolution qualification.",
+      "shell_only_missing_contact_nodes": [
+        9,
+        19,
+        19
+      ],
+      "source_epochs": 3,
+      "source_history_values_unchanged": 30438,
+      "worst_scaled_matrix_error": 4.200315504200368e-16
+    },
+    "full_case_qualified": false,
+    "maximum_pcg_iterations": 323,
+    "nodes": 979,
+    "original_quad_topologies": 897,
+    "physical_work_certified": false,
+    "scope": "Pinned DMELC branch,diagonal reduction and three-axis sparse products on all original BOXBEAM quad topologies,with controlled masses/increments/selections/activation. Constrained SPD solves use source products as independent manufactured RHS. Actual runtime increments,contact/ties,source stopping semantics and full trajectories remain incomplete.",
+    "source_matrix_controls": 10,
+    "worst_relative_free_residual": 9.298650941450805e-13,
+    "worst_scaled_manufactured_solution_error": 8.637061899019471e-11,
+    "worst_scaled_matrix_error": 0.0,
+    "worst_scaled_product_error": 0.0
+  },
+  "source_observation": {
+    "context": "target/miniqa-ams-runtime-source-v4",
+    "all_history_values_unchanged": 30438,
+    "physical_end": 8.01,
+    "normal_termination": true,
+    "source_probe_reproduction": "target/miniqa-ams-runtime-probe-reproduction-v1/result.json",
+    "actual_ams_mode": 2,
+    "actual_interface_ams_mode": 0,
+    "contact_inertia_still_present": true
+  },
+  "pcg_fix": {
+    "source": "crates/sonium-solvers/crates/sonium-solvers-iterative/src/cg.rs",
+    "failure": "Absolute dot-product threshold rejected tiny positive curvature before reaching requested tolerance. Scaled SPD reproducer failed with4.33% residual;AMS controlled solve failed at3.51e-12 against1e-12 request.",
+    "correction": "CG/PCG distinguish positive curvature from nonpositive curvature,without a dimensionally inconsistent absolute cutoff. Relative tolerance and independent final residual checks remain unchanged.",
+    "before": "target/miniqa-ams-pcg-scale-test-before.log",
+    "tests": "target/miniqa-ams-iterative-tests-v2.log"
+  },
+  "checks": {
+    "ams_rust_tests": 4,
+    "solver_tests": 363,
+    "source_audit_tests": 8,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "iterative_all_targets_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "snapshot": "target/miniqa-ams-mass-native-v1",
+  "compiled_executable_sha256": "9005774e32b94cd6ab11b3bc60ed4e54eb97b54b92d699bfb2910b251d1b9e07",
+  "files": {
+    "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+    "crates/sonium-qa/examples/miniqa_ams_mass.rs": "6054b08c7d28ca28f8d166c6d65d20590727c3c5b8f0125830eadbc7167040b3",
+    "crates/sonium-solvers/crates/sonium-solvers-iterative/src/cg.rs": "69c38f069935be4f288202c2cc6bdf13c1f12e86c449ab14a70c1d3b4034cb53",
+    "scripts/probe_opencourant_ams_mass.py": "f23d720371abe2991c9f325716b3323535edbcb8868559ae591540288715d013",
+    "scripts/probe_ams_runtime.py": "cf7a0084e9548a26d4aa7ef30b1b3a81b631fcfaf646f8dc5ae07187bcfd2a67",
+    "scripts/audit_ams_runtime.py": "9d60e54b776a445e398f288ea65ca86609974ba971584560e7f48dcc5b9e4eac",
+    "scripts/test_audit_ams_runtime.py": "159e6bbfd84e9f38028e4de67e5c5fe4c65cef811aa691cb2590a0bbd5a8716f"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/ams_mass_source.json.gz": "2780cd87309df3022a16260611536787525f28e72051272827f56e6c554cd552",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/ams_runtime_source.json.gz": "2c54ce1e32f7d23d2597290299c1c442ad70db834d8cfd452617d27cc79675ab",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/ams_runtime/miniqa_ams_matrix.txt.gz": "e14cc00b9d8338b174f203b4714643114356b94bd1a93ef033723b41db49c63b",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/ams_runtime/source_reference.json.gz": "a0ae4923d2651114a00c0338ba3bec682a3930f7dfe4bda1018b057397458719",
+    "target/miniqa-ams-runtime-source-v4/exec/engine_linux64_gf": "1354b666c495ce2030b9a5369d8340d65402ca61a91c8c52fbb154020e559600"
+  },
+  "remaining": "Full native AMS cases remain unqualified. BOXBEAM needs evolving native shell/contact mass increments,original perturbed geometry,imposed motion/constraints,source momentum/energy histories and complete independent transient/work qualification. Auto-element-selection needs its full shell,spotweld,TYPE2 and rigid-body driver despite its recorded empty AMS selection. No temporal/parity tolerances or histories have changed."
+}

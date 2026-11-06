@@ -1,0 +1,42 @@
+{
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "checks": {
+    "focused_tests_passed": 168,
+    "existing_tube_test_executions": 136,
+    "tests": "target/miniqa-auto-selection-final-tests-v6.log",
+    "cargo_check": "target/miniqa-auto-selection-final-check-v6.log",
+    "cargo_clippy": "target/miniqa-auto-selection-final-clippy-v6.log",
+    "focused_clippy": "target/miniqa-auto-selection-final-focused-clippy-v6.log",
+    "all_exit_codes": 0,
+    "dependency_warnings": "Existing dependency warnings only; no warnings in the three changed examples."
+  },
+  "schema": "sonium-miniqa-auto-selection-springs-v1",
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "controls": 371,
+    "declared_nodes_retained": 786,
+    "full_case_qualified": false,
+    "maximum_scaled_errors": [
+      3.6172134916417337e-16,
+      0.0,
+      1.2385244808624316e-14
+    ],
+    "physical_work_certified": false,
+    "scope": "Complete R4EVEC3/R4DEF3/R4CUM3 composition and seven-spring assembly. Virgin coupled trajectory, refinement and independent transient work remain outstanding.",
+    "virgin_springs_assembled": 7
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_springs.rs": "f9c6ddc34eb39980c0b009e902efc5dec8760f5659b909ed8e613fdb9d3249a9",
+    "crates/sonium-qa/examples/miniqa_auto_selection_springs.rs": "8a517259bc8c51c04fbd08611c45649fd82931e2e0b0e32e2957658cfac2a794"
+  },
+  "remaining": [
+    "Native TYPE2 formulation28 kinematic constraints and TYPE7 admission/search/contact",
+    "Complete virgin coupled dynamics, all175 physical histories, temporal/source refinement",
+    "Independent transient work qualification"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "initial_energy_admitted": false,
+  "triangle_reference_controls": 27,
+  "original_triangles": 24,
+  "elemental_mass_controls": 612,
+  "native_mass_assembly": {
+    "full_case_qualified": false,
+    "initial_energy_admitted": false,
+    "nodes": 602,
+    "quads": 588,
+    "scope": "Elemental compiled-source rules assembled on all original nodes; not full engine nodal-vector proof or transient qualification",
+    "total_mass": 0.05778436921299563,
+    "translation_fixed_nodes": [
+      2,
+      11,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73
+    ],
+    "triangles": 24,
+    "worst_relative_error": 1.4093837002614275e-16
+  },
+  "evidence_scope": "Compiled isolated original starter geometry and ordinary elemental mass/inertia blocks, assembled on the original mesh by native code. No instrumented full-starter nodal-vector comparison or transient qualification.",
+  "source_scratch": [
+    "target/miniqa-fabric-triangle-reference-source-v1",
+    "target/miniqa-fabric-mass-source-v1"
+  ],
+  "native_snapshot": "target/miniqa-leak-initial-mass-native",
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+      "sha256": "077ff53fd48e9d8ab72aa08956c0fb93e934c8280061c964d8107b14d72ea3e3"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_mass.rs",
+      "sha256": "5d520529bf5b7497020a7b690e26079079862313afa5ecfd5a01d997588bff0b"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "19519484b76f4e8a7ce57c91100521d07c14a9be07113622199a8ca6c42ce30a"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_initial_mass.rs",
+      "sha256": "037bdb153c71b6011b4bbc60eb8cf444eea601b1c027171f13a8f5632c0539df"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_triangle_reference.py",
+      "sha256": "6b9a1ddea8327b61c09d66760f72d07b26387b1eefbc3692adc7e3f33ed98ad3"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_mass.py",
+      "sha256": "26b7593cc1ca4457bf6014f9b5aa1668c442fef4599cfeb8e393a263e146ec9b"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_triangle_reference_source.json",
+      "sha256": "7b739b1b54103e69e27834d403ba467d8183a534299a489e6dfec3b4ccd3c218"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_mass_source.json",
+      "sha256": "6c4dffac7ad1db19c3dfbf963894f1e241098c8c80a619120eed6f36f8759c24"
+    },
+    {
+      "path": "crates/sonium-qa/decks/leak_mat_original/run2_LAW19_quads/RBPLI_0000.rad",
+      "sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab"
+    },
+    {
+      "path": "crates/sonium-qa/decks/leak_mat_original/run2_LAW19_quads/REFSTA_file",
+      "sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15"
+    }
+  ],
+  "native_executable_sha256": "2e49b48d56cea057b1441934b52c54e14a2a25c5ce5fd75d4455c5c49c2b7c97",
+  "checks": {
+    "fem_focused": "cargo test -p sonium-fem --lib fabric_: 11 passed",
+    "qa_focused": "cargo test -p sonium-qa --example miniqa_leak_initial_mass: 1 passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy passed; preexisting warnings",
+    "focused_clippy": "cargo clippy -p sonium-qa --example miniqa_leak_initial_mass passed",
+    "python": "Both probes compiled and executed; py_compile passed",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Original material axes and initial energy, triangle transient forces, LAW58, gas/pressure and TYPE7/11 contact, full END40 solves and strict source/native convergence remain incomplete.",
+  "original_quad_formulation_correction": "quad_formulation_validation.json:actualoriginalquadsIHBE4/CFORC3,NPT1,MHVIS3;QBATinactive;originalrotationalinertiadivisor9. Prior QBAT and divisor12 evidence remains conditional,not original runtime/inertia admission."
+}

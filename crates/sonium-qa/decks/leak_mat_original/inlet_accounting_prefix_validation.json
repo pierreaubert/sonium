@@ -1,0 +1,419 @@
+{
+  "native_summary": {
+    "case": "run2_LAW19_quads",
+    "coupled_work": {
+      "contact": {
+        "families": [
+          {
+            "activated_pairs": 0,
+            "applied_work": 0.0,
+            "component_closure": 0.0,
+            "coordinate_drift_rounding_work": 0.0,
+            "damping_sampling_defect": 0.0,
+            "damping_work": 0.0,
+            "exited_pairs": 0,
+            "force_times_velocity_work": 0.0,
+            "geometry_search_energy_change": 0.0,
+            "pair_drifts": 0,
+            "radial_time_quadrature_defect": 0.0,
+            "sampled_physical_damping": 0.0,
+            "source_energy_change": 0.0,
+            "source_energy_rounding_change": 0.0,
+            "worst_local_scaled_closure": 0.0
+          },
+          {
+            "activated_pairs": 0,
+            "applied_work": 0.0,
+            "component_closure": 0.0,
+            "coordinate_drift_rounding_work": 0.0,
+            "damping_sampling_defect": 0.0,
+            "damping_work": 0.0,
+            "exited_pairs": 0,
+            "force_times_velocity_work": 0.0,
+            "geometry_search_energy_change": 0.0,
+            "pair_drifts": 0,
+            "radial_time_quadrature_defect": 0.0,
+            "sampled_physical_damping": 0.0,
+            "source_energy_change": 0.0,
+            "source_energy_rounding_change": 0.0,
+            "worst_local_scaled_closure": 0.0
+          }
+        ],
+        "steps": 100
+      },
+      "gas": {
+        "absolute_pressure_volume_work": 1.6178767307269446e-05,
+        "caloric_linearization_defect": 8.145053154786702e-10,
+        "component_closure": -1.4200912976999774e-10,
+        "exact_internal_energy_change": 0.11231183587107019,
+        "injection_enthalpy": 2.3698361598108724,
+        "inlet_history_roundoff": -9.237471585669212e-12,
+        "outlet_enthalpy": 2.2575081458594854,
+        "raw_first_law_residual": 6.870275398728405e-10,
+        "reported_injection_enthalpy": 2.369836159801635,
+        "source_mass_roundoff": -2.5043219476982406e-14,
+        "species_mass_roundoff_work": 1.4531354164112207e-11,
+        "steps": 800086,
+        "worst_accounted_species_mass_error": 3.009265538105056e-36,
+        "worst_scaled_component_closure": 4.089988469668692e-14,
+        "worst_species_mass_error": 2.504328125083055e-14
+      },
+      "nodal": {
+        "drift_work": [
+          7.896204267273526e-12,
+          -3.5933394774035374e-14,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "impulse": [
+          [
+            2.087985566720709e-25,
+            -6.379052653561499e-26,
+            5.240964662347699e-24
+          ],
+          [
+            2.442060927074582e-25,
+            -3.887506540929146e-27,
+            1.9820919104583143e-26
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0671126938729633e-10,
+            3.553465811815444e-11,
+            1.782072703049665e-08
+          ],
+          [
+            0.0,
+            0.0,
+            1.421913930747496e-07
+          ]
+        ],
+        "kick_drift_difference": [
+          -7.855637739446577e-14,
+          -4.0351734178789537e-17,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kick_work": [
+          7.817647889878973e-12,
+          -3.5973746508214145e-14,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "kinetic_change": 7.781674143370905e-12,
+        "momentum_change": [
+          1.0671126938730492e-10,
+          3.553465811815476e-11,
+          1.6001212010524702e-07
+        ],
+        "steps": 100,
+        "worst_local_impulse_defect": 1.6802106192483375e-25,
+        "worst_local_kinetic_defect": 3.4019626537656134e-30
+      },
+      "pressure": {
+        "components": {
+          "applied_work": 7.896204264594086e-12,
+          "component_closure": -3.9111179507245137e-28,
+          "explicit_time_quadrature_defect": -7.566821980242634e-24,
+          "geometric_volume_work": 7.895817658334571e-12,
+          "spatial_lumping_defect": 3.866062670128671e-16,
+          "volume_change": 0.1596325506270351
+        },
+        "coordinate_drift_rounding_work": -2.6795332237070495e-21,
+        "faces": 61200,
+        "force_times_velocity_work": 7.89620426727357e-12,
+        "gas_reported_work_increment": 7.895817859982992e-12,
+        "gas_to_shell_component_closure": 3.442080442033707e-28,
+        "pressure_time_lag_defect": -1.9957784385938763e-19,
+        "steps": 100,
+        "subcycle_endpoint_volume_defect": -1.9960898517260463e-19,
+        "subcycle_load_averaging_defect": 2.02873973224786e-23,
+        "subcycle_reported_work_rounding": 8.052928778767655e-26,
+        "subcycle_volume_grid_defect": 1.0773386606606057e-23,
+        "volume_reduction_work": -2.0705318989231683e-21,
+        "worst_gas_to_shell_scaled_closure": 1.280007799749434e-27,
+        "worst_local_scaled_closure": 1.8301006028573927e-30,
+        "worst_volume_reduction_difference": 6.187041851068997e-11
+      },
+      "shell": {
+        "applied_work": -3.5933395260363004e-14,
+        "component_closure": -1.2163083880219764e-29,
+        "coordinate_drift_rounding_work": -4.863281547796896e-22,
+        "explicit_force_lag": 7.683864263586167e-16,
+        "force_times_velocity_work": -3.5933394774034844e-14,
+        "reported_energy_change": 3.633253223839245e-14,
+        "reporting_reduction_difference": 9.859763496882952e-31,
+        "steps": 100,
+        "terms": {
+          "elements": 61200,
+          "force_split_rounding": 7.876464364694166e-32,
+          "geometry_defect": -1.1100893517245301e-22,
+          "hourglass_frame_defect": -1.8207346245633203e-30,
+          "hourglass_nodal_work": 1.1366543852935403e-15,
+          "hourglass_reported": 1.136654385293539e-15,
+          "material_nodal_work": 3.556512681509992e-14,
+          "material_quadrature": -3.692488509920612e-16,
+          "material_reported": 3.5195877853098904e-14,
+          "membrane_strain_work": 3.5565126704090967e-14,
+          "reporting_closure": 2.2943569293159245e-32,
+          "total_nodal_work": 3.6701781200393464e-14
+        },
+        "worst_element_count": 612,
+        "worst_scaled_component_closure": 1.7743954974591278e-30
+      }
+    },
+    "coupling_iterations": 101,
+    "end": 0.1,
+    "final_work_state": {
+      "gas_pressure_work": 7.895817859982992e-12,
+      "gas_reported_work": 7.895817859982992e-12,
+      "gas_volume": 299000.1595231546,
+      "kinetic_rotation": 0.0,
+      "kinetic_translation": 7.781674143370911e-12,
+      "volume": 299000.15952315065
+    },
+    "full_case_qualified": false,
+    "gas_steps": 800086,
+    "gas_work": {
+      "absolute_pressure_volume_work": 1.6178767307269446e-05,
+      "caloric_linearization_defect": 8.145053154786702e-10,
+      "component_closure": -1.4200912976999774e-10,
+      "exact_internal_energy_change": 0.11231183587107019,
+      "injection_enthalpy": 2.3698361598108724,
+      "inlet_history_roundoff": -9.237471585669212e-12,
+      "outlet_enthalpy": 2.2575081458594854,
+      "raw_first_law_residual": 6.870275398728405e-10,
+      "reported_injection_enthalpy": 2.369836159801635,
+      "source_mass_roundoff": -2.5043219476982406e-14,
+      "species_mass_roundoff_work": 1.4531354164112207e-11,
+      "steps": 800086,
+      "worst_accounted_species_mass_error": 3.009265538105056e-36,
+      "worst_scaled_component_closure": 4.089988469668692e-14,
+      "worst_species_mass_error": 2.504328125083055e-14
+    },
+    "initial_work_state": {
+      "gas_pressure_work": -9.466330862652142e-30,
+      "gas_reported_work": -9.466330862652142e-30,
+      "gas_volume": 298999.9998906,
+      "kinetic_rotation": 0.0,
+      "kinetic_translation": 0.0,
+      "volume": 298999.9998906
+    },
+    "maximum_geometry_mismatch": 1.5379281638313885e-14,
+    "maximum_structural_dt": 0.0010000000000000009,
+    "physical_work_certified": false,
+    "structural_steps": 100
+  },
+  "whole_coupled_work": {
+    "raw_reported_physical_balance": 6.86511568892405e-10,
+    "independently_accounted_numerical_work": 8.285577029009253e-10,
+    "absolute_accounted_residual": 1.4204613400852032e-10,
+    "absolute_tolerance": 1e-08,
+    "physical_terms": {
+      "kinetic_change": 7.781674143370905e-12,
+      "shell_reported_change": 3.633253223839245e-14,
+      "contact_reported_change": 0.0,
+      "gas_internal_change": 0.11231183587107019,
+      "negative_injection_enthalpy": -2.3698361598108724,
+      "outlet_enthalpy": 2.2575081458594854,
+      "ambient_pressure_volume_work": 1.6178759010293286e-05,
+      "sampled_contact_damping": 0.0,
+      "negative_support_kick_work": -0.0,
+      "negative_wall_kick_work": -0.0
+    },
+    "numerical_components": {
+      "gas_caloric_linearization": 8.145053154786702e-10,
+      "gas_bulk_viscosity_work": 0.0,
+      "kick_drift_difference": -7.859672912864456e-14,
+      "pressure_coordinate_conversion": 2.6795332237070495e-21,
+      "shell_coordinate_conversion": 4.863281547796896e-22,
+      "contact_coordinate_conversion": -0.0,
+      "pressure_spatial_lumping": 3.866062670128671e-16,
+      "pressure_explicit_time": -7.566821980242634e-24,
+      "gas_pressure_lag": -1.9957784385938763e-19,
+      "volume_reduction": -2.0705318989231683e-21,
+      "shell_force_lag": 7.683864263586167e-16,
+      "shell_coordinate_work": -4.863281547796896e-22,
+      "shell_stress_quadrature": -3.692488509920612e-16,
+      "shell_geometry": -1.1100893517245301e-22,
+      "shell_hourglass_frame": -1.8207346245633203e-30,
+      "shell_reporting_reduction": 9.859763496882952e-31,
+      "contact_damping_sampling": 0.0,
+      "contact_radial_quadrature": 0.0,
+      "contact_geometry_search": 0.0,
+      "contact_energy_rounding": 0.0,
+      "subcycle_ambient_volume_offset": -4.011555574834347e-13,
+      "gas_species_mass_roundoff_work": 1.4531354164112207e-11
+    }
+  },
+  "trajectory_byte_identical": true,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Actual0.1ms prefix with independently audited prescribed inlet additions and species-mass rounding. No thermal/mechanical evolution change.",
+  "independent_prescribed_inlet_replay": {
+    "actual_increment_sum": 2.3698361598108724,
+    "end": 0.1,
+    "examples": [
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 2.689216705496316e-07,
+        "new_counter": 2.689216705496316e-07,
+        "old_counter": 0.0,
+        "roundoff": -0.0,
+        "species": 0,
+        "time": 1.2498437695288087e-07
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 1.3170888636887096e-06,
+        "new_counter": 1.5860105342383411e-06,
+        "old_counter": 2.689216705496316e-07,
+        "roundoff": -5.293955920339377e-23,
+        "species": 1,
+        "time": 1.2498437695288087e-07
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 9.269748098030734e-07,
+        "new_counter": 2.5129853440414145e-06,
+        "old_counter": 1.5860105342383411e-06,
+        "roundoff": -0.0,
+        "species": 2,
+        "time": 1.2498437695288087e-07
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 3.0716544874076215e-07,
+        "new_counter": 2.820150792782177e-06,
+        "old_counter": 2.5129853440414145e-06,
+        "roundoff": 1.5881867761018131e-22,
+        "species": 3,
+        "time": 1.2498437695288087e-07
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 1.4177601733440508e-07,
+        "new_counter": 2.961926810116582e-06,
+        "old_counter": 2.820150792782177e-06,
+        "roundoff": -7.940933880509066e-23,
+        "species": 4,
+        "time": 1.2498437695288087e-07
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 2.689216705496043e-07,
+        "new_counter": 0.023694202439202124,
+        "old_counter": 0.023693933517531574,
+        "roundoff": 4.886850710065279e-19,
+        "species": 0,
+        "time": 0.001
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 1.317088863687381e-06,
+        "new_counter": 0.02369551952806581,
+        "old_counter": 0.023694202439202124,
+        "roundoff": 5.397717456378029e-19,
+        "species": 1,
+        "time": 0.001
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 9.269748098023967e-07,
+        "new_counter": 0.023696446502875616,
+        "old_counter": 0.02369551952806581,
+        "roundoff": 1.7130182567034156e-18,
+        "species": 2,
+        "time": 0.001
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 3.071654487403767e-07,
+        "new_counter": 0.023696753668324355,
+        "old_counter": 0.023696446502875616,
+        "roundoff": -8.607972326471827e-19,
+        "species": 3,
+        "time": 0.001
+      },
+      {
+        "dt": 1.249843769528809e-07,
+        "increment": 1.4177601733446747e-07,
+        "new_counter": 0.02369689544434169,
+        "old_counter": 0.023696753668324355,
+        "roundoff": 1.3698640339470172e-18,
+        "species": 4,
+        "time": 0.001
+      },
+      {
+        "dt": 1.24984376952881e-07,
+        "increment": 2.6892167054111866e-07,
+        "new_counter": 2.3698334667964955,
+        "old_counter": 2.369833197874825,
+        "roundoff": 1.6856887386602556e-16,
+        "species": 0,
+        "time": 0.1
+      },
+      {
+        "dt": 1.24984376952881e-07,
+        "increment": 1.3170888637892344e-06,
+        "new_counter": 2.3698347838853593,
+        "old_counter": 2.3698334667964955,
+        "roundoff": -3.886356568592181e-17,
+        "species": 1,
+        "time": 0.1
+      },
+      {
+        "dt": 1.24984376952881e-07,
+        "increment": 9.269748096940406e-07,
+        "new_counter": 2.369835710860169,
+        "old_counter": 2.3698347838853593,
+        "roundoff": 1.0659973168666414e-16,
+        "species": 2,
+        "time": 0.1
+      },
+      {
+        "dt": 1.24984376952881e-07,
+        "increment": 3.0716544873085764e-07,
+        "new_counter": 2.3698360180256177,
+        "old_counter": 2.369835710860169,
+        "roundoff": -9.889459060284699e-17,
+        "species": 3,
+        "time": 0.1
+      },
+      {
+        "dt": 1.24984376952881e-07,
+        "increment": 1.4177601735287715e-07,
+        "new_counter": 2.369836159801635,
+        "old_counter": 2.3698360180256177,
+        "roundoff": -2.0438995014496913e-16,
+        "species": 4,
+        "time": 0.1
+      }
+    ],
+    "full_case_qualified": false,
+    "gas_dt": 1.25e-07,
+    "gas_or_mechanical_response_used": false,
+    "independent_addition_roundoff": -9.237471585669212e-12,
+    "macrosteps": 100,
+    "microsteps": 800086,
+    "physical_work_certified": false,
+    "reported_inlet": 2.369836159801635,
+    "roundoff_identity": -2.806842194074137e-17,
+    "structural_dt": 0.001
+  }
+}

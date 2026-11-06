@@ -1,0 +1,71 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "driven_nodes": 4,
+    "end": 8.01,
+    "fixed_dofs": 494,
+    "full_case_qualified": false,
+    "imposed_velocity": -13.3,
+    "interfaces": {
+      "2": {
+        "master_quads": 868,
+        "secondary_nodes": 945
+      },
+      "3": {
+        "master_quads": 1,
+        "secondary_nodes": 975
+      }
+    },
+    "nodes": 979,
+    "physical_work_certified": false,
+    "quads": 897,
+    "rotational_inertia_source_verified": true,
+    "scope": "All original physical cards,deterministic zero-seed RANDOM perturbation in input order,native V4 geometry,positive nodal masses/inertias,original boundary masks,impactor targets and both complete TYPE7 groups. All979 source startup positions match exactly;979 masses/inertias and all five-point layer weights are checked. Transient,material/contact evolution and full-case qualification remain incomplete.",
+    "thickness_points": 5,
+    "total_physical_mass": 135.62136118369432,
+    "worst_absolute_startup_position_error": 0.0,
+    "worst_absolute_thickness_point_error": 0.0,
+    "worst_relative_nodal_mass_error": 5.798090356656043e-16,
+    "worst_relative_rotational_inertia_error": 9.755121005691495e-16
+  },
+  "input_sha256": {
+    "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+    "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+    "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+  },
+  "source_context": "target/miniqa-ams-runtime-source-v5",
+  "source_probe_reproduction": "target/miniqa-ams-runtime-probe-reproduction-v3/result.json",
+  "source_compiled_points": "target/miniqa-boxbeam-initial-source-v1",
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "snapshot": "target/miniqa-boxbeam-initial-native-v1",
+  "compiled_executable_sha256": "4bf57f02decbfa1236ecc3e8b90f6a4b6e926c858c2c444b9971f543f0234dae",
+  "files": {
+    "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+    "crates/sonium-qa/examples/miniqa_boxbeam.rs": "60032ded53a5237b2c6d3cbe9018592b5e4db44df4b013efcb16e2d12f248cd0",
+    "scripts/probe_boxbeam_initial.py": "40f4932a51f5af574a98789721917164bbe4e5ab687128d26d5c043749d38faf",
+    "scripts/test_probe_boxbeam_initial.py": "9de51573eb25671c37304c73975a6fb703a9fd7e9b5a1c817ba381d5b6d0357e",
+    "scripts/probe_ams_runtime.py": "31692075f07369bb558b81dc0158e2c65428ccce920b1355409294168a0c5026",
+    "scripts/audit_ams_runtime.py": "23622b8d888f1ba8408b7e326ea862a2f1a7d4e535ae764689760df3c3204e25"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/initial_source.json.gz": "2c5823ab0f2c656e6e9df94710313aa9296d944baf9aaaea562f6544f696882e",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/initial_startup/inertia.txt.gz": "8390b8f8317baf071aed198f91a12459426c2e230e8ead994c098bc8c01f4358",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/initial_startup/source_reference.json.gz": "5eef75ad8149f9cac6f65e84bd3c3d82aeb354528a2b08771e712f829ff908cc",
+    "target/miniqa-ams-runtime-source-v5/exec/engine_linux64_gf": "e0718df153622ae7ef4a61d4cdd50e2730b47432578ba7655799bd874c4d2e91"
+  },
+  "checks": {
+    "boxbeam_rust_tests": 4,
+    "ams_mass_regression_tests": 4,
+    "initial_source_negative_tests": 5,
+    "ams_source_negative_regression_tests": 8,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Couple full native IHBE1/V4/NPT5 LAW2 shell material/hourglass evolution with native DMELC,original TYPE7 contact/default coefficients,nonlocal AMS acceleration and prescribed motion. Verify all37 physical histories through original END8.01 against independent source refinements,with native/source convergence and explicit independent work accounting. No response-history or captured-geometry inputs are allowed in production initialization/evolution;captured controls remain diagnostics only."
+}

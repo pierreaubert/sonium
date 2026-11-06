@@ -8,12 +8,12 @@
     "contract-replay": 6,
     "integrity-only": 8,
     "material-replay": 12,
-    "native-parity-not-established": 10,
+    "native-parity-not-established": 3,
     "original-constrained-parity-implemented": 6,
     "postprocessing-replay": 2,
     "prescribed-kinematics-replay": 1,
     "reduced-native-model": 2,
-    "spatial-parity-implemented": 34
+    "spatial-parity-implemented": 41
   },
   "cases": [
     {
@@ -248,10 +248,13 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_auto_selection.rs",
+      "scope": "Original786-node322-shell7-spring AUTO model,original contacts and grips,and fullEND0.015. Fresh permanent gate passes1234 mandatory checks:all175 original-controls histories,source/native convergence and all four refined parity combinations,plus9 independent every-force-epoch work/kinetic checks. Refined native caps0.625ns/0.3125ns share the fixed18.75ns AMS target;24000001/48000001 steps retain the final force epoch. Source/cross1%,native temporal0.1%,absolute1e-8 and all work limits are unchanged. All36 reachable local sources match the frozen successful execution. No physical-conservation certification. Full provenance and traces in goldens/miniqa-refined/AMS/auto_element_selection/native_qualification.json.",
+      "source_mentions": [
+        "bin/support/auto_selection_gate.rs",
+        "bin/support/auto_selection_model.rs"
+      ],
       "deck_sha256": {
         "tstpeel_AUTOPART_0000.rad": "f4c964496dfc979e779ef8dd82e53d41682e5b30d6e2a4639299941e17ab978c",
         "tstpeel_AUTOPART_0001.rad": "9f56b5bec59917e6e09a4f1b9a5612385d4a91c1311745f920b5179cbec41b53"
@@ -340,7 +343,9 @@
       "native_coverage": "native-parity-not-established",
       "reviewed_entry": "",
       "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "source_mentions": [
+        "bin/support/boxbeam_gate.rs"
+      ],
       "deck_sha256": {
         "BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41",
         "BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f"
@@ -1228,10 +1233,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_idel.rs",
+      "scope": "Original450-node350-quad8-triangle24-rigid-brick IDEL model and fullEND0.05. Permanent fresh gate passes499 checks:70 original-controls histories, source/native temporal convergence, all four refined parity combinations and9 independent accounted-work checks. Native refinements15.625ns/7.8125ns retain CST1e-12 versus original1e-6 and DEL1e-10; all floor guards remain inactive. Raw physical residual remains explicit; no physical-conservation certification. Complete traces, pinned source/binary provenance and current-source compatibility are audited in goldens/miniqa-refined/INTERF/INT_7/idel7=2/native_qualification.json.",
+      "source_mentions": [
+        "bin/support/idel_gate.rs"
+      ],
       "deck_sha256": {
         "IDEL8_0000.rad": "09b44c301de00a7af48368e8331393a1e21cfebd3b5edec575d1082208784c48",
         "IDEL8_0001.rad": "be29e17d343154c233883b9b1befab34db9a9ac340acfb9811e54bc1e8976257",
@@ -1309,9 +1316,10 @@
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
       "reviewed_entry": "bin/fem_opencourant_small_boule_igsti.rs",
-      "scope": "Original149-node113-shell IGSTI ball model, two original TYPE7 interfaces and fullEND0.13. Permanent fresh native9.765625e-9/4.8828125e-9 gate passes all76 histories, all four parity combinations and native/source convergence at unchanged1%/0.1%/1e-8 limits;460 threshold checks pass. Newest original source.000703125 also passes every history. Independent accounted work and kinetic identities pass; signed source defects and raw physical residual remain explicit, with no physical-conservation certification. Complete evidence in native_qualification.json. Nested dtmin_02 is a different unqualified original model.",
+      "scope": "Original149-node113-shell IGSTI ball model, two original TYPE7 interfaces and fullEND0.13. Permanent fresh native9.765625e-9/4.8828125e-9 gate passes all76 histories, all four parity combinations and native/source convergence at unchanged1%/0.1%/1e-8 limits;460 threshold checks pass. Newest original source.000703125 also passes every history. Independent accounted work and kinetic identities pass; signed source defects and raw physical residual remain explicit, with no physical-conservation certification. Complete evidence in native_qualification.json. Nested dtmin_02 has its own independently qualified original-model gate.",
       "source_mentions": [
         "bin/oc_harvest.rs",
+        "bin/support/dtmin_gate.rs",
         "bin/support/small_boule.rs",
         "bin/support/small_boule_dtmin.rs",
         "bin/support/small_boule_gate.rs"
@@ -1381,10 +1389,11 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "examples/miniqa_small_boule.rs --dtmin",
-      "scope": "Original109-node72-shell END0.0025 model now independently implemented with original initial velocity, two TYPE7 interfaces, separately proven inactive TYPE19 boundary, plane wall and both closing-time/stiffness timestep-deletion rules. All70 histories pass against both matching original source timesteps1e-6/5e-7. Native/source convergence and cross-step parity remain failed; no qualification or physical-work certification. Evidence:native_validation.json in the separate nested fixture directory.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_small_boule_dtmin.rs",
+      "scope": "Original109-node72-shell DTMIN model and fullEND0.0025, with original material, loading and deletion controls. Fresh permanent gate passes426 checks: all70 physical histories in source/native convergence and all four crosses, plus independent work/kinetic/impulse checks at every native epoch. Geometry-only event refinement uses1e-13/5e-14 contact timesteps without source response forcing. An audited observation-only text format preserves actual double timestamps and roundtrips every source field to the original pinned binary output. Accounted absolute work residuals stay below3.7e-11; raw residuals remain explicit, without physical-conservation certification. Complete evidence in goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/native_qualification.json.",
       "source_mentions": [
+        "bin/support/dtmin_gate.rs",
         "bin/support/small_boule.rs",
         "bin/support/small_boule_dtmin.rs"
       ],
@@ -1782,10 +1791,12 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "crates/sonium-fem/src/physics/fluid/airbag_porosity.rs",
-      "scope": "Original602-node588-quad24-triangle folded bag and602-node reference state retained. Constant /LEAK/MAT gas permeability/contact blockage now implemented and coupled into gas mass/enthalpy outflow with the joint vent limiter;972 compiled source controls pass. The former exponential stress-decay helper was not this law and is now explicitly named stress relaxation. Source-faithful LAW19 passes4032 compiled source updates; the small-strain reference initializer passes all588 original quadrilaterals and3 warped controls. The native reference/QBAT ISMSTR11 chain matches compiled geometry,strain and force operators on588 original quadrilaterals,3 warped and12 evolved controls. Rotated LAW19 shell/work points pass1008 compiled updates; all588 quads pass controlled material/force/work composition checks with independent Gauss states and constant-shear work correction. Full original fabric/reference-state mechanics,pressure loads and TYPE7/11 contact driver remain incomplete. Dense original source refinements are retained and fail temporal convergence; no full native case or physical-work qualification.",
-      "source_mentions": [],
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_leak19.rs",
+      "scope": "Original602-node612-shell LAW19 LEAK model,both contact families and fullEND40ms. Fresh permanent gate passes218 checks:all36 histories in source/native convergence and all four refined parity combinations plus two independent absolute1e-8 coupled-work checks. Native/source structural caps31.25ns/15.625ns and gas caps0.125ns/0.0625ns. Source uses the explicit numerical subcycling variant with unchanged thermal/outlet kernels and physical inputs;disabled and N=1 controls match the original binary byte-for-byte. All10 physical terms and23 signed numerical defects are retained;raw physical balance is not asserted conserved. Complete frozen execution and Rust/Python work evidence in goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/native_qualification.json.",
+      "source_mentions": [
+        "bin/support/leak_case_gate.rs"
+      ],
       "deck_sha256": {
         "RBPLI_0000.rad": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
         "RBPLI_0001.rad": "9208e304397ff47d6265c6ef320036f3851a6b58f48e7d45abe84799f6753bb0"
@@ -1879,9 +1890,11 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "crates/sonium-fem/src/physics/fluid/airbag_porosity.rs",
-      "scope": "Original602-node588-quad24-triangle folded bag and602-node reference state retained. Constant /LEAK/MAT gas permeability/contact blockage now implemented and coupled into gas mass/enthalpy outflow with the joint vent limiter;972 compiled source controls pass. The former exponential stress-decay helper was not this law and is now explicitly named stress relaxation. Source-faithful LAW19 passes4032 compiled source updates; the small-strain reference initializer passes all588 original quadrilaterals and3 warped controls. The native reference/QBAT ISMSTR11 chain matches compiled geometry,strain and force operators on588 original quadrilaterals,3 warped and12 evolved controls. Rotated LAW19 shell/work points pass1008 compiled updates; all588 quads pass controlled material/force/work composition checks with independent Gauss states and constant-shear work correction. Full original fabric/reference-state mechanics,pressure loads and TYPE7/11 contact driver remain incomplete. Dense original source refinements are retained and fail temporal convergence; no full native case or physical-work qualification.",
-      "source_mentions": [],
+      "reviewed_entry": "bin/support/leak58_gas_mechanics.rs",
+      "scope": "Complete original602-node588-quad24-triangle folded/reference mechanics,gas,porous outflow, TYPE7/TYPE11 and wall coupling. ActualPARITH/ON skyline,source element order,mass/inertia, Newton/yarn/TAN2 arithmetic and fixed-BCS-node DTNODA stability are implemented. Both fabrics match23 freely evolved source checkpoints throughcycle3000 exactly and pass36/36 complete original adaptive END40 histories. Source observations never drive motion. The finer31.25ns/15.625ns source pair still fails temporal convergence:24/36LAW19,23/36LAW58. Fresh fullEND40 gas caloric and actual constrained pressure-work audits close independently, retaining spatial lumping,temporal and caloric defects;all original histories stay byte-identical. See decks/leak_mat_original/actual_pressure_work_validation.json. Full moving-contact drift accounting also passes independently with rawpositivecontact energy retained;see decks/leak_mat_original/contact_drift_work_validation.json. Both corrected62.5ns nativecoarse runs pass36/36 matching histories;fine remains running. Full original shell andwhole coupled reported-energy audits also pass independently, with rawphysicalbalances explicit;see decks/leak_mat_original/coupled_work_validation.json. Refined-work and permanent temporal qualification remain unfinished. See decks/leak_mat_original/fabric58_arithmetic_validation.json. No full case promotion.",
+      "source_mentions": [
+        "bin/support/leak_case_gate.rs"
+      ],
       "deck_sha256": {
         "RBPLI_0000.rad": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
         "RBPLI_0001.rad": "9208e304397ff47d6265c6ef320036f3851a6b58f48e7d45abe84799f6753bb0"
@@ -2601,9 +2614,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_dmafnlin.rs",
+      "scope": "Original15-brick120-node360-translation model and fullEND0.0201 independently evolved at5e-8/2.5e-8. Fresh full-history.v2 default gate passes1041 strict histories across native/source convergence and all four parity combinations; the original numerical NO NAME residual is independently certified by native work1e-8, source residual1e-6 and CSV energy identity2e-6. Corrected source baseline adopts only the audited inactive-cap identity patch: inactive yielding preserves the trial stress exactly, active-cap controls remain unchanged, and original physical cards are byte-identical. Original unmodified references and their16 failing histories remain retained. Reference adoption and fresh execution evidence are in reference_adoption.json.",
       "source_mentions": [
         "bin/fem_opencourant_dmafnlin.rs"
       ],
@@ -4766,9 +4779,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
-      "reviewed_entry": "",
-      "scope": "No full-deck parity claim assigned by this audit; source mentions need scope review.",
+      "native_coverage": "spatial-parity-implemented",
+      "reviewed_entry": "bin/fem_opencourant_twisted_beams.rs",
+      "scope": "Original172-node1032-DOF QBAT model with3/24/96 quads,972 free coordinates and fullEND0.02001. Fresh full-history.v2 default gate passes all280 checks: all46 physical/reported histories, native/source convergence, all four parity combinations and independent physical/reporting work ledgers. Audited corrected source baseline keeps instantaneous numerical damping in force and dissipation while excluding it from persistent physical bending moments; original physical cards unchanged. Native physical-work residuals are4.89e-9/1.14e-9; all history tolerances remain1%/0.1%/1e-8. The original reference pair remains a freshly executed failing --original-reference control. Explicit source patch, provenance and reference_adoption.json are retained.",
       "source_mentions": [
         "bin/fem_opencourant_twisted_beams.rs",
         "bin/support/qbat_geometry.rs",
@@ -5859,9 +5872,9 @@
       "golden_present": true,
       "golden_case_matches": true,
       "golden_normal_termination": true,
-      "native_coverage": "native-parity-not-established",
+      "native_coverage": "spatial-parity-implemented",
       "reviewed_entry": "bin/fem_opencourant_onefile.rs",
-      "scope": "Full original851-node768-shell END20 independent native1.25e-6/6.25e-7 pair passes all111 histories across source/native convergence and all four parity comparisons. A permanent fresh-solve gate is now registered with668 thresholds, pinned original source artifacts and independently accounted work1e-6. Raw physical residual and signed source contact defects remain explicit; no physical-conservation certification. Actual fresh gate qualification is pending; retained comparison success alone does not promote the case.",
+      "scope": "Full original851-node768-shell END20 independent native1.25e-6/6.25e-7 pair passes all111 histories across source/native convergence and all four parity comparisons. The permanent fresh-solve gate passed all668 thresholds with20001 samples per level, pinned original source artifacts and independently accounted work1e-6. Raw physical residual and signed source contact defects remain explicit; no physical-conservation certification. Complete traces,result and verified source/binary provenance are retained in goldens/miniqa-refined/onefile_rad/native_qualification.json.",
       "source_mentions": [
         "bin/support/new_box_contact.rs",
         "bin/support/onefile_gate.rs",

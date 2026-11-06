@@ -1,0 +1,77 @@
+{
+  "schema": "sonium-miniqa-auto-selection-tie-transfer-v1",
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "controls": 126,
+    "declared_nodes_retained": 786,
+    "force_torque_virtual_power_errors": [
+      1.3860755973847513e-13,
+      1.049268405001779e-12,
+      7.014113234835885e-16
+    ],
+    "full_case_qualified": false,
+    "maximum_scaled_errors": [
+      0.0,
+      4.3048374395010546e-15,
+      0.0
+    ],
+    "native_tied_secondaries": 14,
+    "physical_work_certified": false,
+    "scope": "Original I2FOR28P_CIN force/mass/inertia transfer, native fourteen-secondary main-face initialization and complete nodal assembly/projection. Original runtime motion checkpoints and coupled transient dynamics remain separate.",
+    "source_values_preserved": 26400
+  },
+  "checks": {
+    "focused_tests_passed": 168,
+    "existing_tube_test_executions": 136,
+    "tests": "target/miniqa-auto-selection-final-tests-v6.log",
+    "cargo_check": "target/miniqa-auto-selection-final-check-v6.log",
+    "cargo_clippy": "target/miniqa-auto-selection-final-clippy-v6.log",
+    "focused_clippy": "target/miniqa-auto-selection-final-focused-clippy-v6.log",
+    "all_exit_codes": 0,
+    "dependency_warnings": "Existing dependency warnings only; no warnings in the three changed examples."
+  },
+  "source_job": "target/miniqa-auto-selection-ties-source-v1/job.json",
+  "source_observation": {
+    "controls": 126,
+    "preserved_source_values": 26400,
+    "all_original_tie_transfers_use_rotational_inertia": true,
+    "added_mass": 0.0
+  },
+  "source_modules": {
+    "engine/source/interfaces/interf/m33_p1.F90": {
+      "pinned_sha256": "5dd1540f54204d4c904c501b4f4eae49dc319ecb845119c4b0022b1bc5ee05e9",
+      "actual_sha256": "11c61bd6795e92643a8e3ebfcb6dcaede8d65e7fc2a9f6ee7778e1d061cc6699",
+      "compatibility": "Only genuine free-form !Copyright> comment lines differ; all code unchanged."
+    },
+    "engine/source/interfaces/interf/i2vit3.F": {
+      "pinned_sha256": "235e8bb8335b28e80d61b34c5e470867522fb54d9837b20b384930413de24a1d",
+      "actual_sha256": "8c1e8eddc692528df5e8b7c0cafa3a78532b4e4d0befb62a7b39bdc49a9c2533",
+      "compatibility": {
+        "pinned_source_sha256": "235e8bb8335b28e80d61b34c5e470867522fb54d9837b20b384930413de24a1d",
+        "build_source_sha256": "8c1e8eddc692528df5e8b7c0cafa3a78532b4e4d0befb62a7b39bdc49a9c2533",
+        "executable_payload_sha256": "4a0c1f3612f0ff19c42119393d5d8714e111c53f26c45a6cb927a29a56a3ccfb",
+        "executable_payload_identical": true,
+        "copyright_header_only_difference": true
+      }
+    }
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_tie_transfer.rs": "32634c76d20a9cab91cd7110442ad1b992e2a65104a08400c7dbd3a973b3a756",
+    "crates/sonium-qa/bin/support/auto_selection_ties.rs": "379bd2a5638f06e30cd2ef2b8e1c75c1172a3a3e33137636e29415abc2a6050f",
+    "crates/sonium-qa/examples/miniqa_auto_selection_ties.rs": "7946add1296b2e73f5aa44ea80221be81a80c038b638a8f5627a1c8a46539f18",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/tie_transfer_runtime_source.json.gz": "1c1656517ebc75611a40a9bdd07344df5dc16c74a543fd1901fc88aa5848684e",
+    "scripts/probe_auto_selection_ties.py": "d776c26136623a956484176d369adcca41b0fdb49ea56c968d95cf1625821b44",
+    "scripts/audit_auto_selection_ties.py": "3da76358a78aee88211c2b409bad878130778f4a58c437dfbd888817b59583f2"
+  },
+  "remaining": [
+    "TYPE7 initial admission/search and complete contact evolution",
+    "Rigid grips, controllers, TYPE2 and all force operators integrated in full virgin transient dynamics",
+    "All175 physical histories, native/source refinement and independent transient work"
+  ]
+}

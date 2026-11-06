@@ -1,0 +1,69 @@
+{
+  "case": "AMS/auto_element_selection",
+  "schema": "sonium-miniqa-auto-selection-spring-operators-v1",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "spring_update": {
+    "case": "AMS/auto_element_selection",
+    "controls": 371,
+    "controls_with_plastic_history": 343,
+    "full_case_qualified": false,
+    "maximum_scaled_error": 3.6172134916417337e-16,
+    "physical_work_certified": false,
+    "scope": "One-step six-component deformation/force/state/work controls; frame construction, force assembly and native coupled trajectory remain separate.",
+    "source_values_preserved": 26400
+  },
+  "frame_transport": {
+    "case": "AMS/auto_element_selection",
+    "controls": 371,
+    "full_case_qualified": false,
+    "maximum_scaled_error": 0.0,
+    "physical_work_certified": false,
+    "scope": "Original R4EVEC3 frame transport only; native force assembly and coupled trajectory remain separate.",
+    "source_values_preserved": 26400
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_spring.rs": "0fbd09089c44c71b4dab93820f2b3456f3634d1fddbdde9de94a6120217b519a",
+    "crates/sonium-qa/bin/support/auto_selection_spring_frame.rs": "b82dc860977fbe6f47f86f7ecd85c890006782881af0fa04fd9b9fb44e63eb59",
+    "crates/sonium-qa/examples/miniqa_auto_selection_spring.rs": "7d269a3496694059d9003baca13a18ed544b3c83cd70d85ec3df50572174a06e",
+    "crates/sonium-qa/examples/miniqa_auto_selection_spring_frame.rs": "0a382b3c613a47e2af6e493f009b6f33a12c3efd42b3a3e4474d4e846f3d2032",
+    "scripts/probe_auto_selection_springs.py": "6e89a6ce86ad72dbdf07c1dab11fd1780286c1e13be307ba56c0f76472dd9eeb",
+    "scripts/retain_auto_selection_springs.py": "ff12f6c0499c841b019b07f67a7fa236199a1d80b584b126fe169c3b142d9c77",
+    "scripts/probe_auto_selection_spring_frame.py": "73fd9b9b24641c18d6c53ff8faca81a2b7989e3ad867f497c947f21e6dbf4b1a",
+    "scripts/retain_auto_selection_spring_frame.py": "a99887f0661b596fd187b6564676e2155e34d6871fe7862ebb25fa9dd756043f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_runtime_source.json.gz": "bae782be858328245fe58aacf65238aef20b438327a625416aaba42f5e08d7fa",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_frame_runtime_source.json.gz": "dd56ee6325124decedc74615210975ceb64f6944b16afa68ee24cb480183ba88"
+  },
+  "source_jobs": [
+    "target/miniqa-auto-selection-spring-source-v2/job.json",
+    "target/miniqa-auto-selection-spring-frame-source-v1/job.json"
+  ],
+  "failure_policy": {
+    "criterion": "Maximum over six uncoupled component limits, then whole-element deactivation. Components are evaluated before OFF changes.",
+    "axial_limits": [
+      0.5,
+      0.5
+    ],
+    "observed_original_ruptures": 0,
+    "synthetic_native_rupture_test": "Separate synthetic tension input tests whole-element OFF and subsequent zero forces; not an observed original rupture.",
+    "assembly": "Current stored forces are assembled on the rupture epoch; OFF affects the next constitutive update."
+  },
+  "checks": {
+    "focused_rust_tests_passed": 8,
+    "focused_rust_log": "target/miniqa-auto-selection-spring-all-tests-v1.log",
+    "cargo_check": "target/miniqa-auto-selection-spring-final-check-v1.log",
+    "cargo_clippy": "target/miniqa-auto-selection-spring-final-clippy-v1.log",
+    "focused_clippy": "target/miniqa-auto-selection-spring-final-focused-clippy-v1.log",
+    "all_exit_codes": 0
+  },
+  "remaining": [
+    "Compose spring mechanics into the full native driver",
+    "QEPH23 shell/material/thickness evolution",
+    "Both TYPE2 kinematic constraints and TYPE7 contact evolution",
+    "Fresh full original175-history native trajectory, native/source refinement and physical-work gates"
+  ],
+  "global_load_validation": "crates/sonium-qa/decks/auto_selection_original/spring_load_validation.json"
+}

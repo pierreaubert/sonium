@@ -1,0 +1,62 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "All36 original channel observation path implemented from pinned ECRIT,HIST2,BUFMONV and AIRBAGB1 formulas. Initial energy,channel identity,read-only observation,nodal-preview agreement and next-interval-independent centering tests pass. These are implementation controls,not complete native/source trajectory qualification.",
+  "physical_histories": 36,
+  "initial_energy": 4.470748992290618,
+  "source_formula_sha256": {
+    "engine/source/output/ecrit.F": "34c2633623ac04c8423f8f96a9357ef83e23a9ce761edca739d0ab00c428622d",
+    "engine/source/output/th/hist2.F": "15cfea558040ac86a99cacc880dffcc5f397c9f05a47d4558cfa0f566f526acb",
+    "engine/source/output/th/thmonv.F": "3f69b21b45e08b3c516039ed80002fbefa9a71a905c148e5e54bfca59ec3e3ab",
+    "engine/source/airbag/airbagb1.F": "f125086abed7b3f5d88ca7c2aed01b104f24164c2feffc813348c4552b52eeee",
+    "engine/source/airbag/airbaga1.F": "6a88ac0042f2bb4078570a625937a8a41d9d7bdc56674504219f0508fd3666df"
+  },
+  "native_context": "target/miniqa-leak-combined-native-v3/jobs.json",
+  "source_context": "target/miniqa-leak-original-refinement-v4/jobs.json",
+  "latest_completed_source": {
+    "scales": [
+      0.028125,
+      0.0140625
+    ],
+    "passed_histories": {
+      "run2_LAW19_quads": 24,
+      "run2_LAW58_quads": 24
+    },
+    "physical_histories": 36
+  },
+  "retained_previous_native": {
+    "context": "target/miniqa-leak-combined-native-v2/jobs.json",
+    "both_end": 40,
+    "final_volumes": [
+      616276.6448159612,
+      521372.87446855445
+    ],
+    "full_case_qualified": false
+  },
+  "new_native_maximum_dt": [
+    3.125e-05,
+    1.5625e-05
+  ],
+  "new_source_scales": [
+    0.00703125,
+    0.003515625
+  ],
+  "native_execution_profile": "release",
+  "debug_release_startup_all36_max_difference": 0.0,
+  "checks": {
+    "focused_rust_tests": 46,
+    "source_history_audit_tests": 12,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed"
+  },
+  "files": {
+    "crates/sonium-qa/bin/support/leak_history.rs": "9ebe18eb35af55a1577a8ad409b43994264835220edd6782193a66f4bce8c661",
+    "crates/sonium-qa/bin/support/leak_shell_dynamics.rs": "66f07b002bdc9ca4d5d94f2ebfa1abec111b04ffc6006b62713ccfd79ea9cd57",
+    "crates/sonium-qa/examples/miniqa_leak_porous_mechanics.rs": "406f636e9d7e96565dd28078aac809c818cc623422ffde57caf7d4f4ad454916",
+    "scripts/diagnose_leak_histories.py": "9f064797f8407696d426065cfde39cb78e5924acc92a015cf759597014527b6f",
+    "scripts/test_diagnose_leak_histories.py": "456f15d3508430814f95f6aa271e7478f4619062b827056cdf0276a3985b541e"
+  },
+  "remaining": "Both LEAK cases still unqualified. New full END40 history comparisons are pending. Distinct LAW58 mechanics and independent physical/discrete-work audit remain incomplete. No physical-card,history scope or tolerance changes."
+}

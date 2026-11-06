@@ -1,0 +1,328 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "type7_pair": {
+    "active_controls": 8472,
+    "active_triangle_controls": 420,
+    "full_case_qualified": false,
+    "original_quads": 588,
+    "original_triangles": 24,
+    "scope": "Pinned full I7DST3 and selected uncurved,untied I7FOR3 point-force/tangent controls on every original folded quad/triangle;no full-case qualification.",
+    "source_controls": 22032,
+    "worst_scaled_component_error": 0.0
+  },
+  "type7_assembly": {
+    "accepted_pair_counts": [
+      10,
+      240,
+      744
+    ],
+    "faces": 612,
+    "full_case_qualified": false,
+    "initial_impacts": 0,
+    "physical_work_certified": false,
+    "quads": 588,
+    "scope": "All original TYPE7 topology/secondaries and complete accepted-pair sets plus nodal force/stiffness scatter at cycles119-121. Combined native END40 histories remain unqualified.",
+    "secondaries": 602,
+    "source_epoch_times": [
+      1.2976575932094816,
+      1.3051243406781832,
+      1.3122217356490455
+    ],
+    "source_epochs": 3,
+    "source_history_values_unchanged": 136382,
+    "triangles": 24,
+    "worst_relative_nodal_mass_error": 4.229225727611277e-16,
+    "worst_scaled_component_error": 2.220446049250313e-16
+  },
+  "nominal_vent_history": "AIRBAGA1 RBAGHOL19/20 accumulates old B-phase21/22 rates over next completed DT1;nominal enthalpy retained separately from species enthalpy. Variable-timestep and rollback tests pass.",
+  "original_source_observation": {
+    "full_end": 40,
+    "unchanged_history_values": 136382,
+    "source_fixture_decoded_identical_across_two_independent_probes": true,
+    "probe": "target/miniqa-leak-type7-assembly-source-v2"
+  },
+  "latest_completed_source_refinement": {
+    "case": "LOIS/LEAK_MAT/run2_LAW19_quads",
+    "scales": [
+      0.028125,
+      0.0140625
+    ],
+    "passed_histories": 24,
+    "physical_histories": 36,
+    "evidence": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_convergence_0p028125_0p0140625.json"
+  },
+  "previous_combined_native_diagnostic": {
+    "context": "target/miniqa-leak-combined-native-v1/jobs.json",
+    "both_end": 40,
+    "raw_temporal_passed_fields": 12,
+    "raw_fields": 47,
+    "qualification": false,
+    "note": "Frozen earlier TYPE7 arithmetic;raw diagnostic fields do not establish the all36 original-source history gate."
+  },
+  "new_combined_native_runs": "target/miniqa-leak-combined-native-v2/jobs.json",
+  "snapshot": "target/miniqa-leak-type7-assembly-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_outflow.rs",
+      "sha256": "96fc364b6818e19684a0f23d64659cce5889a745c9e43a9a600128e59d7446b4"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_permeability.rs",
+      "sha256": "cbe64b7d4cfa6b7fe9298d54483fa14719c28c9f48ad597e5d38e70e5c4834e9"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_thermo.rs",
+      "sha256": "3d98d9fe52aa35a77e4e547852e609891489b59df84dde29e7a79ed51448ca85"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_quad.rs",
+      "sha256": "1c03ab22f163080a24aaec3e33b603dacd49a0448465a05563ded41d2cc27fa5"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_gas_mechanics.rs",
+      "sha256": "70b76fa365ce8511e6c1861eadc0bfb681c9a851c0e10dee7535bacca30634c5"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "7cdb819cdddbd1bff546d4a7fbf24b969d66847ccbba160548251299baa9d12f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "0ebbf385ee58f34483ca4053fd6ce42b2766ac2f3f499cb8bff2c5426ebd938e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_plane_wall.rs",
+      "sha256": "879abdbd711e6a573552e436f0d87d3effea1397a90d0ffccac3e49e8f6b578c"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "6a828dba65cc4bfa66bded2e6d9e7613d4b1019e5755f5c7ddde7d9d43c87c3e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type11_assembly.rs",
+      "sha256": "6ae0ade0b2f31ee856a948fa5858b2988c796eaabfaf0d7341077871a2a0d14e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type11_pair.rs",
+      "sha256": "82eea723d0d3282687ae2440de5a8ea170d6882358acc2da0f25969776093740"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type7_assembly.rs",
+      "sha256": "c3fd098ec3179d6be69f54334d14e47bd81ed81823c08d013642d0383f4e0b19"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type7_pair.rs",
+      "sha256": "86d06e8f6125d346e75793453d4f4159907767fe8d7530412b10afa6edd4ee84"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_airbag_surface.rs",
+      "sha256": "3856521b753bae00b6c07c2528b9bb239abe39b8c0b109de41baf42285399400"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_cforc.rs",
+      "sha256": "087d461a37485a8535c1106b16b89ea7d1337734a0d4746a14feb747413edf77"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_cforc_timestep.rs",
+      "sha256": "207b99938788aba65010604222598de4954965509ada9a2eae9658704b169905"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_fabric19.rs",
+      "sha256": "1f16bdb944c5ae9c62ef690584940ab51b890eb6984eb50f76ed4e0574d9afbe"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_fabric19_tr3.rs",
+      "sha256": "4a4bc529d0848ffa5aed13451a572373db81bcea2876f5f77b2b66532dc10d2e"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_gas_mechanics.rs",
+      "sha256": "368251550b4463668c2550b0d018b5d34e9019bf487cfa825c9e0c8e728747af"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_initial_mass.rs",
+      "sha256": "e10bacabeffb2102dc5358a1e4f92d14ab701dcbdc39a538ea40df35d8e16e87"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_inject2.rs",
+      "sha256": "6d90470de43ac2858fc6e3d335cca3dbc0ede045b07722781e2917c70f631c01"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_mhvis.rs",
+      "sha256": "8c8543a21d33c6bee8204404c2cb25f660427efecf349e354060b5a18a47d4c5"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_ordinary_quad.rs",
+      "sha256": "0c33d6bbc1ff86ca4fde1d7e51b56d3638feb933018a4fe3a7821d8329a4ac8f"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_outflow.rs",
+      "sha256": "082dfb0452a63ba7b434ef7716b3e303847ef184688f6d4505ad12dbde71f683"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_plane_wall.rs",
+      "sha256": "073466a741706afd57b8ebc0e99c111fe7030b5417193753d744ed5831dce349"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_porous_mechanics.rs",
+      "sha256": "5752bc6beefeebf8c9488b171251f1356cddce8eec2a5fab5cf35739b85add55"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_preload.rs",
+      "sha256": "12f925d91b502cf669d12b92000858c7b9778596a44beb561102ab91535f0b78"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_qbat.rs",
+      "sha256": "ce0bbc6f06a5848ad4573b0fbec9c4be63ae6d04aa47e05a7e071a98f3657b9d"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_shell_assembly.rs",
+      "sha256": "90b049f740a07aa24ac13cdddc7060d5d975526c6c8c0f1855037542e92f7021"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_shell_dynamics.rs",
+      "sha256": "5e450e6d56b662b1d30c6e3ff7b3c86d43f8477157fa602708307c7b32099311"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_thermo.rs",
+      "sha256": "9a56c21ea05ba3125c712ce8eb6f5ddb50ead5dfa2736600a84d3f04360a76cc"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3.rs",
+      "sha256": "c7f0e3410c3e97d2a626ffee4138ceeb5003be4b1dbfb32f2b69e42b12d23bc1"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3_timestep.rs",
+      "sha256": "5db91aa8469a0d637cbd28f9d20a5893a7dac10b9eebd306ab6907fe9afcbd5d"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3_viscosity.rs",
+      "sha256": "cebc116a7679e9fe832e34a0c4ac340e66354709745c330e260968605388492c"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_triangles.rs",
+      "sha256": "cf38fc9a159850bf7e8749fa12e26b8a2a0fbdc12f79a5d2064ee77e03f12c9c"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type11.rs",
+      "sha256": "574a21b02a833fa4aed57fe510c28d7b6a94c465bdfee82bd8cd172b3ee0f223"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type11_assembly.rs",
+      "sha256": "e16c334f1795908b25fc03f00b8a12e0fa96acaa87f55cee0954af795aa60cbf"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type7_assembly.rs",
+      "sha256": "27ea665aa18925cce8a5b4e8baa40e11df16607e0b57e5654ccbbee232a7441a"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type7_pair.rs",
+      "sha256": "5a90ca42e0e38915c8719056cf4f675f55421eaa08ecd4598fee26fa18a7684f"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_velocity.rs",
+      "sha256": "63a925a0f7aa618662039306b2a4ea0bca8fc1df584b216aee7ad6a83bc86f94"
+    },
+    {
+      "path": "scripts/audit_leak_type7_assembly.py",
+      "sha256": "bf9fc4ac6a1ab07710513fe8f59ef0bcdab49ea0e8b5bc75adec44cdc7220927"
+    },
+    {
+      "path": "scripts/diagnose_leak_source.py",
+      "sha256": "4dc9c7b90176681fdc27f9accdcf8b7a6f11825ac8bf687918fa23133132063b"
+    },
+    {
+      "path": "scripts/probe_leak_type7_assembly.py",
+      "sha256": "cfba0898bb8d8945100515f3b46fe580db01c08506e5be8cd5a5bbac9dbc0cbe"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_type7_pair.py",
+      "sha256": "1ab090cca073d80298f1c8a23e1ac1a51ba655487999b9a70663d3d090ecb2f1"
+    },
+    {
+      "path": "scripts/test_audit_leak_type7_assembly.py",
+      "sha256": "c9f5d9cee20a5b07f75790bbf7dc612c9caf104c17f3c024b7110b5ebd8b63f9"
+    },
+    {
+      "path": "scripts/test_diagnose_leak_source.py",
+      "sha256": "02ff24833532c2bd1c64400b41375d278938221a96913e12cf30c75c4bdd6eb8"
+    }
+  ],
+  "executables": [
+    {
+      "path": "target/miniqa-leak-type7-assembly-native-v1/miniqa_leak_type7_pair",
+      "sha256": "d9d290d7ddf3ffce523b3b625b21a11ca7040d19a3f73de0a444e1dca1cedd90"
+    },
+    {
+      "path": "target/miniqa-leak-type7-assembly-native-v1/miniqa_leak_type7_assembly",
+      "sha256": "36a75b66dca7869b816de35e2bd66707b3bae3fc7d7e3caecfe6682a731a32ab"
+    },
+    {
+      "path": "target/miniqa-leak-type7-assembly-native-v1/miniqa_leak_porous_mechanics",
+      "sha256": "5c1d652f7baddf47159ec531ce7959ef62a3ee39a8a4b9b5cabc8d4f63679c47"
+    }
+  ],
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/type7_pair_source.json.gz": "19833dc808d4506724f052023bf6f0dc45433755f0d992bd623238137f5d0f05",
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/type7_assembly_source.json.gz": "d122d74a0074340a12fe70f12503ac92ec1ec60ce9e24dfd78f678c7989675e2",
+    "target/miniqa-leak-type7-assembly-source-v2/audited_fixture.json.gz": "165d91c5ea4a73d137101e2755705741c6a96d14c4e3d8d5e23fdab95b8a7005",
+    "target/miniqa-leak-type7-assembly-source-v2/prepare.json": "0e71aa2ae98daae9a9e204b3fff47c95b4898aa435cc3d1a30fd2cff6f1e36e3",
+    "target/miniqa-leak-type7-assembly-source-v2/exec/engine_linux64_gf": "3c982ec59423a0c0a45f50a623c98952b5f8b07b9260503f0efeedfaacb0b3f5"
+  },
+  "checks": {
+    "focused_rust_tests": 44,
+    "source_audit_tests": 42,
+    "source_refinement_tests": 6,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Complete strict native/source temporal convergence and all36 original END40 histories,including independently derived work identities;implement distinct LAW58 mechanics. New native timestep.000125/.0000625 runs are live. LAW19 source24/36,LAW58 newer source pair pending;no threshold or physical-card changes."
+}

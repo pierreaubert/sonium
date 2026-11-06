@@ -1,0 +1,92 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "selected_formulation": "TR3/ISH3N2; C3EPSINI small-strain initialization, modern frame",
+  "original_triangle_controls": 24,
+  "distorted_controls": 3,
+  "source_provenance": [
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3epsini.F",
+      "sha256": "2a50e7741a7d7eb25bb5178c3e39fdcdf5648de2dd8bcde94498d72e9d52de16"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3evec3.F",
+      "sha256": "c73e6cf20803c6010dc21a03b2a5b9ca65c6346cd05c38d46fe6259e0cecffea"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coquedk/cdkevec3.F",
+      "sha256": "a6cf4a4a90ba55af815d4933b3432472bf6e14c470509c71b027b00270f9dedb"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/clskew.F",
+      "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+    }
+  ],
+  "geometry_input": {
+    "path": "crates/sonium-fem/tests/fixtures/fabric_triangle_reference_source.json",
+    "sha256": "7b739b1b54103e69e27834d403ba467d8183a534299a489e6dfec3b4ccd3c218"
+  },
+  "source_scratch": "target/miniqa-tr3-reference-source-v1",
+  "native_implementation": "crates/sonium-fem/src/physics/solid/shell/tr3_reference.rs",
+  "native_snapshot": "target/miniqa-tr3-reference-native",
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/tr3_reference.rs",
+      "sha256": "587dcf363e3315f44a89e9aca3998cdd20d9eda88d61c67c1d591242bc53acd4"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+      "sha256": "0edfc1dee2bd039a9845600bba8ed69112730b51f06bc13b7af85a786f7f9d22"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_reference.py",
+      "sha256": "2af60ca8bb9a59e71a871b92fff564681abced9e94ce9e636d8520f3a53dd364"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/tr3_reference_source.json",
+      "sha256": "568a829a0db203bd2c7ec974e114728ad04efe57a7cd72e75c2cb3d0bfb8eb1f"
+    }
+  ],
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "source_wrapper_sha256": "05bbac36c88d80abfb197dd44a4fda09e8d41504004efc656d6614beea620a59",
+  "source_executable_sha256": "8e2cbc0f90c1e1dc3e61e4e15972007201d04a85c33b4096c070514b13d48bdb",
+  "source_input_sha256": "0fd3a599e417924e723e32345de4418858008f881b7db07fe60fb834fedbf3bf",
+  "source_output_sha256": "8611da8954b4c801cd60c64b578d5b65675b8205a9553277f5f46ffb51bd84cc",
+  "validation": "Every reference local coordinate,first-edge frame,symmetric material frame,area,rotation,strain increment,and accumulated rotated strain checked against27 compiled pinned-source controls,at5e-13 scaled absolute tolerance.",
+  "checked_semantics": [
+    "First-edge folded/reference intrinsic coordinates from C3EVEC3",
+    "Symmetric material frame and reference-area update from C3NEWVE3/CDKEVEC3",
+    "Original C3DEFOI transverse finite-increment corrections",
+    "SHTROTO3 rotation of accumulated strain after each preload increment,including100 default iterations"
+  ],
+  "mapping_observation": {
+    "reader": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+    "reader_sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116",
+    "runtime_zero_stress": "MATPARAM%UPARAM14",
+    "legacy_initializer_zero_stress": "CM19INI readsPM55,which this reader does not assign",
+    "source_startup_offsets": "Actual before-material cycle0 offsets are zero;see triangle_startup_validation.json"
+  },
+  "remaining": "Integrate TR3-specific material preload/history with actual legacy/runtime ZEROSTRESS mapping,replace provisionalDKT triangle state in native mesh helper,then implement activeTR3 runtime kinematic/strain/force and stabilization path. No full-model triangle admission yet.",
+  "native_test_executable_sha256": "1375da72bb4dd45c635b6adee6bbe288cf0bbba45b41074f54b4cf16c749219d",
+  "checks": {
+    "focused_tests": "2 selectedTR3 reference tests passed",
+    "regression": "4 prior quad/DKT reference tests passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy passed; existing warnings only",
+    "python": "py_compile passed; original pinned Fortran probe compiled and ran",
+    "diff": "git diff --check passed"
+  },
+  "latest_selected_initial_state_validation": "crates/sonium-qa/decks/leak_mat_original/selected_initial_state_validation.json",
+  "actual_frame_correction": {
+    "legacy_frame": 1,
+    "previous_modern_frame_original_case_claim_superseded": true,
+    "current_validation": "crates/sonium-qa/decks/leak_mat_original/tr3_frame_validation.json"
+  }
+}

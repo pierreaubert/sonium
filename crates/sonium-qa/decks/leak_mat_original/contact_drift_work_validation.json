@@ -1,0 +1,197 @@
+{
+  "verified": true,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "results": {
+    "LOIS/LEAK_MAT/run2_LAW19_quads": {
+      "steps": 3816,
+      "history_sha256": "37abcbdbf3226f2917c64bc1e0c2d7dd7bce378a4ceddd941c54a6dd7ac3b388",
+      "history_samples": 3817,
+      "trajectory_byte_identical": true,
+      "gas_work": {
+        "absolute_pressure_volume_work": 202.60859697761194,
+        "caloric_linearization_defect": 0.01972934501327379,
+        "component_closure": 4.167052725347268e-11,
+        "exact_internal_energy_change": 628.4062291362526,
+        "injection_enthalpy": 4333.765562223203,
+        "outlet_enthalpy": 3502.770465454398,
+        "raw_first_law_residual": 0.019729345054944294,
+        "steps": 3816,
+        "worst_scaled_component_closure": 1.9242771014276026e-12,
+        "worst_species_mass_error": 2.233456475320139e-17
+      },
+      "job": "target/miniqa-leak-contact-drift-v1/law19/job.json",
+      "job_sha256": "7728fbc4cc45f02fa9ad8ca781ffd0aef8529d9bd0c7091213cc206a793b0d13",
+      "executable_sha256": "67ab0f9cbebd31a2a2b99895b2a071e9600a9fd8eee77ee66e9a9f0807fb59ff",
+      "summary_sha256": "202fa4c0efbc6e4f11c2233b2bf4d527e79650cc48c688e219f0b379c63f19dd",
+      "frozen_source_files": 773,
+      "pressure_work": {
+        "ledger": {
+          "components": {
+            "applied_work": 1.167083132774794,
+            "component_closure": -5.871276163471003e-17,
+            "explicit_time_quadrature_defect": 0.0001752171623107892,
+            "geometric_volume_work": 1.1673637135563861,
+            "spatial_lumping_defect": -0.0004557979439124925,
+            "volume_change": 1987544.0066442455
+          },
+          "coordinate_drift_rounding_work": 1.0620482756555086e-15,
+          "faces": 2335392,
+          "force_times_velocity_work": 1.1670831327745461,
+          "gas_reported_work_increment": 1.1669859294159481,
+          "gas_to_shell_component_closure": -3.706428306127777e-15,
+          "pressure_time_lag_defect": 0.00037778414035722263,
+          "steps": 3816,
+          "volume_reduction_work": 6.361128392128755e-17,
+          "worst_gas_to_shell_scaled_closure": 1.1800112904913942e-16,
+          "worst_local_scaled_closure": 6.071836568384244e-20,
+          "worst_volume_reduction_difference": 5.229310318100033e-10
+        },
+        "maximum_scaled_cumulative_closure": 2.1136491391272064e-13,
+        "independent_nodal_drift_work_agreement": 2.6464613940263676e-13
+      },
+      "contact_work": {
+        "TYPE7": {
+          "ledger": {
+            "activated_pairs": 9424,
+            "applied_work": 0.011493167008378151,
+            "component_closure": 2.654906083512308e-19,
+            "coordinate_drift_rounding_work": 9.408269272294121e-16,
+            "damping_sampling_defect": 0.010294429294670952,
+            "damping_work": -0.001152387362359967,
+            "exited_pairs": 9422,
+            "force_times_velocity_work": 0.01149316700837719,
+            "geometry_search_energy_change": 0.002904110417037688,
+            "pair_drifts": 351073,
+            "radial_time_quadrature_defect": 0.009743353189661987,
+            "sampled_physical_damping": 0.011446816657031065,
+            "source_energy_change": 1.90923596151707e-06,
+            "source_energy_rounding_change": -3.8116482626443515e-20,
+            "worst_local_scaled_closure": 2.0328790734103208e-19
+          },
+          "maximum_scaled_cumulative_closure": 1.465841337200402e-16,
+          "independent_nodal_drift_work_agreement": 4.85722573273506e-17,
+          "raw_physical_contact_balance": 0.022941892901370733
+        },
+        "TYPE11": {
+          "ledger": {
+            "activated_pairs": 16428,
+            "applied_work": 0.010316026182317395,
+            "component_closure": 7.09445845054039e-20,
+            "coordinate_drift_rounding_work": 9.486625785001926e-16,
+            "damping_sampling_defect": 0.014630024645042709,
+            "damping_work": 0.0007041639516000165,
+            "exited_pairs": 16423,
+            "force_times_velocity_work": 0.010316026182316545,
+            "geometry_search_energy_change": 0.002579664037950433,
+            "pair_drifts": 484068,
+            "radial_time_quadrature_defect": 0.007040659042681144,
+            "sampled_physical_damping": 0.013925860693442647,
+            "source_energy_change": 8.46084991428583e-06,
+            "source_energy_rounding_change": -1.100481086940548e-20,
+            "worst_local_scaled_closure": 1.5585406229479126e-19
+          },
+          "maximum_scaled_cumulative_closure": 9.864807527155717e-17,
+          "independent_nodal_drift_work_agreement": 6.938893903907228e-18,
+          "raw_physical_contact_balance": 0.024250347725674328
+        }
+      }
+    },
+    "LOIS/LEAK_MAT/run2_LAW58_quads": {
+      "steps": 3331,
+      "history_sha256": "47a3c9e78c362a0b9375c689b329fefe85825e9dfbb2bd7b27e39af66b1a5685",
+      "history_samples": 3332,
+      "trajectory_byte_identical": true,
+      "gas_work": {
+        "absolute_pressure_volume_work": 195.88252602202346,
+        "caloric_linearization_defect": 0.022370841292484386,
+        "component_closure": 9.640228855455774e-12,
+        "exact_internal_energy_change": 608.7546656880554,
+        "injection_enthalpy": 4333.7487402568795,
+        "outlet_enthalpy": 3529.1339193880895,
+        "raw_first_law_residual": 0.02237084130212453,
+        "steps": 3331,
+        "worst_scaled_component_closure": 1.7658189773110138e-12,
+        "worst_species_mass_error": 9.75781955236954e-18
+      },
+      "job": "target/miniqa-leak-contact-drift-v1/law58/job.json",
+      "job_sha256": "bb262013efb95079804da2778e323a265176b03fbc1361d59f401f278fa36389",
+      "executable_sha256": "c1b810497a827a44c3a78409074c075eb8d13f362d7b4fa809f59b48d18137cf",
+      "summary_sha256": "ce00f2102795ea9702edb93baa8d0f3aabb8b905b72520e86d06ab1931213b80",
+      "frozen_source_files": 773,
+      "pressure_work": {
+        "ledger": {
+          "components": {
+            "applied_work": 1.221306420447445,
+            "component_closure": -6.549535615670613e-17,
+            "explicit_time_quadrature_defect": 0.0002977934822086469,
+            "geometric_volume_work": 1.2216375332821525,
+            "spatial_lumping_defect": -0.0006289063168579815,
+            "volume_change": 1920613.604557975
+          },
+          "coordinate_drift_rounding_work": 9.376791317143202e-17,
+          "faces": 2038572,
+          "force_times_velocity_work": 1.221306420447417,
+          "gas_reported_work_increment": 1.2215701410920878,
+          "gas_to_shell_component_closure": 9.079231191324177e-16,
+          "pressure_time_lag_defect": 6.739219003792512e-05,
+          "steps": 3331,
+          "volume_reduction_work": 1.533952851430033e-17,
+          "worst_gas_to_shell_scaled_closure": 1.1974706122598548e-16,
+          "worst_local_scaled_closure": 8.260970059505832e-20,
+          "worst_volume_reduction_difference": 5.269811254038359e-10
+        },
+        "maximum_scaled_cumulative_closure": 4.750710730911067e-14,
+        "independent_nodal_drift_work_agreement": 1.1981218815830806e-13
+      },
+      "contact_work": {
+        "TYPE7": {
+          "ledger": {
+            "activated_pairs": 10493,
+            "applied_work": 0.021730695730087932,
+            "component_closure": -1.0821675516552888e-18,
+            "coordinate_drift_rounding_work": 3.931926881796129e-16,
+            "damping_sampling_defect": 0.020717919609204626,
+            "damping_work": 0.0001784166845052183,
+            "exited_pairs": 10462,
+            "force_times_velocity_work": 0.021730695730086808,
+            "geometry_search_energy_change": 0.005187982917304092,
+            "pair_drifts": 351352,
+            "radial_time_quadrature_defect": 0.01639759187080191,
+            "sampled_physical_damping": 0.020539502924699412,
+            "source_energy_change": 3.329574252337008e-05,
+            "source_energy_rounding_change": -7.822654969290939e-19,
+            "worst_local_scaled_closure": 1.2959604092990795e-19
+          },
+          "maximum_scaled_cumulative_closure": 7.309081242533582e-16,
+          "independent_nodal_drift_work_agreement": 4.0245584642661925e-16,
+          "raw_physical_contact_balance": 0.042303494397310716
+        },
+        "TYPE11": {
+          "ledger": {
+            "activated_pairs": 18237,
+            "applied_work": 0.020639669828116942,
+            "component_closure": 1.9409174703141447e-18,
+            "coordinate_drift_rounding_work": -5.485515718762253e-16,
+            "damping_sampling_defect": 0.03106415031943069,
+            "damping_work": 0.004182479955279943,
+            "exited_pairs": 18196,
+            "force_times_velocity_work": 0.02063966982811733,
+            "geometry_search_energy_change": 0.004648899136063984,
+            "pair_drifts": 501382,
+            "radial_time_quadrature_defect": 0.012245362390577882,
+            "sampled_physical_damping": 0.026881670364150727,
+            "source_energy_change": 0.0004370716538041794,
+            "source_energy_rounding_change": -5.403381575622486e-20,
+            "worst_local_scaled_closure": 1.2959604092990795e-19
+          },
+          "maximum_scaled_cumulative_closure": 6.884579093810036e-16,
+          "independent_nodal_drift_work_agreement": 6.973588373426765e-16,
+          "raw_physical_contact_balance": 0.04795841184607185
+        }
+      }
+    }
+  },
+  "scope": "Fresh original fullEND40 coupled trajectories: every actual constrained TYPE7/TYPE11 pair drift independently separates finite radial spring integration, damping, moving-geometry/search energy, coordinate rounding and source energy rounding. Geometry/search and damping sampling defects remain explicit numerical terms, not physical dissipation. Contact deactivation and singular frozen-coordinate crossings fail closed and did not occur. Gas and pressure-work audits also pass, and complete original histories remain byte-identical. Shell energy and temporal qualification remain unfinished."
+}

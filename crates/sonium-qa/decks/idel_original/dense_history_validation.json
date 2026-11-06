@@ -1,0 +1,60 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "source_convergence_passed_histories": 70,
+  "physical_histories": 70,
+  "source_validation": "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_dense_validation_v1.json",
+  "source_validation_sha256": "c0249e443f8729d4cd48bc58c171d023b3347f2cee6a42d06ca32d70bc70fd16",
+  "native_timesteps": [
+    6.25e-08,
+    3.125e-08
+  ],
+  "cross_counts": [
+    70,
+    70,
+    70,
+    70
+  ],
+  "cross_records": [
+    "target/miniqa-idel-native625-dense-cross-v1.json",
+    "target/miniqa-idel-native3125-dense-cross-v3.json"
+  ],
+  "native_temporal_record": "target/miniqa-idel-native625-3125-temporal-v3.json",
+  "native_temporal_passed_histories": 70,
+  "further_native_jobs": "target/miniqa-idel-native-refinement-v3/jobs.json",
+  "remaining": "The deeper31.25ns/15.625ns pair fails one friction-history temporal gate. Earlier borderline70/70 pair is insufficient for qualification. Fresh permanent gate v3 runs original adaptive plus15.625ns/7.8125ns full solves with fixed1e-12 CST refinement target, original1e-10 DEL and all499 thresholds. No registration or promotion before full success.",
+  "previous_native_temporal": {
+    "record": "target/miniqa-idel-native-no-drilling-temporal-v2.json",
+    "passed_histories": 65,
+    "native_timesteps": [
+      1.25e-07,
+      6.25e-08
+    ]
+  },
+  "native_worst_temporal_budget": 0.9987712225751304,
+  "failed_original_floor_gate": {
+    "job": "target/miniqa-idel-permanent-gate-v1/job.json",
+    "reason": "IDEL controller floor activation requires physical state changes: shell=0.000039386821639711745,nodal=0.000000999995835455,contact=0.0008148722759056886",
+    "retained": true
+  },
+  "deeper_native_temporal": {
+    "record": "target/miniqa-idel-native3125-15625-temporal-v3.json",
+    "native_timesteps": [
+      3.125e-08,
+      1.5625e-08
+    ],
+    "passed_histories": 69,
+    "total_histories": 70,
+    "failed_budgets": {
+      "Interfaces 2 Contact 2 ~5": 1.0354184198903835
+    }
+  },
+  "permanent_gate_job": "target/miniqa-idel-permanent-gate-v3/job.json",
+  "next_native_timesteps": [
+    1.5625e-08,
+    7.8125e-09
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "sonium-miniqa-auto-selection-stabilization-v1",
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "controls": 2898,
+    "controls_with_reduced_plastic_factors": 107,
+    "damping_groups": 27,
+    "full_case_qualified": false,
+    "maximum_scaled_errors": [
+      1.4365821382656185e-15,
+      2.1726167909041823e-16,
+      2.6901157698732184e-14,
+      2.2057946980889171e-16
+    ],
+    "physical_work_certified": false,
+    "scope": "Actual original CZFINTN1 stress history, full local nodal force composition, section energy and grouped damping; full native shell trajectory remains separate.",
+    "source_values_preserved": 26400
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/python_tube_stabilization.rs": "a3ee0e6e4dda0419bc8e8afb3f5f625ae2d3d4d4494564a5e8cc742a26d8797d",
+    "crates/sonium-qa/examples/miniqa_auto_selection_stabilization.rs": "5e7cb67f637e6b02cf4861d1e07ee9da79c7423f3909335ece18f23d70374a01",
+    "scripts/probe_auto_selection_stabilization.py": "e3a76d6dd25bc167a3698fd69af33bab51c06d5bd9f99afc5b18e5e28a11934f",
+    "scripts/audit_auto_selection_stabilization.py": "2ecdc5e62bfacb594f0bba4bef03e13cecf432f820ea3bd94c9a6bba0404457e",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/stabilization_runtime_source.json.gz": "f4773a23a66433e7a613cd15e57d82dcd57b751b951aa79cd4e7b4aa0fd3b2e7"
+  },
+  "source_job": "target/miniqa-auto-selection-stabilization-source-v3/job.json",
+  "checks": {
+    "focused_rust_tests_passed": 87,
+    "existing_tube_regressions_passed": 68,
+    "auto_selection_tests_passed": 19,
+    "tests": "target/miniqa-auto-selection-stabilization-final-tests-v3.log",
+    "cargo_check": "target/miniqa-auto-selection-stabilization-check-v3.log",
+    "cargo_clippy": "target/miniqa-auto-selection-stabilization-clippy-v3.log",
+    "focused_clippy": "target/miniqa-auto-selection-stabilization-focused-clippy-v3.log",
+    "all_exit_codes": 0
+  },
+  "operator_scope": "Actual original CZFINTN1 before/after checkpoints for322 shells at9 force epochs. Current physical thickness and coefficients parameterize shared isotropic NPT5 stabilization; original tube defaults retain identical arithmetic. This is not a virgin full coupled trajectory.",
+  "remaining": [
+    "Compose frame/finite-step correction/material/stabilization/force assembly into native shell element state",
+    "Both TYPE2 kinematic ties and TYPE7 contact in full virgin model",
+    "All175 original physical histories, native/source refinement and independent transient work"
+  ]
+}

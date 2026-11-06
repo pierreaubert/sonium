@@ -1,0 +1,82 @@
+{
+  "case": "LOIS/LEAK_MAT/run2_LAW58_quads",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "reference_material_kernel_implemented": true,
+  "paired_yarn_transforms_implemented": true,
+  "source_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "source_files": [
+    {
+      "path": "engine/source/materials/mat/mat058/sigeps58c.F",
+      "sha256": "08d90ba53c548ff6584b1a7c5fa28ae2c60894825e83c56df010369450ae533a"
+    },
+    {
+      "path": "starter/source/materials/mat/mat058/hm_read_mat58.F",
+      "sha256": "45be3ebe7aaca6f77e7428c75315eb70646b982595e07a7a537769234e4f82fe"
+    },
+    {
+      "path": "common_source/modules/constant_mod.F",
+      "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+    },
+    {
+      "path": "starter/source/materials/mat/mat058/cm58_refsta.F",
+      "sha256": "6c6ad00492100375281892e5236d5315644d6ac1ad9823086222739e06aef9c8"
+    }
+  ],
+  "source_reference_histories": 18,
+  "source_reference_updates": 144,
+  "runtime_regression_updates": 4968,
+  "checks": {
+    "focused_rust_tests": 15,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "component_tolerance": {
+    "absolute": 1e-14,
+    "relative": 1e-12
+  },
+  "negative_control": {
+    "scope": "Reference-operator negative control only; the retained production oracle and native fixtures are unchanged.",
+    "mutation": "CM58_REFSTA NITER=5 replaced by3 only in a separate scratch executable.",
+    "source_wrapper_sha256": "390bd01849864658ab5c3d88a7ca8ec5587ab7a308d7919e4ced55cbe0292fbc",
+    "mutant_executable_sha256": "4f8c44b4c6adaa50e65b48551b0efa954195b6e8d58edb4e1e66013bb28fa006",
+    "total_updates": 144,
+    "rejected_updates": 106,
+    "rejected_components": 448,
+    "worst_component_budget": 305092103525.36865,
+    "strict_tolerance": {
+      "absolute": 1e-14,
+      "relative": 1e-12
+    }
+  },
+  "scope": "Independent native analytic reference material and normalized two-yarn strain/stress transforms. Five undamped crimp iterations and original reference force cap/stretch floor are distinct from the runtime three-iteration damped kernel. Synthetic rotating/skewed direction pairs and membrane histories are component evidence only; no full reference-geometry or trajectory qualification.",
+  "work_observations": "Native trapezoidal membrane-resultant work is retained separately from CM58_REFSTA reported work, which includes an additional thickness factor. Both derive from independently evaluated old/new native forces. Their correction is not a physical-conservation certificate.",
+  "artifact_sha256": {
+    "crates/sonium-fem/src/physics/solid/plasticity/fabric58.rs": "bf5fc0a14f836e3a730d986f38e80f2e53c6577da755403f64f0a754b09df8c5",
+    "crates/sonium-fem/src/physics/solid/shell/fabric58_point.rs": "ac496ac2c012b9746d7966c2e62c51554d0bfd50873546c1f530c4fce271b068",
+    "crates/sonium-fem/tests/fabric58_source.rs": "ad1649da753e9ea70c68a1d659f310f39c5e9f1ae2b0b7cd856f3ee82b5695f2",
+    "crates/sonium-fem/tests/fixtures/fabric58_preload_source.json": "d23f2af140510bb08c8cf76a773bf3e19319ac785d7c3cbd4be590d961b162a6",
+    "scripts/probe_opencourant_fabric58_preload.py": "89a507cf6b805ee9018c3897a95150b35331bb32a3c4ded2b7e3ba910358dd21",
+    "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric58_preload_source.json.gz": "0b8a4d34b391cd7e9184567b55bcfea25027727ebb47fccf089104bee37e6cc3",
+    "crates/sonium-fem/src/physics/solid/shell/fabric58_geometry.rs": "934d3a6670dea3cfa1b41e847bcda4ebc9b4f4f42fb6d69946573235a6a68765",
+    "crates/sonium-fem/tests/fixtures/fabric58_reference_inputs.json": "711c8a0e161594946445d7d9f0ccbd1433b2eb3dc6d8bc06b215b84a0cfaf495"
+  },
+  "check_logs": {
+    "target/miniqa-law58-reference-native-tests-v5.log": "c54daede6647c19820dd158174895225cc8b3ce11da736383cb8f0d16b540811",
+    "target/miniqa-law58-reference-final-check-v2.log": "6f823a8d8988f879e11a039633bd095ca762392e81967778947c9faa30fe6efb",
+    "target/miniqa-law58-reference-final-clippy-v1.log": "838dbefa3111a69012de3ef7fd0d0beddfe72e682c3b2870d3bbf5c6ee399256",
+    "target/miniqa-law58-reference-focused-clippy-v1.log": "eb79116d7deed7fa73039636e6471c2a9ee297753a85e0e2c64258d88935f30b",
+    "target/miniqa-law58-reference-python-tests-v1.log": "252d7231af920fa962cc126cebf263ce4a3097f6917c6bb29efd6bd9f9a768b4",
+    "target/miniqa-law58-shell-tests-v2.log": "c96954c22071b6a8501143aef7d2b036c03d8ed9f7858670c1bbbf54e57b2e4d",
+    "target/miniqa-law58-shell-check-v1.log": "b5f590fb6956a7151a09abe5b6744a58a4bdc3ec47a462b845f1364e8af6f252",
+    "target/miniqa-law58-shell-clippy-v1.log": "1cb373c436da1bee80c4e96882e224f074ff9d818b2e22298d848e3d273cebc9",
+    "target/miniqa-law58-shell-focused-clippy-v1.log": "600f59563a62d23a442225031f3d0168780b3e96c5811adffd24c7faff5b5a24"
+  },
+  "source_context": "target/miniqa-law58-preload-source-v1",
+  "remaining": "Connect independent LAW58 initialization/material states and fixed parametric yarn axes to finite-strain-mode4 dynamic shell forces, viscosity/stabilization, evolving contact and gas/leakage coupling. Validate actual force callers, then complete original END40 independent native/source trajectories, all36 physical histories, strict source/native temporal/cross gates and independent full work qualification.",
+  "complete_reference_initializer_validation": "crates/sonium-qa/decks/leak_mat_original/fabric58_reference_validation.json",
+  "dynamic_shell_caller_validation": "crates/sonium-qa/decks/leak_mat_original/fabric58_shell_validation.json"
+}

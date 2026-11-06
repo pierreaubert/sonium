@@ -1,0 +1,55 @@
+{
+  "verified": true,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "results": {
+    "LOIS/LEAK_MAT/run2_LAW19_quads": {
+      "steps": 3816,
+      "history_sha256": "37abcbdbf3226f2917c64bc1e0c2d7dd7bce378a4ceddd941c54a6dd7ac3b388",
+      "history_samples": 3817,
+      "trajectory_byte_identical": true,
+      "gas_work": {
+        "absolute_pressure_volume_work": 202.60859697761194,
+        "caloric_linearization_defect": 0.01972934501327379,
+        "component_closure": 4.167052725347268e-11,
+        "exact_internal_energy_change": 628.4062291362526,
+        "injection_enthalpy": 4333.765562223203,
+        "outlet_enthalpy": 3502.770465454398,
+        "raw_first_law_residual": 0.019729345054944294,
+        "steps": 3816,
+        "worst_scaled_component_closure": 1.9242771014276026e-12,
+        "worst_species_mass_error": 2.233456475320139e-17
+      },
+      "job": "target/miniqa-leak-coupled-gas-v1/law19/job.json",
+      "job_sha256": "628cb943a67a36c1b66fd1e229c792d5d8c4779f5fb7c42d06d92758bc0e8095",
+      "executable_sha256": "d88e9040421870141da77cc7612eac96c9caa41beb6b029cd18e0b4214d4e1ba",
+      "summary_sha256": "d53f61e026a20c0fea3481438b2166839537954fb615615ac393a40b32e2d7ff",
+      "frozen_source_files": 771
+    },
+    "LOIS/LEAK_MAT/run2_LAW58_quads": {
+      "steps": 3331,
+      "history_sha256": "47a3c9e78c362a0b9375c689b329fefe85825e9dfbb2bd7b27e39af66b1a5685",
+      "history_samples": 3332,
+      "trajectory_byte_identical": true,
+      "gas_work": {
+        "absolute_pressure_volume_work": 195.88252602202346,
+        "caloric_linearization_defect": 0.022370841292484386,
+        "component_closure": 9.640228855455774e-12,
+        "exact_internal_energy_change": 608.7546656880554,
+        "injection_enthalpy": 4333.7487402568795,
+        "outlet_enthalpy": 3529.1339193880895,
+        "raw_first_law_residual": 0.02237084130212453,
+        "steps": 3331,
+        "worst_scaled_component_closure": 1.7658189773110138e-12,
+        "worst_species_mass_error": 9.75781955236954e-18
+      },
+      "job": "target/miniqa-leak-coupled-gas-v1/law58/job.json",
+      "job_sha256": "229123ce27fc228c84668200521f998609ab530b5566fc539137aaf045089361",
+      "executable_sha256": "47c4683fc5d5b93951c5f9bde09e74f6822dc8953f9a9b98cc2abc5b7601ab18",
+      "summary_sha256": "b802f6fb8aad4a9c35e47b2c534cc68a517361b659ad844417ca90ba0faea349",
+      "frozen_source_files": 771
+    }
+  },
+  "scope": "Fresh complete original adaptive END40 coupled trajectories: every gas update independently accounts exact caloric energy, injection, consumed species enthalpy and absolute pressure work, retaining the analytically integrated temperature-linearization defect. All36 original histories are byte-identical to the prior full runs. Mechanical, contact and gas-to-shell work closure and temporal qualification remain incomplete."
+}

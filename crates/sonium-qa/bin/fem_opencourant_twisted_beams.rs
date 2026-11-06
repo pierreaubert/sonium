@@ -1,10 +1,11 @@
 //! Validate the complete original SMOKE_TEST QBAT transient and work ledgers.
 //!
-//! Frozen, unmodified references remain the default. The explicit diagnostic
-//! flag selects separately pinned references with the numerical-moment memory
-//! correction and a distinct case ID; it never promotes coverage on its own.
+//! Default references include the audited numerical-moment memory correction.
+//! Numerical damping still contributes to force and instantaneous dissipation;
+//! physical material history excludes it. Original engine references remain
+//! available with --original-reference as a failing regression control.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 #[expect(
     dead_code,
     reason = "Shared driver retains the MITC4 negative control example."
@@ -16,7 +17,8 @@ use sha2::{Digest, Sha256};
 use sonium_qa::{QaResult, QaStatus, rad::oc_golden::Golden};
 use std::{io::Read, path::PathBuf, process::ExitCode};
 
-const ID: &str = "fem.opencourant.twisted-beams.full-history.v1";
+const ID: &str = "fem.opencourant.twisted-beams.full-history.v2";
+const ORIGINAL_ID: &str = "fem.opencourant.twisted-beams.full-history.v1";
 const DIAGNOSTIC_ID: &str = "fem.opencourant.twisted-beams.reference-diagnostic.v1";
 const STARTER_SHA: &str = "744aedcce64eb815a24b104640911c551cd61d95effc718c37b4736ac95e1c2a";
 const ORIGINAL_SHA: [&str; 2] = [
@@ -115,6 +117,7 @@ fn validate(
     references: &[Golden; 2],
     histories: &[Vec<native::Sample>; 2],
     diagnostic: bool,
+    corrected: bool,
 ) -> Result<QaResult, String> {
     if !references[0]
         .channels
@@ -123,12 +126,12 @@ fn validate(
     {
         return Err("Reference history sets differ".into());
     }
-    let mut result = QaResult::passed(if diagnostic {DIAGNOSTIC_ID} else {ID})
+    let mut result = QaResult::passed(if diagnostic {DIAGNOSTIC_ID} else if corrected {ID} else {ORIGINAL_ID})
         .requested_backend("cpu").actual_backend("cpu")
         .dimension("172 original nodes, 1032 DOFs (972 free), 3/24/96 quads, full END=0.02001; all 46 physical and reported histories")
         .formulation("QBAT geometry, projected assumed strain and force operators, independent elastic Gauss states, instantaneous numerical damping with separate physical and reporting work ledgers")
-        .reference(if diagnostic {"Explicit corrected-reference diagnostic; source numerical damping is excluded from persistent bending material memory"} else {"Unmodified frozen OpenCourant reference pair"})
-        .reference_checksum(if diagnostic {FIXED_SHA.join(";")} else {ORIGINAL_SHA.join(";")})
+        .reference(if corrected {"Corrected OpenCourant reference pair; viscosity_state_memory.patch excludes numerical damping from persistent bending material memory; original physical cards unchanged"} else {"Unmodified frozen OpenCourant reference pair; negative regression control"})
+        .reference_checksum(if corrected {FIXED_SHA.join(";")} else {ORIGINAL_SHA.join(";")})
         .tolerance("All 46 histories: exact union-knot piecewise-linear L2; parity/source convergence 1%, native convergence 0.1%, absolute RMS floor 1e-8. Native physical work closure 1e-8; reporting identity 1e-12. NO NAME is the arithmetic defect of reported energy, not the physical closure ledger.");
     let times: [Vec<_>; 2] = std::array::from_fn(|i| histories[i].iter().map(|s| s.time).collect());
     for i in 0..2 {
@@ -224,11 +227,12 @@ fn validate(
 fn run() -> Result<QaResult, String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let diagnostic = args == ["--diagnostic-reference-fix"];
-    if !args.is_empty() && !diagnostic {
-        return Err("Expected optional --diagnostic-reference-fix".into());
+    let original = args == ["--original-reference"];
+    if !args.is_empty() && !diagnostic && !original {
+        return Err("Expected optional --diagnostic-reference-fix or --original-reference".into());
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("goldens/miniqa-refined/SMOKE_TEST");
-    let names = if diagnostic {
+    let names = if !original {
         [
             "viscosity_fixed_coarse_reference.json.gz",
             "viscosity_fixed_fine_reference.json.gz",
@@ -236,7 +240,7 @@ fn run() -> Result<QaResult, String> {
     } else {
         ["coarse_reference.json.gz", "fine_reference.json.gz"]
     };
-    let checksums = if diagnostic { FIXED_SHA } else { ORIGINAL_SHA };
+    let checksums = if !original { FIXED_SHA } else { ORIGINAL_SHA };
     let references = [
         load(&root.join(names[0]), checksums[0])?,
         load(&root.join(names[1]), checksums[1])?,
@@ -247,7 +251,7 @@ fn run() -> Result<QaResult, String> {
         || native::Model::original()?.solve(STEPS[0], 1e-5),
         || native::Model::original()?.solve(STEPS[1], 1e-5),
     );
-    validate(&references, &[coarse?, fine?], diagnostic)
+    validate(&references, &[coarse?, fine?], diagnostic, !original)
 }
 
 fn main() -> ExitCode {

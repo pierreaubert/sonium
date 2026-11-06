@@ -1,0 +1,65 @@
+{
+  "case": "AMS/auto_element_selection",
+  "source_revision": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "original_scope": 49,
+  "qualified_original_cases": 42,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "checks": {
+    "focused_tests_passed": 168,
+    "existing_tube_test_executions": 136,
+    "tests": "target/miniqa-auto-selection-final-tests-v6.log",
+    "cargo_check": "target/miniqa-auto-selection-final-check-v6.log",
+    "cargo_clippy": "target/miniqa-auto-selection-final-clippy-v6.log",
+    "focused_clippy": "target/miniqa-auto-selection-final-focused-clippy-v6.log",
+    "all_exit_codes": 0,
+    "dependency_warnings": "Existing dependency warnings only; no warnings in the three changed examples."
+  },
+  "schema": "sonium-miniqa-auto-selection-shell-v1",
+  "result": {
+    "case": "AMS/auto_element_selection",
+    "controls": 2898,
+    "declared_nodes_retained": 786,
+    "full_case_qualified": false,
+    "material_point_updates": 14490,
+    "maximum_scaled_errors": [
+      2.78123865907452e-12,
+      1.871667631790735e-14,
+      4.331900483384258e-19,
+      1.5916973158568428e-14,
+      8.881782387951466e-16,
+      0.0,
+      2.1726167909041823e-16,
+      2.38994274114526e-14,
+      2.3994739863980477e-16,
+      0.0,
+      0.0,
+      0.0,
+      1.0939273139016602e-12
+    ],
+    "physical_work_certified": false,
+    "scope": "Complete CZFORC3 element composition from physical corners/velocities and prior histories. Full virgin coupled trajectory and independent transient-work gates remain separate.",
+    "source_values_preserved": 26400,
+    "virgin_shells_assembled": 322
+  },
+  "sha256": {
+    "crates/sonium-qa/bin/support/auto_selection_shell.rs": "da3e791618346e0628497646592fcec8afccf34a82339286bf3da6ffd9df1b98",
+    "crates/sonium-qa/bin/support/auto_selection_shells.rs": "e6f01c12743bbcce842a70058c833b464001d60298a00d047b7d85be4883c215",
+    "crates/sonium-qa/examples/miniqa_auto_selection_shell.rs": "da485477466b3b27e732fef830659e8210da7936c073bf78014f8fc46ba853e9",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/shell_runtime_source.json.gz": "7a543da6e02c0f2d82ad4918a84c7924f8db20fdf39e26a79490768ca0a113d1",
+    "scripts/probe_auto_selection_shell.py": "0b0d4511c857591c82e160d838a29245dc1c8f8e39530e52a7c0bb226d959177",
+    "scripts/audit_auto_selection_shell.py": "60ddd2ceb436b24bc91274e8927535717b4dbdf4bd05fccdb2c686f9bbfbc541"
+  },
+  "remaining": [
+    "Native TYPE2 formulation28 kinematic constraints and TYPE7 admission/search/contact",
+    "Complete virgin coupled dynamics, all175 physical histories, temporal/source refinement",
+    "Independent transient work qualification"
+  ],
+  "source_observation": {
+    "controls": 2898,
+    "preserved_source_values": 26400,
+    "entry_material_changed_by_geometry": 0,
+    "entry_hourglass_changed_by_geometry": 0
+  },
+  "source_job": "target/miniqa-auto-selection-shell-source-v1/job.json"
+}

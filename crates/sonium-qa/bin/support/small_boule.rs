@@ -11,6 +11,9 @@
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
+#[path = "small_boule_events.rs"]
+pub mod events;
+
 const STARTER: &str =
     include_str!("../../goldens/miniqa-refined/INTERF/INT_7/small_boule/original_starter.rad");
 const STARTER_SHA: &str = "f80552da087d5e20c266a0f7b621cb9c81a4be58b58531947ab0d4fc3aada6ee";
@@ -789,6 +792,28 @@ pub fn solve_case(case: Case, dt: f64, output_interval: f64) -> Result<Vec<Sampl
     solve_with(case, dt, output_interval, true, true)
 }
 
+/// Integrate the original DTMIN fixture on independently chosen numerical epochs.
+///
+/// Every supplied epoch is observed. Material updates use the incoming drift
+/// interval; velocity kicks span the adjacent half intervals.
+///
+/// # Errors
+/// Rejects other fixtures, incomplete or unordered grids, nonfinite steps,
+/// intervals above the admitted maximum, and invalid physical state.
+pub fn solve_dtmin_epochs(epochs: &[f64]) -> Result<Vec<Sample>, String> {
+    if epochs.len() < 2
+        || epochs.len() > 10_000_001
+        || epochs[0] != 0.
+        || epochs.last().copied() != Some(Case::Dtmin.end())
+        || epochs
+            .windows(2)
+            .any(|t| !t[0].is_finite() || !t[1].is_finite() || t[1] <= t[0] || t[1] - t[0] > 1e-4)
+    {
+        return Err("invalid original DTMIN integration epochs".into());
+    }
+    solve_epochs(Case::Dtmin, epochs[1], epochs[1], true, true, Some(epochs))
+}
+
 fn solve_with(
     case: Case,
     dt: f64,
@@ -796,21 +821,45 @@ fn solve_with(
     contact_enabled: bool,
     wall_enabled: bool,
 ) -> Result<Vec<Sample>, String> {
+    solve_epochs(
+        case,
+        dt,
+        output_interval,
+        contact_enabled,
+        wall_enabled,
+        None,
+    )
+}
+
+fn solve_epochs(
+    case: Case,
+    dt: f64,
+    output_interval: f64,
+    contact_enabled: bool,
+    wall_enabled: bool,
+    epochs: Option<&[f64]>,
+) -> Result<Vec<Sample>, String> {
     let end = case.end();
-    if !dt.is_finite()
-        || !(1e-9..=1e-4).contains(&dt)
-        || !output_interval.is_finite()
-        || output_interval <= 0.
-        || output_interval > end
+    if epochs.is_none()
+        && (!dt.is_finite()
+            || !(1e-9..=1e-4).contains(&dt)
+            || !output_interval.is_finite()
+            || output_interval <= 0.
+            || output_interval > end)
     {
         return Err("invalid step or output interval".into());
     }
-    let steps = (end / dt).round() as usize;
-    let stride = (output_interval / dt).round() as usize;
-    if steps == 0
-        || (steps as f64 * dt - end).abs() > 1e-15
-        || stride == 0
-        || (stride as f64 * dt - output_interval).abs() > 1e-15
+    let steps = epochs.map_or_else(|| (end / dt).round() as usize, |t| t.len() - 1);
+    let stride = if epochs.is_some() {
+        1
+    } else {
+        (output_interval / dt).round() as usize
+    };
+    if epochs.is_none()
+        && (steps == 0
+            || (steps as f64 * dt - end).abs() > 1e-15
+            || stride == 0
+            || (stride as f64 * dt - output_interval).abs() > 1e-15)
     {
         return Err("step does not divide the output interval or duration".into());
     }
@@ -1008,7 +1057,31 @@ fn solve_with(
     let mut master_bounds = vec![([0.; 3], 0.); model.shells.len()];
     let mut samples = Vec::new();
     for step in 0..=steps {
-        let time = step as f64 * dt;
+        let time = epochs.map_or(step as f64 * dt, |t| t[step]);
+        // Keep the legacy constant-step path's operands unchanged. In a
+        // variable grid, stress increments follow the completed drift while
+        // a kick connects its incoming and outgoing half-step velocities.
+        let dt = epochs.map_or(dt, |t| {
+            if step == 0 {
+                t[1] - t[0]
+            } else {
+                t[step] - t[step - 1]
+            }
+        });
+        let drift_dt = epochs.map_or(dt, |t| {
+            if step == steps {
+                dt
+            } else {
+                t[step + 1] - t[step]
+            }
+        });
+        let kick_dt = if epochs.is_none() {
+            dt
+        } else if step == 0 {
+            0.5 * drift_dt
+        } else {
+            0.5 * (dt + drift_dt)
+        };
         let mut force = vec![[0.; 6]; nn];
         // Wall master kinematics for this step's geometry.
         for &n in &wall_nodes {
@@ -1515,7 +1588,7 @@ fn solve_with(
             }
             for d in 0..6 {
                 if mass[n][d] > 0. {
-                    let dv = dt * force[n][d] / mass[n][d];
+                    let dv = kick_dt * force[n][d] / mass[n][d];
                     compensated_add(&mut v[n][d], &mut v_correction[n][d], dv);
                 }
             }
@@ -1545,8 +1618,8 @@ fn solve_with(
                 sub3([v[n][0], v[n][1], v[n][2]], model.wall_velocity),
                 normal,
             );
-            let dp = dp0 + vn_rel * dt;
-            let tol = 2. * dt * vn_rel.abs();
+            let dp = dp0 + vn_rel * drift_dt;
+            let tol = 2. * kick_dt * vn_rel.abs();
             let candidate = if case == Case::Dtmin {
                 // RGWAL0 dispatches /RWALL/PLANE to RGWALL, whose
                 // untied branch rejects every opening node, even one
@@ -1562,7 +1635,7 @@ fn solve_with(
                 let dp0dt = if case == Case::Dtmin {
                     0.
                 } else {
-                    -dp0.min(0.) / dt
+                    -dp0.min(0.) / drift_dt
                 };
                 // RGWALP: WFEXT += .5*DT1*TFXTN with FACT=1/DT12.
                 // At constant dt this is -.5*m*DV_old*DVT. This is
@@ -1574,7 +1647,7 @@ fn solve_with(
                 }
                 v_correction[n][..3].fill(0.);
                 for d in 0..3 {
-                    constraint_reaction[n][d] = mass[n][d] * (v[n][d] - before[d]) / dt;
+                    constraint_reaction[n][d] = mass[n][d] * (v[n][d] - before[d]) / kick_dt;
                     wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
                     wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
                 }
@@ -1614,7 +1687,7 @@ fn solve_with(
             .zip(interface_normal_force)
         {
             for d in 0..3 {
-                impulse[d] += force[d] * dt;
+                impulse[d] += force[d] * kick_dt;
             }
         }
         // Drift.
@@ -1623,14 +1696,14 @@ fn solve_with(
                 continue;
             }
             for d in 0..3 {
-                compensated_add(&mut x[n][d], &mut x_correction[n][d], dt * v[n][d]);
+                compensated_add(&mut x[n][d], &mut x_correction[n][d], drift_dt * v[n][d]);
             }
         }
         // Work of the assembled force through the imposed wall motion
         // over this completed step (vendor EXTERNAL WORK source).
         for &n in &wall_nodes {
             for d in 0..3 {
-                imposed_work += force[n][d] * model.wall_velocity[d] * dt;
+                imposed_work += force[n][d] * model.wall_velocity[d] * drift_dt;
             }
         }
         if !x
@@ -1665,6 +1738,46 @@ fn sub3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dtmin_epoch_grid_rejects_incomplete_or_invalid_time_coverage() {
+        for grid in [
+            vec![],
+            vec![0.],
+            vec![0., f64::NAN, Case::Dtmin.end()],
+            vec![0., 2e-6, 1e-6, Case::Dtmin.end()],
+            vec![0., Case::Dtmin.end()],
+        ] {
+            assert!(solve_dtmin_epochs(&grid).is_err());
+        }
+    }
+
+    #[test]
+    fn dtmin_uniform_epochs_preserve_the_fixed_step_solution() {
+        let dt = 1.25e-7;
+        let grid: Vec<_> = (0..=20_000).map(|i| i as f64 * dt).collect();
+        let fixed = solve_case(Case::Dtmin, dt, dt).unwrap();
+        let observed = solve_dtmin_epochs(&grid).unwrap();
+        assert_eq!(fixed.len(), observed.len());
+        let model = Model::for_case(Case::Dtmin).unwrap();
+        let golden: serde_json::Value = serde_json::from_str(include_str!(
+            "../../goldens/miniqa/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02.json"
+        ))
+        .unwrap();
+        for (a, b) in fixed.iter().zip(&observed) {
+            assert_eq!(a.time, b.time);
+            for name in golden["channels"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .filter(|name| name.as_str() != "TIME STEP")
+            {
+                let x = a.channel(name, &model).unwrap();
+                let y = b.channel(name, &model).unwrap();
+                assert!((x - y).abs() <= 1e-8, "uniform epoch regression: {name}");
+            }
+        }
+    }
 
     #[test]
     fn igsti_admission_preserves_original_geometry_and_reads_changed_controls() {

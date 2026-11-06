@@ -1,0 +1,128 @@
+{
+  "root": "target/miniqa-leak-multirate-gas-work-v2",
+  "runs": {
+    "law19-coarse": {
+      "summary": {
+        "case": "run2_LAW19_quads",
+        "coupling_iterations": 3200,
+        "end": 0.1,
+        "full_case_qualified": false,
+        "gas_steps": 801766,
+        "gas_work": {
+          "absolute_pressure_volume_work": 1.6180758184273567e-05,
+          "caloric_linearization_defect": 8.1280454201999e-10,
+          "component_closure": 6.742170746229888e-12,
+          "exact_internal_energy_change": 0.11231184051080872,
+          "injection_enthalpy": 2.3698361596396484,
+          "outlet_enthalpy": 2.2575081391901666,
+          "raw_first_law_residual": 8.195467127662169e-10,
+          "source_mass_roundoff": -5.468059343878709e-15,
+          "steps": 801766,
+          "worst_accounted_species_mass_error": 0.0,
+          "worst_scaled_component_closure": 4.5138600191410274e-14,
+          "worst_species_mass_error": 5.468119446822017e-15
+        },
+        "maximum_geometry_mismatch": 4.8668612821707325e-14,
+        "maximum_structural_dt": 3.1250000000010436e-05,
+        "physical_work_certified": false,
+        "structural_steps": 3200
+      },
+      "history_sha256": "de604c4b9b04e8301e474d8b6dcd1b8088cb06d4a2e97e5306a5d11bbd26e518",
+      "trajectory_byte_identical": true
+    },
+    "law19-fine": {
+      "summary": {
+        "case": "run2_LAW19_quads",
+        "coupling_iterations": 6400,
+        "end": 0.1,
+        "full_case_qualified": false,
+        "gas_steps": 1603462,
+        "gas_work": {
+          "absolute_pressure_volume_work": 1.6180786052798824e-05,
+          "caloric_linearization_defect": 4.0641908686236363e-10,
+          "component_closure": -2.1282860850986386e-11,
+          "exact_internal_energy_change": 0.11231187435516626,
+          "injection_enthalpy": 2.369836903201484,
+          "outlet_enthalpy": 2.257508848445279,
+          "raw_first_law_residual": 3.851362260113835e-10,
+          "source_mass_roundoff": 8.454299512817123e-14,
+          "steps": 1603462,
+          "worst_accounted_species_mass_error": 1.2037062152420224e-35,
+          "worst_scaled_component_closure": 4.6555406752567945e-14,
+          "worst_species_mass_error": 8.454299543422805e-14
+        },
+        "maximum_geometry_mismatch": 1.0901769272062854e-14,
+        "maximum_structural_dt": 1.5625000000005218e-05,
+        "physical_work_certified": false,
+        "structural_steps": 6400
+      },
+      "history_sha256": "61dfdc85bd8495887a49e37a510de8eea714e9c2be1b50ebca0e0dcbf8b7544f",
+      "trajectory_byte_identical": true
+    },
+    "law58-coarse": {
+      "summary": {
+        "case": "run2_LAW58_quads",
+        "coupling_iterations": 3200,
+        "end": 0.1,
+        "full_case_qualified": false,
+        "gas_steps": 801766,
+        "gas_work": {
+          "absolute_pressure_volume_work": 1.622880023740274e-05,
+          "caloric_linearization_defect": 8.128045415673023e-10,
+          "component_closure": -4.7689495396438915e-11,
+          "exact_internal_energy_change": 0.11231195299028787,
+          "injection_enthalpy": 2.3698361596396484,
+          "outlet_enthalpy": 2.2575079786143344,
+          "raw_first_law_residual": 7.651150461708459e-10,
+          "source_mass_roundoff": -5.46590726807903e-15,
+          "steps": 801766,
+          "worst_accounted_species_mass_error": 0.0,
+          "worst_scaled_component_closure": 4.553735506604375e-14,
+          "worst_species_mass_error": 5.465842622259798e-15
+        },
+        "maximum_geometry_mismatch": 4.8668612821707325e-14,
+        "maximum_structural_dt": 3.1250000000010436e-05,
+        "physical_work_certified": false,
+        "structural_steps": 3200
+      },
+      "history_sha256": "1ade1ba91b819033ca1207ec379f4b1aef3473a63157c8a3055feca480c49d42",
+      "trajectory_byte_identical": true
+    },
+    "law58-fine": {
+      "summary": {
+        "case": "run2_LAW58_quads",
+        "coupling_iterations": 6400,
+        "end": 0.1,
+        "full_case_qualified": false,
+        "gas_steps": 1603462,
+        "gas_work": {
+          "absolute_pressure_volume_work": 1.622882824161234e-05,
+          "caloric_linearization_defect": 4.064190866379665e-10,
+          "component_closure": -6.597743952901128e-11,
+          "exact_internal_energy_change": 0.11231198683492456,
+          "injection_enthalpy": 2.369836903201484,
+          "outlet_enthalpy": 2.257508687878767,
+          "raw_first_law_residual": 3.404416471089456e-10,
+          "source_mass_roundoff": 8.452141908142229e-14,
+          "steps": 1603462,
+          "worst_accounted_species_mass_error": 1.2037062152420224e-35,
+          "worst_scaled_component_closure": 4.461383679362468e-14,
+          "worst_species_mass_error": 8.452141981099559e-14
+        },
+        "maximum_geometry_mismatch": 1.0901769272062854e-14,
+        "maximum_structural_dt": 1.5625000000005218e-05,
+        "physical_work_certified": false,
+        "structural_steps": 6400
+      },
+      "history_sha256": "6a3c50759dc47426df1a97ac4d95bccb63496f445a86d6a60a92b24168047b70",
+      "trajectory_byte_identical": true
+    }
+  },
+  "caloric_tolerance": 1e-10,
+  "frozen_manifest_sha256": "f235af3c3567aabd74b045da0ae449ce1c8cd16f321f3d32e12647d9fbcf2e12",
+  "accounted_mass_tolerance": 1e-14,
+  "cumulative_absolute_work_tolerance": 1e-08,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "limitation": "Prefix gas work only; fullEND40 and structural/contact/pressure coupling work remain required."
+}

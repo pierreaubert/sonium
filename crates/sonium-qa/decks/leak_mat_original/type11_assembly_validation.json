@@ -1,0 +1,251 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "type11_assembly": {
+    "accepted_pair_counts": [
+      20,
+      455,
+      1330
+    ],
+    "edges": 1212,
+    "full_case_qualified": false,
+    "initial_impacts": 0,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "scope": "Original ordered LINE/SURF edges and stiffness,nodal mass/position fields,all accepted TYPE11 pair sets and complete nodal force/stiffness scatter at cycles119-121. TYPE7 and full native END40 strict histories remain incomplete.",
+    "source_epoch_times": [
+      1.2976575932094816,
+      1.3051243406781832,
+      1.3122217356490455
+    ],
+    "source_epochs": 3,
+    "source_history_values_unchanged": 136382,
+    "worst_relative_nodal_mass_error": 4.229225727611277e-16,
+    "worst_scaled_component_error": 3.3306690738754696e-16
+  },
+  "porous_edge_wall_diagnostic": {
+    "consumed_outlet_mass": 0.00010611547607746529,
+    "consumed_species_enthalpy": 34.750408222418706,
+    "edge_pair_updates": 0,
+    "end": 2.0,
+    "final_gas_mass": 0.00030996733152801025,
+    "final_pressure": 0.00010137179054858402,
+    "final_volume": 329011.13819666434,
+    "full_case_qualified": false,
+    "maximum_edge_pairs": 0,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "porous_mass_rate": 0.0014737132149411027,
+    "porous_open_area": 230018.03302127513,
+    "scope": "Original LC*AC permeability,INTBAG=0 full area,full six-bucket A/B flow and computed-pressure mechanical coupling;fixed plane wall enabled;TYPE11 edge forces enabled;TYPE7 force assembly remains missing",
+    "shells": 612,
+    "steps": 4001,
+    "wall_impulse": [
+      0.0,
+      0.0,
+      0.00125181892324701
+    ],
+    "wall_kinetic_loss": 2.9698275671906907e-08,
+    "wall_projections": 287105,
+    "wall_reported_work": 0.0,
+    "worst_absolute_mass_balance_defect": 1.0093922225840046e-16
+  },
+  "source_refinement": {
+    "run2_LAW19_quads": {
+      "passed_histories": 22,
+      "physical_histories": 36,
+      "scales": [
+        0.1125,
+        0.05625
+      ],
+      "evidence": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_convergence_0p1125_0p05625.json"
+    },
+    "run2_LAW58_quads": {
+      "passed_histories": 22,
+      "physical_histories": 36,
+      "scales": [
+        0.1125,
+        0.05625
+      ],
+      "evidence": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_convergence_0p1125_0p05625.json"
+    }
+  },
+  "source_scratch": "target/miniqa-leak-edge-assembly-source-v2",
+  "source_probe_reproduces_compiled_unit": true,
+  "native_snapshot": "target/miniqa-leak-type11-assembly-native-v1",
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "b91bbc200e04098147604de066a402fb194459876b73fe814573e1b9c6e241aa"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "6577f8051def004519ff1e3eb9b1d86dba25527864670c7fcea8fdec5e66e8e2"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/plasticity/fabric19.rs",
+      "sha256": "f14096849362171bf36df16be565da6d37e233082223d095cf099bb039fd7fb4"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric19_point.rs",
+      "sha256": "82f20d656a7c79fa86ebe280f890245165cbaf5e5b9f42fde593b5162f660aa0"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_mass.rs",
+      "sha256": "a3139eaaf77c7f1bde87c5cfe533c72111b6c88bf8f6535c53e437625218112e"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+      "sha256": "0edfc1dee2bd039a9845600bba8ed69112730b51f06bc13b7af85a786f7f9d22"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/tr3_reference.rs",
+      "sha256": "114b842f9161191c72fb1abee3cdac67f68b13e02d0eef0dcad2bbddec2a2033"
+    },
+    {
+      "path": "crates/sonium-qa/Cargo.toml",
+      "sha256": "976c9bc1ae90db74f37cb13dd529c9939c94d5c6b10468b78476cb38d96b141c"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_outflow.rs",
+      "sha256": "96fc364b6818e19684a0f23d64659cce5889a745c9e43a9a600128e59d7446b4"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_permeability.rs",
+      "sha256": "cbe64b7d4cfa6b7fe9298d54483fa14719c28c9f48ad597e5d38e70e5c4834e9"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_thermo.rs",
+      "sha256": "3d98d9fe52aa35a77e4e547852e609891489b59df84dde29e7a79ed51448ca85"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_quad.rs",
+      "sha256": "1c03ab22f163080a24aaec3e33b603dacd49a0448465a05563ded41d2cc27fa5"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_gas_mechanics.rs",
+      "sha256": "0d5a76d58d9587e83c436dd828d5aadd33d9f04327d02a94e0a76dec5372f702"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "7cdb819cdddbd1bff546d4a7fbf24b969d66847ccbba160548251299baa9d12f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "0ebbf385ee58f34483ca4053fd6ce42b2766ac2f3f499cb8bff2c5426ebd938e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_plane_wall.rs",
+      "sha256": "879abdbd711e6a573552e436f0d87d3effea1397a90d0ffccac3e49e8f6b578c"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "e14d9f8f935a3ba12ed26ee10d0ba98b22fc6a636886bf2afdff7db424723ebc"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type11_assembly.rs",
+      "sha256": "6ae0ade0b2f31ee856a948fa5858b2988c796eaabfaf0d7341077871a2a0d14e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_type11_pair.rs",
+      "sha256": "82eea723d0d3282687ae2440de5a8ea170d6882358acc2da0f25969776093740"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_gas_mechanics.rs",
+      "sha256": "f443adc81e232880fad492ee9c90208abf7f635a658948c6f1d58bd0910358ca"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_porous_mechanics.rs",
+      "sha256": "2ae7ef2800f73bca9449b6bab88f51e5e0cdc06a146018663034e01419e4a725"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_type11_assembly.rs",
+      "sha256": "e16c334f1795908b25fc03f00b8a12e0fa96acaa87f55cee0954af795aa60cbf"
+    },
+    {
+      "path": "scripts/audit_leak_edge_assembly.py",
+      "sha256": "cde04fac0ccd2cb267c6887e52de80dfc8dffb560078d21a4885977bef43e8bc"
+    },
+    {
+      "path": "scripts/diagnose_leak_source.py",
+      "sha256": "6f7010bd4d92ff920212c3183c94f3b4233a8cb469523d29ef4947f5fbf38aa5"
+    },
+    {
+      "path": "scripts/probe_leak_edge_topology.py",
+      "sha256": "815110fa2b7cdccee2baea19da07d30e74eb317a3974fa64513f921ec590cd7c"
+    },
+    {
+      "path": "scripts/test_audit_leak_edge_assembly.py",
+      "sha256": "5e6327d34f847eca4431d334ebdfcfa8260c384d37186b72832fe90cf0fa1a03"
+    },
+    {
+      "path": "scripts/test_diagnose_leak_source.py",
+      "sha256": "02ff24833532c2bd1c64400b41375d278938221a96913e12cf30c75c4bdd6eb8"
+    }
+  ],
+  "executables": [
+    {
+      "path": "target/miniqa-leak-type11-assembly-native-v1/miniqa_leak_type11_assembly",
+      "sha256": "17b4f438c9c0b3ac4d0033814963c629f6708219c5a533468593301705e64a64"
+    },
+    {
+      "path": "target/miniqa-leak-type11-assembly-native-v1/miniqa_leak_porous_mechanics",
+      "sha256": "1e7622ed423996f2d5b6cff430dd75e28aa52ecd794f995c60d9a60d2578af60"
+    }
+  ],
+  "checks": {
+    "focused_rust_tests": 34,
+    "source_audit_tests": 20,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Implement original TYPE7 node-to-face assembly including triangle handling and source search exclusions;then complete combined native END40 trajectories and distinct LAW58 mechanics. Original source .1125/.05625 pair still passes only22/36 histories per case;continue strict temporal refinement. No native/source history gate or physical-work qualification is complete."
+}

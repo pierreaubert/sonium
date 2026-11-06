@@ -3,7 +3,7 @@
 //! New/retained owners and force histories advance in source order. Nodal
 //! shooting tags and boundary refresh are scheduled by the contact-stage caller.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 use super::{
     contact::Face,
     forces::{Scene, Selected},
@@ -98,7 +98,7 @@ impl FaceBounds {
     }
 
     fn accepts(
-        self,
+        &self,
         point: [f64; 3],
         velocity: [f64; 3],
         secondary_gap: f64,
@@ -125,6 +125,111 @@ impl FaceBounds {
             }
         }
         Ok(true)
+    }
+}
+
+/// Conservative unions of the existing source bounds, rebuilt each force epoch.
+#[derive(Debug)]
+struct SearchBounds {
+    faces: Vec<Option<FaceBounds>>,
+    order: Vec<usize>,
+    nodes: Vec<BoundsNode>,
+}
+
+#[derive(Debug)]
+struct BoundsNode {
+    bounds: FaceBounds,
+    range: std::ops::Range<usize>,
+    children: Option<[usize; 2]>,
+}
+
+impl SearchBounds {
+    fn new(faces: Vec<Option<FaceBounds>>) -> Self {
+        let order = faces
+            .iter()
+            .enumerate()
+            .filter_map(|(i, face)| face.as_ref().map(|_| i))
+            .collect::<Vec<_>>();
+        let mut tree = Self {
+            faces,
+            nodes: Vec::with_capacity(2 * order.len()),
+            order,
+        };
+        if !tree.order.is_empty() {
+            tree.branch(0..tree.order.len());
+        }
+        tree
+    }
+
+    fn branch(&mut self, range: std::ops::Range<usize>) -> usize {
+        let mut bounds = self.faces[self.order[range.start]]
+            .expect("only active faces enter the search hierarchy");
+        for &i in &self.order[range.clone()] {
+            let face = self.faces[i]
+                .as_ref()
+                .expect("only active faces enter the search hierarchy");
+            for d in 0..3 {
+                bounds.lower[d] = bounds.lower[d].min(face.lower[d]);
+                bounds.upper[d] = bounds.upper[d].max(face.upper[d]);
+                bounds.slow[d] = bounds.slow[d].min(face.slow[d]);
+                bounds.fast[d] = bounds.fast[d].max(face.fast[d]);
+            }
+            bounds.gap = bounds.gap.max(face.gap);
+        }
+        let index = self.nodes.len();
+        self.nodes.push(BoundsNode {
+            bounds,
+            range: range.clone(),
+            children: None,
+        });
+        // Eight faces amortize tree traversal without requiring individual
+        // allocations. Every surviving face still receives its original test.
+        if range.len() > 8 {
+            let mut axis = 0;
+            for d in 1..3 {
+                if bounds.upper[d] - bounds.lower[d] > bounds.upper[axis] - bounds.lower[axis] {
+                    axis = d;
+                }
+            }
+            let faces = &self.faces;
+            self.order[range.clone()].sort_unstable_by(|&a, &b| {
+                faces[a].as_ref().expect("active search face").lower[axis]
+                    .total_cmp(&faces[b].as_ref().expect("active search face").lower[axis])
+                    .then(a.cmp(&b))
+            });
+            let middle = range.start + range.len() / 2;
+            let left = self.branch(range.start..middle);
+            let right = self.branch(middle..range.end);
+            self.nodes[index].children = Some([left, right]);
+        }
+        index
+    }
+
+    fn candidates(&self, point: [f64; 3], velocity: [f64; 3], gap: f64, dt: f64) -> Vec<usize> {
+        let mut result = Vec::new();
+        if self.nodes.is_empty() {
+            return result;
+        }
+        let mut stack = vec![0];
+        while let Some(index) = stack.pop() {
+            let node = &self.nodes[index];
+            // Union extrema and gap make this margin at least every child
+            // margin. A rejected node therefore cannot contain an accepted face.
+            // If a union overflows, decline pruning: the original ordered leaf
+            // tests retain their own overflow errors and early-axis behavior.
+            if node.bounds.accepts(point, velocity, gap, dt) == Ok(false) {
+                continue;
+            }
+            if let Some([left, right]) = node.children {
+                stack.push(right);
+                stack.push(left);
+            } else {
+                result.extend_from_slice(&self.order[node.range.clone()]);
+            }
+        }
+        // Hierarchy layout must never change source owner/tie reduction order.
+        result.sort_unstable();
+        result
     }
 }
 
@@ -209,12 +314,12 @@ impl Scene<'_> {
             }
         }
         let bounds = if new_queries.is_empty() {
-            Vec::new()
+            None
         } else {
-            self.search_bounds()?
+            Some(self.search_bounds()?)
         };
         for query in new_queries {
-            if let Some(winner) = self.select_new_owner(query, Some(&bounds))? {
+            if let Some(winner) = self.select_new_owner(query, bounds.as_ref())? {
                 next.owners.insert(query.secondary, winner);
                 selected.push(winner);
             }
@@ -558,7 +663,7 @@ impl Scene<'_> {
         }))
     }
 
-    fn search_bounds(&self) -> Result<Vec<Option<FaceBounds>>, &'static str> {
+    fn search_bounds(&self) -> Result<SearchBounds, &'static str> {
         let mut bounds = Vec::with_capacity(self.topology.segments.len());
         for segment in &self.topology.segments {
             if segment.stiffness <= 0.
@@ -585,7 +690,7 @@ impl Scene<'_> {
                 segment.gap.sorting,
             )?));
         }
-        Ok(bounds)
+        Ok(SearchBounds::new(bounds))
     }
 
     /// Selects a new owner after original I25OPTCD axis-aligned rejection.
@@ -604,7 +709,7 @@ impl Scene<'_> {
     fn select_new_owner(
         &self,
         query: Query,
-        bounds: Option<&[Option<FaceBounds>]>,
+        bounds: Option<&SearchBounds>,
     ) -> Result<Option<Selected>, &'static str> {
         if !self
             .topology
@@ -635,7 +740,12 @@ impl Scene<'_> {
             .ok_or("missing HA8 search secondary gap")?;
         let mut reduction = NewImpactSelection::default();
         let mut selected = None;
-        for segment in &self.topology.segments {
+        let candidates = bounds.map_or_else(
+            || (0..self.topology.segments.len()).collect(),
+            |tree| tree.candidates(point, velocity, gap, query.previous_dt),
+        );
+        for index in candidates {
+            let segment = &self.topology.segments[index];
             if segment.stiffness <= 0.
                 || segment.nodes.contains(&query.secondary)
                 || (matches!(segment.face, Face::Shell(_)) && segment.prepared.segment_type <= 0)
@@ -644,8 +754,10 @@ impl Scene<'_> {
             }
             if let Some(bounds) = bounds {
                 let bound = bounds
+                    .faces
                     .get(segment.id - 1)
                     .ok_or("missing HA8 cached search face")?
+                    .as_ref()
                     .ok_or("missing active HA8 search bound")?;
                 if !bound.accepts(point, velocity, gap, query.previous_dt)? {
                     continue;
@@ -707,6 +819,60 @@ mod tests {
         let bound = FaceBounds::new(zero, zero, 0.).unwrap();
         assert!(bound.accepts([0.; 3], [f64::MAX; 3], 0., f64::MAX).is_err());
         assert!(bound.accepts([0.; 3], [0.; 3], 0., -1.).is_err());
+    }
+
+    #[test]
+    fn hierarchy_preserves_every_exhaustive_hit_and_original_face_order() {
+        let reference: serde_json::Value = serde_json::from_str(include_str!(
+            "../../decks/type25_original/hexa8/ha8_search_bounds_reference.json"
+        ))
+        .unwrap();
+        let rows = reference["records"].as_array().unwrap();
+        let faces = rows
+            .iter()
+            .map(|row| {
+                Some(
+                    FaceBounds::new(
+                        serde_json::from_value(row["vertices"].clone()).unwrap(),
+                        serde_json::from_value(row["main_velocity"].clone()).unwrap(),
+                        row["main_gap"].as_f64().unwrap(),
+                    )
+                    .unwrap(),
+                )
+            })
+            .chain([None])
+            .collect();
+        let tree = SearchBounds::new(faces);
+        for row in rows {
+            let point = serde_json::from_value(row["point"].clone()).unwrap();
+            let velocity = serde_json::from_value(row["secondary_velocity"].clone()).unwrap();
+            let gap = row["secondary_gap"].as_f64().unwrap();
+            let dt = row["dt"].as_f64().unwrap();
+            let candidates = tree.candidates(point, velocity, gap, dt);
+            assert!(candidates.windows(2).all(|w| w[0] < w[1]));
+            for (i, face) in tree.faces.iter().enumerate() {
+                if let Some(face) = face
+                    && face.accepts(point, velocity, gap, dt).unwrap()
+                {
+                    assert!(
+                        candidates.binary_search(&i).is_ok(),
+                        "lost original face {i}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn hierarchy_declines_pruning_on_overflow_and_handles_no_active_faces() {
+        let bound = FaceBounds::new([[0.; 3]; 4], [[f64::MAX; 3]; 4], 0.).unwrap();
+        let tree = SearchBounds::new(vec![Some(bound); 17]);
+        assert_eq!(
+            tree.candidates([0.; 3], [0.; 3], 0., f64::MAX),
+            (0..17).collect::<Vec<_>>()
+        );
+        let empty = SearchBounds::new(vec![None; 17]);
+        assert!(empty.candidates([0.; 3], [0.; 3], 0., 1.).is_empty());
     }
 
     #[test]

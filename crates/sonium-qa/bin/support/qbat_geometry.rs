@@ -1,7 +1,8 @@
-//! Native QBAT geometry under development for the full SMOKE_TEST shell driver.
+//! Native undrilled QBAT geometry for full-deck SMOKE_TEST and LEAK development.
 //!
-//! Coordinates and directors evolve with the element. This module supplies no
-//! frozen stiffness or reference response data and does not certify parity.
+//! The generic path evolves coordinates and directors. ISMSTR11 keeps its
+//! reference shape while following the current element frame. Constitutive
+//! history, nodal dynamics and full-case qualification belong to the callers.
 
 // Rust guideline compliant 2026-02-21
 use std::collections::BTreeMap;
@@ -52,7 +53,7 @@ fn symmetric_frame(r: Vector, s: Vector) -> Frame {
     [tangent, cross(normal, tangent), normal]
 }
 
-/// Current geometry of one isotropic, undrilled QBAT quadrilateral.
+/// Geometric data of one undrilled QBAT quadrilateral.
 #[derive(Debug, Clone)]
 pub struct Geometry {
     flat: bool,

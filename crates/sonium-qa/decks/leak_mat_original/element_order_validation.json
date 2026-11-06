@@ -1,0 +1,132 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "physical_connectivity_only": true,
+  "computed_source_quad_order_matches": 588,
+  "quad_source_fixture": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz",
+  "quad_source_fixture_sha256": "dfc0c6cf971d15cce5befa9b58ff7bd275676ff2d62b9acbded542f629fa925e",
+  "sources": [
+    {
+      "path": "starter/source/spmd/cpp_reorder_elements.cpp",
+      "sha256": "4c1997004ce054a723b76d73c4fe28743314cb72389ee2beced6f48ada700269"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cgrtails.F",
+      "sha256": "bc1867da4677b1b3aa0aad6c8d689e7d59162ca0413ac757a3e50a946c65c84e"
+    },
+    {
+      "path": "starter/source/elements/sh3n/coque3n/c3grtails.F",
+      "sha256": "fd4a8b10588c14b17539eca5ad7f0fe41cf34a36fb19e95533359d68433dd7db"
+    }
+  ],
+  "module": "crates/sonium-qa/bin/support/leak_element_order.rs",
+  "native_jobs": {
+    "law19": "target/miniqa-leak-ordered-v1/law19/job.json",
+    "law58": "target/miniqa-leak-ordered-v1/law58/job.json"
+  },
+  "original_adaptive_comparisons": {
+    "law19": {
+      "comparison": {
+        "passed_histories": 32,
+        "budgets": {
+          "ADDED MASS": 6.938893999951853e-10,
+          "Airbags 1 DAB ~1": 0.006802747429694835,
+          "Airbags 1 DAB ~2": 0.006955798526658301,
+          "Airbags 1 DAB ~3": 0.002696151100516588,
+          "Airbags 1 DAB ~4": 0.000794361469006658,
+          "Airbags 1 DAB ~5": 0.0006237216965006304,
+          "Airbags 1 DAB ~6": 0.000794361469006658,
+          "Airbags 1 DAB ~7": 1.4333134931418157,
+          "Airbags 1 DAB ~8": 0.0,
+          "Airbags 1 DAB ~9": 0.0,
+          "CONTACT ENERGY": 23.570034564990404,
+          "DAMPING CONTACT ENERGY": 0.0,
+          "ELASTIC CONTACT ENERGY": 23.570034564990404,
+          "EXTERNAL WORK": 0.003418158943388294,
+          "FRICTIONAL CONTACT ENERGY": 0.0,
+          "HOURGLASS ENERGY": 0.019694878344776266,
+          "INLET ENERGY": 0.0,
+          "INLET MASS": 0.0,
+          "INTERNAL ENERGY": 0.003524168530802098,
+          "KINETIC ENERGY": 0.01974717112715058,
+          "MASS": 1.3619439858120293e-06,
+          "NO NAME": 0.0006584572027607576,
+          "OUTLET ENERGY": 0.0,
+          "OUTLET MASS": 0.0,
+          "PERCENTAGE ADDED MASS": 1.2008249855801935e-06,
+          "PLASTIC WORK": 0.0,
+          "ROTATION ENERGY": 0.0,
+          "SPRING ENERGY": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~1": 0.000794361469006658,
+          "VENT Airbags 1000000001 DAB 1 ~2": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~3": 1.4333134931418157,
+          "VENT Airbags 1000000001 DAB 1 ~4": 0.0026039004122179192,
+          "VENT Airbags 1000000001 DAB 1 ~5": 0.0027218461686618718,
+          "X-MOMENTUM": 0.28540828451888106,
+          "Y-MOMENTUM": 0.8979507638447853,
+          "Z-MOMENTUM": 0.01892021870240975
+        },
+        "relative_tolerance": 0.01,
+        "absolute_rms_tolerance": 1e-08
+      },
+      "full_case_qualified": false,
+      "physical_work_certified": false
+    },
+    "law58": {
+      "comparison": {
+        "passed_histories": 31,
+        "budgets": {
+          "ADDED MASS": 6.938893999951853e-10,
+          "Airbags 1 DAB ~1": 0.03955883895799023,
+          "Airbags 1 DAB ~2": 0.042098983617887255,
+          "Airbags 1 DAB ~3": 0.008604522859336163,
+          "Airbags 1 DAB ~4": 0.0017195359075395076,
+          "Airbags 1 DAB ~5": 0.0019900846902946774,
+          "Airbags 1 DAB ~6": 0.0017195359075395076,
+          "Airbags 1 DAB ~7": 3.9679149237016724,
+          "Airbags 1 DAB ~8": 0.0,
+          "Airbags 1 DAB ~9": 0.0,
+          "CONTACT ENERGY": 9.265152593540279,
+          "DAMPING CONTACT ENERGY": 0.0,
+          "ELASTIC CONTACT ENERGY": 9.265152593540279,
+          "EXTERNAL WORK": 0.020182217446329913,
+          "FRICTIONAL CONTACT ENERGY": 0.0,
+          "HOURGLASS ENERGY": 0.21707170654485392,
+          "INLET ENERGY": 0.0,
+          "INLET MASS": 0.0,
+          "INTERNAL ENERGY": 0.08518289696320139,
+          "KINETIC ENERGY": 0.08021582167473544,
+          "MASS": 1.3619439858120293e-06,
+          "NO NAME": 0.1791296182399565,
+          "OUTLET ENERGY": 0.0,
+          "OUTLET MASS": 0.0,
+          "PERCENTAGE ADDED MASS": 1.2008249855801935e-06,
+          "PLASTIC WORK": 0.0,
+          "ROTATION ENERGY": 0.0,
+          "SPRING ENERGY": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~1": 0.0017195359075395076,
+          "VENT Airbags 1000000001 DAB 1 ~2": 0.0,
+          "VENT Airbags 1000000001 DAB 1 ~3": 3.9679149237016724,
+          "VENT Airbags 1000000001 DAB 1 ~4": 0.014875734224510665,
+          "VENT Airbags 1000000001 DAB 1 ~5": 0.015514078713204803,
+          "X-MOMENTUM": 0.36687711630326286,
+          "Y-MOMENTUM": 1.175353251944173,
+          "Z-MOMENTUM": 0.01770265999380383
+        },
+        "relative_tolerance": 0.01,
+        "absolute_rms_tolerance": 1e-08
+      },
+      "full_case_qualified": false,
+      "physical_work_certified": false
+    }
+  },
+  "checkpoint_report": "target/miniqa-leak-nodal-runtime-ordered-v2.json",
+  "scope": "Runtime Cuthill-McKee quads and source-cost-ordered triangles match all612 observed positions. Actual original PARITH/ON force gathering instead uses external-ID skyline order,followed by sorted individual contact components. Earlier adaptive results are retained as historical pre-PARITH corrections.",
+  "computed_source_triangle_order_matches": 24,
+  "computed_source_total_element_order_matches": 612,
+  "selected_parith_mode": 1,
+  "direct_corner_major_force_assembly_active": false,
+  "current_validation": "parith_assembly_validation.json"
+}

@@ -1,0 +1,171 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Coupled controlled legacy-frame TR3 LAW19 reference-offset, finite-step kinematics, viscosity, force and reported-work histories plus the observed active C3DT3 timestep/stiffness branch. Complete transient bag dynamics remain incomplete.",
+  "controlled_histories": 216,
+  "coupled_updates": 1944,
+  "original_triangle_shapes": 24,
+  "distorted_triangle_shapes": 3,
+  "controlled_epochs": 9,
+  "timestep_controls": 1944,
+  "worst_scaled_coupled_runtime_error": 0.0,
+  "worst_scaled_initial_energy_error": 3.469446951953614e-18,
+  "worst_scaled_timestep_error": 0.0,
+  "startup_mesh_test": "All24 original triangles constructed from physical mesh initialization and reset at time zero; all original force components and dynamic work are zero after the runtime reset.",
+  "atomicity": "Failed geometry/time updates and viscosity overflow after material evaluation preserve every committed shell state.",
+  "timestep_scope": "Observed NODADT0,IDTMINS0,IDTMIN7=2,DTMIN7=0,G_DT1,JSMS0,MTN19,IGTYP9,OFF1,OFFG2,ALPE1,zero offset. No nodal timestep,mass scaling or deletion implementation claim.",
+  "timestep_source_observation": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/timestep_validation.json",
+  "source_observations": {
+    "triangles": 24,
+    "cycles": 3,
+    "records": 72,
+    "unchanged_history_values": 185,
+    "unchanged_times": 5,
+    "timestep_factor": 0.8999999761581421
+  },
+  "source_scratch": [
+    "target/miniqa-fabric19-tr3-source-v1",
+    "target/miniqa-tr3-timestep-source-v2"
+  ],
+  "observational_engine_root": "target/miniqa-leak-tr3-timestep-v2",
+  "failed_attempts_retained": [
+    "target/miniqa-leak-tr3-timestep-v1",
+    "target/miniqa-tr3-timestep-source-v1"
+  ],
+  "source_provenance": [
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3evec3.F",
+      "sha256": "32299c6e8ccfbd8c9a50a80296a112ef437311cfd2968661f07e5bb7e6ed604a"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3deri3.F",
+      "sha256": "d414db14ccf2e41173f3abf0e24fb728c376924deeb9e142bcc054c7a50bf671"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3defo3.F",
+      "sha256": "8f295457ee1bf33ddb4d1a66240f0c9ee0374dc899616c001a2a4f51934bc814"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3curv3.F",
+      "sha256": "3c0ea629778e1c08c3e33d453c60755e7f69628223d7ea6182b30f66384c3fa6"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3stra3.F",
+      "sha256": "89fa371f45da2f80efd9281f979f112353f4dbd4f3835569365f7cfe4e16fbe4"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3fint3.F",
+      "sha256": "6be7aef2cde7058e73b87f3e41a265e3aefcdc3abd17366e566173513cad0e99"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3fcum3.F",
+      "sha256": "81fb103f64d079e5df1e4a58f1754098d3340bf4532d6f98bd92f2cf26fb5c7b"
+    },
+    {
+      "path": "engine/source/elements/sh3n/coque3n/c3mcum3.F",
+      "sha256": "9ec4b0a7583a52c8083dd5287223cfd371a7e35d90f900574c7b9e9f3b783c47"
+    },
+    {
+      "path": "engine/source/materials/mat_share/mulawc.F90",
+      "sha256": "75db2308925c7c78a2c83deebcc14af75505c7ce05dc6f9f33f984f2242a7137"
+    },
+    {
+      "path": "common_source/modules/constant_mod.F",
+      "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+    },
+    {
+      "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+      "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+    },
+    {
+      "path": "engine/source/materials/mat/mat019/sigeps19c.F",
+      "sha256": "78d022e9c402cde4e02c755ee6bc2205e32305d52fd0b7928c4609029fa6a11c"
+    },
+    {
+      "path": "engine/source/airbag/roto.F",
+      "sha256": "35eb952010dc2e038964525d9f3d1dc8f732b02ded9f37760aa3c003a7ec9cc7"
+    },
+    {
+      "path": "engine/source/airbag/uroto.F",
+      "sha256": "eb5689a3b46c63c30e6633400bbaa6476dc83bd8a80988f57a33a44d9c96a930"
+    }
+  ],
+  "source_wrapper_sha256": "c316e76d9030b2cf9174fd74d24123ed079a193665c7929d5164c4868d7b2863",
+  "source_executable_sha256": "f4220ef68a6b26b1c334ba6f234920ab9d7e38297377b88732d2a04d46997535",
+  "source_input_sha256": "3252a5504a5ccfa9ca1bbae44f9f287b75f87f6e47bd02128333fa784c44895a",
+  "source_output_sha256": "5eebfad78c04920a0f6012489eab84a4f5727a1a564abb9f4a589fff519c1d66",
+  "native_snapshot": "target/miniqa-tr3-coupled-native-v1",
+  "binaries": [
+    {
+      "name": "miniqa_leak_fabric19_tr3",
+      "sha256": "b746c4d4bf3731ecbf6d7b6e2faa9ee1b029916b727ca3d1140cf7330da21e29"
+    },
+    {
+      "name": "miniqa_leak_tr3_timestep",
+      "sha256": "16e3813239614f47efd9952e57a6263a9c89f7001b0f441e0f7e079ab352c375"
+    }
+  ],
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "af0687e46eaef6d31a91ae6cab7843432e76502386d5e726cd73572db8838514"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_fabric19_tr3.rs",
+      "sha256": "4a4bc529d0848ffa5aed13451a572373db81bcea2876f5f77b2b66532dc10d2e"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3_timestep.rs",
+      "sha256": "5db91aa8469a0d637cbd28f9d20a5893a7dac10b9eebd306ab6907fe9afcbd5d"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric19_tr3.py",
+      "sha256": "e5fef0f4db7315a11864f81fc7f362208dbe5941e5333e578ccbb4eda8a2a323"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_timestep.py",
+      "sha256": "ede37c9f322a54bf1ae9fc30cd557607b880d854ccf478f31a9fd0f9c6e77027"
+    },
+    {
+      "path": "scripts/probe_leak_tr3_timestep.py",
+      "sha256": "b5cfc7bef94b8a8ac4d9b1da5cad73cbb13c6d096d88145222ec0102bce85237"
+    },
+    {
+      "path": "scripts/audit_leak_tr3_timestep.py",
+      "sha256": "177002ff3d02301a34f603a44ad212ff28be6245933e55de76f59b91782d3ba5"
+    },
+    {
+      "path": "scripts/test_audit_leak_tr3_timestep.py",
+      "sha256": "8c523830e4e151b16ae9ec0283c81470a909e18911e6fac961fb2fce04ca1590"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric19_tr3_source.json.gz",
+      "sha256": "4d13d9c0656e71fb63125178f3a212c09cfa21b5d564fed17c01c545dd8b1b16"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/tr3_timestep_source.json.gz",
+      "sha256": "a299dcf382c328baa8134c359578dc5cba600e6b27d14683c5db5c8b2e118169"
+    }
+  ],
+  "checks": {
+    "rust": "9 focused Rust tests passed",
+    "python": "4 negative observation-audit tests passed;py_compile passed;both compiled probes and source observation audit executed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and both focused examples passed with existing warnings",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Assemble all612 original shell material/force histories with the actual per-part controls and timestep caller, then complete gas/injection/pressure and TYPE7/TYPE11 contact dynamics,LAW58,and strict full-case source/native convergence and parity. No case promotion until the original full histories pass."
+}

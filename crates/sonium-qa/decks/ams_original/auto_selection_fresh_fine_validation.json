@@ -1,0 +1,32 @@
+{
+  "case": "AMS/auto_element_selection",
+  "complete_fresh_fine_trajectory": true,
+  "whole_fresh_gate_complete": false,
+  "end": 0.015,
+  "steps": 24000001,
+  "force_epochs": 24000002,
+  "retained_observations": 15001,
+  "physical_histories": 175,
+  "all_fresh_history_channels_spring_loads_and_work_exact_to_previous_full_fine": true,
+  "shared_observation_canonical_sha256": "962d5303d922a9b748a3a3c6d0c4bbeb472fa4182a32ef92f5ebec2ef12553fe",
+  "fresh_history_sha256": "7fc2da0099cbc63f1ccd0dcf995dcabac12e38d2d60f132aa1e8bb25974a651c",
+  "fresh_summary": {
+    "active_cap_steps": 24000000,
+    "force_epochs": 24000002,
+    "maximum_dt": 6.25e-10,
+    "steps": 24000001,
+    "target": 1.875e-08,
+    "time": 0.015,
+    "work": {
+      "cumulative_kinetic": 3.1865256574413514e-13,
+      "epochs": 24000002,
+      "field_work": 3.3765684174541746e-10,
+      "local_kinetic": 5.10735270443119e-15,
+      "peak_external": 7140.1813004607775
+    }
+  },
+  "source": "target/miniqa-auto-selection-coupled-dense-v2/fine/job.json",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Completed24million-step fresh fine trajectory only; every saved field matches the prior complete fine control. Independent work counts and all three limits pass. Fresh finest48million-step trajectory and full1234-budget QA_RESULT still required."
+}

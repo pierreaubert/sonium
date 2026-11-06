@@ -1,0 +1,130 @@
+{
+  "case": "AMS/boxbeam",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "purpose": "Execution performance controls only; full original49 case qualification requires the unchanged full gate.",
+  "controls": {
+    "full": {
+      "end": 8.01,
+      "maximum_dt": 0.0015,
+      "fixed_ams_target": 0.0015
+    },
+    "refined": {
+      "end": 0.012,
+      "maximum_dt": 1.46484375e-06,
+      "fixed_ams_target": 1.46484375e-06
+    },
+    "checked_work": true,
+    "ams_factor": 0.67,
+    "native_tolerance": 1e-11
+  },
+  "all_control_history_and_summary_bytes_exact": true,
+  "measured_runtime": {
+    "full": {
+      "baseline": {
+        "wall_seconds": 64.64,
+        "user_seconds": 63.82,
+        "system_seconds": 14.0,
+        "normal_exit": 0,
+        "command": [
+          "/usr/bin/time",
+          "-f",
+          "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+          "-o",
+          "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-pgo-v1/bench-full-baseline.timing.json",
+          "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-pgo-v1/diagnostic-baseline-native",
+          "--end",
+          "8.01",
+          "--dt",
+          ".0015",
+          "--target",
+          ".0015",
+          "--work",
+          "true"
+        ]
+      },
+      "worker_and_pgo": {
+        "wall_seconds": 56.08,
+        "user_seconds": 55.61,
+        "system_seconds": 0.47,
+        "normal_exit": 0
+      },
+      "measured_wall_reduction": 0.13242574257425743
+    },
+    "refined": {
+      "baseline": {
+        "wall_seconds": 61.21,
+        "user_seconds": 61.05,
+        "system_seconds": 0.71,
+        "normal_exit": 0,
+        "command": [
+          "/usr/bin/time",
+          "-f",
+          "{\"wall_seconds\":%e,\"user_seconds\":%U,\"system_seconds\":%S}",
+          "-o",
+          "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-pgo-v1/bench-refined-baseline.timing.json",
+          "/home/pierre/src/all_of_sonium/sonium/target/miniqa-boxbeam-pgo-v1/diagnostic-baseline-native",
+          "--end",
+          ".012",
+          "--dt",
+          ".00000146484375",
+          "--target",
+          ".00000146484375",
+          "--work",
+          "true"
+        ]
+      },
+      "worker_and_pgo": {
+        "wall_seconds": 56.3,
+        "user_seconds": 56.28,
+        "system_seconds": 0.0,
+        "normal_exit": 0
+      },
+      "measured_wall_reduction": 0.08021565103741224
+    }
+  },
+  "pgo_instruction_comparison": {
+    "checked_mode_instructions": {
+      "baseline": 3960855275,
+      "pgo": 3709115758
+    },
+    "reduction": 0.06355685818386791,
+    "whole_profile_output_bytes_identical": true,
+    "full_case_qualified": false
+  },
+  "final_production": {
+    "production_executable_sha256": "63dfbad2446f3277cda50b45efe525ec67c06ea2adf1d4e40286d6ca167864c7",
+    "source_gate_entry_sha256": "e079225cdb5bc6fa7b1fdbb63601df04f3b05fc5d6b87f67a3bf7f299e81342b",
+    "source_support_gate_sha256": "2bffb0b138bc0ad35435872045c206678640bc93e24a3663506cd1496efe221c",
+    "production_entry_guard_expected_failure": true,
+    "static_checks_and_tests": {
+      "check": 0,
+      "clippy": 0,
+      "test": 0
+    },
+    "single_worker_per_trajectory": true,
+    "full_case_qualified": false
+  },
+  "profile_sha256": "15be31da249e4c08878817e36c0c4e6ea91d58fe7100a71198d6684854d862d4",
+  "concurrent_worker_startup_fixture": {
+    "path": "crates/sonium-qa/decks/ams_original/worker_context_startup_reference.json",
+    "sha256": "5c7a63c102160ddca291334417fadb468325361bf46379f17a3b6fa4d329984f",
+    "two_concurrent_independent_worker_trajectories_equal_frozen_history_and_summary_bytes": true
+  },
+  "root_family_tests_passed": 22,
+  "final_gate_tests_passed": 7,
+  "root_cargo_check_exit": 0,
+  "root_cargo_clippy_exit": 0,
+  "known_build_cache_issue": "Preserved initial diagnostic artifact reused due to old source timestamps; forced source rewrite/rebuild and checked actual production QA entry before launching full gate. Final artifact SHA above is authoritative.",
+  "evidence_sha256": {
+    "target/miniqa-boxbeam-pgo-v1/instruction-comparison.json": "e1bf63d160fa4c567b1a3ec8c841062d78f60c55bde7a573175c8942f14051ec",
+    "target/miniqa-boxbeam-pgo-v1/runtime-comparison.json": "b638f19c83f0b4eb134c9fe0c6657acad182c60d64e7c70f7e36d56cd194d487",
+    "target/miniqa-boxbeam-pgo-v1/worker-context-comparison.json": "806f4fa34d7ce18efc0b4d974d812610599ee24f4883dd07112ec353adf1eaca",
+    "target/miniqa-boxbeam-pgo-v1/worker-pgo-comparison.json": "bfecfbd478c4ac115cfa6a422903d3c3c855809cbe876ef676517aa43c737351",
+    "target/miniqa-boxbeam-pgo-v1/worker-pgo-final-production.json": "088e4afc862de88f6f22c08fd0fa0c74dac3e2b9f86208d26365f884bdafc71b",
+    "target/miniqa-boxbeam-pgo-v1/concurrent-worker-tests.log": "b4204baf6b45c687182b79b06d4928bcc923d8e15ca372429dfe221f429b01a7",
+    "target/miniqa-boxbeam-pgo-v1/worker-pgo-final-check.log": "2fbaaa1a802a66d7ead4aec67b9f12ce68ee4417869e685f86bbd981a80f9029",
+    "target/miniqa-boxbeam-pgo-v1/worker-pgo-final-clippy.log": "c79ea497392392a5e0460d7e48221c00e48d628afe4809c98440f396a9391b26",
+    "target/miniqa-boxbeam-pgo-v1/worker-pgo-final-test.log": "88fe59ebaedf43389c9ae303e0cf52c63c87f57ce7098a8dceb871265e781d9f"
+  }
+}

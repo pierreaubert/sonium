@@ -1,0 +1,146 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Original closed SURF/PART/4,612 current shell faces and602 physical nodes. Current geometric normals/oriented volume/SUM_6_FLOAT totals and uniform pressure loads are implemented and coupled to independent mechanical motion. Prescribed pressure in the integration diagnostic;not original gas/contact dynamics.",
+  "source_controls": 7416,
+  "worst_scaled_source_error": 0.0,
+  "source_metadata": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Unchanged get_volume_area surface geometry blocks,full uniform VOLPRE loop with uniform non-jet pressures,and full SUM_6_FLOAT. All612 original folded/reference/warped faces and6 distorted triangle controls. Original folded aggregate only;not full airbag dynamics.",
+    "sources": [
+      {
+        "path": "engine/source/airbag/get_volume_area.F90",
+        "sha256": "4ee6f4489ddbf70c5bf8f68a516adb051f6605e9b3e4a125c43d9d19d2a8419d"
+      },
+      {
+        "path": "engine/source/airbag/volpres.F",
+        "sha256": "55b32411cc889a365b579268472f04b357fc705b20c737c9f62bcc5f7c49470c"
+      },
+      {
+        "path": "engine/source/system/parit.F",
+        "sha256": "9cfe1825056bee890a3746e5faa0256073cfbf06dca7fb6e330579e2d5db7c34"
+      },
+      {
+        "path": "common_source/modules/constant_mod.F",
+        "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+      }
+    ],
+    "constants": {
+      "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+      "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+      "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "dependency": {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/initial_state_source.json.gz",
+      "sha256": "4211cb982e638de297e9b06e9836e425459b08022e196bad90241e4fbaeaec49"
+    },
+    "wrapper_sha256": "aba05e2666f82f36c337d735063141583e9954f177767c94988bfa919579f1cb",
+    "executable_sha256": "ff740f391904b0173aad535874596700e8db72710803c2f7cd1b0d7992d44984",
+    "input_sha256": "192e4ef023045a9640eeee85247fcc8bf2e64b5e86909d22719ff16a46d7e0bf",
+    "output_sha256": "bcc6889fa901748c76561714fed91d0510dd56ce51fffecbf888471ef8901c6b",
+    "compiler_flags": [
+      "-O0",
+      "-ffp-contract=off",
+      "-ffixed-line-length-none",
+      "-fcheck=all",
+      "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+    ],
+    "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "original_area": 230028.89863522613,
+    "original_volume": 298999.9998906
+  },
+  "original_surface_edges": 1212,
+  "original_surface_oriented_closed": true,
+  "original_source_printed_area": 230028.9,
+  "original_source_printed_volume": 299000.0,
+  "native_result": {
+    "diagnostic_final_volume": 299002.4450992293,
+    "end": 0.008000000000000007,
+    "full_case_qualified": false,
+    "initial_area": 230028.89863522613,
+    "initial_volume": 298999.9998906,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "scope": "Original current surface geometry and uniform pressure coupled to independently integrated612-shell mechanics;prescribed diagnostic pressure,not original gas/contact trajectory",
+    "shells": 612,
+    "steps": 80,
+    "worst_absolute_momentum_defect": 3.218725199566341e-20
+  },
+  "source_scratch": "target/miniqa-leak-airbag-surface-source-v3",
+  "retained_attempts": "Source v1 and v2 failed wrapper loop-index reset checks;full scratch,inputs,wrappers and error logs retained. V3 resets I and II between independent controls;source operation bodies unchanged.",
+  "native_snapshot": "target/miniqa-leak-airbag-surface-native-v1",
+  "binary_sha256": "cfcf38fcdc7831d4912e55fa1441fc6c39b851c2bb43b49c835a29d0dbbdc5d2",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "42b04c1193e9b50cc84353aedc31f37b9a600774a7bb1f3753890e231f1b2747"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "17e0d1d168df26f72a727d337a6aea927e91d678b4c915025a69d01bf69bd0bf"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "744d8619cf4146bad52648a3d1aea3eb27657cef2bc9ae2e8aee15cffd1dc6af"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "scripts/probe_opencourant_airbag_surface.py",
+      "sha256": "e23f241bee9b4c433e86517515d42aea60b2bdec2c78b846123fbfbc04ee72dd"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_airbag_surface.rs",
+      "sha256": "3856521b753bae00b6c07c2528b9bb239abe39b8c0b109de41baf42285399400"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/airbag_surface_source.json.gz",
+      "sha256": "7416f0a15ff388b5c357d21f8de3454380114335cac3eb471741517ae2c9aec0"
+    }
+  ],
+  "checks": "All7416 compiled surface geometry,pressure-load and six-bin accumulation controls match exactly. Nine focused Rust tests pass:five surface/pressure and four nodal dynamics. Root cargo check then clippy,focused clippy,py_compile and git diff --check pass.",
+  "remaining": "Parse/couple original AIRBAG1 five-species injector,thermodynamic A/B and porosity phases to current surface pressure loads;add TYPE7/TYPE11/plane-wall contact,distinct LAW58,and strict full-case source/native convergence/parity. Qualified count39/49 unchanged."
+}

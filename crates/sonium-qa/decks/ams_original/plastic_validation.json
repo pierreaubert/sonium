@@ -1,0 +1,46 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native": {
+    "controls": 5382,
+    "full_case_qualified": false,
+    "nonzero_plastic_work_updates": 1317,
+    "physical_work_certified": false,
+    "scope": "Original complete five-point plastic-work ledger only. Internal energy is separate;no full native history/convergence/work qualification.",
+    "source_history_values_unchanged": 30438,
+    "worst_scaled_error": 0.0
+  },
+  "source_context": "target/miniqa-boxbeam-plastic-runtime-source-v1",
+  "source_probe_reproduction": "target/miniqa-boxbeam-plastic-probe-reproduction-v1/result.json",
+  "snapshot": "target/miniqa-boxbeam-plastic-native-v1",
+  "compiled_executable_sha256": "009993f3e13330f640d3f9e59fc08fab577e3bfd2d24142dc49157edea308afd",
+  "files": {
+    "scripts/probe_boxbeam_plastic_runtime.py": "3d66250d630d56b468bc7614169d8f1475caac3d0611f5bfdeef30a3e027c3c5",
+    "scripts/audit_boxbeam_plastic.py": "89d98ce61e723c368e8525b2cb46db6d755be9e011d50c5433ed4d5e968878d4",
+    "scripts/test_audit_boxbeam_plastic.py": "2959602c57468279e8acddabbe7bd4befcc59a4d52c6b3bfa9233e3aab8b7c80",
+    "crates/sonium-qa/examples/miniqa_boxbeam_plastic.rs": "a607b2066f78e3c205bb529b2ffd8947b6d17f9fe3e8ea2c5c3579c79736629f",
+    "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "02a1a5961df61d2b78bd4738c4cfc4be0380be035fbe17978b58b34682ca342f"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime_source.json.gz": "8b27fd2cb5c927c106a08ea9718b298ec321cfd6dc58594e0ec41228d351c82f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/executables.json": "ac8e3a67ce5712c97d36f5768e793d658609237b8f200129c26c26cadfb12e1f",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/input_sha256.json": "9dc555d6a338d1476b38743543b0bd0158dc943dd32c6d83c68e6bb6a6f1feca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/launch_environment.json": "447759780f2b6e7d1399bc35fa657f27f96ec730fe7e43ad0ff0d5d0a74193b3",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/plastic.txt.gz": "b9018a41f36769dc8ff50e271108dddccba6f51d396cb46e1403611328cab33b",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/prepare.json": "88daba3c3c807b6d626ace953f310e5c74679ccfe07d0502f54d295870de41ca",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/runtime_libraries.json": "f7bd5014df17f6811ce56acc9e604b607e952b3a018d1312b238b48e12755d8d",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/plastic_runtime/source_reference.json.gz": "4e5b2db8cb288686071badb3db3a1ea61e714ee683efab03189d36adb769580f"
+  },
+  "source_history_values_unchanged": 30438,
+  "physical_end": 8.01,
+  "checks": {
+    "focused_rust_tests": 45,
+    "python_audit_tests": 62,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Full37 native/source history convergence and independent physical-work qualification. Plastic-work reporting is separate from internal energy and does not certify conservation."
+}

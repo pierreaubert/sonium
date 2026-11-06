@@ -1,0 +1,316 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "native_controls": {
+    "full_case_qualified": false,
+    "maximum_absolute_geometric_power": 2.819315694311644,
+    "maximum_absolute_interpolation_power": 57.01239606611843,
+    "maximum_absolute_reported_potential_difference": 1.7497114868092467e-13,
+    "pairs": 92,
+    "physical_work_certified": false,
+    "scope": "Independent nearest-fan potential derivative,positive damping and signed geometric/interpolation power defects over all92 original pair controls. Actual native forces checked independently. Full temporal contact-work,material/hourglass and case qualification remain required.",
+    "self_contact_pairs": 26,
+    "source_history_values_unchanged": 30438,
+    "worst_relative_power_identity_error": 4.536040067989625e-16,
+    "worst_scaled_force_error": 1.0018209323245284e-12
+  },
+  "source_fixture": "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_runtime_source.json.gz",
+  "source_fixture_sha256": "a6b3ca399cb2fc0d04042b03f914d72c55dfa239bdecb479bbdf295defc406ef",
+  "source_operator_validation": "crates/sonium-qa/decks/ams_original/contact_validation.json",
+  "native_short_diagnostic": {
+    "completed_drifts": 100,
+    "end": null,
+    "full_case_qualified": false,
+    "last": {
+      "accounted_contact_balance": -1.3448299418517e-13,
+      "accounted_kinetic_balance": 1.8208083929494023e-09,
+      "centered_kinetic": 8328.484755101199,
+      "contact_force_error": 1.0319437595928108e-15,
+      "contact_potential": 38.376409727351,
+      "contact_work": {
+        "arithmetic": 1.1319478687710218e-13,
+        "damping": 45.987831218659295,
+        "force_time": 763.6016895660655,
+        "geometric": 0.16479726160145147,
+        "interpolation": -3.7109523787215426e-14,
+        "potential_quadrature": -758.47820949158
+      },
+      "cross_kinetic": 8328.455767902164,
+      "cycle": 100,
+      "raw_contact_balance": 5.2882773360868995,
+      "raw_kinetic_balance": -6236.843147070536,
+      "staggering_energy": 0.028987199037253806,
+      "staggering_identity_error": -1.9261571504447517e-12,
+      "time": 0.11250000000000009,
+      "work": {
+        "added_inertia": -76.77666181960106,
+        "constraint": 27826.299581566313,
+        "contact": -79.04877462752262,
+        "free_residual": -4.923879257776561e-09,
+        "shell": -13181.951891966091,
+        "timestep": -6313.619808887034
+      }
+    },
+    "physical_work_certified": false,
+    "scope": "Independent physical-inertia nodal and contact-potential work over actual completed drifts. Constraint,AMS-inertia,variable-kick and free-residual work remain separate. Contact damping,geometric/interpolation power and potential/force temporal quadrature defects remain separate. Full constitutive/frame and hourglass work,and full-duration strict convergence/cross/work qualification remain required.",
+    "worst_relative_contact_balance": 2.4072041654520804e-16,
+    "worst_relative_nodal_balance": 6.907658926582257e-14,
+    "worst_relative_staggering_error": 1.3636819527016478e-15,
+    "worst_scaled_contact_force_error": 4.142647510764702e-15
+  },
+  "short_original_nodal_values_unchanged": true,
+  "full_duration_job": {
+    "case": "AMS/boxbeam",
+    "end": 8.01,
+    "target": 0.0015,
+    "factor": 0.67,
+    "maximum_timesteps": [
+      0.0015,
+      0.00075
+    ],
+    "input_sha256": {
+      "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+    },
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "executable_sha256": "529af08b34cd976907aea3e107755d691a53554b9e3e7d3e8a97fce1547fde93",
+    "contact_controls_executable_sha256": "29412bc10abbdcea207933908bb62bfad6ff4eb8455164fe1d472831391e4cdb",
+    "files": {
+      "crates/sonium-qa/bin/support/boxbeam_history.rs": "da0835764ca7cfb2a06d4bdfc8a9b1a2330b08adabcd2dca63c4b94bc2a9b49a",
+      "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "02a1a5961df61d2b78bd4738c4cfc4be0380be035fbe17978b58b34682ca342f",
+      "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "499427bd4b8ecb4e98612241047119a64f870c78af0c9153cfd7b39d5482cc40",
+      "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36",
+      "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+      "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+      "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+      "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+      "crates/sonium-qa/bin/support/ams_rotation.rs": "b7b33440d95e2bd2b86aef08f50e7c3b19eb2de898faa66c71cafed186121ad9",
+      "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+      "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+      "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+      "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+      "crates/sonium-qa/examples/miniqa_boxbeam_work.rs": "050dc428455219eecddf53bce7aaa14899fddf07c34de7fb9860dd652cf7d253",
+      "crates/sonium-qa/bin/support/boxbeam_work.rs": "598f3015dffe61e3ba91a0c3d320f0e58905713756f7efa805b91de47084b24e",
+      "crates/sonium-qa/bin/support/boxbeam_contact_work.rs": "98c64bf5e8da7578fd37396f8d0ee3a37d883fa2f50bcf7e09b2686ef99b0944",
+      "crates/sonium-qa/examples/miniqa_boxbeam_contact_work.rs": "b72d51651bf1630834270f17a582c1afeb879aea8ecc359a1507d54ae8c808d9",
+      "crates/sonium-fem/src/physics/solid/contact/quad_gap.rs": "e8e9ede866ca9a5cd746b5a649c5efbc7d253525742fbaf3e9f3059946bd304a",
+      "crates/sonium-fem/src/physics/solid/contact/gap_penalty.rs": "c1be6baf6dbcd70acae4518265d29f3ddaeac6952603e3d16b255c7362a0ad9b",
+      "scripts/diagnose_boxbeam_contact_roundoff.py": "a387eb8bd2af9c936c944dbaeab3d3e19e5e63a4015cec5d634501d7e98ca797",
+      "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_work_roundoff_fixture.json": "8de73795d93de0672d369274746368c373666fb08143e5c0e011bc421dab2364"
+    },
+    "scope": "Original END8.01 independent nodal/contact work with signed coordinate-arithmetic power retained separately. Fixed component force error remains reported alongside first-order coordinate-rounding diagnostic. Original physical dynamics and full-case thresholds unchanged. Constitutive/frame and hourglass work remain required.",
+    "retained_failed_runs": [
+      "target/miniqa-boxbeam-work-full-native-v2/job.json",
+      "target/miniqa-boxbeam-work-full-native-v3/job.json"
+    ],
+    "session": 94419,
+    "complete": true,
+    "normal_exit": 0,
+    "executed_input_sha256": {
+      "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+      "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+    },
+    "summary": {
+      "completed_drifts": 7120,
+      "end": 8.01,
+      "full_case_qualified": false,
+      "last": {
+        "accounted_contact_balance": 6.088200735216998e-12,
+        "accounted_kinetic_balance": 3.1013769330456853e-09,
+        "centered_kinetic": 9724.682491272537,
+        "contact_force_error": 2.580280539188298e-12,
+        "contact_potential": 24.686960884029286,
+        "contact_work": {
+          "arithmetic": -5.459673962882167e-13,
+          "damping": 124.51191572404565,
+          "force_time": 1509.1821330377927,
+          "geometric": 2.0684373166306105,
+          "interpolation": 88.25037651181266,
+          "potential_quadrature": -1530.926660155836
+        },
+        "cross_kinetic": 9724.675234562046,
+        "cycle": 7120,
+        "raw_contact_balance": 68.57428671040546,
+        "raw_kinetic_balance": -6060.116748065047,
+        "staggering_energy": 0.007256710497171942,
+        "staggering_identity_error": -6.407124830687394e-12,
+        "time": 8.01,
+        "work": {
+          "added_inertia": -254.78041378884373,
+          "constraint": 414075.19898719416,
+          "contact": -80.5974009152687,
+          "free_residual": -1.292038100518419e-08,
+          "shell": -398209.8096036518,
+          "timestep": -6314.897161844072
+        }
+      },
+      "physical_work_certified": false,
+      "scope": "Independent physical-inertia nodal and contact-potential work over actual completed drifts. Constraint,AMS-inertia,variable-kick and free-residual work remain separate. Contact damping,geometric/interpolation power and potential/force temporal quadrature defects remain separate. Full constitutive/frame and hourglass work,and full-duration strict convergence/cross/work qualification remain required.",
+      "worst_relative_contact_balance": 2.077749180419155e-15,
+      "worst_relative_nodal_balance": 6.907658926582257e-14,
+      "worst_relative_staggering_error": 2.8395162426867683e-15,
+      "worst_scaled_contact_force_error": 5.263724762072982e-10
+    },
+    "output_sha256": "a108b02f4cdf264cf43a6c098fb8a923dc729a0dca2c76e98c0401a6062cc7b4",
+    "original_nodal_values_unchanged": true
+  },
+  "full_duration_complete": true,
+  "derivation": {
+    "potential": "Stable finite-gap potential of the nearest source fan distance,with stiffness half the processed pair stiffness.",
+    "spatial_identity": "Udot + actual_nodal_power + positive_damping = geometric_defect + interpolation_defect + signed_coordinate_arithmetic_power",
+    "temporal_identity": "Delta U + trapezoidal_actual_nodal_force_work + backward_damping_work = potential_quadrature_defect + force_time_defect + geometric_work + interpolation_work + coordinate_arithmetic_work",
+    "quadrature": "Potential quadrature = local Delta U - dt*geometric_potential_rate;force time = trapezoidal actual-drift nodal work - dt*current nodal force power.",
+    "independence": "Potential derivative uses nearest-fan kinematics. Geometric and interpolation defects use independent local velocities/forces. No global energy residual defines a correction. Original cancellation-prone source potential remains separately reported."
+  },
+  "checks": {
+    "rust_tests": 54,
+    "python_audit_tests": 63,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed"
+  },
+  "artifact_sha256": {
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_work_native.json": "b360dec2df65ab590b165a3d18da13ded2068f8bd25a1fe4feb40b02f27c1aed",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_work_native_roundoff.json": "113933836e7e5d67c16376ca192a817750bc75d918769c33928a2e95a5824b8a",
+    "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_work_full_native_diagnostic.json": "9e859c8ca05a0426fb309153c7a182db013449ca5299135d7ce2810d03615d7a"
+  },
+  "remaining": "Independent constitutive/frame and hourglass work,strict history/convergence/cross comparisons,and full physical-work qualification remain required. Contact/nodal component closure alone cannot qualify the case.",
+  "retained_failed_full_runs": [
+    {
+      "case": "AMS/boxbeam",
+      "end": 8.01,
+      "target": 0.0015,
+      "factor": 0.67,
+      "maximum_timesteps": [
+        0.0015,
+        0.00075
+      ],
+      "input_sha256": {
+        "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+        "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+        "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+      },
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "executable_sha256": "6567a619be58328c05422f34b168f618567b61dc77d76fb1deee5cef93404e30",
+      "contact_controls_executable_sha256": "b66979e3f62619d3d4e475e8e5f9bacaa634e185831f6a146a6aadf212b69d85",
+      "files": {
+        "crates/sonium-qa/bin/support/boxbeam_history.rs": "da0835764ca7cfb2a06d4bdfc8a9b1a2330b08adabcd2dca63c4b94bc2a9b49a",
+        "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "02a1a5961df61d2b78bd4738c4cfc4be0380be035fbe17978b58b34682ca342f",
+        "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "499427bd4b8ecb4e98612241047119a64f870c78af0c9153cfd7b39d5482cc40",
+        "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36",
+        "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+        "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+        "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+        "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+        "crates/sonium-qa/bin/support/ams_rotation.rs": "b7b33440d95e2bd2b86aef08f50e7c3b19eb2de898faa66c71cafed186121ad9",
+        "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+        "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+        "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+        "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+        "crates/sonium-qa/examples/miniqa_boxbeam_work.rs": "bd7d3ffbd32399f1c70b1b8214b356a3cd1d3f2fe5c440a92dfc4350091656f3",
+        "crates/sonium-qa/bin/support/boxbeam_work.rs": "0777979501b85c90de79ebe1a1e472336fb3215f4ae1e337d89cdd92885b12e2",
+        "crates/sonium-qa/bin/support/boxbeam_contact_work.rs": "021f82a3474a7b0d4a8c906cd4784c5a65dca05da4d1d9267812208d85bd714a",
+        "crates/sonium-qa/examples/miniqa_boxbeam_contact_work.rs": "bfff539f3c1f2aa8509f6ec8d65fb695c6e9afbe7a4bad487b0260ad38e00f53",
+        "crates/sonium-fem/src/physics/solid/contact/quad_gap.rs": "e8e9ede866ca9a5cd746b5a649c5efbc7d253525742fbaf3e9f3059946bd304a",
+        "crates/sonium-fem/src/physics/solid/contact/gap_penalty.rs": "c1be6baf6dbcd70acae4518265d29f3ddaeac6952603e3d16b255c7362a0ad9b"
+      },
+      "scope": "Full original END8.01 independent physical-inertia nodal and contact-potential work with separate damping/spatial/time defects. Physical inputs and native state alone drive evolution;captured source controls are used only by the separate contact_controls executable. Constitutive/frame and hourglass work still required;no full physical-work or case certificate.",
+      "session": 59122,
+      "complete": false,
+      "terminal": true,
+      "normal_exit": 1,
+      "failure": "Error: \"independent BOXBEAM contact-work force differs:0.0000000001103986901895837\""
+    },
+    {
+      "case": "AMS/boxbeam",
+      "end": 8.01,
+      "target": 0.0015,
+      "factor": 0.67,
+      "maximum_timesteps": [
+        0.0015,
+        0.00075
+      ],
+      "input_sha256": {
+        "crates/sonium-qa/decks/ams_original/boxbeam/qadiags.inc": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+        "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0001.rad": "4f0ef423a35af5e020069dda9ce379347806906488c97f25d510dba916c0b06f",
+        "crates/sonium-qa/decks/ams_original/boxbeam/BOXBEAM_0000.rad": "57d9e040f0175d81fac6d80493ac8f2d53c09fd71854af3acae6654ef98e5d41"
+      },
+      "full_case_qualified": false,
+      "physical_work_certified": false,
+      "executable_sha256": "715df4196a7e95a06093ba2a4b2a434accd552dc72f405650a1853ae8d1c8dcb",
+      "files": {
+        "crates/sonium-qa/bin/support/boxbeam_history.rs": "da0835764ca7cfb2a06d4bdfc8a9b1a2330b08adabcd2dca63c4b94bc2a9b49a",
+        "crates/sonium-qa/bin/support/boxbeam_plastic.rs": "02a1a5961df61d2b78bd4738c4cfc4be0380be035fbe17978b58b34682ca342f",
+        "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "499427bd4b8ecb4e98612241047119a64f870c78af0c9153cfd7b39d5482cc40",
+        "crates/sonium-qa/bin/support/boxbeam_shells.rs": "53b9cd410cbf666ba66af1d71ea095613943e06ea302946d7dc37bbd35210d36",
+        "crates/sonium-qa/bin/support/boxbeam_model.rs": "63039c478801548e80caceb751570457905298968867bbeee8d7db23879e6603",
+        "crates/sonium-qa/bin/support/boxbeam_material.rs": "8fcd5786ed7508bd31b875de1f1a413b14964cbe83483e6844796ddca3b7bab0",
+        "crates/sonium-qa/bin/support/boxbeam_contact.rs": "73147f86903779ed4abda16e83330e6031e34cf739fd4165b3dd55d8d7c3732b",
+        "crates/sonium-qa/bin/support/boxbeam_hourglass.rs": "98db00a85f51317f9465abfb6933471d7bcd238186ebf74477425a4f22927bca",
+        "crates/sonium-qa/bin/support/ams_rotation.rs": "b7b33440d95e2bd2b86aef08f50e7c3b19eb2de898faa66c71cafed186121ad9",
+        "crates/sonium-qa/bin/support/ams_mass.rs": "6acd95d28583237d602c8d8abbfcda987972187ecf96e5b13accc5fa4b0805ba",
+        "crates/sonium-qa/bin/support/ams_timestep.rs": "21966126bc01a5bc95e9f30a7d6ad1a11e8941c36d6aa08b2059d9c041623f37",
+        "crates/sonium-qa/bin/support/ams_contact.rs": "efde514b4841136ef946a9dbb7f6630808a200fd513532f98a113ad99336e035",
+        "crates/sonium-qa/bin/support/leak_type7_pair.rs": "738e7ab3224413276614323fbf7cb8953fc0b7d7a54c8cce925629e1f6146dba",
+        "crates/sonium-qa/examples/miniqa_boxbeam_work.rs": "bd7d3ffbd32399f1c70b1b8214b356a3cd1d3f2fe5c440a92dfc4350091656f3",
+        "crates/sonium-qa/bin/support/boxbeam_work.rs": "0777979501b85c90de79ebe1a1e472336fb3215f4ae1e337d89cdd92885b12e2",
+        "crates/sonium-qa/bin/support/boxbeam_contact_work.rs": "3f759e75b5dcaf8b7225f7026b1ed0f4b0582af3c9ee2631ac060ce7a9f6d11d",
+        "crates/sonium-qa/examples/miniqa_boxbeam_contact_work.rs": "bfff539f3c1f2aa8509f6ec8d65fb695c6e9afbe7a4bad487b0260ad38e00f53",
+        "crates/sonium-fem/src/physics/solid/contact/quad_gap.rs": "e8e9ede866ca9a5cd746b5a649c5efbc7d253525742fbaf3e9f3059946bd304a",
+        "crates/sonium-fem/src/physics/solid/contact/gap_penalty.rs": "c1be6baf6dbcd70acae4518265d29f3ddaeac6952603e3d16b255c7362a0ad9b"
+      },
+      "scope": "Full original END8.01 independent physical-inertia nodal and contact-potential work with separate damping/spatial/time defects. Physical inputs and native state alone drive evolution;captured source controls are used only by the separate contact_controls executable. Constitutive/frame and hourglass work still required;no full physical-work or case certificate.",
+      "purpose": "Reproduce the v2 independent pair-force consistency failure with exact pair input/outputs and force-epoch context. No threshold or physical algorithm change.",
+      "session": 47433,
+      "complete": false,
+      "terminal": true,
+      "normal_exit": 1,
+      "failure": "BOXBEAM contact-work cycle4180 time4.702500000000132 interface2 secondary400 masters[344, 345, 352, 351]:independent BOXBEAM contact-work force differs:0.0000000001103986901895837",
+      "failure_fixture": "target/miniqa-boxbeam-contact-work-arithmetic-failure-v1.json",
+      "output_sha256": "f8a63cf2e2e4210a400a595736f45bc13f74f49f8ba7b8e7c9b19ab614e0ea55"
+    }
+  ],
+  "roundoff_diagnosis": {
+    "fixture": "crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/contact_work_roundoff_fixture.json",
+    "fixture_sha256": "8de73795d93de0672d369274746368c373666fb08143e5c0e011bc421dab2364",
+    "decimal_replay": "scripts/diagnose_boxbeam_contact_roundoff.py",
+    "decimal_result": {
+      "remaining": "0.91399001272383881109249297522273201769147007397584798478904331908188158267237457",
+      "normal_condition": "1",
+      "normal": [
+        "0.33580750025912418075236281637366208439029518259723643097293481934432225225596473",
+        "-0.0012353103900119976326950698574928678713270863661644716539698887129871811646796428",
+        "0.94192982582459859257731488636066626827060782785378392259263140013917347691332930"
+      ],
+      "scalar": "0.92418249655762307525237015908320625406194853453102826808151505149256257738185283",
+      "forces": [
+        "0.31034741395225204312897774027351805587401451905882818099839409860856185966602807",
+        "-0.0011416522402648590206999157542727337274238396681447689158495544324340475489076829",
+        "0.87051505801266459163443200247696211552504788929171906026571086509178330273986504"
+      ],
+      "native_error": "1.72890123619637747048967128610495816761203156026571086509178330273986504E-9",
+      "independent_error": "1.83929992638596117410327849900607358509250031026571086509178330273986504E-9"
+    },
+    "original_fixed_component_bound": 1e-10,
+    "retained_component_force_error": 1.103986901895837e-10,
+    "scope": "Cycle4180,time4.7025,self-contact400. Independent/source overlap differs1.22e-15. Both f64 calculations differ from80-digit geometry by about1.8e-9 force. Component error remains reported;first-order coordinate-rounding allowance is diagnostic only and does not certify physical accuracy. Actual-minus-independent nodal power is retained as signed arithmetic work;all original dynamics and full-history/convergence budgets remain unchanged."
+  },
+  "retained_pre_roundoff_controls": {
+    "full_case_qualified": false,
+    "maximum_absolute_geometric_power": 2.819315694311644,
+    "maximum_absolute_interpolation_power": 57.01239606611843,
+    "maximum_absolute_reported_potential_difference": 1.7497114868092467e-13,
+    "pairs": 92,
+    "physical_work_certified": false,
+    "scope": "Independent nearest-fan potential derivative,positive damping and signed geometric/interpolation power defects over all92 original pair controls. Actual native forces checked independently. Full temporal contact-work,material/hourglass and case qualification remain required.",
+    "self_contact_pairs": 26,
+    "source_history_values_unchanged": 30438,
+    "worst_relative_power_identity_error": 4.536040067989521e-16,
+    "worst_scaled_force_error": 1.0018209323245284e-12
+  },
+  "full_duration_original_nodal_values_unchanged": true
+}

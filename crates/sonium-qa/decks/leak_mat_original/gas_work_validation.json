@@ -1,0 +1,85 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "controlled_histories": 8,
+  "checked_drifts": 1320,
+  "results": [
+    {
+      "mode": "constant",
+      "losses": false,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.0950354589854667,
+      "cumulative_caloric_linearization_defect": 1.0950354589926585,
+      "maximum_scaled_closure": 8.077800572884849e-13,
+      "maximum_species_mass_error": 1.3010426069826053e-17
+    },
+    {
+      "mode": "constant",
+      "losses": true,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.0952392575352043,
+      "cumulative_caloric_linearization_defect": 1.0952392575345753,
+      "maximum_scaled_closure": 7.254615818896862e-13,
+      "maximum_species_mass_error": 9.454242944073599e-17
+    },
+    {
+      "mode": "expand",
+      "losses": false,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.0881298021004893,
+      "cumulative_caloric_linearization_defect": 1.0881298021077532,
+      "maximum_scaled_closure": 9.019645502851186e-13,
+      "maximum_species_mass_error": 1.3010426069826053e-17
+    },
+    {
+      "mode": "expand",
+      "losses": true,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.0883206311868618,
+      "cumulative_caloric_linearization_defect": 1.0883206311765754,
+      "maximum_scaled_closure": 8.798679417487582e-13,
+      "maximum_species_mass_error": 9.454242944073599e-17
+    },
+    {
+      "mode": "compress",
+      "losses": false,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.105157406158244,
+      "cumulative_caloric_linearization_defect": 1.1051574061404739,
+      "maximum_scaled_closure": 5.006447746108045e-13,
+      "maximum_species_mass_error": 1.3010426069826053e-17
+    },
+    {
+      "mode": "compress",
+      "losses": true,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.1053766726534875,
+      "cumulative_caloric_linearization_defect": 1.1053766726401748,
+      "maximum_scaled_closure": 5.879515859347106e-13,
+      "maximum_species_mass_error": 9.454242944073599e-17
+    },
+    {
+      "mode": "cycle",
+      "losses": false,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.09948935713175,
+      "cumulative_caloric_linearization_defect": 1.0994893571263302,
+      "maximum_scaled_closure": 6.752329132896448e-13,
+      "maximum_species_mass_error": 1.3010426069826053e-17
+    },
+    {
+      "mode": "cycle",
+      "losses": true,
+      "checked_drifts": 165,
+      "cumulative_raw_first_law_residual": 1.0997083009801063,
+      "cumulative_caloric_linearization_defect": 1.0997083009768138,
+      "maximum_scaled_closure": 6.463281604877816e-13,
+      "maximum_species_mass_error": 9.454242944073599e-17
+    }
+  ],
+  "scope": "Independent exact finite caloric-energy and species-mass audit of controlled source observations. Analytic cv integration exposes the source temperature linearization defect separately from absolute pressure work and lagged species enthalpy losses. No global residual counterterm, actual coupled-trajectory or full-case certification.",
+  "source": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/thermo_source.json.gz",
+  "source_sha256": "e5c061db681956b3ea723e7499ce3f5ae420262143a88c0945a80524d4feccac"
+}

@@ -1,0 +1,68 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "physical_model": {
+    "nodes": 450,
+    "quads": 350,
+    "triangles": 8,
+    "rigid_bricks": 24,
+    "rigid_nodes": 70,
+    "end": 0.05,
+    "executed_engines": [
+      "IDEL8_0001.rad"
+    ]
+  },
+  "material": {
+    "section_controls": 5728,
+    "point_controls": 17184,
+    "original_ipla": 0,
+    "original_ithk": 0,
+    "original_npt": 3,
+    "physical_thickness": 3.0,
+    "young": 10.0,
+    "poisson": 0.35,
+    "hardening": [
+      0.1,
+      0.2,
+      1.0
+    ],
+    "stress_limit": 1e+31,
+    "unchanged_full_source_history_values": 92726,
+    "source_scope": "All358 original shells at16 actual source epochs. Prescribed prior constitutive states and increments validate the section update only. Previously plastified states are represented; no selected source epoch has a positive plastic-strain increment. The shared yielding projection is additionally exercised by the retained BOXBEAM five-point source controls.",
+    "native_result_log": "target/miniqa-idel-material-result-v2.log"
+  },
+  "quad_operators": {
+    "controls": 12600,
+    "shapes": 1050,
+    "hourglass_mode": 3,
+    "strain_mode": 2,
+    "frame_mode": 0,
+    "off": 1,
+    "source_scope": "All350 original quads,three current-geometry variants,three step sizes,four velocity patterns. Compiled pinned CNVEC3/CDERI3/CDEFO3/CCURV3/CSTRA3/CFINT3; supplied hourglass loads only, no native hourglass history or transient qualification.",
+    "native_result_log": "target/miniqa-idel-quad-operators-result-v2.log",
+    "actual_runtime_hourglass_mode": 2,
+    "shared_operator_branch": "The compiled IHBE3 kinematic/force fixture shares CDEFO3 and CFINT3 branches with actual IHBE2. Actual hourglass history uses CHSTI3; see shell_validation.json."
+  },
+  "artifacts": {
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/material_runtime_source.json.gz": "d3bd6874abbd1dfca81312869ba5cd3f4380ea09dcdd513cde0d4e73b6fd14a3",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/quad_operators_source.json.gz": "806c42449b818c520b2436f6dc29e77e658dd3024c7afa16ddc26d851053bb81"
+  },
+  "checks": {
+    "workspace_check": "target/miniqa-idel-shell-foundation-check-v1.log",
+    "workspace_clippy": "target/miniqa-idel-shell-foundation-clippy-v1.log",
+    "focused_clippy": "target/miniqa-idel-shell-foundation-focused-clippy-v1.log",
+    "rust_tests": "target/miniqa-idel-shell-foundation-tests-v2.log",
+    "rust_passed": 20,
+    "python_tests": "target/miniqa-idel-material-python-tests-v1.log",
+    "python_passed": 9
+  },
+  "remaining": [
+    "Implement all70 original physical histories: split translation/rotation energies, interface impulses/friction, part/subset accounting, plastic work and total reported energy.",
+    "Audit post-contact force epochs and original timestep/controller branch; native/source next-step clocks differ after contact.",
+    "Run full native/source refinement and all unchanged history tolerances, plus independent physical-work gates."
+  ],
+  "next_validation_record": "coupled_validation.json"
+}

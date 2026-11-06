@@ -1,0 +1,119 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "qualified_original_cases": 42,
+  "original_scope": 49,
+  "rigid": {
+    "original_members": 70,
+    "principal_initializations": 4,
+    "rotation_epochs": 128,
+    "member_controls": 1120,
+    "load_reduction_controls": 16,
+    "actual_original_principal_moments": [
+      0.5747347437591,
+      0.342454870772,
+      0.238294846317
+    ],
+    "worst_operator_errors": [
+      0,
+      0,
+      0,
+      0,
+      5.380121052613403e-16
+    ],
+    "free_translation_steps": 128,
+    "result_log": "target/miniqa-idel-rigid-result-v1.log",
+    "scope": "Full pinned INEPRI/VALPR/ROTBMR plus extracted explicit free ISPHER2 RGBODFP/RGBODV branches. Synthetic loads/velocities; native physical tensor also matches actual original starter output. Coupled plate component now drives all70 original members."
+  },
+  "contact": {
+    "interfaces": 2,
+    "main_faces": 418,
+    "secondary_group_sizes": [
+      379,
+      67
+    ],
+    "initial_impacts": 0,
+    "initial_inactive_nodes": 0,
+    "actual_penalty_controls": 164,
+    "worst_scaled_penalty_error": 2.9074841317452486e-14,
+    "first_contact_cycle": 8,
+    "first_contact_pairs": 4,
+    "source_history_values_unchanged": 92726,
+    "result_log": "target/miniqa-idel-contact-result-v1.log",
+    "observer_correction": "Previous observer retained internal indices. New source-v3 observer records original physical node IDs via ITAB; old observation retained under target/miniqa-idel-contact-controls-v2-retained.json.gz. Face orientation and penalty checks now use actual physical IDs."
+  },
+  "coupled_run": {
+    "native_nodes": 450,
+    "quads": 350,
+    "triangles": 8,
+    "rigid_bricks": 24,
+    "interfaces": 2,
+    "end": 0.05,
+    "completed_steps": 1302,
+    "records": 1303,
+    "first_dt": 3.9386821639711745e-05,
+    "minimum_dt": 1.4815366208079624e-05,
+    "normal_exit": 0,
+    "output": "target/miniqa-idel-dynamics-full-v2.jsonl",
+    "build_log": "target/miniqa-idel-dynamics-full-v2.log",
+    "native_trajectory_uses_source_responses": false,
+    "reported_quantities": {
+      "active_pairs": 0,
+      "contact_elastic_energy": 0.0,
+      "controller": "stability-only diagnostic; original CST/DEL not yet wired",
+      "cycle": 1302,
+      "dt": 3.463909487036808e-05,
+      "friction_work": 0.0,
+      "full_case_qualified": false,
+      "hourglass_energy": 26.876001778589004,
+      "internal_energy": 14.276079474863138,
+      "kinetic_energy": 38.47077217989861,
+      "master_position": [
+        1503.0083399491389,
+        -345.05578343173954,
+        596.8843572632848
+      ],
+      "master_velocity": [
+        47.72771366613367,
+        -5.81402761706196,
+        146.286946308492,
+        0.01583263701259874,
+        -4.530346727546254,
+        0.2009036282289454
+      ],
+      "normal_dissipation": 0.0,
+      "physical_work_certified": false,
+      "time": 0.05
+    },
+    "scope": "Independent full original physical shell/rigid/contact evolution through END0.05. Material/contact stability-only controller; original CST/DEL behavior and detailed timestep parity still require audit. Summary quantities only; all70 physical histories and physical work/refinement gates not yet implemented."
+  },
+  "timestep_corrections": [
+    "CDLEN3/CDT3 analytic element-length bound replaces the preliminary CHSTI3 nodal-stiffness bound; CDT3 overwrites nodal scalar stiffness in this branch.",
+    "Original /DT input0.9 is double precision, not a promoted single-precision constant. Native pre-contact step now exactly matches source3.9386821639711745e-5.",
+    "First force epoch native/source agree on cycle8 and4 contact pairs. At cycle10 source nextDT2.470729e-5 vs native2.48659085e-5; investigate force epoch/controller after first contact before qualification."
+  ],
+  "checks": {
+    "rust_tests": "target/miniqa-idel-rigid-contact-tests-v2.log",
+    "rust_passed": 33,
+    "python_tests": "target/miniqa-idel-rigid-contact-python-tests-v1.log",
+    "python_passed": 8,
+    "workspace_check": "target/miniqa-idel-rigid-contact-check-v3.log",
+    "workspace_clippy": "target/miniqa-idel-rigid-contact-clippy-v3.log",
+    "focused_clippy": "target/miniqa-idel-rigid-contact-focused-clippy-v2.log"
+  },
+  "artifacts": {
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/rigid_source.json.gz": "c140c5caec4648115695a59f1af539d5ce91bd3a0841b76d74f22c0c9f52761c",
+    "crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/contact_controls_source.json.gz": "1fc707b4ef490fce8e05cd495e4ef220af4e674d3597d348e47ee8f94cf14255",
+    "crates/sonium-qa/bin/support/idel_rigid.rs": "98007b4b3564c061f5ce27d8d1b83b0d9100053ef49d16331943f54988d584ac",
+    "crates/sonium-qa/bin/support/idel_contact.rs": "82ce921c55a964ce42d9f1a26764c9ad7a436ee346d48d2da910ce29bdf46ea0",
+    "crates/sonium-qa/bin/support/idel_dynamics.rs": "d690b080dcb8cd13c92ba10d76ef4bee1acf190220ddbba4090c98d8b2b3aecd",
+    "crates/sonium-qa/bin/support/idel_shells.rs": "a59f36e2933f65b69fb1a36ebd00c4ba8921f1bdf251361bbd60fba5d50386f6",
+    "target/miniqa-idel-dynamics-full-v2.jsonl": "3b8055a5536745b8c2cde6b48e7ab63aba9f54c9f3ade84296883c071f39843b"
+  },
+  "remaining": [
+    "Implement all70 original physical histories: split translation/rotation energies, interface impulses/friction, part/subset accounting, plastic work and total reported energy.",
+    "Audit post-contact force epochs and original timestep/controller branch; native/source next-step clocks differ after contact.",
+    "Run full native/source refinement and all unchanged history tolerances, plus independent physical-work gates."
+  ]
+}

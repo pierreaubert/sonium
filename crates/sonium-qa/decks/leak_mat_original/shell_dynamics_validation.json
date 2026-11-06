@@ -1,0 +1,144 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "scope": "Original602-node612-shell LAW19 independent mechanical motion stage with active translation constraints,free rotations,atomic shell/nodal updates and separate support force/velocity-projection impulse. Diagnostic body loads only;original bag gas/contact and full trajectory remain incomplete.",
+  "nodal_controls": 4896,
+  "worst_scaled_nodal_error": 0.0,
+  "compiled_source": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "full_case_qualified": false,
+    "scope": "Full pinned ACCELE,BCS10,BCS1V,VELOCITY and DEPLA bodies with wrapper environments selecting positive mass/inertia,3D,no ALE,FVM,initial force balancing or extended coordinate storage. Both fixed and free translations;rotations free. Original mass ranges on612 shells and four timestep pairs. Not a complete original nodal transient.",
+    "constants": {
+      "pinned_source_sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab",
+      "build_source_sha256": "7d9e126b0d0f6ab0756320be3d559ddea15b9f8c494c1f46f2cf30b43d179f3c",
+      "executable_payload_sha256": "9dde39104874afae8ed8542334bb3c49276a6f218ba9268493d4be4ca1b0f471",
+      "executable_payload_identical": true,
+      "copyright_header_only_difference": true
+    },
+    "sources": [
+      {
+        "path": "engine/source/assembly/accele.F",
+        "sha256": "d3b1efdeea43ce9cd4a0da39bbc069619af933287a39151b4a6bfb8919245c36"
+      },
+      {
+        "path": "engine/source/constraints/general/bcs/bcs10.F",
+        "sha256": "fa9747d38de757e65d3d81b90006650ba9dcbed71971a5be3a50a9524a460e63"
+      },
+      {
+        "path": "engine/source/constraints/general/bcs/bcs1.F",
+        "sha256": "c93ad1e5c688666bea878e8dc95db31e5fb837bc6350da46d70a25639b3280c7"
+      },
+      {
+        "path": "engine/source/assembly/velocity.F",
+        "sha256": "e0bc3a753ed59ca688f63ef147d94bfb694c5e976c0ee1b927452f709ebb9371"
+      },
+      {
+        "path": "engine/source/assembly/displacement.F",
+        "sha256": "c764653f86e1261310ffa898b00a40a76e3773e15da90b760f938d0d40fbe404"
+      },
+      {
+        "path": "engine/source/engine/resol.F",
+        "sha256": "c930351b93790f83f2e39dfe85db58ed75ec1664510051d79ae906fd9f3f3ea0"
+      },
+      {
+        "path": "common_source/modules/constant_mod.F",
+        "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+      }
+    ],
+    "dependency": {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_mass_selected_source.json",
+      "sha256": "114daa805d71cc46ae5a6c9754ef4e839d9d6b5534a7e6ecf336aac24e6d2ae7"
+    },
+    "wrapper_sha256": "c4b0de35335227b456d91949e1ab15d2e4625d3bdf4d50c12c066d4c587c5837",
+    "executable_sha256": "c30aa992ea6a1f386204c58783279272b090898a3cec2c86a3287952033f4a43",
+    "input_sha256": "e4478cae4b7bf5128fa3216894b53a52a1319872199e0210bbdc5e01a0e3ace0",
+    "output_sha256": "bd2713fbdce5d124e3fdfdf8b74651799a709d3932da43a6a412d9580b5e3171",
+    "compiler_flags": [
+      "-O0",
+      "-ffp-contract=off",
+      "-ffixed-line-length-none",
+      "-fcheck=all",
+      "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+    ],
+    "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+  },
+  "source_scratch": "target/miniqa-leak-nodal-source-v1",
+  "native_snapshot": "target/miniqa-leak-shell-dynamics-native-v1",
+  "native_result": {
+    "end": 0.005349999999999998,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "scope": "Full602-node612-shell independently integrated mechanics under diagnostic body loads;original pressure/contact/gas still missing",
+    "shells": 612,
+    "steps": 80,
+    "worst_absolute_momentum_defect": 6.405686663610646e-19
+  },
+  "binary_sha256": "93f05b1b4d04b05fc1de18cc93bb51017906a7246e18ad1f71a14e57a04e673b",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "17e0d1d168df26f72a727d337a6aea927e91d678b4c915025a69d01bf69bd0bf"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "42b04c1193e9b50cc84353aedc31f37b9a600774a7bb1f3753890e231f1b2747"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "744d8619cf4146bad52648a3d1aea3eb27657cef2bc9ae2e8aee15cffd1dc6af"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_shell_dynamics.rs",
+      "sha256": "5e450e6d56b662b1d30c6e3ff7b3c86d43f8477157fa602708307c7b32099311"
+    },
+    {
+      "path": "scripts/probe_opencourant_nodal_motion.py",
+      "sha256": "0df1163cee730914ed867a753ccca00721e036db0ba4c311e87fb1016d4fd01c"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_motion_source.json.gz",
+      "sha256": "4d9e7bc1e4ee472c108fecfcbda5d2391a9f14bcc4383ffe98b978fc9f44c827"
+    }
+  ],
+  "checks": "Eight focused Rust tests pass:four nodal/dynamics and four fullmesh assembly regressions. All4896 compiled nodal controls match exactly. Root cargo check then clippy and focused clippy pass with existing dependency warnings;py_compile and git diff --check pass.",
+  "remaining": "Couple original AIRBAG1 geometry,pressure forces,injector/gas/porosity phases and TYPE7/TYPE11/plane-wall contact to independently integrated fullmesh mechanics;implement distinct LAW58 and strict full-case source/native convergence/parity. Keep39/49 until actual complete gates pass."
+}

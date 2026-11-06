@@ -1,6 +1,6 @@
 //! Coupled original HA8 contact, material/failure and constrained motion stepping.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 use super::{
     assembly::{Assembly, MotionBalance},
     forces::Step,
@@ -55,6 +55,12 @@ struct ForceStage {
     newly_deleted: Vec<usize>,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct Adaptive {
+    maximum: f64,
+    damage: Option<f64>,
+}
+
 impl Transient {
     /// Initializes original rest geometry and its externally verified empty overlaps.
     ///
@@ -99,7 +105,75 @@ impl Transient {
         {
             return Err("invalid original HA8 transient interval or failed driver".into());
         }
-        let result = self.step_inner(dt, next_time);
+        let result = self.step_inner(dt, next_time, None);
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
+    }
+
+    /// Returns the exact integration interval used by the preceding drift.
+    pub(crate) fn completed_interval(&self) -> f64 {
+        self.previous_dt
+    }
+
+    /// Advances with independent damage-based refinement of the next interval.
+    ///
+    /// The original material and fading visits remain unchanged. The event floor
+    /// is maximum_dt/65536; both controls halve between refinement levels.
+    /// Growth is limited to the source's factor 1.1 after a refined event.
+    ///
+    /// # Errors
+    /// Rejects invalid controls, exhausted END, prior failure, or failed dynamics.
+    pub fn step_adaptive(&mut self, maximum_dt: f64, end: f64) -> Result<Observation, String> {
+        self.adaptive_step(maximum_dt, end, None)
+    }
+
+    /// Resolves plastic damage throughout loading using independently computed native rates.
+    ///
+    /// This predicts the next interval from the preceding positive damage
+    /// increment. The original stress, damage, fading and motion laws remain.
+    ///
+    /// # Errors
+    /// Rejects invalid resolution, timestep, END, or failing physical operators.
+    pub fn step_adaptive_damage(
+        &mut self,
+        maximum_dt: f64,
+        end: f64,
+        increment_limit: f64,
+    ) -> Result<Observation, String> {
+        if !increment_limit.is_finite() || !(0. < increment_limit && increment_limit <= 1.) {
+            return Err("finite HA8 damage increment in (0,1] required".into());
+        }
+        self.adaptive_step(maximum_dt, end, Some(increment_limit))
+    }
+
+    fn adaptive_step(
+        &mut self,
+        maximum_dt: f64,
+        end: f64,
+        damage: Option<f64>,
+    ) -> Result<Observation, String> {
+        let dt = maximum_dt.min(end - self.time);
+        if self.failed
+            || self.finished
+            || !maximum_dt.is_finite()
+            || maximum_dt <= 0.
+            || !end.is_finite()
+            || end > 5.
+            || end <= self.time
+            || self.time + dt <= self.time
+        {
+            return Err("invalid adaptive HA8 controls or failed driver".into());
+        }
+        let result = self.step_inner(
+            dt,
+            self.time + dt,
+            Some(Adaptive {
+                maximum: maximum_dt,
+                damage,
+            }),
+        );
         if result.is_err() {
             self.failed = true;
         }
@@ -270,13 +344,47 @@ impl Transient {
         })
     }
 
-    fn step_inner(&mut self, dt: f64, next_time: f64) -> Result<Observation, String> {
+    fn step_inner(
+        &mut self,
+        dt: f64,
+        next_time: f64,
+        adaptive: Option<Adaptive>,
+    ) -> Result<Observation, String> {
         let ForceStage {
             contact,
             forces,
             internal_energy,
             newly_deleted,
         } = self.force_stage(dt)?;
+        let (dt, next_time) = if let Some(controls) = adaptive {
+            let maximum = controls.maximum;
+            let floor = maximum / 65536.;
+            let proposal = self
+                .assembly
+                .failure
+                .iter()
+                .map(|state| {
+                    let limit = state.interval_limit();
+                    controls
+                        .damage
+                        .map_or(limit, |damage| limit.min(state.damage_interval(damage)))
+                        .max(floor)
+                })
+                .fold(maximum, f64::min);
+            let growth = if self.previous_dt > 0. {
+                1.1 * self.previous_dt
+            } else {
+                maximum
+            };
+            let interval = dt.min(proposal).min(growth);
+            let epoch = self.time + interval;
+            if !interval.is_finite() || interval <= 0. || epoch <= self.time {
+                return Err("unrepresentable adaptive HA8 interval".into());
+            }
+            (interval, epoch)
+        } else {
+            (dt, next_time)
+        };
         let kinetic = self
             .assembly
             .kinetic_at_force_time(&forces, self.previous_dt)?;
@@ -331,6 +439,55 @@ impl Transient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn damage_resolution_rejects_bad_controls_without_poisoning_the_driver() {
+        let mut state = Transient::original().unwrap();
+        for limit in [0., -1., 1.1, f64::NAN, f64::INFINITY] {
+            assert!(state.step_adaptive_damage(1e-5, 5., limit).is_err());
+            assert_eq!(state.time, 0.);
+        }
+        assert!(state.step_adaptive_damage(1e-5, 5., 1e-6).is_ok());
+    }
+
+    #[test]
+    fn adaptive_startup_preserves_original_dynamics_before_damage() {
+        let mut uniform = Transient::original().unwrap();
+        let mut adaptive = Transient::original().unwrap();
+        for _ in 0..16 {
+            let a = uniform.step(1e-5).unwrap();
+            let b = adaptive.step_adaptive(1e-5, 5.).unwrap();
+            assert_eq!(uniform.time, adaptive.time);
+            assert_eq!(
+                uniform.assembly.model.positions,
+                adaptive.assembly.model.positions
+            );
+            assert_eq!(uniform.assembly.velocity, adaptive.assembly.velocity);
+            assert_eq!(a.internal_energy, b.internal_energy);
+            assert_eq!(a.external_work, b.external_work);
+            assert_eq!(a.interface_history, b.interface_history);
+            assert_eq!(a.rigid_history, b.rigid_history);
+            assert_eq!(a.nodal_forces, b.nodal_forces);
+        }
+        let time = adaptive.time;
+        for (cap, end) in [(f64::NAN, 5.), (0., 5.), (1e-5, time), (1e-5, 6.)] {
+            assert!(adaptive.step_adaptive(cap, end).is_err());
+            assert_eq!(adaptive.time, time);
+        }
+        assert!(adaptive.step_adaptive(1e-5, 5.).is_ok());
+    }
+
+    #[test]
+    fn adaptive_fading_floor_halves_with_independent_controls() {
+        for maximum in [1e-5, 5e-6] {
+            let mut state = Transient::original().unwrap();
+            state.assembly.failure[0]
+                .advance([[0.; 6]; 8], [1.; 8], maximum, 0.)
+                .unwrap();
+            state.step_adaptive(maximum, 5.).unwrap();
+            assert_eq!(state.time, maximum / 65536.);
+        }
+    }
 
     #[test]
     fn coupled_original_startup_matches_source_both_time_levels() {

@@ -3,7 +3,7 @@
 //! Contact topology and motion remain caller operations.
 //! This does not claim full original hexahedral transient qualification.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 use super::{
     failure::{ElementFailure, FailureUpdate},
     frame::Frame,
@@ -259,6 +259,7 @@ impl ElementState {
         }
         let incoming = failure.activity();
         let mut next = *failure;
+        next.reset_interval();
         if incoming == 0. {
             if !dt.is_finite()
                 || dt <= 0.

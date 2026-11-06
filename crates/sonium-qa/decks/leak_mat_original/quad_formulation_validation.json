@@ -1,0 +1,209 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Observed original quadrilateral formulation and corrected initializer rotational inertia; source histories and initial-state comparisons only, no complete original quad transient mechanics.",
+  "correction": "Original quads select IHBE4/CFORC3,NPT1,MHVIS3. The previous QBAT assumption and divisor12 quad inertia were incorrect for originalLEAK. QBAT tests remain conditional operators on extracted coordinates. Native initializer now selects OrdinaryQuad4 explicitly and CINMAS divisor9.",
+  "actual_quad_controls": {
+    "npt": 1,
+    "ihbe": 4,
+    "ismstr": 11,
+    "ishfram": 0,
+    "irep": 0,
+    "density": 8e-07,
+    "poisson": 0.35,
+    "g": 0.14,
+    "shear_factor": 0,
+    "material_damping": 0.25,
+    "thickness": 0.3,
+    "area_ratio": 1,
+    "off": 1,
+    "offg": 2,
+    "hm": 0.01,
+    "hf": 0.01,
+    "hr": 0.01
+  },
+  "actual_quad_entry_records": 3528,
+  "observed_quads": 588,
+  "observed_cycles": 3,
+  "observed_material_stages": 2,
+  "unchanged_history_values": 185,
+  "unchanged_times": 5,
+  "startup_inertia_flag": {
+    "insh": 0,
+    "output": "target/miniqa-leak-cforc-controls-v1/scratch/oc_harvest_LOIS_LEAK_MAT_run2_LAW19_quads_4/RBPLI_0000.out",
+    "sha256": "7597cb83d55e91954c5d364239568e0dd19789a78a2d1db05e6cb58f2ccc62e5",
+    "meaning": "CONTRL initializes INER_9_12=0 for INSH0;CINMAS then selects divisor9 for observedIHBE4."
+  },
+  "mass": {
+    "full_case_qualified": false,
+    "initial_energy_admitted": false,
+    "nodes": 602,
+    "quad_inertia_divisor": 9,
+    "quads": 588,
+    "scope": "Selected IHBE4 quad andTR3 elemental compiled-source rules assembled on all original nodes; not full engine nodal-vector proof or transient qualification",
+    "total_mass": 0.05778436921299563,
+    "total_rotational_inertia": 2.5769876523308852,
+    "translation_fixed_nodes": [
+      2,
+      11,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73
+    ],
+    "triangles": 24,
+    "worst_relative_error": 1.4093837002614275e-16
+  },
+  "preload": {
+    "actual_quad_initial_state_worst_scaled_error": 1.4210854715202e-15,
+    "actual_quad_is_qbat": false,
+    "actual_quad_source_controls_checked": 588,
+    "actual_triangle_legacy_frame": true,
+    "actual_triangle_source_controls_checked": 24,
+    "compiled_original_shell_energy": 4.470748992290622,
+    "engine_printed_initial_internal_energy": 4.470749,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "mesh_shells": 612,
+    "physical_work_certified": false,
+    "scope": "All588 original IHBE4 quads and24 selectedTR3 triangles; actual initializer controls and computed preload energy; no full transient qualification",
+    "triangle_reference_preload_admitted": true,
+    "worst_scaled_component_error": 2.7755575615628914e-17
+  },
+  "compiled_selected_mass_controls": 612,
+  "previous_batoz_controls": "fabric_mass_source.json retained unchanged as conditional IHBE11 controls;new fabric_mass_selected_source.json compiles IHBE4. Both branches are tested and the Rust API requires explicit QuadInertia.",
+  "source_provenance": [
+    {
+      "path": "engine/source/elements/forintc.F",
+      "sha256": "e5e31a9138e0b6f6ac673f9b4227236af35e57e7af24190477ad19d3dd90956b"
+    },
+    {
+      "path": "engine/source/elements/shell/coque/cforc3.F",
+      "sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cinmas.F",
+      "sha256": "9604cc1b87b636b275cb87f8af10f44808f3b8c4c4a1fc9f331eda9b215553fd"
+    },
+    {
+      "path": "starter/source/starter/contrl.F",
+      "sha256": "087905ea2f6d143182c9254da8161c7b8e5cfdfefbea7496ed8c4b722240d5d2"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/set_elgroup_param.F",
+      "sha256": "c71f7e79c649546ee0a666faf4f301679d96390ca7db63e50fcaa20f19ffebea"
+    }
+  ],
+  "native_snapshot": "target/miniqa-selected-quad-native-v1",
+  "binaries": [
+    {
+      "name": "miniqa_leak_initial_mass",
+      "sha256": "19c7706da928a375e9e575a4107ec67350acc0b993047808996d9ca4dbb5e79c"
+    },
+    {
+      "name": "miniqa_leak_preload",
+      "sha256": "a6cb2d90dc303082cc907117933faae5f71a83d70a186118730c27afc7b35d56"
+    }
+  ],
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_mass.rs",
+      "sha256": "a3139eaaf77c7f1bde87c5cfe533c72111b6c88bf8f6535c53e437625218112e"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_mass_selected_source.json",
+      "sha256": "114daa805d71cc46ae5a6c9754ef4e839d9d6b5534a7e6ecf336aac24e6d2ae7"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "febf894f841a4d9664a97f84b13f5f2e66608c726c0d3b97a799404a92086226"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_quad.rs",
+      "sha256": "1c03ab22f163080a24aaec3e33b603dacd49a0448465a05563ded41d2cc27fa5"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_initial_mass.rs",
+      "sha256": "e10bacabeffb2102dc5358a1e4f92d14ab701dcbdc39a538ea40df35d8e16e87"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_preload.rs",
+      "sha256": "12f925d91b502cf669d12b92000858c7b9778596a44beb561102ab91535f0b78"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_mass.py",
+      "sha256": "3ea222d391274ea5f55c4259584c399b182b864cadf2495d22708126791d4ad3"
+    },
+    {
+      "path": "scripts/probe_leak_quad_controls.py",
+      "sha256": "45d3fbd5e24183afb23a2dd717f75e22e720773d1f3efe827d4ef4b93446ce62"
+    },
+    {
+      "path": "scripts/probe_leak_shell_dispatch.py",
+      "sha256": "755cf2b968b628617839ee4ed2d7184b715e829202026d7ca7094998bf3ba39e"
+    },
+    {
+      "path": "scripts/probe_leak_cforc_controls.py",
+      "sha256": "d57cb4c5ad5a645764e797c95eba16c6287be863bc689f3a4145fc6a604c0b3a"
+    },
+    {
+      "path": "scripts/audit_leak_cforc_controls.py",
+      "sha256": "3eec694eb2d302fc7a811e583f80f9de2386f87cb34136d25e8e26fab4e3c59a"
+    },
+    {
+      "path": "scripts/test_audit_leak_cforc_controls.py",
+      "sha256": "9660746bc4e554469a616f257b7cf1aa774087a34c4a68a04e326e773c2ac6f1"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz",
+      "sha256": "dfc0c6cf971d15cce5befa9b58ff7bd275676ff2d62b9acbded542f629fa925e"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/instrumented.json",
+      "sha256": "49849864dab16eb3af2eea815be8adc7144cb1be758c0831b131baa0ca5b21b9"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/initial.json",
+      "sha256": "b1c603c743b63d1fef0614c0fec82870f622a1caf48af61facb195e215835226"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/trace.txt.gz",
+      "sha256": "e262d51282ed1e0ba9c3fe3ab7c29f95d02ce0c89a32c1c8c009706047965e5f"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/dispatch.txt",
+      "sha256": "61e1c81bb9b29307fe2d62eb30c8bea82253b98fc80cde74528476638abc8c97"
+    }
+  ],
+  "observational_engine_root": "target/miniqa-leak-cforc-controls-v1",
+  "observed_engine_sha256": "7b77a21a92b6ccbaf797d60fcd9c4de77cd8bf9b6d7a9e9c52b35a36258bb8b4",
+  "source_scratch": "target/miniqa-selected-quad-mass-source-v1",
+  "failed_attempts_retained": [
+    "target/miniqa-leak-quad-controls-v1",
+    "target/miniqa-leak-quad-controls-v2",
+    "target/miniqa-leak-shell-dispatch-v1"
+  ],
+  "attempted_qbat_membrane_damping": "Reversible WIP archived under target/miniqa-leak-quad-controls-v2/conditional_membrane_damping_wip.rs and removed from the live tree after actual dispatch disproved its relevance.",
+  "checks": {
+    "fem": "3 mass tests passed,including ordinary and conditional Batoz source controls",
+    "qa": "8 initialization/TR3 tests passed;all588 original quad initial states checked against actual engine observations",
+    "python": "4 negative observation-audit tests and retained positive audit passed;py_compile passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and focused examples passed with existing warnings",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Implement the actual IHBE4/CFORC3 quadrilateral path: CNVEC3/CDERI3/CCOEF3/CDEFO3/CCURV3/CSTRA3/CFINT3 plus NPT1 MHVIS3 hourglass and CDT3 timestep. Reuse verified LAW19 point and ordinary MULAWC viscosity. Then assemble612 original shells,gas/injection/pressure,TYPE7/11 contact,LAW58,and strict full-case convergence/parity. QBAT must not substitute for the original quads."
+}

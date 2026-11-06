@@ -1,0 +1,236 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Selected original LAW19 IHBE4/ISMSTR11/ISHFRAM0/NPT1 atomic material,viscosity,MHVIS3,force and selected timestep updates on controlled load/unload histories; not a complete bag trajectory.",
+  "coupled_updates": 42552,
+  "coupled_histories": 4728,
+  "epochs_per_history": 9,
+  "original_quad_shapes": 588,
+  "distorted_quad_shapes": 3,
+  "worst_scaled_error": {
+    "geometry": 5.551115123125783e-17,
+    "global_force_moment": 1.3877787807814457e-17,
+    "initial_energy": 2.7755575615628914e-17,
+    "kinematics": 0.0,
+    "material_numerical_history": 2.220446049250313e-16,
+    "strain_history": 6.938893903907228e-18,
+    "timestep_stiffness": 0.0
+  },
+  "timestep_primitive_controls": 2364,
+  "actual_cdt_records": 3528,
+  "actual_cdt_controls": {
+    "nodadt": 0,
+    "idt1sh": 0,
+    "idtmins": 0,
+    "idtmin3": 2,
+    "g_dt": 1,
+    "jsms": 0,
+    "factor": 0.8999999761581421,
+    "dtmin3": 0,
+    "area_ratio": 1,
+    "young": 0.43304843304843305,
+    "off": 1,
+    "offg": 2
+  },
+  "actual_cdt_return_error": 0.0,
+  "unchanged_original_history_values": 185,
+  "unchanged_times": 5,
+  "source_metadata": {
+    "fabric19_ordinary_source": {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "scope": "Coupled ordinary IHBE4/ISMSTR11/ISHFRAM0 LAW19 one-point material,ordinary membrane viscosity,MHVIS3 and global force/work controlled histories. All588 original quads and3 distorted controls;not a full native bag trajectory.",
+      "sources": [
+        {
+          "path": "engine/source/elements/shell/coque/cnvec3.F",
+          "sha256": "36ef3dee87d10a7d0028806caed682b1d71c51dc6a851f20012daf261a405817"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cderi3.F",
+          "sha256": "5fbb016e4b1b63fa1e2e74b6a043a4ebae6f1c3efe16c0eb23b979004aa46a16"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cdefo3.F",
+          "sha256": "c55f96ca47c49e7f35c94d7e12613449d0e29dac3e8931cee64b5122d6a74c7a"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/ccurv3.F",
+          "sha256": "a3c43614e512e78b51c80c886e6aaaad13295c46fed008fb8c5de7d6efe6190e"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cstra3.F",
+          "sha256": "9c290232b307cedfb3937055a3fda112bee42157bca1991751b4959a3b8cc1db"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cfint3.F",
+          "sha256": "d9ff86ef27304a7375f8cff00dc7a9b4bacae41beb460a36926cab72b4c9ec67"
+        },
+        {
+          "path": "engine/source/materials/mat_share/mulawc.F90",
+          "sha256": "75db2308925c7c78a2c83deebcc14af75505c7ce05dc6f9f33f984f2242a7137"
+        },
+        {
+          "path": "common_source/modules/constant_mod.F",
+          "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+        },
+        {
+          "path": "starter/source/materials/mat/mat019/hm_read_mat19.F",
+          "sha256": "ad567b90946ac4cf689ad16b4d30a53c993eaf33551737e32e2134c1446fe116"
+        },
+        {
+          "path": "engine/source/materials/mat/mat019/sigeps19c.F",
+          "sha256": "78d022e9c402cde4e02c755ee6bc2205e32305d52fd0b7928c4609029fa6a11c"
+        },
+        {
+          "path": "engine/source/airbag/roto.F",
+          "sha256": "35eb952010dc2e038964525d9f3d1dc8f732b02ded9f37760aa3c003a7ec9cc7"
+        },
+        {
+          "path": "engine/source/airbag/uroto.F",
+          "sha256": "eb5689a3b46c63c30e6633400bbaa6476dc83bd8a80988f57a33a44d9c96a930"
+        },
+        {
+          "path": "engine/source/airbag/mhvis3.F",
+          "sha256": "5571a8344fc4a2d5e82407556048fce669b70fa77d6e544764bff5b6c4e37499"
+        }
+      ],
+      "wrapper_sha256": "3d02949b02b3f662fe3009bf54d559eccd87c2e83805d4c6b13ac1bd813ed8c4",
+      "executable_sha256": "2ebe6d43d34716d891718cf6024f0e3149942951153f4e34fb741d630885bf86",
+      "input_sha256": "1fdce256b3fdc98fd6d0e86aa8044ca77ef3b47f56a12712424434f2e7f962c9",
+      "output_sha256": "707f298c40507af80f00923de2bcb5314ac916a8ef0e9a250912f355c42108ad",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all",
+        "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+      ],
+      "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+    },
+    "cforc_timestep_source": {
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "scope": "Full selected CDLEN3 routine and unchanged default CDT3 timestep/stiffness blocks. Active ordinary IHBE4/INVSTR110 shells,no nodal timestep/mass scaling/deletion. Original HM/HF.01 plus separate strong-hourglass controls at2;no full trajectory claim.",
+      "sources": [
+        {
+          "path": "engine/source/elements/shell/coque/cdlen3.F",
+          "sha256": "a590d781ecd98980a99e88ee74fc3840d2306892fc716eec5945c69f82e9c1ce"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cdt3.F",
+          "sha256": "a9a78a782c0997f5dc11363c20921924cc2087f77eeec79d7076cfacffe4327a"
+        },
+        {
+          "path": "engine/source/elements/shell/coque/cforc3.F",
+          "sha256": "31be0d2fba973698207ae171156805a88b50b897b4e2e8550d4be8714d7dd0d6"
+        },
+        {
+          "path": "common_source/modules/constant_mod.F",
+          "sha256": "e4c6dcb54863adb3a7b7d601cabe12d7f5fcfcc15cbed2a145787d91a67a80ab"
+        }
+      ],
+      "wrapper_sha256": "0e2ef390fbab3f5aa3fba541e303f8a9b10a7249c790ec518d5ea4131266c8bc",
+      "executable_sha256": "a8939a78737f277465160e8fe60b3f0ad141dc8b8152a48a400dcb3828671cec",
+      "input_sha256": "696c14ee4c69999c305b896166768afce557e77e8058111b8be158d4e1d28733",
+      "output_sha256": "11fd4952540e83c9e137448c64b9e5d80396d421120c518084a0571fad88222f",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all",
+        "-Itarget/miniqa-ha8-instrumented-source/build/CMakeFiles/modules"
+      ],
+      "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+    }
+  },
+  "source_scratch": [
+    "target/miniqa-fabric19-ordinary-source-v3",
+    "target/miniqa-cforc-timestep-source-v1"
+  ],
+  "actual_engine_root": "target/miniqa-leak-cdt-controls-v1",
+  "observed_engine_sha256": "cbc203850b022f249b1f3ba7a45df571f68ca8a7af3b91f8a391784f3ab9bae7",
+  "retained_attempts": "Coupled source v1 missing scalar declarations and v2 rank mismatch retained; v3 passes with explicit arrays and no relaxed compiler flags.",
+  "native_snapshot": "target/miniqa-ordinary-quad-coupled-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "5d1d9a7ab6257e0092ad58495606ab407b9730747af8aebaffb7e4e7390e28cf"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_ordinary_quad.rs",
+      "sha256": "0c33d6bbc1ff86ca4fde1d7e51b56d3638feb933018a4fe3a7821d8329a4ac8f"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_cforc_timestep.rs",
+      "sha256": "207b99938788aba65010604222598de4954965509ada9a2eae9658704b169905"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric19_ordinary_quad.py",
+      "sha256": "67bbc8114daaf944f8c64d94d6b8bf9dbcb073f48ee067e448929cdbc5507d53"
+    },
+    {
+      "path": "scripts/probe_opencourant_cforc_timestep.py",
+      "sha256": "9abccfce2b4ab6d5090bba7134800b3698ad7489a1e9cabf0ac3e40aea5c5d12"
+    },
+    {
+      "path": "scripts/probe_opencourant_mhvis.py",
+      "sha256": "ca7e1bb924d5317e4745e723a71f15e78f6bf681f18ac168ae7078bc78ccda7f"
+    },
+    {
+      "path": "scripts/probe_leak_cdt_controls.py",
+      "sha256": "901c23e5615a624289c80aab1b4939ac0256b54e4d058573b2ce8bb122a903cb"
+    },
+    {
+      "path": "scripts/audit_leak_cdt_controls.py",
+      "sha256": "2926568719eba51466ff90961896b9d4551b16e3efef7efab44a92cc9a4cc8aa"
+    },
+    {
+      "path": "scripts/test_audit_leak_cdt_controls.py",
+      "sha256": "89b2b41b25f90ddfb821da02c19ef3258bb79fc45fdfb65a2bef836a49c7ec88"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/fabric19_ordinary_source.json.gz",
+      "sha256": "fbe482d2b22b23c8d01b31cc72738bf27a50bdac25910e3ae9635f06af9a93ef"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/cforc_timestep_source.json.gz",
+      "sha256": "fc6f5b516bd40bb6025e0eb55bd6b4b1fc08262b9f4565402ae05eb3fc9fc57d"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/cdt_controls.json.gz",
+      "sha256": "9286d14e2e250cc27da7658dc90192774fc16c5b5732638edee2fc3bb72b03f4"
+    }
+  ],
+  "binaries": [
+    {
+      "name": "miniqa_leak_ordinary_quad",
+      "sha256": "cb1ac8c849598fa5916ed51efe7e5b7bfdbdcb854d491d1a86381e377210b2be"
+    },
+    {
+      "name": "miniqa_leak_cforc_timestep",
+      "sha256": "30182e3d292d5fc07e2c00e47683fa3148f218894bb32de66f55fabadf01448b"
+    }
+  ],
+  "checks": {
+    "rust": "10 focused tests pass, including every original quad startup and atomic failure controls",
+    "python": "5 negative CDT audit tests pass",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and focused examples passed with existing warnings"
+  },
+  "remaining": "Assemble all612 shell histories and nodal force/stiffness contributions; implement full nodal dynamics,gas/injection/pressure,TYPE7/11 contacts,LAW58 and strict full-case convergence/parity."
+}

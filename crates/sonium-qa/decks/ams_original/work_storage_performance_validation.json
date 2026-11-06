@@ -1,0 +1,74 @@
+{
+  "case": "AMS/boxbeam",
+  "recorded_unix": 1793857652.3153148,
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "changes": [
+    "Store private immutable epoch work fields as compact arrays in validated ascending physical-node order, retaining exact reduction order.",
+    "Check consecutive physical-node IDs before pairing compact epochs and resolve original quad-node IDs explicitly.",
+    "Fetch immutable motion and reporting map entries once per node rather than repeatedly per component.",
+    "Every original history and independent work check remains enabled."
+  ],
+  "profile_instructions": {
+    "original": 7041590452,
+    "prior_optimized": 4806280965,
+    "compact_work_only": 4326429699,
+    "compact_work_motion_and_history_lookups": 3960799751
+  },
+  "instruction_reduction_from_original": 0.4375134739801536,
+  "instruction_reduction_from_prior_optimized": 0.1759117330336929,
+  "profile": {
+    "steps": 69,
+    "end": 0.0001,
+    "dt": 1.46484375e-06,
+    "target": 1.46484375e-06,
+    "work_every_epoch": true,
+    "whole_summary_bytes_exact": true,
+    "backend": "sha2/force-soft matching the frozen original output"
+  },
+  "controls": [
+    {
+      "end": 8.01,
+      "dt": 0.0015,
+      "target": 0.0015,
+      "normal_exit": 0,
+      "steps": 5340,
+      "observations": 801,
+      "physical_history_channels": 37,
+      "all_observed_history_work_and_final_summary_bytes_exact": true,
+      "sha256": {
+        "history.jsonl": "bfc903e82c1ac02947d5e29277be70737ebb071b46d61e84cda19fa2ac8703fb",
+        "summary.log": "d0bbfae3f4bdebeb9260e3db1b9bf805958367bb2fbf15e0772ad26913e1f82e"
+      },
+      "job": "target/miniqa-boxbeam-work-storage-v1/combined-full-control-job.json"
+    },
+    {
+      "end": 0.012,
+      "dt": 1.46484375e-06,
+      "target": 1.46484375e-06,
+      "normal_exit": 0,
+      "steps": 8192,
+      "observations": 2,
+      "physical_history_channels": 37,
+      "all_observed_history_work_and_final_summary_bytes_exact": true,
+      "sha256": {
+        "history.jsonl": "3d08f12039c30f7c04d989d5a71860ced893125ac619e46545d4b2fa39de06e6",
+        "summary.log": "8f8728bf9fac0e34029935aa0e752aba34e86c7add2530139d2475d7e6a4f833"
+      },
+      "job": "target/miniqa-boxbeam-work-storage-v1/combined-refined-prefix-job.json"
+    }
+  ],
+  "source_sha256": {
+    "crates/sonium-qa/bin/support/boxbeam_work.rs": "c089001d43d01bd442e624ed0ea05a3e561e11a3bea6f0821b077ca73d6b2935",
+    "crates/sonium-qa/bin/support/boxbeam_dynamics.rs": "21b203fb3df5f6df2dfeec24f8583d781306568dbdba6b916c3e4a22b6f4185d",
+    "crates/sonium-qa/bin/support/boxbeam_history.rs": "b8bec602ea4c3ad7c539722e7e7e32e37dec08e7677608de44beb86ad4db4c05"
+  },
+  "executable_sha256": "9c202de5e7d7f41ae43e08026bc67fbec106aec4a0e499aa4f6e150a9257b467",
+  "verification": {
+    "unit_tests": 21,
+    "cargo_check": true,
+    "cargo_clippy": true,
+    "focused_clippy": true
+  },
+  "scope": "Numerically equivalent runtime optimization, established by an original-duration control and a fine-step prefix. Complete native refinement, source parity and independent work gates remain required for qualification."
+}

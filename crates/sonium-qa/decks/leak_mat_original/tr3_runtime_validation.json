@@ -1,0 +1,79 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Active legacy-frame TR3 geometry, finite-step deformation, curvature, total-strain refresh and force operators, plus ordinary LAW19 NPT1 MULAWC membrane viscosity and reported work. Independent controlled operators; not coupled material histories or full bag dynamics.",
+  "runtime_controls": 972,
+  "runtime_shapes": 81,
+  "viscosity_work_controls": 2921,
+  "worst_scaled_runtime_error": 0.0,
+  "worst_scaled_viscosity_work_error": 0.0,
+  "active_settings": {
+    "ish3n": 2,
+    "ismstr": 11,
+    "legacy_frame": 1,
+    "drilling": 0,
+    "irep": 0
+  },
+  "viscosity_caller_scope": "Active undamaged ordinary LAW19 shell, AREL=0; arbitrary supplied old and new material stresses. All three membrane viscosity stresses and all five work contractions checked. Tiny/zero timestep controls retain dt/max(dt^2,EM20).",
+  "numerical_work": "Old complete shell stress includes previous numerical stress. The work result is the source reported contraction and is not an independent physical conservation certificate.",
+  "source_blocks": "Full routines for deformation/curvature/strain/force; unchanged selected coordinate/frame blocks from C3EVEC3; unchanged selected membrane viscosity and work statements from MULAWC. Source fixture records all source/wrapper/executable/input/output hashes.",
+  "correction": "C3DT3 supplies timestep and stiffness limits, not the membrane viscous force. The active membrane viscous force and its reported work come from MULAWC. NPT1 C3COEF3 sets transverse shear correction to zero.",
+  "source_scratch": [
+    "target/miniqa-tr3-runtime-source-v1",
+    "target/miniqa-tr3-viscosity-source-v1"
+  ],
+  "native_snapshot": "target/miniqa-tr3-runtime-native-v1",
+  "binaries": [
+    {
+      "name": "miniqa_leak_tr3",
+      "sha256": "ea1a254697195958d4fff3d24b3c3b46cf821553a387574a984e2b63954820eb"
+    },
+    {
+      "name": "miniqa_leak_tr3_viscosity",
+      "sha256": "a865e8e25d070b8ab6497f9730f571a520a734cec747085c84a280093edb4bbd"
+    }
+  ],
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3.rs",
+      "sha256": "c7f0e3410c3e97d2a626ffee4138ceeb5003be4b1dbfb32f2b69e42b12d23bc1"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_tr3_viscosity.rs",
+      "sha256": "cebc116a7679e9fe832e34a0c4ac340e66354709745c330e260968605388492c"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_runtime.py",
+      "sha256": "8f1612d8fc744e6c8635a5bfa02ae33828c6376741971618bc77b77a58061648"
+    },
+    {
+      "path": "scripts/probe_opencourant_tr3_viscosity.py",
+      "sha256": "b04aaf91239a38afa3726576770a0c48f13c67a38b0bf1d49a593d1a40905c98"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/tr3_runtime_source.json.gz",
+      "sha256": "7774dae25d8c8b1003d7e4816fea264829ea3ba66765af351fe2e959f0bbf819"
+    },
+    {
+      "path": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/tr3_viscosity_source.json.gz",
+      "sha256": "40b50a3d0413356bbf6cb7dae7da8fddbeb5cf27b7040d93fde5ca264e99ae1d"
+    }
+  ],
+  "checks": {
+    "tests": "10 focused example tests passed",
+    "check": "cargo check passed",
+    "clippy": "cargo clippy and both focused examples passed with existing warnings",
+    "python": "Both probes executed pinned source and py_compile passed",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Compose selected TR3 geometry, LAW19 point state and MULAWC viscosity/work into atomic single-point updates, verify controlled coupled histories, and implement original timestep caller. Then full612-shell gas/pressure and TYPE7/11 contact dynamics, LAW58 and strict full-case convergence/parity. Qualification stays39/49."
+}

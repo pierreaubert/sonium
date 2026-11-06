@@ -1,4 +1,7 @@
 //! Four-Gauss LAW19 fabric quadrilateral with one through-thickness material point.
+//!
+//! Conditional QBAT formulation only. The original LEAK deck selects IHBE=4
+//! and CFORC3/MHVIS3, so this is not its runtime quadrilateral implementation.
 
 // Rust guideline compliant 2026-02-21
 #[expect(

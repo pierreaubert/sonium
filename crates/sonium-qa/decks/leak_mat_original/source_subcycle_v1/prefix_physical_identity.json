@@ -1,0 +1,70 @@
+{
+  "law19/coarse": {
+    "RBPLI_0000.rad": {
+      "parent_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "baseline_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "comments_ignored": false
+    },
+    "REFSTA_file": {
+      "parent_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "baseline_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "comments_ignored": false
+    },
+    "qadiags.inc": {
+      "parent_sha256": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "baseline_sha256": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6",
+      "comments_ignored": true
+    }
+  },
+  "law19/fine": {
+    "RBPLI_0000.rad": {
+      "parent_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "baseline_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "comments_ignored": false
+    },
+    "REFSTA_file": {
+      "parent_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "baseline_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "comments_ignored": false
+    },
+    "qadiags.inc": {
+      "parent_sha256": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "baseline_sha256": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6",
+      "comments_ignored": true
+    }
+  },
+  "law58/coarse": {
+    "RBPLI_0000.rad": {
+      "parent_sha256": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+      "baseline_sha256": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+      "comments_ignored": false
+    },
+    "REFSTA_file": {
+      "parent_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "baseline_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "comments_ignored": false
+    },
+    "qadiags.inc": {
+      "parent_sha256": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "baseline_sha256": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6",
+      "comments_ignored": true
+    }
+  },
+  "law58/fine": {
+    "RBPLI_0000.rad": {
+      "parent_sha256": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+      "baseline_sha256": "c1a195d0eddec01c0a124210118e8396ce6300d597a3fbaf4707e895f009b3e7",
+      "comments_ignored": false
+    },
+    "REFSTA_file": {
+      "parent_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "baseline_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "comments_ignored": false
+    },
+    "qadiags.inc": {
+      "parent_sha256": "130b846f8a588888aa1839d18a7a147c1f8f9d5c2fcf93f92ff85dac96609a26",
+      "baseline_sha256": "bba8224a249c55a7551e2aec5931e327b104bf14d030a4f5f8f0784d691ed7e6",
+      "comments_ignored": true
+    }
+  }
+}

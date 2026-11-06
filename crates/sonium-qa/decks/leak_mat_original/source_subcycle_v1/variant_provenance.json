@@ -1,0 +1,23 @@
+{
+  "base_commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "patch_sha256": "8c64930fc81b252ad6a4006ffdc1e63224c2bc3ba4acb858b6e9a95db9f7a6cc",
+  "environment": "MINIQA_GAS_SUBCYCLE_DT_MS",
+  "original_source_sha256": {
+    "engine/source/airbag/monvol0.F": "e0048b87b936c7eca96fcb6dc568b7c46fdf59e5a5e50794e4e22092d643d1ed",
+    "engine/source/airbag/airbagb1.F": "f125086abed7b3f5d88ca7c2aed01b104f24164c2feffc813348c4552b52eeee"
+  },
+  "modified_source_sha256": {
+    "engine/source/airbag/monvol0.F": "ce70cc00145d2cded1d0cfb1196c1fb952cb59a864a3f6df8159c5fc12fc5d85",
+    "engine/source/airbag/airbagb1.F": "02303fcf780c37844cd5f4613a8469b48eca23fa5aff387bcb90876b9fe1ce0b"
+  },
+  "default_path": "Environment absent or subcycle count one retains original kernel calls.",
+  "scope": "Numerical experiment only: original AIRBAGA1 thermal update and AIRBAGB1 flow laws unchanged. Interpolate committed working volume, freeze geometry over each structural interval, cache only constant material permeability geometry, and use mean gas loads on the mesh. All flow caps and original thermal operations remain active on each gas step. Prefix/default-path/full temporal checks remain required.",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "generator_sha256": "c17e0203d9fee2377de0615dc91d983136fd5f16656ad7dd311f967c7d82cd9a",
+  "original_thermal_kernel_unchanged": true,
+  "thermal_kernel_sha256": "6a88ac0042f2bb4078570a625937a8a41d9d7bdc56674504219f0508fd3666df",
+  "original_outlet_flow_kernel_unchanged": true,
+  "outlet_flow_kernel_sha256": "ad14906460e656303f3484592ef08ba3a3d90537738884e7b044b9b2b760ea44",
+  "compiled_variant_sha256": "bae1069bf19fa02c7eaf8fe50d4e3b683944724af18f282bcd060ae8b7c85767"
+}

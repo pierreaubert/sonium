@@ -1,0 +1,206 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "scope": "Original LAW19 material-axis projection and reference preload on all612 original shells; no triangle transient, gas, contact, LAW58 or complete engine trajectory admission.",
+  "original_shells": 612,
+  "anisotropic_controls": 6,
+  "original_reference_energy_independently_reproduced": true,
+  "native": {
+    "compiled_original_shell_energy": 4.470748992290622,
+    "engine_printed_initial_internal_energy": 4.470749,
+    "full_case_qualified": false,
+    "initial_shell_energy": 4.470748992290618,
+    "original_shells": 612,
+    "physical_work_certified": false,
+    "scope": "All original shell material directions and membrane reference preload energy computed from the physical deck and unfolded coordinates; no full transient qualification",
+    "worst_scaled_component_error": 2.7755575615628914e-17
+  },
+  "source_provenance": [
+    {
+      "path": "starter/source/elements/shell/coque/corthini.F",
+      "sha256": "16c998fcaec52ba33a7de286fc58df4e9edca36198bb68f7d087675ec5fd66ba"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/corthdir.F",
+      "sha256": "bfc4fc9e1ea72d2193f5da223c991bf47ca9268b33794f23f8b59c53a88bc528"
+    },
+    {
+      "path": "starter/source/elements/shell/coque/cepsini.F",
+      "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+    }
+  ],
+  "geometry_provenance": [
+    {
+      "scope": "Original 588 quadrilateral reference geometries and three warped controls only; no triangle or full-case qualification.",
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "sources": [
+        {
+          "path": "starter/source/elements/shell/coqueba/cnepsini.F",
+          "sha256": "2af608d6beb22e5ea34d8267b728ba9c060d75de0f836668360701a3d735847d"
+        },
+        {
+          "path": "starter/source/elements/shell/coqueba/cneveci.F",
+          "sha256": "3ef878d85af903ee6feab44274730e2f087c0fe6772d0f42074e1f31d363902d"
+        },
+        {
+          "path": "starter/source/elements/shell/coque/clskew.F",
+          "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+        },
+        {
+          "path": "starter/source/elements/shell/coque/cepsini.F",
+          "sha256": "8af492eccd15733b831504c16c5701a79b1644017561d1afd80148f30089d893"
+        }
+      ],
+      "deck_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "reference_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "wrapper_sha256": "13d9ed0d0f8a1acbfd27ea0f0c0b2a7438075eb56ad5921166059476ef657b77",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all"
+      ],
+      "controls": "retained separately"
+    },
+    {
+      "scope": "24 original triangle reference geometries and three distorted controls; no force, mass or full-case qualification.",
+      "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+      "sources": [
+        {
+          "path": "starter/source/elements/sh3n/coquedk/cdkepsini.F",
+          "sha256": "b5e45b3b833d871c600b714b366b11f21c9cc7e23899321955ecf10e36d6a34e"
+        },
+        {
+          "path": "starter/source/elements/sh3n/coquedk/cdkevec3.F",
+          "sha256": "a6cf4a4a90ba55af815d4933b3432472bf6e14c470509c71b027b00270f9dedb"
+        },
+        {
+          "path": "starter/source/elements/sh3n/coquedk/cdkinit3.F",
+          "sha256": "80380208c9c86c2ac9324da86a4d2f33f5c5fe9c1f878fc45561d9eabf4571ab"
+        },
+        {
+          "path": "starter/source/elements/shell/coque/clskew.F",
+          "sha256": "bcc967ccdf7853a684fce394c2705c3e83c0ef6718e75ee35955060b313d4944"
+        }
+      ],
+      "deck_sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab",
+      "reference_sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15",
+      "wrapper_sha256": "24bf55a187e11ae6af11800e1e41d4eb862c43920a860012d6cefa68f123979a",
+      "executable_sha256": "7aecf28dd6ee467a76b5dd4a68833b027bfc4579b5d88c20e6cbbb0168769362",
+      "compiler_flags": [
+        "-O0",
+        "-ffp-contract=off",
+        "-ffixed-line-length-none",
+        "-fcheck=all"
+      ],
+      "controls": "retained separately"
+    }
+  ],
+  "geometry_increment_probe": {
+    "wrapper_sha256": "278f1fe254f6a84d49a88b269bcefa65664dea8d9568155aac2aa4c2273fa59e",
+    "executable_sha256": "587fc03e8e086ea5aacc64faf3ea041a6652249d3e5bad2053f2229a6972b832",
+    "input_sha256": "1e227b76bd83f094004f96bcc552ea9548df8bf65d567e1d10f241a84ca81eb0",
+    "output_sha256": "2fac90ecb21df3977881ddbb640296f7318744b5e1f9e2ece01c64edf6852142"
+  },
+  "compiler_version": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "compiler_flags": [
+    "-O0",
+    "-ffp-contract=off",
+    "-ffixed-line-length-none",
+    "-fcheck=all"
+  ],
+  "source_scratch": "target/miniqa-fabric-preload-source-v4",
+  "source_wrapper_sha256": "1b5ca2af5236527e9d6e11a0477c38cea94f29e4de218d4b8e430490672c57a5",
+  "source_executable_sha256": "9c54d05ff7ab7ebbfde29707b001ec6f8fa97d21faca98b3fa8a3130d49d3d92",
+  "source_input_sha256": "ef038d61619b6467815e2700e1bf985de85729a23d5697f6a83fffd5aca76adf",
+  "source_output_sha256": "8effa3f336ad3741d454d7038adbb4b5f91025d0ded31cc28f46bf22b1497183",
+  "original_engine_observation": {
+    "scope": "Original-source observations only; not native initialization parameters or proof of nodal mass/inertia admission.",
+    "artifact": "crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/coarse_reference.json.gz",
+    "artifact_sha256": "5328bdd1aaeed5692560132699af1ef3a62836ac2d044c56fe23f443c5057491",
+    "initial_time": 0.0,
+    "mass": 0.05778437,
+    "internal_energy": 4.470749
+  },
+  "native_snapshot": "target/miniqa-leak-preload-native",
+  "native_executable_sha256": "a41364fdf400fc37fdb034316a715d3e8edc46587bb856989f4fc232740be94f",
+  "files": [
+    {
+      "path": "crates/sonium-fem/src/physics/solid/plasticity/fabric19.rs",
+      "sha256": "f14096849362171bf36df16be565da6d37e233082223d095cf099bb039fd7fb4"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric19_point.rs",
+      "sha256": "0adecf9922c9ccc4977ab9a6cb9f3a8b6ffc182fa49c936c36155866e14c1586"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_reference.rs",
+      "sha256": "e763ffc50c0aa3b406fc3a5b15b36803b019dc36914ec9fbe4a1f7ef53867faf"
+    },
+    {
+      "path": "crates/sonium-fem/src/physics/solid/shell/fabric_mass.rs",
+      "sha256": "5d520529bf5b7497020a7b690e26079079862313afa5ecfd5a01d997588bff0b"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "f872508116b51f053a8b5b1dbd3e06f62d6e085db8db50b1006fccdb96dabd55"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_preload.rs",
+      "sha256": "b50fee2dd394cb2f389880f30c2029417a437e01ae75c3bdf80c70f25a7f8bd6"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_initial_mass.rs",
+      "sha256": "24f902ca281dee7a6b3870a7cba3447ba02b81859860188db8496f874d970fa4"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_preload.py",
+      "sha256": "51935e43a619433009e1784dc7a19c486054d49c7d8f8d63813cd02d5437dd6e"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_reference.py",
+      "sha256": "4f1d186f23805d558063dba72e94a3be7c23253932db929d11ffab1ea9b56aea"
+    },
+    {
+      "path": "scripts/probe_opencourant_fabric_triangle_reference.py",
+      "sha256": "6b9a1ddea8327b61c09d66760f72d07b26387b1eefbc3692adc7e3f33ed98ad3"
+    },
+    {
+      "path": "crates/sonium-fem/tests/fixtures/fabric_preload_source.json",
+      "sha256": "60288c4127e442c5d59407d59db6ea294c6b8b6f027b98668d176abc8883bda1"
+    },
+    {
+      "path": "crates/sonium-qa/decks/leak_mat_original/run2_LAW19_quads/RBPLI_0000.rad",
+      "sha256": "902f140a04273969dc9bcbcc3a072bb5939e61527ebe14c0d5cd0698135858ab"
+    },
+    {
+      "path": "crates/sonium-qa/decks/leak_mat_original/run2_LAW19_quads/REFSTA_file",
+      "sha256": "45f246bf9d23e63cf7718eb97aef7046a9bfb90e9d47930cb7136c3ad78dad15"
+    }
+  ],
+  "semantics": [
+    "Defined global material vector projected and normalized in unfolded reference geometry, then rotated by property angle.",
+    "Quad CDEFOI increment exposed directly from compiled source, never approximated by final strain divided by iterations.",
+    "CM19INI retains reduced stress while saving ZEROSTRESS reference offsets. Runtime zero-stress reset remains a separate operation.",
+    "Each shell energy computed from native geometry, actual deck material/property values, and100 preload increments. Engine E0 is a comparison only."
+  ],
+  "checks": {
+    "fem": "9 focused LAW19/material/preload tests and4 reference geometry tests passed",
+    "qa": "Both mass and preload full-mesh diagnostic tests passed",
+    "workspace": "cargo check then cargo clippy passed; existing warnings only",
+    "focused_clippy": "Both QA examples pass clippy",
+    "probe": "618 original/synthetic compiled controls; v2/v4 numerical outputs byte-identical after provenance enhancement",
+    "python": "py_compile passed",
+    "diff": "git diff --check passed"
+  },
+  "remaining": "Triangle transient mechanics, complete LAW19 pressure/contact dynamics, LAW58 mechanics and its distinct initial energy, both original source-convergence gates, and strict full-case parity remain incomplete.",
+  "triangle_formulation_correction": {
+    "active_formulation": "ISH3N=2 TR3",
+    "dkt_is_active_leak_formulation": false,
+    "evidence": "crates/sonium-qa/decks/leak_mat_original/triangle_startup_validation.json",
+    "scope": "DKT source controls remain valid for their conditional operators. They do not establish original LEAK triangle initialization or mechanics. Native triangle preload in the existing composition helper is provisional until C3EPSINI is implemented and checked."
+  },
+  "original_leak_triangle_formulation_admitted": false,
+  "latest_selected_initial_state_validation": "crates/sonium-qa/decks/leak_mat_original/selected_initial_state_validation.json"
+}

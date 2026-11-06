@@ -1,0 +1,90 @@
+{
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "source_response_drives_motion": false,
+  "implementation": "Conservative bounded dense3D contact-grid and ordered bitset candidate iteration;all original pair filters and floating-point accumulation order retained. Oversized ranges fall back to the original exhaustive search.",
+  "full_end_results": {
+    "law19": {
+      "history_records": 3817,
+      "history_bytes_identical": true,
+      "all_summary_and_nodal_work_bytes_identical": true,
+      "baseline": "target/miniqa-leak-grid-v2/baseline-law19",
+      "optimized": "target/miniqa-leak-grid-v2/law19",
+      "history_sha256": "57a54e7e14b9f941646de82867be1d814a160a225d9efe2a26023bf97c271b9e"
+    },
+    "law58": {
+      "history_records": 3334,
+      "history_bytes_identical": true,
+      "all_summary_and_nodal_work_bytes_identical": true,
+      "baseline": "target/miniqa-leak-native-dense-v2/law58",
+      "optimized": "target/miniqa-leak-grid-v2/law58",
+      "history_sha256": "c88d4dcca1622d78d850975e471aeafa3076776b5b3086a883176c77200f6eb0"
+    }
+  },
+  "timing": {
+    "results": [
+      {
+        "role": "baseline",
+        "trial": 0,
+        "cpu": 6.860016,
+        "wall": 6.860634366996237,
+        "normal_exit": 0
+      },
+      {
+        "role": "grid",
+        "trial": 0,
+        "cpu": 5.481835,
+        "wall": 5.482482516003074,
+        "normal_exit": 0
+      },
+      {
+        "role": "baseline",
+        "trial": 1,
+        "cpu": 6.836511999999998,
+        "wall": 6.8378335509914905,
+        "normal_exit": 0
+      },
+      {
+        "role": "grid",
+        "trial": 1,
+        "cpu": 5.494445000000001,
+        "wall": 5.495452126007876,
+        "normal_exit": 0
+      },
+      {
+        "role": "baseline",
+        "trial": 2,
+        "cpu": 6.8796029999999995,
+        "wall": 6.880559457989875,
+        "normal_exit": 0
+      },
+      {
+        "role": "grid",
+        "trial": 2,
+        "cpu": 5.487647999999998,
+        "wall": 5.48835430899635,
+        "normal_exit": 0
+      }
+    ],
+    "history_bytes_identical": true,
+    "median_cpu": {
+      "baseline": 6.860016,
+      "grid": 5.487647999999998
+    }
+  },
+  "profile": {
+    "baseline_instructions": 1323698299,
+    "optimized_instructions": 939743541,
+    "baseline": "/tmp/miniqa-leak-callgrind.out",
+    "optimized": "/tmp/miniqa-leak-grid2-callgrind.out"
+  },
+  "build": "target/miniqa-leak-grid-v2/build.json",
+  "build_sha256": "dffe7370079392442642da9f53f12ade23588932dfcaa07dba8417e0cf1bd6c6",
+  "checks": {
+    "rust_tests": 45,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed"
+  },
+  "scope": "Performance equivalence only. All7151 original adaptive fullEND40 native records and full independent-work summaries remain byte-identical; no case promotion."
+}

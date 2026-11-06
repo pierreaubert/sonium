@@ -1,0 +1,120 @@
+{
+  "case": "INTERF/INT_7/idel7=2",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "standalone_shell_work": {
+    "accounted_shell_work_residual": 2.842170943040401e-14,
+    "end": 0.05,
+    "full_case_qualified": false,
+    "global_restoring_work": 27.909705824726608,
+    "maximum_dt": 0.0001,
+    "maximum_global_force_work_error": 2.4573442239383958e-15,
+    "maximum_local_identity_error": 8.980164616460263e-16,
+    "physical_work_certified": false,
+    "reported_internal_and_hourglass": 41.26851729815475,
+    "scope": "All358 original shells and every completed drift. Material/frame/nonlinear kinematic and hourglass modal/time defects independently evaluated; raw source energy defect retained. No physical-conservation or full-case qualification claim.",
+    "steps": 1306,
+    "total": {
+      "hourglass_identity": 9.627541106605895e-16,
+      "hourglass_increment": 27.05951467267782,
+      "hourglass_kinematic": 0.3143940431054767,
+      "hourglass_restoring": 13.709305851396685,
+      "hourglass_time": 13.035814778175684,
+      "material_finite": -0.08242373656570354,
+      "material_frame": 0.0910263887126549,
+      "material_identity": -5.2762297229292735e-15,
+      "material_increment": 14.209002625476831,
+      "material_restoring": 14.200399973329935
+    }
+  },
+  "combined_work_pilot": {
+    "case": "INTERF/INT_7/idel7=2",
+    "contact_pair_evaluations": 127673,
+    "full_case_qualified": false,
+    "maximum_dt": 1e-06,
+    "physical_histories": 70,
+    "physical_work_certified": false,
+    "samples": 50001,
+    "scope": "All70 original physical histories, every native force epoch through END0.05, from virgin physical shell/rigid/contact state. Source/native refinement and independent physical-work gates remain required.",
+    "steps": 50000,
+    "time": 0.05,
+    "work_audit": {
+      "last": {
+        "accounted_total_balance": 9.13327853352408e-06,
+        "contact_balance": 0.0632867690125698,
+        "contact_nodal_work_removed": 7.243828831387945,
+        "contact_potential": 0.0,
+        "contact_terms": {
+          "arithmetic_work": -1.8272210650094272e-13,
+          "component_identity_error": -1.4210854715202004e-14,
+          "force_time": -0.4746981381831663,
+          "friction_time": 1.5987211554602254e-14,
+          "geometric_work": 0.05207775972434245,
+          "interpolation_work": -0.005686521710495188,
+          "normal_time": -1.2434497875801753e-14,
+          "potential_quadrature": -0.4578026071842504,
+          "source_potential_difference": 0.0
+        },
+        "friction_work": 2.8898024014939208,
+        "independent_contact": {
+          "arithmetic_power": 0.0,
+          "force_roundoff_ratio": 0.0,
+          "friction": 0.0,
+          "geometric": 0.0,
+          "interpolation": 0.0,
+          "nodal_power": 0.0,
+          "normal_damping": 0.0,
+          "potential": 0.0,
+          "potential_rate": 0.0,
+          "power_identity_error": 0.0,
+          "source_potential_difference": 0.0
+        },
+        "initial_energy": 69.08184957062494,
+        "internal_energy": 14.279848990113265,
+        "kinetic_energy": 36.800321131723514,
+        "nodal_balance": 9.133278709327897e-06,
+        "normal_damping": 4.4173131989065935,
+        "raw_total_balance": 0.4021639384005198,
+        "relative_accounted_total_balance": 1.3220952522683676e-07,
+        "relative_raw_total_balance": 0.005821557194837013,
+        "reported_hourglass_energy": 11.096727786788165,
+        "shell_balance": 0.33886803610923977,
+        "shell_nodal_work": 25.03770874079219,
+        "shell_terms": {
+          "hourglass_identity": -5.855653069764301e-16,
+          "hourglass_increment": 11.09672778678807,
+          "hourglass_kinematic": 0.12590132855108468,
+          "hourglass_restoring": 10.757947175086127,
+          "hourglass_time": 0.21287928315089613,
+          "material_finite": -0.001377263631368733,
+          "material_frame": 0.0014646880387902083,
+          "material_identity": -1.1908999894211642e-14,
+          "material_increment": 14.279848990113486,
+          "material_restoring": 14.279761565705769
+        }
+      },
+      "physical_work_certified": false,
+      "worst_relative_accounted_total_balance": 3.1619079648405814e-05,
+      "worst_relative_raw_total_balance": 0.005855815805966683
+    }
+  },
+  "combined_work_gate": 1e-06,
+  "combined_work_envelope_passed": false,
+  "pilot_executable": "target/miniqa-idel-accounted-work-pilot-v1-exec",
+  "pilot_executable_sha256": "98aed4e393f01c4bf06f854ef09b41d7e9a8445a527ada615d37b2d767cc4a7e",
+  "pilot_history": "target/miniqa-idel-accounted-work-cap1e-6-v1.jsonl",
+  "pilot_history_sha256": "47aa59a37a61f9de4a0d5c41c8b3f912fd8e3c3e14a1dec60d78eba4c4e5d31f",
+  "checks": {
+    "rust_tests": "target/miniqa-idel-shell-work-tests-v5.log",
+    "rust_passed": 18,
+    "workspace_check": "target/miniqa-idel-shell-work-check-v2.log",
+    "workspace_clippy": "target/miniqa-idel-shell-work-clippy-v2.log",
+    "focused_clippy": "target/miniqa-idel-shell-work-focused-clippy-v2.log"
+  },
+  "scope": "Independent per-element material/frame/nonlinear-strain and hourglass modal/time defects. Actual global restoring work independently checked. Raw physical residuals retained. Pilot endpoint passes but full work envelope fails; kinetic finite-time accounting still required.",
+  "current_source_sha256": {
+    "crates/sonium-qa/bin/support/idel_shell_work.rs": "3de694652cea29732a2e8822b4ac23f3dcac2b9285c68f905b38baf2effeb144",
+    "crates/sonium-qa/bin/support/idel_work.rs": "f7bd8c460071e2a178d188e4c0795223df454617244bb4e1cd2a523e976de833",
+    "crates/sonium-qa/examples/miniqa_idel_shell_work.rs": "322a5b701138aa54a99a2995eed4c6280840c401b8bb39adbeed6756bc91ae8e"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+  "full_case_qualified": false,
+  "physical_work_certified": false,
+  "wall": {
+    "commit": "33e685176cccf0c539a3ce07aa2096985a284e2a",
+    "fixed_nodes_excluded": 18,
+    "full_case_qualified": false,
+    "physical_work_certified": false,
+    "scope": "Original fixed infinite frictionless plane,explicit IFQ0/ITIED0 search/projection and separate source work;8760 compiled-source controls plus native kick/drift on all584 candidate masses. TYPE7/11 forces and full END40 qualification remain incomplete.",
+    "source_controls": 8760,
+    "wall_candidates": 584,
+    "worst_scaled_component_error": 2.220446049250313e-16
+  },
+  "porous_coupling": {
+    "consumed_outlet_mass": 7.69959792895972e-06,
+    "consumed_species_enthalpy": 2.1993284029920366,
+    "end": 0.10000000000000007,
+    "final_gas_mass": 0.0003530044953908993,
+    "final_pressure": 0.00010137920904895253,
+    "final_volume": 299093.91582475655,
+    "full_case_qualified": false,
+    "nodes": 602,
+    "physical_work_certified": false,
+    "porous_mass_rate": 7.606319554445235e-05,
+    "porous_open_area": 230028.97756155374,
+    "scope": "Original LC*AC permeability,INTBAG=0 full area,full six-bucket A/B flow and computed-pressure mechanical coupling;fixed plane wall enabled;actual TYPE7/11 forces remain missing",
+    "shells": 612,
+    "steps": 200,
+    "wall_impulse": [
+      0.0,
+      0.0,
+      8.452455004076067e-05
+    ],
+    "wall_kinetic_loss": 2.5992446242401627e-09,
+    "wall_projections": 14400,
+    "wall_reported_work": 0.0,
+    "worst_absolute_mass_balance_defect": 5.637851296924623e-18
+  },
+  "original_intbag": 0,
+  "contact_default_source_controls": 36,
+  "contact_default_evidence": "decks/leak_mat_original/contact_defaults_source.json",
+  "source_scratch": "target/miniqa-leak-plane-wall-source-v1",
+  "native_snapshot": "target/miniqa-leak-plane-wall-native-v1",
+  "files": [
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_permeability.rs",
+      "sha256": "cbe64b7d4cfa6b7fe9298d54483fa14719c28c9f48ad597e5d38e70e5c4834e9"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_dynamics.rs",
+      "sha256": "c78e47949f9ce0880c261cc4e96d61b3029ad0c3496ddbba4cb7ec0dd6d4fe25"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_outflow.rs",
+      "sha256": "96fc364b6818e19684a0f23d64659cce5889a745c9e43a9a600128e59d7446b4"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_ordinary_quad.rs",
+      "sha256": "345da9ae4fb8c0b4d5cbc2a649e251a494f9d858c60237dba403332ffdcbaa71"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_nodal_motion.rs",
+      "sha256": "0ebbf385ee58f34483ca4053fd6ce42b2766ac2f3f499cb8bff2c5426ebd938e"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_gas_mechanics.rs",
+      "sha256": "1a08cf9c45a6bf3c0f3f7c5c53c4d86f494be64867f741efbf5b6e1017221d58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_thermo.rs",
+      "sha256": "3d98d9fe52aa35a77e4e547852e609891489b59df84dde29e7a79ed51448ca85"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_tr3.rs",
+      "sha256": "7d2054db1e270ca36ee5fa8bb263c2ab1aea6ce75a9cda658dba626dec0dcaca"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_plane_wall.rs",
+      "sha256": "879abdbd711e6a573552e436f0d87d3effea1397a90d0ffccac3e49e8f6b578c"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_shell_assembly.rs",
+      "sha256": "7df77da5fe4bf9e803107317d86cfdbf8c33bb755368b0bed305091d61577551"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_initial_mass.rs",
+      "sha256": "7cdb819cdddbd1bff546d4a7fbf24b969d66847ccbba160548251299baa9d12f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_fabric19_quad.rs",
+      "sha256": "1c03ab22f163080a24aaec3e33b603dacd49a0448465a05563ded41d2cc27fa5"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_inject2.rs",
+      "sha256": "f849dc8d8fe41bc8bdbff9e27ecf01cf0667b7182676395c858547209a5333d0"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/leak_airbag_surface.rs",
+      "sha256": "bc7b3856df246efb65e7d55a03558b5836008d1e50ec6f4c2cb16973bad6a810"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_geometry.rs",
+      "sha256": "2eee9e57cd7455d86598ff0f298ff485789d18b8fc7daad543ffea788233554f"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_hourglass.rs",
+      "sha256": "9118a60ff3a4307c7202e672d14dec844fe28a6e6343fbc50fbccab61462b8f2"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/cforc_timestep.rs",
+      "sha256": "1b132a0b716e41517cc2111533fc9d196b34096397eeed403d04dc35ca23cb58"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_timestep.rs",
+      "sha256": "80023271f2cb10926364cf084458875ecfb73993135b4d7235000192ab8432cb"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_geometry.rs",
+      "sha256": "c96885009b7a4c81dabb6fb32275479021f5b57b0d6db2c6cb488800f3ee4d9d"
+    },
+    {
+      "path": "crates/sonium-qa/bin/support/tr3_viscosity.rs",
+      "sha256": "ede80bff5114ac7cf86771942333cd7b76ccaf7504ccd07b67ac1887abc29595"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_plane_wall.rs",
+      "sha256": "073466a741706afd57b8ebc0e99c111fe7030b5417193753d744ed5831dce349"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_porous_mechanics.rs",
+      "sha256": "cebfd90e5d33e2a3563baf20aa76dc279028e5bcfc57cecfc64f349c095ceafe"
+    },
+    {
+      "path": "crates/sonium-qa/examples/miniqa_leak_gas_mechanics.rs",
+      "sha256": "e3b3c9577ae73368c203e43eeb3b63796d15e9cc0cc25453d33feb331525a798"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_plane_wall.py",
+      "sha256": "3056f11e3e3121ebb4867bf70a74c010ae48aad8b81c1f70f67736df5eeb17dc"
+    },
+    {
+      "path": "scripts/probe_opencourant_leak_contact_defaults.py",
+      "sha256": "0866e4bdda2aea5b94cfeb9ab3df59ea8bc7811887fd844d3789fac12a1c0927"
+    }
+  ],
+  "executables": [
+    {
+      "path": "target/miniqa-leak-plane-wall-native-v1/miniqa_leak_plane_wall",
+      "sha256": "cd77f3fda4c3492f23d75849ef32c942bc7316afc9b811f42f7131e40e7dcdc6"
+    },
+    {
+      "path": "target/miniqa-leak-plane-wall-native-v1/miniqa_leak_porous_mechanics",
+      "sha256": "62454e5657012cb2d7a379f4b7e3f155b7b919a987d766459c8e5f313f2babdd"
+    }
+  ],
+  "checks": {
+    "focused_tests": 24,
+    "cargo_check": "passed",
+    "cargo_clippy": "passed",
+    "focused_clippy": "passed",
+    "python_compile": "passed",
+    "diff_check": "passed"
+  },
+  "remaining": "Original TYPE7 self-contact and TYPE11 self-edge forces/initial penetration handling;distinct LAW58 mechanics;full native END40 trajectory and strict source/native temporal convergence/parity. Contact-dependent porosity is inactive for original INTBAG=0. No qualification changes."
+}

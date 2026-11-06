@@ -3,14 +3,14 @@
 //! Implements the isotropic, five-point CZFINTN1 branch. Generalized forces are
 //! conjugate to the six CZDEF hourglass rates; frame evolution remains separate.
 
-// Rust guideline compliant 2026-02-21
-#[derive(Debug, Clone, Default, serde::Serialize)]
+// Rust guideline compliant 2026-10-09
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct State {
     pub stress: [f64; 12],
     pub internal_work: [f64; 2],
     pub damping_work: f64,
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
 pub struct Increment {
     pub rate: [f64; 6],
     pub dt: f64,
@@ -25,6 +25,16 @@ pub struct Increment {
 pub struct Forces {
     pub elastic: [f64; 6],
     pub damping: [f64; 6],
+}
+/// Physical section coefficients for the isotropic NPT5 QEPH branch.
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+pub struct Parameters {
+    pub thickness: f64,
+    pub a11: f64,
+    pub a12: f64,
+    pub shear: f64,
+    pub density: f64,
+    pub damping: f64,
 }
 #[derive(Debug)]
 pub struct Stabilization {
@@ -46,6 +56,38 @@ impl Stabilization {
     /// # Errors
     /// Rejects invalid local shell geometry.
     pub fn original(local: [[f64; 3]; 4]) -> Result<Self, String> {
+        Self::with_parameters(
+            local,
+            Parameters {
+                thickness: 3.,
+                a11: 210000. / (1. - 0.3 * 0.3),
+                a12: 0.3 * 210000. / (1. - 0.3 * 0.3),
+                shear: 210000. / 2.6,
+                density: 7.8e-9,
+                damping: 0.015,
+            },
+        )
+    }
+    /// Constructs stabilization with the current physical section coefficients.
+    ///
+    /// # Errors
+    /// Rejects invalid local geometry, nonpositive section/stiffness/density,
+    /// negative transverse coupling or damping, and nonfinite coefficients.
+    pub fn with_parameters(local: [[f64; 3]; 4], parameters: Parameters) -> Result<Self, String> {
+        if [
+            parameters.thickness,
+            parameters.a11,
+            parameters.shear,
+            parameters.density,
+        ]
+        .iter()
+        .any(|v| !v.is_finite() || *v <= 0.)
+            || [parameters.a12, parameters.damping]
+                .iter()
+                .any(|v| !v.is_finite() || *v < 0.)
+        {
+            return Err("invalid physical QEPH stabilization coefficients".into());
+        }
         let area = super::qeph::Operators::area(local)?;
         let center: [f64; 3] =
             std::array::from_fn(|d| local.iter().map(|p| p[d]).sum::<f64>() / 4.);
@@ -56,12 +98,12 @@ impl Stabilization {
             my23: (p[1][1] + p[2][1]) * 0.5,
             mx34: (p[2][0] + p[3][0]) * 0.5,
             my34: (p[2][1] + p[3][1]) * 0.5,
-            thickness: 3.,
-            a11: 210000. / (1. - 0.3 * 0.3),
-            a12: 0.3 * 210000. / (1. - 0.3 * 0.3),
-            shear: 210000. / 2.6,
-            density: 7.8e-9,
-            damping: 0.015,
+            thickness: parameters.thickness,
+            a11: parameters.a11,
+            a12: parameters.a12,
+            shear: parameters.shear,
+            density: parameters.density,
+            damping: parameters.damping,
         })
     }
     fn elastic_forces(&self, s: &[f64; 12]) -> [f64; 6] {
@@ -82,7 +124,7 @@ impl Stabilization {
     /// Rejects invalid input and nonfinite updated stress, force, or energy.
     pub fn advance(&self, state: &mut State, input: Increment) -> Result<Forces, String> {
         if !input.dt.is_finite()
-            || input.dt <= 0.
+            || input.dt < 0.
             || !input.yield_stress.is_finite()
             || input.yield_stress <= 0.
             || input
