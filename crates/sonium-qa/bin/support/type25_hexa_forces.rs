@@ -42,6 +42,43 @@ pub struct Scene<'a> {
     pub positions: &'a BTreeMap<usize, [f64; 3]>,
     pub velocity: &'a BTreeMap<usize, [f64; 3]>,
     pub mass: &'a BTreeMap<usize, f64>,
+    /// Node-ID to flat-slot table; empty disables flat accessors.
+    pub slots: &'a [usize],
+    /// Slot-aligned positions mirroring `positions` when populated.
+    pub pos_flat: &'a [[f64; 3]],
+    /// Slot-aligned velocities mirroring `velocity` when populated.
+    pub vel_flat: &'a [[f64; 3]],
+    /// Slot-aligned masses mirroring `mass` when populated.
+    pub mass_flat: &'a [f64],
+}
+
+impl Scene<'_> {
+    /// Position of `node`, via flat slots when populated.
+    pub fn position_of(&self, node: usize) -> Option<[f64; 3]> {
+        if self.pos_flat.is_empty() {
+            return self.positions.get(&node).copied();
+        }
+        let slot = self.slots.get(node).copied().unwrap_or(usize::MAX);
+        self.pos_flat.get(slot).copied()
+    }
+
+    /// Velocity of `node`, via flat slots when populated.
+    pub fn velocity_of(&self, node: usize) -> Option<[f64; 3]> {
+        if self.vel_flat.is_empty() {
+            return self.velocity.get(&node).copied();
+        }
+        let slot = self.slots.get(node).copied().unwrap_or(usize::MAX);
+        self.vel_flat.get(slot).copied()
+    }
+
+    /// Mass of `node`, via flat slots when populated.
+    pub fn mass_of(&self, node: usize) -> Option<f64> {
+        if self.mass_flat.is_empty() {
+            return self.mass.get(&node).copied();
+        }
+        let slot = self.slots.get(node).copied().unwrap_or(usize::MAX);
+        self.mass_flat.get(slot).copied()
+    }
 }
 
 /// Physical nodal forces and separate source work observations.
@@ -141,10 +178,7 @@ impl Scene<'_> {
         }
         let mut vertices = [[0.; 3]; 4];
         for (j, n) in segment.nodes.into_iter().enumerate() {
-            vertices[j] = *self
-                .positions
-                .get(&n)
-                .ok_or("missing HA8 force coordinate")?;
+            vertices[j] = self.position_of(n).ok_or("missing HA8 force coordinate")?;
         }
         let mut corners = [None; 4];
         for (j, &v) in face.vertices.iter().enumerate() {
@@ -177,9 +211,8 @@ impl Scene<'_> {
         quadrilateral_contact(QuadBoundaryInput {
             geometry: QuadGeometryInput {
                 vertices,
-                secondary: *self
-                    .positions
-                    .get(&selected.secondary)
+                secondary: self
+                    .position_of(selected.secondary)
                     .ok_or("missing HA8 force secondary")?,
                 subtriangle: selected.subtriangle,
                 projected_coordinates: selected.coordinates,
@@ -216,10 +249,9 @@ impl Scene<'_> {
         let mut main_mass = [0.; 4];
         let mut main_velocity = [[0.; 3]; 4];
         for (j, n) in segment.nodes.into_iter().enumerate() {
-            main_mass[j] = *self.mass.get(&n).ok_or("missing HA8 contact main mass")?;
-            main_velocity[j] = *self
-                .velocity
-                .get(&n)
+            main_mass[j] = self.mass_of(n).ok_or("missing HA8 contact main mass")?;
+            main_velocity[j] = self
+                .velocity_of(n)
                 .ok_or("missing HA8 contact main velocity")?;
         }
         Ok(PairInput {
@@ -228,13 +260,11 @@ impl Scene<'_> {
             weights: contact.weights,
             main_mass,
             main_velocity,
-            secondary_mass: *self
-                .mass
-                .get(&selected.secondary)
+            secondary_mass: self
+                .mass_of(selected.secondary)
                 .ok_or("missing HA8 contact secondary mass")?,
-            secondary_velocity: *self
-                .velocity
-                .get(&selected.secondary)
+            secondary_velocity: self
+                .velocity_of(selected.secondary)
                 .ok_or("missing HA8 contact secondary velocity")?,
             candidate_stiffness: harmonic_candidate_stiffness(
                 segment.stiffness,
@@ -272,18 +302,35 @@ impl Scene<'_> {
         {
             return Err("invalid HA8 contact force clocks");
         }
+        // Pair evaluations are independent per secondary; evaluate in
+        // parallel and merge serially in selected order so every
+        // floating-point accumulation keeps its source order. The
+        // first error in selected order wins, as in the serial loop.
+        let evaluated: Vec<Result<(PairInput, PairResponse, SecondaryHistory), &'static str>> = {
+            use rayon::prelude::*;
+            selected
+                .par_iter()
+                .with_min_len(16)
+                .map(|&selected| {
+                    let input = self.pair_input(selected, step)?;
+                    let mut history = histories
+                        .get(&selected.secondary)
+                        .copied()
+                        .unwrap_or_default();
+                    let pair = history.evaluate(input)?;
+                    Ok((input, pair, history))
+                })
+                .collect()
+        };
         let mut next = histories.clone();
         let mut output = Forces::default();
         let mut seen = BTreeSet::new();
-        for &selected in selected {
+        for (&selected, item) in selected.iter().zip(evaluated) {
             if !seen.insert(selected.secondary) {
                 return Err("duplicate selected HA8 secondary");
             }
-            let input = self.pair_input(selected, step)?;
-            let pair = next
-                .entry(selected.secondary)
-                .or_default()
-                .evaluate(input)?;
+            let (input, pair, history) = item?;
+            next.insert(selected.secondary, history);
             let segment = &self.topology.segments[selected.segment - 1];
             for (n, force) in std::iter::once((selected.secondary, pair.secondary_force)).chain(
                 segment
@@ -457,6 +504,10 @@ mod tests {
                 positions: &positions,
                 velocity: &velocity,
                 mass: &model.mass,
+                slots: &[],
+                pos_flat: &[],
+                vel_flat: &[],
+                mass_flat: &[],
             };
             let selected = selected(row);
             let step = Step {
@@ -612,6 +663,10 @@ mod tests {
             positions: &positions,
             velocity: &velocity,
             mass: &model.mass,
+            slots: &[],
+            pos_flat: &[],
+            vel_flat: &[],
+            mass_flat: &[],
         };
         let step = Step {
             dt: 1e-4,

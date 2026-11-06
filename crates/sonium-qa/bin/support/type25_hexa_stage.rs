@@ -46,11 +46,21 @@ pub fn shooting_nodes(model: &Model, activity: &[f64]) -> Result<Vec<usize>, &'s
     Ok(connected.difference(&support).copied().collect())
 }
 
+fn profile_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("SONIUM_HEXA_PROFILE").is_some())
+}
+
 /// Persistent contact stage and deferred source nodal-tag request.
 #[derive(Debug, Default)]
 pub struct ContactStage {
     pub state: CycleState,
     pending_nodal_tags: bool,
+    // Opt-in sub-stage timers (clone, geometry refresh, cycle).
+    pub profile_ns: [u128; 3],
+    // Slot-aligned nodal snapshots refreshed once per cycle.
+    pos_flat: Vec<[f64; 3]>,
+    vel_flat: Vec<[f64; 3]>,
 }
 
 impl ContactStage {
@@ -73,6 +83,8 @@ impl ContactStage {
         queries: &[Query],
         step: Step,
     ) -> Result<CycleOutput, String> {
+        let profile = profile_enabled();
+        let t0 = profile.then(std::time::Instant::now);
         let mut next = self.state.clone();
         if self.pending_nodal_tags {
             let activity: Vec<_> = assembly.failure.iter().map(|f| f.activity()).collect();
@@ -82,17 +94,46 @@ impl ContactStage {
             }
         }
         let saved_corners = assembly.contact.boundary_corners.clone();
+        if let Some(t) = t0 {
+            self.profile_ns[0] += t.elapsed().as_nanos();
+        }
+        let t1 = profile.then(std::time::Instant::now);
         let geometry = assembly
             .contact
             .refresh_geometry(&assembly.model.positions)?;
+        if let Some(t) = t1 {
+            self.profile_ns[1] += t.elapsed().as_nanos();
+        }
+        let t2 = profile.then(std::time::Instant::now);
+        // Refresh slot-aligned snapshots once per cycle (sorted-ID
+        // order, matching the source maps exactly).
+        self.pos_flat.clear();
+        self.pos_flat.extend(
+            assembly
+                .model
+                .ids
+                .iter()
+                .map(|id| assembly.model.positions[id]),
+        );
+        self.vel_flat.clear();
+        self.vel_flat
+            .extend(assembly.model.ids.iter().map(|id| assembly.velocity[id]));
         let scene = Scene {
             topology: &assembly.contact,
             geometry: &geometry,
             positions: &assembly.model.positions,
             velocity: &assembly.velocity,
             mass: &assembly.model.mass,
+            slots: &assembly.model.slot,
+            pos_flat: &self.pos_flat,
+            vel_flat: &self.vel_flat,
+            mass_flat: &assembly.model.mass_flat,
         };
-        match scene.contact_cycle(queries, step, &mut next) {
+        let result = scene.contact_cycle(queries, step, &mut next);
+        if let Some(t) = t2 {
+            self.profile_ns[2] += t.elapsed().as_nanos();
+        }
+        match result {
             Ok(output) => {
                 self.state = next;
                 self.pending_nodal_tags = false;

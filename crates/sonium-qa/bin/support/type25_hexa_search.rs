@@ -16,6 +16,36 @@ use sonium_fem::physics::solid::contact::{
     type25_selection::{ImpactSide, NewImpactCandidate, NewImpactSelection, select_impact_side},
 };
 
+// Opt-in cycle sub-stage timers (SONIUM_HEXA_PROFILE). Buckets:
+// [clone, retained, bounds, new-owner, forces] nanoseconds, then
+// [queries, retained calls, new queries, new-impact calls] counts.
+fn profile_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("SONIUM_HEXA_PROFILE").is_some())
+}
+static PROFILE_NS: [std::sync::atomic::AtomicU64; 5] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 5];
+static PROFILE_N: [std::sync::atomic::AtomicU64; 4] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+
+/// Returns accumulated contact-cycle profile counters for diagnostics.
+pub fn profile_snapshot() -> ([u64; 5], [u64; 4]) {
+    use std::sync::atomic::Ordering::Relaxed;
+    (
+        std::array::from_fn(|i| PROFILE_NS[i].load(Relaxed)),
+        std::array::from_fn(|i| PROFILE_N[i].load(Relaxed)),
+    )
+}
+
+fn profile_add(bucket: usize, started: Option<std::time::Instant>) {
+    if let Some(t) = started {
+        PROFILE_NS[bucket].fetch_add(
+            u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+    }
+}
+
 /// One eligible non-retained physical secondary and its source search clocks.
 #[derive(Clone, Copy, Debug)]
 pub struct Query {
@@ -97,21 +127,25 @@ impl FaceBounds {
         })
     }
 
-    fn accepts(
+    fn valid_query(point: [f64; 3], velocity: [f64; 3], secondary_gap: f64, dt: f64) -> bool {
+        point.iter().chain(&velocity).all(|v| v.is_finite())
+            && secondary_gap.is_finite()
+            && secondary_gap >= 0.
+            && dt.is_finite()
+            && dt >= 0.
+    }
+
+    /// Same I25OPTCD test as `accepts` for an already-validated query.
+    ///
+    /// # Errors
+    /// Reports margin overflow exactly like `accepts`.
+    fn accepts_unchecked(
         &self,
         point: [f64; 3],
         velocity: [f64; 3],
         secondary_gap: f64,
         dt: f64,
     ) -> Result<bool, &'static str> {
-        if point.iter().chain(&velocity).any(|v| !v.is_finite())
-            || !secondary_gap.is_finite()
-            || secondary_gap < 0.
-            || !dt.is_finite()
-            || dt < 0.
-        {
-            return Err("invalid HA8 source search query");
-        }
         // Original I25OPTCD uses Z/Y/X order, inclusive boundaries, zero DRAD
         // and DGAPLOAD, ONEP01=1.01 and double-precision PREC=1e-8.
         for d in [2, 1, 0] {
@@ -125,6 +159,19 @@ impl FaceBounds {
             }
         }
         Ok(true)
+    }
+
+    fn accepts(
+        &self,
+        point: [f64; 3],
+        velocity: [f64; 3],
+        secondary_gap: f64,
+        dt: f64,
+    ) -> Result<bool, &'static str> {
+        if !Self::valid_query(point, velocity, secondary_gap, dt) {
+            return Err("invalid HA8 source search query");
+        }
+        self.accepts_unchecked(point, velocity, secondary_gap, dt)
     }
 }
 
@@ -191,13 +238,17 @@ impl SearchBounds {
                     axis = d;
                 }
             }
+            // Median partition on the widest axis yields the same child
+            // face sets as the previous full sort (total order with ID
+            // tie-break) at linear instead of log-linear cost per node.
             let faces = &self.faces;
-            self.order[range.clone()].sort_unstable_by(|&a, &b| {
+            let half = range.len() / 2;
+            self.order[range.clone()].select_nth_unstable_by(half, |&a, &b| {
                 faces[a].as_ref().expect("active search face").lower[axis]
                     .total_cmp(&faces[b].as_ref().expect("active search face").lower[axis])
                     .then(a.cmp(&b))
             });
-            let middle = range.start + range.len() / 2;
+            let middle = range.start + half;
             let left = self.branch(range.start..middle);
             let right = self.branch(middle..range.end);
             self.nodes[index].children = Some([left, right]);
@@ -205,30 +256,60 @@ impl SearchBounds {
         index
     }
 
-    fn candidates(&self, point: [f64; 3], velocity: [f64; 3], gap: f64, dt: f64) -> Vec<usize> {
-        let mut result = Vec::new();
+    fn candidates_into(
+        &self,
+        point: [f64; 3],
+        velocity: [f64; 3],
+        gap: f64,
+        dt: f64,
+        result: &mut Vec<usize>,
+    ) {
+        result.clear();
         if self.nodes.is_empty() {
-            return result;
+            return;
         }
-        let mut stack = vec![0];
-        while let Some(index) = stack.pop() {
-            let node = &self.nodes[index];
+        // Balanced ranges keep depth far below this fixed stack; on
+        // overflow fall back to every active face (still exact: each
+        // surviving face receives its original per-face test later).
+        let valid = FaceBounds::valid_query(point, velocity, gap, dt);
+        let mut stack = [0usize; 64];
+        let mut depth = 1usize;
+        while depth > 0 {
+            depth -= 1;
+            let node = &self.nodes[stack[depth]];
             // Union extrema and gap make this margin at least every child
             // margin. A rejected node therefore cannot contain an accepted face.
             // If a union overflows, decline pruning: the original ordered leaf
             // tests retain their own overflow errors and early-axis behavior.
-            if node.bounds.accepts(point, velocity, gap, dt) == Ok(false) {
+            let rejected = if valid {
+                node.bounds.accepts_unchecked(point, velocity, gap, dt) == Ok(false)
+            } else {
+                node.bounds.accepts(point, velocity, gap, dt) == Ok(false)
+            };
+            if rejected {
                 continue;
             }
             if let Some([left, right]) = node.children {
-                stack.push(right);
-                stack.push(left);
+                if depth + 2 > stack.len() {
+                    result.clear();
+                    result.extend_from_slice(&self.order);
+                    break;
+                }
+                stack[depth] = right;
+                stack[depth + 1] = left;
+                depth += 2;
             } else {
                 result.extend_from_slice(&self.order[node.range.clone()]);
             }
         }
         // Hierarchy layout must never change source owner/tie reduction order.
         result.sort_unstable();
+    }
+
+    #[cfg(test)]
+    fn candidates(&self, point: [f64; 3], velocity: [f64; 3], gap: f64, dt: f64) -> Vec<usize> {
+        let mut result = Vec::new();
+        self.candidates_into(point, velocity, gap, dt, &mut result);
         result
     }
 }
@@ -264,67 +345,142 @@ impl Scene<'_> {
                 return Err("invalid HA8 contact-cycle query");
             }
         }
+        let profile = profile_enabled();
+        if profile {
+            use std::sync::atomic::Ordering::Relaxed;
+            PROFILE_N[0].fetch_add(queries.len() as u64, Relaxed);
+        }
+        let t_clone = profile.then(std::time::Instant::now);
         let mut next = state.clone();
+        profile_add(0, t_clone);
+        let t_retained = profile.then(std::time::Instant::now);
+        // Queries carry distinct secondaries and each touches only its
+        // own owner/history entries, so classification against the
+        // snapshot is independent per query. Evaluate in parallel and
+        // merge serially in query order; first error in order wins.
+        enum Classified {
+            Shooting,
+            New(SecondaryHistory),
+            Deleted(SecondaryHistory),
+            Retained(SecondaryHistory, Option<Selected>),
+        }
+        let classified: Vec<Result<Classified, &'static str>> = {
+            use rayon::prelude::*;
+            queries
+                .par_iter()
+                .with_min_len(32)
+                .map(|&query| {
+                    if next.shooting.contains(&query.secondary) {
+                        return Ok(Classified::Shooting);
+                    }
+                    let Some(mut old) = next.owners.get(&query.secondary).copied() else {
+                        let mut history = next
+                            .histories
+                            .get(&query.secondary)
+                            .copied()
+                            .unwrap_or_default();
+                        history.prepare_cycle(PreviousImpact::None);
+                        return Ok(Classified::New(history));
+                    };
+                    if old.secondary != query.secondary {
+                        return Err("HA8 contact owner key mismatch");
+                    }
+                    let index = old
+                        .segment
+                        .checked_sub(1)
+                        .ok_or("invalid HA8 cycle owner")?;
+                    let segment = self
+                        .topology
+                        .segments
+                        .get(index)
+                        .ok_or("unknown HA8 cycle owner")?;
+                    let mut history = next
+                        .histories
+                        .get(&query.secondary)
+                        .copied()
+                        .unwrap_or_default();
+                    if segment.stiffness == 0. {
+                        history.prepare_cycle(PreviousImpact::Deleted);
+                        return Ok(Classified::Deleted(history));
+                    }
+                    history.prepare_cycle(PreviousImpact::Retained);
+                    old.maximum_gap = query.maximum_gap;
+                    if profile {
+                        PROFILE_N[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
+                    let winner = self.retained_owner(old)?;
+                    Ok(Classified::Retained(history, winner))
+                })
+                .collect()
+        };
         let mut selected = Vec::new();
         let mut deleted = Vec::new();
         let mut released = Vec::new();
         let mut new_queries = Vec::new();
-        for &query in queries {
-            if next.shooting.contains(&query.secondary) {
-                next.owners.remove(&query.secondary);
-                continue;
-            }
-            let Some(mut old) = next.owners.get(&query.secondary).copied() else {
-                next.histories
-                    .entry(query.secondary)
-                    .or_default()
-                    .prepare_cycle(PreviousImpact::None);
-                new_queries.push(query);
-                continue;
-            };
-            if old.secondary != query.secondary {
-                return Err("HA8 contact owner key mismatch");
-            }
-            let index = old
-                .segment
-                .checked_sub(1)
-                .ok_or("invalid HA8 cycle owner")?;
-            let segment = self
-                .topology
-                .segments
-                .get(index)
-                .ok_or("unknown HA8 cycle owner")?;
-            let history = next.histories.entry(query.secondary).or_default();
-            if segment.stiffness == 0. {
-                history.prepare_cycle(PreviousImpact::Deleted);
-                next.owners.remove(&query.secondary);
-                deleted.push(query.secondary);
-                continue;
-            }
-            history.prepare_cycle(PreviousImpact::Retained);
-            old.maximum_gap = query.maximum_gap;
-            if let Some(winner) = self.retained_owner(old)? {
-                next.owners.insert(query.secondary, winner);
-                selected.push(winner);
-            } else {
-                next.owners.remove(&query.secondary);
-                next.histories
-                    .insert(query.secondary, SecondaryHistory::default());
-                released.push(query.secondary);
+        for (&query, item) in queries.iter().zip(classified) {
+            match item? {
+                Classified::Shooting => {
+                    next.owners.remove(&query.secondary);
+                }
+                Classified::New(history) => {
+                    next.histories.insert(query.secondary, history);
+                    new_queries.push(query);
+                }
+                Classified::Deleted(history) => {
+                    next.histories.insert(query.secondary, history);
+                    next.owners.remove(&query.secondary);
+                    deleted.push(query.secondary);
+                }
+                Classified::Retained(history, Some(winner)) => {
+                    next.histories.insert(query.secondary, history);
+                    next.owners.insert(query.secondary, winner);
+                    selected.push(winner);
+                }
+                Classified::Retained(_, None) => {
+                    next.owners.remove(&query.secondary);
+                    next.histories
+                        .insert(query.secondary, SecondaryHistory::default());
+                    released.push(query.secondary);
+                }
             }
         }
+        profile_add(1, t_retained);
+        if profile {
+            PROFILE_N[2].fetch_add(
+                new_queries.len() as u64,
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        }
+        let t_bounds = profile.then(std::time::Instant::now);
         let bounds = if new_queries.is_empty() {
             None
         } else {
             Some(self.search_bounds()?)
         };
-        for query in new_queries {
-            if let Some(winner) = self.select_new_owner(query, bounds.as_ref())? {
+        profile_add(2, t_bounds);
+        let t_new = profile.then(std::time::Instant::now);
+        // New-owner selection is a pure read of scene and bounds per
+        // query; evaluate in parallel, merge in query order.
+        let winners: Vec<Result<Option<Selected>, &'static str>> = {
+            use rayon::prelude::*;
+            new_queries
+                .par_iter()
+                .with_min_len(32)
+                .map_with(Vec::new(), |scratch, &query| {
+                    self.select_new_owner(query, bounds.as_ref(), scratch)
+                })
+                .collect()
+        };
+        for (query, winner) in new_queries.into_iter().zip(winners) {
+            if let Some(winner) = winner? {
                 next.owners.insert(query.secondary, winner);
                 selected.push(winner);
             }
         }
+        profile_add(3, t_new);
+        let t_forces = profile.then(std::time::Instant::now);
         let forces = self.forces(&selected, step, &mut next.histories)?;
+        profile_add(4, t_forces);
         *state = next;
         Ok(CycleOutput {
             forces,
@@ -431,23 +587,18 @@ impl Scene<'_> {
             .secondary_gaps
             .get(&query.secondary)
             .ok_or("unknown HA8 impact secondary")?;
-        let point = *self
-            .positions
-            .get(&query.secondary)
+        let point = self
+            .position_of(query.secondary)
             .ok_or("missing HA8 impact secondary coordinate")?;
         let velocity = self
-            .velocity
-            .get(&query.secondary)
+            .velocity_of(query.secondary)
             .ok_or("missing HA8 impact secondary velocity")?;
         let previous_point = std::array::from_fn(|k| point[k] - query.previous_dt * velocity[k]);
         let mut vertices = [[0.; 3]; 4];
         let mut previous = [[0.; 3]; 4];
         for (i, n) in segment.nodes.into_iter().enumerate() {
-            vertices[i] = *self
-                .positions
-                .get(&n)
-                .ok_or("missing HA8 impact coordinate")?;
-            let v = self.velocity.get(&n).ok_or("missing HA8 impact velocity")?;
+            vertices[i] = self.position_of(n).ok_or("missing HA8 impact coordinate")?;
+            let v = self.velocity_of(n).ok_or("missing HA8 impact velocity")?;
             previous[i] = std::array::from_fn(|k| vertices[i][k] - query.previous_dt * v[k]);
         }
         let sweep = ShellSweep {
@@ -527,16 +678,14 @@ impl Scene<'_> {
         }
         let mut vertices = [[0.; 3]; 4];
         for (i, n) in segment.nodes.into_iter().enumerate() {
-            vertices[i] = *self
-                .positions
-                .get(&n)
+            vertices[i] = self
+                .position_of(n)
                 .ok_or("missing HA8 retained coordinate")?;
         }
         Ok(RetainedInput {
             vertices,
-            point: *self
-                .positions
-                .get(&owner.secondary)
+            point: self
+                .position_of(owner.secondary)
                 .ok_or("missing HA8 retained secondary")?,
             triangle: false,
             nodal_gaps: segment.gap.nodal,
@@ -675,13 +824,11 @@ impl Scene<'_> {
             let mut positions = [[0.; 3]; 4];
             let mut velocity = [[0.; 3]; 4];
             for (i, n) in segment.nodes.into_iter().enumerate() {
-                positions[i] = *self
-                    .positions
-                    .get(&n)
+                positions[i] = self
+                    .position_of(n)
                     .ok_or("missing HA8 search bound position")?;
-                velocity[i] = *self
-                    .velocity
-                    .get(&n)
+                velocity[i] = self
+                    .velocity_of(n)
                     .ok_or("missing HA8 search bound velocity")?;
             }
             bounds.push(Some(FaceBounds::new(
@@ -703,13 +850,14 @@ impl Scene<'_> {
     /// Rejects invalid queries, physical state, bound overflow or stale geometry.
     #[cfg(test)]
     pub fn new_owner(&self, query: Query) -> Result<Option<Selected>, &'static str> {
-        self.select_new_owner(query, Some(&self.search_bounds()?))
+        self.select_new_owner(query, Some(&self.search_bounds()?), &mut Vec::new())
     }
 
     fn select_new_owner(
         &self,
         query: Query,
         bounds: Option<&SearchBounds>,
+        scratch: &mut Vec<usize>,
     ) -> Result<Option<Selected>, &'static str> {
         if !self
             .topology
@@ -725,13 +873,11 @@ impl Scene<'_> {
         {
             return Err("invalid HA8 owner-search query");
         }
-        let point = *self
-            .positions
-            .get(&query.secondary)
+        let point = self
+            .position_of(query.secondary)
             .ok_or("missing HA8 search secondary coordinate")?;
-        let velocity = *self
-            .velocity
-            .get(&query.secondary)
+        let velocity = self
+            .velocity_of(query.secondary)
             .ok_or("missing HA8 search secondary velocity")?;
         let gap = *self
             .topology
@@ -740,11 +886,18 @@ impl Scene<'_> {
             .ok_or("missing HA8 search secondary gap")?;
         let mut reduction = NewImpactSelection::default();
         let mut selected = None;
-        let candidates = bounds.map_or_else(
-            || (0..self.topology.segments.len()).collect(),
-            |tree| tree.candidates(point, velocity, gap, query.previous_dt),
-        );
-        for index in candidates {
+        // Query clocks were validated above; point/velocity/gap are
+        // validated once here so per-face tests can skip revalidation.
+        // Invalid state keeps the original per-face error path.
+        let valid = FaceBounds::valid_query(point, velocity, gap, query.previous_dt);
+        match bounds {
+            Some(tree) => tree.candidates_into(point, velocity, gap, query.previous_dt, scratch),
+            None => {
+                scratch.clear();
+                scratch.extend(0..self.topology.segments.len());
+            }
+        }
+        for &index in &*scratch {
             let segment = &self.topology.segments[index];
             if segment.stiffness <= 0.
                 || segment.nodes.contains(&query.secondary)
@@ -759,9 +912,17 @@ impl Scene<'_> {
                     .ok_or("missing HA8 cached search face")?
                     .as_ref()
                     .ok_or("missing active HA8 search bound")?;
-                if !bound.accepts(point, velocity, gap, query.previous_dt)? {
+                let accepted = if valid {
+                    bound.accepts_unchecked(point, velocity, gap, query.previous_dt)?
+                } else {
+                    bound.accepts(point, velocity, gap, query.previous_dt)?
+                };
+                if !accepted {
                     continue;
                 }
+            }
+            if profile_enabled() {
+                PROFILE_N[3].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
             if let Some(side) = self.new_impact(query, segment.id)?
                 && reduction.consider(NewImpactCandidate {
@@ -895,6 +1056,10 @@ mod tests {
                 positions: &positions,
                 velocity: &velocity,
                 mass: &model.mass,
+                slots: &[],
+                pos_flat: &[],
+                vel_flat: &[],
+                mass_flat: &[],
             };
             let query = Query {
                 secondary: row["secondary_node"].as_u64().unwrap() as usize,
@@ -915,7 +1080,11 @@ mod tests {
             };
             assert_eq!(
                 signature(scene.new_owner(query).unwrap()),
-                signature(scene.select_new_owner(query, None).unwrap()),
+                signature(
+                    scene
+                        .select_new_owner(query, None, &mut Vec::new())
+                        .unwrap()
+                ),
                 "{}",
                 row["label"]
             );
@@ -938,6 +1107,10 @@ mod tests {
             positions: &model.positions,
             velocity: &velocity,
             mass: &model.mass,
+            slots: &[],
+            pos_flat: &[],
+            vel_flat: &[],
+            mass_flat: &[],
         };
         // Startup geometry is checked independently by the actual original starter,
         // with a positive overlap control retained alongside its empty report.
@@ -1041,6 +1214,10 @@ mod tests {
                     positions: &positions,
                     velocity: &velocity,
                     mass: &model.mass,
+                    slots: &[],
+                    pos_flat: &[],
+                    vel_flat: &[],
+                    mass_flat: &[],
                 };
                 let query = Query {
                     secondary,
@@ -1166,6 +1343,10 @@ mod tests {
                 positions: &positions,
                 velocity: &velocity,
                 mass: &model.mass,
+                slots: &[],
+                pos_flat: &[],
+                vel_flat: &[],
+                mass_flat: &[],
             };
             let output = scene.contact_cycle(&[query], step, &mut state).unwrap();
             assert_eq!(output.selected.len(), 1);
@@ -1180,6 +1361,10 @@ mod tests {
                 positions: &positions,
                 velocity: &velocity,
                 mass: &model.mass,
+                slots: &[],
+                pos_flat: &[],
+                vel_flat: &[],
+                mass_flat: &[],
             };
             assert!(scene.contact_cycle(&[query], step, &mut state).is_err());
             assert_eq!(state.histories, before.histories);
@@ -1202,6 +1387,10 @@ mod tests {
                     positions: &positions,
                     velocity: &velocity,
                     mass: &model.mass,
+                    slots: &[],
+                    pos_flat: &[],
+                    vel_flat: &[],
+                    mass_flat: &[],
                 };
                 let released = scene
                     .contact_cycle(
@@ -1233,6 +1422,10 @@ mod tests {
                     positions: &positions,
                     velocity: &velocity,
                     mass: &model.mass,
+                    slots: &[],
+                    pos_flat: &[],
+                    vel_flat: &[],
+                    mass_flat: &[],
                 };
                 let deleted = scene.contact_cycle(&[query], step, &mut state).unwrap();
                 assert_eq!(deleted.deleted, vec![secondary]);

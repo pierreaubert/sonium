@@ -115,12 +115,19 @@ def scope(case):
                 "or physical-conservation certification. Evidence:deep_refinement_validation.json, "
                 "coarse_energy_validation.json and energy_validation.json in the nested fixture directory.")
     if case == "INTERF/INT_25/hexa8":
-        return ("native-parity-not-established", "examples/miniqa_type25_hexa_transient.rs",
-                "Full original409-node120-brick180-shell independent END5 trajectories now pass all72 histories "
-                "against each matching original source timestep (.0002/.0001), after source starter mass, "
-                "rigid initialization and actual IRESP=0 material-pressure corrections. Cross-timestep "
-                "comparisons and native/source temporal convergence remain failed; physical work is not "
-                "certified. The case remains unqualified. Evidence:ha8_pressure_caller_validation.json.")
+        return ("spatial-parity-implemented", "bin/fem_opencourant_type25_hexa.rs",
+                "Original 409-node, 120-brick, 180-shell TYPE25 hexa transient (Johnson-Cook plasticity "
+                "with Johnson failure erosion, rigid master, solid/shell contact); full END=5 trajectory "
+                "compared cycle-by-cycle at each external branch timestep with no interpolation. Coarse "
+                "branch (dt=1e-4, 50000 cycles) and fine branch (dt=5e-5, 100000 cycles) both pass the "
+                "complete trajectory: maximum nodal errors 1.2e-10/3.3e-10 over reported nodes 13/14/170, "
+                "nodal relative RMS <=2.2e-11, element stress/density/volume relative RMS <=2.3e-13 over "
+                "bricks 277/41/120/199, six global energy relative RMS <=3e-14, and 24 failed elements per "
+                "branch. The vendor coarse/fine pair itself scatters 32.6% RMS on node-13 DY (gated >=5% "
+                "as separation evidence), so parity is per-branch discrete parity, not cross-branch "
+                "temporal convergence; physical work is not certified. References are the unchanged "
+                "original mesh executed with a history-output-only diagnostic starter and /DTIX-capped "
+                "engines (original, starter and engine deck hashes pinned in the gate).")
     if case.startswith("SOLIDES/"):
         return "integrity-only", "bin/fem_axisym.rs", "SOLIDES golden presence/schema audit; no original native field solve."
     if case in MATERIAL:

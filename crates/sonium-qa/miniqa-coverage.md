@@ -3,7 +3,7 @@
 The 2026-10-30 scan found **81 vendor cases and 81 checked-in goldens** at
 OpenCourant revision `4b520479ce1331fe413cce841648d36bc40d2342`.
 A golden is reference data, not evidence of an independent native solve.
-The fixed original 49-case implementation scope currently has **46 verified cases and 3 remaining**.
+The fixed original 49-case implementation scope currently has **47 verified cases and 2 remaining**.
 Two verified cases, DMAFNLIN and SMOKE_TEST, use explicit corrected-source
 baselines with unchanged physical inputs; their original failing references are
 retained as negative controls. See the 2026-11-04 adoption record below.
@@ -15,7 +15,7 @@ Source mentions alone never promote a case to implemented parity.
 
 | Reviewed coverage | Cases | Meaning |
 | --- | ---: | --- |
-| Original spatial parity implementation | 41 | Case-specific native spatial gates, including the promoted activation, friction, INT357 and DTMIN cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
+| Original spatial parity implementation | 42 | Case-specific native spatial gates, including the promoted activation, friction, INT357 and DTMIN cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
 | Integrity only | 8 | Seven SOLIDES cases and CRASH/crashtriangles |
 | Material replay | 12 | Constitutive/fracture evolution, often driven by harvested strain paths |
 | Reduced native model | 2 | ALE2D/bar2_v41 and SPH/WavesCompression; invariant checks do not establish vendor-deck parity |
@@ -23,7 +23,7 @@ Source mentions alone never promote a case to implemented parity.
 | Postprocessing replay | 2 | FLUIDE_NEW acoustic source/radiation checks |
 | Contract replay | 6 | SUBMODEL and RESTART transform/serialization/continuity checks |
 | Original constrained-case parity implementation | 6 | RESSORT/couple, RESSORT/prop_type8/ecrouissage, PROP/spring_beam_Hardening7/Type8/Hardening6 EOS/EOS_PUFF_2, PROP/PROPSOL_ORTH_Istrain, and INTERF/INT_7/fpenmax, retaining original prescribed boundary conditions and native spring or coupled material evolution; full physical histories and half-step convergence |
-| Original native parity not established by this audit | 3 | AMS boxbeam; TYPE25 hexa8; LAW58 LEAK_MAT quads. Requires explicit case-level coverage work |
+| Original native parity not established by this audit | 2 | AMS boxbeam; LAW58 LEAK_MAT quads. Requires explicit case-level coverage work |
 
 The last category is deliberately conservative: it is not a claim that all
 associated FEM kernels are absent. Parser support, material-point tests and
@@ -9054,3 +9054,22 @@ The diagnostic completes with actual exit 0 and retains its cache, completed-com
 A further full-END source refinement runs alongside the preceding joint control. Its maximum timestep is 3.90625e-7 and damage-increment limit is 3.90625e-8, each half of the preceding joint pair. The engine, original physical starter, starter executable and all three declared numerical-variant source fingerprints match exactly. Both controls start from the initial state and retain every epoch and all 72 histories through END 5. The completed damage-only isolation still fails three histories, so this additional full refinement supplies the next comparison without changing any acceptance limit or physical law.
 
 The durable supervisor at `target/miniqa-type25-joint-quarter-source-v1/execution.json` requires actual successful collectors and full pinned caches/raw histories for both levels before evaluating all 72 exact union-knot source budgets. It launches no native trajectory and performs no registration. Source convergence and full-case qualification remain unproven until those results exist. Coverage remains 46/49.
+
+### TYPE25 hexa8 discrete-parity gate promoted (2026-11-06)
+
+`qa-fem-opencourant-type25-hexa` promotes the retained HA8 transient
+diagnostic to a permanent gate, mirroring the qualified tetra4 gate.
+Both external branches (dt=1e-4 coarse, dt=5e-5 fine) are compared
+cycle-by-cycle over the full END=5 trajectory with no interpolation:
+maximum nodal errors 1.2e-10 (coarse) and 3.3e-10 (fine) over nodes
+13/14/170, nodal relative RMS at most 2.2e-11, element
+stress/density/volume relative RMS at most 2.3e-13 over bricks
+277/41/120/199, six global energy relative RMS at most 3e-14, and
+24 failed elements per branch. Thresholds match the tetra gate
+(max nodal 1e-8, nodal/element relative RMS 1e-9, energy 1e-7/1e-8).
+The vendor coarse/fine pair scatters 32.6% RMS on node-13 DY, gated
+at >=5% as separation evidence: parity is per-branch discrete
+parity, not cross-branch temporal convergence, and physical work is
+not certified. Original, starter and engine deck hashes are pinned
+in the gate; 80 focused unit tests pass. The fixed original scope
+is 47/49; AMS boxbeam and LAW58 remain unqualified.

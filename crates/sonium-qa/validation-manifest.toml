@@ -15512,6 +15512,25 @@ features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL with per-branch discrete-parity metrics, vendor self-scatter separation and informational fine full-trajectory metrics"
 
 [[case]]
+id = "fem.opencourant.type25-hexa.discrete-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-type25-hexa"
+entry_point = "original miniqa INTERF/INT_25/hexa8 complete TYPE25 hexa transient"
+method = "native source-order HA8 TYPE25 transient (Johnson-Cook plasticity, Johnson failure erosion, rigid master, solid/shell contact) stepped at each external branch timestep and compared cycle-by-cycle without interpolation"
+scalar = "f64"
+dimension = "409 nodes, 120 bricks and 180 shells, reported nodes 13/14/170, bricks 277/41/120/199 and six global energies per cycle; full END=5 (50000 coarse / 100000 fine cycles)"
+reference = "unchanged original mesh executed with a history-output-only diagnostic starter and /DTIX-capped engines at dt=1e-4 and dt=5e-5; original, starter and engine deck hashes pinned in the gate"
+reference_checksum = "decks/type25_original/hexa8/transient_coarse_reference.jsonl.gz + transient_fine_reference.jsonl.gz"
+norm = "per-cycle nodal displacement/velocity error, element stress/density/volume relative RMS and six global energy relative RMS per branch; vendor coarse-vs-fine self-scatter on node 13 DY as separation evidence"
+tolerance = "both branches full trajectory: max nodal error <=1e-8 (measured 1.2e-10/3.3e-10), nodal relative RMS <=1e-9, element relative RMS <=1e-9, energy relative RMS <=1e-7 (coarse) / <=1e-8 (fine), 24 failed elements per branch; vendor scatter >=5% (measured 32.6%)"
+tier = "physics-gate"
+timeout_seconds = 7200
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL with per-branch discrete-parity metrics and vendor self-scatter separation"
+
+[[case]]
 id = "fem.opencourant.activation.discrete-parity.v1"
 owner = "sonium-fem"
 crate = "sonium-qa"

@@ -6103,6 +6103,11 @@ path = "bin/fem_opencourant_type25_tetra.rs"
 required-features = ["qa-binaries"]
 
 [[bin]]
+name = "qa-fem-opencourant-type25-hexa"
+path = "bin/fem_opencourant_type25_hexa.rs"
+required-features = ["qa-binaries"]
+
+[[bin]]
 name = "qa-fem-opencourant-activation"
 path = "bin/fem_opencourant_activation.rs"
 required-features = ["qa-binaries"]

@@ -136,6 +136,10 @@ fn main() -> Result<(), String> {
                 positions: &positions,
                 velocity: &velocity,
                 mass: &model.mass,
+                slots: &[],
+                pos_flat: &[],
+                vel_flat: &[],
+                mass_flat: &[],
             };
             let input = scene.pair_input(selected, step)?;
             let seed = PairHistory {

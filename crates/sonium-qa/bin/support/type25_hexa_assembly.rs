@@ -375,31 +375,65 @@ impl Assembly {
         if !dt.is_finite() || dt <= 0. || !time.is_finite() || !(0. ..=5.).contains(&time) {
             return Err("invalid original HA8 material interval".into());
         }
+        // Brick advances are independent given the frozen nodal state;
+        // evaluate in parallel and scatter serially in brick order so
+        // nodal sums and the energy total keep their source order.
+        // The first error in brick order wins, as in the serial loop.
+        type BrickResult = Option<
+            Result<
+                (
+                    ElementState,
+                    ElementFailure,
+                    super::material::Response,
+                    super::failure::FailureUpdate,
+                ),
+                String,
+            >,
+        >;
+        let evaluated: Vec<BrickResult> = {
+            use rayon::prelude::*;
+            self.model
+                .bricks
+                .par_iter()
+                .with_min_len(8)
+                .enumerate()
+                .map(|(i, brick)| {
+                    if brick.rigid {
+                        return None;
+                    }
+                    let mut coordinates = [[0.; 3]; 8];
+                    let mut velocity = [[0.; 3]; 8];
+                    for (j, n) in brick.nodes.into_iter().enumerate() {
+                        let Some(&coordinate) = self.model.positions.get(&n) else {
+                            return Some(Err("missing HA8 material coordinate".to_string()));
+                        };
+                        coordinates[j] = coordinate;
+                        let Some(&vel) = self.velocity.get(&n) else {
+                            return Some(Err("missing HA8 material velocity".to_string()));
+                        };
+                        velocity[j] = vel;
+                    }
+                    let mut state = self.material[i].clone();
+                    let mut failure = self.failure[i];
+                    Some(
+                        state
+                            .advance_with_failure(&coordinates, &velocity, dt, &mut failure, time)
+                            .map(|(response, update)| (state, failure, response, update))
+                            .map_err(|e| format!("HA8 brick {}: {e}", brick.id)),
+                    )
+                })
+                .collect()
+        };
         let mut material = self.material.clone();
         let mut failure = self.failure.clone();
         let mut nodal: Forces = self.model.positions.keys().map(|&n| (n, [0.; 3])).collect();
         let mut internal_energy = 0.;
         let mut newly_deleted = Vec::new();
-        for (i, brick) in self.model.bricks.iter().enumerate() {
-            if brick.rigid {
-                continue;
-            }
-            let mut coordinates = [[0.; 3]; 8];
-            let mut velocity = [[0.; 3]; 8];
-            for (j, n) in brick.nodes.into_iter().enumerate() {
-                coordinates[j] = *self
-                    .model
-                    .positions
-                    .get(&n)
-                    .ok_or("missing HA8 material coordinate")?;
-                velocity[j] = *self
-                    .velocity
-                    .get(&n)
-                    .ok_or("missing HA8 material velocity")?;
-            }
-            let (response, update) = material[i]
-                .advance_with_failure(&coordinates, &velocity, dt, &mut failure[i], time)
-                .map_err(|e| format!("HA8 brick {}: {e}", brick.id))?;
+        for ((i, brick), item) in self.model.bricks.iter().enumerate().zip(evaluated) {
+            let Some(item) = item else { continue };
+            let (state, fail, response, update) = item?;
+            material[i] = state;
+            failure[i] = fail;
             for (j, n) in brick.nodes.into_iter().enumerate() {
                 let force = nodal.get_mut(&n).ok_or("missing HA8 force node")?;
                 for (d, f) in force.iter_mut().enumerate() {

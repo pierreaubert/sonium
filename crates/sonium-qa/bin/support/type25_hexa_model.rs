@@ -67,6 +67,12 @@ pub struct Shell {
 pub struct Model {
     pub positions: BTreeMap<usize, [f64; 3]>,
     pub mass: BTreeMap<usize, f64>,
+    /// Sorted node IDs; slot `i` in flat arrays holds node `ids[i]`.
+    pub ids: Vec<usize>,
+    /// Node-ID to flat slot table (`usize::MAX` when absent).
+    pub slot: Vec<usize>,
+    /// Lumped masses aligned with `ids` (mirrors `mass`).
+    pub mass_flat: Vec<f64>,
     pub bricks: Vec<Brick>,
     pub shells: Vec<Shell>,
     pub free: BTreeSet<usize>,
@@ -198,9 +204,18 @@ fn load(json: &str) -> Result<Model, String> {
             |sum, n| sum + input.nodes[n][i] * mass[n],
         ) / rigid_mass
     });
+    let ids: Vec<usize> = input.nodes.keys().copied().collect();
+    let mut slot = vec![usize::MAX; ids.last().map_or(0, |&m| m + 1)];
+    for (i, &id) in ids.iter().enumerate() {
+        slot[id] = i;
+    }
+    let mass_flat: Vec<f64> = ids.iter().map(|id| mass[id]).collect();
     Ok(Model {
         positions: input.nodes,
         mass,
+        ids,
+        slot,
+        mass_flat,
         bricks,
         shells,
         free,

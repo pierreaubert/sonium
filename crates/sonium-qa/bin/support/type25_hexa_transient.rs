@@ -25,6 +25,10 @@ pub struct Transient {
     finished: bool,
     interface_history: [f64; 6],
     rigid_history: [f64; 9],
+    // Opt-in stage timers (SONIUM_HEXA_PROFILE); zero-cost when disabled.
+    profile: bool,
+    profile_ns: [u128; 3],
+    profile_steps: u64,
 }
 
 /// Force-time observations and following constrained motion update.
@@ -81,6 +85,9 @@ impl Transient {
             finished: false,
             interface_history: [0.; 6],
             rigid_history: [0.; 9],
+            profile: std::env::var_os("SONIUM_HEXA_PROFILE").is_some(),
+            profile_ns: [0; 3],
+            profile_steps: 0,
         })
     }
 
@@ -194,6 +201,7 @@ impl Transient {
                 negative_contact_status: false,
             })
             .collect();
+        let profile_t0 = self.profile.then(std::time::Instant::now);
         let contact = self.contact.cycle(
             &mut self.assembly,
             &queries,
@@ -207,11 +215,18 @@ impl Transient {
                 startup,
             },
         )?;
+        if let Some(t0) = profile_t0 {
+            self.profile_ns[0] += t0.elapsed().as_nanos();
+        }
         let mut forces = BTreeMap::new();
         let mut internal_energy = 0.;
         let mut newly_deleted = Vec::new();
         if !startup {
+            let profile_t1 = self.profile.then(std::time::Instant::now);
             let material = self.assembly.assemble(self.previous_dt, self.time)?;
+            if let Some(t1) = profile_t1 {
+                self.profile_ns[1] += t1.elapsed().as_nanos();
+            }
             forces = material.nodal;
             internal_energy = material.internal_energy;
             newly_deleted = material.newly_deleted;
@@ -328,6 +343,31 @@ impl Transient {
             return Err("HA8 final work overflow".into());
         }
         self.finished = true;
+        if self.profile {
+            eprintln!(
+                "HEXA_PROFILE steps={} contact_s={:.3} material_s={:.3} motion_s={:.3} contact_clone_s={:.3} contact_refresh_s={:.3} contact_cycle_s={:.3}",
+                self.profile_steps,
+                self.profile_ns[0] as f64 / 1e9,
+                self.profile_ns[1] as f64 / 1e9,
+                self.profile_ns[2] as f64 / 1e9,
+                self.contact.profile_ns[0] as f64 / 1e9,
+                self.contact.profile_ns[1] as f64 / 1e9,
+                self.contact.profile_ns[2] as f64 / 1e9,
+            );
+            let (ns, n) = super::search::profile_snapshot();
+            eprintln!(
+                "HEXA_CYCLE_PROFILE clone_s={:.3} retained_s={:.3} bounds_s={:.3} newowner_s={:.3} forces_s={:.3} queries={} retained_calls={} new_queries={} new_impact_calls={}",
+                ns[0] as f64 / 1e9,
+                ns[1] as f64 / 1e9,
+                ns[2] as f64 / 1e9,
+                ns[3] as f64 / 1e9,
+                ns[4] as f64 / 1e9,
+                n[0],
+                n[1],
+                n[2],
+                n[3],
+            );
+        }
         Ok(Observation {
             force_time: self.time,
             kinetic,
@@ -385,6 +425,7 @@ impl Transient {
         } else {
             (dt, next_time)
         };
+        let profile_t2 = self.profile.then(std::time::Instant::now);
         let kinetic = self
             .assembly
             .kinetic_at_force_time(&forces, self.previous_dt)?;
@@ -392,6 +433,10 @@ impl Transient {
         let motion = self
             .assembly
             .advance_motion(&forces, dt, velocity_dt, next_time)?;
+        if let Some(t2) = profile_t2 {
+            self.profile_ns[2] += t2.elapsed().as_nanos();
+            self.profile_steps += 1;
+        }
         // FIXVEL external work is source-staggered; the physical constraint
         // impulse work remains independently available in the motion ledger.
         let work_rate = motion.constraint_work / (self.previous_dt + dt);

@@ -9,7 +9,7 @@
 //! and failure remain separate operations.
 
 // Rust guideline compliant 2026-10-09
-use sonium_fem::physics::solid::nonlinear_solid::{hex_jacobian, hex_shape_derivatives, HEX_NODES};
+use sonium_fem::physics::solid::nonlinear_solid::{HEX_NODES, hex_jacobian, hex_shape_derivatives};
 
 /// S8ZFORC3 visits t fastest, although point storage indexes r fastest.
 pub const VISIT_ORDER: [usize; 8] = [0, 4, 2, 6, 1, 5, 3, 7];
@@ -1075,11 +1075,13 @@ mod tests {
             std::array::from_fn(|n| std::array::from_fn(|i| (current[n][i] - old[n][i]) / dt));
         for point in points(&current).unwrap() {
             assert!(point.rate(&velocity)[0].abs() > 1.);
-            assert!(point
-                .corotated_increment(&velocity, dt)
-                .unwrap()
-                .iter()
-                .all(|v| v.abs() < 1e-13));
+            assert!(
+                point
+                    .corotated_increment(&velocity, dt)
+                    .unwrap()
+                    .iter()
+                    .all(|v| v.abs() < 1e-13)
+            );
         }
     }
 

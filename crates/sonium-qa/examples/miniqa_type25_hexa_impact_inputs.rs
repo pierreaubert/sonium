@@ -80,6 +80,10 @@ fn main() -> Result<(), String> {
             positions: &model.positions,
             velocity: &velocity,
             mass: &model.mass,
+            slots: &[],
+            pos_flat: &[],
+            vel_flat: &[],
+            mass_flat: &[],
         };
         for segment_id in [415, 417] {
             let index = segment_id - 1;
