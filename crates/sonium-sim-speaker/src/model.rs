@@ -92,6 +92,30 @@ impl SpeakerMaterial {
         Ok(value)
     }
 
+    /// Returns signed outward velocity per pressure for an exterior material boundary.
+    ///
+    /// The BEM boundary law is `v_out = v_drive + Y_out * p`, with velocity
+    /// pointing from the solid into the exterior fluid. A passive stationary
+    /// wall therefore has `Y_out = -1/Zs`, in meters/(pascal second).
+    /// [`Self::try_admittance_at`] instead returns dimensionless `rho*c/Zs`;
+    /// that normalized value cannot be inserted into this velocity law.
+    ///
+    /// # Errors
+    /// Rejects invalid material/medium/frequency inputs and nonfinite conversion.
+    pub fn try_outward_surface_admittance_at(
+        self,
+        frequency_hz: f64,
+        air_density: f64,
+        speed_of_sound: f64,
+    ) -> Result<Complex64, String> {
+        let normalized = self.try_admittance_at(frequency_hz, air_density, speed_of_sound)?;
+        let value = -normalized / (air_density * speed_of_sound);
+        if !value.re.is_finite() || !value.im.is_finite() {
+            return Err("exterior surface velocity admittance is nonfinite".into());
+        }
+        Ok(value)
+    }
+
     fn validate(self) -> Result<(), String> {
         match self {
             SpeakerMaterial::ConstantImpedance { specific_impedance } => {
@@ -185,6 +209,63 @@ pub struct CabinetDimensions {
 // ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
+
+/// Cabinet face carrying an additional aperture.
+///
+/// The legacy woofer/tweeter are always on the front baffle; additional
+/// apertures (extra drivers, prescribed-velocity port mouths) may also
+/// sit on the back panel. Placement is supplied alongside the model by
+/// mesh/adapter callers rather than stored on [`DriverConfig`], so the
+/// serialized model schema is unchanged.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApertureFace {
+    /// Front baffle plane (z = +depth/2 in mesh coordinates).
+    #[default]
+    Front,
+    /// Back panel plane (z = -depth/2 in mesh coordinates).
+    Back,
+}
+
+impl ApertureFace {
+    /// Outward unit normal of this face in mesh coordinates.
+    pub const fn outward_axis(self) -> [f64; 3] {
+        match self {
+            Self::Front => [0.0, 0.0, 1.0],
+            Self::Back => [0.0, 0.0, -1.0],
+        }
+    }
+
+    /// Face plane z for a cabinet of the given depth (mesh coordinates).
+    pub fn plane_z(self, depth: f64) -> f64 {
+        match self {
+            Self::Front => depth / 2.0,
+            Self::Back => -depth / 2.0,
+        }
+    }
+}
+
+/// Resolve per-additional-driver faces: empty means every additional
+/// aperture is on the front baffle (legacy behaviour); otherwise the
+/// slice must name exactly one face per additional driver.
+///
+/// # Errors
+/// Returns an error when a non-empty slice has the wrong length.
+pub(crate) fn resolve_additional_faces(
+    faces: &[ApertureFace],
+    additional_count: usize,
+) -> Result<Vec<ApertureFace>, String> {
+    if faces.is_empty() {
+        Ok(vec![ApertureFace::Front; additional_count])
+    } else if faces.len() == additional_count {
+        Ok(faces.to_vec())
+    } else {
+        Err(format!(
+            "additional aperture faces: got {} faces for {additional_count} additional drivers",
+            faces.len()
+        ))
+    }
+}
 
 /// Configuration for a single driver (woofer or tweeter).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -454,6 +535,9 @@ impl LoudspeakerModel {
         lowered.waveguide = match &product.waveguide {
             None => None,
             Some(waveguide) => {
+                if waveguide.phase_plug.is_some() {
+                    return Err("Phase-plug geometry requires an explicitly supported resolved guide study; the cabinet BEM lowering cannot omit it".into());
+                }
                 let Some(tweeter) = product.drivers.get(1) else {
                     return Err("product waveguide requires a tweeter driver".into());
                 };
@@ -483,7 +567,7 @@ impl LoudspeakerModel {
                 driver.y_offset = product_driver.position_m[1];
             }
         }
-        lowered.validate_without_product_lowering()?;
+        lowered.validate_without_product_lowering(&[])?;
         Ok(lowered)
     }
 
@@ -546,10 +630,46 @@ impl LoudspeakerModel {
 
     /// Validate geometric consistency of the model.
     pub fn validate(&self) -> Result<(), String> {
-        self.validate_without_product_lowering()
+        self.validate_without_product_lowering(&[])
     }
 
-    fn validate_without_product_lowering(&self) -> Result<(), String> {
+    /// Validate with explicit placement faces for the additional drivers.
+    ///
+    /// An empty slice places every additional aperture on the front
+    /// baffle (identical to [`Self::validate`]); otherwise one face per
+    /// additional driver is required. Aperture-overlap checks apply per
+    /// face, and back-face apertures must be flat prescribed-velocity
+    /// sources (no cone shell, no typed driver model).
+    pub fn validate_with_faces(&self, additional_faces: &[ApertureFace]) -> Result<(), String> {
+        self.validate_without_product_lowering(additional_faces)
+    }
+
+    fn validate_without_product_lowering(
+        &self,
+        additional_faces: &[ApertureFace],
+    ) -> Result<(), String> {
+        let faces = resolve_additional_faces(additional_faces, self.additional_drivers.len())?;
+        let face_of = |index: usize| -> ApertureFace {
+            if index < 2 {
+                ApertureFace::Front
+            } else {
+                faces[index - 2]
+            }
+        };
+        for (index, (driver, face)) in self.additional_drivers.iter().zip(&faces).enumerate() {
+            if *face == ApertureFace::Back {
+                if driver.cone.is_some() {
+                    return Err(format!(
+                        "additional driver {index} on the back face must be a flat aperture (cone geometry is front-only)"
+                    ));
+                }
+                if driver.driver_model.is_some() {
+                    return Err(format!(
+                        "additional driver {index} on the back face must use a prescribed velocity (typed driver models are front-only)"
+                    ));
+                }
+            }
+        }
         validate_positive_finite("cabinet height", self.cabinet.height)?;
         validate_positive_finite("cabinet width", self.cabinet.width)?;
         validate_positive_finite("cabinet depth", self.cabinet.depth)?;
@@ -653,6 +773,9 @@ impl LoudspeakerModel {
         let drivers = self.drivers();
         for (left_index, left) in drivers.iter().enumerate() {
             for (right_index, right) in drivers.iter().enumerate().skip(left_index + 1) {
+                if face_of(left_index) != face_of(right_index) {
+                    continue;
+                }
                 let dx = left.x_offset - right.x_offset;
                 let dy = left.y_offset - right.y_offset;
                 let clearance = (dx * dx + dy * dy).sqrt() - left.radius - right.radius;
@@ -833,6 +956,37 @@ fn validate_waveguide_spline(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exterior_material_velocity_uses_physical_units_and_absorbs_outward_work() {
+        let impedance = 1000.0;
+        let material = SpeakerMaterial::ConstantImpedance {
+            specific_impedance: impedance,
+        };
+        let pressure = Complex64::new(3.0, -4.0);
+        for (rho, c) in [(1.21, 343.0), (2.0, 400.0)] {
+            let y = material
+                .try_outward_surface_admittance_at(120.0, rho, c)
+                .expect("physical admittance");
+            assert!((y - Complex64::new(-1.0 / impedance, 0.0)).norm() < 1e-15);
+            let velocity = y * pressure;
+            assert!(
+                ((pressure * velocity.conj()).re + pressure.norm_sqr() / impedance).abs() < 1e-14
+            );
+        }
+        let porous = SpeakerMaterial::PorousLayer {
+            layer: PorousLayer::miki(0.05, 12_000.0),
+        };
+        let y = porous
+            .try_outward_surface_admittance_at(120.0, 1.21, 343.0)
+            .expect("porous outward admittance");
+        assert!((pressure * (y * pressure).conj()).re <= 0.0);
+        assert!(
+            material
+                .try_outward_surface_admittance_at(f64::NAN, 1.21, 343.0)
+                .is_err()
+        );
+    }
 
     #[test]
     fn checked_material_admittance_rejects_invalid_and_nonfinite_inputs() {
@@ -1039,6 +1193,7 @@ mod tests {
         let mut model = sample_model();
         let mut product = sample_product_design();
         product.waveguide = Some(ProductWaveguideDesign {
+            phase_plug: None,
             driver_id: "tweeter".into(),
             horizontal_spline: vec![[0.0, 0.055], [0.5, 0.028], [1.0, 0.013]],
             vertical_spline: vec![[0.0, 0.045], [0.5, 0.024], [1.0, 0.013]],
@@ -1079,6 +1234,36 @@ mod tests {
             .with_product_design_geometry()
             .expect_err("waveguide must bind to the simulator tweeter");
         assert!(error.contains("not the speaker tweeter"));
+    }
+
+    #[test]
+    fn product_waveguide_phase_plug_cannot_be_silently_omitted() {
+        let mut model = sample_model();
+        let mut product = sample_product_design();
+        product.waveguide = Some(ProductWaveguideDesign {
+            driver_id: "tweeter".into(),
+            horizontal_spline: vec![[0., 0.055], [1., 0.013]],
+            vertical_spline: vec![[0., 0.055], [1., 0.013]],
+            depth_m: 0.03,
+            surface_specific_impedance_pa_s_per_m: 2.5e6,
+            phase_plug: Some(
+                sonium_sim_speaker_modeling::waveguide_design::PhasePlugDesign {
+                    tip_z_m: 0.003,
+                    mouth_radius_m: 0.01,
+                    exponential_growth: 2.,
+                    minimum_clearance_m: 0.001,
+                    source_travel_m: 0.0001,
+                    annular_ring: None,
+                },
+            ),
+        });
+        model.product_design = Some(product);
+        assert!(
+            model
+                .with_product_design_geometry()
+                .unwrap_err()
+                .contains("cannot omit")
+        );
     }
 
     #[test]
@@ -1597,5 +1782,42 @@ mod tests {
         let mut model = sample_model();
         model.waveguide = None;
         assert!(model.validate().is_ok());
+    }
+
+    #[test]
+    fn validate_with_faces_scopes_overlap_and_rear_restrictions() {
+        let mut model = sample_model();
+        model.waveguide = None;
+        // Rear aperture sharing the woofer's baffle xy: an overlap only
+        // when both apertures lie on the same cabinet face.
+        model.additional_drivers.push(DriverConfig {
+            radius: 0.01,
+            x_offset: model.woofer.x_offset,
+            y_offset: model.woofer.y_offset,
+            piston_velocity: 0.0,
+            transfer_function: None,
+            driver_model: None,
+            cone: None,
+        });
+        assert!(model.validate().is_err());
+        assert!(model.validate_with_faces(&[ApertureFace::Front]).is_err());
+        model
+            .validate_with_faces(&[ApertureFace::Back])
+            .expect("cross-face xy overlap is physical");
+        assert!(model.validate_with_faces(&[]).is_err());
+        assert!(
+            model
+                .validate_with_faces(&[ApertureFace::Back, ApertureFace::Back])
+                .is_err()
+        );
+        // Rear apertures are flat prescribed-velocity sources only.
+        model.additional_drivers[0].cone = Some(ConeConfig {
+            cone_depth: 0.004,
+            dustcap_radius: 0.004,
+        });
+        let err = model
+            .validate_with_faces(&[ApertureFace::Back])
+            .unwrap_err();
+        assert!(err.contains("back"), "expected back-face error, got: {err}");
     }
 }

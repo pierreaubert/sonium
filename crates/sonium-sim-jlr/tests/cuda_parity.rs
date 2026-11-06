@@ -20,8 +20,17 @@ fn cuda_channel_regularized_near_half_tau_matches_cpu() {
     cfg.smagorinsky = Some(0.1);
     let mut cpu = Lattice::new(cfg, cells.clone());
     let mut gpu = CudaLattice::with_periodic(
-        nx, ny, nz, tau, Some(0.1), true, [force, 0.0, 0.0], [0.0; 3], [0, 0, 1],
-        [true, true, false], &cells,
+        nx,
+        ny,
+        nz,
+        tau,
+        Some(0.1),
+        true,
+        [force, 0.0, 0.0],
+        [0.0; 3],
+        [0, 0, 1],
+        [true, true, false],
+        &cells,
     )
     .expect("CUDA lattice");
     for _ in 0..3_000 {
@@ -34,7 +43,10 @@ fn cuda_channel_regularized_near_half_tau_matches_cpu() {
     let gpu_u = vel[3 + nx * (3 + ny * 7)][0];
     assert!(gpu_u.is_finite(), "GPU centre not finite: {gpu_u}");
     let rel = ((gpu_u - cpu_u) / cpu_u).abs();
-    assert!(rel < 0.05, "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})");
+    assert!(
+        rel < 0.05,
+        "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})"
+    );
 }
 
 #[test]
@@ -50,8 +62,17 @@ fn cuda_channel_central_moment_matches_cpu() {
     cfg.smagorinsky = Some(0.1);
     let mut cpu = Lattice::new(cfg, cells.clone());
     let mut gpu = CudaLattice::with_periodic(
-        nx, ny, nz, tau, Some(0.1), false, [force, 0.0, 0.0], [0.0; 3], [0, 0, 1],
-        [true, true, false], &cells,
+        nx,
+        ny,
+        nz,
+        tau,
+        Some(0.1),
+        false,
+        [force, 0.0, 0.0],
+        [0.0; 3],
+        [0, 0, 1],
+        [true, true, false],
+        &cells,
     )
     .expect("CUDA lattice");
     gpu.set_central_moment(true);
@@ -65,7 +86,10 @@ fn cuda_channel_central_moment_matches_cpu() {
     let gpu_u = vel[3 + nx * (3 + ny * 7)][0];
     assert!(gpu_u.is_finite(), "GPU centre not finite: {gpu_u}");
     let rel = ((gpu_u - cpu_u) / cpu_u).abs();
-    assert!(rel < 0.05, "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})");
+    assert!(
+        rel < 0.05,
+        "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})"
+    );
 }
 
 #[test]
@@ -79,8 +103,17 @@ fn cuda_channel_matches_cpu() {
     cfg.force = [force, 0.0, 0.0];
     let mut cpu = Lattice::new(cfg, cells.clone());
     let mut gpu = CudaLattice::with_periodic(
-        nx, ny, nz, tau, None, false, [force, 0.0, 0.0], [0.0; 3], [0, 0, 1],
-        [true, true, false], &cells,
+        nx,
+        ny,
+        nz,
+        tau,
+        None,
+        false,
+        [force, 0.0, 0.0],
+        [0.0; 3],
+        [0, 0, 1],
+        [true, true, false],
+        &cells,
     )
     .expect("CUDA lattice");
     for _ in 0..3_000 {
@@ -91,5 +124,8 @@ fn cuda_channel_matches_cpu() {
     let vel = gpu.download_velocity().expect("download");
     let gpu_u = vel[3 + nx * (3 + ny * 7)][0];
     let rel = ((gpu_u - cpu_u) / cpu_u).abs();
-    assert!(rel < 0.05, "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})");
+    assert!(
+        rel < 0.05,
+        "GPU {gpu_u:.6} vs CPU {cpu_u:.6} (rel {rel:.4})"
+    );
 }

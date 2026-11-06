@@ -558,7 +558,8 @@ mod tests {
         }
         assert!(refs[0].channels.keys().eq(refs[1].channels.keys()));
         // Dense engines may only change the output interval.
-        let tampered = DENSE_ORIGINAL_ENGINE.replace("/TFILE\n1.000000e-003\n", "/TFILE\n2.000000e-003\n");
+        let tampered =
+            DENSE_ORIGINAL_ENGINE.replace("/TFILE\n1.000000e-003\n", "/TFILE\n2.000000e-003\n");
         assert!(read_reference(DENSE_ORIGINAL, &tampered, ORIGINAL_ENGINE).is_err());
     }
 

@@ -52,13 +52,19 @@ impl ComplexModulusCurve {
                 return Err(bad(format!("point {i}: frequency must be finite and > 0")));
             }
             if !p.temperature_k.is_finite() || p.temperature_k <= 0.0 {
-                return Err(bad(format!("point {i}: temperature must be finite and > 0 K")));
+                return Err(bad(format!(
+                    "point {i}: temperature must be finite and > 0 K"
+                )));
             }
             if !p.storage_pa.is_finite() || p.storage_pa <= 0.0 {
-                return Err(bad(format!("point {i}: storage modulus must be finite and > 0")));
+                return Err(bad(format!(
+                    "point {i}: storage modulus must be finite and > 0"
+                )));
             }
             if !p.loss_pa.is_finite() || p.loss_pa < 0.0 {
-                return Err(bad(format!("point {i}: loss modulus must be finite and >= 0")));
+                return Err(bad(format!(
+                    "point {i}: loss modulus must be finite and >= 0"
+                )));
             }
         }
         // Strictly increasing (temperature, frequency) lexicographic order.
@@ -107,10 +113,14 @@ impl ComplexModulusCurve {
             detail,
         };
         if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
-            return Err(ood(format!("frequency {frequency_hz} must be finite and > 0")));
+            return Err(ood(format!(
+                "frequency {frequency_hz} must be finite and > 0"
+            )));
         }
         if !temperature_k.is_finite() || temperature_k <= 0.0 {
-            return Err(ood(format!("temperature {temperature_k} must be finite and > 0 K")));
+            return Err(ood(format!(
+                "temperature {temperature_k} must be finite and > 0 K"
+            )));
         }
         // Nearest temperature slice (linear scan over distinct temps — small).
         let temps = self.temperatures();
@@ -124,7 +134,11 @@ impl ComplexModulusCurve {
             }
         }
         // Slice bounds without allocation.
-        let start = self.points.iter().position(|p| p.temperature_k == best).unwrap_or(0);
+        let start = self
+            .points
+            .iter()
+            .position(|p| p.temperature_k == best)
+            .unwrap_or(0);
         let end = self
             .points
             .iter()
@@ -198,15 +212,21 @@ impl BhCurveData {
         }
         for (i, p) in self.points.iter().enumerate() {
             if !p.b_t.is_finite() || !p.h_a_per_m.is_finite() || p.b_t < 0.0 || p.h_a_per_m < 0.0 {
-                return Err(bad(format!("B-H point {i} is non-finite or outside the first quadrant")));
+                return Err(bad(format!(
+                    "B-H point {i} is non-finite or outside the first quadrant"
+                )));
             }
         }
         for i in 1..self.points.len() {
             if self.points[i].b_t <= self.points[i - 1].b_t {
-                return Err(bad(format!("flux density must increase strictly at B-H point {i}")));
+                return Err(bad(format!(
+                    "flux density must increase strictly at B-H point {i}"
+                )));
             }
             if self.points[i].h_a_per_m <= self.points[i - 1].h_a_per_m {
-                return Err(bad(format!("field strength must increase strictly at B-H point {i}")));
+                return Err(bad(format!(
+                    "field strength must increase strictly at B-H point {i}"
+                )));
             }
         }
         Ok(())

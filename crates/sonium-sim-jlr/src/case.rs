@@ -25,9 +25,18 @@ pub struct OperatingPoint {
 
 /// The three operating points of paper Section 3.1.4 / Table 4.1.
 pub const OPERATING_POINTS: [OperatingPoint; 3] = [
-    OperatingPoint { specific_power_kw_m3: 2.243, external_flow_m3_s: 1.175e-3 },
-    OperatingPoint { specific_power_kw_m3: 4.038, external_flow_m3_s: 1.429e-3 },
-    OperatingPoint { specific_power_kw_m3: 5.833, external_flow_m3_s: 1.616e-3 },
+    OperatingPoint {
+        specific_power_kw_m3: 2.243,
+        external_flow_m3_s: 1.175e-3,
+    },
+    OperatingPoint {
+        specific_power_kw_m3: 4.038,
+        external_flow_m3_s: 1.429e-3,
+    },
+    OperatingPoint {
+        specific_power_kw_m3: 5.833,
+        external_flow_m3_s: 1.616e-3,
+    },
 ];
 
 /// Feed-pipe inlet velocity profile shape.
@@ -194,7 +203,10 @@ pub fn run_case_cpu(cfg: &CaseConfig, op: OperatingPoint, geom: &JlrGeometry) ->
             lat.accumulate_uz(&mut avg_uz, vel_scale);
         }
         if cfg.log_every_steps > 0 && step % cfg.log_every_steps == 0 {
-            eprintln!("jlr step {step}/{total_steps} t={:.3}s", step as f64 * cfg.dt_s);
+            eprintln!(
+                "jlr step {step}/{total_steps} t={:.3}s",
+                step as f64 * cfg.dt_s
+            );
         }
     }
     let wall = t0.elapsed().as_secs_f64();

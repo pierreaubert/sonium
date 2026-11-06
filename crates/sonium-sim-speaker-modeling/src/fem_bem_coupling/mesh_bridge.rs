@@ -227,6 +227,10 @@ pub struct ProductCouplingMesh {
 /// Errors raised while constructing the canonical product coupling mesh.
 #[derive(Debug, thiserror::Error)]
 pub enum ProductCouplingMeshError {
+    #[error(
+        "canonical multi-chamber/indexed-port meshes require their dedicated product coupling adapter"
+    )]
+    UnsupportedCanonicalInterior,
     #[error(transparent)]
     InvalidProduct(#[from] ProductDesignError),
     #[error(transparent)]
@@ -263,6 +267,9 @@ impl ProductCouplingMesh {
         interior: ProductInteriorMesh,
     ) -> Result<Self, ProductCouplingMeshError> {
         design.validate()?;
+        if interior.requires_canonical_product_adapter() {
+            return Err(ProductCouplingMeshError::UnsupportedCanonicalInterior);
+        }
         let aperture_marker = interior
             .patch(ProductInteriorPatchKind::PortMouth)
             .map_or(i32::MIN, |patch| patch.marker);

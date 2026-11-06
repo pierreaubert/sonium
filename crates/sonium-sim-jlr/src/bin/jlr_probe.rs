@@ -71,7 +71,10 @@ fn main() {
                     rsum += r;
                 }
             }
-            println!("  rho min={rmin:.4} max={rmax:.4} mean={:.5}", rsum / rho.len() as f64);
+            println!(
+                "  rho min={rmin:.4} max={rmax:.4} mean={:.5}",
+                rsum / rho.len() as f64
+            );
             let mon = |x: usize, y: usize, z: usize, name: &str| {
                 println!("    {name}: rho={:.4}", rho[x + nx * (y + ny * z)]);
             };
@@ -86,7 +89,9 @@ fn main() {
             for (idx, u) in vel.iter().enumerate() {
                 for v in u {
                     if !v.is_finite() {
-                        if finite { first_bad = idx; }
+                        if finite {
+                            first_bad = idx;
+                        }
                         finite = false;
                     }
                     if v.abs() > worst.1 {
@@ -94,17 +99,15 @@ fn main() {
                     }
                 }
             }
-            let (x, y, z) = (
-                worst.0 % nx,
-                (worst.0 / nx) % ny,
-                worst.0 / (nx * ny),
-            );
+            let (x, y, z) = (worst.0 % nx, (worst.0 / nx) % ny, worst.0 / (nx * ny));
             if !finite {
                 let (bx, by, bz) = (first_bad % nx, (first_bad / nx) % ny, first_bad / (nx * ny));
-                println!("first non-finite at ({bx},{by},{bz}) mm=({:.0},{:.0},{:.0})",
+                println!(
+                    "first non-finite at ({bx},{by},{bz}) mm=({:.0},{:.0},{:.0})",
                     (bx as f64 + 0.5) * cfg.dx_mm - nx as f64 * cfg.dx_mm / 2.0,
                     (by as f64 + 0.5) * cfg.dx_mm - ny as f64 * cfg.dx_mm / 2.0,
-                    bz as f64 * cfg.dx_mm);
+                    bz as f64 * cfg.dx_mm
+                );
             }
             println!(
                 "step {step} finite={finite} max|u_lb|={:.4} at ({x},{y},{z}) mm=({:.0},{:.0},{:.0})",
@@ -117,14 +120,20 @@ fn main() {
                 println!("BLOW-UP located, axis profile (x=y=centre):");
                 for z in (300..nz).step_by(2) {
                     let idx = nx / 2 + nx * (ny / 2 + ny * z);
-                    println!("  z={z} mm={:.0} uz={:.4}", z as f64 * cfg.dx_mm, vel[idx][2]);
+                    println!(
+                        "  z={z} mm={:.0} uz={:.4}",
+                        z as f64 * cfg.dx_mm,
+                        vel[idx][2]
+                    );
                 }
                 for zz in [352usize, 341, 330, 320] {
                     let mut flux = 0.0;
-                    for y in 0..ny { for x in 0..nx {
-                        let idx = x + nx * (y + ny * zz);
-                        flux += vel[idx][2];
-                    }}
+                    for y in 0..ny {
+                        for x in 0..nx {
+                            let idx = x + nx * (y + ny * zz);
+                            flux += vel[idx][2];
+                        }
+                    }
                     println!("layer z={zz} net uz sum={flux:.3}");
                 }
                 println!("feed-pipe row at z=352:");

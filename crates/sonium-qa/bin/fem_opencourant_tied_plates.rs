@@ -169,9 +169,8 @@ fn weighted_error(time: &[f64], actual: &[f64], reference: &[f64]) -> Result<f64
     let mut error = 0.;
     for i in 1..time.len() {
         let w = 0.5 * (time[i] - time[i - 1]);
-        error += w
-            * ((actual[i] - reference[i]).powi(2)
-                + (actual[i - 1] - reference[i - 1]).powi(2));
+        error +=
+            w * ((actual[i] - reference[i]).powi(2) + (actual[i - 1] - reference[i - 1]).powi(2));
     }
     Ok(error.sqrt())
 }
@@ -302,11 +301,7 @@ fn compare(
             weighted_norm(&refs[0].time, &refs[0].channels[name].values)?,
             weighted_norm(&refs[1].time, &refs[1].channels[name].values)?,
         ];
-        let pair_error = weighted_error(
-            grid,
-            &observed,
-            &refs[1].channels[name].values[..count],
-        )?;
+        let pair_error = weighted_error(grid, &observed, &refs[1].channels[name].values[..count])?;
         if noise_floor_eligible(reference_temporal, norms, floors, pair_error) {
             for (r, g) in refs.iter().enumerate() {
                 result = result.metric(format!("history_budget:{r}:{name}"), history[r]);
@@ -318,11 +313,8 @@ fn compare(
                 result = result
                     .metric(
                         &key,
-                        weighted_error(
-                            &g.time,
-                            &observed_native[r],
-                            &g.channels[name].values,
-                        )? / (2. * floors[r]),
+                        weighted_error(&g.time, &observed_native[r], &g.channels[name].values)?
+                            / (2. * floors[r]),
                     )
                     .maximum(&key, 1.);
             }
@@ -337,9 +329,7 @@ fn compare(
                 result = result.metric(&key, history[r]).maximum(&key, 1.);
             }
             let key = format!("reference_temporal:{name}");
-            result = result
-                .metric(&key, reference_temporal)
-                .maximum(&key, 1.);
+            result = result.metric(&key, reference_temporal).maximum(&key, 1.);
         }
     }
     for (r, g) in refs.iter().enumerate() {
@@ -482,7 +472,12 @@ mod tests {
         let floors = [7.1e-9, 7.1e-9];
         // Reference pair disagrees relatively but both references and
         // their difference are at the absolute floor: eligible.
-        assert!(noise_floor_eligible(1.009, [3.4e-9, 8.4e-9], floors, 7.2e-9));
+        assert!(noise_floor_eligible(
+            1.009,
+            [3.4e-9, 8.4e-9],
+            floors,
+            7.2e-9
+        ));
         // A relatively converged reference pair never takes this path,
         // however small the channel is.
         assert!(!noise_floor_eligible(0.5, [3.4e-9, 8.4e-9], floors, 7.2e-9));
@@ -514,8 +509,15 @@ mod tests {
         }
         let result = compare(&refs, "test references", &coarse, &fine).unwrap();
         let key = "noise_floor_error:1:PLREGD00_th_Spring 1 PLREGD00_th_Spring ~6";
-        assert!(result.thresholds.contains_key(key), "noise-floor path not taken");
-        assert!(result.metrics[key] > 1., "corrupted channel certified: {}", result.metrics[key]);
+        assert!(
+            result.thresholds.contains_key(key),
+            "noise-floor path not taken"
+        );
+        assert!(
+            result.metrics[key] > 1.,
+            "corrupted channel certified: {}",
+            result.metrics[key]
+        );
         assert_eq!(result.status, QaStatus::Failed);
     }
 

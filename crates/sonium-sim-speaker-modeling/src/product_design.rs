@@ -2469,6 +2469,12 @@ impl ProductReferenceSweep {
         coupling_mesh: &ProductCouplingMesh,
     ) -> Result<(), ProductDesignError> {
         self.validate()?;
+        if coupling_mesh.interior.requires_canonical_product_adapter() {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "canonical chamber geometry requires its dedicated reference evidence adapter"
+                    .into(),
+            ));
+        }
         coupling_mesh
             .validate_evidence(&coupling_mesh.evidence())
             .map_err(|error| {
@@ -2502,6 +2508,13 @@ impl ProductReferenceSweep {
                 }
                 ProductInteriorPatchKind::PortMouth => {
                     required_interface_ids.insert("port-mouth".to_owned());
+                }
+                ProductInteriorPatchKind::PortMouthIndexed { .. }
+                | ProductInteriorPatchKind::PortWallIndexed { .. }
+                | ProductInteriorPatchKind::SolidExclusion { .. } => {
+                    return Err(ProductDesignError::InvalidReferenceEvidence(
+                        "indexed canonical chamber/port topology requires its dedicated reference evidence adapter".into(),
+                    ));
                 }
                 ProductInteriorPatchKind::RigidWall(_)
                 | ProductInteriorPatchKind::WaveguideWall { .. }
@@ -5427,6 +5440,7 @@ mod tests {
         let mut design = product();
         design.cabinet.wall_material = CabinetMaterial::Plywood18mm;
         design.waveguide = Some(ProductWaveguideDesign {
+            phase_plug: None,
             driver_id: "tweeter".into(),
             horizontal_spline: vec![[0.0, 0.04], [0.5, 0.03], [1.0, 0.025]],
             vertical_spline: vec![[0.0, 0.04], [0.5, 0.03], [1.0, 0.025]],

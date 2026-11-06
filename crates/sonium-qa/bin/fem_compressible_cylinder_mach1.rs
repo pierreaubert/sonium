@@ -39,8 +39,8 @@
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::mesh::generators::channel_with_cylinder_triangles;
 use sonium_fem::physics::fluid::compressible_flow::{
-    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver,
-    CompressibleDgState, CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel,
+    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver, CompressibleDgState,
+    CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel,
 };
 use sonium_xem::io::binary_output_dir;
 use std::collections::HashMap;
@@ -115,7 +115,9 @@ fn pressure_drag(mesh: &sonium_fem::mesh::Mesh, state: &CompressibleDgState) -> 
         }
         centroid[0] /= face.nodes.len() as f64;
         centroid[1] /= face.nodes.len() as f64;
-        let radial = (centroid[0].powi(2) + centroid[1].powi(2)).sqrt().max(1.0e-12);
+        let radial = (centroid[0].powi(2) + centroid[1].powi(2))
+            .sqrt()
+            .max(1.0e-12);
         let normal_body = [centroid[0] / radial, centroid[1] / radial];
         let (a, b) = (
             &mesh.nodes[face.nodes[0]],
@@ -310,7 +312,16 @@ fn advance_gpu(
     solver
         .fetch_state(state)
         .map_err(|error| format!("GPU state download: {error}"))?;
-    Ok(probe(mesh, state, mach, steps, retries, time, min_density, min_pressure))
+    Ok(probe(
+        mesh,
+        state,
+        mach,
+        steps,
+        retries,
+        time,
+        min_density,
+        min_pressure,
+    ))
 }
 
 #[cfg(not(feature = "cuda"))]
@@ -360,7 +371,16 @@ fn advance(
             println!("  Mach {mach:.2}: t={time:.2} steps={steps} retries={retries}");
         }
     }
-    Ok(probe(mesh, state, mach, steps, retries, time, min_density, min_pressure))
+    Ok(probe(
+        mesh,
+        state,
+        mach,
+        steps,
+        retries,
+        time,
+        min_density,
+        min_pressure,
+    ))
 }
 
 fn probe(
@@ -452,10 +472,7 @@ fn probe(
     }
 }
 
-fn fresh_state(
-    mesh: &sonium_fem::mesh::Mesh,
-    mach: f64,
-) -> Result<CompressibleDgState, String> {
+fn fresh_state(mesh: &sonium_fem::mesh::Mesh, mach: f64) -> Result<CompressibleDgState, String> {
     CompressibleDgState::from_function_degree(mesh, numerics().degree, |_| freestream(mach))
         .map_err(|error| format!("initial state: {error:?}"))
 }
@@ -554,7 +571,10 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
         "subsonic" => {
             check(
                 result.max_mach <= 1.0,
-                format!("subsonic case went supersonic: max Mach {:.3}", result.max_mach),
+                format!(
+                    "subsonic case went supersonic: max Mach {:.3}",
+                    result.max_mach
+                ),
             );
             let theory = total_pressure_ratio(result.mach);
             check(
@@ -584,7 +604,10 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
             );
             check(
                 (0.05..=2.5).contains(&result.drag_coefficient),
-                format!("drag coefficient {:.3} outside [0.05, 2.5]", result.drag_coefficient),
+                format!(
+                    "drag coefficient {:.3} outside [0.05, 2.5]",
+                    result.drag_coefficient
+                ),
             );
         }
         "continuation" => {
@@ -602,7 +625,10 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
             );
             check(
                 result.max_mach > 0.95,
-                format!("continued case lost the sonic shoulder: max Mach {:.3}", result.max_mach),
+                format!(
+                    "continued case lost the sonic shoulder: max Mach {:.3}",
+                    result.max_mach
+                ),
             );
             check(
                 result.shock_standoff.is_finite() && (0.0..=3.0).contains(&result.shock_standoff),
@@ -610,7 +636,10 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
             );
             check(
                 (0.05..=2.5).contains(&result.drag_coefficient),
-                format!("drag coefficient {:.3} outside [0.05, 2.5]", result.drag_coefficient),
+                format!(
+                    "drag coefficient {:.3} outside [0.05, 2.5]",
+                    result.drag_coefficient
+                ),
             );
         }
         "near-critical" => {
@@ -626,7 +655,10 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
             );
             check(
                 (-0.5..=2.5).contains(&result.drag_coefficient),
-                format!("drag coefficient {:.3} outside [-0.5, 2.5]", result.drag_coefficient),
+                format!(
+                    "drag coefficient {:.3} outside [-0.5, 2.5]",
+                    result.drag_coefficient
+                ),
             );
         }
         "supersonic-bracket" => {
@@ -647,17 +679,26 @@ fn gate(result: &CaseResult, kind: &str) -> bool {
             );
             check(
                 (0.05..=2.5).contains(&result.drag_coefficient),
-                format!("drag coefficient {:.3} outside [0.05, 2.5]", result.drag_coefficient),
+                format!(
+                    "drag coefficient {:.3} outside [0.05, 2.5]",
+                    result.drag_coefficient
+                ),
             );
         }
         "viscous" => {
             check(
                 result.max_mach > 1.0,
-                format!("viscous Mach 1 lost the supersonic pocket: {:.3}", result.max_mach),
+                format!(
+                    "viscous Mach 1 lost the supersonic pocket: {:.3}",
+                    result.max_mach
+                ),
             );
             check(
                 (0.05..=3.0).contains(&result.drag_coefficient),
-                format!("viscous drag {:.3} outside [0.05, 3.0]", result.drag_coefficient),
+                format!(
+                    "viscous drag {:.3} outside [0.05, 3.0]",
+                    result.drag_coefficient
+                ),
             );
         }
         _ => {}
@@ -708,22 +749,23 @@ fn main() {
     let inviscid = ViscosityModel::Constant(1.0e-10);
     println!("=== Compressible cylinder (P1-DG, ideal gas gamma=1.4) ===");
     let mut failed = false;
-    let run = |result: Result<CaseResult, String>, kind: &str, failed: &mut bool| -> Option<CaseResult> {
-        match result {
-            Ok(result) => {
-                report(&result);
-                if gate(&result, kind) {
-                    *failed = true;
+    let run =
+        |result: Result<CaseResult, String>, kind: &str, failed: &mut bool| -> Option<CaseResult> {
+            match result {
+                Ok(result) => {
+                    report(&result);
+                    if gate(&result, kind) {
+                        *failed = true;
+                    }
+                    Some(result)
                 }
-                Some(result)
+                Err(error) => {
+                    eprintln!("FAILED[{kind}]: {error}");
+                    *failed = true;
+                    None
+                }
             }
-            Err(error) => {
-                eprintln!("FAILED[{kind}]: {error}");
-                *failed = true;
-                None
-            }
-        }
-    };
+        };
 
     if std::env::var("SONIUM_CYL_CONVERGENCE").is_ok() {
         // Three-mesh Mach 1 convergence with fresh starts.
@@ -783,9 +825,8 @@ fn main() {
     } else {
         let mesh = build_mesh(nx, ny);
         // 1. Low-Mach control.
-        let low = fresh_state(&mesh, 0.1).and_then(|mut state| {
-            advance(&mesh, &mut state, 0.1, 4.0, Wall::Slip, inviscid)
-        });
+        let low = fresh_state(&mesh, 0.1)
+            .and_then(|mut state| advance(&mesh, &mut state, 0.1, 4.0, Wall::Slip, inviscid));
         run(low, "low-mach", &mut failed);
         // 2. Continuation 0.4 -> 0.8 -> 1.0 carrying the state. The
         // subsonic stage sits at Mach 0.4, below the cylinder critical
@@ -823,9 +864,8 @@ fn main() {
         });
         run(fresh_sonic, "transonic", &mut failed);
         // 3. Mach 1.2 bracket, fresh.
-        let bracket = fresh_state(&mesh, 1.2).and_then(|mut state| {
-            advance(&mesh, &mut state, 1.2, 5.0, Wall::Slip, inviscid)
-        });
+        let bracket = fresh_state(&mesh, 1.2)
+            .and_then(|mut state| advance(&mesh, &mut state, 1.2, 5.0, Wall::Slip, inviscid));
         run(bracket, "supersonic-bracket", &mut failed);
         // 4. Viscous compressible Navier--Stokes at Mach 1, Re = 100:
         // mu = rho * U * D / Re with rho = U = D = 1.

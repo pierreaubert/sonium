@@ -64,6 +64,13 @@ pub enum CircuitComponent {
         node_n: usize,
         inductance: f64,
     },
+    /// Constant multiport admittance for a frequency-specific coupled load.
+    CoupledAdmittance {
+        /// Positive/negative terminal nodes for each port.
+        ports: Vec<(usize, usize)>,
+        /// Port current = admittance times port voltage.
+        admittance: HostMatrix<Complex64>,
+    },
     /// Ideal voltage source between two nodes.
     /// Voltage is defined as V(node_p) - V(node_n) = V_src.
     /// The source index is stored for excitation lookup.
@@ -208,6 +215,39 @@ impl CircuitNetwork {
         });
     }
 
+    /// Adds a coupled multiport load with explicit terminal orientation.
+    ///
+    /// Each current enters the positive terminal; the matrix maps differential
+    /// port voltages to currents. Rebuild frequency-dependent loads per sample.
+    ///
+    /// # Errors
+    /// Returns [`MnaError::InvalidCoupledAdmittance`] for empty, non-square,
+    /// nonfinite, or self-connected port data.
+    pub fn add_coupled_admittance(
+        &mut self,
+        ports: Vec<(usize, usize)>,
+        admittance: HostMatrix<Complex64>,
+    ) -> Result<(), MnaError> {
+        if ports.is_empty()
+            || admittance.nrows() != ports.len()
+            || admittance.ncols() != ports.len()
+            || ports.iter().any(|(p, n)| p == n)
+            || admittance
+                .as_slice()
+                .iter()
+                .any(|v| !v.re.is_finite() || !v.im.is_finite())
+        {
+            return Err(MnaError::InvalidCoupledAdmittance);
+        }
+        for &(p, n) in &ports {
+            self.update_max_node(p);
+            self.update_max_node(n);
+        }
+        self.components
+            .push(CircuitComponent::CoupledAdmittance { ports, admittance });
+        Ok(())
+    }
+
     /// Total system size: n_nodes + n_vsources.
     fn system_size(&self) -> usize {
         self.n_nodes + self.n_vsources
@@ -233,6 +273,20 @@ impl CircuitNetwork {
 
         for comp in &self.components {
             match comp {
+                CircuitComponent::CoupledAdmittance { ports, admittance } => {
+                    for (i, &(rp, rn)) in ports.iter().enumerate() {
+                        for (j, &(cp, cn)) in ports.iter().enumerate() {
+                            let y = admittance[[i, j]];
+                            for (row, rsign) in [(rp, 1.0), (rn, -1.0)] {
+                                for (col, csign) in [(cp, 1.0), (cn, -1.0)] {
+                                    if row > 0 && col > 0 {
+                                        matrix[[row - 1, col - 1]] += y * (rsign * csign);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 CircuitComponent::Resistor {
                     node_p,
                     node_n,
@@ -431,6 +485,8 @@ impl CircuitSolution {
 /// Errors from MNA assembly or solve.
 #[derive(Debug)]
 pub enum MnaError {
+    /// The supplied coupled port matrix or terminal list is invalid.
+    InvalidCoupledAdmittance,
     EmptyNetwork,
     SingularMatrix,
 }
@@ -438,6 +494,7 @@ pub enum MnaError {
 impl std::fmt::Display for MnaError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::InvalidCoupledAdmittance => write!(f, "Invalid coupled multiport admittance"),
             Self::EmptyNetwork => write!(f, "Circuit network has no components"),
             Self::SingularMatrix => write!(f, "MNA matrix is singular"),
         }
@@ -878,5 +935,47 @@ mod tests {
             "Impedance with Zobel at {f_test} Hz: |Z| = {:.2}Ω, expected ~{re}Ω",
             z.norm()
         );
+    }
+}
+
+#[cfg(test)]
+mod coupled_port_tests {
+    use super::*;
+
+    #[test]
+    fn off_diagonal_load_drives_open_port_and_preserves_terminal_orientation() {
+        for reverse in [false, true] {
+            let mut net = CircuitNetwork::new();
+            let y = HostMatrix::from_row_major_vec(
+                2,
+                2,
+                vec![
+                    Complex64::new(2.0, 0.0),
+                    Complex64::new(-1.0, 0.0),
+                    Complex64::new(-1.0, 0.0),
+                    Complex64::new(2.0, 0.0),
+                ],
+            );
+            let ports = vec![(1, 0), if reverse { (0, 2) } else { (2, 0) }];
+            net.add_coupled_admittance(ports, y).expect("valid load");
+            let source = net.add_voltage_source(1, 0);
+            let solution = net
+                .solve(100.0, &[(source, Complex64::new(1.0, 0.0))])
+                .expect("solve");
+            let sign = if reverse { -1.0 } else { 1.0 };
+            assert!((solution.node_voltage(2) - Complex64::new(sign * 0.5, 0.0)).norm() < 1e-12);
+            assert!((solution.vsource_current(source) - Complex64::new(1.5, 0.0)).norm() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn invalid_coupled_port_shape_is_rejected_without_mutating_network() {
+        let mut net = CircuitNetwork::new();
+        let y = HostMatrix::from_elem(1, 1, Complex64::new(1.0, 0.0));
+        assert!(matches!(
+            net.add_coupled_admittance(vec![(1, 0), (2, 0)], y),
+            Err(MnaError::InvalidCoupledAdmittance)
+        ));
+        assert_eq!(net.n_nodes(), 0);
     }
 }

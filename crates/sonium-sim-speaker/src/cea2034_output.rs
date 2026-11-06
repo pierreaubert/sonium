@@ -187,7 +187,6 @@ fn write_angle_file(
 // ---------------------------------------------------------------------------
 
 /// Spinorama-derived metrics from a simulation result.
-#[cfg(feature = "cli")]
 #[derive(Debug, Clone)]
 pub struct SpinoramaMetrics {
     /// On-axis SPL curve (frequencies × SPL dB).
@@ -205,7 +204,6 @@ pub struct SpinoramaMetrics {
 }
 
 /// One independently supplied CEA-2034 curve sample.
-#[cfg(feature = "cli")]
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MeasuredSpinoramaPoint {
     pub frequency_hz: f64,
@@ -217,7 +215,6 @@ pub struct MeasuredSpinoramaPoint {
 }
 
 /// RMSE and worst-case gates for the CEA-2034 curves and preference score.
-#[cfg(feature = "cli")]
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SpinoramaReferenceTolerances {
     pub curve_rmse_db: f64,
@@ -225,7 +222,6 @@ pub struct SpinoramaReferenceTolerances {
     pub preference_score_max: f64,
 }
 
-#[cfg(feature = "cli")]
 impl Default for SpinoramaReferenceTolerances {
     fn default() -> Self {
         Self {
@@ -236,7 +232,6 @@ impl Default for SpinoramaReferenceTolerances {
     }
 }
 
-#[cfg(feature = "cli")]
 impl SpinoramaReferenceTolerances {
     fn validate(self) -> Result<(), String> {
         for (name, value) in [
@@ -255,7 +250,6 @@ impl SpinoramaReferenceTolerances {
 }
 
 /// Correlation statistics for one CEA-2034 curve.
-#[cfg(feature = "cli")]
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SpinoramaMetricReport {
     pub samples: usize,
@@ -267,7 +261,6 @@ pub struct SpinoramaMetricReport {
 }
 
 /// Complete spinorama reference-correlation report.
-#[cfg(feature = "cli")]
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SpinoramaReferenceReport {
     pub on_axis: SpinoramaMetricReport,
@@ -282,7 +275,6 @@ pub struct SpinoramaReferenceReport {
 }
 
 /// Correlate computed CEA-2034 curves against an independent reference grid.
-#[cfg(feature = "cli")]
 pub fn correlate_spinorama_reference(
     frequencies_hz: &[f64],
     actual: &SpinoramaMetrics,
@@ -402,12 +394,10 @@ pub fn correlate_spinorama_reference(
     })
 }
 
-#[cfg(feature = "cli")]
 fn same_frequency(left: f64, right: f64) -> bool {
     (left - right).abs() <= 1.0e-9 * left.max(right).max(1.0)
 }
 
-#[cfg(feature = "cli")]
 fn metric_report(
     actual: &[f64],
     expected: &[f64],
@@ -432,11 +422,83 @@ fn metric_report(
     }
 }
 
+/// Aggregates angular curves without requiring a full-band preference score.
+///
+/// # Errors
+/// Returns an error for malformed angular or frequency data.
+pub fn compute_spinorama_curves(
+    result: &SimulationResult,
+) -> Result<sonium_speaker_contract::radiation_result::SpinoramaCurves, String> {
+    validate_cea2034_result(result)?;
+    let (h, v) = spl_planes_for_autoeq(result);
+    spinorama_from_planes(h, v)
+}
+
+/// Aggregates actual RMS receiver pressure on the canonical 72-angle grid.
+///
+/// Pressure uses Pa RMS; the declared reporting-distance correction must already
+/// be applied. This shares exactly the normal energy-weighted angular pipeline.
+///
+/// # Errors
+/// Rejects nonfinite/nonpositive/nonincreasing axes and malformed complex fields.
+pub fn compute_spinorama_curves_from_rms_pressure(
+    frequencies: &[f64],
+    pressure: &[Vec<[f64; 2]>],
+) -> Result<sonium_speaker_contract::radiation_result::SpinoramaCurves, String> {
+    if frequencies.is_empty()
+        || pressure.len() != frequencies.len()
+        || frequencies.iter().any(|f| !f.is_finite() || *f <= 0.)
+        || frequencies.windows(2).any(|w| w[1] <= w[0])
+        || pressure.iter().any(|row| {
+            row.len() != TOTAL_EVAL_POINTS || row.iter().flatten().any(|v| !v.is_finite())
+        })
+    {
+        return Err("invalid RMS angular pressure/frequency grid".into());
+    }
+    let mut horizontal = vec![vec![0.; frequencies.len()]; ANGLES_PER_PLANE];
+    let mut vertical = horizontal.clone();
+    for angle in 0..ANGLES_PER_PLANE {
+        let row = measurement_angle_index_to_autoeq_row(angle);
+        for (f, values) in pressure.iter().enumerate() {
+            let spl = |p: [f64; 2]| 20. * (p[0].hypot(p[1]) / 2e-5).max(1e-30).log10();
+            horizontal[row][f] = spl(values[angle]);
+            vertical[row][f] = spl(values[ANGLES_PER_PLANE + angle]);
+        }
+    }
+    spinorama_from_planes(horizontal, vertical)
+}
+
+fn spinorama_from_planes(
+    h: Vec<Vec<f64>>,
+    v: Vec<Vec<f64>>,
+) -> Result<sonium_speaker_contract::radiation_result::SpinoramaCurves, String> {
+    let on = h[AUTOEQ_ON_AXIS_ROW].clone();
+    let mut full = h;
+    full.extend(v);
+    let spin = sonium_roomeq::cea2034::try_cea2034(
+        &full,
+        &spinorama_index_groups(),
+        &spinorama_sound_power_weights(),
+    )
+    .map_err(|e| e.to_string())?;
+    let lw = spin[0].clone();
+    let er = spin[1].clone();
+    let sp = spin[7].clone();
+    Ok(sonium_speaker_contract::radiation_result::SpinoramaCurves {
+        on_axis_db: on,
+        listening_window_db: lw.clone(),
+        early_reflections_db: er.clone(),
+        sound_power_db: sp.clone(),
+        estimated_in_room_db: spin[8].clone(),
+        sound_power_di_db: lw.iter().zip(&sp).map(|(l, p)| l - p).collect(),
+        early_reflections_di_db: lw.iter().zip(&er).map(|(l, e)| l - e).collect(),
+    })
+}
+
 /// Compute spinorama metrics from a simulation result.
 ///
 /// Builds the `spl_h` and `spl_v` matrices and computes LW, ER, SP, PIR, and
 /// the preference score via `sonium_roomeq::cea2034::score_peq`.
-#[cfg(feature = "cli")]
 pub fn compute_spinorama_metrics(result: &SimulationResult) -> Result<SpinoramaMetrics, String> {
     validate_cea2034_result(result)?;
     let freq_arr = result.frequencies.clone();
@@ -556,21 +618,16 @@ fn cea_dynamic_driver_count(result: &SimulationResult) -> Result<Option<usize>, 
     Ok(Some(driver_count))
 }
 
-#[cfg(feature = "cli")]
 const AUTOEQ_ON_AXIS_ROW: usize = 17;
-#[cfg(feature = "cli")]
 const AUTOEQ_BACK_AXIS_ROW: usize = 35;
-#[cfg(feature = "cli")]
 const AUTOEQ_VERTICAL_OFFSET: usize = ANGLES_PER_PLANE;
 
-#[cfg(feature = "cli")]
 fn autoeq_angle_labels() -> Vec<f64> {
     (0..ANGLES_PER_PLANE)
         .map(|row| row as f64 * 10.0 - 170.0)
         .collect()
 }
 
-#[cfg(feature = "cli")]
 fn spl_planes_for_autoeq(result: &SimulationResult) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
     let n_freqs = result.frequencies.len();
     let mut spl_h = vec![vec![0.0f64; n_freqs]; ANGLES_PER_PLANE];
@@ -587,7 +644,6 @@ fn spl_planes_for_autoeq(result: &SimulationResult) -> (Vec<Vec<f64>>, Vec<Vec<f
     (spl_h, spl_v)
 }
 
-#[cfg(feature = "cli")]
 fn spinorama_index_groups() -> Vec<Vec<usize>> {
     vec![
         // Listening Window: on-axis, ±10° V, ±10/20/30° H.
@@ -613,7 +669,6 @@ fn spinorama_index_groups() -> Vec<Vec<usize>> {
     ]
 }
 
-#[cfg(feature = "cli")]
 fn sound_power_rows() -> Vec<usize> {
     let mut rows = Vec::with_capacity(70);
     rows.extend(0..ANGLES_PER_PLANE);
@@ -627,7 +682,6 @@ fn sound_power_rows() -> Vec<usize> {
     rows
 }
 
-#[cfg(feature = "cli")]
 fn spinorama_sound_power_weights() -> Vec<f64> {
     let mut weights = vec![0.0; TOTAL_EVAL_POINTS];
     for row in 0..ANGLES_PER_PLANE {
@@ -645,19 +699,16 @@ fn spinorama_sound_power_weights() -> Vec<f64> {
     weights
 }
 
-#[cfg(feature = "cli")]
 fn spherical_slice_weight(theta_deg: i32) -> f64 {
     let low = (theta_deg - 5).max(0) as f64;
     let high = (theta_deg + 5).min(180) as f64;
     low.to_radians().cos() - high.to_radians().cos()
 }
 
-#[cfg(feature = "cli")]
 fn autoeq_row_to_polar_angle(row: usize) -> i32 {
     (row as i32 * 10 - 170).abs()
 }
 
-#[cfg(feature = "cli")]
 fn measurement_angle_index_to_autoeq_row(index: usize) -> usize {
     let angle_deg = index as i32 * 10;
     let signed = if angle_deg <= 180 {
@@ -668,29 +719,24 @@ fn measurement_angle_index_to_autoeq_row(index: usize) -> usize {
     signed_angle_to_autoeq_row(signed)
 }
 
-#[cfg(feature = "cli")]
 fn signed_angle_to_autoeq_row(angle_deg: i32) -> usize {
     debug_assert!((-170..=180).contains(&angle_deg));
     debug_assert_eq!(angle_deg % 10, 0);
     ((angle_deg + 170) / 10) as usize
 }
 
-#[cfg(feature = "cli")]
 fn h(angle_deg: i32) -> usize {
     signed_angle_to_autoeq_row(angle_deg)
 }
 
-#[cfg(feature = "cli")]
 fn v(angle_deg: i32) -> usize {
     AUTOEQ_VERTICAL_OFFSET + signed_angle_to_autoeq_row(angle_deg)
 }
 
-#[cfg(feature = "cli")]
 fn rows_h(angles_deg: &[i32]) -> Vec<usize> {
     angles_deg.iter().copied().map(h).collect()
 }
 
-#[cfg(feature = "cli")]
 fn rows_v(angles_deg: &[i32]) -> Vec<usize> {
     angles_deg.iter().copied().map(v).collect()
 }
@@ -919,7 +965,6 @@ mod tests {
         assert_eq!(rows.len(), 36, "not all rows covered: {rows:?}");
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn test_spinorama_index_groups_match_cta_layout() {
         let idx = spinorama_index_groups();
@@ -955,7 +1000,6 @@ mod tests {
         assert!(!sound_power.contains(&v(180)));
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn test_sound_power_weights_are_spherical_slices() {
         let weights = spinorama_sound_power_weights();
@@ -970,7 +1014,6 @@ mod tests {
 
     // Fixture fills the deprecated per-driver vectors alongside the matrix.
     #[allow(deprecated)]
-    #[cfg(feature = "cli")]
     #[test]
     fn test_listening_window_includes_on_axis() {
         let frequencies = synthetic_spinorama_result().frequencies;
@@ -1010,7 +1053,6 @@ mod tests {
 
     // Fixture fills the deprecated per-driver vectors alongside the matrix.
     #[allow(deprecated)]
-    #[cfg(feature = "cli")]
     #[test]
     fn test_spinorama_metrics_rejects_insufficient_grid_instead_of_returning_nan() {
         let result = SimulationResult {
@@ -1034,9 +1076,21 @@ mod tests {
         };
         let error = compute_spinorama_metrics(&result).unwrap_err();
         assert!(error.contains("at least two"), "got: {error}");
+        let curves = compute_spinorama_curves(&result).expect("flat angular aggregates");
+        for curve in [
+            curves.on_axis_db,
+            curves.listening_window_db,
+            curves.early_reflections_db,
+            curves.sound_power_db,
+            curves.estimated_in_room_db,
+            curves.sound_power_di_db,
+            curves.early_reflections_di_db,
+        ] {
+            assert_eq!(curve.len(), 1);
+            assert!(curve[0].abs() < 1e-12);
+        }
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn test_compute_spinorama_metrics_matches_reference() {
         let result = synthetic_spinorama_result();
@@ -1073,7 +1127,6 @@ mod tests {
         assert_close(got.preference_score, expected_metrics.pref_score, 1e-12);
     }
 
-    #[cfg(feature = "cli")]
     fn synthetic_reference_fixture() -> (Vec<f64>, SpinoramaMetrics, Vec<MeasuredSpinoramaPoint>) {
         let frequencies = vec![100.0, 200.0, 400.0];
         let metrics = SpinoramaMetrics {
@@ -1099,7 +1152,6 @@ mod tests {
         (frequencies, metrics, reference)
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn spinorama_reference_correlation_reports_curve_and_score_mismatches() {
         let (frequencies, metrics, reference) = synthetic_reference_fixture();
@@ -1124,7 +1176,6 @@ mod tests {
         assert!(!report.preference_score_passed);
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn spinorama_reference_correlation_rejects_malformed_inputs() {
         let (mut frequencies, metrics, reference) = synthetic_reference_fixture();
@@ -1168,7 +1219,6 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "cli")]
     #[test]
     fn spinorama_reference_report_round_trips_through_serde() {
         let (_, metrics, reference) = synthetic_reference_fixture();
@@ -1190,9 +1240,35 @@ mod tests {
         assert_eq!(decoded, report);
     }
 
+    #[test]
+    fn rms_pressure_aggregation_preserves_absolute_level_and_rejects_bad_axes() {
+        let frequencies = [30., 60.];
+        let pressure = vec![vec![[0.1, 3.0_f64.sqrt() * 0.1]; 72]; 2];
+        let curves = compute_spinorama_curves_from_rms_pressure(&frequencies, &pressure).unwrap();
+        for curve in [
+            &curves.on_axis_db,
+            &curves.listening_window_db,
+            &curves.early_reflections_db,
+            &curves.sound_power_db,
+            &curves.estimated_in_room_db,
+        ] {
+            assert!(curve.iter().all(|v| (*v - 80.).abs() < 1e-12));
+        }
+        assert!(
+            curves
+                .sound_power_di_db
+                .iter()
+                .chain(&curves.early_reflections_di_db)
+                .all(|v| v.abs() < 1e-12)
+        );
+        assert!(compute_spinorama_curves_from_rms_pressure(&[60., 30.], &pressure).is_err());
+        let mut missing = pressure;
+        missing[0].pop();
+        assert!(compute_spinorama_curves_from_rms_pressure(&frequencies, &missing).is_err());
+    }
+
     // Fixture fills the deprecated per-driver vectors alongside the matrix.
     #[allow(deprecated)]
-    #[cfg(feature = "cli")]
     fn synthetic_spinorama_result() -> SimulationResult {
         let frequencies = vec![
             80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 315.0, 400.0, 500.0, 630.0, 800.0, 1000.0,
@@ -1227,7 +1303,6 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "cli")]
     fn rms_spl_db(values: &[f64]) -> f64 {
         let mean_p2 = values
             .iter()
@@ -1237,7 +1312,6 @@ mod tests {
         10.0 * mean_p2.log10() + 105.0
     }
 
-    #[cfg(feature = "cli")]
     fn assert_vec_close(actual: &[f64], expected: &[f64], tolerance: f64) {
         assert_eq!(actual.len(), expected.len());
         for (i, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
@@ -1250,12 +1324,10 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "cli")]
     fn assert_close(actual: f64, expected: f64, tolerance: f64) {
         assert_close_msg(actual, expected, tolerance, "");
     }
 
-    #[cfg(feature = "cli")]
     fn assert_close_msg(actual: f64, expected: f64, tolerance: f64, context: &str) {
         if actual.is_nan() && expected.is_nan() {
             return;

@@ -576,8 +576,7 @@ pub fn solve(dt: f64, output_interval: f64) -> Result<Vec<Sample>, String> {
                     v_correction[n][..3].fill(0.);
                     for d in 0..3 {
                         wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
-                        wall_loss +=
-                            0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                        wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
                     }
                 }
             }
@@ -764,7 +763,8 @@ pub fn mapped_histories(samples: &[Sample]) -> std::collections::BTreeMap<String
                 })
                 .collect(),
         );
-    }    native
+    }
+    native
 }
 
 #[cfg(test)]

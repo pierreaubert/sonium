@@ -306,12 +306,12 @@ pub use solve::{
     LinearSolveBackend, LinearSolveBackendProvenance, LinearSolveConfig, LinearSolveError,
     LinearSolveFallback, LinearSolveResult, LinearSolverType, LinearSystemAssumption,
     PreconditionerAction, PreconditionerReuseController, PreconditionerReusePolicy,
-    SaddlePointAssumptionReport, solve,
-    solve_complex, solve_complex_with_backend, solve_real, solve_real_with_assumption,
-    solve_real_with_backend, solve_real_with_guess, solve_real_with_guess_and_assumption,
-    solve_saddle_point, solve_saddle_point_with_assumptions, solve_saddle_point_with_guess,
-    solve_saddle_point_with_guess_and_assumptions, solve_with_assumption, solve_with_backend,
-    solve_with_backend_and_assumption, solve_with_guess, solve_with_guess_and_assumption,
+    SaddlePointAssumptionReport, solve, solve_complex, solve_complex_with_backend, solve_real,
+    solve_real_with_assumption, solve_real_with_backend, solve_real_with_guess,
+    solve_real_with_guess_and_assumption, solve_saddle_point, solve_saddle_point_with_assumptions,
+    solve_saddle_point_with_guess, solve_saddle_point_with_guess_and_assumptions,
+    solve_with_assumption, solve_with_backend, solve_with_backend_and_assumption, solve_with_guess,
+    solve_with_guess_and_assumption,
 };
 #[cfg(feature = "cuda")]
 #[doc(inline)]

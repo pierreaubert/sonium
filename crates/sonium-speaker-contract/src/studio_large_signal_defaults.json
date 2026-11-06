@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "frequency_hz": 80.0,
+  "voltages_rms_v": [
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "duration_s": 0.25,
+  "samples_per_period": 200,
+  "port_loss_coefficient": 1.5,
+  "secondary_frequency_hz": null,
+  "secondary_voltage_ratio": 0.25
+}

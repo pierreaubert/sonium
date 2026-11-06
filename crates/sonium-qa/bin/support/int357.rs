@@ -211,8 +211,7 @@ fn i3cst3(corners: [[f64; 3]; 4], xi: [f64; 3]) -> ([f64; 3], f64, f64, f64) {
         std::array::from_fn(|d| 0.25 * (0..4).map(|k| corners[k][d]).sum::<f64>());
     let xx: [[f64; 3]; 4] =
         std::array::from_fn(|k| std::array::from_fn(|d| corners[k][d] - center[d]));
-    let xv: [[f64; 3]; 4] =
-        std::array::from_fn(|k| std::array::from_fn(|d| corners[k][d] - xi[d]));
+    let xv: [[f64; 3]; 4] = std::array::from_fn(|k| std::array::from_fn(|d| corners[k][d] - xi[d]));
     let xn: [[f64; 3]; 4] = std::array::from_fn(|k| cross(xx[k], xx[(k + 1) % 4]));
     let nsum: [f64; 3] = std::array::from_fn(|d| (0..4).map(|k| xn[k][d]).sum());
     let an = dot(nsum, nsum).sqrt().max(1e-20);
@@ -574,8 +573,7 @@ pub fn solve_stack(
                     let a = local(
                         &g,
                         std::array::from_fn(|d| {
-                            v[conn[n]][3 * block + d]
-                                - if block == 0 { v[conn[0]][d] } else { 0. }
+                            v[conn[n]][3 * block + d] - if block == 0 { v[conn[0]][d] } else { 0. }
                         }),
                     );
                     lv[6 * n + 3 * block..6 * n + 3 * block + 3].copy_from_slice(&a);
@@ -611,7 +609,8 @@ pub fn solve_stack(
                         * (g.membrane_b[8 * row + 2 * n] * lv[6 * n]
                             + g.membrane_b[8 * row + 2 * n + 1] * lv[6 * n + 1]);
                     for d in 0..3 {
-                        curvature[row] += dt * g.bending_b[12 * row + 3 * n + d] * lv[6 * n + 2 + d];
+                        curvature[row] +=
+                            dt * g.bending_b[12 * row + 3 * n + d] * lv[6 * n + 2 + d];
                     }
                 }
                 for row in 0..2 {
@@ -762,8 +761,8 @@ pub fn solve_stack(
                             force[n][d] += pair.secondary_force[d];
                             contact_force[n][d] += pair.secondary_force[d];
                             normal_impulse_rate[d] -= pair.secondary_normal_force[d];
-                            tangential_impulse_rate[d] -= pair.secondary_force[d]
-                                - pair.secondary_normal_force[d];
+                            tangential_impulse_rate[d] -=
+                                pair.secondary_force[d] - pair.secondary_normal_force[d];
                             for i in 0..4 {
                                 force[4 + i][d] += pair.master_forces[i][d];
                                 contact_force[4 + i][d] += pair.master_forces[i][d];
@@ -961,8 +960,7 @@ pub fn solve_stack(
                     v_correction[n][..3].fill(0.);
                     for d in 0..3 {
                         wall_impulse[d] += mass[n][d] * (v[n][d] - before[d]);
-                        wall_loss +=
-                            0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
+                        wall_loss += 0.5 * mass[n][d] * (before[d] * before[d] - v[n][d] * v[n][d]);
                     }
                 }
             }
@@ -1305,8 +1303,7 @@ mod tests {
             assert!((ssc - s_expected).abs() < 1e-15, "{ssc} != {s_expected}");
             assert!((ttc - t_expected).abs() < 1e-15, "{ttc} != {t_expected}");
             let h = segment_weights(ssc, ttc);
-            let xp: [f64; 3] =
-                std::array::from_fn(|d| (0..4).map(|k| h[k] * segment[k][d]).sum());
+            let xp: [f64; 3] = std::array::from_fn(|d| (0..4).map(|k| h[k] * segment[k][d]).sum());
             assert!((xp[0] - xi[0]).abs() < 1e-12 && (xp[1] - xi[1]).abs() < 1e-12);
             assert_eq!(xp[2], 0.);
         }
@@ -1338,7 +1335,11 @@ mod tests {
             );
             // Secondary receives +z restoring force STIF * penetration;
             // first impacted cycle anchors friction without force.
-            assert!((force[0][2] - expected * 1e-5).abs() < 1e-6, "{}", force[0][2]);
+            assert!(
+                (force[0][2] - expected * 1e-5).abs() < 1e-6,
+                "{}",
+                force[0][2]
+            );
             assert_eq!(out.tangential_rate, [0.; 3]);
             assert!(state[0].anchored);
             assert_eq!(out.econvt_last, 0.);
@@ -1381,7 +1382,12 @@ mod tests {
         x[0][0] += 1e-3;
         let (force, _) = run(&x, &mut state);
         let cap = FRICTION * stif5 * 1e-4;
-        assert!((force[0][0] + cap).abs() < 1e-6, "{} vs {}", force[0][0], -cap);
+        assert!(
+            (force[0][0] + cap).abs() < 1e-6,
+            "{} vs {}",
+            force[0][0],
+            -cap
+        );
         assert!((state[0].fric0[0] + cap).abs() < 1e-9 || (state[0].fric0[0] - cap).abs() < 1e-9);
         // Separation resets the anchored state (when the pass runs).
         x[0][2] = 0.005;

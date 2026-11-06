@@ -86,7 +86,10 @@ pub fn preflight(pack: &MaterialPack) -> PreflightReport {
             feeds.push("CabinetMaterial");
         }
         if feeds.is_empty() {
-            warnings.push(format!("{}: feeds no existing adapter (data-only record)", m.id));
+            warnings.push(format!(
+                "{}: feeds no existing adapter (data-only record)",
+                m.id
+            ));
         }
         coverage.push(format!("{} -> {}", m.id, feeds.join(",")));
     }

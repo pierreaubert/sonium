@@ -1,0 +1,575 @@
+{
+  "geometry": {
+    "axial_domain_m": [
+      -0.08,
+      0.08
+    ],
+    "outer_radius_m": 0.12,
+    "regions": [
+      {
+        "bounds": {
+          "axial_m": [
+            -0.024,
+            0.024
+          ],
+          "radius_m": [
+            0.0,
+            0.03
+          ]
+        },
+        "name": "central pole",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            -0.024,
+            -0.016
+          ],
+          "radius_m": [
+            0.032,
+            0.065
+          ]
+        },
+        "name": "lower plate",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            -0.004,
+            0.004
+          ],
+          "radius_m": [
+            0.032,
+            0.065
+          ]
+        },
+        "name": "central plate",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            0.016,
+            0.024
+          ],
+          "radius_m": [
+            0.032,
+            0.065
+          ]
+        },
+        "name": "upper plate",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            -0.016,
+            -0.004
+          ],
+          "radius_m": [
+            0.032,
+            0.055
+          ]
+        },
+        "name": "lower magnet",
+        "relative_permeability": 1.05,
+        "remanence_rz_t": [
+          0.0,
+          1.2
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            -0.016,
+            -0.004
+          ],
+          "radius_m": [
+            0.055,
+            0.065
+          ]
+        },
+        "name": "lower outer return",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            0.004,
+            0.016
+          ],
+          "radius_m": [
+            0.032,
+            0.055
+          ]
+        },
+        "name": "upper magnet",
+        "relative_permeability": 1.05,
+        "remanence_rz_t": [
+          0.0,
+          1.2
+        ]
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            0.004,
+            0.016
+          ],
+          "radius_m": [
+            0.055,
+            0.065
+          ]
+        },
+        "name": "upper outer return",
+        "relative_permeability": 1000.0,
+        "remanence_rz_t": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "windings": [
+      {
+        "bounds": {
+          "axial_m": [
+            -0.022,
+            -0.018
+          ],
+          "radius_m": [
+            0.0304,
+            0.0316
+          ]
+        },
+        "orientation": "forward",
+        "turns": 60
+      },
+      {
+        "bounds": {
+          "axial_m": [
+            0.018,
+            0.022
+          ],
+          "radius_m": [
+            0.0304,
+            0.0316
+          ]
+        },
+        "orientation": "reversed",
+        "turns": 60
+      }
+    ]
+  },
+  "resolution": {
+    "maximum_cell_size_m": 0.008,
+    "subdivisions_per_strip": 2,
+    "maximum_nodes": 500000,
+    "maximum_quadrature_states": 16000000,
+    "quadrature_order": 4
+  },
+  "materials": [
+    {
+      "region": "central pole",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    },
+    {
+      "region": "lower plate",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    },
+    {
+      "region": "central plate",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    },
+    {
+      "region": "upper plate",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    },
+    {
+      "region": "lower outer return",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    },
+    {
+      "region": "upper outer return",
+      "bh_points_t_a_per_m": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          55
+        ],
+        [
+          0.5,
+          120
+        ],
+        [
+          0.8,
+          210
+        ],
+        [
+          1,
+          320
+        ],
+        [
+          1.2,
+          520
+        ],
+        [
+          1.4,
+          900
+        ],
+        [
+          1.55,
+          1600
+        ],
+        [
+          1.65,
+          3200
+        ],
+        [
+          1.75,
+          8500
+        ],
+        [
+          1.85,
+          24000
+        ],
+        [
+          2,
+          85000
+        ],
+        [
+          2.2,
+          220000
+        ],
+        [
+          8,
+          4835493.349664965
+        ]
+      ],
+      "provenance": "Assumed low-carbon-steel fixture; explicit mu0-slope tail from2.2 to8T. No measured JBL material identification."
+    }
+  ],
+  "bias_current_a": [
+    0,
+    0
+  ],
+  "config": {
+    "continuation_steps": 8,
+    "maximum_iterations": 60,
+    "maximum_backtracks": 20
+  }
+}

@@ -48,8 +48,14 @@ pub fn run_coarse_jlr_paper_tau_regularized() -> f64 {
             }
         }
     }
-    assert!(max_u > 0.005, "jet should be flowing, max |u_lb| = {max_u:.4}");
-    assert!(max_u < 0.35, "velocity should stay low-Mach, max |u_lb| = {max_u:.4}");
+    assert!(
+        max_u > 0.005,
+        "jet should be flowing, max |u_lb| = {max_u:.4}"
+    );
+    assert!(
+        max_u < 0.35,
+        "velocity should stay low-Mach, max |u_lb| = {max_u:.4}"
+    );
     max_u
 }
 
@@ -106,8 +112,14 @@ pub fn run_coarse_jlr_paper_tau_parabolic_inlet() -> f64 {
             }
         }
     }
-    assert!(max_u > 0.005, "jet should be flowing, max |u_lb| = {max_u:.4}");
-    assert!(max_u < 0.35, "velocity should stay low-Mach, max |u_lb| = {max_u:.4}");
+    assert!(
+        max_u > 0.005,
+        "jet should be flowing, max |u_lb| = {max_u:.4}"
+    );
+    assert!(
+        max_u < 0.35,
+        "velocity should stay low-Mach, max |u_lb| = {max_u:.4}"
+    );
     max_u
 }
 
@@ -147,12 +159,22 @@ fn coarse_jlr_short_run_stays_finite() {
             }
         }
     }
-    assert!(max_u > 0.01, "jet should be flowing, max |u_lb| = {max_u:.4}");
-    assert!(max_u < 0.3, "velocity should stay low-Mach, max |u_lb| = {max_u:.4}");
+    assert!(
+        max_u > 0.01,
+        "jet should be flowing, max |u_lb| = {max_u:.4}"
+    );
+    assert!(
+        max_u < 0.3,
+        "velocity should stay low-Mach, max |u_lb| = {max_u:.4}"
+    );
     // Downward flow inside the draft tube at its mid height.
     let centre = lat.index(nx / 2, ny / 2, (900.0 / dx_mm) as usize);
     let (_, u_dt) = lat.macroscopic(centre);
-    assert!(u_dt[2] < 0.0, "draft tube flow should be downward, got {}", u_dt[2]);
+    assert!(
+        u_dt[2] < 0.0,
+        "draft tube flow should be downward, got {}",
+        u_dt[2]
+    );
     let _ = Cell::Fluid;
     let _ = sonium_sim_jlr::case::CaseConfig::default();
 }

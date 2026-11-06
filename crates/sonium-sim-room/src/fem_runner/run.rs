@@ -1159,13 +1159,12 @@ fn run_fem_full_report_with_field_state(
     // a refresh). Matrix values drift with k by construction, so
     // the value-drift guard is disabled here; the iteration guard
     // is the drift detector.
-    let mut reuse_controller = PreconditionerReuseController::with_policy(
-        PreconditionerReusePolicy {
+    let mut reuse_controller =
+        PreconditionerReuseController::with_policy(PreconditionerReusePolicy {
             max_reuses: rebuild_every.saturating_sub(1),
             max_relative_value_drift: f64::INFINITY,
             ..Default::default()
-        },
-    );
+        });
     let mut csr = assembler.empty_matrix();
     let mut p_matrix = assembler.empty_matrix();
     let rhs_basis_start = Instant::now();

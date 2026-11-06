@@ -3,12 +3,7 @@
 // Rust guideline compliant 2026-02-21
 mod adapters;
 mod catalog;
-#[expect(
-    dead_code,
-    reason = "shared browser module includes helpers unused by the worker"
-)]
-#[path = "../../../../apps/sim-demo/src/data.rs"]
-mod data;
+use sonium_speaker_contract::lab as data;
 use std::error::Error;
 use std::time::Instant;
 

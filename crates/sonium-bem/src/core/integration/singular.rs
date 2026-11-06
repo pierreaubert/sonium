@@ -14,6 +14,98 @@ use crate::core::types::{
     PhysicsParams, QuadratureConvergenceError, QuadratureOrderError,
 };
 
+// The static edge term has a sharp geometric peak on thin panels even when
+// ka is small. Integrate it analytically; quadrature sees only the bounded
+// Helmholtz remainder. This is the exact straight-edge Laplace integral, not
+// a row-sum correction or a projection of the acoustic impedance.
+fn laplace_hypersingular_edge(
+    source: &[f64; 3],
+    source_normal: &[f64; 3],
+    start: [f64; 3],
+    tangent: [f64; 3],
+    length: f64,
+) -> f64 {
+    let offset: [f64; 3] = std::array::from_fn(|i| start[i] - source[i]);
+    let cross = cross_product(offset, tangent);
+    let perpendicular_squared: f64 = cross.iter().map(|v| v * v).sum();
+    if perpendicular_squared == 0.0 {
+        return 0.0;
+    }
+    let u0: f64 = offset.iter().zip(tangent).map(|(a, b)| a * b).sum();
+    let u1 = u0 + length;
+    let radius0 = (perpendicular_squared + u0 * u0).sqrt();
+    let radius1 = (perpendicular_squared + u1 * u1).sqrt();
+    let normal_cross: f64 = cross.iter().zip(source_normal).map(|(a, b)| a * b).sum();
+    -normal_cross * (u1 / radius1 - u0 / radius0) / (4.0 * PI * perpendicular_squared)
+}
+
+fn helmholtz_gradient_remainder(phase: f64, distance: f64) -> Complex64 {
+    // [(i*x-1)*exp(i*x)+1]/(4*pi*r^2). Half-angle subtraction keeps
+    // the real numerator accurate as x tends to zero. The imaginary part
+    // starts at x^3; its series through x^9 has <3e-14 relative truncation
+    // error at |x|=0.1 and avoids cancellation of x*cos(x)-sin(x).
+    let (sin, cos) = phase.sin_cos();
+    let real = 2.0 * (phase * 0.5).sin().powi(2) - phase * sin;
+    let imaginary = if phase.abs() < 0.1 {
+        let square = phase * phase;
+        phase
+            * square
+            * (-1.0 / 3.0 + square * (1.0 / 30.0 + square * (-1.0 / 840.0 + square / 45360.0)))
+    } else {
+        phase * cos - sin
+    };
+    Complex64::new(real, imaginary) / (4.0 * PI * distance * distance)
+}
+
+pub(super) fn hypersingular_edge_integral(
+    source: &[f64; 3],
+    source_normal: &[f64; 3],
+    start: [f64; 3],
+    end: [f64; 3],
+    physics: &PhysicsParams,
+    quadrature: &QuadratureParams,
+    derivative: bool,
+) -> Complex64 {
+    let edge: [f64; 3] = std::array::from_fn(|i| end[i] - start[i]);
+    let length = edge.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let tangent = edge.map(|v| v / length);
+    let mut value = Complex64::new(
+        if derivative {
+            0.0
+        } else {
+            laplace_hypersingular_edge(source, source_normal, start, tangent, length)
+        },
+        0.0,
+    );
+    let (points, weights) = gauss_legendre(quadrature.edge_gauss_order);
+    let sections = quadrature.edge_sections;
+    let weight_scale = length / (2.0 * sections as f64);
+    for section in 0..sections {
+        for (&point, &weight) in points.iter().zip(&weights) {
+            let fraction = (section as f64 + (point + 1.0) * 0.5) / sections as f64;
+            let offset: [f64; 3] =
+                std::array::from_fn(|i| start[i] + fraction * edge[i] - source[i]);
+            let (unit, distance) = normalize(offset);
+            if distance < 1e-15 {
+                continue;
+            }
+            let phase = physics.harmonic_factor * physics.wave_number * distance;
+            let factor = if derivative {
+                -physics.harmonic_factor.powi(2)
+                    * physics.wave_number
+                    * sonium_fastmath::exp_i(phase)
+                    / (4.0 * PI)
+            } else {
+                helmholtz_gradient_remainder(phase, distance)
+            };
+            let cross = cross_product(unit, tangent);
+            let projection: f64 = cross.iter().zip(source_normal).map(|(a, b)| a * b).sum();
+            value += factor * (projection * weight * weight_scale);
+        }
+    }
+    value
+}
+
 /// Maximum number of subelements for adaptive integration
 pub const MAX_SUBELEMENTS: usize = 110;
 
@@ -313,10 +405,6 @@ fn singular_integration_with_params_mode(
 
     let mut result = IntegrationResult::default();
 
-    // Gauss-Legendre for edge integration
-    let ngpo1 = quadrature.edge_gauss_order;
-    let (coord_gau, weit_gau) = gauss_legendre(ngpo1);
-    let nsec1 = quadrature.edge_sections;
     let nsec2 = quadrature.subtriangles_per_section;
 
     // Loop over edges of the element
@@ -324,90 +412,15 @@ fn singular_integration_with_params_mode(
         let ig1 = (ieg + 1) % num_nodes;
         let ig2 = ieg + num_nodes;
 
-        // Compute edge length and direction
-        let mut diff_poi = [0.0_f64; 3];
-        let mut leneg = 0.0_f64;
-        for i in 0..3 {
-            diff_poi[i] = element_coords[[ig1, i]] - element_coords[[ieg, i]];
-            leneg += diff_poi[i] * diff_poi[i];
-        }
-        leneg = leneg.sqrt();
-
-        // Unit vector along edge
-        let diff_poo = [
-            diff_poi[0] / leneg,
-            diff_poi[1] / leneg,
-            diff_poi[2] / leneg,
-        ];
-        let leneg_scaled = leneg / (2.0 * nsec1 as f64);
-
-        // Edge integration for hypersingular kernel (E integral)
-        let mut zre = Complex64::new(0.0, 0.0);
-
-        // Each edge is divided into nsec1 sections
-        let delsec = 2.0 / nsec1 as f64;
-        let mut secmid = -1.0 - delsec / 2.0;
-
-        for _isec in 0..nsec1 {
-            secmid += delsec;
-
-            // Loop over Gauss points
-            for ig in 0..ngpo1 {
-                let sga = secmid + coord_gau[ig] / nsec1 as f64;
-                let wga = weit_gau[ig] * leneg_scaled;
-
-                // Gauss point coordinates
-                let mut crd_gp = [0.0_f64; 3];
-                let mut diff_fsp = [0.0_f64; 3];
-                for i in 0..3 {
-                    crd_gp[i] = element_coords[[ieg, i]] + diff_poi[i] * (sga + 1.0) / 2.0;
-                    diff_fsp[i] = crd_gp[i] - source_point[i];
-                }
-
-                // Normalize and get distance
-                let (unit_r, dis_fsp) = normalize(diff_fsp);
-
-                if dis_fsp < 1e-15 {
-                    continue;
-                }
-
-                // Green's function and gradient factor. For the derivative
-                // path differentiate both the phase and `(ik - 1/r)` factor.
-                let re1 = wavruim * dis_fsp;
-                let re2 = 4.0 * PI * dis_fsp;
-                let zg = sonium_fastmath::exp_i(re1) / re2;
-
-                // Factor (ik - 1/r)
-                let z1 = Complex64::new(-1.0 / dis_fsp, wavruim);
-                let zg_factor = if wavenumber_derivative {
-                    let dzg = zg * Complex64::new(0.0, physics.harmonic_factor * dis_fsp);
-                    let dz1 = Complex64::new(0.0, physics.harmonic_factor);
-                    dzg * z1 + zg * dz1
-                } else {
-                    zg * z1
-                };
-
-                // Compute ∇G × edge_direction
-                let mut zdg_dy = [Complex64::new(0.0, 0.0); 3];
-                for i in 0..3 {
-                    zdg_dy[i] = zg_factor * unit_r[i];
-                }
-
-                // Cross product: (∇G) × (edge direction)
-                let zwk = array![
-                    zdg_dy[1] * diff_poo[2] - zdg_dy[2] * diff_poo[1],
-                    zdg_dy[2] * diff_poo[0] - zdg_dy[0] * diff_poo[2],
-                    zdg_dy[0] * diff_poo[1] - zdg_dy[1] * diff_poo[0]
-                ];
-
-                // Dot with source normal
-                zre += (zwk[0] * source_normal[0]
-                    + zwk[1] * source_normal[1]
-                    + zwk[2] * source_normal[2])
-                    * wga;
-            }
-        }
-        result.d2g_dnxdny_integral += zre;
+        result.d2g_dnxdny_integral += hypersingular_edge_integral(
+            source_point,
+            source_normal,
+            std::array::from_fn(|i| element_coords[[ieg, i]]),
+            std::array::from_fn(|i| element_coords[[ig1, i]]),
+            physics,
+            quadrature,
+            wavenumber_derivative,
+        );
 
         // Subelement integration for G, H, H^T kernels
         for isec in 0..nsec2 {
@@ -2073,6 +2086,50 @@ mod tests {
 
         // Far point should not require many subdivisions
         assert!(subelements.len() <= 4);
+    }
+
+    #[test]
+    fn thin_rectangle_static_hypersingular_integral_matches_closed_form() {
+        let physics = PhysicsParams::new(1e-6, 343.0, 1.21, false);
+        for half_height in [1.0, 0.1, 0.001, 1e-6] {
+            let half_width: f64 = 1.0;
+            let coords = DenseMatrix::from_row_major_vec(
+                4,
+                3,
+                vec![
+                    -half_width,
+                    -half_height,
+                    0.0,
+                    half_width,
+                    -half_height,
+                    0.0,
+                    half_width,
+                    half_height,
+                    0.0,
+                    -half_width,
+                    half_height,
+                    0.0,
+                ],
+            );
+            let result = singular_integration(
+                &[0.0; 3],
+                &[0.0, 0.0, 1.0],
+                &coords,
+                ElementType::Quad4,
+                &physics,
+                None,
+                0,
+                false,
+            );
+            // Independent finite-part polar integral over a centered
+            // rectangle: -sqrt(a^2+b^2)/(pi*a*b), with O(k^2) correction.
+            let expected = -half_width.hypot(half_height) / (PI * half_width * half_height);
+            assert!(
+                (result.d2g_dnxdny_integral.re - expected).abs() < 1e-11 * expected.abs(),
+                "half-height={half_height}, E={:?}, exact={expected}",
+                result.d2g_dnxdny_integral
+            );
+        }
     }
 
     #[test]

@@ -14,7 +14,7 @@
 //!    injects only the difference `ΔZ = Z_resolved − Z_compact` so the
 //!    converged diaphragm sees exactly the resolved load, never both.
 //! 3. `ΔZ` enters the monolithic system through the normalized interface
-//!    load distribution (`iω·ΔZ·M_Γ` on the solid block, installed by
+//!    load distribution (`iω·ΔZ·CᵀC` on the solid block, installed by
 //!    [`AxisymmetricLinearModel::install_interface_load`]), and a fixed
 //!    point iterates the scalar, area-averaged velocity to a tight tolerance.
 //!    This rank-1 closure intentionally omits higher diaphragm/aperture modes;
@@ -115,10 +115,73 @@ impl ResolvedCouplingConfig {
     }
 }
 
+/// A refused loaded solve retried once with fresh factors and the same tolerance.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LinearRestart {
+    pub interface_load_re_n_s_per_m: f64,
+    pub interface_load_im_n_s_per_m: f64,
+    pub refused_iterations: usize,
+    pub refused_relative_residual: f64,
+    pub accepted_relative_residual: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_recovery: Option<serde_json::Value>,
+}
+
+// Reusing a factor/guess can stagnate near a loaded resonance. One fresh
+// continuation preserves the original operator, RHS and strict acceptance gate.
+// Non-convergence remains an error if this bounded retry also fails.
+fn solve_loaded(
+    linear: &AxisymmetricLinearModel,
+    frequency_hz: f64,
+    voltage: Complex64,
+    solver: &mut CoupledFrequencyContinuation<'_>,
+    load: Complex64,
+    restarts: &mut Vec<LinearRestart>,
+) -> Result<AxisymmetricLinearSolution, AxisymmetricLinearError> {
+    match linear.solve_with_continuation_and_load(frequency_hz, voltage, solver, load) {
+        Ok(solution) => Ok(solution),
+        Err(AxisymmetricLinearError::CoupledIterative(
+            CoupledIterativeError::ConvergenceFailure {
+                iterations,
+                relative_residual,
+            },
+        )) => {
+            let mut fresh = CoupledFrequencyContinuation::new(
+                &linear.coupled_system,
+                linear.config.iterative_solver.clone(),
+            )?;
+            let solution = match linear.solve_with_continuation_and_load(
+                frequency_hz,
+                voltage,
+                &mut fresh,
+                load,
+            ) {
+                Ok(solution) => solution,
+                Err(AxisymmetricLinearError::CoupledIterative(
+                    error @ CoupledIterativeError::ConvergenceFailure { .. },
+                )) => linear.recover_original(frequency_hz, voltage, load, error)?,
+                Err(error) => return Err(error),
+            };
+            restarts.push(LinearRestart {
+                interface_load_re_n_s_per_m: load.re,
+                interface_load_im_n_s_per_m: load.im,
+                refused_iterations: iterations,
+                refused_relative_residual: relative_residual,
+                accepted_relative_residual: solution.solver.relative_residual,
+                direct_recovery: solution.recovery.clone(),
+            });
+            Ok(solution)
+        }
+        Err(error) => Err(error),
+    }
+}
+
 /// Converged two-way coupled result for one frequency.
 #[derive(Debug, Clone)]
 pub struct ResolvedCouplingPoint {
     pub frequency_hz: f64,
+    /// Successful bounded restarts, preserving the refused and accepted residuals.
+    pub linear_restarts: Vec<LinearRestart>,
     /// Exact condensed load of the resolved acoustic stage, `F / v̄`.
     pub z_resolved_n_s_per_m: Complex64,
     /// Load the stage-3 compact fluid domain applies to the diaphragm,
@@ -155,8 +218,10 @@ impl ResolvedCouplingPoint {
         self.z_compact_n_s_per_m + self.delta_z_n_s_per_m
     }
 
-    /// Time-averaged power absorbed by the total acoustic load,
-    /// `Re(Z_total·|v̄|²)`; non-negative for a passive acoustic domain.
+    /// Piston-projected acoustic power, `Re(Z_total·|v̄|²)`.
+    ///
+    /// This excludes compact-fluid work from nonuniform structural motion.
+    /// Converged net-force feedback does not establish distributed work closure.
     pub fn acoustic_load_absorbed_power_w(&self) -> f64 {
         (self.total_acoustic_load_n_s_per_m() * self.diaphragm_velocity_rms_m_per_s.norm_sqr()).re
     }
@@ -277,12 +342,15 @@ impl<'a> ResolvedLoadCoupler<'a> {
         // resulting total load below.
         validate_resolved_load(frequency_hz, z_resolved)?;
 
+        let mut linear_restarts = Vec::new();
         let mut delta_z = self.previous_delta_z;
-        let mut solution = self.linear.solve_with_continuation_and_load(
+        let mut solution = solve_loaded(
+            self.linear,
             frequency_hz,
             voltage_rms_v,
             &mut self.linear_continuation,
             delta_z,
+            &mut linear_restarts,
         )?;
         let mut velocity = self.linear.area_averaged_diaphragm_velocity(&solution)?;
         let mut history = Vec::new();
@@ -310,11 +378,13 @@ impl<'a> ResolvedLoadCoupler<'a> {
                     "injected impedance correction is non-finite",
                 ));
             }
-            let new_solution = self.linear.solve_with_continuation_and_load(
+            let new_solution = solve_loaded(
+                self.linear,
                 frequency_hz,
                 voltage_rms_v,
                 &mut self.linear_continuation,
                 updated,
+                &mut linear_restarts,
             )?;
             let new_velocity = self
                 .linear
@@ -357,11 +427,13 @@ impl<'a> ResolvedLoadCoupler<'a> {
         // is ΔZ rather than Z_resolved (otherwise the compact load would be
         // counted twice). Keeping a separate continuation cache prevents the
         // partitioned history from masking a linear-solve disagreement.
-        let reference_solution = self.linear.solve_with_continuation_and_load(
+        let reference_solution = solve_loaded(
+            self.linear,
             frequency_hz,
             voltage_rms_v,
             &mut self.reference_continuation,
             delta_z,
+            &mut linear_restarts,
         )?;
         let monolithic_reference_velocity = self
             .linear
@@ -387,6 +459,7 @@ impl<'a> ResolvedLoadCoupler<'a> {
         validate_resolved_load(frequency_hz, total_load)?;
         let point = ResolvedCouplingPoint {
             frequency_hz,
+            linear_restarts,
             z_resolved_n_s_per_m: z_resolved,
             z_compact_n_s_per_m: z_compact,
             delta_z_n_s_per_m: delta_z,

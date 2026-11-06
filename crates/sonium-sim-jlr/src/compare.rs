@@ -102,7 +102,12 @@ pub fn compare_point(result: &CaseResult, deviation_budget: f64) -> PointCompari
         let (_, sim) = result
             .annular_profile
             .iter()
-            .min_by(|a, b| (a.0 - r_target).abs().partial_cmp(&(b.0 - r_target).abs()).unwrap())
+            .min_by(|a, b| {
+                (a.0 - r_target)
+                    .abs()
+                    .partial_cmp(&(b.0 - r_target).abs())
+                    .unwrap()
+            })
             .expect("profile must not be empty");
         let dev = ((sim - measured) / measured).abs();
         max_dev = max_dev.max(dev);
@@ -110,8 +115,8 @@ pub fn compare_point(result: &CaseResult, deviation_budget: f64) -> PointCompari
     }
     let mean_dev = sum_dev / paper.measured_profile.len() as f64;
     let circ_dev = ((result.circulation_number - paper.n_circ_sim) / paper.n_circ_sim).abs();
-    let in_band = (result.circulation_number - paper.n_circ_exp).abs()
-        <= paper.n_circ_exp_uncertainty;
+    let in_band =
+        (result.circulation_number - paper.n_circ_exp).abs() <= paper.n_circ_exp_uncertainty;
     let re = [
         result.re_nozzle,
         result.re_annular_gap,

@@ -203,8 +203,7 @@ impl JlrGeometry {
             }
         }
         // Baffle plate.
-        if (self.bottom_space_mm..=self.bottom_space_mm + self.baffle_thickness_mm)
-            .contains(&z_mm)
+        if (self.bottom_space_mm..=self.bottom_space_mm + self.baffle_thickness_mm).contains(&z_mm)
             && r <= self.baffle_diameter_mm / 2.0
         {
             return Cell::Solid;
@@ -253,13 +252,7 @@ impl JlrGeometry {
     /// # Panics
     /// Panics if the mask length does not match the grid dimensions.
     #[must_use]
-    pub fn voxel_annulus_area_mm2(
-        &self,
-        cells: &[Cell],
-        nx: usize,
-        ny: usize,
-        dx_mm: f64,
-    ) -> f64 {
+    pub fn voxel_annulus_area_mm2(&self, cells: &[Cell], nx: usize, ny: usize, dx_mm: f64) -> f64 {
         let nz = cells.len() / (nx * ny);
         let z = ((self.measuring_height_mm / dx_mm).round() as usize).min(nz - 1);
         let dt_out = (self.draft_tube_diameter_mm + 2.0 * self.draft_tube_wall_mm) / 2.0;

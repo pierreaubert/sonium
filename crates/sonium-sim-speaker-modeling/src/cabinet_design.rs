@@ -461,6 +461,7 @@ impl CabinetDesign {
             cavity_depth_m: self.box_depth_m,
             baffle_radius_m: baffle_radius,
             baffle_half_thickness_m: baffle_half_thickness,
+            enclosure_bottom_thickness_m: self.wall_material.panel_material().thickness,
             port_inner_radius_m: port_inner,
             port_outer_radius_m: port_outer,
             port_end_correction_m: port.end_correction_m(),
@@ -477,9 +478,12 @@ impl CabinetDesign {
         config.upper_pml_start_m = config
             .upper_pml_start_m
             .max(baffle_half_thickness + config.upper_pml_thickness_m);
-        config.lower_pml_start_m = config
-            .lower_pml_start_m
-            .min(-(self.box_depth_m + baffle_half_thickness + config.lower_pml_thickness_m));
+        config.lower_pml_start_m = config.lower_pml_start_m.min(
+            -(self.box_depth_m
+                + baffle_half_thickness
+                + config.enclosure_bottom_thickness_m
+                + config.lower_pml_thickness_m),
+        );
         Ok(config)
     }
 
@@ -1051,6 +1055,10 @@ mod tests {
         let resolved = design.to_resolved_config(0.04).unwrap();
         resolved.validate().unwrap();
         assert_eq!(resolved.cavity_depth_m, design.box_depth_m);
+        assert_eq!(
+            resolved.enclosure_bottom_thickness_m,
+            design.wall_material.panel_material().thickness
+        );
         assert_eq!(resolved.enclosure_radius_m, design.equivalent_radius_m());
         // Baffle: equal-area circle, and it must cover the enclosure radius.
         assert_eq!(

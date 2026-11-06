@@ -2,9 +2,9 @@
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::mesh::generators::rectangular_mesh_triangles;
 use sonium_fem::physics::fluid::compressible_flow::{
-    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver,
-    CompressibleDgState, CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel,
-    isentropic_area_ratio, local_lax_friedrichs_speed, rusanov_flux, sod_shock_tube_states,
+    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver, CompressibleDgState,
+    CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel, isentropic_area_ratio,
+    local_lax_friedrichs_speed, rusanov_flux, sod_shock_tube_states,
 };
 use std::collections::HashMap;
 
@@ -211,8 +211,8 @@ fn sod_exact_density(x: f64, t: f64) -> f64 {
     let (mut lo, mut hi) = (0.01f64, 1.0f64);
     for _ in 0..200 {
         let mid = 0.5 * (lo + hi);
-        let value = pressure_function(mid, rho_l, p_l, c_l)
-            + pressure_function(mid, rho_r, p_r, c_r);
+        let value =
+            pressure_function(mid, rho_l, p_l, c_l) + pressure_function(mid, rho_r, p_r, c_r);
         if value > 0.0 {
             hi = mid;
         } else {
@@ -222,8 +222,8 @@ fn sod_exact_density(x: f64, t: f64) -> f64 {
     let p_star = 0.5 * (lo + hi);
     let u_star = -pressure_function(p_star, rho_l, p_l, c_l);
     let rho_l_star = rho_l * (p_star / p_l).powf(1.0 / g);
-    let rho_r_star = rho_r
-        * ((g + 1.0) * p_star + (g - 1.0) * p_r) / ((g - 1.0) * p_star + (g + 1.0) * p_r);
+    let rho_r_star =
+        rho_r * ((g + 1.0) * p_star + (g - 1.0) * p_r) / ((g - 1.0) * p_star + (g + 1.0) * p_r);
     let shock_speed = (g * p_r / rho_r).sqrt()
         * (((g + 1.0) * p_star / (2.0 * g * p_r) + (g - 1.0) / (2.0 * g)).sqrt());
     let xi = (x - 0.5) / t;
@@ -299,10 +299,7 @@ fn test_sod_dg_time_marched() {
         } else {
             let solver = CompressibleDgSolver::new(&mesh, config).expect("Sod DG solver");
             while time < t_end {
-                let stable = solver
-                    .operator
-                    .stable_time_step(&state)
-                    .expect("Sod CFL");
+                let stable = solver.operator.stable_time_step(&state).expect("Sod CFL");
                 let report = solver.step(&mut state, stable).expect("Sod DG step");
                 time += report.accepted_time_step;
                 assert!(
@@ -330,8 +327,7 @@ fn test_sod_dg_time_marched() {
                 &mesh.nodes[cell.vertices()[1]],
                 &mesh.nodes[cell.vertices()[2]],
             );
-            let area = 0.5
-                * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)).abs();
+            let area = 0.5 * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)).abs();
             l1 += area * (average.density - sod_exact_density(centroid[0], t_end)).abs();
             total_area += area;
             axial.push((centroid[0], average.density));

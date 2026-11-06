@@ -459,7 +459,7 @@ fn crossing_interior_edge(
                 vertices[constraint[0]],
                 vertices[constraint[1]],
             ))
-        .then_some((edge, [owners[0], owners[1]]))
+        .then(|| (edge, [owners[0], owners[1]]))
     })
 }
 
@@ -546,6 +546,21 @@ fn is_valid_triangle(points: &[(f64, f64)], tri: [usize; 3]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn crossing_edge_search_skips_single_owner_boundary_edges() {
+        // Boundary edges have one owner. Constructing the return value before
+        // checking owner count used to index owners[1] and panic here.
+        let vertices = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (-0.1, 0.4), (1.1, 0.4)];
+        assert_eq!(
+            super::crossing_interior_edge(
+                &vertices,
+                &[[0, 1, 2]],
+                [3, 4],
+                &std::collections::HashSet::new()
+            ),
+            None
+        );
+    }
     use super::{
         orient, polygon_mesh_triangles, triangulate_convex_polygon_with_holes,
         triangulate_points_2d, triangulate_simple_polygon,

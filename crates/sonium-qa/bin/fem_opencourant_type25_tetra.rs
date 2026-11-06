@@ -36,8 +36,7 @@ const FINE_REFERENCE: &[u8] =
 const ORIGINAL_STARTER_SHA: &str =
     "d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0";
 const STARTER_SHA: &str = "8ac51966c19ccac952defcdaf2070eae28951078adfa3385d1e01a591fefef02";
-const COARSE_ENGINE_SHA: &str =
-    "83c22cb52eead07b1cb08ebdfc53f52ccbba866a05993758faecf3aee770588a";
+const COARSE_ENGINE_SHA: &str = "83c22cb52eead07b1cb08ebdfc53f52ccbba866a05993758faecf3aee770588a";
 const FINE_ENGINE_SHA: &str = "eefc3e5f7e8d110454b42d9ef1f6c0d7e128f277ea345d9a294dc2e8cec92d68";
 const NODES: [usize; 3] = [13, 14, 170];
 /// Fine-branch discrete-parity prefix: measured error stays below
@@ -54,7 +53,12 @@ struct Reference {
     rows: Vec<(f64, [[f64; 6]; 3], [f64; 23])>,
 }
 
-fn read_reference(bytes: &[u8], engine: &str, engine_sha: &str, dt: f64) -> Result<Reference, String> {
+fn read_reference(
+    bytes: &[u8],
+    engine: &str,
+    engine_sha: &str,
+    dt: f64,
+) -> Result<Reference, String> {
     if checksum(STARTER.as_bytes()) != STARTER_SHA || checksum(engine.as_bytes()) != engine_sha {
         return Err("retained diagnostic deck hash mismatch".into());
     }
@@ -255,8 +259,8 @@ fn scatter(coarse: &Reference, fine: &Reference, node: usize, component: usize) 
         let lo = x.floor() as usize;
         let hi = (lo + 1).min(coarse.rows.len() - 1);
         let w = x - lo as f64;
-        let coarse_value = coarse.rows[lo].1[node][component] * (1.0 - w)
-            + coarse.rows[hi].1[node][component] * w;
+        let coarse_value =
+            coarse.rows[lo].1[node][component] * (1.0 - w) + coarse.rows[hi].1[node][component] * w;
         error += (coarse_value - reference).powi(2);
         norm += reference.powi(2);
     }
@@ -301,11 +305,17 @@ fn compare(
         .minimum("fine_end_time", 5.0 - 1e-9)
         .metric("coarse_max_nodal_error", coarse.nodal_max_window)
         .maximum("coarse_max_nodal_error", 1e-8)
-        .metric("coarse_nodal_relative_rms", max_relative(&coarse.nodal_window))
+        .metric(
+            "coarse_nodal_relative_rms",
+            max_relative(&coarse.nodal_window),
+        )
         .maximum("coarse_nodal_relative_rms", 1e-9)
         .metric("fine_prefix_max_nodal_error", fine.nodal_max_window)
         .maximum("fine_prefix_max_nodal_error", 1e-8)
-        .metric("fine_prefix_nodal_relative_rms", max_relative(&fine.nodal_window))
+        .metric(
+            "fine_prefix_nodal_relative_rms",
+            max_relative(&fine.nodal_window),
+        )
         .maximum("fine_prefix_nodal_relative_rms", 1e-9)
         .metric("fine_full_max_nodal_error", fine.nodal_max_full)
         .metric("coarse_failed_elements", coarse.failed_elements as f64)
@@ -344,9 +354,15 @@ fn compare(
     // far above parity tolerances on the driven node, so a single
     // fine-trajectory target does not exist at 1% accuracy.
     result = result
-        .metric("vendor_scatter_13_dx", scatter(coarse_reference, fine_reference, 0, 0))
+        .metric(
+            "vendor_scatter_13_dx",
+            scatter(coarse_reference, fine_reference, 0, 0),
+        )
         .minimum("vendor_scatter_13_dx", 0.05)
-        .metric("vendor_scatter_13_vx", scatter(coarse_reference, fine_reference, 0, 3))
+        .metric(
+            "vendor_scatter_13_vx",
+            scatter(coarse_reference, fine_reference, 0, 3),
+        )
         .minimum("vendor_scatter_13_vx", 0.05);
     if let Err(error) = result.release_eligible() {
         result.status = QaStatus::Failed;
@@ -356,7 +372,8 @@ fn compare(
 }
 
 fn run() -> Result<QaResult, String> {
-    let coarse_reference = read_reference(COARSE_REFERENCE, COARSE_ENGINE, COARSE_ENGINE_SHA, 1e-4)?;
+    let coarse_reference =
+        read_reference(COARSE_REFERENCE, COARSE_ENGINE, COARSE_ENGINE_SHA, 1e-4)?;
     let fine_reference = read_reference(FINE_REFERENCE, FINE_ENGINE, FINE_ENGINE_SHA, 5e-5)?;
     let (coarse, fine) = rayon::join(
         || run_branch(&coarse_reference, 5.0),
@@ -389,7 +406,8 @@ mod tests {
 
     #[test]
     fn retained_references_match_deck_hashes_and_grids() {
-        let coarse = read_reference(COARSE_REFERENCE, COARSE_ENGINE, COARSE_ENGINE_SHA, 1e-4).unwrap();
+        let coarse =
+            read_reference(COARSE_REFERENCE, COARSE_ENGINE, COARSE_ENGINE_SHA, 1e-4).unwrap();
         let fine = read_reference(FINE_REFERENCE, FINE_ENGINE, FINE_ENGINE_SHA, 5e-5).unwrap();
         assert_eq!(coarse.rows.len(), 50_001);
         assert_eq!(fine.rows.len(), 100_001);
@@ -421,7 +439,11 @@ mod tests {
                 .map(|k| {
                     (
                         k as f64,
-                        [[k as f64 + offset, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0; 6], [0.0; 6]],
+                        [
+                            [k as f64 + offset, 0.0, 0.0, 0.0, 0.0, 0.0],
+                            [0.0; 6],
+                            [0.0; 6],
+                        ],
                         [0.0; 23],
                     )
                 })

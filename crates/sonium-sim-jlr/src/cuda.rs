@@ -306,8 +306,7 @@ pub fn run_case_cuda(
     )?;
     lat.set_central_moment(cfg.central_moment);
     {
-        let a_patch =
-            std::f64::consts::PI * (geom.baffle_diameter_mm * 1.0e-3 / 2.0).powi(2);
+        let a_patch = std::f64::consts::PI * (geom.baffle_diameter_mm * 1.0e-3 / 2.0).powi(2);
         let v_out_lb = (op.external_flow_m3_s / a_patch) * cfg.dt_s / dx_m;
         lat.set_outlet_velocity([0.0, 0.0, -v_out_lb]);
     }
@@ -319,7 +318,10 @@ pub fn run_case_cuda(
         let ramp = ((step as f64 + 1.0) / ramp_steps).min(1.0);
         lat.step(ramp, step >= avg_start_step)?;
         if cfg.log_every_steps > 0 && step % cfg.log_every_steps == 0 {
-            eprintln!("jlr-cuda step {step}/{total_steps} t={:.3}s", step as f64 * cfg.dt_s);
+            eprintln!(
+                "jlr-cuda step {step}/{total_steps} t={:.3}s",
+                step as f64 * cfg.dt_s
+            );
         }
     }
     let wall = t0.elapsed().as_secs_f64();
@@ -329,7 +331,17 @@ pub fn run_case_cuda(
         .iter()
         .map(|v| v * vel_scale)
         .collect();
-    Ok(crate::case::extract_result(cfg, op, &geom, &avg_uz, nx, ny, nz, total_steps, wall))
+    Ok(crate::case::extract_result(
+        cfg,
+        op,
+        &geom,
+        &avg_uz,
+        nx,
+        ny,
+        nz,
+        total_steps,
+        wall,
+    ))
 }
 
 /// Failure of CUDA solver construction or execution.
@@ -393,7 +405,19 @@ impl CudaLattice {
         outlet_normal: [i32; 3],
         cells: &[Cell],
     ) -> CudaResult<Self> {
-        Self::with_periodic(nx, ny, nz, tau, smagorinsky, true, force, inlet_velocity, outlet_normal, [false; 3], cells)
+        Self::with_periodic(
+            nx,
+            ny,
+            nz,
+            tau,
+            smagorinsky,
+            true,
+            force,
+            inlet_velocity,
+            outlet_normal,
+            [false; 3],
+            cells,
+        )
     }
 
     /// Builds the GPU lattice with per-axis periodic wrapping.
@@ -415,7 +439,20 @@ impl CudaLattice {
         periodic: [bool; 3],
         cells: &[Cell],
     ) -> CudaResult<Self> {
-        Self::with_inlet_field(nx, ny, nz, tau, smagorinsky, regularized, force, inlet_velocity, outlet_normal, periodic, cells, None)
+        Self::with_inlet_field(
+            nx,
+            ny,
+            nz,
+            tau,
+            smagorinsky,
+            regularized,
+            force,
+            inlet_velocity,
+            outlet_normal,
+            periodic,
+            cells,
+            None,
+        )
     }
 
     /// Builds the GPU lattice with a per-cell inlet velocity field.
@@ -450,10 +487,15 @@ impl CudaLattice {
             (8, _) => "compute_80",
             _ => "compute_80",
         };
-        let opts = CompileOptions { arch: Some(arch), ..Default::default() };
+        let opts = CompileOptions {
+            arch: Some(arch),
+            ..Default::default()
+        };
         let ptx = compile_ptx_with_opts(KERNEL_SRC, opts)
             .map_err(|e| CudaError(format!("NVRTC: {e:?}")))?;
-        let module = ctx.load_module(ptx).map_err(|e| CudaError(format!("{e:?}")))?;
+        let module = ctx
+            .load_module(ptx)
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         let stream = ctx.default_stream();
         let n = nx * ny * nz;
         let cells_u8: Vec<u8> = cells.iter().map(|c| *c as u8).collect();
@@ -465,9 +507,7 @@ impl CudaLattice {
             .map_err(|e| CudaError(format!("{e:?}")))?;
         let mut inlet_host = vec![0.0f32; n * 3];
         for (idx, v) in inlet_host.chunks_mut(3).enumerate() {
-            let src = inlet_vel_cells
-                .map(|f| f[idx])
-                .unwrap_or(inlet_velocity);
+            let src = inlet_vel_cells.map(|f| f[idx]).unwrap_or(inlet_velocity);
             v[0] = src[0] as f32;
             v[1] = src[1] as f32;
             v[2] = src[2] as f32;
@@ -492,8 +532,12 @@ impl CudaLattice {
             .memcpy_htod(&minv_host, &mut minv_dev)
             .map_err(|e| CudaError(format!("{e:?}")))?;
         let mut lat = Self {
-            collide_fn: module.load_function("lbm_collide").map_err(|e| CudaError(format!("{e:?}")))?,
-            stream_fn: module.load_function("lbm_stream").map_err(|e| CudaError(format!("{e:?}")))?,
+            collide_fn: module
+                .load_function("lbm_collide")
+                .map_err(|e| CudaError(format!("{e:?}")))?,
+            stream_fn: module
+                .load_function("lbm_stream")
+                .map_err(|e| CudaError(format!("{e:?}")))?,
             accum_fn: module
                 .load_function("lbm_accum_uz")
                 .map_err(|e| CudaError(format!("{e:?}")))?,
@@ -533,7 +577,9 @@ impl CudaLattice {
             steps: 0,
             avg_count: 0,
         };
-        let init_fn = module.load_function("lbm_init").map_err(|e| CudaError(format!("{e:?}")))?;
+        let init_fn = module
+            .load_function("lbm_init")
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         let n_i32 = n as i32;
         unsafe {
             lat.stream
@@ -544,7 +590,9 @@ impl CudaLattice {
                 .launch(launch_cfg(n as u32))
                 .map_err(|e| CudaError(format!("{e:?}")))?;
         }
-        lat.stream.synchronize().map_err(|e| CudaError(format!("{e:?}")))?;
+        lat.stream
+            .synchronize()
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         Ok(lat)
     }
 
@@ -569,7 +617,9 @@ impl CudaLattice {
     /// # Errors
     /// Returns [`CudaError`] on a synchronisation failure.
     pub fn synchronize(&self) -> CudaResult<()> {
-        self.stream.synchronize().map_err(|e| CudaError(format!("{e:?}")))
+        self.stream
+            .synchronize()
+            .map_err(|e| CudaError(format!("{e:?}")))
     }
 
     /// Advances one step; accumulates mean axial velocity if requested.
@@ -650,7 +700,9 @@ impl CudaLattice {
     /// # Errors
     /// Returns [`CudaError`] on a transfer failure.
     pub fn download_avg_uz(&mut self) -> CudaResult<Vec<f64>> {
-        self.stream.synchronize().map_err(|e| CudaError(format!("{e:?}")))?;
+        self.stream
+            .synchronize()
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         let host: Vec<f32> = self
             .stream
             .clone_dtoh(&self.avg_uz)
@@ -664,7 +716,9 @@ impl CudaLattice {
     /// # Errors
     /// Returns [`CudaError`] on a transfer failure.
     pub fn download_density(&mut self) -> CudaResult<Vec<f64>> {
-        self.stream.synchronize().map_err(|e| CudaError(format!("{e:?}")))?;
+        self.stream
+            .synchronize()
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         let n = self.nx * self.ny * self.nz;
         let host: Vec<f32> = self
             .stream
@@ -683,7 +737,9 @@ impl CudaLattice {
     /// # Errors
     /// Returns [`CudaError`] on a transfer failure.
     pub fn download_velocity(&mut self) -> CudaResult<Vec<[f64; 3]>> {
-        self.stream.synchronize().map_err(|e| CudaError(format!("{e:?}")))?;
+        self.stream
+            .synchronize()
+            .map_err(|e| CudaError(format!("{e:?}")))?;
         let n = self.nx * self.ny * self.nz;
         let host: Vec<f32> = self
             .stream

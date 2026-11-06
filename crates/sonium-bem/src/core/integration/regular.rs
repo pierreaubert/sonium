@@ -7,7 +7,9 @@ use sonium_solvers::dense::DenseMatrix;
 use std::f64::consts::PI;
 
 use crate::core::integration::gauss::{quad_quadrature, triangle_quadrature};
-use crate::core::integration::singular::generate_subelements;
+use crate::core::integration::singular::{
+    QuadratureParams, generate_subelements, hypersingular_edge_integral,
+};
 use crate::core::mesh::element::{basis_values, cross_product, normalize, quadrature_geometry};
 use crate::core::types::{
     BasisOrder, ElementType, IntegrationEstimate, IntegrationResult, LinearIntegrationResult,
@@ -141,6 +143,18 @@ fn regular_integration_with_normals_mode(
     let k2 = physics.wave_number * physics.wave_number;
 
     let mut result = IntegrationResult::default();
+    let mut original_g = Complex64::new(0.0, 0.0);
+    let vertex_count = element_type.num_nodes();
+    let longest_edge = (0..vertex_count)
+        .map(|i| {
+            (0..3)
+                .map(|d| {
+                    (element_coords[[(i + 1) % vertex_count, d]] - element_coords[[i, d]]).powi(2)
+                })
+                .sum::<f64>()
+                .sqrt()
+        })
+        .fold(0.0_f64, f64::max);
 
     // Generate adaptive subelements
     let subelements =
@@ -163,8 +177,20 @@ fn regular_integration_with_normals_mode(
         let iforie = (fase.abs() - 1.0).abs() < 1e-10; // Not subdivided
 
         // Get quadrature points for this subelement
-        let quad_points =
-            get_quadrature_points(element_type, fixed_gauss_order.unwrap_or(subel.gauss_order));
+        // Distance-only refinement cannot detect phase oscillations on a
+        // large but distant panel. Keep at least roughly one Gauss point per
+        // two radians plus four for the geometry/kernel factors. Explicit
+        // adjacent-order checks retain their requested order unchanged.
+        let phase_span = physics.wave_number * longest_edge * subel.factor.abs();
+        let phase_order = if phase_span <= 1.0 {
+            4
+        } else {
+            ((0.5 * phase_span).ceil() as usize)
+                .saturating_add(4)
+                .min(crate::core::integration::gauss::N_GAUORDER)
+        };
+        let order = fixed_gauss_order.unwrap_or(subel.gauss_order.max(phase_order));
+        let quad_points = get_quadrature_points(element_type, order);
 
         for (csi_gau, eta_gau, wei_gau) in quad_points {
             // Transform quadrature point to original element coordinates
@@ -279,6 +305,7 @@ fn regular_integration_with_normals_mode(
             };
 
             // Accumulate integrals
+            original_g += zg;
             result.g_integral += if wavenumber_derivative { dzg } else { zg };
             result.dg_dn_integral += zhh;
             result.dg_dnx_integral += zht;
@@ -317,6 +344,58 @@ fn regular_integration_with_normals_mode(
                     };
                     result.rhs_contribution += contribution * zbgao;
                 }
+            }
+        }
+    }
+
+    // On planar constant panels, Stokes' identity reduces E to straight
+    // edge integrals plus k^2*(nx dot ny)*G. The static edge part is exact,
+    // avoiding underresolved 1/r^3 peaks on thin adjacent triangles. Curved
+    // normals retain their existing surface integration.
+    if node_normals.is_none() && element_type == ElementType::Tri3 {
+        let normal = compute_parameters(element_coords, element_type, 1.0 / 3.0, 1.0 / 3.0).normal;
+        let normal_dot: f64 = normal.iter().zip(source_normal).map(|(a, b)| a * b).sum();
+        let mut edge_quadrature = QuadratureParams::for_ka(physics.wave_number * longest_edge);
+        if let Some(order) = fixed_gauss_order {
+            edge_quadrature.edge_gauss_order = order;
+        }
+        let edge_sum = |derivative| -> Complex64 {
+            (0..3)
+                .map(|i| {
+                    hypersingular_edge_integral(
+                        source_point,
+                        source_normal,
+                        std::array::from_fn(|d| element_coords[[i, d]]),
+                        std::array::from_fn(|d| element_coords[[(i + 1) % 3, d]]),
+                        physics,
+                        &edge_quadrature,
+                        derivative,
+                    )
+                })
+                .sum()
+        };
+        result.d2g_dnxdny_integral = edge_sum(wavenumber_derivative)
+            + normal_dot
+                * (k2 * result.g_integral
+                    + if wavenumber_derivative {
+                        2.0 * physics.wave_number * original_g
+                    } else {
+                        Complex64::new(0.0, 0.0)
+                    });
+        if compute_rhs
+            && bc_type == 1
+            && let Some(bc) = bc_values
+            && let Some(&constant) = bc.first()
+            && bc.iter().all(|value| *value == constant)
+        {
+            let beta = physics.burton_miller_beta();
+            result.rhs_contribution = constant
+                * (physics.gamma() * physics.tau * result.dg_dn_integral
+                    + beta * result.d2g_dnxdny_integral);
+            if wavenumber_derivative {
+                let original_e = edge_sum(false) + normal_dot * k2 * original_g;
+                result.rhs_contribution +=
+                    constant * physics.burton_miller_beta_wavenumber_derivative() * original_e;
             }
         }
     }
@@ -1508,6 +1587,83 @@ mod tests {
             3,
             vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0],
         )
+    }
+
+    #[test]
+    fn thin_panel_static_hypersingular_integral_matches_rectangular_solid_angle_derivative() {
+        let physics = PhysicsParams::new(1e-6, 343.0, 1.21, false);
+        for b in [0.1_f64, 0.001, 1e-6] {
+            let a = 1.0_f64;
+            for z in [0.01_f64, 0.1, 2.0] {
+                let vertices = [[-a, -b, 0.0], [a, -b, 0.0], [a, b, 0.0], [-a, b, 0.0]];
+                let value: Complex64 = [[0, 1, 2], [0, 2, 3]]
+                    .iter()
+                    .map(|tri| {
+                        let coordinates = DenseMatrix::from_row_major_vec(
+                            3,
+                            3,
+                            tri.iter().flat_map(|&i| vertices[i]).collect(),
+                        );
+                        regular_integration(
+                            &[0.0, 0.0, z],
+                            &[0.0, 0.0, 1.0],
+                            &coordinates,
+                            ElementType::Tri3,
+                            2.0 * a * b,
+                            &physics,
+                            None,
+                            0,
+                            false,
+                        )
+                        .d2g_dnxdny_integral
+                    })
+                    .sum();
+                // Differentiate the centered rectangle solid angle
+                // atan(a*b/(z*sqrt(z^2+a^2+b^2)))/pi analytically.
+                let expected = -a * b * (a * a + b * b + 2.0 * z * z)
+                    / (PI * (z * z + a * a + b * b).sqrt() * (z * z + a * a) * (z * z + b * b));
+                assert!(
+                    (value.re - expected).abs() < 1e-10 * expected.abs(),
+                    "b={b}, z={z}, computed={value:?}, expected={expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn edge_reduced_helmholtz_hypersingular_kernel_matches_independent_surface_quadrature() {
+        let coordinates = make_test_triangle();
+        let source = [0.4, 0.6, 1.7];
+        let normal = [1.0_f64 / 3.0_f64.sqrt(); 3];
+        for frequency in [10.0, 120.0, 1000.0] {
+            let physics = PhysicsParams::new(frequency, 343.0, 1.21, false);
+            let actual = regular_integration(
+                &source,
+                &normal,
+                &coordinates,
+                ElementType::Tri3,
+                0.5,
+                &physics,
+                None,
+                0,
+                false,
+            );
+            let reference = regular_integration_fixed_order(
+                &source,
+                &normal,
+                &coordinates,
+                ElementType::Tri3,
+                &physics,
+                16,
+            );
+            assert!(
+                (actual.d2g_dnxdny_integral - reference.d2g_dnxdny_integral).norm()
+                    < 1e-8 + 1e-6 * reference.d2g_dnxdny_integral.norm(),
+                "f={frequency}, edge={:?}, surface={:?}",
+                actual.d2g_dnxdny_integral,
+                reference.d2g_dnxdny_integral
+            );
+        }
     }
 
     #[test]

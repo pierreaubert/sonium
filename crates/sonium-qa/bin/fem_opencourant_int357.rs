@@ -361,7 +361,10 @@ fn compare(
         let nt = [&natives[0].time, &natives[1].time];
         let nv = [&natives[0].channels[*name], &natives[1].channels[*name]];
         let rt = [&references[0].time, &references[1].time];
-        let rv = [&references[0].channels[*name], &references[1].channels[*name]];
+        let rv = [
+            &references[0].channels[*name],
+            &references[1].channels[*name],
+        ];
         let external_temporal = history_budget(rt[0], rv[0], rt[1], rv[1], 0.01);
         worst_external_temporal = worst_external_temporal.max(external_temporal);
         let parity = [
@@ -418,8 +421,7 @@ fn compare(
                 worst_frictional_scaled_parity = worst_frictional_scaled_parity
                     .max(scaled_parity[0])
                     .max(scaled_parity[1]);
-                worst_frictional_peak_error =
-                    worst_frictional_peak_error.max(scaled_peak_error);
+                worst_frictional_peak_error = worst_frictional_peak_error.max(scaled_peak_error);
                 worst_frictional_peak_convergence =
                     worst_frictional_peak_convergence.max(scaled_peak_convergence);
                 if scaled_parity[0] > 1.0
@@ -432,7 +434,9 @@ fn compare(
                         &mut first_failure,
                         format!(
                             "{name}: step-scaled parity {:.4}/{:.4}, scaled peak error {:.4}, convergence {:.4}",
-                            scaled_parity[0], scaled_parity[1], scaled_peak_error,
+                            scaled_parity[0],
+                            scaled_parity[1],
+                            scaled_peak_error,
                             scaled_peak_convergence
                         ),
                     );
@@ -440,8 +444,20 @@ fn compare(
             } else {
                 let native_remainder = remainder(&natives[1]);
                 let derived = [
-                    history_budget(nt[1], &native_remainder, rt[0], &remainder(&references[0]), 0.01),
-                    history_budget(nt[1], &native_remainder, rt[1], &remainder(&references[1]), 0.01),
+                    history_budget(
+                        nt[1],
+                        &native_remainder,
+                        rt[0],
+                        &remainder(&references[0]),
+                        0.01,
+                    ),
+                    history_budget(
+                        nt[1],
+                        &native_remainder,
+                        rt[1],
+                        &remainder(&references[1]),
+                        0.01,
+                    ),
                 ];
                 worst_derived_parity = worst_derived_parity.max(derived[0]).max(derived[1]);
                 if derived[0] > 1.0 || derived[1] > 1.0 {
@@ -480,9 +496,7 @@ fn compare(
             worst_vanishing_scaled = worst_vanishing_scaled.max(scaled[0]).max(scaled[1]);
             worst_vanishing_vendor_peak_ratio =
                 worst_vanishing_vendor_peak_ratio.max(vendor_peak_ratio);
-            worst_vanishing_relative = worst_vanishing_relative
-                .max(parity[0])
-                .max(parity[1]);
+            worst_vanishing_relative = worst_vanishing_relative.max(parity[0]).max(parity[1]);
             if scaled[0] > 1.0 || scaled[1] > 1.0 || vendor_peak_ratio > VANISHING_PEAK_RATIO_LIMIT
             {
                 fail(
@@ -516,8 +530,7 @@ fn compare(
             }
             worst_ringing_ratio = worst_ringing_ratio.max(ratio);
             worst_ringing_peak_error = worst_ringing_peak_error.max(peak_error);
-            worst_ringing_peak_convergence =
-                worst_ringing_peak_convergence.max(peak_convergence);
+            worst_ringing_peak_convergence = worst_ringing_peak_convergence.max(peak_convergence);
             if ratio > RINGING_RATIO_LIMIT
                 || peak_error > PEAK_ERROR_LIMIT
                 || peak_convergence > RINGING_PEAK_CONVERGENCE_LIMIT
@@ -527,7 +540,11 @@ fn compare(
                     &mut first_failure,
                     format!(
                         "{name}: ringing parity {:.4}/{:.4} vs external {:.3} (ratio {:.3}), peak error {:.4}, peak convergence {:.4}",
-                        parity[0], parity[1], external_temporal, ratio, peak_error,
+                        parity[0],
+                        parity[1],
+                        external_temporal,
+                        ratio,
+                        peak_error,
                         peak_convergence
                     ),
                 );
@@ -614,7 +631,10 @@ fn compare(
         result = result
             .metric(format!("{level}_end_time"), audits[i].end_time)
             .minimum(format!("{level}_end_time"), int357::END - 1e-12)
-            .metric(format!("{level}_ledger_residual"), audits[i].ledger_residual)
+            .metric(
+                format!("{level}_ledger_residual"),
+                audits[i].ledger_residual,
+            )
             .maximum(format!("{level}_ledger_residual"), LEDGER_LIMIT);
     }
     if failing > 0 {
@@ -724,7 +744,11 @@ mod tests {
             .collect();
         let elastic: Vec<f64> = t
             .iter()
-            .map(|x| (10.0 * std::f64::consts::PI * x / int357::END).sin().powi(2))
+            .map(|x| {
+                (10.0 * std::f64::consts::PI * x / int357::END)
+                    .sin()
+                    .powi(2)
+            })
             .collect();
         let balance: Vec<f64> = t.iter().map(|x| 0.3 + 200.0 * x).collect();
         let ledger = |step: f64| ledger_shape.iter().map(|v| v / step).collect::<Vec<f64>>();

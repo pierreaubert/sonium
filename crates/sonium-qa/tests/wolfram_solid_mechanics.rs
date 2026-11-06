@@ -355,9 +355,8 @@ fn eas_hex_affine_patch_energy_and_rigid_translation() {
 fn full_gauss_and_reduced_hex_plasticity_match_affine_tractions() {
     use sonium_fem::physics::solid::{
         nonlinear_solid::{
-            hex_gauss_plastic_forces, hex_plastic_forces_objective, HexExplicitGeom,
-            HexExplicitParams, HexExplicitState, HexGaussPlasticGeom, HexGaussPlasticState,
-            HexMesh,
+            HexExplicitGeom, HexExplicitParams, HexExplicitState, HexGaussPlasticGeom,
+            HexGaussPlasticState, HexMesh, hex_gauss_plastic_forces, hex_plastic_forces_objective,
         },
         plasticity::law_metals::{Law36, Law36State, RateCurve},
     };
@@ -435,8 +434,8 @@ fn explicit_shell_lumped_mass_rotary_inertia_and_free_acceleration() {
     use sonium_fem::{
         mesh::Point,
         physics::solid::shell::{
-            explicit::{ShellExplicitModel, ShellExplicitState},
             ShellElement,
+            explicit::{ShellExplicitModel, ShellExplicitState},
         },
     };
     let section = ShellSection::new(210e9, 0.3, 0.002, 7800.0);
@@ -507,7 +506,7 @@ fn corotational_quad_shell_has_affine_energy_and_small_rotation_objectivity() {
 
 #[test]
 fn explicit_rigid_contact_penalty_respects_gap_and_force_direction() {
-    use sonium_fem::physics::solid::contact::explicit::{rigid_wall_contact, RigidWall};
+    use sonium_fem::physics::solid::contact::explicit::{RigidWall, rigid_wall_contact};
     let wall = RigidWall::new([0.0; 3], [0.0, 0.0, 2.0], 1000.0);
     let coords = [0.0, 0.0, -0.01, 0.0, 0.0, 0.01];
     let mut forces = [0.0; 6];

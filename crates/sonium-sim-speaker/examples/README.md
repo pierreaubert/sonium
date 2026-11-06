@@ -1,6 +1,19 @@
 # Waveguide optimization examples
 
-Two configurations, two different purposes. Do not mix them up.
+## Resolved guide with driver load feedback
+
+`guide_driver_reference GUIDE_RUN.json DRIVER_MODEL.json` uses the existing
+driver network and a retained resolved guide load to compute a cold small-signal
+voltage-driven response. `--assumed-demo` in place of the model path generates an
+explicitly assumed matched-area piston; those parameters are not identified L150
+data. Output retains original input strings, hashes and all scaled complex
+fields. `guide_driver_reference --verify ARCHIVE.json` reconstructs the report.
+This is linear reuse of the saved acoustic operator, with no new PDE solves.
+Source/piston areas must match, driver tables must cover every frequency, and
+network/work checks must pass. The source remains a rigid planar piston and
+numerical/physical qualification remains separate.
+
+The two optimisation configurations below serve different purposes.
 
 ## `waveguide_optimization_smoke.json` — smoke test only
 

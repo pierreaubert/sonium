@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "name": "Reference speaker study",
+  "study": "product_bem",
+  "execution": "local",
+  "output_root": "runs",
+  "sonium_root": "..",
+  "gpui_toolkit_root": null,
+  "product_bem": {
+    "model_path": "../sonium-sim-speaker/examples/two_way_speaker.mlg",
+    "frequency_start_hz": 200.0,
+    "frequency_end_hz": 800.0,
+    "frequency_points": 4,
+    "evaluation_distance_m": 1.0,
+    "field_map_frequency_hz": null,
+    "field_map_extent_m": 1.5,
+    "field_map_resolution_m": 0.1,
+    "solver": {
+      "tolerance": 1e-06,
+      "max_iterations": 500,
+      "hmatrix_threshold": 5000,
+      "parallel_frequency_sweep": true,
+      "max_frequency_lanes": null
+    }
+  },
+  "whole_speaker": {
+    "resolved_geometry": null,
+    "pml_reference_hz": null,
+    "acoustic_cells_per_interval": null,
+    "structural_radial_cells": null,
+    "structural_axial_cells": null,
+    "frequencies_hz": [
+      40.0,
+      100.0,
+      250.0
+    ],
+    "voltage_rms_v": 2.83,
+    "quick": true,
+    "with_sector_3d": false,
+    "acoustic_feedback": true,
+    "spatial_reference": false,
+    "minimum_impedance_ohm": null,
+    "maximum_excursion_m": null,
+    "driver_model_path": null,
+    "calibration_data_path": null,
+    "calibration_tolerances_path": null,
+    "executable_path": null,
+    "large_signal": null,
+    "motor_completion_input_path": null,
+    "port_noise_input_path": null
+  },
+  "remote": {
+    "host": "",
+    "port": 22,
+    "workdir": "/tmp/sonium-speaker-studio",
+    "python": "python3",
+    "identity_file": null,
+    "sonium_root": "~/src/sonium"
+  }
+}

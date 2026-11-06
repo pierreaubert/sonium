@@ -25,8 +25,8 @@
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::mesh::generators::channel_with_airfoil_triangles;
 use sonium_fem::physics::fluid::compressible_flow::{
-    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver,
-    CompressibleDgState, CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel,
+    CompressibleBoundaryCondition, CompressibleDgConfig, CompressibleDgSolver, CompressibleDgState,
+    CompressibleFluxKind, ConservativeState, IdealGas, ViscosityModel,
 };
 use sonium_xem::io::binary_output_dir;
 use std::collections::HashMap;
@@ -244,9 +244,8 @@ fn run_case(
         persson_threshold: -3.0,
         ..CompressibleDgConfig::default()
     };
-    let mut state =
-        CompressibleDgState::from_function_degree(mesh, PolynomialDegree::P2, |_| free)
-            .map_err(|error| format!("initial state: {error:?}"))?;
+    let mut state = CompressibleDgState::from_function_degree(mesh, PolynomialDegree::P2, |_| free)
+        .map_err(|error| format!("initial state: {error:?}"))?;
     let mut time = 0.0;
     let mut steps = 0usize;
     let mut retries = 0usize;
@@ -283,7 +282,9 @@ fn run_case(
             min_density = min_density.min(report.minimum_density);
             min_pressure = min_pressure.min(report.minimum_pressure);
             if steps.is_multiple_of(400) {
-                println!("  M{mach:.2} a{alpha_deg:.2}: t={time:.2} steps={steps} retries={retries}");
+                println!(
+                    "  M{mach:.2} a{alpha_deg:.2}: t={time:.2} steps={steps} retries={retries}"
+                );
             }
         }
     }
@@ -304,8 +305,7 @@ fn run_case(
         let average = state.cell_average(element);
         let velocity = average.velocity();
         let speed = (velocity[0].powi(2) + velocity[1].powi(2)).sqrt();
-        max_mach = max_mach
-            .max(speed / GAS.speed_of_sound(average.pressure(GAS), average.density));
+        max_mach = max_mach.max(speed / GAS.speed_of_sound(average.pressure(GAS), average.density));
         let le_distance = centroid[0].powi(2) + centroid[1].powi(2);
         if le_distance < best_le_distance {
             best_le_distance = le_distance;
@@ -406,15 +406,24 @@ fn main() {
         Ok(result) => {
             report(&result);
             if !(0.05..=0.65).contains(&result.lift_coefficient) {
-                eprintln!("GATE[agard]: Cl {:.3} outside published inviscid band [0.05, 0.65]", result.lift_coefficient);
+                eprintln!(
+                    "GATE[agard]: Cl {:.3} outside published inviscid band [0.05, 0.65]",
+                    result.lift_coefficient
+                );
                 failed = true;
             }
             if !(0.002..=0.09).contains(&result.drag_coefficient) {
-                eprintln!("GATE[agard]: Cd {:.4} outside wave-drag band [0.002, 0.09]", result.drag_coefficient);
+                eprintln!(
+                    "GATE[agard]: Cd {:.4} outside wave-drag band [0.002, 0.09]",
+                    result.drag_coefficient
+                );
                 failed = true;
             }
             if result.max_mach < 1.1 {
-                eprintln!("GATE[agard]: no supersonic pocket (max Mach {:.3})", result.max_mach);
+                eprintln!(
+                    "GATE[agard]: no supersonic pocket (max Mach {:.3})",
+                    result.max_mach
+                );
                 failed = true;
             }
             let theory = total_pressure_ratio(0.80);
@@ -444,11 +453,17 @@ fn main() {
                 failed = true;
             }
             if !(0.02..=0.60).contains(&result.drag_coefficient) {
-                eprintln!("GATE[mach1]: Cd {:.4} outside [0.02, 0.60]", result.drag_coefficient);
+                eprintln!(
+                    "GATE[mach1]: Cd {:.4} outside [0.02, 0.60]",
+                    result.drag_coefficient
+                );
                 failed = true;
             }
             if result.max_mach < 1.05 {
-                eprintln!("GATE[mach1]: no supersonic pocket (max Mach {:.3})", result.max_mach);
+                eprintln!(
+                    "GATE[mach1]: no supersonic pocket (max Mach {:.3})",
+                    result.max_mach
+                );
                 failed = true;
             }
             let theory = total_pressure_ratio(1.0);

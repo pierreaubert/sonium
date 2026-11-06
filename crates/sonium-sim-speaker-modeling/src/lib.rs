@@ -36,17 +36,27 @@ pub mod composite_diaphragm;
 pub mod conventions;
 pub mod coupled_objectives;
 pub mod distributed_radiation;
+pub mod driver_lab;
 pub mod driver_model;
+pub mod dual_coil;
+mod dual_coil_lab;
+pub mod dual_gap_motor;
 pub mod eddy_current_bias;
 pub mod fem_bem_coupling;
 pub mod field_export;
+pub mod job_monitor;
 pub mod job_runner;
 pub mod job_service;
+pub mod job_supervisor;
 pub mod motor_extraction;
+/// Canonical product-owned static motor-field worker adapter.
+pub mod motor_field;
 pub mod motor_topology;
 pub mod nonlinear_bias;
 pub mod nonlinear_motor;
 mod parallelism;
+mod passive_interior;
+pub mod passive_system;
 pub mod port_flow;
 pub mod power_ledger;
 pub mod product_acoustic_mesh;
@@ -54,13 +64,20 @@ pub mod product_design;
 pub mod projected_reanalysis;
 pub mod resolved_acoustics;
 pub mod resolved_coupling;
+pub mod resolved_pml;
+pub mod resolved_radiation;
 pub mod sector_3d;
+pub mod spatial_coupling;
 pub mod structural_acoustic;
 pub mod structural_constraints;
+pub mod structural_reference;
+pub mod studio_whole;
 pub mod ts_extraction;
 pub mod uncertainty;
 pub mod waveguide_design;
+pub mod whole_speaker;
 pub mod workbench;
+pub mod worker_limits;
 
 pub use acoustic_rom::{
     AcousticRom, AcousticRomConfig, RomError, RomFrequencySolution, StaticCorrection,
@@ -176,9 +193,9 @@ pub use projected_reanalysis::{
 pub use resolved_acoustics::{
     ResolvedAcousticConfig, ResolvedAcousticModel, ResolvedAcousticSolution,
     ResolvedCandidateResiduals, ResolvedFrequencyContinuation, ResolvedGuessKind,
-    ResolvedLinearSystem, ResolvedPreconditionerBuild, ResolvedPreconditionerDiagnostics,
-    ResolvedPreconditionerFallback, ResolvedPreconditionerKind, ResolvedPreconditionerReuse,
-    ResolvedSolveDiagnostics, ResolvedSpeakerAcousticError,
+    ResolvedLinearSystem, ResolvedPhysicalMeshSpacing, ResolvedPreconditionerBuild,
+    ResolvedPreconditionerDiagnostics, ResolvedPreconditionerFallback, ResolvedPreconditionerKind,
+    ResolvedPreconditionerReuse, ResolvedSolveDiagnostics, ResolvedSpeakerAcousticError,
 };
 pub use resolved_coupling::{
     ResolvedCouplingConfig, ResolvedCouplingError, ResolvedCouplingPoint, ResolvedLoadCoupler,
@@ -194,9 +211,11 @@ pub use structural_acoustic::{
 };
 pub use structural_constraints::{
     CabinetConstraintSpec, CabinetPanelEvaluation, CabinetPanelLimits, MovingAssemblyLimits,
-    StructuralConstraintError, StructuralConstraintSet, StructuralEvaluation,
-    cabinet_panel_response, constraint_labels, constraint_margins, moving_assembly_excursion_m,
-    moving_assembly_peak_stress_pa, moving_assembly_region_name, to_solver_constraints,
+    PanelProbeComparison, PanelProbeSample, StructuralConstraintError, StructuralConstraintSet,
+    StructuralEvaluation, cabinet_panel_probe_spectra, cabinet_panel_response,
+    compare_panel_probe_spectra, constraint_labels, constraint_margins,
+    moving_assembly_excursion_m, moving_assembly_peak_stress_pa, moving_assembly_region_name,
+    panel_probe_displacement_rms, to_solver_constraints,
 };
 pub use thermal_network::{
     DriverThermalNetworkConfig, THERMAL_NODE_COUNT, ThermalNetworkPower, ThermalNetworkSpec,
@@ -2585,3 +2604,9 @@ mod typed_frequency_tests {
         assert!(study.frequency_quantities().is_err());
     }
 }
+
+/// Original whole-speaker spatial reference companion execution.
+pub mod spatial_reference;
+
+/// Canonical resolved-enclosure physical inputs.
+pub mod whole_geometry;

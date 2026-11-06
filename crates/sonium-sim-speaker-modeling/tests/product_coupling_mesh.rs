@@ -60,6 +60,7 @@ fn ported_product() -> ProductDesign {
 
 fn waveguide_for(driver_id: &str) -> ProductWaveguideDesign {
     ProductWaveguideDesign {
+        phase_plug: None,
         driver_id: driver_id.into(),
         horizontal_spline: vec![[0.0, 0.04], [0.5, 0.03], [1.0, 0.045]],
         vertical_spline: vec![[0.0, 0.04], [0.5, 0.03], [1.0, 0.045]],

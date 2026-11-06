@@ -16,3 +16,5 @@ sonium-sim-speaker-modeling = { workspace = true }
 sonium-sim-structural-mechanics = { workspace = true }
 sonium-fem = { workspace = true }
 sonium-xem = { workspace = true }
+
+sonium-speaker-contract = { path = "../sonium-speaker-contract" }

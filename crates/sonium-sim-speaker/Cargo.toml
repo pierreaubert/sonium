@@ -21,14 +21,17 @@ required-features = ["cli"]
 [[bin]]
 name = "speaker-product-worker"
 path = "src/bin/speaker_product_worker.rs"
+required-features = ["cli"]
 
 [dependencies]
+tempfile = { workspace = true }
 # BEM core (assembly, postprocess, types)
 sonium-bem = { workspace = true }
 
 # Common types and unified VTU/PVD writer
 sonium-xem = { workspace = true }
 sonium-sim-speaker-modeling = { workspace = true }
+sonium-speaker-contract = { path = "../sonium-speaker-contract" }
 
 # FEM solver (magnetostatics, eddy currents, elasticity)
 sonium-fem = { workspace = true }
@@ -41,6 +44,7 @@ sonium-mesher = { workspace = true }
 
 # Core numerical computing
 sonium-compute = { workspace = true }
+sonium-fft = { workspace = true }
 num-complex = { workspace = true }
 rayon = { workspace = true }
 
@@ -71,7 +75,6 @@ cuda = ["sonium-bem/cuda", "sonium-compute/cuda"]
 metal = ["sonium-bem/metal", "sonium-compute/metal"]
 
 [dev-dependencies]
-tempfile = { workspace = true }
 criterion = { workspace = true }
 
 [[bench]]

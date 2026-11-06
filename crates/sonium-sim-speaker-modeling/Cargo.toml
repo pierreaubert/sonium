@@ -26,6 +26,7 @@ name = "workbench-worker"
 path = "src/bin/workbench_worker.rs"
 
 [dependencies]
+sonium-speaker-contract = { path = "../sonium-speaker-contract" }
 sonium-compute = { workspace = true }
 sonium-fem = { workspace = true }
 sonium-mesher = { workspace = true }
@@ -43,6 +44,10 @@ thiserror = { workspace = true }
 clap = { workspace = true }
 env_logger = { workspace = true }
 rayon = { workspace = true }
+tempfile = { workspace = true }
+
+[target.'cfg(all(target_os = "linux", target_env = "gnu", target_pointer_width = "64"))'.dependencies]
+libc = { workspace = true }
 
 [features]
 default = []
@@ -57,6 +62,5 @@ cuda = [
 ]
 
 [dev-dependencies]
-tempfile = { workspace = true }
 sonium-wave = { workspace = true }
 flate2 = { workspace = true }

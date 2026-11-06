@@ -75,9 +75,8 @@ impl Sample {
                 return None;
             }
             let angles = [[45.0, -45.0], [0.0, 0.0], [90.0, 90.0]][n];
-            let stresses = std::array::from_fn::<_, 2, _>(|p| {
-                from_ply(self.layer_stress[n][p], angles[p])
-            });
+            let stresses =
+                std::array::from_fn::<_, 2, _>(|p| from_ply(self.layer_stress[n][p], angles[p]));
             return Some(match a {
                 0..=2 => 0.5 * (stresses[0][a] + stresses[1][a]) + self.viscous_stress[a],
                 3..=5 => (stresses[1][a - 3] - stresses[0][a - 3]) / 8.0,
