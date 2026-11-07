@@ -17,7 +17,8 @@ use sonium_fem::boundary::optimal_sigma_max;
 use sonium_fem::mesh::{BoundaryType, ElementType, Mesh, PhysicalGroupError, Point};
 use sonium_fem::physics::acoustics::pressure::resolved::{
     ResolvedAcousticsError, add_axisymmetric_neumann, axisymmetric_interface_reaction_power,
-    helmholtz_resonance_frequency_hz,
+    build_axisymmetric_pml_assembler, helmholtz_resonance_frequency_hz,
+    positive_iomega_axisymmetric_exterior_pml,
 };
 use sonium_fem::physics::acoustics::pressure::{FluidProperties, thermal_wall_admittance};
 use sonium_fem::solver::{
@@ -279,6 +280,27 @@ impl ResolvedAcousticConfig {
         let wavenumber = 2.0 * PI * lowest_frequency_hz / self.fluid.speed_of_sound;
         self.pml_sigma_max = optimal_sigma_max(2, minimum_thickness, wavenumber, target_reflection);
         Ok(())
+    }
+
+    /// Foundation PML regions for the configured exterior extents.
+    ///
+    /// `reference_wavenumber` only sets the dimensional conversion inside
+    /// each region; the resulting coordinate stretch is the dimensionless
+    /// `pml_sigma_max` profile and is independent of the reference chosen.
+    pub fn exterior_pml_regions(
+        &self,
+        reference_wavenumber: f64,
+    ) -> Vec<sonium_fem::boundary::PmlRegion> {
+        positive_iomega_axisymmetric_exterior_pml(
+            self.radial_pml_start_m,
+            self.radial_pml_thickness_m,
+            self.upper_pml_start_m,
+            self.upper_pml_thickness_m,
+            self.lower_pml_start_m,
+            self.lower_pml_thickness_m,
+            reference_wavenumber,
+            self.pml_sigma_max,
+        )
     }
 
     pub fn validate(&self) -> Result<(), ResolvedSpeakerAcousticError> {
@@ -960,8 +982,15 @@ impl ResolvedAcousticModel {
     pub fn build(config: ResolvedAcousticConfig) -> Result<Self, ResolvedSpeakerAcousticError> {
         config.validate()?;
         let mesh = build_conforming_mesh(&config)?;
-        let mut affine_assembler =
-            crate::resolved_pml::build_assembler(&mesh, &config, &[PORT_WALL, CAVITY_WALL]);
+        // Reference wavenumber 1.0: the stretch itself is the dimensionless
+        // configured profile, independent of this conversion reference.
+        // Fourth-order quadrature retains the prior assembler setting.
+        let mut affine_assembler = build_axisymmetric_pml_assembler(
+            &mesh,
+            config.exterior_pml_regions(1.0),
+            4,
+            &[PORT_WALL, CAVITY_WALL],
+        );
         let dirichlet_nodes: HashSet<_> = mesh
             .boundaries
             .iter()
@@ -2544,7 +2573,7 @@ mod tests {
     use sonium_fem::basis::PolynomialDegree;
     use sonium_fem::boundary::{FemSystem, apply_homogeneous_dirichlet_complex};
     use sonium_fem::physics::acoustics::pressure::resolved::{
-        add_axisymmetric_robin, axisymmetric_kirchhoff_far_field,
+        AxisymmetricPmlHelmholtzForm, add_axisymmetric_robin, axisymmetric_kirchhoff_far_field,
     };
     use sonium_fem::spaces::H1Space;
 
@@ -2576,11 +2605,10 @@ mod tests {
     ) -> CsrMatrix<Complex64> {
         let omega = 2.0 * PI * frequency_hz;
         let wavenumber = omega / model.config.fluid.speed_of_sound;
-        let form = crate::resolved_pml::AxisymmetricRadiationPmlForm::new(
-            &model.config,
+        let form = AxisymmetricPmlHelmholtzForm::new(
             Complex64::new(wavenumber, 0.0),
-        )
-        .unwrap();
+            model.config.exterior_pml_regions(wavenumber),
+        );
         let mut forms = RegionMap::new();
         for marker in [REAR_CAVITY, RESOLVED_PORT, PHYSICAL_EXTERIOR, ACOUSTIC_PML] {
             forms.insert(marker, form.clone());

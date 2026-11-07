@@ -36,7 +36,7 @@ use sonium_fem::assembly::{RegionMap, assemble_bilinear_by_region};
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::boundary::{FemSystem, apply_homogeneous_dirichlet_complex};
 use sonium_fem::physics::acoustics::pressure::resolved::{
-    add_axisymmetric_neumann, add_axisymmetric_robin,
+    AxisymmetricPmlHelmholtzForm, add_axisymmetric_neumann, add_axisymmetric_robin,
 };
 use sonium_fem::physics::acoustics::pressure::thermal_wall_admittance;
 use sonium_fem::spaces::H1Space;
@@ -163,14 +163,13 @@ fn run_reassembly_arm(model: &ResolvedAcousticModel, frequencies: &[f64]) -> Arm
     for &frequency in frequencies {
         let omega = 2.0 * PI * frequency;
         let wavenumber = omega / config.fluid.speed_of_sound;
-        // Reassemble the current cylindrical metric with the generic assembler.
-        // The original pre-PR helper omitted the stretched radial volume factor
-        // and is no longer a scientifically equivalent benchmark reference.
-        let form = sonium_sim_speaker_modeling::resolved_pml::AxisymmetricRadiationPmlForm::new(
-            config,
+        // Reassemble the foundation cylindrical PML metric (stretched-radius
+        // volume factor) with the generic assembler.
+        config.validate().expect("valid radiation PML config");
+        let form = AxisymmetricPmlHelmholtzForm::new(
             Complex64::new(wavenumber, 0.0),
-        )
-        .expect("valid radiation PML");
+            config.exterior_pml_regions(wavenumber),
+        );
         let mut forms = RegionMap::new();
         for marker in [REAR_CAVITY, RESOLVED_PORT, PHYSICAL_EXTERIOR, ACOUSTIC_PML] {
             forms.insert(marker, form.clone());

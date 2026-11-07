@@ -205,6 +205,50 @@ impl PmlRegion {
         }
     }
 
+    /// Stretched coordinate along `dim`: `pos` plus the profile integral.
+    ///
+    /// Returns `pos + integral from the inner boundary to `pos` of
+    /// (s - 1)`, so the real part is always `pos` and the imaginary part is
+    /// the accumulated coordinate stretch, clamped at the outer boundary.
+    /// Axes this region does not stretch return the real coordinate. This
+    /// primitive is what cylindrical measures need: under radial stretching
+    /// the azimuthal factor is the stretched radius, not the real radius.
+    pub fn stretched_coordinate(&self, pos: f64, dim: usize) -> Complex64 {
+        let stretched = match dim {
+            0 => matches!(
+                self.direction,
+                PmlDirection::X | PmlDirection::XY | PmlDirection::XZ | PmlDirection::XYZ
+            ),
+            1 => matches!(
+                self.direction,
+                PmlDirection::Y | PmlDirection::XY | PmlDirection::YZ | PmlDirection::XYZ
+            ),
+            2 => matches!(
+                self.direction,
+                PmlDirection::Z | PmlDirection::XZ | PmlDirection::YZ | PmlDirection::XYZ
+            ),
+            _ => false,
+        };
+        if !stretched {
+            return Complex64::new(pos, 0.0);
+        }
+        let thickness = (self.end[dim] - self.start[dim]).abs();
+        if thickness <= 0.0 || self.wavenumber == 0.0 {
+            return Complex64::new(pos, 0.0);
+        }
+        let signed_distance = pos - self.start[dim];
+        let distance = signed_distance.abs().min(thickness);
+        let fraction = distance / thickness;
+        let integral = match self.profile {
+            PmlProfile::Polynomial { power } => {
+                self.sigma_max / self.wavenumber * thickness * fraction.powi(power as i32 + 1)
+                    / (power + 1) as f64
+            }
+            PmlProfile::Constant => self.sigma_max / self.wavenumber * distance,
+        };
+        Complex64::new(pos, signed_distance.signum() * integral)
+    }
+
     /// Compute the Jacobian-like factor for the PML transformation
     /// This modifies the material properties in the PML region
     pub fn pml_factor(&self, point: &Point) -> Complex64 {

@@ -169,10 +169,12 @@ unmet. The separate physical 14/20/28 ladder still fails its declared 1% complex
 pressure/load criterion. Bare coarse defaults remain unqualified and can yield
 negative power. No physical or L150 qualification follows from these checks.
 
-`resolved_pml::AxisymmetricRadiationPmlForm` and the prebaked four-component
-assembler share the corrected operator. Independent complex-coordinate monopole
-weak-form tests converge on radial and upper/lower corner patches; the previous
-real-radius metric does not. No protected foundation sources were edited.
+The corrected operator now lives in the foundation
+`sonium_fem::physics::acoustics::pressure::resolved::AxisymmetricPmlHelmholtzForm`
+(and its prebaked four-component assembler), which this crate consumes through
+`ResolvedAcousticConfig::exterior_pml_regions`. Independent complex-coordinate
+monopole weak-form tests converge on radial and upper/lower corner patches; the
+previous real-radius metric does not.
 
 The shared `sonium_speaker_contract::resolved_convergence` assessor keeps physical
 mesh, PML layers, attenuation and fixed-cell-width thickness ladders separate.

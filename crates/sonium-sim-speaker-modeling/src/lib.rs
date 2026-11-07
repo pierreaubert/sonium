@@ -64,7 +64,6 @@ pub mod product_design;
 pub mod projected_reanalysis;
 pub mod resolved_acoustics;
 pub mod resolved_coupling;
-pub mod resolved_pml;
 pub mod resolved_radiation;
 pub mod sector_3d;
 pub mod spatial_coupling;

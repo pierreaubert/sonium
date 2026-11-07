@@ -10,8 +10,6 @@ use sonium_fem::physics::acoustics::pressure::resolved::{
     AxisymmetricPmlHelmholtzForm, positive_iomega_axisymmetric_exterior_pml,
 };
 use sonium_fem::spaces::H1Space;
-use sonium_sim_speaker_modeling::ResolvedAcousticConfig;
-use sonium_sim_speaker_modeling::resolved_pml::AxisymmetricRadiationPmlForm;
 
 fn patch(n: usize, z0: f64, z1: f64) -> Mesh {
     let mut mesh = Mesh::new(2);
@@ -39,13 +37,10 @@ fn patch(n: usize, z0: f64, z1: f64) -> Mesh {
 #[test]
 fn stretched_monopole_satisfies_radial_and_corner_weak_forms_under_refinement() {
     let k = 3.;
-    let config = ResolvedAcousticConfig {
-        pml_sigma_max: 4.,
-        radial_pml_thickness_m: 0.20,
-        upper_pml_thickness_m: 0.20,
-        lower_pml_thickness_m: 0.20,
-        ..Default::default()
-    };
+    // Reference wavenumber 1.0 makes the dimensionless peak stretch 4.0,
+    // matching the analytically continued monopole sampled below.
+    let regions =
+        positive_iomega_axisymmetric_exterior_pml(0.16, 0.20, 0.16, 0.20, -0.16, 0.20, 1., 4.);
     let space = H1Space::new(PolynomialDegree::P1);
     for (name, z0, z1) in [
         ("radial", -0.08, 0.08),
@@ -83,9 +78,9 @@ fn stretched_monopole_satisfies_radial_and_corner_weak_forms_under_refinement() 
                     (1. - x * x).powi(2) * (1. - z * z).powi(2)
                 })
                 .collect::<Vec<_>>();
-            let form = AxisymmetricRadiationPmlForm::new(&config, Complex64::new(k, 0.)).unwrap();
+            let form = AxisymmetricPmlHelmholtzForm::new(Complex64::new(k, 0.), regions.clone());
             let doubled =
-                AxisymmetricRadiationPmlForm::new(&config, Complex64::new(2. * k, 0.)).unwrap();
+                AxisymmetricPmlHelmholtzForm::new(Complex64::new(2. * k, 0.), regions.clone());
             let action = assemble_bilinear(&form, &space, &space, &mesh, 4)
                 .to_csr()
                 .matvec(&pressure);
@@ -107,25 +102,11 @@ fn stretched_monopole_satisfies_radial_and_corner_weak_forms_under_refinement() 
                 .sum::<Complex64>()
                 .norm()
                 / scale;
-            let regions = positive_iomega_axisymmetric_exterior_pml(
-                0.16, 0.20, 0.16, 0.20, -0.16, 0.20, 1., 4.,
-            );
-            let legacy = AxisymmetricPmlHelmholtzForm::new(Complex64::new(k, 0.), regions);
-            let legacy_action = assemble_bilinear(&legacy, &space, &space, &mesh, 4)
-                .to_csr()
-                .matvec(&pressure);
-            let legacy_residual = legacy_action
-                .iter()
-                .zip(&bubble)
-                .map(|(value, test)| value * test)
-                .sum::<Complex64>()
-                .norm()
-                / scale;
-            eprintln!("{name}, n={n}: weak residual={residual}, old metric={legacy_residual}");
+            eprintln!("{name}, n={n}: weak residual={residual}");
             assert!(scale.is_finite() && scale > 1e-10);
             errors.push(residual);
             if n == 32 {
-                assert!(residual < 0.01 && legacy_residual > 10. * residual);
+                assert!(residual < 0.01);
             }
         }
         assert!(errors.windows(2).all(|pair| pair[1] < pair[0]));

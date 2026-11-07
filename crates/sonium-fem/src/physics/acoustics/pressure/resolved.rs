@@ -10,7 +10,11 @@ use num_complex::Complex64;
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
-/// Axisymmetric Helmholtz form with coordinate-stretched PML coefficients.
+/// Axisymmetric Helmholtz form with the complete cylindrical PML metric.
+///
+/// Under complex radial/axial stretching the meridional weak form carries
+/// `r_tilde*s_z/s_r`, `r_tilde*s_r/s_z` and `r_tilde*s_r*s_z`: the azimuthal
+/// volume factor is the stretched radius `r_tilde`, not the real radius.
 #[derive(Debug, Clone)]
 pub struct AxisymmetricPmlHelmholtzForm {
     pub wavenumber: Complex64,
@@ -35,8 +39,8 @@ impl BilinearForm<Complex64> for AxisymmetricPmlHelmholtzForm {
         local_matrix: &mut LocalMatrix<Complex64>,
     ) {
         let point = Point::new_2d(test.physical_coords[0], test.physical_coords[1]);
-        let radius = point.x.abs().max(1.0e-12);
-        let volume_weight = 2.0 * PI * radius * test.det_j * weight;
+        // Coefficients already carry the (stretched) radius measure.
+        let volume_weight = 2.0 * PI * test.det_j * weight;
         let (stiffness, mass) = pml_coefficients(&point, &self.regions);
         let k_squared = self.wavenumber * self.wavenumber;
         for i in 0..test.n_dofs {
@@ -80,8 +84,8 @@ impl BilinearForm<f64> for AxisymmetricPmlComponentForm {
         local_matrix: &mut LocalMatrix<f64>,
     ) {
         let point = Point::new_2d(test.physical_coords[0], test.physical_coords[1]);
-        let radius = point.x.abs().max(1.0e-12);
-        let volume_weight = 2.0 * PI * radius * test.det_j * weight;
+        // Coefficients already carry the (stretched) radius measure.
+        let volume_weight = 2.0 * PI * test.det_j * weight;
         let (stiffness, mass) = pml_coefficients(&point, &self.regions);
         for i in 0..test.n_dofs {
             for j in 0..trial.n_dofs {
@@ -184,19 +188,28 @@ pub fn axisymmetric_robin_triplet(mesh: &Mesh, marker: i32) -> TripletMatrix<f64
     matrix
 }
 
+/// Complete cylindrical PML metric at a meridional point.
+///
+/// Returns the radial/axial stiffness coefficients and the mass coefficient
+/// including the azimuthal measure: under complex radial/axial stretching
+/// the weak form carries `r_tilde*s_z/s_r`, `r_tilde*s_r/s_z` and
+/// `r_tilde*s_r*s_z`, where `r_tilde` is the stretched radius. Outside every
+/// region this reduces to the real radius weighting. Callers multiply by
+/// `2 pi detJ weight` only; the real radius must not be applied again.
 fn pml_coefficients(point: &Point, regions: &[PmlRegion]) -> ([Complex64; 2], Complex64) {
     for region in regions {
         if region.contains(point) {
+            let s_r = region.stretching_x(point.x);
+            let s_z = region.stretching_y(point.y);
+            let stretched_radius = region.stretched_coordinate(point.x, 0);
             return (
-                [
-                    region.stiffness_coefficient_x(point),
-                    region.stiffness_coefficient_y(point),
-                ],
-                region.mass_coefficient(point),
+                [stretched_radius * s_z / s_r, stretched_radius * s_r / s_z],
+                stretched_radius * s_r * s_z,
             );
         }
     }
-    ([Complex64::new(1.0, 0.0); 2], Complex64::new(1.0, 0.0))
+    let radius = Complex64::new(point.x.abs().max(1.0e-12), 0.0);
+    ([radius; 2], radius)
 }
 
 /// Add `alpha ∫_Gamma p q 2*pi*r ds` to an axisymmetric matrix.
@@ -253,11 +266,22 @@ pub fn add_axisymmetric_neumann(
     }
 }
 
-/// Kirchhoff representation evaluated from an internal marker interface.
+/// Evaluate the outgoing Kirchhoff representation from a marker interface.
 ///
 /// The inner marker identifies the physical exterior and the outer marker the
 /// PML. Pressure and its physical-side normal derivative are reconstructed
-/// from the P1 solution; azimuthal rings are integrated explicitly.
+/// from the P1 solution; azimuthal rings are integrated explicitly. With
+/// `exp(+i omega t)` phasors, the exterior representation uses the geometric
+/// edge normal pointing from physical fluid into the PML and the integrand
+/// `p dG/dn - G dp/dn` with `G = exp(-ikr)/(4 pi r)`.
+///
+/// # Errors
+/// Returns [`ResolvedAcousticsError::PressureLengthMismatch`] when the
+/// pressure slice does not match the mesh node count,
+/// [`ResolvedAcousticsError::MissingKirchhoffInterface`] when no interface
+/// edge separates the two markers, and
+/// [`ResolvedAcousticsError::ObservationOnSurface`] when the observation
+/// point coincides with an integration sample.
 pub fn axisymmetric_kirchhoff_far_field(
     mesh: &Mesh,
     physical_marker: i32,
@@ -328,7 +352,7 @@ pub fn axisymmetric_kirchhoff_far_field(
                 let d_distance_dn =
                     (delta[0] * normal[0] + delta[1] * normal[1] + delta[2] * normal[2]) / distance;
                 let dg_dn = radial_derivative * d_distance_dn;
-                result += (green * dp_dn - p_surface * dg_dn) * ring_weight;
+                result += (p_surface * dg_dn - green * dp_dn) * ring_weight;
             }
         }
     }
@@ -508,7 +532,7 @@ fn marker_interfaces(mesh: &Mesh, physical: i32, pml: i32) -> Vec<MarkerInterfac
             }
             let first = &mesh.elements[elements[0]];
             let second = &mesh.elements[elements[1]];
-            let (physical_element, pml_element) =
+            let (physical_element, _pml_element) =
                 if first.marker == physical && second.marker == pml {
                     (elements[0], elements[1])
                 } else if second.marker == physical && first.marker == pml {
@@ -516,13 +540,29 @@ fn marker_interfaces(mesh: &Mesh, physical: i32, pml: i32) -> Vec<MarkerInterfac
                 } else {
                     return None;
                 };
-            let pc = centroid(mesh, mesh.elements[physical_element].vertices());
-            let qc = centroid(mesh, mesh.elements[pml_element].vertices());
-            let length = (qc[0] - pc[0]).hypot(qc[1] - pc[1]);
+            // Geometric edge normal; the physical centroid only fixes its
+            // sign. A centroid-to-centroid direction is not perpendicular
+            // to the edge on skewed or differently sized triangles.
+            let start = &mesh.nodes[a];
+            let end = &mesh.nodes[b];
+            let edge = [end.x - start.x, end.y - start.y];
+            let length = edge[0].hypot(edge[1]);
+            if length == 0.0 || !length.is_finite() {
+                return None;
+            }
+            let mut normal_rz = [edge[1] / length, -edge[0] / length];
+            let physical_centroid = centroid(mesh, mesh.elements[physical_element].vertices());
+            let outward = [
+                (start.x + end.x) / 2.0 - physical_centroid[0],
+                (start.y + end.y) / 2.0 - physical_centroid[1],
+            ];
+            if normal_rz[0] * outward[0] + normal_rz[1] * outward[1] < 0.0 {
+                normal_rz = [-normal_rz[0], -normal_rz[1]];
+            }
             Some(MarkerInterface {
                 edge: [a, b],
                 physical_element,
-                normal_rz: [(qc[0] - pc[0]) / length, (qc[1] - pc[1]) / length],
+                normal_rz,
             })
         })
         .collect()
@@ -730,6 +770,125 @@ mod tests {
         let f1 = helmholtz_resonance_frequency_hz(c, 0.02, 1.0e-3, 0.1);
         let f2 = helmholtz_resonance_frequency_hz(c, 0.08, 1.0e-3, 0.1);
         assert!((f1 / f2 - 2.0).abs() < 1.0e-12);
+    }
+
+    /// Two-region meridional mesh: physical rectangle `r<R1, |z|<Z1` inside a
+    /// PML-marked frame, so the marker interface is a closed rectangle.
+    fn manufactured_interface_mesh() -> Mesh {
+        let mut mesh = crate::mesh::rectangular_mesh_triangles(0.0, 1.6, -1.0, 1.0, 32, 40);
+        for element in &mut mesh.elements {
+            let nodes = element.vertices();
+            let centroid_r =
+                nodes.iter().map(|&node| mesh.nodes[node].x).sum::<f64>() / nodes.len() as f64;
+            let centroid_z =
+                nodes.iter().map(|&node| mesh.nodes[node].y).sum::<f64>() / nodes.len() as f64;
+            element.marker = if centroid_r < 1.0 && centroid_z.abs() < 0.6 {
+                1
+            } else {
+                2
+            };
+        }
+        mesh
+    }
+
+    /// Outgoing unit monopole on the axis for `exp(+i omega t)` phasors.
+    fn monopole_field(k: f64, source_z: f64, radius: f64, axial: f64) -> Complex64 {
+        let distance = radius.hypot(axial - source_z);
+        Complex64::from_polar(1.0 / (4.0 * PI * distance), -k * distance)
+    }
+
+    /// Outgoing unit axial dipole (`-dG/dz_s`) on the axis.
+    fn dipole_field(k: f64, source_z: f64, radius: f64, axial: f64) -> Complex64 {
+        let distance = radius.hypot(axial - source_z);
+        (axial - source_z) / distance
+            * Complex64::new(1.0 / distance, k)
+            * monopole_field(k, source_z, radius, axial)
+    }
+
+    #[test]
+    fn marker_interface_normals_are_perpendicular_and_outward() {
+        let mesh = manufactured_interface_mesh();
+        let interfaces = marker_interfaces(&mesh, 1, 2);
+        assert!(!interfaces.is_empty());
+        for interface in &interfaces {
+            let start = &mesh.nodes[interface.edge[0]];
+            let end = &mesh.nodes[interface.edge[1]];
+            let edge = [end.x - start.x, end.y - start.y];
+            let edge_len = edge[0].hypot(edge[1]);
+            let dot =
+                (interface.normal_rz[0] * edge[0] + interface.normal_rz[1] * edge[1]) / edge_len;
+            assert!(dot.abs() < 1.0e-12, "normal not perpendicular: {dot}");
+            let normal_len = interface.normal_rz[0].hypot(interface.normal_rz[1]);
+            assert!((normal_len - 1.0).abs() < 1.0e-12);
+            // Outward from the enclosed source region around (0.3, 0).
+            let midpoint = [(start.x + end.x) / 2.0, (start.y + end.y) / 2.0];
+            let outward =
+                interface.normal_rz[0] * (midpoint[0] - 0.3) + interface.normal_rz[1] * midpoint[1];
+            assert!(outward > 0.0, "normal not outward: {outward}");
+        }
+    }
+
+    #[test]
+    fn kirchhoff_far_field_reproduces_outgoing_monopole_and_dipole_phase() {
+        let mesh = manufactured_interface_mesh();
+        let k = 2.0;
+        let source_z = 0.017;
+        for field in [
+            monopole_field as fn(f64, f64, f64, f64) -> Complex64,
+            dipole_field,
+        ] {
+            let pressure: Vec<Complex64> = mesh
+                .nodes
+                .iter()
+                .map(|node| field(k, source_z, node.x.abs(), node.y))
+                .collect();
+            for observation in [[0.0, 0.0, 5.0], [3.0, 0.0, 4.0]] {
+                let recovered =
+                    axisymmetric_kirchhoff_far_field(&mesh, 1, 2, &pressure, k, observation)
+                        .unwrap();
+                let expected = field(
+                    k,
+                    source_z,
+                    observation[0].hypot(observation[1]),
+                    observation[2],
+                );
+                let relative = (recovered / expected - 1.0).norm();
+                assert!(
+                    relative < 0.15,
+                    "complex far-field relative error {relative} at {observation:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn axisymmetric_pml_metric_uses_stretched_radius() {
+        let regions =
+            positive_iomega_axisymmetric_exterior_pml(1.0, 0.5, 1.0, 0.5, -1.0, 0.5, 2.0, 3.0);
+        // Physical point: coefficients reduce to the real radius weighting.
+        let (stiffness, mass) = pml_coefficients(&Point::new_2d(0.5, 0.0), &regions);
+        assert!((stiffness[0] - 0.5).norm() < 1.0e-12);
+        assert!((stiffness[1] - 0.5).norm() < 1.0e-12);
+        assert!((mass - 0.5).norm() < 1.0e-12);
+        // Mid radial PML (fraction 1/2, quadratic profile, sigma_tilde 3):
+        // s_r = 1 - 3i/4 and r_tilde = r - i * 3 * 0.5 * (1/8) / 3.
+        let radius = 1.25;
+        let stretched = Complex64::new(radius, -3.0 * 0.5 / 24.0);
+        let s_r = Complex64::new(1.0, -0.75);
+        let (stiffness, mass) = pml_coefficients(&Point::new_2d(radius, 0.0), &regions);
+        assert!(
+            (stiffness[0] - stretched / s_r).norm() < 1.0e-12,
+            "radial coefficient {}",
+            stiffness[0]
+        );
+        assert!((stiffness[1] - stretched * s_r).norm() < 1.0e-12);
+        assert!((mass - stretched * s_r).norm() < 1.0e-12);
+        // Axial-only PML: radius stays real, axial stretch applies.
+        let s_z = Complex64::new(1.0, -0.75);
+        let (stiffness, mass) = pml_coefficients(&Point::new_2d(0.5, 1.25), &regions);
+        assert!((stiffness[0] - 0.5 * s_z).norm() < 1.0e-12);
+        assert!((stiffness[1] - 0.5 / s_z).norm() < 1.0e-12);
+        assert!((mass - 0.5 * s_z).norm() < 1.0e-12);
     }
 
     #[test]
