@@ -130,6 +130,9 @@ pub(crate) fn trajectory(
     }
     let initial_work_state = audit_coupled.then(|| endpoint(&state)).transpose()?;
     let write = |writer: &mut dyn Write, state: &native::Coupled| -> Result<(), String> {
+        let _span = native::multirate::profile::span(
+            native::multirate::profile::stage::HISTORY_WRITE,
+        );
         let row = serde_json::json!({"time":state.mechanics.time,
             "original_histories":history::observe(state, macro_dt.min(state.timestep_limit()))?,
             "full_case_qualified":false,"physical_work_certified":false});
@@ -171,6 +174,7 @@ pub(crate) fn trajectory(
         }
     }
     writer.flush().map_err(|e| e.to_string())?;
+    native::multirate::profile::report();
     Ok(
         serde_json::json!({"case":case,"end":end,"structural_steps":steps,
         "gas_steps":gas_steps,"coupling_iterations":iterations,"maximum_geometry_mismatch":worst_mismatch,

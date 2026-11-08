@@ -225,9 +225,25 @@ impl Dynamics {
 
     /// Adds individually sorted original contact slots to a gathered mechanical load.
     pub(crate) fn contact_force(&self, id: i64, base: [f64; 6]) -> [f64; 6] {
+        // Fetch both contribution slots once; per-axis sorted sums are unchanged.
+        let edges = self
+            .edge_loads
+            .as_ref()
+            .and_then(|loads| loads.contributions.get(&id));
+        let faces = self
+            .face_loads
+            .as_ref()
+            .and_then(|loads| loads.contributions.get(&id));
         std::array::from_fn(|axis| {
             if axis < 3 {
-                self.contact_sum(id, base[axis], axis)
+                contact_gather::sum(
+                    base[axis],
+                    edges
+                        .into_iter()
+                        .flatten()
+                        .chain(faces.into_iter().flatten()),
+                    axis,
+                )
             } else {
                 base[axis]
             }
@@ -271,12 +287,14 @@ impl Dynamics {
             return Err("invalid nodal observation loads/interval".into());
         }
         let mut responses = BTreeMap::new();
-        for (&id, n) in &self.nodes {
+        // Key equality was checked above, so zipped iteration pairs each
+        // node with its own external load in the same ascending order.
+        for ((&id, n), (_, &load)) in self.nodes.iter().zip(external.iter()) {
             let base = std::array::from_fn(|axis| {
                 if gathered {
-                    external[&id][axis]
+                    load[axis]
                 } else {
-                    external[&id][axis] - self.shell_loads.nodes[&id].force[axis]
+                    load[axis] - self.shell_loads.nodes[&id].force[axis]
                 }
             });
             let force = self.contact_force(id, base);

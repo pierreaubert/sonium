@@ -126,6 +126,36 @@ pub(crate) fn evaluate(input: Input) -> Result<Response, String> {
         / (input.secondary_stiffness + input.main_stiffness).max(1e-20))
     .clamp(0., 1e30);
     let g = geometry(input);
+    // Inactive fast path: with zero penetration `evaluate_admitted` returns
+    // the constant response below after revalidating geometry and inputs
+    // (inputs were validated above). Any suspect geometry falls through to
+    // the full path so error behavior is identical.
+    if g.penetration_squared == 0.
+        && g.weights
+            .iter()
+            .chain(g.delta.iter())
+            .all(|v| v.is_finite())
+        && g.weights.iter().all(|&w| (0. ..=1.).contains(&w))
+        && (g.weights[0] + g.weights[1] - 1.).abs() <= 2e-14
+        && (g.weights[2] + g.weights[3] - 1.).abs() <= 2e-14
+        && pair_stiffness.is_finite()
+    {
+        return Ok(Response {
+            geometry: g,
+            active: false,
+            deactivate_secondary: false,
+            normal: g.delta,
+            overlap: 0.,
+            force_gap: input.gap,
+            tangent: pair_stiffness,
+            signed_normal_force: 0.,
+            elastic_energy: 0.,
+            kinematic_dt: 1e20,
+            forces: [[0.; 3]; 4],
+            normal_dissipation: 0.,
+            elastic_energy_rate: 0.,
+        });
+    }
     evaluate_admitted(
         g,
         pair_stiffness,

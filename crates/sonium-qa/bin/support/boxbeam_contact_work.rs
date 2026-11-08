@@ -193,12 +193,9 @@ pub(crate) fn at_epoch(state: &State, contact: &Assembly) -> Result<Rates, Strin
             .surfaces
             .get(&p.interface)
             .ok_or("unknown contact-work interface")?;
-        let stiffness = surface
-            .masters
-            .iter()
-            .find(|(nodes, _)| nodes == &p.masters)
-            .ok_or("unknown contact-work master face")?
-            .1;
+        // The pair carries its owning face stiffness from evaluation; the
+        // value is the surface entry this lookup used to rescan for.
+        let stiffness = p.stiffness;
         if p.masters.iter().chain([&p.secondary]).any(|n| {
             !state.position.contains_key(n)
                 || !state.velocity.contains_key(n)

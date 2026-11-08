@@ -103,32 +103,50 @@ pub(crate) fn observe(state: &State, step: &Step, old: &Ledger) -> Result<Report
             *value -= old.previous_kick * force;
         }
     }
-    let centered: BTreeMap<_, [f64; 3]> = state
+    // Flat slot views share the ascending node order of every validated
+    // map; all momentum and energy sums below keep map visitation order.
+    let node_ids: Vec<i64> = model.nodes.keys().copied().collect();
+    let mut fixed_mask = vec![0u8; node_ids.len()];
+    for &(id, axis) in &model.fixed {
+        if axis < 8
+            && let Ok(slot) = node_ids.binary_search(&id)
+        {
+            fixed_mask[slot] |= 1 << axis;
+        }
+    }
+    let mut driven_flag = vec![false; node_ids.len()];
+    for &id in &model.driven {
+        if let Ok(slot) = node_ids.binary_search(&id) {
+            driven_flag[slot] = true;
+        }
+    }
+    let centered_flat: Vec<[f64; 3]> = state
         .velocity
-        .iter()
-        .map(|(&id, v)| {
-            let acceleration = &step.acceleration[&id];
-            (
-                id,
-                std::array::from_fn(|i| v[i] + 0.5 * state.previous_dt * acceleration[i]),
-            )
+        .values()
+        .zip(step.acceleration.values())
+        .map(|(v, acceleration)| {
+            std::array::from_fn(|i| v[i] + 0.5 * state.previous_dt * acceleration[i])
         })
         .collect();
-    let full_momentum = step.mass.apply(&centered)?;
+    let momentum_flat = step.mass.apply_flat(&centered_flat)?;
     let mut momentum = [0.; 3];
     let mut mass = 0.;
     let mut kinetic = 0.;
     let mut rotation = 0.;
-    for (&id, node) in &model.nodes {
+    let velocity_flat: Vec<&[f64; 6]> = state.velocity.values().collect();
+    let acceleration_flat: Vec<&[f64; 6]> = step.acceleration.values().collect();
+    let inertia_flat: Vec<&f64> = step.inertia.values().collect();
+    for (slot, node) in model.nodes.values().enumerate() {
+        let centered = centered_flat[slot];
+        let full_momentum = momentum_flat[slot];
+        let velocity = velocity_flat[slot];
+        let acceleration = acceleration_flat[slot];
+        let inertia = *inertia_flat[slot];
+        let mask = fixed_mask[slot];
+        let driven = driven_flag[slot];
         mass += node.mass;
-        let centered = &centered[&id];
-        let full_momentum = &full_momentum[&id];
-        let velocity = &state.velocity[&id];
-        let acceleration = &step.acceleration[&id];
-        let inertia = step.inertia[&id];
         for axis in 0..3 {
-            let constrained =
-                model.fixed.contains(&(id, axis)) || (axis == 2 && model.driven.contains(&id));
+            let constrained = mask & (1 << axis) != 0 || (axis == 2 && driven);
             let p = if constrained {
                 node.mass * centered[axis]
             } else {
@@ -142,19 +160,34 @@ pub(crate) fn observe(state: &State, step: &Step, old: &Ledger) -> Result<Report
     }
     let mut internal = 0.;
     let mut hourglass = 0.;
+    let mut plastic_total = 0.;
     let mut part = [0.; 7];
-    for (&id, q) in &model.quads {
-        let new = &step.shells.elements[&id];
-        let previous = &state.shells.elements[&id];
-        let frame = super::native::shells::Frame::new(q.nodes.map(|n| state.position[&n]))?;
+    for (index, ((((q, new), previous), &old_work), slot_work)) in model
+        .quads
+        .values()
+        .zip(step.shells.elements.values())
+        .zip(state.shells.elements.values())
+        .zip(old.plastic.values())
+        .zip(ledger.plastic.values_mut())
+        .enumerate()
+    {
+        let mut corner_slots = [0usize; 4];
+        for (slot, node) in corner_slots.iter_mut().zip(q.nodes) {
+            *slot = node_ids
+                .binary_search(&node)
+                .map_err(|_| "unknown BOXBEAM assembly node".to_string())?;
+        }
+        // The step evaluated this frame from the same committed corners.
+        let frame = &step.shells.frames[index];
         let work = plastic::advance(
-            old.plastic[&id],
+            old_work,
             &previous.material.points,
             &new.material.points,
             frame.area,
             q.geometry.thickness,
         )?;
-        ledger.plastic.insert(id, work);
+        *slot_work = work;
+        plastic_total += work;
         let energy = new.material.energy[0] + new.material.energy[1];
         internal += energy;
         hourglass += new.hourglass_work;
@@ -164,8 +197,8 @@ pub(crate) fn observe(state: &State, step: &Step, old: &Ledger) -> Result<Report
             part[0] += energy;
             part[5] += 4. * corner_mass;
             part[6] += new.hourglass_work;
-            for node in q.nodes {
-                let velocity = &state.velocity[&node];
+            for slot in corner_slots {
+                let velocity = velocity_flat[slot];
                 for axis in 0..3 {
                     let v = velocity[axis];
                     part[1] += 0.5 * corner_mass * v * v;
@@ -189,7 +222,7 @@ pub(crate) fn observe(state: &State, step: &Step, old: &Ledger) -> Result<Report
         ("HOURGLASS ENERGY", hourglass),
         ("CONTACT ENERGY", contact),
         ("ELASTIC CONTACT ENERGY", contact),
-        ("PLASTIC WORK", ledger.plastic.values().sum()),
+        ("PLASTIC WORK", plastic_total),
         ("ADDED MASS", mass - old.initial_mass),
         (
             "PERCENTAGE ADDED MASS",

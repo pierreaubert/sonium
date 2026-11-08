@@ -14,7 +14,15 @@ type Field = [[f64; 6]; 4];
 
 #[derive(Debug)]
 pub(crate) struct Input<'a> {
+    #[allow(
+        dead_code,
+        reason = "Frame-reuse drivers pass evaluated frames instead of corners."
+    )]
     pub(crate) old_corners: [[f64; 3]; 4],
+    #[allow(
+        dead_code,
+        reason = "Frame-reuse drivers pass evaluated frames instead of corners."
+    )]
     pub(crate) corners: [[f64; 3]; 4],
     pub(crate) old_velocity: Field,
     pub(crate) velocity: Field,
@@ -185,7 +193,38 @@ fn elastic(frame: &Frame, history: [f64; 5]) -> [[f64; 4]; 5] {
 /// # Errors
 /// Rejects invalid/unsupported shell state,nonfinite geometry/kinematics,
 /// collapsed frames,invalid instantaneous hourglass response,or overflowing work.
+#[allow(
+    dead_code,
+    reason = "The shell-work driver evaluates from corners; work audits reuse frames."
+)]
 pub(crate) fn evaluate(input: Input<'_>) -> Result<Report, String> {
+    if !input.dt.is_finite()
+        || input.dt <= 0.
+        || input
+            .velocity
+            .iter()
+            .flatten()
+            .chain(input.old_velocity.iter().flatten())
+            .chain(input.drift.iter().flatten())
+            .any(|v| !v.is_finite())
+    {
+        return Err("invalid BOXBEAM shell-work drift".into());
+    }
+    let old_frame = Frame::new(input.old_corners)?;
+    let frame = Frame::new(input.corners)?;
+    evaluate_with_frames(input, &old_frame, &frame)
+}
+
+/// Checks shell work with frames the caller already evaluated from the
+/// same old/current corners carried by `input`.
+///
+/// # Errors
+/// Same failures as [`evaluate`], apart from frame construction itself.
+pub(crate) fn evaluate_with_frames(
+    input: Input<'_>,
+    old_frame: &Frame,
+    frame: &Frame,
+) -> Result<Report, String> {
     let i = input;
     if !i.dt.is_finite()
         || i.dt <= 0.
@@ -198,16 +237,14 @@ pub(crate) fn evaluate(input: Input<'_>) -> Result<Report, String> {
     {
         return Err("invalid BOXBEAM shell-work drift".into());
     }
-    let old_frame = Frame::new(i.old_corners)?;
-    let frame = Frame::new(i.corners)?;
     let t = i.quad.geometry.thickness;
     let zero = material::State::new(t)?;
     let integrated = i.velocity.map(|v| v.map(|v| i.dt * v));
     let delta = combine(&integrated, &i.drift, -1.);
-    let lin = linear(&frame, i.drift, t);
-    let old_lin = linear(&old_frame, i.drift, t);
-    let arithmetic = linear(&frame, delta, t);
-    let local = project(&frame, i.velocity);
+    let lin = linear(frame, i.drift, t);
+    let old_lin = linear(old_frame, i.drift, t);
+    let arithmetic = linear(frame, delta, t);
+    let local = project(frame, i.velocity);
     let v13 = local[0][2] - local[2][2];
     let v24 = local[1][2] - local[3][2];
     let [px1, px2] = frame.px;
@@ -221,21 +258,21 @@ pub(crate) fn evaluate(input: Input<'_>) -> Result<Report, String> {
         (py2 - py1) * ax + (px1 + px2) * by,
     ]
     .map(|v| v * i.dt / frame.area);
-    let old_material = shells::forces(&old_frame, &i.old.material, &[[0.; 4]; 5], t);
-    let new_material = shells::forces(&frame, &i.new.material, &[[0.; 4]; 5], t);
-    let old_elastic = shells::forces(&old_frame, &zero, &elastic(&old_frame, i.old.hourglass), t);
-    let transported = shells::forces(&frame, &zero, &elastic(&frame, i.old.hourglass), t);
-    let new_elastic = shells::forces(&frame, &zero, &elastic(&frame, i.new.hourglass), t);
+    let old_material = shells::forces(old_frame, &i.old.material, &[[0.; 4]; 5], t);
+    let new_material = shells::forces(frame, &i.new.material, &[[0.; 4]; 5], t);
+    let old_elastic = shells::forces(old_frame, &zero, &elastic(old_frame, i.old.hourglass), t);
+    let transported = shells::forces(frame, &zero, &elastic(frame, i.old.hourglass), t);
+    let new_elastic = shells::forces(frame, &zero, &elastic(frame, i.new.hourglass), t);
     let old_hg = shells::forces(
-        &old_frame,
+        old_frame,
         &zero,
-        &instantaneous(&old_frame, i.old_velocity, i.old.hourglass, i.material, t)?,
+        &instantaneous(old_frame, i.old_velocity, i.old.hourglass, i.material, t)?,
         t,
     );
     let new_hg = shells::forces(
-        &frame,
+        frame,
         &zero,
-        &instantaneous(&frame, i.velocity, i.new.hourglass, i.material, t)?,
+        &instantaneous(frame, i.velocity, i.new.hourglass, i.material, t)?,
         t,
     );
     let old_viscous = combine(&old_hg, &old_elastic, -1.);

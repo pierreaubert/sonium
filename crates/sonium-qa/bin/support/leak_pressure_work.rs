@@ -93,12 +93,11 @@ fn face_work(
         return Err("invalid actual pressure-drift face".into());
     }
     let samples = [0., 0.5, 1.].map(|s| {
-        let positions: Vec<_> = points
-            .iter()
-            .zip(drift)
-            .map(|(&x, &d)| add(x, scale(d, s)))
-            .collect();
-        powers(&positions, drift)
+        let mut positions = [[0.; 3]; 4];
+        for (slot, (&x, &d)) in points.iter().zip(drift).enumerate() {
+            positions[slot] = add(x, scale(d, s));
+        }
+        powers(&positions[..points.len()], drift)
     });
     // Normal power is quadratic, so Simpson integrates exactly; the separate
     // cubic volume increment avoids cancellation between large absolute volumes.
@@ -252,9 +251,12 @@ impl Ledger {
         let mut spatial = 0.;
         let mut temporal = 0.;
         for (&id, nodes) in topology {
-            let mut points = Vec::with_capacity(nodes.len());
-            let mut drift = Vec::with_capacity(nodes.len());
-            for node in nodes {
+            // Fixed corner arrays; velocity is captured from the same node
+            // fetch instead of a second map lookup per corner below.
+            let mut points = [[0.; 3]; 4];
+            let mut drift = [[0.; 3]; 4];
+            let mut velocities = [[0.; 3]; 4];
+            for (slot, node) in nodes.iter().enumerate() {
                 let x = *old
                     .positions
                     .get(node)
@@ -264,11 +266,14 @@ impl Ledger {
                     .nodes
                     .get(node)
                     .ok_or("missing new pressure-drift node")?;
-                points.push(x);
-                drift.push(sub(current.state.position, x));
+                points[slot] = x;
+                drift[slot] = sub(current.state.position, x);
+                velocities[slot] = current.state.velocity;
             }
+            let points = &points[..nodes.len()];
+            let drift = &drift[..nodes.len()];
             let force = &old.pressure.faces[&id].force[..nodes.len()];
-            let c = face_work(&points, &drift, old.gauge_pressure, force)?;
+            let c = face_work(points, drift, old.gauge_pressure, force)?;
             let scale = c
                 .applied_work
                 .abs()
@@ -288,8 +293,8 @@ impl Ledger {
             spatial += c.spatial_lumping_defect;
             temporal += c.explicit_time_quadrature_defect;
             self.faces += 1;
-            for ((&node, &f), &d) in nodes.iter().zip(force).zip(&drift) {
-                let ideal = scale_vector_velocity(next, node)?;
+            for ((&f, &d), &velocity) in force.iter().zip(drift).zip(&velocities[..nodes.len()]) {
+                let ideal = velocity.map(|x| x * next.mechanics.previous_dt);
                 self.force_times_velocity_work += dot(f, ideal);
                 self.coordinate_drift_rounding_work += dot(f, sub(d, ideal));
             }
@@ -368,19 +373,6 @@ impl Ledger {
         Ok(self)
     }
 }
-fn scale_vector_velocity(state: &Coupled, node: i64) -> Result<Vector, String> {
-    Ok(scale(
-        state
-            .mechanics
-            .nodes
-            .get(&node)
-            .ok_or("missing pressure-work velocity")?
-            .state
-            .velocity,
-        state.mechanics.previous_dt,
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -41,6 +41,8 @@ struct Epoch {
     contact: contact_work::Rates,
     internal: f64,
     reported_hourglass: f64,
+    // Step frames in ascending quad-ID order, reused as the next old frame.
+    frames: Vec<super::native::shells::Frame>,
 }
 
 #[derive(Debug, Default, Clone, Copy, serde::Serialize)]
@@ -137,6 +139,7 @@ fn epoch(state: &State, step: &Step) -> Result<Epoch, String> {
             .elements
             .keys()
             .ne(state.shells.model.quads.keys())
+        || step.shells.frames.len() != state.shells.model.quads.len()
         || !state.time.is_finite()
         || !state.previous_dt.is_finite()
         || !step.dt.is_finite()
@@ -146,12 +149,12 @@ fn epoch(state: &State, step: &Step) -> Result<Epoch, String> {
     {
         return Err("invalid BOXBEAM nodal-work coverage or time".into());
     }
-    let acceleration = step
+    let acceleration: Vec<[f64; 3]> = step
         .acceleration
-        .iter()
-        .map(|(&n, a)| (n, [a[0], a[1], a[2]]))
+        .values()
+        .map(|a| [a[0], a[1], a[2]])
         .collect();
-    let full = step.mass.apply(&acceleration)?;
+    let full = step.mass.apply_flat(&acceleration)?;
     let mut e = Epoch {
         cycle: state.cycle,
         time: state.time,
@@ -178,26 +181,53 @@ fn epoch(state: &State, step: &Step) -> Result<Epoch, String> {
             .values()
             .map(|e| e.hourglass_work)
             .sum(),
+        frames: step.shells.frames.clone(),
     };
-    for (&id, node) in nodes {
+    // Constraint masks in ascending node-slot order replace set probes;
+    // the booleans are identical for every node/component pair.
+    let mut fixed_mask = vec![0u8; nodes.len()];
+    for &(id, axis) in &state.shells.model.fixed {
+        if axis < 8
+            && let Ok(slot) = e.node_ids.binary_search(&id)
+        {
+            fixed_mask[slot] |= 1 << axis;
+        }
+    }
+    let mut driven_flag = vec![false; nodes.len()];
+    for &id in &state.shells.model.driven {
+        if let Ok(slot) = e.node_ids.binary_search(&id) {
+            driven_flag[slot] = true;
+        }
+    }
+    let position_flat: Vec<&[f64; 3]> = state.position.values().collect();
+    let displacement_flat: Vec<&[f64; 6]> = state.displacement.values().collect();
+    let acceleration_flat: Vec<&[f64; 6]> = step.acceleration.values().collect();
+    let force_flat: Vec<&[f64; 6]> = step.force.values().collect();
+    let shell_force_flat: Vec<&[f64; 6]> = step.shells.force.values().collect();
+    let incoming_flat: Vec<&[f64; 6]> = state.velocity.values().collect();
+    let outgoing_flat: Vec<&[f64; 6]> = step.velocity.values().collect();
+    let inertia_flat: Vec<&f64> = step.inertia.values().collect();
+    for (slot, node) in nodes.values().enumerate() {
+        let position = position_flat[slot];
+        let displacement = displacement_flat[slot];
+        let acceleration = acceleration_flat[slot];
+        let mass_acceleration = &full[slot];
+        let force = force_flat[slot];
+        let shell_force = shell_force_flat[slot];
+        let incoming = incoming_flat[slot];
+        let outgoing = outgoing_flat[slot];
+        let inertia = *inertia_flat[slot];
+        let mask = fixed_mask[slot];
+        let driven = driven_flag[slot];
         if !node.mass.is_finite()
             || !node.inertia.is_finite()
             || node.mass <= 0.
             || node.inertia <= 0.
-            || !step.inertia[&id].is_finite()
-            || step.inertia[&id] <= 0.
+            || !inertia.is_finite()
+            || inertia <= 0.
         {
             return Err("invalid BOXBEAM physical or scaled inertia".into());
         }
-        let position = &state.position[&id];
-        let displacement = &state.displacement[&id];
-        let acceleration = &step.acceleration[&id];
-        let mass_acceleration = &full[&id];
-        let force = &step.force[&id];
-        let shell_force = &step.shells.force[&id];
-        let incoming = &state.velocity[&id];
-        let outgoing = &step.velocity[&id];
-        let inertia = step.inertia[&id];
         let q = std::array::from_fn(|d| if d < 3 { position[d] } else { displacement[d] });
         let mut da = [0.; 6];
         let mut forces = [[0.; 6]; 5];
@@ -211,8 +241,7 @@ fn epoch(state: &State, step: &Step) -> Result<Epoch, String> {
             };
             da[d] = physical * a;
             let f = force[d];
-            let constrained = state.shells.model.fixed.contains(&(id, d))
-                || (d == 2 && state.shells.model.driven.contains(&id));
+            let constrained = mask & (1 << d) != 0 || (d == 2 && driven);
             forces[0][d] = shell_force[d];
             forces[1][d] = f - forces[0][d];
             forces[2][d] = if constrained { ma - f } else { 0. };
@@ -286,7 +315,8 @@ impl Ledger {
             initial_contact = self.initial_contact;
             initial_internal = self.initial_internal;
             initial_staggering = self.initial_staggering;
-            let evaluate = |id: i64,
+            let evaluate = |index: usize,
+                            id: i64,
                             q: &super::native::shells::model::Quad|
              -> Result<shell_work::Report, String> {
                 let mut indices = [0; 4];
@@ -298,38 +328,44 @@ impl Ledger {
                 }
                 let old_position = indices.map(|i| old.position[i]);
                 let position = indices.map(|i| e.position[i]);
-                shell_work::evaluate(shell_work::Input {
-                    old_corners: old_position.map(|p| [p[0], p[1], p[2]]),
-                    corners: position.map(|p| [p[0], p[1], p[2]]),
-                    old_velocity: indices.map(|i| old.velocity[i]),
-                    velocity: indices.map(|i| e.velocity[i]),
-                    drift: std::array::from_fn(|n| {
-                        std::array::from_fn(|d| position[n][d] - old_position[n][d])
-                    }),
-                    old: &state.shells.elements[&id],
-                    new: &step.shells.elements[&id],
-                    quad: q,
-                    material: &state.shells.model.material,
-                    dt: old.dt,
-                })
+                // Epoch frames were evaluated from these same corners.
+                shell_work::evaluate_with_frames(
+                    shell_work::Input {
+                        old_corners: old_position.map(|p| [p[0], p[1], p[2]]),
+                        corners: position.map(|p| [p[0], p[1], p[2]]),
+                        old_velocity: indices.map(|i| old.velocity[i]),
+                        velocity: indices.map(|i| e.velocity[i]),
+                        drift: std::array::from_fn(|n| {
+                            std::array::from_fn(|d| position[n][d] - old_position[n][d])
+                        }),
+                        old: &state.shells.elements[&id],
+                        new: &step.shells.elements[&id],
+                        quad: q,
+                        material: &state.shells.model.material,
+                        dt: old.dt,
+                    },
+                    &old.frames[index],
+                    &e.frames[index],
+                )
             };
             let mut parallel = state.shells.pool.as_ref().map(|pool| {
                 let quads = state.shells.model.quads.iter().collect::<Vec<_>>();
                 pool.install(|| {
                     quads
                         .par_iter()
-                        .map(|&(id, q)| evaluate(*id, q))
+                        .enumerate()
+                        .map(|(index, &(id, q))| evaluate(index, *id, q))
                         .collect::<Vec<_>>()
                 })
                 .into_iter()
             });
-            for (&id, q) in &state.shells.model.quads {
+            for (index, (&id, q)) in state.shells.model.quads.iter().enumerate() {
                 let r = if let Some(results) = &mut parallel {
                     results
                         .next()
                         .expect("one work report per original BOXBEAM shell")?
                 } else {
-                    evaluate(id, q)?
+                    evaluate(index, id, q)?
                 };
                 shell_work.physical_hourglass += r.hourglass_physical_work;
                 shell_work.viscous_hourglass += r.hourglass_viscous_work;

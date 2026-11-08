@@ -361,23 +361,24 @@ impl Contact {
         {
             return Err("invalid TYPE11 assembly kinematics/time".into());
         }
+        // Capture velocity/mass here so the pair loop needs no map lookups.
         let mut geometry = Vec::with_capacity(self.edges.len());
         for edge in &self.edges {
-            let a = nodes
+            let first = nodes
                 .get(&edge.nodes[0])
-                .ok_or("missing TYPE11 edge node")?
-                .state
-                .position;
-            let b = nodes
+                .ok_or("missing TYPE11 edge node")?;
+            let second = nodes
                 .get(&edge.nodes[1])
-                .ok_or("missing TYPE11 edge node")?
-                .state
-                .position;
+                .ok_or("missing TYPE11 edge node")?;
+            let a = first.state.position;
+            let b = second.state.position;
             geometry.push((
                 a,
                 b,
                 std::array::from_fn::<_, 3, _>(|i| a[i].min(b[i])),
                 std::array::from_fn::<_, 3, _>(|i| a[i].max(b[i])),
+                [first.state.velocity, second.state.velocity],
+                [first.parameters.mass, second.parameters.mass],
             ));
         }
         let mut indexed: Vec<_> = (0..self.edges.len())
@@ -406,7 +407,7 @@ impl Contact {
         };
         let mut removed = self.inactive.clone();
         for (main_id, main) in self.edges.iter().enumerate() {
-            let (ma, mb, lo, hi) = geometry[main_id];
+            let (ma, mb, lo, hi, main_velocity, main_mass) = geometry[main_id];
             let end = indexed.partition_point(|&i| geometry[i].2[0] <= hi[0] + self.gap);
             // Preserve the original x-sorted accumulation order after the
             // conservative 3D query. Oversized boxes use the original scan.
@@ -430,17 +431,18 @@ impl Contact {
                 {
                     continue;
                 }
-                let (sa, sb, slo, shi) = geometry[secondary_id];
+                let (sa, sb, slo, shi, secondary_velocity, secondary_mass) =
+                    geometry[secondary_id];
                 if (0..3).any(|i| shi[i] < lo[i] - self.gap || slo[i] > hi[i] + self.gap) {
                     continue;
                 }
                 let r = pair::evaluate(pair::Input {
                     secondary: [sa, sb],
                     main: [ma, mb],
-                    secondary_velocity: secondary.nodes.map(|id| nodes[&id].state.velocity),
-                    main_velocity: main.nodes.map(|id| nodes[&id].state.velocity),
-                    secondary_mass: secondary.nodes.map(|id| nodes[&id].parameters.mass),
-                    main_mass: main.nodes.map(|id| nodes[&id].parameters.mass),
+                    secondary_velocity,
+                    main_velocity,
+                    secondary_mass,
+                    main_mass,
                     secondary_stiffness: secondary.stiffness,
                     main_stiffness: main.stiffness,
                     gap: self.gap,

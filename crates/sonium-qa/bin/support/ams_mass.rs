@@ -32,7 +32,9 @@ pub(crate) struct Coupling {
 
 #[derive(Debug, Clone)]
 pub(crate) struct Mass {
-    rows: BTreeMap<i64, BTreeMap<i64, f64>>,
+    // Source-inspection rows are rebuilt from the indexed form on demand;
+    // the hot assembly path never materializes nested maps.
+    rows: std::sync::OnceLock<BTreeMap<i64, BTreeMap<i64, f64>>>,
     indexed: Indexed,
 }
 
@@ -44,33 +46,6 @@ struct Indexed {
     columns: Vec<usize>,
     values: Vec<f64>,
     diagonal: Vec<f64>,
-}
-impl Indexed {
-    fn from_rows(rows: &BTreeMap<i64, BTreeMap<i64, f64>>) -> Self {
-        let ids: Vec<_> = rows.keys().copied().collect();
-        let indices: BTreeMap<_, _> = ids.iter().enumerate().map(|(i, &id)| (id, i)).collect();
-        let capacity = rows.values().map(BTreeMap::len).sum();
-        let mut offsets = Vec::with_capacity(ids.len() + 1);
-        let mut columns = Vec::with_capacity(capacity);
-        let mut values = Vec::with_capacity(capacity);
-        let mut diagonal = Vec::with_capacity(ids.len());
-        offsets.push(0);
-        for (&id, row) in rows {
-            diagonal.push(row[&id]);
-            for (&column, &value) in row {
-                columns.push(indices[&column]);
-                values.push(value);
-            }
-            offsets.push(values.len());
-        }
-        Self {
-            ids,
-            offsets,
-            columns,
-            values,
-            diagonal,
-        }
-    }
 }
 
 #[derive(Debug)]
@@ -118,8 +93,29 @@ impl Mass {
         {
             return Err("invalid AMS physical masses/native selection".into());
         }
-        let mut rows: BTreeMap<i64, BTreeMap<i64, f64>> =
-            physical.keys().map(|&id| (id, BTreeMap::new())).collect();
+        // Flat rows in ascending physical-ID slot order. Each entry receives
+        // the same sequence of additions as the nested-map assembly; rows
+        // are sorted by column before the diagonal row sum, as map order did.
+        let ids: Vec<i64> = physical.keys().copied().collect();
+        let slot = |node: i64| ids.binary_search(&node);
+        let native_flat: Vec<bool> = native.values().copied().collect();
+        let mut rows: Vec<Vec<(usize, f64)>> = vec![Vec::new(); ids.len()];
+        let add =
+            |rows: &mut Vec<Vec<(usize, f64)>>, i: usize, j: usize, delta: f64, subtract: bool| {
+                let row = &mut rows[i];
+                let entry = match row.iter_mut().find(|(column, _)| *column == j) {
+                    Some(entry) => entry,
+                    None => {
+                        row.push((j, 0.));
+                        row.last_mut().expect("just pushed AMS row entry")
+                    }
+                };
+                if subtract {
+                    entry.1 -= delta;
+                } else {
+                    entry.1 += delta;
+                }
+            };
         for quad in quads {
             if !quad.increment.is_finite()
                 || quad.increment < 0.
@@ -138,14 +134,14 @@ impl Mass {
             if off == 0. {
                 continue;
             }
-            for &i in &quad.nodes {
-                for &j in &quad.nodes {
-                    if i != j && (native[&i] || native[&j]) {
-                        *rows
-                            .get_mut(&i)
-                            .ok_or("unknown AMS row")?
-                            .entry(j)
-                            .or_default() += off;
+            let mut quad_slots = [0usize; 4];
+            for (entry, node) in quad_slots.iter_mut().zip(quad.nodes) {
+                *entry = slot(node).map_err(|_| "unknown AMS row".to_string())?;
+            }
+            for &i in &quad_slots {
+                for &j in &quad_slots {
+                    if i != j && (native_flat[i] || native_flat[j]) {
+                        add(&mut rows, i, j, off, false);
                     }
                 }
             }
@@ -163,37 +159,66 @@ impl Mass {
             if coupling.increment == 0. {
                 continue;
             }
-            *rows
-                .get_mut(&i)
-                .ok_or("unknown AMS endpoint")?
-                .entry(j)
-                .or_default() -= coupling.increment;
-            *rows
-                .get_mut(&j)
-                .ok_or("unknown AMS endpoint")?
-                .entry(i)
-                .or_default() -= coupling.increment;
+            let i = slot(i).map_err(|_| "unknown AMS endpoint".to_string())?;
+            let j = slot(j).map_err(|_| "unknown AMS endpoint".to_string())?;
+            add(&mut rows, i, j, coupling.increment, true);
+            add(&mut rows, j, i, coupling.increment, true);
         }
-        for (&id, row) in &mut rows {
-            row.retain(|_, value| *value != 0.);
+        let capacity: usize = rows.iter().map(Vec::len).sum::<usize>() + ids.len();
+        let mut offsets = Vec::with_capacity(ids.len() + 1);
+        let mut columns = Vec::with_capacity(capacity);
+        let mut values = Vec::with_capacity(capacity);
+        let mut diagonal = Vec::with_capacity(ids.len());
+        offsets.push(0);
+        for (index, row) in rows.iter_mut().enumerate() {
+            row.sort_unstable_by_key(|(column, _)| *column);
+            row.retain(|(_, value)| *value != 0.);
             // SMS_BUILD_DIAG subtracts the row entries before adding MS.
-            let mut diagonal = 0.;
-            for value in row.values() {
-                diagonal -= value;
+            let mut diag = 0.;
+            for (_, value) in row.iter() {
+                diag -= value;
             }
-            diagonal += physical[&id];
-            row.insert(id, diagonal);
-            if row.values().any(|v| !v.is_finite()) {
+            diag += physical[&ids[index]];
+            let at = row.partition_point(|(column, _)| *column < index);
+            row.insert(at, (index, diag));
+            if row.iter().any(|(_, v)| !v.is_finite()) {
                 return Err("overflowing AMS mass assembly".into());
             }
+            diagonal.push(diag);
+            for &(column, value) in row.iter() {
+                columns.push(column);
+                values.push(value);
+            }
+            offsets.push(values.len());
         }
-        let indexed = Indexed::from_rows(&rows);
-        Ok(Self { rows, indexed })
+        Ok(Self {
+            rows: std::sync::OnceLock::new(),
+            indexed: Indexed {
+                ids,
+                offsets,
+                columns,
+                values,
+                diagonal,
+            },
+        })
     }
 
     /// Returns immutable assembled rows for source-matrix inspection.
     pub(crate) fn rows(&self) -> &BTreeMap<i64, BTreeMap<i64, f64>> {
-        &self.rows
+        self.rows.get_or_init(|| {
+            let mut rows = BTreeMap::new();
+            for (index, &id) in self.indexed.ids.iter().enumerate() {
+                let mut row = BTreeMap::new();
+                for entry in self.indexed.offsets[index]..self.indexed.offsets[index + 1] {
+                    row.insert(
+                        self.indexed.ids[self.indexed.columns[entry]],
+                        self.indexed.values[entry],
+                    );
+                }
+                rows.insert(id, row);
+            }
+            rows
+        })
     }
 
     /// Applies the coupled mass matrix to three-component nodal fields.
@@ -201,13 +226,25 @@ impl Mass {
     /// # Errors
     /// Rejects missing or nonfinite fields and overflowing products.
     pub(crate) fn apply(&self, x: &Fields) -> Result<Fields, String> {
-        if self.rows.keys().ne(x.keys()) || x.values().flatten().any(|v| !v.is_finite()) {
+        if self.indexed.ids.iter().ne(x.keys()) || x.values().flatten().any(|v| !v.is_finite()) {
             return Err("invalid AMS vector field".into());
         }
         // Input keys have the identical checked order as the immutable index.
         let input: Vec<_> = x.values().copied().collect();
-        let mut y = Fields::new();
-        for (i, &id) in self.indexed.ids.iter().enumerate() {
+        let flat = self.apply_flat(&input)?;
+        Ok(self.indexed.ids.iter().copied().zip(flat).collect())
+    }
+
+    /// Applies the coupled mass matrix to fields in ascending-ID slot order.
+    ///
+    /// # Errors
+    /// Rejects wrong-length or nonfinite fields and overflowing products.
+    pub(crate) fn apply_flat(&self, input: &[[f64; 3]]) -> Result<Vec<[f64; 3]>, String> {
+        if input.len() != self.indexed.ids.len() || input.iter().flatten().any(|v| !v.is_finite()) {
+            return Err("invalid AMS vector field".into());
+        }
+        let mut y = Vec::with_capacity(input.len());
+        for i in 0..self.indexed.ids.len() {
             let mut value = input[i].map(|v| self.indexed.diagonal[i] * v);
             // SMS_MAV_LT starts with the diagonal, then visits off-diagonals.
             for entry in self.indexed.offsets[i]..self.indexed.offsets[i + 1] {
@@ -222,7 +259,7 @@ impl Mass {
             if value.iter().any(|v| !v.is_finite()) {
                 return Err("overflowing AMS matrix product".into());
             }
-            y.insert(id, value);
+            y.push(value);
         }
         Ok(y)
     }
@@ -241,10 +278,11 @@ impl Mass {
         prescribed: &BTreeMap<i64, [Option<f64>; 3]>,
         tolerance: f64,
     ) -> Result<Solution, String> {
-        if self.rows.keys().ne(force.keys())
+        if self.indexed.ids.iter().ne(force.keys())
             || force.values().flatten().any(|v| !v.is_finite())
             || prescribed.iter().any(|(n, v)| {
-                !self.rows.contains_key(n) || v.iter().flatten().any(|a| !a.is_finite())
+                self.indexed.ids.binary_search(n).is_err()
+                    || v.iter().flatten().any(|a| !a.is_finite())
             })
             || !tolerance.is_finite()
             || tolerance <= 0.
@@ -259,7 +297,7 @@ impl Mass {
             .map(|n| prescribed.get(n).copied().unwrap_or([None; 3]))
             .collect();
         let force_values: Vec<_> = force.values().copied().collect();
-        let dimension = 3 * self.rows.len();
+        let dimension = 3 * self.indexed.ids.len();
         let mut rhs = vec![0.; dimension];
         // Both node maps are ordered, so each eliminated row already has
         // unique ascending column indices. Preserve those exact values/order

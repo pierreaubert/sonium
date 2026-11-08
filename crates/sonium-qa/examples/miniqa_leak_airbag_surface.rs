@@ -12,6 +12,10 @@
 )]
 #[path = "../bin/support/leak_shell_dynamics.rs"]
 mod dynamics;
+#[expect(
+    dead_code,
+    reason = "The coupled drivers consume the slot-order surface API."
+)]
 #[path = "../bin/support/leak_airbag_surface.rs"]
 mod native;
 

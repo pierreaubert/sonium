@@ -2,6 +2,7 @@
 
 // Rust guideline compliant 2026-10-09
 use super::super as native;
+use super::profile::{self, stage};
 #[path = "leak_contact_work.rs"]
 mod contact;
 #[path = "leak58_nodal_work.rs"]
@@ -40,12 +41,27 @@ impl Ledger {
         gauge: f64,
         dt: f64,
     ) -> Result<Pending, String> {
-        self.nodal = self.nodal.advance_pressure(old, &loads, dt)?;
+        self.nodal = {
+            let _span = profile::span(stage::WORK_NODAL);
+            self.nodal.advance_pressure(old, &loads, dt)?
+        };
+        let pressure = {
+            let _span = profile::span(stage::WORK_PRESSURE_SNAP);
+            pressure::Snapshot::capture_applied(old, loads, gauge)?
+        };
+        let shell = {
+            let _span = profile::span(stage::WORK_SHELL_SNAP);
+            shell::Snapshot::capture(old)
+        };
+        let contact = {
+            let _span = profile::span(stage::WORK_CONTACT_SNAP);
+            contact::Snapshot::capture(old)?
+        };
         Ok(Pending {
             ledger: self,
-            pressure: pressure::Snapshot::capture_applied(old, loads, gauge)?,
-            shell: shell::Snapshot::capture(old),
-            contact: contact::Snapshot::capture(old)?,
+            pressure,
+            shell,
+            contact,
         })
     }
 }
@@ -62,11 +78,20 @@ impl Pending {
         terms: pressure::Subcycle,
     ) -> Result<Ledger, String> {
         let mut ledger = self.ledger;
-        ledger.pressure = ledger
-            .pressure
-            .advance_subcycled(self.pressure, next, terms)?;
-        ledger.shell = ledger.shell.advance(self.shell, next)?;
-        ledger.contact = ledger.contact.advance(self.contact, next)?;
+        ledger.pressure = {
+            let _span = profile::span(stage::WORK_PRESSURE_ADV);
+            ledger
+                .pressure
+                .advance_subcycled(self.pressure, next, terms)?
+        };
+        ledger.shell = {
+            let _span = profile::span(stage::WORK_SHELL_ADV);
+            ledger.shell.advance(self.shell, next)?
+        };
+        ledger.contact = {
+            let _span = profile::span(stage::WORK_CONTACT_ADV);
+            ledger.contact.advance(self.contact, next)?
+        };
         ledger.gas = gas;
         Ok(ledger)
     }

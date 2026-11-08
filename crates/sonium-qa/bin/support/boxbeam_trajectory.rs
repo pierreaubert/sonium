@@ -86,6 +86,9 @@ fn run_with_audit(
     let mut work_ledger = options.work.then(work::Ledger::default);
     let mut worst_work = 0_f64;
     let mut audit = check_work.then(work_audit::Audit::default);
+    // Opt-in stage timers (SONIUM_BOXBEAM_PROFILE): evaluate, history, work.
+    let profile = std::env::var_os("SONIUM_BOXBEAM_PROFILE").is_some();
+    let mut profile_ns = [0u128; 3];
     while state.time < options.end - 1e-12 * options.end {
         let controls = native::Controls {
             maximum_dt: options.dt.min(options.end - state.time),
@@ -93,17 +96,26 @@ fn run_with_audit(
             factor: 0.67,
             tolerance: 1e-11,
         };
+        let t0 = profile.then(std::time::Instant::now);
         let step = state.evaluate(controls).map_err(|e| {
             format!(
                 "BOXBEAM history cycle{} time{}:{e}",
                 state.cycle, state.time
             )
         })?;
+        if let Some(t) = t0 {
+            profile_ns[0] += t.elapsed().as_nanos();
+        }
+        let t1 = profile.then(std::time::Instant::now);
         let report = history::observe(&state, &step, &ledger)?;
+        if let Some(t) = t1 {
+            profile_ns[1] += t.elapsed().as_nanos();
+        }
         if let Some(audit) = &mut audit {
             audit.maximum_executed_dt = audit.maximum_executed_dt.max(step.dt);
             audit.active_cap_steps += usize::from(step.dt == options.dt);
         }
+        let t2 = profile.then(std::time::Instant::now);
         let work_sample = sample_work(
             &mut work_ledger,
             &state,
@@ -111,6 +123,9 @@ fn run_with_audit(
             &mut worst_work,
             audit.as_mut(),
         )?;
+        if let Some(t) = t2 {
+            profile_ns[2] += t.elapsed().as_nanos();
+        }
         if state.time + 1e-12 >= next_output {
             let mut row = serde_json::json!({"time":state.time,"timestep":step.dt,"original_histories":report.channels});
             if let Some(sample) = &work_sample {
@@ -128,6 +143,23 @@ fn run_with_audit(
         contact_pairs += step.contact.pairs.len();
         ledger = report.ledger;
         state.commit(step);
+    }
+    if profile {
+        eprintln!(
+            "BOXBEAM_PROFILE steps={} evaluate_s={:.3} history_s={:.3} work_s={:.3}",
+            state.cycle,
+            profile_ns[0] as f64 / 1e9,
+            profile_ns[1] as f64 / 1e9,
+            profile_ns[2] as f64 / 1e9,
+        );
+        let ns = native::profile_snapshot();
+        eprintln!(
+            "BOXBEAM_EVAL_PROFILE shells_s={:.3} contact_s={:.3} mass_build_s={:.3} mass_solve_s={:.3}",
+            ns[0] as f64 / 1e9,
+            ns[1] as f64 / 1e9,
+            ns[2] as f64 / 1e9,
+            ns[3] as f64 / 1e9,
+        );
     }
     writer.flush().map_err(|e| e.to_string())?;
     let mut summary = serde_json::json!({"steps":state.cycle,"time":state.time,"samples":samples,"physical_histories":37,

@@ -15,6 +15,29 @@ pub(crate) mod mass;
 pub(crate) mod rotation;
 use std::collections::BTreeMap;
 
+// Opt-in evaluate sub-stage timers (SONIUM_BOXBEAM_PROFILE). Buckets:
+// [shells, contact, mass build, mass solve] nanoseconds.
+fn profile_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("SONIUM_BOXBEAM_PROFILE").is_some())
+}
+static PROFILE_NS: [std::sync::atomic::AtomicU64; 4] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+
+/// Returns accumulated evaluate sub-stage nanoseconds for diagnostics.
+pub(crate) fn profile_snapshot() -> [u64; 4] {
+    std::array::from_fn(|i| PROFILE_NS[i].load(std::sync::atomic::Ordering::Relaxed))
+}
+
+fn profile_add(bucket: usize, started: Option<std::time::Instant>) {
+    if let Some(t) = started {
+        PROFILE_NS[bucket].fetch_add(
+            u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Controls {
     pub(crate) maximum_dt: f64,
@@ -31,6 +54,15 @@ pub(crate) struct State {
     pub(crate) displacement: BTreeMap<i64, [f64; 6]>,
     pub(crate) inertia: BTreeMap<i64, f64>,
     pub(crate) relative_inertia: BTreeMap<i64, f64>,
+    // Static mass-solve inputs cached once (model never changes).
+    physical_mass: BTreeMap<i64, f64>,
+    selected_all: BTreeMap<i64, bool>,
+    quad_ids: Vec<i64>,
+    quad_nodes: Vec<[i64; 4]>,
+    // Sorted-ID slot caches aligned with model node/quad iteration order.
+    node_ids: Vec<i64>,
+    quad_node_slots: Vec<[usize; 4]>,
+    fixed_mask: Vec<u8>,
     pub(crate) time: f64,
     pub(crate) previous_dt: f64,
     pub(crate) cycle: usize,
@@ -79,6 +111,34 @@ impl State {
             .map(|(&id, n)| (id, n.inertia))
             .collect();
         let relative_inertia = shells.model.nodes.keys().map(|&id| (id, 0.)).collect();
+        let physical_mass = shells
+            .model
+            .nodes
+            .iter()
+            .map(|(&id, n)| (id, n.mass))
+            .collect();
+        let selected_all = shells.model.nodes.keys().map(|&id| (id, true)).collect();
+        let quad_ids: Vec<i64> = shells.model.quads.keys().copied().collect();
+        let quad_nodes: Vec<[i64; 4]> = shells.model.quads.values().map(|q| q.nodes).collect();
+        let node_ids: Vec<i64> = shells.model.nodes.keys().copied().collect();
+        let mut quad_node_slots = Vec::with_capacity(quad_nodes.len());
+        for nodes in &quad_nodes {
+            let mut slots = [0usize; 4];
+            for (slot, node) in slots.iter_mut().zip(nodes) {
+                *slot = node_ids
+                    .binary_search(node)
+                    .map_err(|_| "unknown BOXBEAM stiffness node".to_string())?;
+            }
+            quad_node_slots.push(slots);
+        }
+        let mut fixed_mask = vec![0u8; node_ids.len()];
+        for &(id, axis) in &shells.model.fixed {
+            if axis < 8
+                && let Ok(slot) = node_ids.binary_search(&id)
+            {
+                fixed_mask[slot] |= 1 << axis;
+            }
+        }
         Ok(Self {
             shells,
             contact,
@@ -87,6 +147,13 @@ impl State {
             displacement,
             inertia,
             relative_inertia,
+            physical_mass,
+            selected_all,
+            quad_ids,
+            quad_nodes,
+            node_ids,
+            quad_node_slots,
+            fixed_mask,
             time: 0.,
             previous_dt: 0.,
             cycle: 0,
@@ -124,6 +191,8 @@ impl State {
         {
             return Err("invalid BOXBEAM native integration controls or history".into());
         }
+        let profile = profile_enabled();
+        let t_shells = profile.then(std::time::Instant::now);
         let model = &self.shells.model;
         let shells = self.shells.evaluate(
             &self.position,
@@ -134,6 +203,8 @@ impl State {
                 factor: controls.factor,
             },
         )?;
+        profile_add(0, t_shells);
+        let t_contact = profile.then(std::time::Instant::now);
         let contact = self.contact.evaluate(
             model,
             &self.position,
@@ -142,44 +213,47 @@ impl State {
             controls.target,
             controls.factor,
         )?;
+        profile_add(1, t_contact);
         let mut dt = controls.maximum_dt.min(shells.timestep);
         if let Some(limit) = contact.timestep {
             dt = dt.min(limit);
         }
-        let mut inertia = BTreeMap::new();
-        let mut relative_inertia = BTreeMap::new();
+        // Flat slot arrays share the validated ascending node order; the
+        // stiffness scatter and inertia sums below keep map visitation order.
+        let mut inertia: Vec<f64> = Vec::with_capacity(self.node_ids.len());
+        let mut relative_inertia: Vec<f64> = Vec::with_capacity(self.node_ids.len());
         let mut added_inertia = 0.;
-        let mut nodal_stiffness: BTreeMap<_, _> =
-            model.nodes.keys().map(|&id| (id, [0.; 2])).collect();
+        let mut nodal_stiffness = vec![[0.; 2]; self.node_ids.len()];
         // Ordinary CUPDT3 contributes each element STI/STIR to all four
         // corners. These are not the FAC-weighted QBAT CUPDTN3 coefficients.
-        for (&id, quad) in &model.quads {
-            for node in quad.nodes {
-                let sum = nodal_stiffness
-                    .get_mut(&node)
-                    .ok_or("unknown BOXBEAM stiffness node")?;
-                for (value, element) in sum.iter_mut().zip(shells.stiffness[&id]) {
+        for (slots, element) in self.quad_node_slots.iter().zip(shells.stiffness.values()) {
+            for &slot in slots {
+                let sum = &mut nodal_stiffness[slot];
+                for (value, element) in sum.iter_mut().zip(*element) {
                     *value += element;
                 }
             }
         }
-        for (&id, value) in &contact.stiffness {
-            nodal_stiffness
-                .get_mut(&id)
-                .ok_or("unknown contact stiffness node")?[0] += value;
+        for (sum, value) in nodal_stiffness.iter_mut().zip(contact.stiffness.values()) {
+            sum[0] += value;
         }
-        for &id in model.nodes.keys() {
+        for ((&old_inertia, stiffness), &old_relative) in self
+            .inertia
+            .values()
+            .zip(nodal_stiffness.iter())
+            .zip(self.relative_inertia.values())
+        {
             let step = rotation::update(
                 rotation::Node {
-                    inertia: self.inertia[&id],
-                    stiffness: nodal_stiffness[&id][1],
-                    relative_added: self.relative_inertia[&id],
+                    inertia: old_inertia,
+                    stiffness: stiffness[1],
+                    relative_added: old_relative,
                 },
                 controls.target,
                 controls.factor,
             )?;
-            inertia.insert(id, step.inertia);
-            relative_inertia.insert(id, step.relative_added);
+            inertia.push(step.inertia);
+            relative_inertia.push(step.relative_added);
             added_inertia += step.added;
             dt = dt.min(step.timestep);
         }
@@ -192,26 +266,22 @@ impl State {
         {
             return Err("invalid BOXBEAM native integration timestep".into());
         }
-        let mut force = shells.force.clone();
-        for (&id, load) in &contact.force {
-            for (slot, value) in force
-                .get_mut(&id)
-                .ok_or("missing native contact force node")?[..3]
-                .iter_mut()
-                .zip(load)
-            {
+        let mut force: Vec<[f64; 6]> = shells.force.values().copied().collect();
+        for (entries, load) in force.iter_mut().zip(contact.force.values()) {
+            for (slot, value) in entries[..3].iter_mut().zip(load) {
                 *slot += value;
             }
         }
-        let physical = model.nodes.iter().map(|(&id, n)| (id, n.mass)).collect();
         // The original empty /AMS selection includes every physical node.
-        let selected = model.nodes.keys().map(|&id| (id, true)).collect();
-        let quads: Vec<_> = model
-            .quads
+        let physical = &self.physical_mass;
+        let selected = &self.selected_all;
+        let quads: Vec<_> = self
+            .quad_nodes
             .iter()
-            .map(|(&id, q)| mass::Quad {
-                nodes: q.nodes,
-                increment: shells.elements[&id].mass_increment,
+            .zip(shells.elements.values())
+            .map(|(&nodes, element)| mass::Quad {
+                nodes,
+                increment: element.mass_increment,
                 enabled: true,
             })
             .collect();
@@ -220,10 +290,14 @@ impl State {
             .iter()
             .map(|&(nodes, increment)| mass::Coupling { nodes, increment })
             .collect();
-        let mass = mass::Mass::from_quads_and_couplings(&physical, &selected, &quads, &couplings)?;
-        let translational = force
+        let t_mass = profile.then(std::time::Instant::now);
+        let mass = mass::Mass::from_quads_and_couplings(physical, selected, &quads, &couplings)?;
+        profile_add(2, t_mass);
+        let translational = self
+            .node_ids
             .iter()
-            .map(|(&id, f)| (id, [f[0], f[1], f[2]]))
+            .copied()
+            .zip(force.iter().map(|f| [f[0], f[1], f[2]]))
             .collect();
         let mut prescribed = BTreeMap::new();
         for &(id, axis) in &model.fixed {
@@ -235,24 +309,35 @@ impl State {
             let acceleration = (model.imposed_velocity - self.velocity[&id][2]) / kick;
             prescribed.entry(id).or_insert([None; 3])[2] = Some(acceleration);
         }
+        let t_solve = profile.then(std::time::Instant::now);
         let solution = mass.solve(&translational, &prescribed, controls.tolerance)?;
-        let mut acceleration = BTreeMap::new();
-        let mut position = BTreeMap::new();
-        let mut velocity = BTreeMap::new();
-        let mut displacement = BTreeMap::new();
-        for &id in model.nodes.keys() {
+        profile_add(3, t_solve);
+        let mut acceleration: Vec<[f64; 6]> = Vec::with_capacity(self.node_ids.len());
+        let mut position: Vec<[f64; 3]> = Vec::with_capacity(self.node_ids.len());
+        let mut velocity: Vec<[f64; 6]> = Vec::with_capacity(self.node_ids.len());
+        let mut displacement: Vec<[f64; 6]> = Vec::with_capacity(self.node_ids.len());
+        for (
+            (((((solved, force), &inertia_i), old_velocity), old_position), old_displacement),
+            &mask,
+        ) in solution
+            .acceleration
+            .values()
+            .zip(force.iter())
+            .zip(inertia.iter())
+            .zip(self.velocity.values())
+            .zip(self.position.values())
+            .zip(self.displacement.values())
+            .zip(self.fixed_mask.iter())
+        {
             let mut a = [0.; 6];
-            a[..3].copy_from_slice(&solution.acceleration[&id]);
+            a[..3].copy_from_slice(solved);
             for axis in 3..6 {
-                a[axis] = if model.fixed.contains(&(id, axis)) {
+                a[axis] = if mask & (1 << axis) != 0 {
                     0.
                 } else {
-                    force[&id][axis] / inertia[&id]
+                    force[axis] / inertia_i
                 };
             }
-            let old_velocity = &self.velocity[&id];
-            let old_position = &self.position[&id];
-            let old_displacement = &self.displacement[&id];
             let v: [f64; 6] = std::array::from_fn(|i| old_velocity[i] + kick * a[i]);
             let x: [f64; 3] = std::array::from_fn(|i| old_position[i] + dt * v[i]);
             let d: [f64; 6] = std::array::from_fn(|i| old_displacement[i] + dt * v[i]);
@@ -264,28 +349,29 @@ impl State {
             {
                 return Err("nonfinite BOXBEAM native trajectory candidate".into());
             }
-            acceleration.insert(id, a);
-            position.insert(id, x);
-            velocity.insert(id, v);
-            displacement.insert(id, d);
+            acceleration.push(a);
+            position.push(x);
+            velocity.push(v);
+            displacement.push(d);
         }
         if !(self.time + dt).is_finite() || self.time + dt <= self.time {
             return Err("BOXBEAM native time cannot advance".into());
         }
+        let ids = &self.node_ids;
         Ok(Step {
             shells,
             contact,
             mass,
             solution,
-            force,
-            nodal_stiffness,
-            acceleration,
-            inertia,
-            relative_inertia,
+            force: ids.iter().copied().zip(force).collect(),
+            nodal_stiffness: ids.iter().copied().zip(nodal_stiffness).collect(),
+            acceleration: ids.iter().copied().zip(acceleration).collect(),
+            inertia: ids.iter().copied().zip(inertia).collect(),
+            relative_inertia: ids.iter().copied().zip(relative_inertia).collect(),
             added_inertia,
-            position,
-            velocity,
-            displacement,
+            position: ids.iter().copied().zip(position).collect(),
+            velocity: ids.iter().copied().zip(velocity).collect(),
+            displacement: ids.iter().copied().zip(displacement).collect(),
             dt,
         })
     }

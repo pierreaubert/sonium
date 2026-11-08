@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone)]
 pub(crate) struct Permeability {
     laws: BTreeMap<i64, FabricPorosity>,
+    // Same ascending-ID sequence as `laws`, for map-free zipped iteration.
+    ordered: Vec<(i64, FabricPorosity)>,
 }
 
 #[cfg(test)]
@@ -143,7 +145,8 @@ impl Permeability {
         if laws.keys().ne(surface.faces.keys()) {
             return Err("incomplete original porous surface".into());
         }
-        Ok(Self { laws })
+        let ordered = laws.iter().map(|(&id, &law)| (id, law)).collect();
+        Ok(Self { laws, ordered })
     }
     /// Sums current open/covered flow areas with original six-bin accumulation.
     ///
@@ -166,9 +169,11 @@ impl Permeability {
         }
         let mut open = SixFloat::default();
         let mut covered = SixFloat::default();
-        for (&id, law) in &self.laws {
+        // Both sequences ascend by element ID (key equality checked above),
+        // so the six-bin accumulation order is unchanged.
+        for (&(id, law), face) in self.ordered.iter().zip(geometry.faces.values()) {
             let fraction = if ignores_contact { 0. } else { coverage[&id] };
-            let a = law.effective_areas(geometry.faces[&id].area, fraction, contact)?;
+            let a = law.effective_areas(face.area, fraction, contact)?;
             open.push(a[0])?;
             covered.push(a[1])?;
         }

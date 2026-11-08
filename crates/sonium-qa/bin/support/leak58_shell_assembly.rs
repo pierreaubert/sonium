@@ -36,6 +36,8 @@ enum Shell {
 #[derive(Debug, Clone)]
 struct Element {
     nodes: Vec<i64>,
+    // Corner slots into the sorted node order (triangle padding repeats 2).
+    slots: [usize; 4],
     shell: Shell,
     thickness: f64,
     numerical: initial::NumericalParameters,
@@ -59,7 +61,8 @@ pub(crate) struct Response {
 pub(crate) struct ShellAssembly {
     elements: BTreeMap<i64, Element>,
     element_order: Vec<i64>,
-    scatter_order: Arc<[(usize, i64, usize)]>,
+    // (element position, node slot, corner) in starter group order.
+    scatter_order: Arc<[(usize, usize, usize)]>,
     node_ids: Vec<i64>,
     pub(crate) initial_energy: f64,
     audit_work: bool,
@@ -74,6 +77,12 @@ impl ShellAssembly {
     /// # Errors
     /// Rejects inconsistent formulation/geometry, connectivity, or invalid shell parameters.
     pub(crate) fn new(state: &initial::InitialState) -> Result<Self, String> {
+        let node_slots: BTreeMap<_, _> = state
+            .nodes
+            .keys()
+            .enumerate()
+            .map(|(slot, &id)| (id, slot))
+            .collect();
         let mut elements = BTreeMap::new();
         let mut initial_energy = 0.;
         for &id in &state.element_order {
@@ -129,6 +138,9 @@ impl ShellAssembly {
             elements.insert(
                 id,
                 Element {
+                    slots: std::array::from_fn(|i| {
+                        node_slots[&e.nodes[i.min(e.nodes.len() - 1)]]
+                    }),
                     nodes: e.nodes.clone(),
                     shell,
                     thickness: e.thickness,
@@ -148,7 +160,13 @@ impl ShellAssembly {
         let scatter_order = state
             .scatter_order
             .iter()
-            .map(|&(id, corner)| (positions[&id], state.elements[&id].nodes[corner], corner))
+            .map(|&(id, corner)| {
+                (
+                    positions[&id],
+                    node_slots[&state.elements[&id].nodes[corner]],
+                    corner,
+                )
+            })
             .collect::<Vec<_>>()
             .into();
         Ok(Self {
@@ -188,14 +206,14 @@ impl ShellAssembly {
         {
             return Err("incomplete or nonfinite shell nodal motion".into());
         }
+        // Motion keys were checked against `node_ids`, so values are already
+        // in sorted node-slot order; scatter accumulates into flat slots.
+        let flat_motion: Vec<Motion> = motion.values().copied().collect();
         let mut pending = self.elements.clone();
-        let mut elemental_loads = Vec::with_capacity(pending.len());
+        let mut elemental_loads: Vec<([f64; 24], Limit)> = Vec::with_capacity(pending.len());
+        let mut flat_loads = vec![NodalLoad::default(); self.node_ids.len()];
         let mut out = Response {
-            nodes: self
-                .node_ids
-                .iter()
-                .map(|&id| (id, NodalLoad::default()))
-                .collect(),
+            nodes: BTreeMap::new(),
             limits: BTreeMap::new(),
             minimum_dt: f64::INFINITY,
             material_caller_work: 0.,
@@ -208,7 +226,7 @@ impl ShellAssembly {
                 .ok_or("missing ordered pending LAW58 shell")?;
             let (force, limit, work, hg) = match &mut e.shell {
                 Shell::Quad(shell) => {
-                    let m: [Motion; 4] = std::array::from_fn(|i| motion[&e.nodes[i]]);
+                    let m: [Motion; 4] = std::array::from_fn(|i| flat_motion[e.slots[i]]);
                     let r = shell.advance(quad::VelocityStep {
                         corners: m.map(|v| v.position),
                         velocity: m.map(|v| v.velocity),
@@ -254,7 +272,7 @@ impl ShellAssembly {
                         })?);
                     }
                     (
-                        r.force.to_vec(),
+                        r.force,
                         Limit {
                             dt: r.timestep.dt,
                             translation_stiffness: r.timestep.translation_stiffness,
@@ -265,7 +283,7 @@ impl ShellAssembly {
                     )
                 }
                 Shell::Tr3(shell) => {
-                    let m: [Motion; 3] = std::array::from_fn(|i| motion[&e.nodes[i]]);
+                    let m: [Motion; 3] = std::array::from_fn(|i| flat_motion[e.slots[i]]);
                     let r = shell.advance(tr3::VelocityStep {
                         corners: m.map(|v| v.position),
                         velocity: m.map(|v| v.velocity),
@@ -294,8 +312,11 @@ impl ShellAssembly {
                             hourglass_reported: 0.,
                         })?);
                     }
+                    // Zero padding past the 18 triangle entries is never scattered.
+                    let mut force = [0.; 24];
+                    force[..18].copy_from_slice(&r.force);
                     (
-                        r.force.to_vec(),
+                        force,
                         Limit {
                             dt: r.dt,
                             translation_stiffness: r.translation_stiffness,
@@ -312,11 +333,10 @@ impl ShellAssembly {
             out.material_caller_work += work;
             out.hourglass_work += hg;
         }
-        for &(element, node, corner) in self.scatter_order.iter() {
+        for &(element, slot, corner) in self.scatter_order.iter() {
             let (force, limit) = &elemental_loads[element];
-            let n = out
-                .nodes
-                .get_mut(&node)
+            let n = flat_loads
+                .get_mut(slot)
                 .ok_or("unknown ordered shell scatter node")?;
             for (sum, value) in n.force.iter_mut().zip(&force[6 * corner..6 * corner + 6]) {
                 *sum += value;
@@ -324,6 +344,7 @@ impl ShellAssembly {
             n.translation_stiffness += limit.translation_stiffness;
             n.rotation_stiffness += limit.rotation_stiffness;
         }
+        out.nodes = self.node_ids.iter().copied().zip(flat_loads).collect();
         if !out.minimum_dt.is_finite()
             || !out.material_caller_work.is_finite()
             || !out.hourglass_work.is_finite()

@@ -201,21 +201,29 @@ impl Contact {
             pairs: BTreeSet::new(),
         };
         let mut removed = self.inactive.clone();
+        // Carry velocity/mass in the index so the pair loop needs no map lookups.
         let mut index: Vec<_> = self
             .secondaries
             .iter()
             .filter(|id| !self.inactive.contains(id))
-            .map(|&id| (id, nodes[&id].state.position))
+            .map(|&id| {
+                let node = &nodes[&id];
+                (
+                    id,
+                    node.state.position,
+                    node.state.velocity,
+                    node.parameters.mass,
+                )
+            })
             .collect();
         index.sort_unstable_by(|a, b| a.1[0].total_cmp(&b.1[0]).then(a.0.cmp(&b.0)));
         for (face_id, face) in self.faces.iter().enumerate() {
             let mut master = [[0.; 3]; 4];
+            let mut master_velocity = [[0.; 3]; 4];
             for (slot, &id) in face.nodes.iter().enumerate() {
-                master[slot] = nodes
-                    .get(&id)
-                    .ok_or("missing TYPE7 face node")?
-                    .state
-                    .position;
+                let node = nodes.get(&id).ok_or("missing TYPE7 face node")?;
+                master[slot] = node.state.position;
+                master_velocity[slot] = node.state.velocity;
             }
             let lo: [f64; 3] = std::array::from_fn(|i| {
                 master.iter().map(|p| p[i]).fold(f64::INFINITY, f64::min) - self.gap
@@ -229,7 +237,7 @@ impl Contact {
             });
             let start = index.partition_point(|p| p.1[0] < lo[0]);
             let end = index.partition_point(|p| p.1[0] <= hi[0]);
-            for &(id, position) in &index[start..end] {
+            for &(id, position, secondary_velocity, secondary_mass) in &index[start..end] {
                 if face.nodes.contains(&id)
                     || (1..3).any(|i| position[i] < lo[i] || position[i] > hi[i])
                 {
@@ -237,10 +245,10 @@ impl Contact {
                 }
                 let Some(r) = pair::evaluate(pair::Input {
                     master,
-                    master_velocity: face.nodes.map(|id| nodes[&id].state.velocity),
+                    master_velocity,
                     secondary: position,
-                    secondary_velocity: nodes[&id].state.velocity,
-                    secondary_mass: nodes[&id].parameters.mass,
+                    secondary_velocity,
+                    secondary_mass,
                     pair_stiffness: face.stiffness,
                     gap: self.gap,
                     dt: completed_dt,

@@ -32,25 +32,47 @@ pub(crate) struct LossRates {
 pub(crate) struct Coupled {
     pub(crate) mechanics: mechanics::Dynamics,
     pub(crate) gas: thermo::Thermodynamics,
-    surface: surface::Surface,
+    // Immutable after construction; shared so per-step state clones stay cheap.
+    surface: std::sync::Arc<surface::Surface>,
     external_pressure: f64,
     current_area: f64,
     timestep_factor: f64,
     pub(crate) gas_timestep: f64,
     pub(crate) surface_density: f64,
-    permeability: permeability::Permeability,
+    permeability: std::sync::Arc<permeability::Permeability>,
     pub(crate) consumed_outlet_mass: f64,
     pub(crate) consumed_outlet_enthalpy: f64,
     pub(crate) vent_mass: f64,
     pub(crate) vent_nominal_enthalpy: f64,
     // None preserves the original monolithic B-phase interval exactly.
     gas_interval: Option<f64>,
+    // Flat mechanical-load gather: shell-load node order plus, per surface
+    // face in DOMDEC2 quad-then-triangle order, its corner load slots.
+    load_order: Vec<i64>,
+    pressure_gather: Vec<(i64, [usize; 4], usize)>,
+    gather_complete: bool,
 }
 fn positions(mechanics: &mechanics::Dynamics) -> BTreeMap<i64, [f64; 3]> {
     mechanics
         .nodes
         .iter()
         .map(|(&id, n)| (id, n.state.position))
+        .collect()
+}
+fn flat_positions(
+    surface: &surface::Surface,
+    mechanics: &mechanics::Dynamics,
+) -> Result<Vec<[f64; 3]>, String> {
+    surface
+        .node_order()
+        .iter()
+        .map(|id| {
+            mechanics
+                .nodes
+                .get(id)
+                .map(|n| n.state.position)
+                .ok_or_else(|| format!("missing airbag surface node{id}"))
+        })
         .collect()
 }
 impl Coupled {
@@ -67,6 +89,30 @@ impl Coupled {
         mechanics.enable_original_edges(&deck, &initial)?;
         mechanics.enable_original_faces(&deck, &initial)?;
         let surface = surface::Surface::from_part_surface(&deck, config.surface)?;
+        let load_order: Vec<i64> = mechanics.shell_loads.nodes.keys().copied().collect();
+        let load_slots: BTreeMap<_, _> = load_order
+            .iter()
+            .enumerate()
+            .map(|(slot, &id)| (id, slot))
+            .collect();
+        let mut pressure_gather = Vec::new();
+        let mut gather_complete = true;
+        for arity in [4, 3] {
+            for (&id, nodes) in surface
+                .faces
+                .iter()
+                .filter(|(_, nodes)| nodes.len() == arity)
+            {
+                let mut slots = [0_usize; 4];
+                for (corner, node) in nodes.iter().enumerate() {
+                    match load_slots.get(node) {
+                        Some(&slot) => slots[corner] = slot,
+                        None => gather_complete = false,
+                    }
+                }
+                pressure_gather.push((id, slots, nodes.len()));
+            }
+        }
         let permeability = permeability::Permeability::from_deck(&deck, &surface)?;
         let geometry = surface.evaluate(
             &positions(&mechanics),
@@ -108,18 +154,21 @@ impl Coupled {
         Ok(Self {
             mechanics,
             gas,
-            surface,
+            surface: std::sync::Arc::new(surface),
             external_pressure,
             current_area: geometry.area,
             timestep_factor: factor,
             gas_timestep,
             surface_density,
-            permeability,
+            permeability: std::sync::Arc::new(permeability),
             consumed_outlet_mass: 0.,
             consumed_outlet_enthalpy: 0.,
             vent_mass: 0.,
             vent_nominal_enthalpy: 0.,
             gas_interval: None,
+            load_order,
+            pressure_gather,
+            gather_complete,
         })
     }
     pub(crate) fn timestep_limit(&self) -> f64 {
@@ -156,8 +205,8 @@ impl Coupled {
     /// # Errors
     /// Rejects nonphysical current surface geometry or pressure loads.
     pub(crate) fn pressure_loads(&self) -> Result<surface::Response, String> {
-        self.surface.evaluate(
-            &positions(&self.mechanics),
+        self.surface.evaluate_positions(
+            &flat_positions(&self.surface, &self.mechanics)?,
             self.gas.state.pressure,
             self.gas.state.viscous_pressure,
             self.external_pressure,
@@ -174,31 +223,28 @@ impl Coupled {
         if pressure.faces.keys().ne(self.surface.faces.keys()) {
             return Err("incomplete original pressure faces".into());
         }
-        let mut loads: BTreeMap<_, _> = self
+        if !self.gather_complete {
+            return Err("missing pressure gather node".into());
+        }
+        // Flat slots in shell-load order; the cached gather retains DOMDEC2
+        // append order (external-ID quads, then triangles) after shell slots.
+        let mut flat: Vec<[f64; 6]> = self
             .mechanics
             .shell_loads
             .nodes
-            .iter()
-            .map(|(&id, load)| (id, load.force.map(|value| -value)))
+            .values()
+            .map(|load| load.force.map(|value| -value))
             .collect();
-        // DOMDEC2 appends monitored-volume contributions after shell slots,
-        // with external-ID ordering separately for quads and triangles.
-        for arity in [4, 3] {
-            for (&id, nodes) in self
-                .surface
-                .faces
-                .iter()
-                .filter(|(_, nodes)| nodes.len() == arity)
-            {
-                for (corner, node) in nodes.iter().enumerate() {
-                    let load = loads.get_mut(node).ok_or("missing pressure gather node")?;
-                    for (axis, value) in load.iter_mut().take(3).enumerate() {
-                        *value += pressure.faces[&id].force[corner][axis];
-                    }
+        for &(id, slots, len) in &self.pressure_gather {
+            let face = &pressure.faces[&id];
+            for corner in 0..len {
+                let load = &mut flat[slots[corner]];
+                for (axis, value) in load.iter_mut().take(3).enumerate() {
+                    *value += face.force[corner][axis];
                 }
             }
         }
-        Ok(loads)
+        Ok(self.load_order.iter().copied().zip(flat).collect())
     }
 
     /// Previews the selected combined skyline load sequence without advancing motion.
@@ -308,8 +354,8 @@ impl Coupled {
         let current = self.pressure_loads()?;
         let mut mechanics = self.mechanics.clone();
         let response = mechanics.advance_total(&self.mechanical_loads(&current)?, dt)?;
-        let geometry = self.surface.evaluate(
-            &positions(&mechanics),
+        let geometry = self.surface.evaluate_positions(
+            &flat_positions(&self.surface, &mechanics)?,
             self.external_pressure,
             0.,
             self.external_pressure,

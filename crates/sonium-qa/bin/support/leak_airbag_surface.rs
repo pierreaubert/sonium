@@ -20,11 +20,18 @@ impl SixFloat {
         if !value.is_finite() {
             return Err("invalid monitored-volume sum input".into());
         }
+        // PARIT.F carries 26 bits and separates consecutive masks by 27 bits.
+        const MASKS: [f64; 6] = [
+            f64::from_bits(((1023 + 89) as u64) << 52),
+            f64::from_bits(((1023 + 62) as u64) << 52),
+            f64::from_bits(((1023 + 35) as u64) << 52),
+            f64::from_bits(((1023 + 8) as u64) << 52),
+            f64::from_bits(((1023 - 19) as u64) << 52),
+            f64::from_bits(((1023 - 46) as u64) << 52),
+        ];
         let mut bins = self.bins;
         let mut remainder = value;
-        // PARIT.F carries 26 bits and separates consecutive masks by 27 bits.
-        for (bin, exponent) in bins.iter_mut().zip([89, 62, 35, 8, -19, -46]) {
-            let mask = f64::from_bits(((1023 + exponent) as u64) << 52);
+        for (bin, mask) in bins.iter_mut().zip(MASKS) {
             let shifted = remainder + mask;
             let part = shifted - mask;
             remainder -= part;
@@ -136,7 +143,10 @@ pub(crate) struct Surface {
     /// Selected surface order: external-ID quadrilaterals followed by triangles.
     pub(crate) starter_order: Vec<i64>,
     reproducible: bool,
-    nodes: BTreeSet<i64>,
+    // Flat evaluate indexes: sorted node IDs and, per `starter_order` face,
+    // each corner's slot in that order (triangle padding repeats corner 2).
+    node_order: Vec<i64>,
+    face_corners: Vec<[usize; 4]>,
 }
 #[derive(Debug)]
 pub(crate) struct Response {
@@ -172,12 +182,33 @@ impl Surface {
             return Err("airbag surface is open or inconsistently oriented".into());
         }
         let starter_order: Vec<_> = faces.keys().copied().collect();
-        Ok(Self {
+        let node_order: Vec<_> = nodes.iter().copied().collect();
+        let mut surface = Self {
             faces,
-            nodes,
             starter_order,
             reproducible: false,
-        })
+            node_order,
+            face_corners: Vec::new(),
+        };
+        surface.rebuild_corners();
+        Ok(surface)
+    }
+
+    fn rebuild_corners(&mut self) {
+        let index: BTreeMap<_, _> = self
+            .node_order
+            .iter()
+            .enumerate()
+            .map(|(slot, &id)| (id, slot))
+            .collect();
+        self.face_corners = self
+            .starter_order
+            .iter()
+            .map(|id| {
+                let ids = &self.faces[id];
+                std::array::from_fn(|i| index[&ids[i.min(ids.len() - 1)]])
+            })
+            .collect();
     }
     /// Resolves a SURF/PART card to its original shell and triangle connectivity.
     ///
@@ -240,7 +271,13 @@ impl Surface {
         quads.extend(triangles);
         surface.starter_order = quads;
         surface.reproducible = true;
+        surface.rebuild_corners();
         Ok(surface)
+    }
+
+    /// Sorted surface node IDs aligning `evaluate_positions` input slots.
+    pub(crate) fn node_order(&self) -> &[i64] {
+        &self.node_order
     }
 
     /// Computes current surface geometry and scatters uniform pressure forces.
@@ -254,23 +291,44 @@ impl Surface {
         viscous_pressure: f64,
         external_pressure: f64,
     ) -> Result<Response, String> {
+        // Resolve positions once into flat slots; face loop, six-bin order
+        // and per-node scatter order are unchanged from the map version.
+        let mut flat = Vec::with_capacity(self.node_order.len());
+        for &id in &self.node_order {
+            flat.push(
+                positions
+                    .get(&id)
+                    .copied()
+                    .ok_or_else(|| format!("missing airbag surface node{id}"))?,
+            );
+        }
+        self.evaluate_positions(&flat, pressure, viscous_pressure, external_pressure)
+    }
+
+    /// Computes geometry/loads from positions already in `node_order` slots.
+    ///
+    /// # Errors
+    /// Rejects incomplete/nonfinite coordinates, degenerate faces or nonpositive signed volume.
+    pub(crate) fn evaluate_positions(
+        &self,
+        flat: &[[f64; 3]],
+        pressure: f64,
+        viscous_pressure: f64,
+        external_pressure: f64,
+    ) -> Result<Response, String> {
+        if flat.len() != self.node_order.len() {
+            return Err("incomplete airbag surface positions".into());
+        }
         let mut faces = BTreeMap::new();
-        let mut forces: BTreeMap<_, _> = self.nodes.iter().map(|&id| (id, [0.; 6])).collect();
+        let mut flat_forces = vec![[0.; 6]; self.node_order.len()];
         let mut area = SixFloat::default();
         let mut volume = SixFloat::default();
-        for &id in &self.starter_order {
+        for (face_index, &id) in self.starter_order.iter().enumerate() {
             let ids = &self.faces[&id];
-            let corners: Vec<_> = ids
-                .iter()
-                .map(|id| {
-                    positions
-                        .get(id)
-                        .copied()
-                        .ok_or_else(|| format!("missing airbag surface node{id}"))
-                })
-                .collect::<Result<_, _>>()?;
+            let slots = self.face_corners[face_index];
+            let corners: [[f64; 3]; 4] = std::array::from_fn(|i| flat[slots[i]]);
             let r = face_mode(
-                &corners,
+                &corners[..ids.len()],
                 pressure,
                 viscous_pressure,
                 external_pressure,
@@ -278,14 +336,20 @@ impl Surface {
             )?;
             area.push(r.area)?;
             volume.push(r.volume)?;
-            for (&node, f) in ids.iter().zip(r.force) {
-                let n = forces.get_mut(&node).ok_or("missing airbag scatter node")?;
+            for (corner, f) in r.force.into_iter().take(ids.len()).enumerate() {
+                let n = &mut flat_forces[slots[corner]];
                 for (sum, value) in n.iter_mut().zip(f) {
                     *sum += value;
                 }
             }
             faces.insert(id, r);
         }
+        let forces: BTreeMap<_, _> = self
+            .node_order
+            .iter()
+            .copied()
+            .zip(flat_forces)
+            .collect();
         let area = area.total();
         let volume = volume.total();
         if !area.is_finite()

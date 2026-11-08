@@ -60,6 +60,10 @@ pub(crate) struct State {
     pub(crate) model: model::Model,
     pub(crate) elements: BTreeMap<i64, Element>,
     pub(crate) pool: Option<rayon::ThreadPool>,
+    // Sorted-ID slot caches aligned with model node/quad iteration order.
+    node_ids: Vec<i64>,
+    quad_ids: Vec<i64>,
+    quad_node_slots: Vec<[usize; 4]>,
 }
 #[derive(Debug)]
 pub(crate) struct Assembly {
@@ -68,6 +72,8 @@ pub(crate) struct Assembly {
     pub(crate) force: BTreeMap<i64, [f64; 6]>,
     pub(crate) stiffness: BTreeMap<i64, [f64; 2]>,
     pub(crate) timestep: f64,
+    /// Element frames in ascending quad-ID order, as evaluated this step.
+    pub(crate) frames: Vec<Frame>,
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -393,10 +399,25 @@ impl State {
         } else {
             None
         };
+        let node_ids: Vec<i64> = model.nodes.keys().copied().collect();
+        let quad_ids: Vec<i64> = model.quads.keys().copied().collect();
+        let mut quad_node_slots = Vec::with_capacity(model.quads.len());
+        for q in model.quads.values() {
+            let mut slots = [0usize; 4];
+            for (slot, node) in slots.iter_mut().zip(q.nodes) {
+                *slot = node_ids
+                    .binary_search(&node)
+                    .map_err(|_| "unknown BOXBEAM assembly node".to_string())?;
+            }
+            quad_node_slots.push(slots);
+        }
         Ok(Self {
             model,
             elements,
             pool,
+            node_ids,
+            quad_ids,
+            quad_node_slots,
         })
     }
     /// Evaluates every shell and scatters global internal forces atomically.
@@ -416,58 +437,68 @@ impl State {
         {
             return Err("incomplete original BOXBEAM shell state".into());
         }
-        let mut force: BTreeMap<_, _> = self.model.nodes.keys().map(|&n| (n, [0.; 6])).collect();
-        let mut elements = BTreeMap::new();
-        let mut stiffness = BTreeMap::new();
+        // Flat slot arrays share the validated ascending node order; every
+        // scatter below visits quads, corners, and components in map order.
+        let position: Vec<[f64; 3]> = positions.values().copied().collect();
+        let velocity: Vec<[f64; 6]> = velocity.values().copied().collect();
+        let old: Vec<&Element> = self.elements.values().collect();
+        let mut force = vec![[0.; 6]; self.node_ids.len()];
+        let mut elements: Vec<Element> = Vec::with_capacity(self.quad_ids.len());
+        let mut stiffness: Vec<[f64; 2]> = Vec::with_capacity(self.quad_ids.len());
+        let mut frames: Vec<Frame> = Vec::with_capacity(self.quad_ids.len());
         let mut timestep = f64::MAX;
-        let evaluate = |id: i64, q: &model::Quad| {
+        let evaluate = |index: usize, q: &model::Quad| {
+            let slots = self.quad_node_slots[index];
             element(
-                q.nodes.map(|n| positions[&n]),
-                q.nodes.map(|n| velocity[&n]),
+                slots.map(|s| position[s]),
+                slots.map(|s| velocity[s]),
                 q,
                 &self.model.material,
-                &self.elements[&id],
+                old[index],
                 controls,
             )
         };
         // Indexed collection preserves the source element and error order.
         // Scatter and all floating-point reductions stay serial below.
         let mut parallel = self.pool.as_ref().map(|pool| {
-            let quads = self.model.quads.iter().collect::<Vec<_>>();
+            let quads = self.model.quads.values().collect::<Vec<_>>();
             pool.install(|| {
                 quads
                     .par_iter()
-                    .map(|&(id, q)| evaluate(*id, q))
+                    .enumerate()
+                    .map(|(index, q)| evaluate(index, q))
                     .collect::<Vec<_>>()
             })
             .into_iter()
         });
-        for (&id, q) in &self.model.quads {
+        for (index, q) in self.model.quads.values().enumerate() {
             let out = if let Some(results) = &mut parallel {
                 results
                     .next()
                     .expect("one response per original BOXBEAM shell")?
             } else {
-                evaluate(id, q)?
+                evaluate(index, q)?
             };
-            for (node, load) in q.nodes.iter().zip(out.force) {
-                let sum = force.get_mut(node).ok_or("unknown BOXBEAM assembly node")?;
+            for (slot, load) in self.quad_node_slots[index].iter().zip(out.force) {
+                let sum = &mut force[*slot];
                 for d in 0..6 {
                     sum[d] -= load[d];
                 }
             }
             timestep = timestep.min(out.timestep);
-            stiffness.insert(id, out.stiffness);
-            elements.insert(id, out.element);
+            stiffness.push(out.stiffness);
+            elements.push(out.element);
+            frames.push(out.frame);
         }
-        if force.values().flatten().any(|v| !v.is_finite()) {
+        if force.iter().flatten().any(|v| !v.is_finite()) {
             return Err("nonfinite BOXBEAM assembled force".into());
         }
         Ok(Assembly {
-            elements,
-            force,
-            stiffness,
+            elements: self.quad_ids.iter().copied().zip(elements).collect(),
+            force: self.node_ids.iter().copied().zip(force).collect(),
+            stiffness: self.quad_ids.iter().copied().zip(stiffness).collect(),
             timestep,
+            frames,
         })
     }
 }
