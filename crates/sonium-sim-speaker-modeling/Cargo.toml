@@ -25,6 +25,10 @@ path = "src/bin/motor_extract.rs"
 name = "workbench-worker"
 path = "src/bin/workbench_worker.rs"
 
+[[bin]]
+name = "workbench-server"
+path = "src/bin/workbench_server.rs"
+
 [dependencies]
 sonium-speaker-contract = { path = "../sonium-speaker-contract" }
 sonium-compute = { workspace = true }
@@ -43,6 +47,10 @@ spec_math = { workspace = true }
 thiserror = { workspace = true }
 clap = { workspace = true }
 env_logger = { workspace = true }
+# Remote workbench-server transport (binary only in spirit; kept unconditional
+# like clap because this crate already ships its worker binaries from the lib).
+tiny_http = "0.12"
+base64 = "0.22"
 rayon = { workspace = true }
 tempfile = { workspace = true }
 
