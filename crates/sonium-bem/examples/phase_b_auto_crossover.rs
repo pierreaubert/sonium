@@ -9,7 +9,7 @@
 //! 20*4^subdiv: 1280 / 5120 / 20480 constant panels).
 //! For Phase B5 thread scaling at 20,480 panels, set
 //! `CROSSOVER_SUBDIVS=5 CROSSOVER_THREADS=1,8,16,32,64`.
-//! `CROSSOVER_REPEATS` defaults to seven independent solves per thread count.
+//! `CROSSOVER_REPEATS` defaults to seven fresh solves per thread count.
 
 use std::time::Instant;
 

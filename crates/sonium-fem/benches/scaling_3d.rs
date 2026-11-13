@@ -22,7 +22,7 @@ struct Args {
     #[arg(short, long, default_value = "1,8,16,32,64")]
     threads: String,
 
-    /// Independent end-to-end samples per thread count.
+    /// Fresh end-to-end solves per thread count.
     #[arg(long, default_value_t = 7)]
     repeats: usize,
 

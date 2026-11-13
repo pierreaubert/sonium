@@ -1820,12 +1820,17 @@ pub(crate) fn solve_bem_adjoint_system_hmatrix(
     hmatrix: &sonium_bem::core::assembly::hmatrix::HMatrix,
     rhs: &[Complex64],
     config: &SolverConfig,
+    reused_preconditioner: Option<&HMatrixBlockJacobi>,
 ) -> Result<(Vec<Complex64>, f64), SimulationError> {
-    use sonium_bem::core::assembly::hmatrix::HMatrixBlockJacobi;
-
-    let forward_preconditioner = HMatrixBlockJacobi::from_hmatrix(hmatrix);
+    let generated_preconditioner;
+    let forward_preconditioner = if let Some(preconditioner) = reused_preconditioner {
+        preconditioner
+    } else {
+        generated_preconditioner = HMatrixBlockJacobi::from_hmatrix(hmatrix);
+        &generated_preconditioner
+    };
     let adjoint_preconditioner = AdjointPreconditioner {
-        forward: &forward_preconditioner,
+        forward: forward_preconditioner,
     };
     let operator = HmatrixAdjointOperator { hmatrix };
     let cfg = FgmresConfig {
@@ -2181,8 +2186,9 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
     )
 }
 
+/// Solve with a caller-retained block-Jacobi preconditioner when available.
 #[allow(clippy::too_many_arguments)]
-fn solve_bem_system_hmatrix_with_preconditioner_control(
+pub(crate) fn solve_bem_system_hmatrix_with_preconditioner_control(
     hmatrix: &HMatrix,
     rhs: &[Complex64],
     x0: Option<&[Complex64]>,
@@ -7130,47 +7136,12 @@ pub(crate) fn solve_typed_driver_coupling(
     physics: &PhysicsParams,
     dense_matrix: Option<&DenseMatrix<Complex64>>,
     hmatrix: Option<&HMatrix>,
+    hmatrix_preconditioner: Option<&HMatrixBlockJacobi>,
     config: &SolverConfig,
     gcro_dr_subspace: &mut Option<GcroDrSubspace<Complex64>>,
     dense_preconditioner: Option<&IluPreconditioner<Complex64>>,
     guess: Option<&[Complex64]>,
     sentinel: &mut ExactResidualSentinel,
-) -> Result<(Vec<Complex64>, TypedDriverCoupling), SimulationError> {
-    solve_typed_driver_coupling_with_structure(
-        elements,
-        speaker_mesh,
-        model,
-        frequency,
-        nodes,
-        physics,
-        dense_matrix,
-        hmatrix,
-        config,
-        gcro_dr_subspace,
-        dense_preconditioner,
-        guess,
-        sentinel,
-        None,
-    )
-}
-
-/// Typed-driver coupling with a partitioned structural cabinet velocity.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn solve_typed_driver_coupling_with_structure(
-    elements: &mut [Element],
-    speaker_mesh: &SpeakerMesh,
-    model: &LoudspeakerModel,
-    frequency: f64,
-    nodes: &[[f64; 3]],
-    physics: &PhysicsParams,
-    dense_matrix: Option<&DenseMatrix<Complex64>>,
-    hmatrix: Option<&HMatrix>,
-    config: &SolverConfig,
-    gcro_dr_subspace: &mut Option<GcroDrSubspace<Complex64>>,
-    dense_preconditioner: Option<&IluPreconditioner<Complex64>>,
-    guess: Option<&[Complex64]>,
-    sentinel: &mut ExactResidualSentinel,
-    structural_cabinet_velocity: Option<&[Complex64]>,
 ) -> Result<(Vec<Complex64>, TypedDriverCoupling), SimulationError> {
     solve_typed_driver_coupling_with_structure_control(
         elements,
@@ -7181,13 +7152,13 @@ pub(crate) fn solve_typed_driver_coupling_with_structure(
         physics,
         dense_matrix,
         hmatrix,
-        None,
+        hmatrix_preconditioner,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
         guess,
         sentinel,
-        structural_cabinet_velocity,
+        None,
         None,
     )
 }
@@ -9744,7 +9715,23 @@ pub(crate) mod tests {
             config.beta_scale,
         );
 
-        let (lambda, _) = solve_bem_adjoint_system_hmatrix(&hmatrix, &rhs, &config).unwrap();
+        let (lambda, _) = solve_bem_adjoint_system_hmatrix(&hmatrix, &rhs, &config, None).unwrap();
+        let preconditioner = HMatrixBlockJacobi::from_hmatrix(&hmatrix);
+        let (cached_lambda, _) =
+            solve_bem_adjoint_system_hmatrix(&hmatrix, &rhs, &config, Some(&preconditioner))
+                .unwrap();
+        let cached_difference = lambda
+            .iter()
+            .zip(&cached_lambda)
+            .map(|(left, right)| (*left - *right).norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        let lambda_norm = lambda
+            .iter()
+            .map(|value| value.norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        assert!(cached_difference / lambda_norm < 1e-10);
 
         // Dense reference: LU conj-transpose solve of the explicitly
         // assembled TBEM operator.

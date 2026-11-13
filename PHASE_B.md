@@ -591,11 +591,19 @@ below.
   at 9.26 s; it did not produce a useful speedup, so no solver default
   was changed. The probe accepts an optional ACA tolerance for further
   measured comparisons.
+- The discrete-adjoint optimization driver now retains one H-matrix
+  block-Jacobi factor across its unit-load, coupled forward, and
+  Hermitian adjoint solves at each frequency. It no longer rebuilds
+  the factor for each right-hand side. Exact-residual checks remain.
+  The release adjoint smoke test passed with fresh/cached solutions
+  agreeing within 1e-10 and both true residuals 7.866e-8; the
+  compressed gradient-vs-dense and typed-driver forward tests passed.
+  Cross-frequency lagging, the 20-step setup measurement, and the
+  <15% B3 target remain outstanding.
 - The `sonium-sim-speaker --features cuda` check exposed an internal
   `speaker_lab` path that incorrectly named the current crate as an
   external dependency. That path is fixed and the CUDA feature now
-  compiles. GPU execution and the non-synthetic 100k/1M comparison
-  remain unverified on this host.
+  compiles. The later B4 CPU/GPU comparison is recorded below.
 - B4 now has `crates/sonium-fem/examples/phase_b_gpu_fem_compare.rs`:
   `cargo run --release -p sonium-fem --features cuda --example
   phase_b_gpu_fem_compare -- 47 3` and the same command with `99 3`

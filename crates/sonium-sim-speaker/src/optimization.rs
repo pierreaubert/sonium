@@ -9,6 +9,7 @@
 //! gradients can drive the same optimization problem.
 
 use num_complex::Complex64;
+use sonium_bem::core::assembly::hmatrix::HMatrixBlockJacobi;
 use sonium_bem::core::assembly::tbem::{
     build_tbem_rhs_stabilized, build_tbem_system_stabilized, eval_tbem_rows_stabilized,
 };
@@ -928,10 +929,10 @@ struct DenseFrequencyState {
     driver_velocities: [Complex64; 2],
     /// Radiation matrix used by the typed-driver network, when present.
     radiation_matrix: Option<[[Complex64; 2]; 2]>,
-    /// Forward solver factors/preconditioner reused by the dense adjoint Aᴴ
-    /// solve. `None` on the H-matrix path, whose adjoint needs no retained
-    /// factors (its Jacobi preconditioner is rebuilt from the diagonal).
+    /// Forward solver factors/preconditioner reused by the dense adjoint Aᴴ solve.
     solver_state: Option<simulation::BemSolverState>,
+    /// Block-Jacobi shared by the compressed forward loads and adjoint.
+    hmatrix_preconditioner: Option<HMatrixBlockJacobi>,
 }
 
 impl DenseFrequencyState {
@@ -1018,6 +1019,7 @@ fn forward_evaluation(
 
     for (frequency_index, &frequency_hz) in frequencies.iter().enumerate() {
         let mut coupling_report = None;
+        let mut hmatrix_preconditioner = None;
         simulation::update_driver_bcs(&mut elements, &speaker_mesh, model, frequency_hz, None)?;
         let physics = PhysicsParams::new(
             frequency_hz,
@@ -1034,6 +1036,7 @@ fn forward_evaluation(
                     &physics,
                     solver_config,
                 );
+                hmatrix_preconditioner = Some(HMatrixBlockJacobi::from_hmatrix(&hmatrix));
                 if has_typed_driver {
                     let mut coupling_recycling = None;
                     let (surface_pressure, coupling) = simulation::solve_typed_driver_coupling(
@@ -1045,6 +1048,7 @@ fn forward_evaluation(
                         &physics,
                         None,
                         Some(&hmatrix),
+                        hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut coupling_recycling,
                         None,
@@ -1083,13 +1087,16 @@ fn forward_evaluation(
                         simulation::EXTERIOR_TBEM_SIGN,
                         solver_config.beta_scale,
                     );
-                    let (surface_pressure, residual) = simulation::solve_bem_system_hmatrix(
-                        &hmatrix,
-                        &rhs,
-                        previous.as_deref(),
-                        solver_config,
-                        None,
-                    )?;
+                    let (surface_pressure, residual) =
+                        simulation::solve_bem_system_hmatrix_with_preconditioner_control(
+                            &hmatrix,
+                            &rhs,
+                            previous.as_deref(),
+                            solver_config,
+                            None,
+                            hmatrix_preconditioner.as_ref(),
+                            None,
+                        )?;
                     if sentinel.should_verify_exact(solver_config, residual) {
                         simulation::verify_exact_hmatrix_solution(
                             &elements,
@@ -1130,6 +1137,7 @@ fn forward_evaluation(
                         &nodes,
                         &physics,
                         Some(&system.matrix),
+                        None,
                         None,
                         solver_config,
                         &mut coupling_recycling,
@@ -1217,6 +1225,7 @@ fn forward_evaluation(
             driver_velocities,
             radiation_matrix,
             solver_state,
+            hmatrix_preconditioner,
         });
         coupling_reports.push(coupling_report);
     }
@@ -1912,10 +1921,8 @@ where
             .iter()
             .map(|value| -*value)
             .collect::<Vec<_>>();
-        // Reuses the forward LU factors / ILU preconditioner retained per
-        // frequency on the dense path; the H-matrix path solves Aᴴ through
-        // the operator's Hermitian matvec. Both keep the same
-        // true-residual gates.
+        // Reuse the forward factor or block-Jacobi for the adjoint at the
+        // same frequency. Both paths keep the true-residual gates.
         let adjoint = match (&state.operator, &state.solver_state) {
             (ForwardOperator::Dense(matrix), Some(solver_state)) => {
                 simulation::solve_bem_adjoint_system(
@@ -1931,6 +1938,7 @@ where
                     hmatrix,
                     &adjoint_rhs,
                     solver_config,
+                    state.hmatrix_preconditioner.as_ref(),
                 )
                 .map_err(OptimizationError::from)?;
                 if adjoint_sentinel.should_verify_exact(solver_config, residual) {
