@@ -155,6 +155,23 @@ the second machine from its own clean checkout of the same commit; the
 first run changes its checkout by writing the reports. The historical
 dirty-tree reports remain exploratory until both clean runs complete.
 
+Run the Phase B5 thread-scaling probes on the same clean commit and
+both machine classes. Each uses seven measured solves per thread count
+and reports raw samples, a median, and a min/max interval with 98.44%
+nominal median coverage:
+
+```bash
+cargo bench -p sonium-fem --bench scaling_3d -- --n 47 --threads 1,8,16,32,64 --repeats 7
+CROSSOVER_SUBDIVS=5 CROSSOVER_THREADS=1,8,16,32,64 CROSSOVER_REPEATS=7 \
+  cargo run --release -p sonium-bem --example phase_b_auto_crossover
+```
+
+The FEM case has 110,592 DOFs; the BEM case has 20,480 panels. Both
+probes print cumulative process VmHWM, so use a fresh process for each
+campaign and do not attribute a later row's peak to that row alone.
+These commands measure the scaling campaign; `just phase-b-perf-decks`
+regenerates the direct and iterative solver reports.
+
 `perf/PERF.md` (direct solvers) and `perf/ITERATIVE_PERF.json`
 (iterative solvers) are the committed solver reports; both live in
 `perf/` since 2026-10-12 (moved from the repo root). Regenerate

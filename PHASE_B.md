@@ -539,6 +539,13 @@ below.
   at 729 DOFs gave the same 0.0278 nodal error in 11 iterations
   (reported residual 4.06e-10). The canonical clean-tree
   two-machine deck is still unrun.
+  The benchmark now repeats each end-to-end mesh/assembly/BC/solve
+  cell seven times by default (`--repeats 1` for a smoke run), checks
+  each result against the requested residual and nodal-error gates,
+  and reports raw times, medians, and nominal min/max confidence
+  coverage. A release `--n 4 --threads 1,2 --repeats 3 --solver direct`
+  smoke run passed all six solves and produced both summary rows.
+  Acceptance-size 1→64-thread measurements remain pending.
 - `phase_b_auto_crossover` now has an opt-in 20,480-panel H-matrix
   thread-scaling mode (`CROSSOVER_SUBDIVS=5
   CROSSOVER_THREADS=1,8,16,32,64`). It records wall time, cumulative

@@ -4,9 +4,9 @@ use clap::{Parser, ValueEnum};
 use num_complex::Complex64;
 use sonium_fem::assembly::HelmholtzProblem;
 use sonium_fem::basis::PolynomialDegree;
-use sonium_fem::boundary::{DirichletBC, apply_dirichlet};
+use sonium_fem::boundary::{apply_dirichlet, DirichletBC};
 use sonium_fem::mesh::unit_cube_tetrahedra;
-use sonium_fem::solver::{ShiftedLaplacianConfig, SolverConfig, SolverType, solve};
+use sonium_fem::solver::{solve, ShiftedLaplacianConfig, SolverConfig, SolverType};
 use std::f64::consts::PI;
 use std::time::Instant;
 
@@ -21,6 +21,10 @@ struct Args {
     /// Thread counts to test (comma-separated).
     #[arg(short, long, default_value = "1,8,16,32,64")]
     threads: String,
+
+    /// Independent end-to-end samples per thread count.
+    #[arg(long, default_value_t = 7)]
+    repeats: usize,
 
     /// Cargo passes this flag to custom benchmark harnesses.
     #[arg(long = "bench", hide = true)]
@@ -87,7 +91,7 @@ fn process_peak_rss_kib() -> Option<usize> {
         })
 }
 
-fn run_benchmark(n: usize, threads: usize, args: &Args) {
+fn run_benchmark(n: usize, threads: usize, args: &Args) -> f64 {
     let k_val = Complex64::new(args.k, 0.0);
     let coef = 3.0 * PI * PI - args.k * args.k;
     let source = move |x: f64, y: f64, z: f64| {
@@ -137,6 +141,12 @@ fn run_benchmark(n: usize, threads: usize, args: &Args) {
         let start_solve = Instant::now();
         let solution = solve(&problem, &solver_config).expect("Solver failed");
         assert!(solution.converged, "scaling solve did not converge");
+        assert!(
+            solution.residual.is_finite() && solution.residual <= args.tolerance,
+            "scaling solve residual {:.3e} exceeds requested tolerance {:.3e}",
+            solution.residual,
+            args.tolerance
+        );
         let solve_time = start_solve.elapsed();
 
         let total_time = start_total.elapsed();
@@ -173,11 +183,13 @@ fn run_benchmark(n: usize, threads: usize, args: &Args) {
             process_peak_rss_kib().map_or_else(|| "n/a".into(), |value| value.to_string()),
             solution.iterations
         );
-    });
+        total_time.as_secs_f64() * 1000.0
+    })
 }
 
 fn main() {
     let args = Args::parse();
+    assert!(args.repeats > 0, "--repeats must be positive");
 
     println!(
         "\n=== 3D Helmholtz Solver Thread Scaling (n={}) ===\n",
@@ -185,6 +197,7 @@ fn main() {
     );
     println!("Solver: {:?}", args.solver);
     println!("k: {}", args.k);
+    println!("Repeats per thread count: {}", args.repeats);
     println!("VmHWM is cumulative across rows in this process");
     println!();
 
@@ -206,10 +219,37 @@ fn main() {
     let thread_counts: Vec<usize> = args
         .threads
         .split(',')
-        .filter_map(|s: &str| s.trim().parse().ok())
+        .map(|text| {
+            text.trim()
+                .parse()
+                .expect("--threads must list positive integers")
+        })
         .collect();
+    assert!(
+        !thread_counts.is_empty() && thread_counts.iter().all(|&count| count > 0),
+        "--threads must list positive integers"
+    );
 
     for threads in thread_counts {
-        run_benchmark(args.n, threads, &args);
+        let mut samples = Vec::with_capacity(args.repeats);
+        for _ in 0..args.repeats {
+            samples.push(run_benchmark(args.n, threads, &args));
+        }
+        samples.sort_by(f64::total_cmp);
+        let middle = samples.len() / 2;
+        let median = if samples.len() % 2 == 0 {
+            (samples[middle - 1] + samples[middle]) / 2.0
+        } else {
+            samples[middle]
+        };
+        // The min/max order-statistic interval has nominal coverage
+        // 1 - 2^(1 - n) for the population median under independent samples.
+        let coverage = 1.0 - 2.0_f64.powf(1.0 - args.repeats as f64);
+        println!(
+            "summary threads={threads} repeats={} median_total_ms={median:.3} ci_min_ms={:.3} ci_max_ms={:.3} nominal_coverage={coverage:.4} sorted_total_ms={samples:?}",
+            args.repeats,
+            samples[0],
+            samples[samples.len() - 1],
+        );
     }
 }
