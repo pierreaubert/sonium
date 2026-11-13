@@ -40,6 +40,10 @@ const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 1;
 const BAND_LABEL: &str = "200 Hz–5 kHz band-limited";
 const WAVEGUIDE_PARAMETER_COUNT: usize = 5;
 const REFERENCE_PANEL_MODE_ORDER: usize = 3;
+// Product preview candidates near 3,000 DOFs repeatedly crossed the generic
+// dense FGMRES+ILU threshold. At 3,016 DOFs that path exceeded 150 seconds,
+// while the neighboring 2,736-DOF LU candidates completed in about 22 seconds.
+const PRODUCT_PREVIEW_DIRECT_THRESHOLD: usize = 3_500;
 
 /// Deterministic, solver-stable distributed reference fixture used by the
 /// staged gate.  The full production BEM mesh remains the candidate's native
@@ -1782,6 +1786,11 @@ fn optimize_with_evaluator(
     let coarse_solver = SolverConfig {
         execution_profile: ExecutionProfile::Preview,
         parallel_frequency_sweep: true,
+        direct_threshold: if plan.design_space == DesignSpace::Product {
+            PRODUCT_PREVIEW_DIRECT_THRESHOLD
+        } else {
+            SolverConfig::default().direct_threshold
+        },
         ..Default::default()
     };
     let mut coarse_points = vec![initial.clone()];
