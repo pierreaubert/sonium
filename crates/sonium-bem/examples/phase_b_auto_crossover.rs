@@ -9,6 +9,8 @@
 //! 20*4^subdiv: 1280 / 5120 / 20480 constant panels).
 //! For Phase B5 thread scaling at 20,480 panels, set
 //! `CROSSOVER_SUBDIVS=5 CROSSOVER_THREADS=1,8,16,32,64`.
+//! For exactly 10,000 quasi-uniform panels, use
+//! `CROSSOVER_SUBDIVS=0 CROSSOVER_SPHERE_GRID=51,100 CROSSOVER_THREADS=1,8,16,32,64`.
 //! `CROSSOVER_REPEATS` defaults to seven fresh solves per thread count.
 
 use std::time::Instant;
@@ -17,16 +19,19 @@ use sonium_bem::core::bem_solver::{
     AssemblyMethod, BemProblem, BemSolver, BoundaryConditionType, SolverMethod,
 };
 use sonium_bem::core::incident::IncidentField;
-use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+use sonium_bem::core::mesh::generators::{generate_icosphere_mesh, generate_sphere_mesh};
 use sonium_bem::core::types::PhysicsParams;
 
-fn sphere_problem(subdiv: usize, kd: f64) -> BemProblem {
+fn sphere_problem(subdiv: usize, kd: f64, sphere_grid: Option<(usize, usize)>) -> BemProblem {
     // Diameter D = 1 m, so k = kd; f = k c / (2 pi).
     let radius = 0.5;
     let speed_of_sound = 343.0;
     let frequency = kd * speed_of_sound / (2.0 * std::f64::consts::PI);
     BemProblem {
-        mesh: generate_icosphere_mesh(radius, subdiv),
+        mesh: sphere_grid.map_or_else(
+            || generate_icosphere_mesh(radius, subdiv),
+            |(n_theta, n_phi)| generate_sphere_mesh(radius, n_theta, n_phi),
+        ),
         physics: PhysicsParams::new(frequency, speed_of_sound, 1.225, false),
         incident_field: IncidentField::plane_wave_z(),
         bc_type: BoundaryConditionType::Rigid,
@@ -99,6 +104,18 @@ fn main() {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(10.0);
+    let sphere_grid = std::env::var("CROSSOVER_SPHERE_GRID").ok().map(|value| {
+        let (theta, phi) = value
+            .split_once(',')
+            .expect("CROSSOVER_SPHERE_GRID must be n_theta,n_phi");
+        let n_theta = theta.parse::<usize>().expect("invalid sphere n_theta");
+        let n_phi = phi.parse::<usize>().expect("invalid sphere n_phi");
+        assert!(
+            n_theta >= 3 && n_phi >= 3,
+            "sphere grid must have at least 3x3 divisions"
+        );
+        (n_theta, n_phi)
+    });
 
     let methods_filter = std::env::var("CROSSOVER_METHODS").unwrap_or_else(|_| "h,mlfmm".into());
     let run_h = methods_filter.split(',').any(|part| part.trim() == "h");
@@ -123,13 +140,19 @@ fn main() {
         // median under independent observations. Seven samples give 98.44%
         // nominal coverage; a single smoke sample gives zero coverage.
         let ci_coverage = 1.0 - 2.0_f64.powi(1 - repeats as i32);
-        println!("subdiv panels threads repeats median_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_s");
+        println!(
+            "mesh panels threads repeats median_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_s"
+        );
         for subdiv in subdivs {
-            let problem = sphere_problem(subdiv, kd);
+            let problem = sphere_problem(subdiv, kd, sphere_grid);
             let panels = problem.mesh.elements.len();
             assert!(
                 panels >= 10_000,
                 "B5 BEM thread scaling requires >=10k panels"
+            );
+            let mesh_label = sphere_grid.map_or_else(
+                || format!("ico-{subdiv}"),
+                |(n_theta, n_phi)| format!("fib-{n_theta}x{n_phi}"),
             );
             let mut baseline: Option<Vec<num_complex::Complex64>> = None;
             for &thread_count in &threads {
@@ -158,7 +181,7 @@ fn main() {
                 }
                 let (median, ci_min, ci_max) = median_and_extremes(&samples);
                 println!(
-                    "{subdiv:>6} {panels:>6} {thread_count:>7} {repeats:>7} {median:>8.3} {ci_min:>8.3} {ci_max:>8.3} {ci_coverage:>11.4} {max_error:>24.3e} {:>21?} {samples:?}",
+                    "{mesh_label:>10} {panels:>6} {thread_count:>7} {repeats:>7} {median:>8.3} {ci_min:>8.3} {ci_max:>8.3} {ci_coverage:>11.4} {max_error:>24.3e} {:>21?} {samples:?}",
                     process_peak_rss_kib(),
                 );
             }
@@ -168,7 +191,7 @@ fn main() {
 
     println!("subdiv dofs  hmatrix_s  mlfmm_s  rel_l2_mlfmm_vs_h");
     for subdiv in subdivs {
-        let problem = sphere_problem(subdiv, kd);
+        let problem = sphere_problem(subdiv, kd, sphere_grid);
         let dofs = problem.mesh.elements.len();
         let (h_s, h_result) = if run_h {
             solve_timed(&problem, AssemblyMethod::Hmatrix)
