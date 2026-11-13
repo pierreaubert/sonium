@@ -153,6 +153,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "coarse_compressed_seconds": compressed_seconds,
             "coarse_dense_operator_build_seconds": dense.provenance.timings.map(|timings| timings.operator_build_seconds),
             "coarse_compressed_operator_build_seconds": compressed.provenance.timings.map(|timings| timings.operator_build_seconds),
+            "coarse_compressed_hmatrix_preconditioner_build_seconds": compressed.provenance.timings.map(|timings| timings.hmatrix_preconditioner_build_seconds),
             "coarse_max_relative_field_error": coarse_error,
             "coarse_error_limit": 1.0e-6,
             "rayon_threads": rayon::current_num_threads(),
@@ -188,11 +189,17 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .timings
                         .map(|timings| timings.operator_build_seconds)
                 );
-                artifact["full_operator_build_share_lower_bound"] = json!(
+                artifact["full_hmatrix_preconditioner_build_seconds"] = json!(
                     full.provenance
                         .timings
-                        .map(|timings| timings.operator_build_seconds / full_seconds)
+                        .map(|timings| timings.hmatrix_preconditioner_build_seconds)
                 );
+                artifact["full_setup_build_share_lower_bound"] =
+                    json!(full.provenance.timings.map(|timings| {
+                        (timings.operator_build_seconds
+                            + timings.hmatrix_preconditioner_build_seconds)
+                            / full_seconds
+                    }));
                 artifact["full_peak_rss_kib"] = json!(process_peak_rss_kib());
                 artifact["full_provenance"] = json!(full.provenance);
                 artifact["accepted"] = json!(full.frequencies.len() == 24);

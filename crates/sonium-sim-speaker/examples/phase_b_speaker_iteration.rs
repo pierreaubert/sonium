@@ -87,6 +87,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "forced H-matrix:   {hmatrix_s:.2}s  max_relative_field_error={max_relative_error:.3e} peak_rss_kib={:?}",
         process_peak_rss_kib()
     );
+    let timings = result
+        .provenance
+        .timings
+        .ok_or("CPU speaker sweep did not report setup timing")?;
+    let setup_build_seconds =
+        timings.operator_build_seconds + timings.hmatrix_preconditioner_build_seconds;
+    println!(
+        "H-matrix setup: operator={:.3}s preconditioner={:.3}s lower-bound share={:.2}%",
+        timings.operator_build_seconds,
+        timings.hmatrix_preconditioner_build_seconds,
+        100.0 * setup_build_seconds / hmatrix_s
+    );
+    if !max_relative_error.is_finite() || max_relative_error > 1.0e-6 {
+        return Err("forced H-matrix field parity exceeded 1e-6".into());
+    }
+    if !setup_build_seconds.is_finite()
+        || timings.operator_build_seconds <= 0.0
+        || timings.hmatrix_preconditioner_build_seconds <= 0.0
+        || setup_build_seconds > hmatrix_s
+    {
+        return Err("H-matrix setup timing record is invalid".into());
+    }
     println!("ratio hmatrix/default: {:.3}", hmatrix_s / dense_s);
     Ok(())
 }

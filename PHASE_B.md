@@ -554,10 +554,29 @@ below.
   and exact order-statistic confidence intervals for every median;
   the seven-repeat interval has 98.44% coverage. Two clean
   machine-class runs are still required.
-- CPU speaker simulations now retain operator-build wall time in an
-  in-memory timing record; the acceptance example writes its share of
-  end-to-end wall time. Run-specific timing is excluded from serialized
-  scientific provenance. This measures a lower bound on B3 setup cost:
-  preconditioner construction, mesh generation, and other setup are
-  excluded. The currently running 20k×24 binary predates this timing
-  addition, so its result will not establish the <15% B3 gate.
+- CPU speaker simulations now build one H-matrix block-Jacobi
+  preconditioner per frequency and share it across the unit-load,
+  coupled-state, and structural-feedback solves against that fixed
+  operator. Their in-memory timing record separates operator and
+  H-matrix preconditioner build wall time; the acceptance example
+  writes the combined share of end-to-end wall time. Run-specific
+  timing is excluded from serialized scientific provenance. The
+  combined share remains a lower bound on B3 setup cost because mesh
+  generation, RHS assembly, and dense preconditioners are excluded.
+  Cross-frequency lagging and the 20-step optimization measurement
+  remain outstanding. The currently running 20k×24 binary predates
+  this change, so its result will not establish the <15% B3 gate.
+  A release probe on the bundled 768-DOF speaker at 1 kHz passed
+  dense/H-matrix field parity (5.302e-9) and measured 9.244 s of
+  H-matrix operator construction in a 9.35 s forced-compressed run:
+  at least 98.86% of wall time was setup. The shared block-Jacobi
+  build was below the probe's 0.001 s print resolution. This small
+  probe ran while the 20k sweep was active, so the wall time is
+  exploratory, but it identifies frequency-dependent operator
+  construction rather than preconditioner rebuilds as the dominant
+  remaining B3 cost on this path. The <15% target is not met here.
+- The `sonium-sim-speaker --features cuda` check exposed an internal
+  `speaker_lab` path that incorrectly named the current crate as an
+  external dependency. That path is fixed and the CUDA feature now
+  compiles. GPU execution and the non-synthetic 100k/1M comparison
+  remain unverified on this host.

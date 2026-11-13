@@ -25,8 +25,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 use sonium_bem::core::assembly::hmatrix::{
-    HMatrix, apply_tbem_stabilized_exact, apply_tbem_stabilized_exact_hermitian,
-    build_hmatrix_stabilized,
+    HMatrix, HMatrixBlockJacobi, apply_tbem_stabilized_exact,
+    apply_tbem_stabilized_exact_hermitian, build_hmatrix_stabilized,
 };
 #[cfg(feature = "cuda")]
 use sonium_bem::core::assembly::tbem::CudaTbemAssemblyWorkspace;
@@ -382,13 +382,14 @@ pub struct SimulationProvenance {
 
 /// Wall-clock breakdown for the CPU speaker sweep.
 ///
-/// `operator_build_seconds` excludes preconditioner construction, RHS solves,
-/// exact-residual certificates, mesh generation, and field evaluation. For a
-/// serial sweep it is a lower bound on total setup cost; parallel-lane sums
-/// can exceed wall time and must not be divided by `core_sweep_seconds`.
+/// Operator and H-matrix block-preconditioner construction are measured
+/// separately. Both exclude RHS assembly, exact-residual certificates, mesh
+/// generation, and field evaluation. For a serial sweep their sum is a lower
+/// bound on total setup cost; parallel-lane sums can exceed wall time.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SimulationTimings {
     pub operator_build_seconds: f64,
+    pub hmatrix_preconditioner_build_seconds: f64,
     pub core_sweep_seconds: f64,
 }
 
@@ -2169,8 +2170,27 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
     gcro_dr_subspace: Option<&mut GcroDrSubspace<Complex64>>,
     control: Option<&SimulationControl>,
 ) -> Result<(Vec<Complex64>, f64), SimulationError> {
-    use sonium_bem::core::assembly::hmatrix::HMatrixBlockJacobi;
+    solve_bem_system_hmatrix_with_preconditioner_control(
+        hmatrix,
+        rhs,
+        x0,
+        config,
+        gcro_dr_subspace,
+        None,
+        control,
+    )
+}
 
+#[allow(clippy::too_many_arguments)]
+fn solve_bem_system_hmatrix_with_preconditioner_control(
+    hmatrix: &HMatrix,
+    rhs: &[Complex64],
+    x0: Option<&[Complex64]>,
+    config: &SolverConfig,
+    gcro_dr_subspace: Option<&mut GcroDrSubspace<Complex64>>,
+    reused_preconditioner: Option<&HMatrixBlockJacobi>,
+    control: Option<&SimulationControl>,
+) -> Result<(Vec<Complex64>, f64), SimulationError> {
     if let Some(control) = control {
         control.check()?;
     }
@@ -2178,7 +2198,13 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
     // Block-Jacobi over the H-matrix diagonal dense blocks (Jacobi
     // fallback for uncovered DOFs); strictly stronger than the old
     // diagonal-only preconditioner whenever a block factors cleanly.
-    let precond = HMatrixBlockJacobi::from_hmatrix(hmatrix);
+    let generated_preconditioner;
+    let precond = if let Some(preconditioner) = reused_preconditioner {
+        preconditioner
+    } else {
+        generated_preconditioner = HMatrixBlockJacobi::from_hmatrix(hmatrix);
+        &generated_preconditioner
+    };
     let inner_tolerance = config.tolerance * 0.1;
 
     let (x_out, iters, converged, label) = if let Some(sub) = gcro_dr_subspace {
@@ -2191,7 +2217,7 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
                 convergence_check_interval: 1,
                 exact_residual_check_interval: 1,
             };
-            let r = try_fgmres_preconditioned_with_abort(hmatrix, &precond, rhs, x0, &cfg, || {
+            let r = try_fgmres_preconditioned_with_abort(hmatrix, precond, rhs, x0, &cfg, || {
                 control.is_cancelled()
             })
             .map_err(|error| {
@@ -2217,7 +2243,7 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
                 tolerance: inner_tolerance,
                 print_interval: 0,
             };
-            let r = gcro_dr_preconditioned(hmatrix, &precond, rhs, x0, sub, &cfg);
+            let r = gcro_dr_preconditioned(hmatrix, precond, rhs, x0, sub, &cfg);
             (r.x, r.iterations, r.converged, "GCRO-DR+Hmatrix")
         }
     } else {
@@ -2230,7 +2256,7 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
             exact_residual_check_interval: 1,
         };
         if let Some(control) = control {
-            let r = try_fgmres_preconditioned_with_abort(hmatrix, &precond, rhs, x0, &cfg, || {
+            let r = try_fgmres_preconditioned_with_abort(hmatrix, precond, rhs, x0, &cfg, || {
                 control.is_cancelled()
             })
             .map_err(|error| {
@@ -2250,7 +2276,7 @@ pub(crate) fn solve_bem_system_hmatrix_with_control(
                 "FGMRES+Hmatrix (controlled)",
             )
         } else {
-            let r = fgmres_preconditioned(hmatrix, &precond, rhs, x0, &cfg);
+            let r = fgmres_preconditioned(hmatrix, precond, rhs, x0, &cfg);
             (r.x, r.iterations, r.converged, "FGMRES+Hmatrix")
         }
     };
@@ -2444,6 +2470,7 @@ struct FrequencySweepOutput {
     surface_pressure: Vec<Complex64>,
     exact_residual_evaluations: usize,
     operator_build_seconds: f64,
+    hmatrix_preconditioner_build_seconds: f64,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2512,6 +2539,9 @@ fn solve_frequency_point(
         None
     };
     let operator_build_seconds = operator_build_start.elapsed().as_secs_f64();
+    let preconditioner_build_start = Instant::now();
+    let hmatrix_preconditioner = hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix);
+    let hmatrix_preconditioner_build_seconds = preconditioner_build_start.elapsed().as_secs_f64();
     if let Some(matrix) = &dense_matrix
         && matrix.nrows() > config.direct_threshold
         && !should_recycle_initial_guess(
@@ -2597,6 +2627,7 @@ fn solve_frequency_point(
                 &physics,
                 dense_matrix.as_ref(),
                 hmatrix.as_ref(),
+                hmatrix_preconditioner.as_ref(),
                 config,
                 &mut state.recycling_subspace,
                 state.dense_preconditioner.as_ref(),
@@ -2617,6 +2648,7 @@ fn solve_frequency_point(
                 &physics,
                 dense_matrix.as_ref(),
                 hmatrix.as_ref(),
+                hmatrix_preconditioner.as_ref(),
                 config,
                 &mut state.recycling_subspace,
                 state.dense_preconditioner.as_ref(),
@@ -2728,6 +2760,7 @@ fn solve_frequency_point(
         surface_pressure,
         exact_residual_evaluations: state.sentinel.exact_checks() - exact_residuals_before,
         operator_build_seconds,
+        hmatrix_preconditioner_build_seconds,
     })
 }
 
@@ -4388,6 +4421,7 @@ where
                 &physics,
                 Some(&system.matrix),
                 None,
+                None,
                 solver_config,
                 &mut cpu_subspace,
                 None,
@@ -5629,6 +5663,7 @@ fn try_run_simulation_with_config_inner(
     let mut sentinel = ExactResidualSentinel::default();
     let mut exact_residual_evaluations = 0usize;
     let mut operator_build_seconds = 0.0;
+    let mut hmatrix_preconditioner_build_seconds = 0.0;
 
     let total_start = Instant::now();
 
@@ -5686,6 +5721,10 @@ fn try_run_simulation_with_config_inner(
                 None
             };
             operator_build_seconds += operator_build_start.elapsed().as_secs_f64();
+            let preconditioner_build_start = Instant::now();
+            let hmatrix_preconditioner = hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix);
+            hmatrix_preconditioner_build_seconds +=
+                preconditioner_build_start.elapsed().as_secs_f64();
 
             // 3. Solve, coupling typed driver models to the BEM through the
             // full two-port radiation matrix. Impedance ratios are
@@ -5752,6 +5791,7 @@ fn try_run_simulation_with_config_inner(
                         &physics,
                         dense_matrix.as_ref(),
                         hmatrix.as_ref(),
+                        hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
                         None,
@@ -5772,6 +5812,7 @@ fn try_run_simulation_with_config_inner(
                         &physics,
                         dense_matrix.as_ref(),
                         hmatrix.as_ref(),
+                        hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
                         None,
@@ -6069,6 +6110,7 @@ fn try_run_simulation_with_config_inner(
             driver_velocities_bem[frequency_index] = output.driver_velocities_bem;
             exact_residual_evaluations += output.exact_residual_evaluations;
             operator_build_seconds += output.operator_build_seconds;
+            hmatrix_preconditioner_build_seconds += output.hmatrix_preconditioner_build_seconds;
             if let Some(warm_start) = warm_start.as_deref_mut() {
                 if warm_start.surface_pressure_by_frequency.len() < n_freqs {
                     warm_start
@@ -6102,6 +6144,7 @@ fn try_run_simulation_with_config_inner(
     );
     provenance.timings = Some(SimulationTimings {
         operator_build_seconds,
+        hmatrix_preconditioner_build_seconds,
         core_sweep_seconds: total,
     });
     // Compat fill of the deprecated per-driver vectors (the driver matrix
@@ -6710,6 +6753,7 @@ fn solve_bem_with_driver_velocities_and_structure(
         physics,
         dense_matrix,
         hmatrix,
+        None,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
@@ -6731,6 +6775,7 @@ fn solve_bem_with_driver_velocities_and_structure_control(
     physics: &PhysicsParams,
     dense_matrix: Option<&DenseMatrix<Complex64>>,
     hmatrix: Option<&HMatrix>,
+    hmatrix_preconditioner: Option<&HMatrixBlockJacobi>,
     config: &SolverConfig,
     gcro_dr_subspace: &mut Option<GcroDrSubspace<Complex64>>,
     dense_preconditioner: Option<&IluPreconditioner<Complex64>>,
@@ -6758,12 +6803,13 @@ fn solve_bem_with_driver_velocities_and_structure_control(
         config.beta_scale,
     );
     if let Some(hmatrix) = hmatrix {
-        let (solution, residual) = solve_bem_system_hmatrix_with_control(
+        let (solution, residual) = solve_bem_system_hmatrix_with_preconditioner_control(
             hmatrix,
             &rhs,
             guess,
             config,
             gcro_dr_subspace.as_mut(),
+            hmatrix_preconditioner,
             control,
         )?;
         if sentinel.should_verify_exact(config, residual) {
@@ -6861,6 +6907,7 @@ fn solve_unit_load_radiation_matrix(
         physics,
         dense_matrix,
         hmatrix,
+        None,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
@@ -6881,6 +6928,7 @@ fn solve_unit_load_radiation_matrix_control(
     physics: &PhysicsParams,
     dense_matrix: Option<&DenseMatrix<Complex64>>,
     hmatrix: Option<&HMatrix>,
+    hmatrix_preconditioner: Option<&HMatrixBlockJacobi>,
     config: &SolverConfig,
     gcro_dr_subspace: &mut Option<GcroDrSubspace<Complex64>>,
     dense_preconditioner: Option<&IluPreconditioner<Complex64>>,
@@ -7034,6 +7082,7 @@ fn solve_unit_load_radiation_matrix_control(
             physics,
             dense_matrix,
             hmatrix,
+            hmatrix_preconditioner,
             config,
             gcro_dr_subspace,
             dense_preconditioner,
@@ -7132,6 +7181,7 @@ pub(crate) fn solve_typed_driver_coupling_with_structure(
         physics,
         dense_matrix,
         hmatrix,
+        None,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
@@ -7152,6 +7202,7 @@ fn solve_typed_driver_coupling_with_structure_control(
     physics: &PhysicsParams,
     dense_matrix: Option<&DenseMatrix<Complex64>>,
     hmatrix: Option<&HMatrix>,
+    hmatrix_preconditioner: Option<&HMatrixBlockJacobi>,
     config: &SolverConfig,
     gcro_dr_subspace: &mut Option<GcroDrSubspace<Complex64>>,
     dense_preconditioner: Option<&IluPreconditioner<Complex64>>,
@@ -7175,6 +7226,7 @@ fn solve_typed_driver_coupling_with_structure_control(
         physics,
         dense_matrix,
         hmatrix,
+        hmatrix_preconditioner,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
@@ -7202,6 +7254,7 @@ fn solve_typed_driver_coupling_with_structure_control(
         physics,
         dense_matrix,
         hmatrix,
+        hmatrix_preconditioner,
         config,
         gcro_dr_subspace,
         dense_preconditioner,
@@ -9838,6 +9891,29 @@ pub(crate) mod tests {
         );
 
         let (solution, _) = solve_bem_system_hmatrix(&hmatrix, &rhs, None, &config, None).unwrap();
+        let shared_preconditioner = HMatrixBlockJacobi::from_hmatrix(&hmatrix);
+        let (reused_solution, _) = solve_bem_system_hmatrix_with_preconditioner_control(
+            &hmatrix,
+            &rhs,
+            None,
+            &config,
+            None,
+            Some(&shared_preconditioner),
+            None,
+        )
+        .unwrap();
+        let solution_difference = reused_solution
+            .iter()
+            .zip(&solution)
+            .map(|(reused, fresh)| (*reused - *fresh).norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        let solution_norm = solution
+            .iter()
+            .map(|value| value.norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        assert!(solution_difference / solution_norm.max(1.0e-30) < 1.0e-10);
         // Sanity: the converged solution passes the exact check.
         verify_exact_hmatrix_solution(&elements, &nodes, &physics, &solution, &rhs, &config)
             .expect("converged solution must pass the exact residual gate");

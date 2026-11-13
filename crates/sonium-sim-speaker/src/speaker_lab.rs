@@ -264,26 +264,24 @@ fn execute_inner(
                 run_simulation_with_control(&candidate, &receivers, &config, Some(control))
             }
             #[cfg(feature = "cuda")]
-            Backend::Cuda => {
-                sonium_sim_speaker::simulation::run_simulation_cuda_on_device_with_control(
-                    &candidate,
-                    &receivers,
-                    &config,
-                    0,
-                    Some(control),
-                )
-                .map(|(result, report)| {
-                    corrected_frequencies.set(
-                        corrected_frequencies.get()
-                            + report.validation.corrected_frequency_indices.len(),
-                    );
-                    println!(
-                        "{}",
-                        serde_json::json!({"design":design_index,"gpu_report":report})
-                    );
-                    result
-                })
-            }
+            Backend::Cuda => crate::simulation::run_simulation_cuda_on_device_with_control(
+                &candidate,
+                &receivers,
+                &config,
+                0,
+                Some(control),
+            )
+            .map(|(result, report)| {
+                corrected_frequencies.set(
+                    corrected_frequencies.get()
+                        + report.validation.corrected_frequency_indices.len(),
+                );
+                println!(
+                    "{}",
+                    serde_json::json!({"design":design_index,"gpu_report":report})
+                );
+                result
+            }),
             #[cfg(not(feature = "cuda"))]
             Backend::Cuda => unreachable!("validated before launching"),
         };
