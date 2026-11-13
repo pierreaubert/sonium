@@ -13,7 +13,7 @@
 //! against the shear-mode period, and the vendor pair misses its own
 //! 1% temporal budget on exactly those five (1.61-1.88). They are
 //! certified instead: native parity no worse than the vendor temporal
-//! scatter, native peak within 5% of the vendor mean peak, and native
+//! scatter, native peak within 3% of the vendor mean peak, and native
 //! peak self-converged to 1% between the two finest steps. An
 //! independent ledger audit requires the accounted work residual of
 //! both native runs to stay below 1e-4 of the peak external work.
@@ -54,10 +54,9 @@ const CERTIFIED: [&str; 5] = [
     "TH Shell selection 31 ~7",
 ];
 /// Certified peak tolerance against the vendor mean peak. Measured
-/// worst case is 2.7% (node-31 transverse velocity); the impact-set
-/// ringing amplitude is a near-cancellation residual, so a peak bound
-/// is set at roughly twice the measured continuum offset.
-const PEAK_ERROR_LIMIT: f64 = 0.05;
+/// worst case is 2.63% in the retained baseline evidence. The 3% bound
+/// preserves a small margin for the impact-set ringing residual.
+const PEAK_ERROR_LIMIT: f64 = 0.03;
 /// Native peak self-convergence between the two finest steps,
 /// relative to the vendor mean peak (measured worst case 0.1%).
 const PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
@@ -283,7 +282,7 @@ fn compare(
         ))
         .dimension("3 Q4 shells (12 nodes, 72 DOF), TYPE7 slide contact plus Slide=2 plane rigid wall, 130 physical histories, END=0.001")
         .formulation("native fixed-step explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-faithful TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing-residual certification and ledger audit")
-        .tolerance("finest-step (7.8125e-11) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 125 temporally converged histories; the 5 ringing-residual histories (vendor temporal 1.61-1.88) certified with parity <= vendor temporal budget, peak error <=5% of vendor mean peak, native peak convergence <=1%; accounted ledger residual <=1e-4 of peak external work");
+        .tolerance("finest-step (7.8125e-11) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 125 temporally converged histories; the 5 ringing-residual histories (vendor temporal 1.61-1.88) certified with parity <= vendor temporal budget, peak error <=3% of vendor mean peak, native peak convergence <=1%; accounted ledger residual <=1e-4 of peak external work");
     result = result
         .metric("channels", names.len() as f64)
         .metric("failing_channels", failing as f64)

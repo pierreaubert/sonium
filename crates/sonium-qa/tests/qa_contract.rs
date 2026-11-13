@@ -127,9 +127,19 @@ fn every_registered_binary_has_a_machine_checkable_output_contract() {
                 fs::read_to_string(included_path).ok()
             })
             .any(|included| {
-                included.contains("SUCCESS")
-                    && included.contains("FAILED")
-                    && included.contains("process::exit(1)")
+                let publishes_success = source.contains("SUCCESS")
+                    || included.contains("SUCCESS")
+                    || included.contains("QaResult::passed");
+                let publishes_failure = source.contains("FAILED")
+                    || included.contains("FAILED")
+                    || included.contains("QaResult::failed");
+                let exits_on_failure = source.contains("ExitCode::FAILURE")
+                    || included.contains("ExitCode::FAILURE")
+                    || included.contains("process::exit(1)");
+                source.contains("::main(")
+                    && publishes_success
+                    && publishes_failure
+                    && exits_on_failure
             });
         let delegated_contract = (uses_fem_3d_runner && fem_3d_contract)
             || (uses_rad_gate && rad_gate_contract)
@@ -174,7 +184,9 @@ fn full_runner_is_manifest_driven_and_rejects_any_failure_marker() {
     let justfile = fs::read_to_string(&justfile_path).expect("read sonium-qa Justfile");
 
     assert!(
-        justfile.contains("qa-full: _qa-run-all"),
+        justfile
+            .lines()
+            .any(|line| line.starts_with("qa-full:") && line.ends_with("_qa-run-all")),
         "qa-full must be driven from all [[bin]] targets, including BLR and application QA"
     );
     assert!(

@@ -14,7 +14,7 @@
 //!   and TYPE5 small-shell membrane stresses. The vendor pair misses
 //!   its own 1% temporal budget on exactly these (2.89-4.72); they are
 //!   certified as in the FRICT41 friction gate (parity within the
-//!   vendor temporal scatter, peak within 5% of the vendor mean peak,
+//!   vendor temporal scatter, peak within 2% of the vendor mean peak,
 //!   native peak self-convergence 1%). The dense reference pair adds
 //!   shell-only timestep refinement (0.0003125 / 0.00015625) and 1e-8
 //!   history output, retaining the global interface timestep scales.
@@ -99,7 +99,9 @@ const DOMINANT_STRESS: &str = "TH Shell selection 173 ~2";
 /// pair's own temporal scatter).
 const RINGING_RATIO_LIMIT: f64 = 1.0;
 /// Ringing/frictional peak tolerance against the vendor mean peak.
-const PEAK_ERROR_LIMIT: f64 = 0.05;
+/// Retained native evidence measures 1.46% ringing and 0.19% frictional
+/// peak error; 2% preserves a margin above both observed maxima.
+const PEAK_ERROR_LIMIT: f64 = 0.02;
 /// Native peak self-convergence between the two finest steps
 /// (FRICT41 friction-gate pattern).
 const RINGING_PEAK_CONVERGENCE_LIMIT: f64 = 0.01;
@@ -569,7 +571,7 @@ fn compare(
         ))
         .dimension("9 Q4 shells (36 nodes, 216 DOF) in three independent stacks: TYPE3 (fixed main), TYPE5, TYPE7 plus Slide=2 plane rigid wall; 334 physical histories, END=0.001")
         .formulation("native fixed-step leapfrog with initial half kick, force-epoch loading and retained wall-impulse knots; explicit shells (NPT=3 LAW2, IPLA=0 projection) with source-ported TYPE3/TYPE5 penalty and anchored Coulomb friction (i3cst3/i3dis3/i3for3/i5for3/i3fri3), TYPE7 quadratic-viscosity contact and rgwalp wall; finest-step parity plus ringing, vanishing-stress and frictional-ledger certification and ledger audit")
-        .tolerance("finest-step (9.765625e-12) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 2.89-4.72) certified at parity <= vendor temporal budget, peak error <=5%, native peak convergence <=1% (runtime status and per-channel evidence are reported in metrics); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=5% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
+        .tolerance("finest-step (9.765625e-12) parity <=1% weighted RMS (+1e-8 floor) against both vendor levels on the 320 temporally converged histories; 8 ringing histories (vendor temporal 2.89-4.72) certified at parity <= vendor temporal budget, peak error <=2%, native peak convergence <=1% (runtime status and per-channel evidence are reported in metrics); 3 symmetry-vanishing TYPE3 shell stresses (vendor peaks <=2% of the dominant small-shell stress) certified at dominant-scaled budget <=1%; frictional ledger compared step-scaled at strict 1% with scaled peak error <=2% and convergence <=1%, CONTACT/NO NAME through ledger remainders at strict 1%; accounted ledger residual <=1e-6 of peak external work");
     for (name, value) in channel_metrics {
         result = result.metric(name, value);
     }
