@@ -545,7 +545,21 @@ below.
   and reports raw times, medians, and nominal min/max confidence
   coverage. A release `--n 4 --threads 1,2 --repeats 3 --solver direct`
   smoke run passed all six solves and produced both summary rows.
-  Acceptance-size 1→64-thread measurements remain pending.
+  The 110,592-DOF seven-repeat 1→8→16→32→64-thread run completed on
+  clean commit `38b56f50`: total medians 6.544, 4.122, 3.970, 3.808,
+  and 3.750 s, respectively, with residual 7.147e-10 and nodal error
+  8.262e-4 in every solve. See the B5 performance record for intervals
+  and cumulative VmHWM. It overlapped the B2 sweep, so idle-machine
+  and second-machine scaling remain pending.
+- The legacy Helmholtz `apply_dirichlet` pass had an O(nonzeros ×
+  constrained nodes) RHS lookup. It now uses an indexed boundary-value
+  table and indexed diagonal flags during COO elimination. On the
+  110,592-DOF, 16-thread FEM cell, one release run cut the boundary
+  stage from about 2.45 s to 0.364 s and total time from 6.18 s to
+  4.12 s, with identical residual and nodal error. Three Dirichlet
+  tests pass, including a new nonzero-value check of both RHS and
+  matrix against the elimination equations. The timed runs overlapped
+  the B2 sweep and are exploratory.
 - `phase_b_auto_crossover` now has an opt-in 20,480-panel H-matrix
   thread-scaling mode (`CROSSOVER_SUBDIVS=5
   CROSSOVER_THREADS=1,8,16,32,64`). It records wall time, cumulative

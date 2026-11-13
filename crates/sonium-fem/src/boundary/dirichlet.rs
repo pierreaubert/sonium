@@ -253,7 +253,7 @@ mod tests {
     }
 
     #[test]
-    fn nonzero_dirichlet_rhs_matches_column_elimination() {
+    fn nonzero_dirichlet_system_matches_column_elimination() {
         let mesh = unit_square_triangles(4);
         let mut problem = HelmholtzProblem::assemble(
             &mesh,
@@ -273,9 +273,12 @@ mod tests {
             .collect();
         let mut expected_rhs = problem.rhs.clone();
         let mut correction = vec![Complex64::new(0.0, 0.0); expected_rhs.len()];
+        let size = problem.matrix.dim;
+        let mut original = vec![Complex64::new(0.0, 0.0); size * size];
         for at in 0..problem.matrix.nnz() {
             let row = problem.matrix.rows[at];
             let col = problem.matrix.cols[at];
+            original[row * size + col] += problem.matrix.values[at];
             if !nodes.contains(&row) {
                 for &(node, value) in &values {
                     if node == col {
@@ -296,6 +299,28 @@ mod tests {
         assert_eq!(problem.dirichlet_nodes, nodes);
         for (actual, expected) in problem.rhs.iter().zip(expected_rhs) {
             assert!((*actual - expected).norm() < 1e-12);
+        }
+        let mut eliminated = vec![Complex64::new(0.0, 0.0); size * size];
+        for at in 0..problem.matrix.nnz() {
+            let row = problem.matrix.rows[at];
+            let col = problem.matrix.cols[at];
+            eliminated[row * size + col] += problem.matrix.values[at];
+        }
+        for row in 0..size {
+            for col in 0..size {
+                let expected = if nodes.contains(&row) {
+                    if row == col {
+                        Complex64::new(1.0, 0.0)
+                    } else {
+                        Complex64::new(0.0, 0.0)
+                    }
+                } else if nodes.contains(&col) {
+                    Complex64::new(0.0, 0.0)
+                } else {
+                    original[row * size + col]
+                };
+                assert!((eliminated[row * size + col] - expected).norm() < 1e-12);
+            }
         }
     }
 }

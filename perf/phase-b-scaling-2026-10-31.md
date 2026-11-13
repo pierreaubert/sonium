@@ -124,3 +124,40 @@ including per-solve RHS upload and solution download. CPU lagged
 drift matrix values per step; CUDA leg holds the operator fixed —
 the residency use case). No device-only sub-time is quoted
 anywhere here without its setup term.
+
+## 110k-DOF FEM thread scaling and Dirichlet lookup (B5)
+
+At clean commit `38b56f50` on `horn.home` (Threadripper PRO 3995WX),
+`cargo bench -p sonium-fem --bench scaling_3d -- --n 47 --threads
+1,8,16,32,64 --repeats 7 --solver gmres-ilu` ran the 110,592-DOF,
+622,938-tetrahedron 3D Helmholtz manufactured solution. Each result
+had relative solver residual 7.147e-10, nodal error 8.262e-4, and
+46 iterations. Total time includes mesh, assembly, Dirichlet
+elimination, and solve; it excludes thread-pool construction.
+
+| Threads | Total median | Min/max interval | VmHWM after row |
+|---:|---:|---:|---:|
+| 1 | 6.544 s | 6.357–6.772 s | 2.37 GiB |
+| 8 | 4.122 s | 3.939–4.332 s | 2.78 GiB |
+| 16 | 3.970 s | 3.869–4.070 s | 2.78 GiB |
+| 32 | 3.808 s | 3.765–3.913 s | 2.85 GiB |
+| 64 | 3.750 s | 3.735–3.780 s | 3.50 GiB |
+
+Each interval is the sample minimum and maximum, with 98.44% nominal
+coverage for the population median under independent samples. The
+VmHWM column is cumulative process RSS and cannot be attributed to
+one row. Raw samples are in ignored
+`target/phase-b-fem-110k-scaling-indexed-7x-concurrent.log`.
+The 20k-panel speaker sweep was running concurrently, so these
+absolute times and the 1→64 speedup of 1.75× are exploratory.
+
+The previous legacy `apply_dirichlet` scanned every constrained node
+for each constrained matrix column entry. Indexed boundary values and
+diagonal flags now make both COO elimination passes linear in matrix
+nonzeros. A same-size 16-thread single run saw the BC stage fall from
+2.45 s to 0.364 s and total time from 6.18 s to 4.12 s; residual and
+nodal error were unchanged. The seven-sample post-fix median BC time
+was 0.360 s at 16 threads. The nonzero-value regression test checks
+both corrected RHS and eliminated matrix against the column-elimination
+equations. A clean idle rerun is needed before calibrating a thread
+crossover or quoting the absolute speedup.
