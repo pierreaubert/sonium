@@ -585,3 +585,19 @@ below.
   external dependency. That path is fixed and the CUDA feature now
   compiles. GPU execution and the non-synthetic 100k/1M comparison
   remain unverified on this host.
+- B4 now has `crates/sonium-fem/examples/phase_b_gpu_fem_compare.rs`:
+  `cargo run --release -p sonium-fem --features cuda --example
+  phase_b_gpu_fem_compare -- 47 3` and the same command with `99 3`
+  target 110,592 and 1,000,000 DOFs. It assembles a real tetrahedral
+  P1 Laplacian with symmetric Dirichlet elimination, gives CPU and GPU
+  the identical hashed CSR/RHS and zero initial guess, and reports
+  independent residuals, exact-solution error, setup/solve/transfer
+  terms, typed residency, VmHWM, and the ratio including mesh assembly
+  and CUDA context creation. `--cpu-only` permits a CPU-only check.
+  A 2,197-DOF release smoke case passed on both CPU and RTX PRO 6000:
+  CPU/GPU true residuals 2.827e-9/2.676e-9, solution difference
+  2.461e-10. Those small-case timings ran during the B2 sweep and
+  are diagnostics, not the B4 acceptance result. In this sandbox
+  `nvidia-smi` can list the card while CUDA reports `NO_DEVICE` and
+  `/dev/nvidia*` is absent; the smoke case required host device access.
+  The clean, non-concurrent 100k and 1M runs are still outstanding.
