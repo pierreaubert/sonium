@@ -9,6 +9,7 @@
 //! 20*4^subdiv: 1280 / 5120 / 20480 constant panels).
 //! For Phase B5 thread scaling at 20,480 panels, set
 //! `CROSSOVER_SUBDIVS=5 CROSSOVER_THREADS=1,8,16,32,64`.
+//! `CROSSOVER_REPEATS` defaults to seven independent solves per thread count.
 
 use std::time::Instant;
 
@@ -76,6 +77,18 @@ fn process_peak_rss_kib() -> Option<usize> {
         })
 }
 
+fn median_and_extremes(samples: &[f64]) -> (f64, f64, f64) {
+    let mut sorted = samples.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let middle = sorted.len() / 2;
+    let median = if sorted.len() % 2 == 0 {
+        (sorted[middle - 1] + sorted[middle]) / 2.0
+    } else {
+        sorted[middle]
+    };
+    (median, sorted[0], sorted[sorted.len() - 1])
+}
+
 fn main() {
     let subdivs: Vec<usize> = std::env::var("CROSSOVER_SUBDIVS")
         .unwrap_or_else(|_| "3,4,5".to_string())
@@ -92,6 +105,11 @@ fn main() {
     let run_m = methods_filter.split(',').any(|part| part.trim() == "mlfmm");
 
     if let Ok(thread_spec) = std::env::var("CROSSOVER_THREADS") {
+        let repeats: usize = std::env::var("CROSSOVER_REPEATS")
+            .unwrap_or_else(|_| "7".to_owned())
+            .parse()
+            .expect("CROSSOVER_REPEATS must be a positive integer");
+        assert!(repeats > 0, "CROSSOVER_REPEATS must be positive");
         let threads = thread_spec
             .split(',')
             .map(|part| part.trim().parse::<usize>())
@@ -101,7 +119,11 @@ fn main() {
             !threads.is_empty() && threads[0] == 1 && threads.iter().all(|&count| count > 0),
             "CROSSOVER_THREADS must start with 1 and contain positive counts"
         );
-        println!("subdiv panels threads hmatrix_s rel_l2_vs_1_thread cumulative_vm_hwm_kib");
+        // Min/max is an exact distribution-free interval for the population
+        // median under independent observations. Seven samples give 98.44%
+        // nominal coverage; a single smoke sample gives zero coverage.
+        let ci_coverage = 1.0 - 2.0_f64.powi(1 - repeats as i32);
+        println!("subdiv panels threads repeats median_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_s");
         for subdiv in subdivs {
             let problem = sphere_problem(subdiv, kd);
             let panels = problem.mesh.elements.len();
@@ -115,22 +137,29 @@ fn main() {
                     .num_threads(thread_count)
                     .build()
                     .expect("thread pool");
-                let (seconds, result) =
-                    pool.install(|| solve_timed(&problem, AssemblyMethod::Hmatrix));
-                let solution = result.expect("H-matrix thread scaling solve failed");
-                let error = baseline
-                    .as_ref()
-                    .map_or(0.0, |reference| relative_l2(&solution, reference));
-                assert!(
-                    error.is_finite() && error <= 1.0e-5,
-                    "thread scaling changed the solved pressure by {error:.3e}"
-                );
-                if baseline.is_none() {
-                    baseline = Some(solution);
+                let mut samples = Vec::with_capacity(repeats);
+                let mut max_error = 0.0_f64;
+                for _ in 0..repeats {
+                    let (seconds, result) =
+                        pool.install(|| solve_timed(&problem, AssemblyMethod::Hmatrix));
+                    let solution = result.expect("H-matrix thread scaling solve failed");
+                    let error = baseline
+                        .as_ref()
+                        .map_or(0.0, |reference| relative_l2(&solution, reference));
+                    assert!(
+                        error.is_finite() && error <= 1.0e-5,
+                        "thread scaling changed the solved pressure by {error:.3e}"
+                    );
+                    max_error = max_error.max(error);
+                    if baseline.is_none() {
+                        baseline = Some(solution);
+                    }
+                    samples.push(seconds);
                 }
+                let (median, ci_min, ci_max) = median_and_extremes(&samples);
                 println!(
-                    "{subdiv:>6} {panels:>6} {thread_count:>7} {seconds:>9.3} {error:>18.3e} {:?}",
-                    process_peak_rss_kib()
+                    "{subdiv:>6} {panels:>6} {thread_count:>7} {repeats:>7} {median:>8.3} {ci_min:>8.3} {ci_max:>8.3} {ci_coverage:>11.4} {max_error:>24.3e} {:>21?} {samples:?}",
+                    process_peak_rss_kib(),
                 );
             }
         }

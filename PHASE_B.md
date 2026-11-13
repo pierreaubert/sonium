@@ -545,6 +545,10 @@ below.
   VmHWM, and relative surface-pressure change against the one-thread
   reference, rejecting a change above 1e-5. The example compiles;
   the full scaling sweep has not been executed.
+  The scaling mode now repeats each solve seven times by default
+  (`CROSSOVER_REPEATS=1` permits a smoke run), reports the median,
+  raw samples, and the min/max order-statistic interval with its
+  nominal coverage. The 20,480-panel repeated run is still pending.
 - `just phase-b-perf-decks` is now the one-command B5 report
   regeneration path. It refuses a dirty worktree, runs the full
   seven-repeat direct and 1k/10k/100k iterative decks, and archives
