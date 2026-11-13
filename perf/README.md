@@ -144,6 +144,10 @@ At the same clean commit on each of two different machine classes, run
 either deck starts. It regenerates `perf/PERF.md` from the seven-repeat
 direct deck (dense sizes 128–2048, sparse grids 16–64), then
 `perf/ITERATIVE_PERF.json` from the full 1k/10k/100k iterative deck.
+The direct report retains every timing sample and an exact
+order-statistic confidence interval for each median. With seven repeats,
+the narrowest interval meeting 95% coverage spans the minimum and maximum
+sample (98.44% coverage); the report prints that coverage explicitly.
 The recipe archives both generated files, raw logs, and commit/host
 provenance under `target/phase-b-perf-decks/` on each machine. Compare
 those two run directories before selecting numbers for a combined report. Run

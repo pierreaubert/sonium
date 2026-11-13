@@ -59,6 +59,16 @@ struct SparseResult {
     peak_rss_bytes: Option<u64>,
 }
 
+#[derive(Debug)]
+struct TimingRecord {
+    label: String,
+    median_ms: f64,
+    lower_ms: f64,
+    upper_ms: f64,
+    coverage: f64,
+    sorted_samples_ms: Vec<f64>,
+}
+
 /// Peak resident set size of this process, if the platform exposes it.
 ///
 /// Linux reads `/proc/self/status` (`VmHWM`, the high-water mark, so it is a
@@ -92,17 +102,18 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let config = parse_args(env::args().skip(1))?;
+    let mut timing_records = Vec::new();
     let dense = config
         .dense_sizes
         .iter()
-        .map(|&n| benchmark_dense(n, config.repeats))
+        .map(|&n| benchmark_dense(n, config.repeats, &mut timing_records))
         .collect::<Result<Vec<_>, _>>()?;
     let sparse = config
         .sparse_grids
         .iter()
-        .map(|&grid| benchmark_sparse(grid, config.repeats))
+        .map(|&grid| benchmark_sparse(grid, config.repeats, &mut timing_records))
         .collect::<Result<Vec<_>, _>>()?;
-    let report = render_report(&config, &dense, &sparse);
+    let report = render_report(&config, &dense, &sparse, &timing_records);
 
     if let Some(parent) = config.output.parent()
         && !parent.as_os_str().is_empty()
@@ -174,7 +185,11 @@ fn parse_sizes(value: &str) -> Result<Vec<usize>, String> {
     Ok(sizes)
 }
 
-fn benchmark_dense(n: usize, repeats: usize) -> Result<DenseResult, String> {
+fn benchmark_dense(
+    n: usize,
+    repeats: usize,
+    timing_records: &mut Vec<TimingRecord>,
+) -> Result<DenseResult, String> {
     eprintln!("dense n={n}");
     let matrix = dense_matrix(n);
     let expected: Vec<f64> = (0..n).map(|i| (i as f64 * 0.017).cos()).collect();
@@ -186,36 +201,56 @@ fn benchmark_dense(n: usize, repeats: usize) -> Result<DenseResult, String> {
         .map_err(|error| format!("Sonium dense solve n={n}: {error}"))?;
     let sonium_residual = dense_relative_residual(&matrix, &solution, &rhs);
     require_residual("Sonium dense", n, sonium_residual)?;
-    let sonium_ms = median_ms(repeats, || {
-        let factor = lu_factorize(black_box(&matrix)).map_err(|error| error.to_string())?;
-        let solution = factor
-            .solve(black_box(&rhs))
-            .map_err(|error| error.to_string())?;
-        black_box(solution);
-        Ok(())
-    })?;
-    let sonium_factor_ms = median_ms(repeats, || {
-        black_box(lu_factorize(black_box(&matrix)).map_err(|error| error.to_string())?);
-        Ok(())
-    })?;
-    let sonium_solve_ms = median_ms(repeats, || {
-        black_box(
-            factor
+    let sonium_ms = median_ms(
+        repeats,
+        format!("dense/{n}/sonium_total"),
+        timing_records,
+        || {
+            let factor = lu_factorize(black_box(&matrix)).map_err(|error| error.to_string())?;
+            let solution = factor
                 .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
+                .map_err(|error| error.to_string())?;
+            black_box(solution);
+            Ok(())
+        },
+    )?;
+    let sonium_factor_ms = median_ms(
+        repeats,
+        format!("dense/{n}/sonium_factor"),
+        timing_records,
+        || {
+            black_box(lu_factorize(black_box(&matrix)).map_err(|error| error.to_string())?);
+            Ok(())
+        },
+    )?;
+    let sonium_solve_ms = median_ms(
+        repeats,
+        format!("dense/{n}/sonium_solve"),
+        timing_records,
+        || {
+            black_box(
+                factor
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
 
     #[cfg(has_accelerate)]
     let (accelerate_ms, accelerate_residual) = {
         let solution = accelerate::solve(&matrix, &rhs)?;
         let residual = dense_relative_residual(&matrix, &solution, &rhs);
         require_residual("Accelerate", n, residual)?;
-        let milliseconds = median_ms(repeats, || {
-            black_box(accelerate::solve(black_box(&matrix), black_box(&rhs))?);
-            Ok(())
-        })?;
+        let milliseconds = median_ms(
+            repeats,
+            format!("dense/{n}/accelerate_total"),
+            timing_records,
+            || {
+                black_box(accelerate::solve(black_box(&matrix), black_box(&rhs))?);
+                Ok(())
+            },
+        )?;
         (Some(milliseconds), Some(residual))
     };
     #[cfg(not(has_accelerate))]
@@ -240,7 +275,11 @@ fn benchmark_dense(n: usize, repeats: usize) -> Result<DenseResult, String> {
     })
 }
 
-fn benchmark_sparse(grid: usize, repeats: usize) -> Result<SparseResult, String> {
+fn benchmark_sparse(
+    grid: usize,
+    repeats: usize,
+    timing_records: &mut Vec<TimingRecord>,
+) -> Result<SparseResult, String> {
     let matrix = convection_diffusion(grid);
     let n = matrix.num_rows;
     eprintln!("sparse grid={grid}x{grid}, n={n}, nnz={}", matrix.nnz());
@@ -273,89 +312,134 @@ fn benchmark_sparse(grid: usize, repeats: usize) -> Result<SparseResult, String>
         .map_err(|error| format!("Sonium reused-symbolic solve n={n}: {error}"))?;
     let reused_residual = sparse_relative_residual(&matrix, &reused_solution, &rhs);
     require_residual("Sonium reused-symbolic", n, reused_residual)?;
-    let simplicial_ms = median_ms(repeats, || {
-        let factor = SparseLuFactorization::factorize(black_box(&matrix))
-            .map_err(|error| error.to_string())?;
-        black_box(
-            factor
-                .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let simplicial_factor_ms = median_ms(repeats, || {
-        black_box(
-            SparseLuFactorization::factorize(black_box(&matrix))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let simplicial_solve_ms = median_ms(repeats, || {
-        black_box(
-            simplicial
-                .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_ms = median_ms(repeats, || {
-        let factor = SparseLuFactorization::factorize_supernodal(black_box(&matrix))
-            .map_err(|error| error.to_string())?;
-        black_box(
-            factor
-                .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_factor_ms = median_ms(repeats, || {
-        black_box(
-            SparseLuFactorization::factorize_supernodal(black_box(&matrix))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_solve_ms = median_ms(repeats, || {
-        black_box(
-            supernodal
-                .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_reused_ms = median_ms(repeats, || {
-        let factor = SparseLuFactorization::factorize_supernodal_with_symbolic(
-            black_box(&matrix),
-            black_box(&symbolic),
-            0.1,
-        )
-        .map_err(|error| error.to_string())?;
-        black_box(
-            factor
-                .solve(black_box(&rhs))
-                .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_reused_factor_ms = median_ms(repeats, || {
-        black_box(
-            SparseLuFactorization::factorize_supernodal_with_symbolic(
+    let simplicial_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/simplicial_total"),
+        timing_records,
+        || {
+            let factor = SparseLuFactorization::factorize(black_box(&matrix))
+                .map_err(|error| error.to_string())?;
+            black_box(
+                factor
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let simplicial_factor_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/simplicial_factor"),
+        timing_records,
+        || {
+            black_box(
+                SparseLuFactorization::factorize(black_box(&matrix))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let simplicial_solve_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/simplicial_solve"),
+        timing_records,
+        || {
+            black_box(
+                simplicial
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/supernodal_total"),
+        timing_records,
+        || {
+            let factor = SparseLuFactorization::factorize_supernodal(black_box(&matrix))
+                .map_err(|error| error.to_string())?;
+            black_box(
+                factor
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_factor_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/supernodal_factor"),
+        timing_records,
+        || {
+            black_box(
+                SparseLuFactorization::factorize_supernodal(black_box(&matrix))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_solve_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/supernodal_solve"),
+        timing_records,
+        || {
+            black_box(
+                supernodal
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_reused_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/reused_total"),
+        timing_records,
+        || {
+            let factor = SparseLuFactorization::factorize_supernodal_with_symbolic(
                 black_box(&matrix),
                 black_box(&symbolic),
                 0.1,
             )
-            .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
-    let supernodal_reused_solve_ms = median_ms(repeats, || {
-        black_box(
-            supernodal_reused
-                .solve(black_box(&rhs))
+            .map_err(|error| error.to_string())?;
+            black_box(
+                factor
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_reused_factor_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/reused_factor"),
+        timing_records,
+        || {
+            black_box(
+                SparseLuFactorization::factorize_supernodal_with_symbolic(
+                    black_box(&matrix),
+                    black_box(&symbolic),
+                    0.1,
+                )
                 .map_err(|error| error.to_string())?,
-        );
-        Ok(())
-    })?;
+            );
+            Ok(())
+        },
+    )?;
+    let supernodal_reused_solve_ms = median_ms(
+        repeats,
+        format!("sparse/{grid}/reused_solve"),
+        timing_records,
+        || {
+            black_box(
+                supernodal_reused
+                    .solve(black_box(&rhs))
+                    .map_err(|error| error.to_string())?,
+            );
+            Ok(())
+        },
+    )?;
 
     #[cfg(has_superlu)]
     let (superlu_ms, superlu_residual) = {
@@ -363,10 +447,15 @@ fn benchmark_sparse(grid: usize, repeats: usize) -> Result<SparseResult, String>
         let solution = prepared.solve(&rhs)?;
         let residual = sparse_relative_residual(&matrix, &solution, &rhs);
         require_residual("SuperLU", n, residual)?;
-        let milliseconds = median_ms(repeats, || {
-            black_box(prepared.solve(black_box(&rhs))?);
-            Ok(())
-        })?;
+        let milliseconds = median_ms(
+            repeats,
+            format!("sparse/{grid}/superlu_solve"),
+            timing_records,
+            || {
+                black_box(prepared.solve(black_box(&rhs))?);
+                Ok(())
+            },
+        )?;
         (Some(milliseconds), residual)
     };
     #[cfg(not(has_superlu))]
@@ -418,6 +507,8 @@ fn benchmark_sparse(grid: usize, repeats: usize) -> Result<SparseResult, String>
 
 fn median_ms(
     repeats: usize,
+    label: String,
+    timing_records: &mut Vec<TimingRecord>,
     mut operation: impl FnMut() -> Result<(), String>,
 ) -> Result<f64, String> {
     operation()?;
@@ -427,7 +518,38 @@ fn median_ms(
         operation()?;
         samples.push(started.elapsed().as_secs_f64() * 1_000.0);
     }
-    Ok(median(&mut samples))
+    let measured_median = median(&mut samples);
+    let (lower_index, upper_index, coverage) = median_interval_indices(repeats);
+    timing_records.push(TimingRecord {
+        label,
+        median_ms: measured_median,
+        lower_ms: samples[lower_index],
+        upper_ms: samples[upper_index],
+        coverage,
+        sorted_samples_ms: samples,
+    });
+    Ok(measured_median)
+}
+
+/// Exact, distribution-free central interval for the population median,
+/// assuming independent continuous timing samples. For seven repeats the
+/// narrowest interval with at least 95% coverage is [min, max] (98.44%).
+fn median_interval_indices(sample_count: usize) -> (usize, usize, f64) {
+    assert!(sample_count > 0);
+    let mut binomial_term = 2.0_f64.powf(-(sample_count as f64));
+    let mut lower_tail = 0.0;
+    let mut selected = (0, sample_count - 1, 0.0);
+    for lower_index in 0..sample_count.div_ceil(2) {
+        lower_tail += binomial_term;
+        let coverage = (1.0 - 2.0 * lower_tail).max(0.0);
+        if lower_index == 0 || coverage >= 0.95 {
+            selected = (lower_index, sample_count - 1 - lower_index, coverage);
+        } else {
+            break;
+        }
+        binomial_term *= (sample_count - lower_index) as f64 / (lower_index + 1) as f64;
+    }
+    selected
 }
 
 fn median(samples: &mut [f64]) -> f64 {
@@ -540,7 +662,12 @@ fn sparse_modeled_peak_memory_bytes(n: usize, nnz: usize, factor_memory_bytes: u
         .saturating_add(n.saturating_mul(3).saturating_mul(scalar_bytes))
 }
 
-fn render_report(config: &Config, dense: &[DenseResult], sparse: &[SparseResult]) -> String {
+fn render_report(
+    config: &Config,
+    dense: &[DenseResult],
+    sparse: &[SparseResult],
+    timing_records: &[TimingRecord],
+) -> String {
     let mut report = String::new();
     writeln!(report, "# Direct Solver Performance\n").unwrap();
     writeln!(
@@ -734,6 +861,36 @@ fn render_report(config: &Config, dense: &[DenseResult], sparse: &[SparseResult]
         "- Regenerate with `scripts/direct_solver_perf.sh`. Override sizes with `DIRECT_PERF_DENSE_SIZES`, `DIRECT_PERF_SPARSE_GRIDS`, and `DIRECT_PERF_REPEATS`."
     )
     .unwrap();
+    writeln!(report, "\n## Timing confidence intervals\n").unwrap();
+    writeln!(
+        report,
+        "Intervals use exact binomial order-statistic coverage for the median, assuming independent continuous samples. The narrowest symmetric interval with at least 95% coverage is shown when the repeat count permits it.\n"
+    )
+    .unwrap();
+    writeln!(
+        report,
+        "| Measurement | Median (ms) | Lower (ms) | Upper (ms) | Coverage | Sorted samples (ms) |\n|---|---:|---:|---:|---:|---|"
+    )
+    .unwrap();
+    for timing in timing_records {
+        let samples = timing
+            .sorted_samples_ms
+            .iter()
+            .map(|sample| format!("{sample:.3}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(
+            report,
+            "| {} | {:.3} | {:.3} | {:.3} | {:.2}% | {} |",
+            timing.label,
+            timing.median_ms,
+            timing.lower_ms,
+            timing.upper_ms,
+            timing.coverage * 100.0,
+            samples
+        )
+        .unwrap();
+    }
     report
 }
 
@@ -1028,6 +1185,17 @@ mod tests {
     }
 
     #[test]
+    fn median_interval_uses_exact_order_statistic_coverage() {
+        let (lower, upper, coverage) = median_interval_indices(7);
+        assert_eq!((lower, upper), (0, 6));
+        assert!((coverage - 0.984_375).abs() < 1.0e-12);
+        let (lower, upper, coverage) = median_interval_indices(20);
+        assert_eq!((lower, upper), (5, 14));
+        assert!(coverage >= 0.95);
+        assert!(median_interval_indices(3).2 < 0.95);
+    }
+
+    #[test]
     fn generated_report_keeps_future_backend_slots() {
         let config = Config {
             output: "perf/PERF.md".into(),
@@ -1035,7 +1203,7 @@ mod tests {
             sparse_grids: vec![],
             repeats: 3,
         };
-        let report = render_report(&config, &[], &[]);
+        let report = render_report(&config, &[], &[], &[]);
         assert!(report.contains("| CUDA | adapter pending |"));
         assert!(report.contains("| ROCm | adapter pending |"));
         assert!(report.contains("Sonium factor nnz"));
@@ -1064,12 +1232,33 @@ mod tests {
             modeled_peak_memory_bytes: 352,
             peak_rss_bytes: Some(123456),
         }];
-        let report = render_report(&config, &dense, &[]);
+        let report = render_report(&config, &dense, &[], &[]);
         assert!(report.contains("Sonium factor (ms)"));
         assert!(report.contains("Sonium solve (ms)"));
         assert!(report.contains("Peak RSS bytes"));
         assert!(report.contains("| 4 | 0.100 | 0.080 | 0.020 |"));
         assert!(report.contains("| 123456 |"));
+    }
+
+    #[test]
+    fn generated_report_retains_timing_samples_and_interval() {
+        let config = Config {
+            output: "perf/PERF.md".into(),
+            dense_sizes: vec![4],
+            sparse_grids: vec![],
+            repeats: 7,
+        };
+        let timing = TimingRecord {
+            label: "dense/4/sonium_total".into(),
+            median_ms: 4.0,
+            lower_ms: 1.0,
+            upper_ms: 7.0,
+            coverage: 0.984_375,
+            sorted_samples_ms: (1..=7).map(f64::from).collect(),
+        };
+        let report = render_report(&config, &[], &[], &[timing]);
+        assert!(report.contains("| dense/4/sonium_total | 4.000 | 1.000 | 7.000 | 98.44% |"));
+        assert!(report.contains("1.000, 2.000, 3.000"));
     }
 
     #[test]

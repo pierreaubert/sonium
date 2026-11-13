@@ -550,7 +550,10 @@ below.
   seven-repeat direct and 1k/10k/100k iterative decks, and archives
   both reports, raw logs, commit, and host under
   `target/phase-b-perf-decks/`. Shell syntax and the clean-tree guard
-  were verified. Two clean machine-class runs are still required.
+  were verified. The direct report now retains sorted timing samples
+  and exact order-statistic confidence intervals for every median;
+  the seven-repeat interval has 98.44% coverage. Two clean
+  machine-class runs are still required.
 - CPU speaker simulations now retain operator-build wall time in an
   in-memory timing record; the acceptance example writes its share of
   end-to-end wall time. Run-specific timing is excluded from serialized
