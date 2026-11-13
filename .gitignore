@@ -33,6 +33,7 @@ crates/sonium-py/target/
 crates/*/Cargo.lock
 
 # generated data
+/perf/cuda2/profiles/
 /crates/sonium-qa/goldens/miniqa-refined/
 /crates/sonium-qa/decks/type25_original/
 /data
