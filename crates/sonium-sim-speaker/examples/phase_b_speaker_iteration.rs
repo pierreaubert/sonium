@@ -10,7 +10,7 @@
 //! justified on this assembly path, not transplanted.
 //!
 //! Run optimised:
-//! `cargo run --release -p sonium-sim-speaker --example phase_b_speaker_iteration`
+//! `cargo run --release -p sonium-sim-speaker --example phase_b_speaker_iteration -- [frequency_hz] [aca_tolerance]`
 
 // Rust guideline compliant 2026-02-21
 use std::time::Instant;
@@ -37,6 +37,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .nth(1)
         .and_then(|value| value.parse().ok())
         .unwrap_or(1_000.0);
+    let aca_tolerance: f64 = std::env::args()
+        .nth(2)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(SolverConfig::default().hmatrix_aca_tolerance);
+    if !aca_tolerance.is_finite() || aca_tolerance <= 0.0 || aca_tolerance >= 1.0 {
+        return Err("ACA tolerance must be finite and between zero and one".into());
+    }
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
     model.simulation.freq_start = frequency;
     model.simulation.freq_end = frequency;
@@ -64,6 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let compressed = SolverConfig {
         direct_threshold: 0,
         hmatrix_threshold: 1,
+        hmatrix_aca_tolerance: aca_tolerance,
         ..SolverConfig::default()
     };
     let start = Instant::now();
@@ -84,7 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|(p, r)| (p - r).norm() / r.norm().max(scale * 1e-6).max(1e-30))
         .fold(0.0, f64::max);
     println!(
-        "forced H-matrix:   {hmatrix_s:.2}s  max_relative_field_error={max_relative_error:.3e} peak_rss_kib={:?}",
+        "forced H-matrix:   {hmatrix_s:.2}s  ACA tolerance={aca_tolerance:.1e} max_relative_field_error={max_relative_error:.3e} peak_rss_kib={:?}",
         process_peak_rss_kib()
     );
     let timings = result

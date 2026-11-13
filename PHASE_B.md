@@ -575,6 +575,11 @@ below.
   exploratory, but it identifies frequency-dependent operator
   construction rather than preconditioner rebuilds as the dominant
   remaining B3 cost on this path. The <15% target is not met here.
+  Relaxing ACA tolerance from the default 1e-8 to 1e-6 on the same
+  768-DOF case kept field error at 5.302e-9 and operator construction
+  at 9.26 s; it did not produce a useful speedup, so no solver default
+  was changed. The probe accepts an optional ACA tolerance for further
+  measured comparisons.
 - The `sonium-sim-speaker --features cuda` check exposed an internal
   `speaker_lab` path that incorrectly named the current crate as an
   external dependency. That path is fixed and the CUDA feature now
