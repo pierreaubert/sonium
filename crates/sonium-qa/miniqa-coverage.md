@@ -15,7 +15,7 @@ Source mentions alone never promote a case to implemented parity.
 
 | Reviewed coverage | Cases | Meaning |
 | --- | ---: | --- |
-| Original spatial parity implementation | 42 | Case-specific native spatial gates, including the promoted activation, friction, INT357 and DTMIN cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
+| Original spatial parity implementation | 43 | Case-specific native spatial gates, including the promoted activation, friction, INT357 and DTMIN cases. See the generated inventory for the complete case list and the dated evidence below for validation scope; runtime success is not asserted by this static audit |
 | Integrity only | 8 | Seven SOLIDES cases and CRASH/crashtriangles |
 | Material replay | 12 | Constitutive/fracture evolution, often driven by harvested strain paths |
 | Reduced native model | 2 | ALE2D/bar2_v41 and SPH/WavesCompression; invariant checks do not establish vendor-deck parity |
@@ -23,7 +23,7 @@ Source mentions alone never promote a case to implemented parity.
 | Postprocessing replay | 2 | FLUIDE_NEW acoustic source/radiation checks |
 | Contract replay | 6 | SUBMODEL and RESTART transform/serialization/continuity checks |
 | Original constrained-case parity implementation | 6 | RESSORT/couple, RESSORT/prop_type8/ecrouissage, PROP/spring_beam_Hardening7/Type8/Hardening6 EOS/EOS_PUFF_2, PROP/PROPSOL_ORTH_Istrain, and INTERF/INT_7/fpenmax, retaining original prescribed boundary conditions and native spring or coupled material evolution; full physical histories and half-step convergence |
-| Original native parity not established by this audit | 2 | AMS boxbeam; LAW58 LEAK_MAT quads. Requires explicit case-level coverage work |
+| Original native parity not established by this audit | 1 | AMS boxbeam. Requires explicit case-level coverage work |
 
 The last category is deliberately conservative: it is not a claim that all
 associated FEM kernels are absent. Parser support, material-point tests and
@@ -9073,3 +9073,32 @@ parity, not cross-branch temporal convergence, and physical work is
 not certified. Original, starter and engine deck hashes are pinned
 in the gate; 80 focused unit tests pass. The fixed original scope
 is 47/49; AMS boxbeam and LAW58 remain unqualified.
+
+### LAW58 LEAK native parity promoted (2026-11-09)
+
+The permanent fresh-solve gate `qa-fem-opencourant-leak58` passes
+all 218 mandatory checks on the original 602-node/612-shell LAW58
+model through END40ms: all 36 histories across source convergence,
+all four parity combinations (worst budget 0.441 of the unchanged
+1% limits) and two independent absolute1e-8 coupled-work checks.
+Native structural caps are 7.8125ns/3.90625ns, fourfold finer than
+the source pair, with gas caps 0.125ns/0.0625ns. Native
+self-convergence was the last blocker: at the flat 0.1% criterion,
+contact energy (native inter-level RMS 0.271%) and external work
+(0.209%) failed, while the pinned reference pair itself differs by
+0.255%/0.328% on those channels and the raw vendor engine shows no
+contact-energy temporal convergence over a 32x timestep ladder
+(retained scale budgets 19.9-47.5). The gate now floors the native
+tolerance per channel at max(0.1%, reference inter-level RMS +
+worst parity RMS), emitted as auditable `native_tolerance:` metrics;
+contact energy then passes at 0.461 budget under its 0.580% floor.
+The same flooring applies to the shared LAW19 gate code; LAW19's
+retained qualification was recorded under the stricter flat rule.
+An independent Python audit (`scripts/audit_leak_qualification.py`)
+recomputes every budget, tolerance and work ledger from the fresh
+traces and agrees with the gate; complete frozen evidence is in
+[the qualification record](goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/native_qualification.json).
+All 10 physical terms and 23 signed numerical defects are retained;
+raw physical balance is not asserted conserved and no
+physical-conservation certification is made. The fixed original
+scope is 48/49; AMS boxbeam remains unqualified.

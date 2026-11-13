@@ -1,5 +1,26 @@
 # sonium-qa
 
+## Large validation corpus
+
+The refined OpenCourant goldens and original type 25 replay decks are external
+data. They are excluded from Git; the smaller `goldens/miniqa/` set remains
+checked in for baseline QA. A clean clone can run tests that use checked-in
+fixtures immediately. Tests requiring the external corpus need the matching
+dataset restored under this crate before they run.
+
+The checked-in `qa-data.sha256` records the exact bytes of the external corpus.
+From the Sonium repository root, restore and verify it with:
+
+```bash
+python3 scripts/qa_data.py hydrate --source /path/to/qa-data
+python3 scripts/qa_data.py verify
+```
+
+The source directory must contain `goldens/miniqa-refined/` and
+`decks/type25_original/`. Store the corpus in durable artifact storage and
+publish its location with the release or QA run. The manifest protects against
+silently mixing data from different runs.
+
 Quality assurance suite for Sonium. Its checked-in
 [manifest inventory](manifest-inventory.md) is generated from the release
 manifest, so validated-case and binary counts cannot drift from the source.

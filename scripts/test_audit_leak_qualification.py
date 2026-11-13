@@ -8,7 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from audit_leak_coupled_work import PHYSICAL, NUMERICAL
-from audit_leak_qualification import audit, native_history, validate_metrics, validate_work
+from audit_leak_qualification import (audit, native_history, native_tolerances,
+                                      validate_metrics, validate_work)
 
 
 class QualificationTests(unittest.TestCase):
@@ -44,6 +45,49 @@ class QualificationTests(unittest.TestCase):
             self.assertEqual(len(python['numerical_components']), 23)
             audits.append(python)
         validate_metrics(proof['qa_result'], names, 'law19', audits, cap_metrics=False)
+        cases = tomllib.loads((qa/'validation-manifest.toml').read_text())['case']
+        registered = [case for case in cases if case['id'] == proof['gate_id']]
+        self.assertEqual(len(registered), 1)
+        self.assertEqual(registered[0]['reference_checksum'],
+                         proof['qa_result']['evidence']['reference_checksum'])
+
+    def test_registered_law58_retains_all_histories_and_independent_work(self):
+        root = Path(__file__).resolve().parents[1]
+        qa = root/'crates/sonium-qa'
+        proof = json.loads((qa/'goldens/miniqa-refined/LOIS/LEAK_MAT/'
+                              'run2_LAW58_quads/native_qualification.json').read_text())
+        self.assertIs(proof['verified'], True)
+        self.assertIs(proof['case_qualified'], True)
+        self.assertIs(proof['physical_work_certified'], False)
+        self.assertIs(proof['source_engine_code_is_unmodified'], False)
+        self.assertEqual(proof['threshold_checks'], 218)
+        names = list(proof['comparisons']['source_convergence']['budgets'])
+        self.assertEqual(set(proof['comparisons']), {
+            'source_convergence', 'native_convergence',
+            'parity:0:0', 'parity:0:1', 'parity:1:0', 'parity:1:1'})
+        for comparison in proof['comparisons'].values():
+            self.assertEqual(comparison['passed_histories'], 36)
+            self.assertEqual(set(comparison['budgets']), set(names))
+            self.assertTrue(all(0. <= v <= 1. for v in comparison['budgets'].values()))
+        tolerances = proof['comparisons']['native_convergence']['tolerances']
+        self.assertEqual(set(tolerances), set(names))
+        self.assertTrue(all(v >= 0.001 for v in tolerances.values()))
+        self.assertGreater(tolerances['CONTACT ENERGY'], 0.005)
+        audits = []
+        for level in ['0', '1']:
+            artifact = proof['artifacts'][level]
+            python = artifact['independent_python_work']
+            rust = artifact['independent_rust_work']
+            for field in ['physical_terms', 'numerical_components',
+                          'raw_reported_physical_balance',
+                          'independently_accounted_numerical_work',
+                          'absolute_accounted_residual']:
+                self.assertEqual(python[field], rust[field])
+            self.assertEqual(len(python['physical_terms']), 10)
+            self.assertEqual(len(python['numerical_components']), 23)
+            audits.append(python)
+        validate_metrics(proof['qa_result'], names, 'law58', audits,
+                         cap_metrics=True, tolerances=tolerances)
         cases = tomllib.loads((qa/'validation-manifest.toml').read_text())['case']
         registered = [case for case in cases if case['id'] == proof['gate_id']]
         self.assertEqual(len(registered), 1)
@@ -125,6 +169,38 @@ class QualificationTests(unittest.TestCase):
             with self.subTest(field=field), patch('audit_leak_qualification.independent_work', return_value=python):
                 with self.assertRaises(ValueError):
                     validate_work({}, rust, 'law19', 0)
+
+    def test_floored_native_tolerance_metrics_must_match_recomputation(self):
+        tolerances = {name: 0.001 for name in self.names}
+        changed = copy.deepcopy(self.result)
+        changed['metrics'].update({f'native_tolerance:{name}': 0.001 for name in self.names})
+        validate_metrics(changed, self.names, 'law19', self.audits,
+                         cap_metrics=False, tolerances=tolerances)
+        for mutate in ['missing', 'wrong', 'extra']:
+            broken = copy.deepcopy(changed)
+            if mutate == 'missing':
+                del broken['metrics']['native_tolerance:channel_35']
+            elif mutate == 'wrong':
+                broken['metrics']['native_tolerance:channel_35'] = 0.002
+            else:
+                broken['metrics']['native_tolerance:channel_extra'] = 0.001
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                validate_metrics(broken, self.names, 'law19', self.audits,
+                                 cap_metrics=False, tolerances=tolerances)
+
+    def test_native_tolerances_floor_at_scatter_plus_parity_slack(self):
+        time = [0., 1., 2.]
+        flat = lambda value: (time, [value, value, value])
+        refs = [{'ch': flat(1.)}, {'ch': flat(1.)}]
+        observed = [{'ch': flat(1.004)}, {'ch': flat(1.)}]
+        # Identical references: floor is the 0.4% parity distance alone.
+        self.assertAlmostEqual(native_tolerances(refs, observed)['ch'], 0.004, delta=1e-15)
+        # Reference scatter 0.2% plus worst parity distance 0.4% floors at 0.6%.
+        refs[1] = {'ch': flat(1.002)}
+        self.assertAlmostEqual(native_tolerances(refs, observed)['ch'], 0.006, delta=2e-5)
+        # Quiet channels keep the original 0.1% criterion.
+        quiet = [{'ch': flat(1.)}, {'ch': flat(1.)}]
+        self.assertEqual(native_tolerances(quiet, quiet)['ch'], 0.001)
 
     def test_only_correct_endpoints_do_not_prove_dense_full_history(self):
         with tempfile.TemporaryDirectory() as directory:

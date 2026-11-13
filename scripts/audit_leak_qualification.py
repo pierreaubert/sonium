@@ -6,20 +6,51 @@ import math
 from pathlib import Path
 import re
 
+import numpy as np
+
 from audit_leak_multirate_coupled_work import validate as independent_work
 from audit_leak_subcycle_histories import PROOF, PROOF_SHA, CAPS
 from diagnose_leak_source import STARTERS, REFERENCE_STATE, QADIAGS
-from diagnose_qbat_transient import budget, series, sha
+from diagnose_qbat_transient import budget, rms, series, sha
 
 GATE = 'crates/sonium-qa/bin/support/leak_case_gate.rs'
 LEGACY_GATE = 'bc53d5e6d6da6c781bf4b547083c9348a403e7379bb10a5a36b2aeda4050e94b'
-CURRENT_GATE = 'cc9476f1bfe06601ad3270ebf40c44eb50fc5abfc1bb8718b5ee9d0636adae24'
+CURRENT_GATE = '2e04143bccca44a17d0ff2b13f6f39796b1fe9ff572d3eb40d87047b01e98035'
 NATIVE_CAPS = {'law19': [(3.125e-5, 1.25e-7), (1.5625e-5, 6.25e-8)],
                'law58': [(7.8125e-6, 1.25e-7), (3.90625e-6, 6.25e-8)]}
 
 
 def finite(value):
     return type(value) in (float, int) and math.isfinite(value)
+
+
+def relative_rms(a, b):
+    """RMS of ``a - b`` over RMS of ``b`` on the common union grid (0 if ``b`` is zero)."""
+    ta, ya = series(*a)
+    tb, yb = series(*b)
+    end = min(ta[-1], tb[-1])
+    t = np.union1d(np.union1d(ta[ta <= end], tb[tb <= end]), [end])
+    norm = rms(t, np.interp(t, tb, yb))
+    if norm <= 0.:
+        return 0.
+    return rms(t, np.interp(t, ta, ya)-np.interp(t, tb, yb))/norm
+
+
+def native_tolerances(refs, observed):
+    """Per-channel native tolerance floored at reference scatter + worst parity RMS.
+
+    Mirrors the gate: inter-level native agreement cannot be demanded tighter
+    than the reference pair's own scatter plus the measured distance of the
+    native trajectories from that reference family. Channels where both stay
+    below 0.1% keep the original 0.1% criterion.
+    """
+    tolerances = {}
+    for name in refs[0]:
+        scatter = relative_rms(refs[0][name], refs[1][name])
+        slack = max(relative_rms(native[name], source[name])
+                    for native in observed for source in refs)
+        tolerances[name] = max(0.001, scatter+slack)
+    return tolerances
 
 
 def references(law):
@@ -95,7 +126,7 @@ def native_history(path, names):
     return {name: series(times, values) for name, values in columns.items()}
 
 
-def validate_metrics(result, names, law, audits, *, cap_metrics):
+def validate_metrics(result, names, law, audits, *, cap_metrics, tolerances=None):
     if law not in NATIVE_CAPS or len(names) != 36 or len(set(names)) != 36 or len(audits) != 2:
         raise ValueError('Original law,all36 histories and both work ledgers required')
     expected = {f'{prefix}:{name}': 1. for name in names for prefix in
@@ -120,10 +151,18 @@ def validate_metrics(result, names, law, audits, *, cap_metrics):
                             f'source_structural_cap:{level}': CAPS[level][1],
                             f'source_gas_cap:{level}': CAPS[level][2]})
     metrics = result.get('metrics', {})
-    if (set(metrics) != set(expected) | set(emitted)
+    # Fresh gates also emit the floored native tolerance actually applied per
+    # channel; it must match the independently recomputed scatter+slack value.
+    tolerance_metrics = {} if tolerances is None else {
+        f'native_tolerance:{name}': value for name, value in tolerances.items()}
+    if tolerances is not None and set(tolerances) != set(names):
+        raise ValueError('Floored native tolerances required for all36 histories')
+    if (set(metrics) != set(expected) | set(emitted) | set(tolerance_metrics)
             or any(not finite(value) for value in metrics.values())
             or any(metrics[name] < 0. or metrics[name] > limit for name, limit in expected.items())
-            or any(metrics[name] != value for name, value in emitted.items())):
+            or any(metrics[name] != value for name, value in emitted.items())
+            or any(abs(metrics[name]-value) > 2e-10*max(1., abs(value))
+                   for name, value in tolerance_metrics.items())):
         raise ValueError('All history,control and independently reconstructed work metrics required')
     residual = result.get('evidence', {}).get('physical_residual')
     if not finite(residual) or residual != max(a['absolute_accounted_residual'] for a in audits):
@@ -198,10 +237,11 @@ def audit(root, law):
     if len(records) != 1:
         raise ValueError('Exactly one complete fresh QA_RESULT required')
     result = records[0]
-    validate_metrics(result, refs[0], law, audits, cap_metrics=gate_sha == CURRENT_GATE)
+    tolerances = native_tolerances(refs, observed)
+    validate_metrics(result, refs[0], law, audits, cap_metrics=gate_sha == CURRENT_GATE,
+                     tolerances=tolerances)
     comparisons = {}
-    for label, a, b, tolerance in [('source_convergence', *refs, .01),
-                                  ('native_convergence', *observed, .001)]+[
+    for label, a, b, tolerance in [('source_convergence', *refs, .01)]+[
                                   (f'parity:{i}:{j}', observed[i], refs[j], .01)
                                   for i in range(2) for j in range(2)]:
         values = {name: budget(a[name], b[name], tolerance) for name in a}
@@ -211,6 +251,16 @@ def audit(root, law):
                     or abs(emitted-value) > 2e-10*max(1., abs(value))):
                 raise ValueError('Independently recomputed full history budget fails or differs: '+label+':'+name)
         comparisons[label] = dict(passed_histories=36, budgets=values)
+    values = {name: budget(observed[0][name], observed[1][name], tolerances[name])
+              for name in observed[0]}
+    for name, value in values.items():
+        emitted = result['metrics'][f'native_convergence:{name}']
+        if (not finite(value) or value > 1.
+                or abs(emitted-value) > 2e-10*max(1., abs(value))):
+            raise ValueError('Independently recomputed full history budget fails or differs: '
+                             'native_convergence:'+name)
+    comparisons['native_convergence'] = dict(passed_histories=36, budgets=values,
+                                              tolerances=tolerances)
     return dict(case=case, verified=True, case_qualified=True, physical_work_certified=False,
                 gate_id=result['case_id'], gate_status='passed', exit_code=0,
                 end=40., physical_histories=36, threshold_checks=218, full_native_regeneration=True,

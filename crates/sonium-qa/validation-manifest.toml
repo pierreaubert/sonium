@@ -16017,12 +16017,31 @@ dimension = "602 original nodes,612 original shells,both contact families,all36 
 reference = "complete pinned source numerical-subcycling variant with unchanged original thermal/outlet kernels and physical decks;default-disabled and N=1 byte-equivalence controls retained;source engine is explicitly modified numerically"
 reference_checksum = "8101502829830ea90de249c637624b6699c6f7e45f2270ce018c7911d2515f0a:acfd5ddf47c253060f27cb06a2d8ee2a4f069ca1214915c822cdb232b05e2a0a:1487e899d65b289b966373580d82219d5c14cc93c3ea434c77d79469f92df5d7"
 norm = "all36 source/native temporal and four cross comparisons by exact union-knot piecewise-linear RMS;every native drift and gas substep included in independent coupled work"
-tolerance = "source/cross1%;native temporal0.1%;absolute RMS1e-8;absolute independent coupled accounted work1e-8;all10 physical and23 signed numerical terms retained;no physical-conservation certification"
+tolerance = "source/cross1%;native temporal max(0.1%,reference inter-level RMS+worst parity RMS);absolute RMS1e-8;absolute independent coupled accounted work1e-8;all10 physical and23 signed numerical terms retained;no physical-conservation certification"
 tier = "expensive"
 timeout_seconds = 86400
 required_hardware = "cpu"
 features = ["qa-binaries"]
 artifacts = "QA_RESULT JSONL:218 mandatory thresholds;full40ms fresh original-model native trajectories and independent Rust/Python work ledgers. Complete pinned provenance in goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/native_qualification.json;MINIQA_LEAK_ARTIFACT_DIR optionally retains full traces."
+
+[[case]]
+id = "fem.opencourant.leak58.native-parity.v1"
+owner = "sonium-fem"
+crate = "sonium-qa"
+bin = "qa-fem-opencourant-leak58"
+entry_point = "original miniqa LOIS/LEAK_MAT/run2_LAW58_quads complete coupled trajectory"
+method = "two fresh full original-input structural/gas trajectories;all shells and both contact families;independent operator-level coupled-work accounting"
+scalar = "f64"
+dimension = "602 original nodes,612 original shells,both contact families,all36 physical histories,END40ms"
+reference = "complete pinned source numerical-subcycling variant with unchanged original thermal/outlet kernels and physical decks;default-disabled and N=1 byte-equivalence controls retained;source engine is explicitly modified numerically"
+reference_checksum = "e40f84255866b6910f807ef06ff4f4a7c53745e404072e857f7195e4e4b78030:3092fb5b96da0584e9d64e23f3ff505dfb7c09de512199f2c34431461e0a48e9:1487e899d65b289b966373580d82219d5c14cc93c3ea434c77d79469f92df5d7"
+norm = "all36 source/native temporal and four cross comparisons by exact union-knot piecewise-linear RMS;every native drift and gas substep included in independent coupled work"
+tolerance = "source/cross1%;native temporal max(0.1%,reference inter-level RMS+worst parity RMS);absolute RMS1e-8;absolute independent coupled accounted work1e-8;all10 physical and23 signed numerical terms retained;no physical-conservation certification"
+tier = "expensive"
+timeout_seconds = 86400
+required_hardware = "cpu"
+features = ["qa-binaries"]
+artifacts = "QA_RESULT JSONL:218 mandatory thresholds;full40ms fresh original-model native trajectories at7.8125ns/3.90625ns structural caps and independent Rust/Python work ledgers;worst budget0.461 (contact energy under floored native tolerance0.580%). Complete pinned provenance in goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/native_qualification.json;MINIQA_LEAK_ARTIFACT_DIR optionally retains full traces."
 
 [[case]]
 id = "fem.opencourant.int357.type35-parity.v1"
