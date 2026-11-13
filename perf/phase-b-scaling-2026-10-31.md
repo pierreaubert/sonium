@@ -79,6 +79,43 @@ the reason for the best-observed baseline.
 
 ## Resident CUDA session, end-to-end (B4)
 
+### Assembled FEM 100k/1M comparison (2026-11-13, concurrent diagnostic)
+
+At clean commit `8d8dd005aec9f7788ffff81c96f907776ba95fe2` on
+`horn.home` (RTX PRO 6000 Blackwell, 16 Rayon threads), the release
+`phase_b_gpu_fem_compare` example assembled the same symmetric
+Dirichlet P1 tetrahedral Laplacian for CPU and CUDA. The manufactured
+right-hand side was `A*x_exact`; both CgAmg solvers started at zero
+and met a 1e-8 independently recomputed relative-residual tolerance.
+Each row has three stateless CPU solves and three fresh CUDA sessions.
+The end-to-end columns add shared mesh/CSR/RHS assembly to the median
+solve, plus CUDA context creation to the GPU column. CUDA session
+setup includes host AMG construction and matrix upload; `solve_host`
+includes RHS upload, solution download, and certification.
+
+| DOFs / tetrahedra | Assembly | CPU end-to-end | GPU end-to-end | GPU/CPU | GPU session setup | GPU `solve_host` | Process VmHWM |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 110,592 / 622,938 | 2.958 s | 4.618 s | 4.252 s | 0.921 | 0.916 s | 0.043 s | 1.57 GiB |
+| 1,000,000 / 5,821,794 | 29.229 s | 46.977 s | 44.333 s | 0.944 | 14.177 s | 0.590 s | 9.41 GiB |
+
+CPU/GPU true relative residuals were 7.093e-9/7.437e-9 at 110k and
+9.945e-9/6.402e-9 at 1M; solution differences were at most 7.10e-10
+and 4.39e-10, respectively. The GPU session reports a resident
+operator, preconditioner application, and Krylov workspace, with
+`HostSetupDeviceApply` for AMG construction. Each solve transfers
+0.885 MB/8 MB in each direction at 110k/1M DOFs. Raw CPU solve
+times were [1.908, 1.659, 1.660] s and [18.264, 17.712, 17.748] s;
+CUDA setup times [0.969, 0.890, 0.916] s and [13.994, 14.225,
+14.177] s; CUDA `solve_host` times [0.049, 0.043, 0.043] s and
+[0.590, 0.592, 0.577] s. Raw JSON records are in ignored
+`target/phase-b-fem-{100k,1m}-3x-concurrent.json`.
+
+The 20k-panel B2 sweep was using 16 CPU threads during these runs.
+The three samples give no useful confidence interval and the process
+RSS excludes device VRAM. These ratios establish equal-error
+acceptance-size functionality, not uncontended performance. Repeat
+on an idle machine before quoting a speedup.
+
 Probe: `phase_b_resident_session` (~100k DOFs, 10 solves, GMRES+AMG).
 CUDA resident total 0.94 s = setup 0.39 s (host AMG build + upload,
 typed `HostSetupDeviceApply`) + 0.55 s of `solve_host` calls

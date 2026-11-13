@@ -600,4 +600,13 @@ below.
   are diagnostics, not the B4 acceptance result. In this sandbox
   `nvidia-smi` can list the card while CUDA reports `NO_DEVICE` and
   `/dev/nvidia*` is absent; the smoke case required host device access.
-  The clean, non-concurrent 100k and 1M runs are still outstanding.
+  Three clean-commit samples at both acceptance sizes now pass at
+  equal tolerance: 110,592 DOFs gave median CPU/GPU end-to-end
+  4.618/4.252 s (ratio 0.921), and 1,000,000 DOFs gave
+  46.977/44.333 s (ratio 0.944), including shared FEM assembly,
+  CUDA context, session setup, transfers, and result certification.
+  The 1M GPU solve itself was 0.590 s median; host AMG setup and
+  upload took 14.177 s. See `perf/phase-b-scaling-2026-10-31.md`
+  for residuals, sample times, memory, and provenance. The B2 sweep
+  was running concurrently, so uncontended performance and a useful
+  confidence interval remain outstanding.
