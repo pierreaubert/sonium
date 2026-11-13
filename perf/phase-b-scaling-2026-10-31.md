@@ -90,13 +90,14 @@ this preview, so no candidate was promoted as an optimum.
 
 CPU operator construction summed across the two concurrent frequency lanes
 was 463.233 s; H-matrix preconditioner construction was effectively zero
-(dense LU path). At most two lanes overlapped, so operator setup occupied
+(dense LU path). At most two lanes overlapped, so operator assembly occupied
 at least 463.233 / 2 / 536.615 = **43.2%** of total wall, and at most
-86.3% by summing lane durations. The B3 <15% setup acceptance is therefore
-**not met** even though preconditioner setup itself is negligible. The
-run shared the machine with the 20k-panel B2 sweep, so these are diagnostic
-times, not idle-machine headline numbers. Raw history and summary are in
-ignored `target/phase-b-product-optimization-25-clean/`.
+86.3% by summing lane durations. The audit's B3 target concerns
+preconditioner/factor setup; dense LU factor time remains inside solves
+and was not separately reported. Its <15% factor-setup criterion is still
+**unproven**. The run shared the machine with the 20k-panel B2 sweep, so
+these are diagnostic times, not idle-machine headline numbers. Raw history
+and summary are in ignored `target/phase-b-product-optimization-25-clean/`.
 
 The probe exposed two product-path defects fixed in `efdb4fa7` and
 `9765de42`: the evaluator previously constructed an invalid simultaneous

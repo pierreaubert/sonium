@@ -20,7 +20,7 @@ once their wave lands it.
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | 1,984-panel dense/compressed parity passes; the 20,102-panel × 24-frequency run is in progress. |
-| B3 | Reuse mechanism and room-FEM driver exist, but the measured 20-iteration product loop has operator setup ≥43.2% of wall; the <15% criterion is open. |
+| B3 | Reuse mechanism and room-FEM driver exist. The measured 20-iteration product loop has operator assembly ≥43.2% of wall; dense LU factor setup is not timed separately, so the <15% factor-setup criterion remains open. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup; repeat on an idle host before quoting a speedup. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists; ≥10k-panel BEM scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
@@ -234,10 +234,12 @@ The current performance records and their concurrency limits are in
   candidates completed 25/25 physical evaluations at 500/1,000 Hz,
   with 2,456–3,126 DOFs. Operator-build lane durations totalled
   463.233 s in 536.615 s wall with at most two overlapping lanes,
-  bounding setup share at **43.2–86.3%**. This fails B3's <15%
-  acceptance; the H-matrix preconditioner term was negligible
-  because this product preview used dense LU. The 20k × 24 B2
-  sweep remains the other B3 acceptance target.
+  bounding operator-assembly share at **43.2–86.3%**. The
+  H-matrix preconditioner term was negligible because this product
+  preview used dense LU; LU factor time is inside solves and was
+  not separately reported. B3's <15% factor-setup criterion is
+  therefore not yet established. The 20k × 24 B2 sweep remains
+  the other B3 acceptance target.
 
 ## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
 
