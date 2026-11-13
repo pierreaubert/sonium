@@ -5,6 +5,8 @@
 //!
 //! Run optimised:
 //! `cargo run --release -p sonium-fem --example phase_b_hcurl_scaling`
+//! Add `--acceptance` to measure approximately 10k, 50k, and 100k elements
+//! and fail if the assembly log-log slope is outside 1.0 ± 0.1.
 //!
 //! The acceptance shape is a log-log slope near 1.0 for the bulk
 //! columns across sizes and near 2.0 for the legacy column.
@@ -17,10 +19,16 @@ use sonium_fem::mesh::unit_cube_tetrahedra;
 use sonium_fem::spaces::{FunctionSpace, HcurlSpace};
 
 fn main() {
+    let acceptance = std::env::args().any(|argument| argument == "--acceptance");
+    let cells_per_axis = if acceptance {
+        vec![12usize, 20, 26]
+    } else {
+        vec![4usize, 8, 12, 16]
+    };
     let space = HcurlSpace::new();
     println!("cells_per_axis elements  bulk_maps_s  legacy_maps_s  assembly_s");
     let mut rows: Vec<(f64, f64, f64, f64)> = Vec::new();
-    for n in [4usize, 8, 12, 16] {
+    for n in cells_per_axis {
         let mesh = unit_cube_tetrahedra(n);
         let elements = mesh.num_elements() as f64;
 
@@ -57,10 +65,21 @@ fn main() {
         let (first, last) = (finite.first().expect("rows"), finite.last().expect("rows"));
         (get(last) / get(first)).ln() / (last.0 / first.0).ln()
     };
-    println!(
-        "log-log slopes: bulk_maps={:.2} legacy_maps={:.2} assembly={:.2}",
-        slope(&|row| row.1),
-        slope(&|row| row.2),
-        slope(&|row| row.3),
-    );
+    let assembly_slope = slope(&|row| row.3);
+    if acceptance {
+        println!(
+            "acceptance slopes: bulk_maps={:.2} assembly={assembly_slope:.2}",
+            slope(&|row| row.1),
+        );
+        assert!(
+            (0.9..=1.1).contains(&assembly_slope),
+            "H(curl) assembly slope {assembly_slope:.3} is outside 1.0 ± 0.1"
+        );
+    } else {
+        println!(
+            "log-log slopes: bulk_maps={:.2} legacy_maps={:.2} assembly={assembly_slope:.2}",
+            slope(&|row| row.1),
+            slope(&|row| row.2),
+        );
+    }
 }

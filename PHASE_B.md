@@ -319,7 +319,7 @@ published honest end-to-end numbers for it:
   solvers `gmres/ilut/10000`: 6.73 ms, `cg/amg_sgs/10000`:
   11.1 ms. The full clean-tree deck remains a separate campaign.
 
-## B6 — Speaker loop at design speed with a real gate (gate done; speed not met)
+## B6 — Speaker loop at design speed with a real gate (partial)
 
 - Broadband gate implemented in `MonolithicEvidenceGate`
   (`require_broadband_mesh_convergence`, constructor
@@ -448,10 +448,11 @@ via the extracted `PreconditionerReuseController`; B4 driver
 consolidation — done for the A_z CUDA ILU Newton loop (resident
 session; heavy coarse-motor parity test still unverified, see
 B4); B5 — bounded deck rerun executed (5/6 PASS, full clean-tree
-deck still a separate campaign); B6 <60 s — met at the measured
-product scale (2.27 s), 8 kHz bound unchanged.
+deck still a separate campaign); B6 <60 s — met only on the small
+2,624-DOF product case (2.27 s), 8 kHz bound unchanged. This does
+not establish the product-mesh staged-iteration acceptance target.
 
-Verification of the follow-up diff (this worktree):
+Verification recorded for that follow-up:
 `cargo check --workspace` clean; suites sonium-fem --lib 2111 +
 `phase_b_bulk_dof_maps` 6, sonium-bem --lib 565,
 sonium-solvers --lib 121, sonium-mesher --lib 219,
@@ -472,6 +473,88 @@ New durable tests/probes: `parallel_stabilized_build_matches_row_evaluation`,
 `face_signs_are_locally_replicable_from_sorted_nodes`,
 `num_components_for_mesh_matches_tabulation_width`,
 `cuda_gmres_ilu_resident_matches_cpu_direct_on_oracle_problem`,
-`examples/phase_b_hmatrix_memory.rs`. This diff is uncommitted,
-awaiting user direction (as is committing this file and bumping
-the parent `sonium` submodule pointer).
+`examples/phase_b_hmatrix_memory.rs`. These are historical results
+from the October follow-up; the November acceptance work is recorded
+below.
+
+## Acceptance follow-up (2026-11-13)
+
+- B1 H(curl) assembly scaling now has an `--acceptance` probe at 10,368,
+  48,000, and 105,456 tetrahedra. A release run on a Threadripper PRO
+  3995WX measured an assembly log-log slope of 1.04, within the planned
+  1.0 ± 0.1 interval. Bulk DOF-map slope was 1.06. The two
+  `hcurl_matrix_invariants` release tests passed. The detailed run is in
+  `perf/phase-b-scaling-2026-10-31.md`. The new
+  `maxwell_cavity_mms` test solves a PEC cube with the production
+  H(curl) Maxwell assembler: relative L2 error fell from 0.592208
+  at 2 cells/axis to 0.314509 at 4 cells/axis. The identical MMS
+  was run from pre-B1 commit `44e1531d` with its original per-element
+  map API; both errors match the current code to 15 printed digits.
+  The test now checks those baseline errors within 1e-8, in addition
+  to convergence under refinement.
+- B6 validated product plans now declare at least three independently
+  meshed body-fitted levels. The staged optimizer solves the seven
+  required frequencies (200 Hz–16 kHz), retains the physical sweep in
+  `broadband_mesh_reference.json`, and rejects candidate promotion if
+  the strict broadband gate fails. The summary includes per-frequency
+  maximum adjacent-level errors and the rejection reason. Product
+  previews remain explicitly unaccepted. The two targeted plan/gate
+  tests pass; a full product-scale optimized candidate and the <60 s
+  product-mesh iteration have not been demonstrated on this follow-up.
+- B2's 20k-panel × 24-frequency campaign, B3's setup-share
+  measurement on that campaign and a 20-step product optimization,
+  B4's 100k/1M non-synthetic GPU comparisons, and B5's clean-tree
+  two-machine canonical deck are still outstanding. This host has no
+  working NVIDIA driver (`nvidia-smi` cannot communicate with it), so
+  the GPU acceptance measurements require another machine.
+
+## Acceptance campaign follow-up (2026-11-13)
+
+- The bundled two-way speaker mesh has 1,984 panels at a 1,750 Hz mesh
+  frequency and 20,102 panels at 5,800 Hz (the solved frequency range
+  is 200–800 Hz in both cases). `sweep_scaling --phase-b-acceptance`
+  compares dense and H-matrix field output at three frequencies on the
+  1,984-panel mesh, then runs the 20,102-panel mesh at 24 frequencies.
+  The command is:
+  `RAYON_NUM_THREADS=16 cargo run --release -p sonium-sim-speaker --example sweep_scaling -- --phase-b-acceptance --frequencies 24 --max-frequency 800 --mesh-frequency 5800 --output target/phase-b-speaker-sweep.json`.
+  Its small JSON artifact records elapsed times, VmHWM, field parity,
+  solver provenance, and clean/dirty commit state. The 1,984-panel
+  comparison passed at 200/400/800 Hz: maximum field difference
+  1.953e-7 against a 1e-6 limit (dense 7.32 s; H-matrix 214.29 s;
+  16 Rayon threads). The 20,102-panel 24-frequency leg is in
+  progress; no full-sweep result is claimed yet. This run is from a
+  dirty worktree, so its timings are exploratory until repeated on a
+  clean commit.
+- The B5 `scaling_3d` custom benchmark now accepts Cargo's `--bench`
+  flag and defaults to 47 cells/axis (110,592 DOFs) at 1, 8, 16,
+  32, and 64 threads. Its earlier 1–6 Dirichlet tags matched no
+  faces: `unit_cube_tetrahedra` tags the exterior as 0. Those old
+  timings solved the wrong boundary-value problem and are marked
+  invalid in `perf/INVALID_ARMS.md`. Its old `PipelinedAmg` default
+  also rejected complex Helmholtz systems; the default is now the
+  supported GMRES+ILU path. The corrected benchmark reports
+  residual, manufactured-solution nodal error, and VmHWM. A direct
+  smoke run had relative nodal error 0.1029 at 125 DOFs and 0.0278
+  at 729 DOFs with direct LU, with residuals below 3e-17. GMRES+ILU
+  at 729 DOFs gave the same 0.0278 nodal error in 11 iterations
+  (reported residual 4.06e-10). The canonical clean-tree
+  two-machine deck is still unrun.
+- `phase_b_auto_crossover` now has an opt-in 20,480-panel H-matrix
+  thread-scaling mode (`CROSSOVER_SUBDIVS=5
+  CROSSOVER_THREADS=1,8,16,32,64`). It records wall time, cumulative
+  VmHWM, and relative surface-pressure change against the one-thread
+  reference, rejecting a change above 1e-5. The example compiles;
+  the full scaling sweep has not been executed.
+- `just phase-b-perf-decks` is now the one-command B5 report
+  regeneration path. It refuses a dirty worktree, runs the full
+  seven-repeat direct and 1k/10k/100k iterative decks, and archives
+  both reports, raw logs, commit, and host under
+  `target/phase-b-perf-decks/`. Shell syntax and the clean-tree guard
+  were verified. Two clean machine-class runs are still required.
+- CPU speaker simulations now retain operator-build wall time in an
+  in-memory timing record; the acceptance example writes its share of
+  end-to-end wall time. Run-specific timing is excluded from serialized
+  scientific provenance. This measures a lower bound on B3 setup cost:
+  preconditioner construction, mesh generation, and other setup are
+  excluded. The currently running 20k×24 binary predates this timing
+  addition, so its result will not establish the <15% B3 gate.

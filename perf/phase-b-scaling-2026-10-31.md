@@ -9,6 +9,23 @@ and ratios as the quotable content. Scratch in
 
 ## FEM H(curl) assembly scaling (B1)
 
+### Acceptance-size follow-up (2026-11-13)
+
+`cargo run --release -p sonium-fem --example phase_b_hcurl_scaling -- --acceptance`
+at commit `1530a3c1` plus the acceptance-mode example change, on `horn.home`
+(Threadripper PRO 3995WX, 128 logical CPUs), measured:
+
+| Tetrahedra | Bulk maps | H(curl) assembly |
+|---:|---:|---:|
+| 10,368 | 0.0158 s | 0.0651 s |
+| 48,000 | 0.0793 s | 0.3045 s |
+| 105,456 | 0.1831 s | 0.7324 s |
+
+The endpoint log-log slopes are 1.06 for bulk maps and **1.04 for
+assembly**, within the Phase B1 acceptance interval 1.0 ± 0.1. This is one
+release-mode run on one machine; it establishes the requested size/slope
+check, not a confidence interval or a Maxwell MMS result.
+
 Probe: `cargo run --release -p sonium-fem --example phase_b_hcurl_scaling`
 (unit-cube tetrahedra, EdgeMassForm, quad order 2).
 
@@ -31,6 +48,20 @@ change is justified by this data; the saturation beyond ~32
 threads at this size is memory/scheduling, not gate placement.
 
 ## BEM Auto crossover (B2)
+
+### Two-way speaker acceptance campaign (2026-11-13, in progress)
+
+The new `sweep_scaling --phase-b-acceptance` run uses the bundled
+two-way speaker, 16 Rayon threads, and three dense/compressed comparison
+frequencies (200/400/800 Hz) on 1,984 panels. Dense LU took 7.324 s;
+H-matrix+FGMRES took 214.287 s. Maximum receiver-field difference
+was **1.953e-7**, within the 1e-6 limit. The process VmHWM after
+each leg was 184,528 and 207,960 KiB, respectively; these are
+cumulative process peaks. The 20,102-panel, 24-frequency H-matrix leg
+is running and has no completed timing yet. This is an exploratory
+dirty-worktree run; the saved record is
+`target/phase-b-speaker-sweep.json`, and clean-commit publication is
+still needed.
 
 Probe: `phase_b_auto_crossover` (rigid sphere, kD = 10, GMRES 1e-6).
 1,280 DOFs: H-matrix 26.0 s, MLFMM 25.7 s (rel L2 1.1e-6).

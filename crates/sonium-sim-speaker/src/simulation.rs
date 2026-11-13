@@ -373,6 +373,23 @@ pub struct SimulationProvenance {
     pub precision: PrecisionPolicy,
     pub residual_gate: ResidualGateReport,
     pub artifact: SimulationArtifactMetadata,
+    /// CPU timing evidence when a native speaker sweep was executed.
+    /// Wall time varies between runs, so performance probes record it
+    /// explicitly rather than embedding it in scientific artifacts.
+    #[serde(skip)]
+    pub timings: Option<SimulationTimings>,
+}
+
+/// Wall-clock breakdown for the CPU speaker sweep.
+///
+/// `operator_build_seconds` excludes preconditioner construction, RHS solves,
+/// exact-residual certificates, mesh generation, and field evaluation. For a
+/// serial sweep it is a lower bound on total setup cost; parallel-lane sums
+/// can exceed wall time and must not be divided by `core_sweep_seconds`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SimulationTimings {
+    pub operator_build_seconds: f64,
+    pub core_sweep_seconds: f64,
 }
 
 impl SimulationProvenance {
@@ -398,6 +415,7 @@ impl SimulationProvenance {
                 ordering: ArtifactOrdering::FrequencyMajor,
                 float_format: ArtifactFloatFormat::Ieee754Binary64,
             },
+            timings: None,
         }
     }
 
@@ -2425,6 +2443,7 @@ struct FrequencySweepOutput {
     driver_velocities_bem: Vec<Complex64>,
     surface_pressure: Vec<Complex64>,
     exact_residual_evaluations: usize,
+    operator_build_seconds: f64,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2464,6 +2483,7 @@ fn solve_frequency_point(
         model.simulation.air_density,
         false,
     );
+    let operator_build_start = Instant::now();
     let dense_matrix = if use_hmatrix {
         None
     } else {
@@ -2491,6 +2511,7 @@ fn solve_frequency_point(
     } else {
         None
     };
+    let operator_build_seconds = operator_build_start.elapsed().as_secs_f64();
     if let Some(matrix) = &dense_matrix
         && matrix.nrows() > config.direct_threshold
         && !should_recycle_initial_guess(
@@ -2706,6 +2727,7 @@ fn solve_frequency_point(
         driver_velocities_bem,
         surface_pressure,
         exact_residual_evaluations: state.sentinel.exact_checks() - exact_residuals_before,
+        operator_build_seconds,
     })
 }
 
@@ -5606,6 +5628,7 @@ fn try_run_simulation_with_config_inner(
         .then(|| GcroDrSubspace::<Complex64>::new(solver_config.recycle_subspace_size));
     let mut sentinel = ExactResidualSentinel::default();
     let mut exact_residual_evaluations = 0usize;
+    let mut operator_build_seconds = 0.0;
 
     let total_start = Instant::now();
 
@@ -5632,6 +5655,7 @@ fn try_run_simulation_with_config_inner(
             // 2. Assemble the frequency-dependent BEM operator once. Iterations
             // below change only the prescribed velocity RHS.
             let physics = PhysicsParams::new(freq, c, rho, false);
+            let operator_build_start = Instant::now();
             let dense_matrix = if use_hmatrix {
                 None
             } else {
@@ -5661,6 +5685,7 @@ fn try_run_simulation_with_config_inner(
             } else {
                 None
             };
+            operator_build_seconds += operator_build_start.elapsed().as_secs_f64();
 
             // 3. Solve, coupling typed driver models to the BEM through the
             // full two-port radiation matrix. Impedance ratios are
@@ -6043,6 +6068,7 @@ fn try_run_simulation_with_config_inner(
             structural_responses[frequency_index] = output.structural_response;
             driver_velocities_bem[frequency_index] = output.driver_velocities_bem;
             exact_residual_evaluations += output.exact_residual_evaluations;
+            operator_build_seconds += output.operator_build_seconds;
             if let Some(warm_start) = warm_start.as_deref_mut() {
                 if warm_start.surface_pressure_by_frequency.len() < n_freqs {
                     warm_start
@@ -6066,6 +6092,18 @@ fn try_run_simulation_with_config_inner(
     );
     let frequency_count = frequencies.len();
 
+    let mut provenance = SimulationProvenance::solved(
+        SimulationBackend::Cpu,
+        solver_config.execution_profile,
+        PrecisionPolicy::F64,
+        ResidualGateReport::passed(solver_config.tolerance),
+        frequency_count,
+        n_eval,
+    );
+    provenance.timings = Some(SimulationTimings {
+        operator_build_seconds,
+        core_sweep_seconds: total,
+    });
     // Compat fill of the deprecated per-driver vectors (the driver matrix
     // below is canonical).
     #[allow(deprecated)]
@@ -6086,14 +6124,7 @@ fn try_run_simulation_with_config_inner(
         structural_responses,
         driver_velocities_bem,
         exact_residual_evaluations,
-        provenance: SimulationProvenance::solved(
-            SimulationBackend::Cpu,
-            solver_config.execution_profile,
-            PrecisionPolicy::F64,
-            ResidualGateReport::passed(solver_config.tolerance),
-            frequency_count,
-            n_eval,
-        ),
+        provenance,
     };
     Ok(result)
 }
@@ -9881,12 +9912,44 @@ pub(crate) mod tests {
 
         assert_eq!(result.frequencies.len(), 1);
         assert_eq!(result.spl.shape(), (1, 1));
+        let timings = result.provenance.timings.expect("CPU sweep timing record");
+        assert!(
+            timings.operator_build_seconds.is_finite()
+                && timings.operator_build_seconds > 0.0
+                && timings.operator_build_seconds <= timings.core_sweep_seconds
+        );
+        assert!(
+            serde_json::to_value(&result.provenance)
+                .expect("serialize provenance")
+                .get("timings")
+                .is_none(),
+            "wall time must not make scientific artifacts nondeterministic"
+        );
 
         // SPL should be finite and reasonable (not NaN/Inf)
         let spl = result.spl[(0, 0)];
         assert!(spl.is_finite(), "SPL is not finite: {spl}");
         // A 1 mm/s piston at 1m should produce something in the 40-100 dB range
         assert!(spl > 20.0 && spl < 120.0, "SPL out of range: {spl} dB");
+
+        let serial = try_run_simulation_with_config(
+            &model,
+            &eval_points,
+            &SolverConfig {
+                parallel_frequency_sweep: false,
+                ..SolverConfig::default()
+            },
+        )
+        .expect("serial simulation should succeed");
+        let serial_timings = serial.provenance.timings.expect("serial timing record");
+        assert!(
+            serial_timings.operator_build_seconds > 0.0
+                && serial_timings.operator_build_seconds <= serial_timings.core_sweep_seconds
+        );
+        assert!(
+            (serial.complex_pressure.as_slice()[0] - result.complex_pressure.as_slice()[0]).norm()
+                < 1.0e-9
+        );
     }
 
     #[test]

@@ -15,15 +15,19 @@ use std::time::Instant;
 #[command(about = "3D Helmholtz Solver Scaling Analysis")]
 struct Args {
     /// Mesh size (n) to test
-    #[arg(short, long, default_value = "40")]
+    #[arg(short, long, default_value = "47")]
     n: usize,
 
-    /// Thread counts to test (comma-separated, e.g., "1,2,4,8,14")
-    #[arg(short, long, default_value = "1,2,4,8,14")]
+    /// Thread counts to test (comma-separated).
+    #[arg(short, long, default_value = "1,8,16,32,64")]
     threads: String,
 
+    /// Cargo passes this flag to custom benchmark harnesses.
+    #[arg(long = "bench", hide = true)]
+    _bench: bool,
+
     /// Solver type to use
-    #[arg(short, long, value_enum, default_value = "pipelined-amg")]
+    #[arg(short, long, value_enum, default_value = "gmres-ilu")]
     solver: CliSolverType,
 
     /// Wavenumber k
@@ -70,6 +74,19 @@ impl From<CliSolverType> for SolverType {
     }
 }
 
+fn process_peak_rss_kib() -> Option<usize> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
+
 fn run_benchmark(n: usize, threads: usize, args: &Args) {
     let k_val = Complex64::new(args.k, 0.0);
     let coef = 3.0 * PI * PI - args.k * args.k;
@@ -111,18 +128,39 @@ fn run_benchmark(n: usize, threads: usize, args: &Args) {
         let asm_time = start_asm.elapsed();
 
         let start_bc = Instant::now();
-        let bcs: Vec<DirichletBC> = (1..=6).map(|tag| DirichletBC::new(tag, exact_u)).collect();
+        // `unit_cube_tetrahedra` marks every detected exterior face with 0.
+        // The old 1..=6 list selected no faces and timed a different problem.
+        let bcs = [DirichletBC::new(0, exact_u)];
         apply_dirichlet(&mut problem, &mesh, &bcs);
         let bc_time = start_bc.elapsed();
 
         let start_solve = Instant::now();
         let solution = solve(&problem, &solver_config).expect("Solver failed");
+        assert!(solution.converged, "scaling solve did not converge");
         let solve_time = start_solve.elapsed();
 
         let total_time = start_total.elapsed();
+        assert_eq!(solution.values.len(), mesh.nodes.len());
+        let error_squared = solution
+            .values
+            .iter()
+            .zip(&mesh.nodes)
+            .map(|(value, point)| (value - exact_u(point.x, point.y, point.z)).norm_sqr())
+            .sum::<f64>();
+        let reference_squared = mesh
+            .nodes
+            .iter()
+            .map(|point| exact_u(point.x, point.y, point.z).norm_sqr())
+            .sum::<f64>();
+        let relative_nodal_error = (error_squared / reference_squared).sqrt();
+        let maximum_error = if n >= 8 { 0.05 } else { 0.5 };
+        assert!(
+            relative_nodal_error.is_finite() && relative_nodal_error <= maximum_error,
+            "manufactured-solution error {relative_nodal_error:.3e} exceeds {maximum_error:.3e}"
+        );
 
         println!(
-            "{:>8} {:>10} {:>10.2} {:>10.2} {:>10.2} {:>10.2} {:>10.2}  {} iters",
+            "{:>8} {:>10} {:>10.2} {:>10.2} {:>10.2} {:>10.2} {:>10.2} {:>10.3e} {:>10.3e} {:>12}  {} iters",
             threads,
             problem.num_dofs(),
             mesh_time.as_secs_f64() * 1000.0,
@@ -130,6 +168,9 @@ fn run_benchmark(n: usize, threads: usize, args: &Args) {
             bc_time.as_secs_f64() * 1000.0,
             solve_time.as_secs_f64() * 1000.0,
             total_time.as_secs_f64() * 1000.0,
+            solution.residual,
+            relative_nodal_error,
+            process_peak_rss_kib().map_or_else(|| "n/a".into(), |value| value.to_string()),
             solution.iterations
         );
     });
@@ -144,13 +185,23 @@ fn main() {
     );
     println!("Solver: {:?}", args.solver);
     println!("k: {}", args.k);
+    println!("VmHWM is cumulative across rows in this process");
     println!();
 
     println!(
-        "{:>8} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10}  Status",
-        "Threads", "DOFs", "Mesh(ms)", "Asm(ms)", "BC(ms)", "Solve(ms)", "Total(ms)"
+        "{:>8} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>12}  Status",
+        "Threads",
+        "DOFs",
+        "Mesh(ms)",
+        "Asm(ms)",
+        "BC(ms)",
+        "Solve(ms)",
+        "Total(ms)",
+        "Residual",
+        "Nodal err",
+        "VmHWM KiB"
     );
-    println!("{}", "-".repeat(90));
+    println!("{}", "-".repeat(140));
 
     let thread_counts: Vec<usize> = args
         .threads

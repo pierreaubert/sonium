@@ -137,6 +137,20 @@ Standalone vendor benches (see `just --list`, group `bench`):
 
 ## Relation to `PERF.md` / `ITERATIVE_PERF.json`
 
+### Phase B5 clean-tree two-deck regeneration
+
+At the same clean commit on each of two different machine classes, run
+`just phase-b-perf-decks`. The recipe refuses a dirty worktree before
+either deck starts. It regenerates `perf/PERF.md` from the seven-repeat
+direct deck (dense sizes 128–2048, sparse grids 16–64), then
+`perf/ITERATIVE_PERF.json` from the full 1k/10k/100k iterative deck.
+The recipe archives both generated files, raw logs, and commit/host
+provenance under `target/phase-b-perf-decks/` on each machine. Compare
+those two run directories before selecting numbers for a combined report. Run
+the second machine from its own clean checkout of the same commit; the
+first run changes its checkout by writing the reports. The historical
+dirty-tree reports remain exploratory until both clean runs complete.
+
 `perf/PERF.md` (direct solvers) and `perf/ITERATIVE_PERF.json`
 (iterative solvers) are the committed solver reports; both live in
 `perf/` since 2026-10-12 (moved from the repo root). Regenerate

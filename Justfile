@@ -165,6 +165,13 @@ perf-solvers out='perf':
     bash scripts/direct_solver_perf.sh {{out}}/PERF.md
     bash scripts/iterative_solver_perf.sh {{out}}/ITERATIVE_PERF.json
 
+# Phase B5 publishable solver decks. Run this command from the same clean
+# commit on each machine class; archive both generated reports per machine.
+# The guard runs before either report changes the tree.
+[group('perf')]
+phase-b-perf-decks:
+    bash scripts/phase_b_perf_decks.sh
+
 # --- OpenCourant explicit-dynamics matrix (perf/oc-explicit.md) ---
 #
 # Each recipe runs qa-oc-bench cells serially into perf/oc/*.json and

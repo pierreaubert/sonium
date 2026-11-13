@@ -52,6 +52,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         .collect::<Result<Vec<_>, _>>()?;
     let count: usize = option("--frequencies").unwrap_or("12").parse()?;
     let maximum: f64 = option("--max-frequency").unwrap_or("800").parse()?;
+    let mesh_frequency: f64 = option("--mesh-frequency")
+        .unwrap_or(option("--max-frequency").unwrap_or("800"))
+        .parse()?;
     let repeats: usize = option("--repeats").unwrap_or("3").parse()?;
     if count < 2
         || repeats == 0
@@ -59,6 +62,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         || thread_counts.contains(&0)
         || !maximum.is_finite()
         || maximum < 200.0
+        || !mesh_frequency.is_finite()
+        || mesh_frequency < maximum
     {
         return Err(
             "positive threads/repeats, >=2 frequencies and max-frequency >=200 required".into(),
@@ -68,10 +73,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     model.simulation.freq_start = 200.0;
     model.simulation.freq_end = maximum;
     model.simulation.freq_points = count;
-    model.simulation.max_mesh_frequency = Some(maximum);
+    model.simulation.max_mesh_frequency = Some(mesh_frequency);
     let mesh_start = Instant::now();
     let mesh = generate_loudspeaker_mesh(&model);
     let mesh_seconds = mesh_start.elapsed().as_secs_f64();
+    if args.iter().any(|argument| argument == "--mesh-only") {
+        println!(
+            "max_frequency_hz={maximum} mesh_frequency_hz={mesh_frequency} mesh_triangles={} mesh_seconds={mesh_seconds:.3}",
+            mesh.triangles.len()
+        );
+        return Ok(());
+    }
     let front = model.baffle_center()[2];
     let points: Vec<_> = (-9..=9)
         .map(|angle| {
@@ -79,6 +91,132 @@ fn main() -> Result<(), Box<dyn Error>> {
             [angle.sin(), 0.0, front + angle.cos()]
         })
         .collect();
+    if args
+        .iter()
+        .any(|argument| argument == "--phase-b-acceptance")
+    {
+        if count != 24 || maximum > 1_750.0 || !(20_000..=22_000).contains(&mesh.triangles.len()) {
+            return Err("Phase B acceptance requires 24 frequencies ending at or below 1,750 Hz and 20k–22k speaker panels".into());
+        }
+        let mut coarse_model = model.clone();
+        coarse_model.simulation.max_mesh_frequency = Some(1_750.0);
+        coarse_model.simulation.freq_points = 3;
+        let coarse_mesh = generate_loudspeaker_mesh(&coarse_model);
+        if !(1_900..=2_100).contains(&coarse_mesh.triangles.len()) {
+            return Err("Phase B dense comparison requires approximately 2k speaker panels".into());
+        }
+
+        let dense_config = SolverConfig {
+            direct_threshold: 2_500,
+            parallel_frequency_sweep: false,
+            max_frequency_lanes: Some(1),
+            ..SolverConfig::default()
+        };
+        let started = Instant::now();
+        let dense = try_run_simulation_with_config(&coarse_model, &points, &dense_config)?;
+        let dense_seconds = started.elapsed().as_secs_f64();
+        let dense_peak_rss_kib = process_peak_rss_kib();
+
+        let compressed_config = SolverConfig {
+            direct_threshold: 0,
+            hmatrix_threshold: 1,
+            parallel_frequency_sweep: false,
+            max_frequency_lanes: Some(1),
+            ..SolverConfig::default()
+        };
+        let started = Instant::now();
+        let compressed =
+            try_run_simulation_with_config(&coarse_model, &points, &compressed_config)?;
+        let compressed_seconds = started.elapsed().as_secs_f64();
+        let compressed_peak_rss_kib = process_peak_rss_kib();
+        if dense.frequencies != compressed.frequencies {
+            return Err("dense and compressed frequency grids differ".into());
+        }
+        let coarse_error = relative_field_error(&compressed, &dense);
+        let output = option("--output").unwrap_or("target/phase-b-speaker-sweep.json");
+        let mut artifact = json!({
+            "schema_version": 1,
+            "kind": "phase_b_speaker_sweep_acceptance",
+            "status": "coarse_parity_complete",
+            "accepted": false,
+            "frequency_count": count,
+            "coarse_frequency_count": dense.frequencies.len(),
+            "coarse_frequencies_hz": &dense.frequencies,
+            "frequency_start_hz": model.simulation.freq_start,
+            "frequency_end_hz": maximum,
+            "mesh_frequency_hz": mesh_frequency,
+            "full_panels": mesh.triangles.len(),
+            "coarse_panels": coarse_mesh.triangles.len(),
+            "receivers": points.len(),
+            "mesh_seconds": mesh_seconds,
+            "coarse_dense_seconds": dense_seconds,
+            "coarse_compressed_seconds": compressed_seconds,
+            "coarse_dense_operator_build_seconds": dense.provenance.timings.map(|timings| timings.operator_build_seconds),
+            "coarse_compressed_operator_build_seconds": compressed.provenance.timings.map(|timings| timings.operator_build_seconds),
+            "coarse_max_relative_field_error": coarse_error,
+            "coarse_error_limit": 1.0e-6,
+            "rayon_threads": rayon::current_num_threads(),
+            "dense_peak_rss_kib": dense_peak_rss_kib,
+            "compressed_peak_rss_kib": compressed_peak_rss_kib,
+            "dense_provenance": &dense.provenance,
+            "compressed_provenance": &compressed.provenance,
+            "memory_note": "VmHWM is the cumulative process high-water mark, not per-leg allocation",
+            "worktree_revision": std::process::Command::new("git").args(["rev-parse", "HEAD"]).output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()),
+            "worktree_clean": std::process::Command::new("git").args(["status", "--porcelain"]).output().ok().is_some_and(|output| output.status.success() && output.stdout.is_empty()),
+            "toolchain": std::process::Command::new("rustc").arg("--version").output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()),
+        });
+        std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
+        println!(
+            "2k-panel dense/compressed parity: {coarse_error:.3e}; starting 20k-panel × 24-frequency sweep"
+        );
+        if !coarse_error.is_finite() || coarse_error > 1.0e-6 {
+            return Err("2k-panel compressed/dense field parity exceeded 1e-6".into());
+        }
+
+        let full_config = SolverConfig {
+            parallel_frequency_sweep: false,
+            max_frequency_lanes: Some(1),
+            ..SolverConfig::default()
+        };
+        let started = Instant::now();
+        match try_run_simulation_with_config(&model, &points, &full_config) {
+            Ok(full) => {
+                let full_seconds = started.elapsed().as_secs_f64();
+                artifact["full_sweep_seconds"] = json!(full_seconds);
+                artifact["full_operator_build_seconds"] = json!(
+                    full.provenance
+                        .timings
+                        .map(|timings| timings.operator_build_seconds)
+                );
+                artifact["full_operator_build_share_lower_bound"] = json!(
+                    full.provenance
+                        .timings
+                        .map(|timings| timings.operator_build_seconds / full_seconds)
+                );
+                artifact["full_peak_rss_kib"] = json!(process_peak_rss_kib());
+                artifact["full_provenance"] = json!(full.provenance);
+                artifact["accepted"] = json!(full.frequencies.len() == 24);
+                if full.frequencies.len() != 24 {
+                    artifact["status"] = json!("full_sweep_incomplete");
+                    artifact["failure"] = json!("full sweep returned an incomplete frequency grid");
+                    std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
+                    return Err("full sweep returned an incomplete frequency grid".into());
+                }
+                artifact["status"] = json!("complete");
+            }
+            Err(error) => {
+                artifact["status"] = json!("full_sweep_failed");
+                artifact["full_sweep_seconds"] = json!(started.elapsed().as_secs_f64());
+                artifact["full_peak_rss_kib"] = json!(process_peak_rss_kib());
+                artifact["failure"] = json!(error.to_string());
+                std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
+                return Err(error.into());
+            }
+        }
+        std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
+        println!("Wrote {output}");
+        return Ok(());
+    }
     let reference_pool = rayon::ThreadPoolBuilder::new().num_threads(1).build()?;
     let reference = reference_pool.install(|| {
         try_run_simulation_with_config(

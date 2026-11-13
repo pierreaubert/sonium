@@ -4,7 +4,7 @@
 //! acceptance decisions produced here are therefore band-limited to
 //! 200 Hz–5 kHz and must not be presented as full-band tweeter optimization.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
@@ -30,7 +30,8 @@ use sonium_sim_speaker_modeling::fem_bem_coupling::{
     CylinderFixtureDiscretization, RomPromotionPolicy,
 };
 use sonium_sim_speaker_modeling::{
-    CoupledProductConstraintReport, CoupledProductLimits, CoupledProductMetrics, ProductDesign,
+    BROADBAND_GATE_FREQUENCIES_HZ, CoupledProductConstraintReport, CoupledProductLimits,
+    CoupledProductMetrics, MonolithicEvidenceGate, ProductBodyFittedMeshLevel, ProductDesign,
     SpeakerToleranceSpec, SpeakerUncertaintyCase, UncertaintySampling, generate_uncertainty_cases,
 };
 
@@ -125,6 +126,9 @@ pub struct ValidationStageConfig {
     pub frequency_points: usize,
     pub production_elements_per_wavelength: usize,
     pub convergence_elements_per_wavelength: usize,
+    /// Three or more independent body-fitted meshes for product promotion.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub broadband_product_mesh_levels: Vec<ProductBodyFittedMeshLevel>,
 }
 
 /// Gates that must all pass before an optimized model replaces the input.
@@ -295,6 +299,7 @@ impl OptimizationPlanV1 {
             frequency_points: 40,
             production_elements_per_wavelength: 8,
             convergence_elements_per_wavelength: 10,
+            broadband_product_mesh_levels: Vec::new(),
         });
         plan
     }
@@ -367,6 +372,33 @@ impl OptimizationPlanV1 {
                 return Err(OptimizationError::new(
                     "mesh-convergence resolution must be finer than production resolution",
                 ));
+            }
+            if self.design_space == DesignSpace::Product
+                && validation.broadband_product_mesh_levels.len() < 3
+            {
+                return Err(OptimizationError::new(
+                    "product validation requires at least three body-fitted mesh levels for broadband promotion",
+                ));
+            }
+            if self.design_space == DesignSpace::Product {
+                let mut labels = BTreeSet::new();
+                let mut previous_size_m = f64::INFINITY;
+                for level in &validation.broadband_product_mesh_levels {
+                    let config = level.mesh_config;
+                    if level.label.trim().is_empty()
+                        || !labels.insert(level.label.as_str())
+                        || !config.max_element_size_m.is_finite()
+                        || config.max_element_size_m <= 0.0
+                        || config.max_element_size_m >= previous_size_m
+                        || config.min_cells_per_axis == 0
+                        || config.max_cells_per_axis < config.min_cells_per_axis
+                    {
+                        return Err(OptimizationError::new(
+                            "product broadband mesh levels must be named, unique, valid, and strictly refined",
+                        ));
+                    }
+                    previous_size_m = config.max_element_size_m;
+                }
             }
         }
         self.acceptance
@@ -590,6 +622,20 @@ pub struct ValidationDiagnostics {
     pub passed_mesh_score: bool,
     pub product_constraint_minimum_margin: Option<f64>,
     pub passed_product_constraints: bool,
+    /// Product promotion only: full-band, three-level mesh gate result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub broadband_mesh_gate: Option<BroadbandMeshGateDiagnostics>,
+}
+
+/// Retained verdict for the seven-frequency product mesh-convergence gate.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BroadbandMeshGateDiagnostics {
+    /// Whether the retained sweep passed the strict monolithic product gate.
+    pub passed: bool,
+    /// Per-frequency maximum adjacent-level observable errors when available.
+    pub maximum_adjacent_errors: Vec<(f64, f64)>,
+    /// Physical solve or gate failure; absent on a passing sweep.
+    pub failure: Option<String>,
 }
 
 impl ValidationDiagnostics {
@@ -600,6 +646,10 @@ impl ValidationDiagnostics {
             && self.passed_mesh_curve
             && self.passed_mesh_score
             && self.passed_product_constraints
+            && self
+                .broadband_mesh_gate
+                .as_ref()
+                .is_none_or(|gate| gate.passed)
     }
 }
 
@@ -617,6 +667,9 @@ pub struct StagedOptimizationSummary {
     pub best_normalized_parameters: Vec<f64>,
     pub best_metrics: CandidateMetrics,
     pub validation: Option<ValidationDiagnostics>,
+    /// Present for every product result, including previews that were not promoted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product_broadband_mesh_gate: Option<BroadbandMeshGateDiagnostics>,
     pub elapsed_seconds: f64,
     #[serde(default)]
     pub uncertainty_scenario_count: usize,
@@ -1949,12 +2002,29 @@ fn optimize_with_evaluator(
             &convergence_resolution,
             &production_solver,
         );
-        let diagnostics = acceptance_diagnostics(
+        let mut diagnostics = acceptance_diagnostics(
             &baseline_metrics,
             &candidate_metrics,
             &convergence_metrics,
             &plan.acceptance,
         );
+        if plan.design_space == DesignSpace::Product {
+            diagnostics.broadband_mesh_gate = Some(if diagnostics.accepted() {
+                evaluate_broadband_product_gate(
+                    &best_candidate,
+                    &validation.broadband_product_mesh_levels,
+                    output_dir,
+                )?
+            } else {
+                BroadbandMeshGateDiagnostics {
+                    passed: false,
+                    maximum_adjacent_errors: Vec::new(),
+                    failure: Some(
+                        "other product acceptance gates failed; broadband solve was not run".into(),
+                    ),
+                }
+            });
+        }
         accepted = diagnostics.accepted();
         validation_diagnostics = Some(diagnostics);
         best.1 = candidate_metrics;
@@ -1992,6 +2062,8 @@ fn optimize_with_evaluator(
                 .map(|metrics| metrics.smooth_objective)
         })
         .collect::<Vec<_>>();
+    let product_broadband_mesh_gate =
+        reported_product_broadband_gate(plan.design_space, validation_diagnostics.as_ref());
     let summary = StagedOptimizationSummary {
         plan_version: PLAN_VERSION,
         band_label: BAND_LABEL.to_string(),
@@ -2004,6 +2076,7 @@ fn optimize_with_evaluator(
         best_normalized_parameters: best.0.clone(),
         best_metrics: best.1,
         validation: validation_diagnostics,
+        product_broadband_mesh_gate,
         elapsed_seconds,
         uncertainty_scenario_count: context.uncertainty_cases.len(),
         telemetry,
@@ -2018,6 +2091,21 @@ fn optimize_with_evaluator(
         },
         best_candidate,
         summary,
+    })
+}
+
+fn reported_product_broadband_gate(
+    design_space: DesignSpace,
+    validation: Option<&ValidationDiagnostics>,
+) -> Option<BroadbandMeshGateDiagnostics> {
+    (design_space == DesignSpace::Product).then(|| {
+        validation
+            .and_then(|diagnostics| diagnostics.broadband_mesh_gate.clone())
+            .unwrap_or_else(|| BroadbandMeshGateDiagnostics {
+                passed: false,
+                maximum_adjacent_errors: Vec::new(),
+                failure: Some("product preview has no broadband validation stage".into()),
+            })
     })
 }
 
@@ -2382,7 +2470,58 @@ fn acceptance_diagnostics(
         passed_mesh_score: mesh_score_difference <= criteria.maximum_mesh_score_difference,
         product_constraint_minimum_margin,
         passed_product_constraints,
+        broadband_mesh_gate: None,
     }
+}
+
+fn evaluate_broadband_product_gate(
+    candidate: &LoudspeakerModel,
+    mesh_levels: &[ProductBodyFittedMeshLevel],
+    output_dir: &Path,
+) -> Result<BroadbandMeshGateDiagnostics, OptimizationError> {
+    let Some(product) = candidate.product_design.as_ref() else {
+        return Ok(BroadbandMeshGateDiagnostics {
+            passed: false,
+            maximum_adjacent_errors: Vec::new(),
+            failure: Some(
+                "product candidate has no product design for broadband mesh evidence".into(),
+            ),
+        });
+    };
+    let sweep = match product.solve_body_fitted_monolithic_mesh_convergence_sweep(
+        mesh_levels,
+        candidate.simulation.speed_of_sound,
+        candidate.simulation.air_density,
+        &BROADBAND_GATE_FREQUENCIES_HZ,
+        Complex64::new(1.0, 0.0),
+    ) {
+        Ok(sweep) => sweep,
+        Err(error) => {
+            return Ok(BroadbandMeshGateDiagnostics {
+                passed: false,
+                maximum_adjacent_errors: Vec::new(),
+                failure: Some(format!("broadband product mesh solve failed: {error}")),
+            });
+        }
+    };
+    write_json(&output_dir.join("broadband_mesh_reference.json"), &sweep)?;
+    let maximum_adjacent_errors = sweep
+        .mesh_convergence
+        .iter()
+        .map(|ladder| {
+            (
+                ladder.frequency_hz,
+                ladder.maximum_adjacent_observable_error,
+            )
+        })
+        .collect();
+    let gate_result = sweep
+        .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product());
+    Ok(BroadbandMeshGateDiagnostics {
+        passed: gate_result.is_ok(),
+        maximum_adjacent_errors,
+        failure: gate_result.err().map(|error| error.to_string()),
+    })
 }
 
 fn combined_curve_rms(a: &CandidateMetrics, b: &CandidateMetrics) -> f64 {
@@ -2644,7 +2783,7 @@ mod tests {
     };
     use sonium_sim_speaker_modeling::{
         CabinetDesign, CrossoverBranch, CrossoverNetwork, DriverModel, ProductDesign,
-        ProductDriver, SpeakerDriverStudy, SpeakerUncertaintyCase,
+        ProductDriver, ProductInteriorMeshConfig, SpeakerDriverStudy, SpeakerUncertaintyCase,
     };
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -2868,6 +3007,76 @@ mod tests {
         let mut invalid = product;
         invalid.derivative_policy = DerivativePolicy::AdjointOrBoundedDerivativeFree;
         assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn validated_product_plan_requires_independent_refined_broadband_meshes() {
+        let mut plan = OptimizationPlanV1::product_preview();
+        plan.validation = OptimizationPlanV1::waveguide_balanced().validation;
+        assert!(plan.validate().is_err());
+
+        let levels = [0.04, 0.03, 0.02]
+            .into_iter()
+            .enumerate()
+            .map(|(index, max_element_size_m)| ProductBodyFittedMeshLevel {
+                label: format!("mesh-{index}"),
+                mesh_config: ProductInteriorMeshConfig {
+                    max_element_size_m,
+                    ..ProductInteriorMeshConfig::default()
+                },
+            })
+            .collect::<Vec<_>>();
+        plan.validation
+            .as_mut()
+            .unwrap()
+            .broadband_product_mesh_levels = levels;
+        plan.validate().unwrap();
+        let round_trip: OptimizationPlanV1 =
+            serde_json::from_str(&serde_json::to_string(&plan).unwrap()).unwrap();
+        assert_eq!(round_trip, plan);
+
+        let invalid = &mut plan
+            .validation
+            .as_mut()
+            .unwrap()
+            .broadband_product_mesh_levels;
+        invalid[2].mesh_config.max_element_size_m = invalid[1].mesh_config.max_element_size_m;
+        assert!(plan.validate().is_err());
+    }
+
+    #[test]
+    fn broadband_mesh_failure_prevents_product_acceptance() {
+        let mut diagnostics = ValidationDiagnostics {
+            preference_score_improvement: 0.1,
+            on_axis_rms_improvement_db: 0.1,
+            pir_rms_improvement_db: 0.1,
+            mesh_curve_rms_difference_db: 0.0,
+            mesh_score_difference: 0.0,
+            passed_preference_score: true,
+            passed_on_axis_rms: true,
+            passed_pir_rms: true,
+            passed_mesh_curve: true,
+            passed_mesh_score: true,
+            product_constraint_minimum_margin: None,
+            passed_product_constraints: true,
+            broadband_mesh_gate: Some(BroadbandMeshGateDiagnostics {
+                passed: false,
+                maximum_adjacent_errors: vec![(16_000.0, 0.03)],
+                failure: Some("16 kHz did not converge".into()),
+            }),
+        };
+        assert!(!diagnostics.accepted());
+        diagnostics.broadband_mesh_gate.as_mut().unwrap().passed = true;
+        assert!(diagnostics.accepted());
+    }
+
+    #[test]
+    fn product_preview_reports_an_unpassed_broadband_gate() {
+        let gate = reported_product_broadband_gate(DesignSpace::Product, None)
+            .expect("every product result reports its gate");
+        assert!(!gate.passed);
+        assert!(gate.failure.as_deref().unwrap().contains("preview"));
+        assert!(reported_product_broadband_gate(DesignSpace::WaveguideFive, None).is_none());
     }
 
     #[test]
