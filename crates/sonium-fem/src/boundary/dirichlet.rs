@@ -106,6 +106,12 @@ pub fn apply_dirichlet(problem: &mut HelmholtzProblem, mesh: &Mesh, dirichlet_bc
     // Create new matrix with modified entries
     let matrix = &problem.matrix;
     let n = matrix.dim;
+    // CSR/COO entries revisit the same DOFs millions of times. Indexing a
+    // compact value table avoids a hash lookup for every row and column.
+    let mut dirichlet_values = vec![None; n];
+    for &(node, value) in &dirichlet_nodes {
+        dirichlet_values[node] = Some(value);
+    }
 
     // First pass: accumulate column contributions to RHS
     // b[j] -= A[j, i] * g_i for Dirichlet nodes i
@@ -113,13 +119,10 @@ pub fn apply_dirichlet(problem: &mut HelmholtzProblem, mesh: &Mesh, dirichlet_bc
 
     for k in 0..matrix.nnz() {
         let col = matrix.cols[k];
-        if dirichlet_set.contains(&col) {
+        if let Some(value) = dirichlet_values[col] {
             let row = matrix.rows[k];
-            if !dirichlet_set.contains(&row) {
-                // Find the Dirichlet value for this column
-                if let Some((_, g)) = dirichlet_nodes.iter().find(|(node, _)| *node == col) {
-                    rhs_correction[row] += matrix.values[k] * g;
-                }
+            if dirichlet_values[row].is_none() {
+                rhs_correction[row] += matrix.values[k] * value;
             }
         }
     }
@@ -135,27 +138,27 @@ pub fn apply_dirichlet(problem: &mut HelmholtzProblem, mesh: &Mesh, dirichlet_bc
     }
 
     // Rebuild matrix with Dirichlet rows/columns zeroed
-    let mut new_rows = Vec::new();
-    let mut new_cols = Vec::new();
-    let mut new_values = Vec::new();
+    let mut new_rows = Vec::with_capacity(matrix.nnz());
+    let mut new_cols = Vec::with_capacity(matrix.nnz());
+    let mut new_values = Vec::with_capacity(matrix.nnz());
 
     // Track which Dirichlet diagonals we've already added (to avoid duplicates)
-    let mut dirichlet_diagonals_added: HashSet<usize> = HashSet::new();
+    let mut dirichlet_diagonals_added = vec![false; n];
 
     for k in 0..matrix.nnz() {
         let row = matrix.rows[k];
         let col = matrix.cols[k];
 
-        if dirichlet_set.contains(&row) {
+        if dirichlet_values[row].is_some() {
             // Zero out entire row except diagonal
-            if row == col && !dirichlet_diagonals_added.contains(&row) {
+            if row == col && !dirichlet_diagonals_added[row] {
                 new_rows.push(row);
                 new_cols.push(col);
                 new_values.push(Complex64::new(1.0, 0.0));
-                dirichlet_diagonals_added.insert(row);
+                dirichlet_diagonals_added[row] = true;
             }
             // Skip all other entries in Dirichlet rows
-        } else if dirichlet_set.contains(&col) {
+        } else if dirichlet_values[col].is_some() {
             // Zero out column entries (already handled in RHS)
             continue;
         } else {
@@ -168,11 +171,11 @@ pub fn apply_dirichlet(problem: &mut HelmholtzProblem, mesh: &Mesh, dirichlet_bc
 
     // Ensure all Dirichlet diagonal entries exist (for nodes that had no diagonal in original)
     for (node, _) in &dirichlet_nodes {
-        if !dirichlet_diagonals_added.contains(node) {
+        if !dirichlet_diagonals_added[*node] {
             new_rows.push(*node);
             new_cols.push(*node);
             new_values.push(Complex64::new(1.0, 0.0));
-            dirichlet_diagonals_added.insert(*node);
+            dirichlet_diagonals_added[*node] = true;
         }
     }
 
@@ -246,6 +249,53 @@ mod tests {
                 "Node {} RHS should be 0",
                 node
             );
+        }
+    }
+
+    #[test]
+    fn nonzero_dirichlet_rhs_matches_column_elimination() {
+        let mesh = unit_square_triangles(4);
+        let mut problem = HelmholtzProblem::assemble(
+            &mesh,
+            PolynomialDegree::P1,
+            Complex64::new(1.0, 0.0),
+            |_, _, _| Complex64::new(1.0, 0.0),
+        );
+        let bc = DirichletBC::new(1, |x, y, _| Complex64::new(1.0 + x + 2.0 * y, 0.5 * y));
+        let nodes = bc.boundary_nodes(&mesh);
+        assert!(!nodes.is_empty());
+        let values: Vec<_> = nodes
+            .iter()
+            .map(|&node| {
+                let point = &mesh.nodes[node];
+                (node, bc.value(point.x, point.y, point.z))
+            })
+            .collect();
+        let mut expected_rhs = problem.rhs.clone();
+        let mut correction = vec![Complex64::new(0.0, 0.0); expected_rhs.len()];
+        for at in 0..problem.matrix.nnz() {
+            let row = problem.matrix.rows[at];
+            let col = problem.matrix.cols[at];
+            if !nodes.contains(&row) {
+                for &(node, value) in &values {
+                    if node == col {
+                        correction[row] += problem.matrix.values[at] * value;
+                    }
+                }
+            }
+        }
+        for (rhs, value) in expected_rhs.iter_mut().zip(correction) {
+            *rhs -= value;
+        }
+        for &(node, value) in &values {
+            expected_rhs[node] = value;
+        }
+
+        apply_dirichlet(&mut problem, &mesh, &[bc]);
+
+        assert_eq!(problem.dirichlet_nodes, nodes);
+        for (actual, expected) in problem.rhs.iter().zip(expected_rhs) {
+            assert!((*actual - expected).norm() < 1e-12);
         }
     }
 }
