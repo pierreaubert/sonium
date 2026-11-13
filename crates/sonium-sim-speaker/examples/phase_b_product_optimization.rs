@@ -1,4 +1,4 @@
-//! Phase B probe for twenty staged product-design candidate evaluations.
+//! Phase B probe for twenty staged product-design search iterations.
 //!
 //! The fixture matches the coupled product model used by the simulation
 //! regression test. The preview evaluates two frequencies on a 2 kHz mesh;
@@ -42,9 +42,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     let iterations = std::env::args()
         .nth(2)
-        .map_or(Ok(15), |value| value.parse::<usize>())?;
-    if !(1..=15).contains(&iterations) {
-        return Err("fallback iterations must be between 1 and 15".into());
+        .map_or(Ok(20), |value| value.parse::<usize>())?;
+    if !(1..=20).contains(&iterations) {
+        return Err("fallback iterations must be between 1 and 20".into());
     }
     let elements_per_wavelength = std::env::args()
         .nth(3)
@@ -149,6 +149,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "elements_per_wavelength": elements_per_wavelength,
         "frequency_hz": [500.0, 1000.0],
         "candidate_count": count,
+        "search_iterations": iterations,
         "expected_candidate_count": 5 + iterations,
         "failed_evaluations": result.summary.telemetry.failed_evaluations,
         "exact_residual_evaluations": result.summary.telemetry.exact_residual_evaluations,
