@@ -580,6 +580,13 @@ pub struct OptimizationTelemetry {
     pub rhs_evaluations: usize,
     #[serde(default)]
     pub exact_residual_evaluations: usize,
+    /// CPU operator construction during this invocation. Parallel frequency
+    /// lanes add their durations, so this is a conservative setup bound.
+    #[serde(default)]
+    pub operator_build_seconds: f64,
+    /// CPU H-matrix preconditioner construction during this invocation.
+    #[serde(default)]
+    pub hmatrix_preconditioner_build_seconds: f64,
     pub gradient_evaluations: usize,
     pub accepted_gradient_steps: usize,
     pub failed_evaluations: usize,
@@ -1087,7 +1094,14 @@ impl ProductionEvaluator {
         bounds: &ParameterBounds,
         require_reference_sweep: bool,
     ) -> Result<Self, OptimizationError> {
-        let envelope = bounds.apply(&vec![1.0; bounds.parameter_count()], reference)?;
+        // Only waveguide candidates need a shared pinned topology. Product
+        // variables are constrained jointly, so their all-upper-bound corner
+        // need not be a valid loudspeaker (the two drivers can overlap).
+        let envelope = if bounds.design_space == DesignSpace::Product {
+            reference.clone()
+        } else {
+            bounds.apply(&vec![1.0; bounds.parameter_count()], reference)?
+        };
         Ok(Self {
             warm_start: SimulationWarmStart::default(),
             reference: reference.clone(),
@@ -1244,6 +1258,8 @@ struct RunContext<'a> {
     frequency_evaluations: usize,
     rhs_evaluations: usize,
     exact_residual_evaluations: usize,
+    operator_build_seconds: f64,
+    hmatrix_preconditioner_build_seconds: f64,
     gradient_evaluations: usize,
     accepted_gradient_steps: usize,
 }
@@ -1488,6 +1504,11 @@ impl<'a> RunContext<'a> {
             return match self.evaluator.evaluate(model, resolution, solver) {
                 Ok(result) => {
                     self.exact_residual_evaluations += result.exact_residual_evaluations;
+                    if let Some(timings) = result.provenance.timings {
+                        self.operator_build_seconds += timings.operator_build_seconds;
+                        self.hmatrix_preconditioner_build_seconds +=
+                            timings.hmatrix_preconditioner_build_seconds;
+                    }
                     match candidate_metrics(
                         &result,
                         normalized,
@@ -1522,6 +1543,11 @@ impl<'a> RunContext<'a> {
                     .evaluate(&scenario_model, resolution, solver)
                     .and_then(|result| {
                         let exact_residual_evaluations = result.exact_residual_evaluations;
+                        if let Some(timings) = result.provenance.timings {
+                            self.operator_build_seconds += timings.operator_build_seconds;
+                            self.hmatrix_preconditioner_build_seconds +=
+                                timings.hmatrix_preconditioner_build_seconds;
+                        }
                         candidate_metrics(
                             &result,
                             normalized,
@@ -1604,6 +1630,8 @@ impl<'a> RunContext<'a> {
             frequency_evaluations: self.frequency_evaluations,
             rhs_evaluations: self.rhs_evaluations,
             exact_residual_evaluations: self.exact_residual_evaluations,
+            operator_build_seconds: self.operator_build_seconds,
+            hmatrix_preconditioner_build_seconds: self.hmatrix_preconditioner_build_seconds,
             gradient_evaluations: self.gradient_evaluations,
             accepted_gradient_steps: self.accepted_gradient_steps,
             failed_evaluations,
@@ -1742,6 +1770,8 @@ fn optimize_with_evaluator(
         frequency_evaluations,
         rhs_evaluations,
         exact_residual_evaluations,
+        operator_build_seconds: 0.0,
+        hmatrix_preconditioner_build_seconds: 0.0,
         gradient_evaluations: 0,
         accepted_gradient_steps: 0,
     };
@@ -1758,6 +1788,16 @@ fn optimize_with_evaluator(
     // Seed enough of the bounded space to retain four distinct candidates
     // even when the local adjoint path converges immediately.
     for seed in 0..4 {
+        if plan.design_space == DesignSpace::Product {
+            coarse_points.push(feasible_product_point(
+                &context.bounds,
+                model,
+                &initial,
+                &coarse_points,
+                seed,
+            )?);
+            continue;
+        }
         let mut point = initial.clone();
         for (dimension, value) in point.iter_mut().enumerate() {
             let phase = ((seed + 1) * (dimension * 2 + 3)) % 11;
@@ -1788,6 +1828,16 @@ fn optimize_with_evaluator(
         .collect::<Vec<_>>();
     let mut adjoint_point = initial.clone();
     for iteration in 0..plan.coarse.max_iterations {
+        if plan.design_space == DesignSpace::Product {
+            coarse_points.push(feasible_product_point(
+                &context.bounds,
+                model,
+                &initial,
+                &coarse_points,
+                4 + iteration,
+            )?);
+            continue;
+        }
         let gradient = if run_adjoint {
             discrete_adjoint_gradient_for_parameterization(
                 &adjoint_point,
@@ -2583,6 +2633,36 @@ fn deduplicate_points(points: &mut Vec<Vec<f64>>) {
         }
     }
     *points = unique;
+}
+
+fn feasible_product_point(
+    bounds: &ParameterBounds,
+    base: &LoudspeakerModel,
+    initial: &[f64],
+    used: &[Vec<f64>],
+    seed: usize,
+) -> Result<Vec<f64>, OptimizationError> {
+    for offset in 0..initial.len() {
+        let dimension = (seed + offset) % initial.len();
+        for step in [0.20, 0.10, 0.05, 0.025] {
+            for direction in [1.0, -1.0] {
+                let mut point = initial.to_vec();
+                point[dimension] = (point[dimension] + direction * step).clamp(0.0, 1.0);
+                if used
+                    .iter()
+                    .any(|previous| normalized_distance(previous, &point) <= 1.0e-12)
+                {
+                    continue;
+                }
+                if bounds.apply(&point, base).is_ok() {
+                    return Ok(point);
+                }
+            }
+        }
+    }
+    Err(OptimizationError::new(
+        "no feasible product-design perturbation within declared variable bounds",
+    ))
 }
 
 fn evaluation_key(
