@@ -24,7 +24,10 @@ at commit `1530a3c1` plus the acceptance-mode example change, on `horn.home`
 The endpoint log-log slopes are 1.06 for bulk maps and **1.04 for
 assembly**, within the Phase B1 acceptance interval 1.0 ± 0.1. This is one
 release-mode run on one machine; it establishes the requested size/slope
-check, not a confidence interval or a Maxwell MMS result.
+check, not a confidence interval. The named Maxwell cavity MMS integration
+test passed in release at `b3f2dd00` on 2026-11-13: relative L2 error fell
+from 0.592208 at 2 cells per axis to 0.314509 at 4 cells per axis
+(`cargo test --release -p sonium-fem --test maxwell_cavity_mms -- --nocapture`).
 
 Probe: `cargo run --release -p sonium-fem --example phase_b_hcurl_scaling`
 (unit-cube tetrahedra, EdgeMassForm, quad order 2).
@@ -70,6 +73,40 @@ Probe: `phase_b_auto_crossover` (rigid sphere, kD = 10, GMRES 1e-6).
 for the H-matrix non-number.
 
 ## Lagged AMG setup amortization (B3)
+
+### Staged product optimization acceptance-size probe (2026-11-13)
+
+`cargo run --release -p sonium-sim-speaker --example
+phase_b_product_optimization -- target/phase-b-product-optimization-25-clean`
+at clean commit `b3f2dd00` ran 20 product-search iterations plus the initial
+candidate and four seeds. All **25/25 candidates** completed the 500/1,000 Hz
+preview at 16 Rayon threads, with zero invalid geometries or failed solves.
+The baseline exterior mesh had 2,622 panels; sampled candidate meshes
+spanned 2,456–3,126 DOFs. Candidate wall-time median was 21.553 s, range
+16.672–28.247 s, so this bounded staged product iteration meets the 60 s
+preview target. Total wall was 536.615 s; process VmHWM was 984,988 KiB.
+The summary marks the broadband convergence gate as **failed/not run** for
+this preview, so no candidate was promoted as an optimum.
+
+CPU operator construction summed across the two concurrent frequency lanes
+was 463.233 s; H-matrix preconditioner construction was effectively zero
+(dense LU path). At most two lanes overlapped, so operator setup occupied
+at least 463.233 / 2 / 536.615 = **43.2%** of total wall, and at most
+86.3% by summing lane durations. The B3 <15% setup acceptance is therefore
+**not met** even though preconditioner setup itself is negligible. The
+run shared the machine with the 20k-panel B2 sweep, so these are diagnostic
+times, not idle-machine headline numbers. Raw history and summary are in
+ignored `target/phase-b-product-optimization-25-clean/`.
+
+The probe exposed two product-path defects fixed in `efdb4fa7` and
+`9765de42`: the evaluator previously constructed an invalid simultaneous
+all-upper-bound cabinet/driver envelope, and independent random product
+seeds produced mostly invalid geometry. Feasible one-coordinate seeds now
+complete the search. At 3,016 DOFs the generic dense FGMRES+ILU path
+remained active beyond 150 s before termination; the product preview now
+uses LU through 3,500 DOFs, with the six-candidate crossover smoke run
+completing 2,736–3,126-DOF candidates in 21.3–28.3 s under the same
+shared-machine conditions.
 
 Probe: `phase_b_lagged_amortization` (~100k DOFs, 10 solves).
 Stateless 18.9 s / 10 builds; lagged 15.1 s / 2 builds / 133 vs

@@ -14,6 +14,20 @@ is copied untracked from the main checkout and excluded via
 QA agent has not committed the file yet. Delete the copy on rebase
 once their wave lands it.
 
+## Acceptance status (2026-11-13 follow-up)
+
+| Item | Current acceptance state |
+|---|---|
+| B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
+| B2 | 1,984-panel dense/compressed parity passes; the 20,102-panel × 24-frequency run is in progress. |
+| B3 | Reuse mechanism and room-FEM driver exist, but the measured 20-iteration product loop has operator setup ≥43.2% of wall; the <15% criterion is open. |
+| B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup; repeat on an idle host before quoting a speedup. |
+| B5 | Clean-commit 110k-DOF FEM thread scaling exists; ≥10k-panel BEM scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
+
+The current performance records and their concurrency limits are in
+`perf/phase-b-scaling-2026-10-31.md`.
+
 ## B1 — FEM assembly de-quadraticized (done)
 
 - `FunctionSpace::local_to_global_all` bulk DOF-map API (default folds
@@ -212,6 +226,18 @@ once their wave lands it.
   331 passed, `sonium-solvers` lagged tests 4 passed. BEM
   frequency sweep and speaker inner solves keep their own
   certified loops (unchanged).
+- **2026-11-13 product-loop follow-up:** `efdb4fa7` makes product
+  seeds jointly feasible and reports operator/preconditioner setup
+  in staged telemetry; `9765de42` avoids the measured 3,000-DOF
+  dense-iterative cliff for product previews. At clean commit
+  `b3f2dd00`, a 20-iteration product search plus five starting
+  candidates completed 25/25 physical evaluations at 500/1,000 Hz,
+  with 2,456–3,126 DOFs. Operator-build lane durations totalled
+  463.233 s in 536.615 s wall with at most two overlapping lanes,
+  bounding setup share at **43.2–86.3%**. This fails B3's <15%
+  acceptance; the H-matrix preconditioner term was negligible
+  because this product preview used dense LU. The 20k × 24 B2
+  sweep remains the other B3 acceptance target.
 
 ## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
 
@@ -389,6 +415,15 @@ published honest end-to-end numbers for it:
   regime is dense-factorization cost at ~40k DOFs, not the
   allocation defect, and remains hours-scale; the broadband
   gate continues to refuse promotion without evidence there.
+- **2026-11-13 staged product follow-up:** a 20-iteration search
+  plus initial/four-seed evaluations finished 25/25 candidates
+  without invalid geometry or solve failure on the product mesh
+  (2,456–3,126 DOFs; 16 threads). Candidate median was 21.553 s,
+  maximum 28.247 s, process VmHWM 984,988 KiB. The summary
+  explicitly records `product_broadband_mesh_gate.passed=false`
+  and `preview_only=true`; no optimum was promoted. These are
+  low-band 500/1,000 Hz preview iterations while the B2 sweep
+  shared the host, so full-band product promotion remains open.
 
 ## Verification summary (2026-10-31, this worktree)
 
