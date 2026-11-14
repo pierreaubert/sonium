@@ -266,16 +266,30 @@ fn main() {
                 && let Some(ref petsc_bin) = cli.petsc
                 && let Some(mtx_path) = runner::write_case_matrix(case, size, &tmp)
             {
-                if let Some(result) = petsc::run_petsc(
-                    petsc_bin,
-                    &mtx_path,
-                    &case.solver.to_string(),
-                    &case.preconditioner.to_string(),
-                    BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
-                    500,
-                    &case.matrix.to_string(),
-                    &case.scalar.to_string(),
-                ) {
+                let mut petsc_samples = Vec::with_capacity(cli.repeats);
+                for _ in 0..cli.repeats {
+                    match petsc::run_petsc(
+                        petsc_bin,
+                        &mtx_path,
+                        &case.solver.to_string(),
+                        &case.preconditioner.to_string(),
+                        BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
+                        500,
+                        &case.matrix.to_string(),
+                        &case.scalar.to_string(),
+                    ) {
+                        Some(result) => petsc_samples.push(result),
+                        None if petsc_samples.is_empty() => break,
+                        None => panic!("PETSc benchmark case failed before all repeats completed"),
+                    }
+                }
+                if !petsc_samples.is_empty() {
+                    let peak_rss_kib = petsc_samples
+                        .iter()
+                        .filter_map(|result| result.cumulative_vm_hwm_kib)
+                        .max();
+                    let mut result = summarize_repeats(petsc_samples, 1, peak_rss_kib);
+                    result.threads = None;
                     print_row(&result);
                     all_runs.push(result);
                 }

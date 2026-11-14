@@ -85,6 +85,26 @@ static PetscErrorCode ReadMatrixMarket(const char *path, Mat *A, PetscInt *nrows
     PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* Linux process high-water RSS; zero means the metric is unavailable. */
+static unsigned long long ProcessPeakRssKiB(void) {
+#ifdef __linux__
+    FILE *status = fopen("/proc/self/status", "r");
+    char line[256];
+    unsigned long long peak = 0;
+    if (!status) return 0;
+    while (fgets(line, sizeof(line), status)) {
+        if (strncmp(line, "VmHWM:", 6) == 0) {
+            (void)sscanf(line + 6, "%llu", &peak);
+            break;
+        }
+    }
+    fclose(status);
+    return peak;
+#else
+    return 0;
+#endif
+}
+
 int main(int argc, char **argv) {
     KSP        ksp;
     PC         pc;
@@ -192,16 +212,21 @@ int main(int argc, char **argv) {
 
     double setup_ms = (t_setup_end - t_setup_start) * 1000.0;
     double solve_ms = (t_solve_end - t_solve_start) * 1000.0;
+    unsigned long long peak_rss_kib = ProcessPeakRssKiB();
+    char peak_rss_json[32];
+    if (peak_rss_kib > 0) snprintf(peak_rss_json, sizeof(peak_rss_json), "%llu", peak_rss_kib);
+    else strcpy(peak_rss_json, "null");
 
     /* JSON output */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,
         "{\"solver\":\"%s\",\"precond\":\"%s\",\"n\":%d,\"nnz\":%d,"
         "\"setup_ms\":%.3f,\"solve_ms\":%.3f,\"total_ms\":%.3f,"
-        "\"iterations\":%d,\"residual\":%.6e,\"converged\":%s}\n",
+        "\"iterations\":%d,\"residual\":%.6e,\"converged\":%s,"
+        "\"cumulative_vm_hwm_kib\":%s}\n",
         solver_name, precond_name, (int)nrows, (int)nnz,
         setup_ms, solve_ms, setup_ms + solve_ms,
         (int)its, (double)rnorm,
-        reason > 0 && rnorm <= tol ? "true" : "false"));
+        reason > 0 && rnorm <= tol ? "true" : "false", peak_rss_json));
 
     /* Cleanup */
     PetscCall(KSPDestroy(&ksp));

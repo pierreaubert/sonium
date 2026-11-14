@@ -140,8 +140,9 @@ Standalone vendor benches (see `just --list`, group `bench`):
 `bench-gmres-cuda`, `bench-petsc-build`, `bench-petsc-run`, `bench-fft`.
 Build `bench-petsc-build` before the PETSc run. The reference runner reports
 an independently recomputed true relative residual, and only pairs with both
-residuals at or below 1e-6 pass validation. PETSc timings are one sample per
-case; do not quote a PETSc confidence interval from this harness.
+residuals at or below 1e-6 pass validation. `ITERATIVE_PERF_REPEATS=7`
+repeats both arms, retaining raw timings, median intervals, and Linux process
+peak RSS for each arm.
 
 ## Relation to `PERF.md` / `ITERATIVE_PERF.json`
 
