@@ -2,6 +2,8 @@
 //!
 //! This size-matched probe does not represent prescribed speaker drivers.
 //! Run with `--features cuda`; set `PHASE_B_GPU_SUBDIV=5` for 20,480 panels.
+//! Set `PHASE_B_GPU_FACE_RES=130` for a 101,400-panel cubed sphere.
+//! Set `PHASE_B_GPU_CPU_ONLY=1` to preflight CPU feasibility without a GPU.
 //! Set `PHASE_B_GPU_PACKED=1` for packed device H-matrix execution.
 
 // Rust guideline compliant 2026-10-09
@@ -13,7 +15,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         AssemblyMethod, BemProblem, BemSolver, CudaHMatrixBemSession, CudaHMatrixPreconditioner,
         SolverMethod,
     };
-    use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
+    use sonium_bem::core::mesh::generators::{
+        generate_cubed_sphere_quad_mesh, generate_icosphere_mesh,
+    };
     use sonium_bem::core::types::PhysicsParams;
     use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
     use sonium_solvers::iterative::DeviceInitialGuess;
@@ -25,6 +29,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !(3..=5).contains(&subdiv) {
         return Err("PHASE_B_GPU_SUBDIV must be 3, 4, or 5".into());
     }
+    let face_resolution = std::env::var("PHASE_B_GPU_FACE_RES")
+        .ok()
+        .map(|value| value.parse::<usize>())
+        .transpose()?;
+    // Keep this physical size probe bounded; 130 gives 101,400 Quad4 panels.
+    if face_resolution.is_some_and(|resolution| !(2..=130).contains(&resolution)) {
+        return Err("PHASE_B_GPU_FACE_RES must be between 2 and 130".into());
+    }
+    let cpu_only = std::env::var("PHASE_B_GPU_CPU_ONLY").is_ok_and(|value| value == "1");
     let packed = std::env::var("PHASE_B_GPU_PACKED").is_ok_and(|value| value == "1");
     let frequencies = std::env::var("PHASE_B_GPU_FREQUENCIES")
         .unwrap_or_else(|_| "200,400".into())
@@ -41,7 +54,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mesh_started = Instant::now();
     let mut problem = BemProblem::try_rigid_sphere_scattering(0.5, frequencies[0], 343.0, 1.21)?;
-    problem.mesh = generate_icosphere_mesh(0.5, subdiv);
+    problem.mesh = match face_resolution {
+        Some(resolution) => generate_cubed_sphere_quad_mesh(0.5, resolution),
+        None => generate_icosphere_mesh(0.5, subdiv),
+    };
     let mesh_seconds = mesh_started.elapsed().as_secs_f64();
     let panels = problem.mesh.elements.len();
     let solver = BemSolver {
@@ -69,6 +85,42 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let cpu_total_seconds = cpu_started.elapsed().as_secs_f64();
     let cpu_peak_rss_kib = process_peak_rss_kib();
+    let output = std::env::var("PHASE_B_GPU_OUTPUT")
+        .unwrap_or_else(|_| "target/phase-b-cuda-hmatrix-sphere-sweep.json".into());
+    let revision = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()?;
+    let clean = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .output()?;
+    let mesh_kind = if face_resolution.is_some() {
+        "cubed_sphere_quad"
+    } else {
+        "icosphere_tri"
+    };
+    if cpu_only {
+        let report = json!({
+            "schema_version": 1,
+            "kind": "phase_b_cpu_hmatrix_rigid_sphere_preflight",
+            "physical_scope": "rigid-sphere scattering; size proxy, not prescribed-driver speaker physics",
+            "diagnostic_only": true,
+            "gpu_measurement": false,
+            "panels": panels,
+            "mesh_kind": mesh_kind,
+            "face_resolution": face_resolution,
+            "mesh_seconds_outside_timing": mesh_seconds,
+            "frequencies_hz": frequencies,
+            "cpu_total_seconds": cpu_total_seconds,
+            "cpu_peak_rss_kib": cpu_peak_rss_kib,
+            "cpu_rows": cpu_rows,
+            "revision": String::from_utf8_lossy(&revision.stdout).trim(),
+            "worktree_clean": clean.status.success() && clean.stdout.is_empty(),
+            "rayon_threads": rayon::current_num_threads(),
+        });
+        std::fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
+        println!("Wrote {output}");
+        return Ok(());
+    }
 
     problem.physics = PhysicsParams::try_new(frequencies[0], 343.0, 1.21, false)?;
     let gpu_started = Instant::now();
@@ -140,14 +192,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }));
     }
     let gpu_total_seconds = gpu_started.elapsed().as_secs_f64();
-    let output = std::env::var("PHASE_B_GPU_OUTPUT")
-        .unwrap_or_else(|_| "target/phase-b-cuda-hmatrix-sphere-sweep.json".into());
-    let revision = std::process::Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .output()?;
-    let clean = std::process::Command::new("git")
-        .args(["status", "--porcelain"])
-        .output()?;
     let report = json!({
         "schema_version": 1,
         "kind": "phase_b_cuda_hmatrix_rigid_sphere_sweep",
@@ -156,6 +200,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "cpu_cuda_surface_parity_passed": true,
         "product_speaker_evidence": false,
         "panels": panels,
+        "mesh_kind": mesh_kind,
+        "face_resolution": face_resolution,
         "packed_cuda_hmatrix": packed,
         "mesh_seconds_outside_timing": mesh_seconds,
         "frequencies_hz": frequencies,
