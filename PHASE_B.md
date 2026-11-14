@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe measured 64.4% setup share; 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. The actual 20,102-panel speaker CPU/CUDA two-frequency pair passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; CUDA/CPU wall ratio was 0.917 in one pair, with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. The product-size 24-frequency sweep and repeated timing remain open. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
@@ -433,6 +433,23 @@ The current performance records and their concurrency limits are in
   artifacts are `target/phase-b3-dense-hint-{control,enabled}-20k-clean.json`,
   SHA-256 `3319c6a3844435de3026eb376d7650f1d51931881cf2073004299da27cc3a2d3`
   and `b0e251b147cdfab75f21d638c10f1908d791b67598b6b7cac7d0b8c75801146f`.
+- **2026-11-14 planar triangle geometry cache:** The regular BEM
+  integration loop now computes a Tri3 panel's constant Jacobian and
+  normal once per matrix entry instead of at every quadrature point.
+  A direct geometry comparison and all 16 regular-integration tests
+  passed. On clean revision `92647401`, the 1,984-panel dense/compressed
+  check retained `1.953e-7` maximum receiver error and passed all true
+  residuals. A clean 20,102-panel, 200 Hz, 16-worker operator probe
+  passed its true residual at `8.870e-8`, with receiver pressures,
+  stored bytes, and dense fallback count identical to revision
+  `1ae1544a`. Operator construction took 50.782 s versus 53.067 s in
+  the earlier clean single run; wall was 80.728 s versus 82.396 s.
+  These shared-host single runs do not establish a repeatable speedup.
+  The **62.92%** setup share still fails B3's <15% target. Ignored
+  coarse/product artifacts are
+  `target/phase-b3-planar-cache-{coarse,20k}-clean.json`, SHA-256
+  `ff8bd133d8110e34c6f581354cddcc665a2d06ebb5aaca722587a3dc12fd3a1b`
+  and `6f5a970e3505a83d4379d0eb3eaf32aea46820e190bd63b394733ba1a246d0b0`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
