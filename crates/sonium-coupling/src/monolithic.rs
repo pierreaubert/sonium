@@ -23,7 +23,7 @@ use sonium_bem::core::assembly::hmatrix::{
 use sonium_bem::core::assembly::tbem::{HMatrixVelocityOperator, TbemVelocityOperatorError};
 use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::direct::lu_factorize;
-use sonium_solvers::sparse::CsrMatrix;
+use sonium_solvers::sparse::{CsrMatrix, TripletMatrix};
 use sonium_solvers::traits::{AdjointCapability, LinearOperator, Preconditioner};
 use sonium_solvers::{FgmresConfig, IluPreconditioner, fgmres_preconditioned};
 
@@ -265,21 +265,7 @@ impl CompressedMonolithicFemBemOperator {
         let interior_size = self.num_interior_dofs();
         let pressure_size = self.offsets().1;
 
-        // Probe only the diagonal of the compressed exterior operator. This
-        // keeps setup matrix-free while providing a bounded pressure-block
-        // scaling for the H-matrix field.
-        let mut exterior_inverse_diagonal = vec![Complex64::default(); self.num_exterior_dofs()];
-        for (column, inverse) in exterior_inverse_diagonal.iter_mut().enumerate() {
-            let mut basis = vec![Complex64::default(); self.num_exterior_dofs()];
-            basis[column] = Complex64::new(1.0, 0.0);
-            let response = LinearOperator::apply(&self.exterior, &basis);
-            let diagonal = response[column];
-            *inverse = if diagonal.norm() > 1.0e-14 && diagonal.norm().is_finite() {
-                Complex64::new(1.0, 0.0) / diagonal
-            } else {
-                Complex64::new(1.0, 0.0)
-            };
-        }
+        let exterior_inverse = hmatrix_self_cluster_inverse(&self.exterior)?;
 
         let aperture_size = self.num_aperture_dofs();
         let mut pressure_from_aperture =
@@ -302,9 +288,8 @@ impl CompressedMonolithicFemBemOperator {
             let mut result = vec![Complex64::default(); pressure_size];
             let interior_solution = interior.apply(&rhs[..interior_size]);
             result[..interior_size].copy_from_slice(&interior_solution);
-            for (index, &inverse) in exterior_inverse_diagonal.iter().enumerate() {
-                result[interior_size + index] = rhs[interior_size + index] * inverse;
-            }
+            let exterior = exterior_inverse.matvec(&rhs[interior_size..]);
+            result[interior_size..].copy_from_slice(&exterior);
             result
         };
 
@@ -339,7 +324,7 @@ impl CompressedMonolithicFemBemOperator {
             interior,
             interior_size,
             pressure_size,
-            exterior_inverse_diagonal,
+            exterior_inverse,
             pressure_from_aperture,
             aperture_from_pressure,
             aperture_schur_inverse: schur_inverse,
@@ -399,7 +384,7 @@ impl CompressedMonolithicFemBemOperator {
 
 /// Field-split preconditioner for the compressed monolithic acoustic block.
 ///
-/// The pressure field uses FEM ILU plus a matrix-free H-matrix diagonal, and
+/// The pressure field uses FEM ILU plus inverse H-matrix self-cluster blocks, and
 /// the explicit aperture velocity field uses a dense Schur complement. This
 /// is a genuine single Krylov solve preconditioner; it does not partition the
 /// accepted product state into independent solves.
@@ -407,7 +392,7 @@ pub struct CompressedMonolithicFieldSplitPreconditioner {
     interior: IluPreconditioner<Complex64>,
     interior_size: usize,
     pressure_size: usize,
-    exterior_inverse_diagonal: Vec<Complex64>,
+    exterior_inverse: CsrMatrix<Complex64>,
     pressure_from_aperture: DenseMatrix<Complex64>,
     aperture_from_pressure: DenseMatrix<Complex64>,
     aperture_schur_inverse: DenseMatrix<Complex64>,
@@ -419,9 +404,8 @@ impl CompressedMonolithicFieldSplitPreconditioner {
         let mut result = vec![Complex64::default(); self.pressure_size];
         let interior_solution = self.interior.apply(&rhs[..self.interior_size]);
         result[..self.interior_size].copy_from_slice(&interior_solution);
-        for (index, &inverse) in self.exterior_inverse_diagonal.iter().enumerate() {
-            result[self.interior_size + index] = rhs[self.interior_size + index] * inverse;
-        }
+        let exterior = self.exterior_inverse.matvec(&rhs[self.interior_size..]);
+        result[self.interior_size..].copy_from_slice(&exterior);
         result
     }
 }
@@ -631,6 +615,61 @@ impl LinearOperator<Complex64> for CompressedMonolithicFemBemOperator {
 /// and the product operator's acoustic block. The caller supplies the
 /// already-assembled blocks; only the small aperture Schur complement is
 /// materialized.
+fn hmatrix_self_cluster_inverse(
+    exterior: &HMatrix,
+) -> Result<CsrMatrix<Complex64>, MonolithicCouplingError> {
+    let mut inverse = TripletMatrix::new(exterior.num_dofs, exterior.num_dofs);
+    let mut covered = vec![false; exterior.num_dofs];
+    for block in exterior
+        .dense_blocks
+        .iter()
+        .filter(|block| block.source_cluster == block.field_cluster)
+    {
+        let dofs = exterior
+            .cluster_dof_indices
+            .get(block.source_cluster)
+            .ok_or_else(|| {
+                MonolithicCouplingError::FieldSplitSetup(
+                    "H-matrix self-block references a missing cluster".to_owned(),
+                )
+            })?;
+        if block.matrix.nrows() != dofs.len() || block.matrix.ncols() != dofs.len() {
+            return Err(MonolithicCouplingError::FieldSplitSetup(
+                "H-matrix self-block shape mismatch".to_owned(),
+            ));
+        }
+        for &dof in dofs {
+            if dof >= covered.len() || std::mem::replace(&mut covered[dof], true) {
+                return Err(MonolithicCouplingError::FieldSplitSetup(
+                    "H-matrix self-block DOFs overlap or exceed the matrix".to_owned(),
+                ));
+            }
+        }
+        let factor = lu_factorize(&block.matrix)
+            .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+        let mut unit = vec![Complex64::default(); dofs.len()];
+        let mut column = unit.clone();
+        for (local_column, &global_column) in dofs.iter().enumerate() {
+            unit[local_column] = Complex64::new(1.0, 0.0);
+            factor
+                .solve_into(&unit, &mut column)
+                .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+            unit[local_column] = Complex64::default();
+            for (local_row, &global_row) in dofs.iter().enumerate() {
+                inverse.push(global_row, global_column, column[local_row]);
+            }
+        }
+    }
+    if covered.iter().any(|&is_covered| !is_covered) {
+        return Err(MonolithicCouplingError::FieldSplitSetup(
+            "H-matrix self-blocks do not cover every exterior DOF".to_owned(),
+        ));
+    }
+    inverse
+        .try_to_csr()
+        .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))
+}
+
 pub fn build_pressure_port_field_split_preconditioner(
     fem: &CsrMatrix<Complex64>,
     exterior: &HMatrix,
@@ -647,18 +686,7 @@ pub fn build_pressure_port_field_split_preconditioner(
     let interior_size = fem.num_rows();
     let pressure_size = interior_size + exterior.num_dofs;
 
-    let mut exterior_inverse_diagonal = vec![Complex64::default(); exterior.num_dofs];
-    for (column, inverse) in exterior_inverse_diagonal.iter_mut().enumerate() {
-        let mut basis = vec![Complex64::default(); exterior.num_dofs];
-        basis[column] = Complex64::new(1.0, 0.0);
-        let response = LinearOperator::apply(exterior, &basis);
-        let diagonal = response[column];
-        *inverse = if diagonal.norm() > 1.0e-14 && diagonal.norm().is_finite() {
-            Complex64::new(1.0, 0.0) / diagonal
-        } else {
-            Complex64::new(1.0, 0.0)
-        };
-    }
+    let exterior_inverse = hmatrix_self_cluster_inverse(exterior)?;
 
     let pressure_from_aperture = |aperture_velocity: &[Complex64]| {
         let mut result = vec![Complex64::default(); pressure_size];
@@ -716,9 +744,8 @@ pub fn build_pressure_port_field_split_preconditioner(
         let mut result = vec![Complex64::default(); pressure_size];
         let interior_solution = interior.apply(&rhs[..interior_size]);
         result[..interior_size].copy_from_slice(&interior_solution);
-        for (index, &inverse) in exterior_inverse_diagonal.iter().enumerate() {
-            result[interior_size + index] = rhs[interior_size + index] * inverse;
-        }
+        let exterior = exterior_inverse.matvec(&rhs[interior_size..]);
+        result[interior_size..].copy_from_slice(&exterior);
         result
     };
 
@@ -760,9 +787,67 @@ pub fn build_pressure_port_field_split_preconditioner(
         interior,
         interior_size,
         pressure_size,
-        exterior_inverse_diagonal,
+        exterior_inverse,
         pressure_from_aperture: pressure_from_aperture_matrix,
         aperture_from_pressure: aperture_from_pressure_matrix,
         aperture_schur_inverse,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sonium_bem::core::assembly::hmatrix::DenseBlock;
+
+    #[test]
+    fn self_cluster_inverse_respects_noncontiguous_global_dofs() {
+        let mut first = DenseMatrix::zeros(2, 2);
+        first[[0, 0]] = Complex64::new(3.0, 0.0);
+        first[[0, 1]] = Complex64::new(1.0, 0.0);
+        first[[1, 0]] = Complex64::new(1.0, 0.0);
+        first[[1, 1]] = Complex64::new(2.0, 0.0);
+        let mut second = DenseMatrix::zeros(2, 2);
+        second[[0, 0]] = Complex64::new(4.0, 0.0);
+        second[[0, 1]] = Complex64::new(1.0, 0.0);
+        second[[1, 0]] = Complex64::new(2.0, 0.0);
+        second[[1, 1]] = Complex64::new(3.0, 0.0);
+        let blocks = [first.clone(), second.clone()];
+        let dofs = [vec![0, 2], vec![1, 3]];
+        let hmatrix = HMatrix {
+            num_dofs: 4,
+            dense_blocks: blocks
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(cluster, matrix)| DenseBlock {
+                    source_cluster: cluster,
+                    field_cluster: cluster,
+                    matrix,
+                })
+                .collect(),
+            low_rank_blocks: Vec::new(),
+            cluster_dof_indices: dofs.to_vec(),
+            partitions: Vec::new(),
+            transpose_dense_order: Vec::new(),
+            transpose_low_rank_order: Vec::new(),
+            transpose_partitions: Vec::new(),
+            memory_bytes: 0,
+            compression_ratio: 1.0,
+        };
+        let inverse = hmatrix_self_cluster_inverse(&hmatrix).expect("invertible self blocks");
+        let rhs = [
+            Complex64::new(1.0, 0.0),
+            Complex64::new(2.0, 0.0),
+            Complex64::new(3.0, 0.0),
+            Complex64::new(4.0, 0.0),
+        ];
+        let solution = inverse.matvec(&rhs);
+        for (block, indices) in blocks.iter().zip(&dofs) {
+            let local_solution = indices.iter().map(|&dof| solution[dof]).collect::<Vec<_>>();
+            let reconstructed = block.matvec(&local_solution);
+            for (&dof, actual) in indices.iter().zip(reconstructed) {
+                assert!((actual - rhs[dof]).norm() < 1.0e-12);
+            }
+        }
+    }
 }
