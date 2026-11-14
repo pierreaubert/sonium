@@ -10,7 +10,8 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use serde_json::json;
     use sonium_bem::core::bem_solver::{
-        AssemblyMethod, BemProblem, BemSolver, CudaMlfmmPreconditioner, SolverMethod,
+        AssemblyMethod, BemPreconditioner, BemProblem, BemSolver, CudaMlfmmPreconditioner,
+        SolverMethod,
     };
     use sonium_bem::core::mesh::generators::generate_sphere_mesh;
     use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
@@ -35,6 +36,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("frequency must be finite and positive".into());
     }
     let cpu_only = std::env::var("PHASE_B_MLFMM_CPU_ONLY").is_ok_and(|value| value == "1");
+    let cpu_mass_preconditioner =
+        std::env::var("PHASE_B_MLFMM_CPU_MASS_PRECONDITIONER").is_ok_and(|value| value == "1");
     let tree_only = std::env::var("PHASE_B_MLFMM_TREE_ONLY").is_ok_and(|value| value == "1");
     let output = std::env::var("PHASE_B_MLFMM_OUTPUT")
         .unwrap_or_else(|_| "target/phase-b-cuda-mlfmm-sphere.json".into());
@@ -51,6 +54,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         max_iterations: 600,
         gmres_restart: 60,
         compressed_exact_residual_dof_limit: 0,
+        preconditioner: if cpu_mass_preconditioner {
+            BemPreconditioner::SurfaceMassLumped
+        } else {
+            BemPreconditioner::None
+        },
         ..BemSolver::default()
     };
 
@@ -146,6 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "frequency_hz": frequency_hz,
             "mesh_seconds_outside_timing": mesh_seconds,
             "cpu_total_seconds": cpu_total_seconds,
+            "cpu_preconditioner": if cpu_mass_preconditioner { "surface_mass_lumped" } else { "default_nearfield_ilu" },
             "cpu_peak_rss_kib": cpu_peak_rss_kib,
             "revision": source_revision,
             "worktree_clean": worktree_clean,
@@ -194,6 +203,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "frequency_hz": frequency_hz,
         "mesh_seconds_outside_timing": mesh_seconds,
         "cpu_total_seconds": cpu_total_seconds,
+        "cpu_preconditioner": if cpu_mass_preconditioner { "surface_mass_lumped" } else { "default_nearfield_ilu" },
+        "gpu_preconditioner": "leaf_block_jacobi",
         "gpu_total_seconds_including_backend_init": gpu_total_seconds,
         "gpu_backend_init_seconds": backend_init_seconds,
         "gpu_host_build_and_upload_seconds": setup_seconds,
