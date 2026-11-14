@@ -89,9 +89,9 @@ int main(int argc, char **argv) {
     KSP        ksp;
     PC         pc;
     Mat        A;
-    Vec        b, x;
+    Vec        b, x, residual;
     PetscInt   nrows, nnz, its;
-    PetscReal  rnorm;
+    PetscReal  rnorm, bnorm;
     PetscLogDouble t_setup_start, t_setup_end, t_solve_start, t_solve_end;
 
     const char *matrix_path;
@@ -127,6 +127,7 @@ int main(int argc, char **argv) {
 
     PetscCall(VecDuplicate(b, &x));
     PetscCall(VecSet(x, 0.0));
+    PetscCall(VecDuplicate(b, &residual));
 
     /* Configure KSP */
     PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
@@ -147,6 +148,9 @@ int main(int argc, char **argv) {
        the library defaults explicitly; PETSC_DEFAULT is portable across the
        supported PETSc 3.x releases. */
     PetscCall(KSPSetTolerances(ksp, tol, PETSC_DEFAULT, PETSC_DEFAULT, max_iter));
+    /* PETSc's default left-preconditioned norm is not comparable with the
+       true relative residual used by Sonium's benchmark gate. */
+    PetscCall(KSPSetNormType(ksp, KSP_NORM_UNPRECONDITIONED));
     if (strcmp(solver_name, "gmres") == 0 || strcmp(solver_name, "fgmres") == 0) {
         PetscCall(KSPGMRESSetRestart(ksp, 30));
     }
@@ -177,7 +181,11 @@ int main(int argc, char **argv) {
 
     /* Results */
     PetscCall(KSPGetIterationNumber(ksp, &its));
-    PetscCall(KSPGetResidualNorm(ksp, &rnorm));
+    PetscCall(MatMult(A, x, residual));
+    PetscCall(VecAYPX(residual, -1.0, b));
+    PetscCall(VecNorm(residual, NORM_2, &rnorm));
+    PetscCall(VecNorm(b, NORM_2, &bnorm));
+    rnorm = bnorm > 0.0 ? rnorm / bnorm : rnorm;
 
     KSPConvergedReason reason;
     PetscCall(KSPGetConvergedReason(ksp, &reason));
@@ -193,10 +201,11 @@ int main(int argc, char **argv) {
         solver_name, precond_name, (int)nrows, (int)nnz,
         setup_ms, solve_ms, setup_ms + solve_ms,
         (int)its, (double)rnorm,
-        reason > 0 ? "true" : "false"));
+        reason > 0 && rnorm <= tol ? "true" : "false"));
 
     /* Cleanup */
     PetscCall(KSPDestroy(&ksp));
+    PetscCall(VecDestroy(&residual));
     PetscCall(VecDestroy(&x));
     PetscCall(VecDestroy(&b));
     PetscCall(MatDestroy(&A));

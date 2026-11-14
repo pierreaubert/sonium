@@ -138,6 +138,10 @@ Gap = Sonium ÷ vendor throughout.
 Standalone vendor benches (see `just --list`, group `bench`):
 `bench-lapack`, `bench-lapack-cuda`, `bench-sparse-cpu`,
 `bench-gmres-cuda`, `bench-petsc-build`, `bench-petsc-run`, `bench-fft`.
+Build `bench-petsc-build` before the PETSc run. The reference runner reports
+an independently recomputed true relative residual, and only pairs with both
+residuals at or below 1e-6 pass validation. PETSc timings are one sample per
+case; do not quote a PETSc confidence interval from this harness.
 
 ## Relation to `PERF.md` / `ITERATIVE_PERF.json`
 

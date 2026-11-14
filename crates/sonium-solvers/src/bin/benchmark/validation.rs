@@ -1,5 +1,10 @@
+// Rust guideline compliant 2026-10-09
+
 use crate::results::{RunResult, ValidationFailure, ValidationSummary};
 use std::collections::HashMap;
+
+/// Maximum true relative residual for a publishable solver comparison.
+pub const BENCHMARK_RELATIVE_RESIDUAL_LIMIT: f64 = 1e-6;
 
 /// Grouping key for matching sonium and petsc runs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -28,9 +33,9 @@ impl RunKey {
 /// Validate benchmark results by comparing sonium runs against petsc runs.
 ///
 /// For each (solver, preconditioner, matrix, scalar, n) group with both engines present:
-/// 1. Convergence mismatch -> failure
-/// 2. Iteration ratio > 3x -> warning (generous threshold)
-/// 3. Residual ratio > 100x -> failure
+/// Both engines must converge with a finite true relative residual at or
+/// below [`BENCHMARK_RELATIVE_RESIDUAL_LIMIT`]. An iteration ratio above 3x
+/// produces a warning after the common error gate passes.
 pub fn validate(runs: &[RunResult]) -> ValidationSummary {
     // Group runs by key and engine
     let mut sonium_runs: HashMap<RunKey, &RunResult> = HashMap::new();
@@ -66,8 +71,16 @@ pub fn validate(runs: &[RunResult]) -> ValidationSummary {
 
         total_comparisons += 1;
 
-        // Check 1: convergence mismatch
-        if sonium.converged != petsc.converged {
+        let sonium_accepted = sonium.converged
+            && sonium.residual.is_finite()
+            && sonium.residual >= 0.0
+            && sonium.residual <= BENCHMARK_RELATIVE_RESIDUAL_LIMIT;
+        let petsc_accepted = petsc.converged
+            && petsc.residual.is_finite()
+            && petsc.residual >= 0.0
+            && petsc.residual <= BENCHMARK_RELATIVE_RESIDUAL_LIMIT;
+
+        if !sonium_accepted || !petsc_accepted {
             failed += 1;
             failures.push(ValidationFailure {
                 solver: key.solver.clone(),
@@ -75,10 +88,17 @@ pub fn validate(runs: &[RunResult]) -> ValidationSummary {
                 matrix: key.matrix.clone(),
                 scalar: key.scalar.clone(),
                 n: key.n,
-                reason: format!(
-                    "Convergence mismatch: sonium={}, petsc={}",
-                    sonium.converged, petsc.converged
-                ),
+                reason: if sonium.converged != petsc.converged {
+                    format!(
+                        "Convergence mismatch: sonium={}, petsc={}",
+                        sonium.converged, petsc.converged
+                    )
+                } else {
+                    format!(
+                        "True relative residual gate not met by both engines (limit {:.1e})",
+                        BENCHMARK_RELATIVE_RESIDUAL_LIMIT
+                    )
+                },
                 sonium_residual: sonium.residual,
                 petsc_residual: petsc.residual,
                 sonium_iterations: sonium.iterations,
@@ -87,16 +107,7 @@ pub fn validate(runs: &[RunResult]) -> ValidationSummary {
             continue;
         }
 
-        // Only compare further if both converged
-        if !sonium.converged && !petsc.converged {
-            // Both failed to converge; not really a pass, but not a comparison failure either
-            passed += 1;
-            continue;
-        }
-
-        let mut this_passed = true;
-
-        // Check 2: iteration ratio > 3x (warning only, be generous)
+        // An iteration ratio is diagnostic after both solves meet the same error gate.
         if petsc.iterations > 0 && sonium.iterations > 0 {
             let ratio = sonium.iterations as f64 / petsc.iterations as f64;
             if !(1.0 / 3.0..=3.0).contains(&ratio) {
@@ -115,33 +126,7 @@ pub fn validate(runs: &[RunResult]) -> ValidationSummary {
             }
         }
 
-        // Check 3: residual ratio > 100x
-        if petsc.residual > 0.0 && sonium.residual > 0.0 {
-            let ratio = sonium.residual / petsc.residual;
-            if ratio > 100.0 {
-                failed += 1;
-                this_passed = false;
-                failures.push(ValidationFailure {
-                    solver: key.solver.clone(),
-                    preconditioner: key.preconditioner.clone(),
-                    matrix: key.matrix.clone(),
-                    scalar: key.scalar.clone(),
-                    n: key.n,
-                    reason: format!(
-                        "Residual ratio too large: sonium/petsc = {:.2e}/{:.2e} = {:.1}x",
-                        sonium.residual, petsc.residual, ratio
-                    ),
-                    sonium_residual: sonium.residual,
-                    petsc_residual: petsc.residual,
-                    sonium_iterations: sonium.iterations,
-                    petsc_iterations: petsc.iterations,
-                });
-            }
-        }
-
-        if this_passed {
-            passed += 1;
-        }
+        passed += 1;
     }
 
     ValidationSummary {
@@ -212,6 +197,17 @@ mod tests {
     }
 
     #[test]
+    fn test_validate_different_residuals_below_shared_limit_pass() {
+        let runs = vec![
+            make_run("sonium", true, 50, 8e-7),
+            make_run("petsc", true, 45, 1e-10),
+        ];
+        let summary = validate(&runs);
+        assert_eq!(summary.passed, 1);
+        assert_eq!(summary.failed, 0);
+    }
+
+    #[test]
     fn test_validate_convergence_mismatch() {
         let runs = vec![
             make_run("sonium", false, 1000, 1e-2),
@@ -227,12 +223,16 @@ mod tests {
     #[test]
     fn test_validate_residual_too_large() {
         let runs = vec![
-            make_run("sonium", true, 50, 1e-5), // 100000x worse
+            make_run("sonium", true, 50, 1e-5),
             make_run("petsc", true, 45, 1e-10),
         ];
         let summary = validate(&runs);
         assert_eq!(summary.failed, 1);
-        assert!(summary.failures[0].reason.contains("Residual ratio"));
+        assert!(
+            summary.failures[0]
+                .reason
+                .contains("True relative residual gate")
+        );
     }
 
     #[test]
@@ -252,7 +252,18 @@ mod tests {
         ];
         let summary = validate(&runs);
         assert_eq!(summary.total_comparisons, 1);
-        assert_eq!(summary.passed, 1);
-        assert_eq!(summary.failed, 0);
+        assert_eq!(summary.passed, 0);
+        assert_eq!(summary.failed, 1);
+    }
+
+    #[test]
+    fn test_validate_nonfinite_residual_fails() {
+        let runs = vec![
+            make_run("sonium", true, 50, f64::NAN),
+            make_run("petsc", true, 45, 1e-7),
+        ];
+        let summary = validate(&runs);
+        assert_eq!(summary.passed, 0);
+        assert_eq!(summary.failed, 1);
     }
 }

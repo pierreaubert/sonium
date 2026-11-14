@@ -23,7 +23,7 @@ use matrix_market::{standard_matrices, standard_rhs};
 use platform::detect_platform;
 use regression::RegressionGateConfig;
 use results::{BenchmarkReport, ValidationSummary, summarize_repeats};
-use validation::validate;
+use validation::{BENCHMARK_RELATIVE_RESIDUAL_LIMIT, validate};
 
 #[derive(Parser)]
 #[command(
@@ -271,7 +271,7 @@ fn main() {
                     &mtx_path,
                     &case.solver.to_string(),
                     &case.preconditioner.to_string(),
-                    1e-6,
+                    BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
                     500,
                     &case.matrix.to_string(),
                     &case.scalar.to_string(),
@@ -504,7 +504,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
                 &tmp_path,
                 &cli.mtx_solver,
                 &cli.mtx_precond,
-                1e-6,
+                BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
                 500,
                 "local_matrix",
                 "f64",
@@ -645,7 +645,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
                 &tmp_path,
                 &cli.mtx_solver,
                 &cli.mtx_precond,
-                1e-6,
+                BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
                 500,
                 mtx_id.name,
                 "f64",

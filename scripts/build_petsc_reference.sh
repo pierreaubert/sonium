@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the PETSc KSP reference binary used by bench-petsc-run.
 #
-# Linux (Debian/Ubuntu): downloads libpetsc dev headers with apt (no sudo,
-# extracted to $HOME/petsc-dev) and compiles against the system libpetsc.
+# Linux: uses PETSc's pkg-config metadata when installed. On Debian/Ubuntu,
+# falls back to downloading dev headers with apt (no sudo) when needed.
 # Output: target/petsc_reference
 #
 # macOS: install PETSc with Hypre support, export PETSC_DIR/PETSC_ARCH,
@@ -18,21 +18,27 @@ if [ "$(uname -s)" != "Linux" ]; then
     exit 2
 fi
 
-dev_root="$HOME/petsc-dev"
-inc="$dev_root/root/usr/lib/petscdir/petsc3.19/x86_64-linux-gnu-real/include"
-if [ ! -f "$inc/petscksp.h" ]; then
-    echo "Downloading PETSc dev headers to $dev_root ..."
-    mkdir -p "$dev_root"
-    (cd "$dev_root" && apt-get download libpetsc-real3.19-dev libpetsc3.19-dev-common)
-    for deb in "$dev_root"/*.deb; do
-        dpkg-deb -x "$deb" "$dev_root/root"
-    done
-fi
-
 mkdir -p "$repo_root/target"
-mpicc -O2 -o "$out" \
-    "$repo_root/crates/sonium-solvers/benches/ffi/petsc_reference.c" \
-    -I"$inc" -L/usr/lib/x86_64-linux-gnu -lpetsc \
-    -Wl,-rpath,/usr/lib/x86_64-linux-gnu
+if command -v pkg-config >/dev/null && pkg-config --exists PETSc; then
+    read -r -a petsc_flags <<< "$(pkg-config --cflags --libs PETSc)"
+    mpicc -O2 -o "$out" \
+        "$repo_root/crates/sonium-solvers/benches/ffi/petsc_reference.c" \
+        "${petsc_flags[@]}"
+else
+    dev_root="$HOME/petsc-dev"
+    inc="$dev_root/root/usr/lib/petscdir/petsc3.19/x86_64-linux-gnu-real/include"
+    if [ ! -f "$inc/petscksp.h" ]; then
+        echo "Downloading PETSc dev headers to $dev_root ..."
+        mkdir -p "$dev_root"
+        (cd "$dev_root" && apt-get download libpetsc-real3.19-dev libpetsc3.19-dev-common)
+        for deb in "$dev_root"/*.deb; do
+            dpkg-deb -x "$deb" "$dev_root/root"
+        done
+    fi
+    mpicc -O2 -o "$out" \
+        "$repo_root/crates/sonium-solvers/benches/ffi/petsc_reference.c" \
+        -I"$inc" -L/usr/lib/x86_64-linux-gnu -lpetsc \
+        -Wl,-rpath,/usr/lib/x86_64-linux-gnu
+fi
 echo "built $out"
 "$out" 2>&1 | head -n 1 || true
