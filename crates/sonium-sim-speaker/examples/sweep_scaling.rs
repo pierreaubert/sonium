@@ -77,7 +77,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let operator_probe = args
         .iter()
         .any(|argument| argument == "--phase-b-operator-probe");
-    if count < 2
+    if count == 0
+        || (count < 2 && !operator_probe)
         || repeats == 0
         || thread_counts.is_empty()
         || thread_counts.contains(&0)
@@ -92,7 +93,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         || (speaker_cuda_hmatrix && !phase_b_acceptance && !operator_probe)
     {
         return Err(
-            "positive threads/repeats, >=2 frequencies, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, and a Phase B probe for --speaker-cuda-hmatrix required".into(),
+            "positive threads/repeats, >=2 frequencies except a single-frequency operator probe, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, and a Phase B probe for --speaker-cuda-hmatrix required".into(),
         );
     }
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
@@ -154,6 +155,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             "sweep_seconds": sweep_seconds,
             "operator_build_seconds": timings.operator_build_seconds,
             "hmatrix_preconditioner_build_seconds": timings.hmatrix_preconditioner_build_seconds,
+            "hmatrix_peak_bytes": timings.hmatrix_peak_bytes,
+            "hmatrix_peak_dense_bytes": timings.hmatrix_peak_dense_bytes,
+            "hmatrix_min_compression_ratio": timings.hmatrix_min_compression_ratio,
+            "hmatrix_max_saturated_blocks": timings.hmatrix_max_saturated_blocks,
             "setup_build_share_lower_bound": (timings.operator_build_seconds
                 + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
             "process_peak_rss_kib": process_peak_rss_kib(),
