@@ -305,6 +305,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                     }));
                 artifact["full_peak_rss_kib"] = json!(process_peak_rss_kib());
                 artifact["full_provenance"] = json!(full.provenance);
+                artifact["full_cuda_transfers"] = json!(full.provenance.transfers);
+                artifact["full_cuda_memory"] = json!(full.provenance.gpu_memory);
                 artifact["accepted"] = json!(full.frequencies.len() == 24);
                 if full.frequencies.len() != 24 {
                     artifact["status"] = json!("full_sweep_incomplete");
