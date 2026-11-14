@@ -155,6 +155,8 @@ fn regular_integration_with_normals_mode(
                 .sqrt()
         })
         .fold(0.0_f64, f64::max);
+    let planar_triangle = (element_type == ElementType::Tri3 && node_normals.is_none())
+        .then(|| PlanarTriangleCache::new(element_coords));
 
     // Generate adaptive subelements
     let subelements =
@@ -219,7 +221,10 @@ fn regular_integration_with_normals_mode(
             };
 
             // Compute shape functions, Jacobian and position at quadrature point
-            let params = compute_parameters(element_coords, element_type, xio, eto);
+            let params = planar_triangle.map_or_else(
+                || compute_parameters(element_coords, element_type, xio, eto),
+                |geometry| geometry.parameters(xio, eto),
+            );
 
             let (crd_poi, jacobian, el_norm) = if node_normals.is_some() {
                 quadrature_geometry(
@@ -706,6 +711,52 @@ struct ElementParameters {
     jacobian: f64,
     normal: [f64; 3],
     position: [f64; 3],
+}
+
+#[derive(Clone, Copy)]
+struct PlanarTriangleCache {
+    vertices: [[f64; 3]; 3],
+    jacobian: f64,
+    normal: [f64; 3],
+}
+
+impl PlanarTriangleCache {
+    fn new(element_coords: &DenseMatrix<f64>) -> Self {
+        let vertices = std::array::from_fn(|i| std::array::from_fn(|d| element_coords[[i, d]]));
+        let dx_ds = std::array::from_fn(|d| vertices[1][d] - vertices[0][d]);
+        let dx_dt = std::array::from_fn(|d| vertices[2][d] - vertices[0][d]);
+        let cross = cross_product(dx_ds, dx_dt);
+        let jacobian = (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]).sqrt();
+        let normal = if jacobian > 1e-15 {
+            cross.map(|value| value / jacobian)
+        } else {
+            [0.0; 3]
+        };
+        Self {
+            vertices,
+            jacobian,
+            normal,
+        }
+    }
+
+    fn parameters(self, s: f64, t: f64) -> ElementParameters {
+        let shape_fn = [1.0 - s - t, s, t, 0.0];
+        let mut position = [0.0_f64; 3];
+        for (i, &weight) in shape_fn.iter().take(3).enumerate() {
+            for (d, coordinate) in position.iter_mut().enumerate() {
+                *coordinate += weight * self.vertices[i][d];
+            }
+        }
+        ElementParameters {
+            shape_fn,
+            shape_ds: [-1.0, 1.0, 0.0, 0.0],
+            shape_dt: [-1.0, 0.0, 1.0, 0.0],
+            num_nodes: 3,
+            jacobian: self.jacobian,
+            normal: self.normal,
+            position,
+        }
+    }
 }
 
 impl ElementParameters {
@@ -2142,6 +2193,36 @@ mod tests {
 
         // G should be equal (symmetric sources)
         assert!((result1.g_integral.norm() - result2.g_integral.norm()).abs() < 1e-10);
+    }
+
+    #[test]
+    fn planar_triangle_cache_matches_generic_geometry_across_subpoints() {
+        for coords in [
+            DenseMatrix::from_row_major_vec(
+                3,
+                3,
+                vec![0.2, -0.4, 0.7, 1.3, 0.1, 1.1, -0.2, 0.9, 1.4],
+            ),
+            DenseMatrix::from_row_major_vec(
+                3,
+                3,
+                vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+            ),
+        ] {
+            let cache = PlanarTriangleCache::new(&coords);
+            for (s, t) in [(0.0, 0.0), (0.5, 0.25), (0.01, 0.97)] {
+                let cached = cache.parameters(s, t);
+                let generic = compute_parameters(&coords, ElementType::Tri3, s, t);
+                assert_eq!(cached.shape_fn(), generic.shape_fn());
+                assert_eq!(cached.shape_ds(), generic.shape_ds());
+                assert_eq!(cached.shape_dt(), generic.shape_dt());
+                assert!((cached.jacobian - generic.jacobian).abs() <= 1e-14);
+                for d in 0..3 {
+                    assert!((cached.normal[d] - generic.normal[d]).abs() <= 1e-14);
+                    assert!((cached.position[d] - generic.position[d]).abs() <= 1e-14);
+                }
+            }
+        }
     }
 
     #[test]
