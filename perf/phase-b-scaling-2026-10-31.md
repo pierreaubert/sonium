@@ -52,7 +52,7 @@ threads at this size is memory/scheduling, not gate placement.
 
 ## BEM Auto crossover (B2)
 
-### Two-way speaker acceptance campaign (2026-11-13, in progress)
+### Two-way speaker acceptance campaign (2026-11-14)
 
 The new `sweep_scaling --phase-b-acceptance` run uses the bundled
 two-way speaker, 16 Rayon threads, and three dense/compressed comparison
@@ -61,10 +61,13 @@ H-matrix+FGMRES took 214.287 s. Maximum receiver-field difference
 was **1.953e-7**, within the 1e-6 limit. The process VmHWM after
 each leg was 184,528 and 207,960 KiB, respectively; these are
 cumulative process peaks. The 20,102-panel, 24-frequency H-matrix leg
-is running and has no completed timing yet. This is an exploratory
-dirty-worktree run; the saved record is
-`target/phase-b-speaker-sweep.json`, and clean-commit publication is
-still needed.
+completed in **9,811.272 s** with its 1e-6 residual gate passed;
+process VmHWM was **6,466,300 KiB**. The sweep covered 200–800 Hz
+and evaluated 19 receiver points per frequency. This was launched
+from a dirty worktree at `1530a3c1` and shared the host with other
+probes, so the timing is diagnostic. The saved record is
+`target/phase-b-speaker-sweep.json`; a clean-commit rerun is still
+needed for B5 publication and B3 setup timing.
 
 Probe: `phase_b_auto_crossover` (rigid sphere, kD = 10, GMRES 1e-6).
 1,280 DOFs: H-matrix 26.0 s, MLFMM 25.7 s (rel L2 1.1e-6).
@@ -122,9 +125,22 @@ times 21.045–27.840 s and zero failed evaluations. Dense LU factor setup
 summed to 4.922 s over two frequency lanes, H-matrix and dense ILU setup
 were zero, and total wall was 145.064 s. The summed-lane setup share was
 **3.39%**, an upper bound on wall occupancy and below the 15% B3 target
-for this smoke. The host also ran the B2 sweep, and the full 20-step
-clean-commit acceptance rerun is still required. Raw artifact:
+for this smoke. The host also ran the B2 sweep. Raw artifact:
 `target/phase-b-product-factor-reuse-smoke/phase_b_probe.json`.
+
+### Full 20-iteration product rerun (2026-11-14)
+
+At clean commit `2fcb7a37`, the same 20 search iterations plus five
+starting candidates completed **25/25** physical evaluations with
+zero failures. Candidate median was 20.979 s, range 16.901–26.840 s;
+total wall was 520.718 s and process VmHWM was 1,079,484 KiB.
+Two frequency lanes summed 16.194 s of dense LU factor setup and
+effectively zero preconditioner setup. The summed-lane setup share,
+**3.11%**, is an upper bound on wall occupancy and passes the B3
+<15% target for this 20-step loop. The product preview remains
+unpromoted because broadband validation was not run. The host still
+shared the B2 sweep, so absolute iteration times are diagnostic.
+Raw artifact: `target/phase-b-product-factor-reuse-25-clean/phase_b_probe.json`.
 
 Probe: `phase_b_lagged_amortization` (~100k DOFs, 10 solves).
 Stateless 18.9 s / 10 builds; lagged 15.1 s / 2 builds / 133 vs

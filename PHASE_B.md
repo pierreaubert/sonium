@@ -12,8 +12,8 @@ on, not re-done. This record began on branch `phase-b` at base
 | Item | Current acceptance state |
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
-| B2 | 1,984-panel dense/compressed parity passes; the 20,102-panel × 24-frequency run is in progress. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. A six-candidate product smoke measured factor/preconditioner setup at ≤3.4% of wall; the full 20-step and 20k × 24 acceptance runs still need setup timing from the new build. |
+| B2 | The 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. This run had dirty-worktree provenance, so a clean publication rerun remains. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. The 20k × 24 sweep was built before setup timing existed, so its <15% criterion remains unmeasured. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup; repeat on an idle host before quoting a speedup. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists; ≥10k-panel BEM scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
@@ -159,10 +159,20 @@ The current performance records and their concurrency limits are in
   performance choice rather than an OOM guard). Regression test:
   `parallel_stabilized_build_matches_row_evaluation` (320-panel
   parallel build vs independent row evaluation, entry-exact).
-  The 20k×24 acceptance sweep remains unexecuted (multi-hour);
-  its OOM blocker is gone.
+  At that follow-up the 20k×24 acceptance sweep remained unexecuted;
+  its OOM blocker was gone.
+- **2026-11-14 acceptance follow-up:** the 20,102-panel two-way
+  speaker sweep completed 24 frequencies from 200–800 Hz with the
+  1e-6 residual gate passed, in 9,811.272 s at 16 Rayon threads.
+  Process VmHWM was 6,466,300 KiB. On 1,984 panels at three
+  matched frequencies, dense/compressed receiver-field error was
+  1.953e-7 (limit 1e-6). The run was launched from a dirty
+  worktree and shared the host with other probes; it establishes
+  completion, parity, and a diagnostic time/memory record. A
+  clean-commit rerun is needed for B5 publication and to time B3
+  setup on the full B2 sweep.
 
-## B3 — Lagged preconditioners + assembly pools (done, measured)
+## B3 — Lagged preconditioners + assembly pools (partial: B2 setup timing open)
 
 - New `LaggedAmgSession` (`sonium-solvers/src/solve/lagged.rs`,
   re-exported from `solve`): GMRES+AMG across a matrix sequence
@@ -242,8 +252,14 @@ The current performance records and their concurrency limits are in
   staged telemetry. A six-candidate product smoke with two frequency
   lanes measured 4.922 s of LU setup in 145.064 s wall, an upper-bound
   share of **3.39%**; all six candidates completed with no failed solves.
-  This was a dirty-worktree run sharing the host with B2, so the full
-  clean-commit 20-step acceptance rerun remains necessary.
+  This was a dirty-worktree run sharing the host with B2. At clean
+  commit `2fcb7a37`, the full 20-iteration search plus five starting
+  candidates completed **25/25** previews with no failed solves;
+  candidate times were 16.901–26.840 s (median 20.979 s). Across
+  two frequency lanes, LU setup totalled 16.194 s in 520.718 s
+  wall, an upper-bound setup share of **3.11%**. Process VmHWM
+  was 1,079,484 KiB. This satisfies B3's 20-step setup target;
+  the 20k × 24 sweep was built before setup timing was added.
 
 ## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
 
