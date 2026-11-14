@@ -3,11 +3,12 @@
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]
 //! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]
-//! [--gmsh-meshes coarse.msh,medium.msh,fine.msh]`.
+//! [--gmsh-meshes coarse.msh,medium.msh,fine.msh] [--diagnostic-mesh INDEX]`.
 //! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
-//! single-frequency run diagnoses a failing solve and cannot pass the gate.
+//! single-frequency or single-mesh run diagnoses a failing solve and cannot
+//! pass the gate.
 
 // Rust guideline compliant 2026-10-09
 
@@ -112,6 +113,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .unwrap_or_else(|| "0.018,0.0179,0.0178".to_owned())
     };
     let mut diagnostic_frequency_hz = None;
+    let mut diagnostic_mesh = None;
     let mut volume_targets = None;
     let mut gmsh_meshes = None;
     while let Some(flag) = arguments.next() {
@@ -122,6 +124,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .next()
                         .ok_or("expected a frequency after --diagnostic-frequency")?
                         .parse::<f64>()?,
+                );
+            }
+            "--diagnostic-mesh" if diagnostic_mesh.is_none() => {
+                diagnostic_mesh = Some(
+                    arguments
+                        .next()
+                        .ok_or("expected a one-based mesh index after --diagnostic-mesh")?
+                        .parse::<usize>()?,
                 );
             }
             "--volume-targets" if volume_targets.is_none() => {
@@ -256,6 +266,47 @@ fn main() -> Result<(), Box<dyn Error>> {
             && pair[0].diagnostics.tetrahedron_count < pair[1].diagnostics.tetrahedron_count
             && pair[0].maximum_tetrahedron_edge_m() > pair[1].maximum_tetrahedron_edge_m()
     });
+
+    if let Some(mesh_index) = diagnostic_mesh {
+        if !strictly_refined {
+            return Err("resolved body-fitted meshes are not strictly refined".into());
+        }
+        let selected = mesh_index
+            .checked_sub(1)
+            .filter(|&index| index < resolved_meshes.len())
+            .ok_or("diagnostic mesh index is outside the resolved ladder")?;
+        let started = Instant::now();
+        let sweep = product.solve_body_fitted_monolithic_reference_sweep_on_mesh(
+            resolved_meshes[selected].clone(),
+            model.simulation.speed_of_sound,
+            model.simulation.air_density,
+            &frequencies_hz,
+            Complex64::new(1.0, 0.0),
+        )?;
+        let report = json!({
+            "schema_version": 1,
+            "kind": "phase_b_product_single_mesh_diagnostic",
+            "diagnostic_only": true,
+            "passed": false,
+            "frequency_hz": frequencies_hz,
+            "mesh": resolved_mesh_levels[selected].clone(),
+            "elapsed_seconds": started.elapsed().as_secs_f64(),
+            "maximum_relative_residual": sweep.maximum_relative_residual(),
+            "source_model_sha256": model_sha256,
+            "worktree_revision": git_output(&["rev-parse", "HEAD"]),
+            "worktree_clean": git_output(&["status", "--porcelain"]).as_deref() == Some(""),
+        });
+        std::fs::write(
+            output_dir.join("single_mesh_reference.json"),
+            serde_json::to_vec_pretty(&sweep)?,
+        )?;
+        std::fs::write(
+            output_dir.join("gate_report.json"),
+            serde_json::to_vec_pretty(&report)?,
+        )?;
+        println!("{}", serde_json::to_string_pretty(&report)?);
+        return Ok(());
+    }
 
     let started = Instant::now();
     let sweep = if strictly_refined {

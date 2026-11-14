@@ -3701,7 +3701,14 @@ impl ProductDesign {
         )
     }
 
-    fn solve_body_fitted_monolithic_reference_sweep_on_mesh(
+    /// Solve one supplied body-fitted cavity mesh without claiming convergence.
+    ///
+    /// The returned sweep retains the full-order observables for the requested
+    /// frequencies. Compare independently solved mesh levels before promotion.
+    ///
+    /// # Errors
+    /// Returns an error for an invalid drive, medium, mesh, or failed solve.
+    pub fn solve_body_fitted_monolithic_reference_sweep_on_mesh(
         &self,
         mesh: ProductInteriorMesh,
         speed_of_sound: f64,

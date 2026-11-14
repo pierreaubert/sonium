@@ -1523,3 +1523,12 @@ and `c84910f827c1e06d94232788691c5598a97b37932ff16cd40a3c58681173a74d`).
 Both diagnostics intentionally cannot pass the seven-frequency gate;
 the 2 kHz result requires a finer physically resolved ladder before
 any saved candidate can be promoted.
+
+The standalone gate now accepts one-based `--diagnostic-mesh INDEX` to
+solve only the selected level of a validated ladder. It writes
+`single_mesh_reference.json` and a report that always states
+`diagnostic_only: true` and `passed: false`; this allows a costly fine
+mesh to be diagnosed without rerunning the coarser solves. A 1 kHz
+coarse-mesh trial matched the same point in the clean three-mesh sweep
+exactly, reached a 9.30e-11 coupled residual in 55.084 s, and retained
+its ignored output in `target/phase-b6-singlemesh-cli-trial/`.
