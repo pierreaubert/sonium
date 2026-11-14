@@ -123,6 +123,22 @@ impl BemSolver {
 }
 
 impl CudaHMatrixLinearSession<'_> {
+    /// Return the frequency of the prepared device operator.
+    pub fn prepared_frequency_hz(&self) -> f64 {
+        self.inner.prepared_frequency_hz()
+    }
+
+    /// Refresh the frequency-dependent operator and retain Krylov storage.
+    ///
+    /// # Errors
+    /// Propagates frequency validation, assembly, and device transfer failures.
+    pub fn refresh_frequency(&mut self, frequency_hz: f64) -> Result<(), BemError> {
+        if let Some(block) = &mut self.block {
+            block.published = false;
+        }
+        self.inner.refresh_frequency(frequency_hz)
+    }
+
     /// Return whether this session explicitly selected packed batched actions.
     pub fn batched_execution_enabled(&self) -> bool {
         self.inner.batched_execution_enabled()
@@ -192,7 +208,10 @@ impl CudaHMatrixLinearSession<'_> {
             ));
         }
         let operator = OrientedOperator {
-            operator: &s.operator,
+            operator: s
+                .operator
+                .as_ref()
+                .ok_or_else(|| failed("H-matrix session has no prepared operator"))?,
             backend,
             action: self.action,
         };
@@ -200,7 +219,9 @@ impl CudaHMatrixLinearSession<'_> {
             .krylov
             .solve(
                 &operator,
-                &s.preconditioner,
+                s.preconditioner
+                    .as_ref()
+                    .ok_or_else(|| failed("H-matrix session has no prepared preconditioner"))?,
                 rhs,
                 initial,
                 &s.controls,

@@ -14,7 +14,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. A source-cluster H-matrix entry cache reduced 1,280-panel HCA construction from 24.1 s to 17.8 s; the clean 20k × 24 sweep has not been rerun, and its prior 74.3% operator-build share leaves the broad <15% setup target unmet. |
-| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
+| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers; product-size BEM sweep residency and end-to-end timing remain unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The broadband gate's reference sweep now routes systems above the 4,096-DOF dense cap through a compressed coupled solve with full evidence; one above-cap 200 Hz physical reference passed in 140.46 s on the working tree. The prior seven-frequency saved-candidate gate failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
 
@@ -339,6 +339,20 @@ published honest end-to-end numbers for it:
   its buffers across right-hand sides at one frequency and has no
   frequency-update operation. A product-size compressed BEM CUDA sweep
   therefore remains outside the demonstrated B4 driver coverage.
+- **2026-11-14 compressed CUDA frequency-refresh follow-up:**
+  `CudaHMatrixBemSession` and its forward/transpose/Hermitian linear wrapper
+  now accept a new frequency on the same geometry and medium. They reuse the
+  octree clusters, device geometry, RHS buffers, and Krylov workspace. Host
+  H-matrix/cluster-inverse construction and their device uploads remain
+  explicit setup at every frequency; the old device factors are released
+  before upload to bound peak device storage. Refresh invalidates published
+  solutions and field workspaces, so the next solve starts from zero.
+  Native CUDA tests pass against fresh dense references at two refreshed
+  frequencies on a 320-panel low-rank mesh, verify transpose/Hermitian
+  orientation after refresh, and retain the existing block-session test.
+  This closes the fixed-frequency session API gap. A product-size BEM GPU
+  sweep with equal-error end-to-end timing and transfer counts is still
+  required for B4 acceptance.
 - **2026-11-14 clean CPU/CUDA acceptance:** Seven paired solves of the
   same assembled P1 tetrahedral Laplacian passed recomputed 1e-8
   residual checks at 110,592 and 1,000,000 DOFs. End-to-end GPU/CPU

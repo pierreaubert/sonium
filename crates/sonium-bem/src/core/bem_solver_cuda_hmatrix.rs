@@ -8,6 +8,7 @@
 // Rust guideline compliant 2026-02-21
 use super::*;
 use crate::core::assembly::hmatrix::{HMatrix, build_hmatrix_stabilized};
+use crate::core::types::Cluster;
 use sonium_compute::{
     BackendResult, Buffer, CudaHMatrixC64, DevicePreconditioner, MemoryPool, PersistentDeviceCsr,
 };
@@ -77,14 +78,14 @@ impl DevicePreconditioner<CudaBackend, Complex64> for Inverse {
 
 /// Retained H-matrix, spatial preconditioning and GMRES for repeated incident fields.
 ///
-/// Geometry, material, frequency and formulation are frozen. Reprepare for those
-/// changes. The pool owns H-matrix/RHS/Krylov storage; the sparse inverse retains
+/// Geometry, material and formulation are frozen; frequency can be refreshed.
+/// The pool owns H-matrix/RHS/Krylov storage; the sparse inverse retains
 /// the compute backend's existing allocation policy. Global quota coverage is
 /// not implied. Prepared off-surface field evaluation also retains device data.
 pub struct CudaHMatrixBemSession<'a> {
     pool: &'a MemoryPool<CudaBackend>,
-    operator: CudaHMatrixC64,
-    preconditioner: Inverse,
+    operator: Option<CudaHMatrixC64>,
+    preconditioner: Option<Inverse>,
     krylov: DeviceGmresSession<'a, CudaBackend, Complex64>,
     controls: BackendKrylovConfig<f64>,
     rhs: Buffer<Complex64, CudaBackend>,
@@ -99,6 +100,13 @@ pub struct CudaHMatrixBemSession<'a> {
     compression_ratio: f64,
     low_rank_blocks: usize,
     batched_execution: bool,
+    clusters: Vec<Cluster>,
+    aca_tolerance: f64,
+    max_rank: usize,
+    preconditioner_kind: CudaHMatrixPreconditioner,
+    action: CudaHMatrixAction,
+    use_burton_miller: bool,
+    ka_radius: f64,
 }
 
 impl std::fmt::Debug for CudaHMatrixBemSession<'_> {
@@ -261,7 +269,7 @@ impl BemSolver {
             host.try_to_cuda(pool.clone())
         }
         .map_err(failed)?;
-        let preconditioner = Inverse(
+        let device_preconditioner = Inverse(
             PersistentDeviceCsr::try_from_host_csr_ref(backend, inverse.as_host_csr_ref())
                 .map_err(failed)?,
         );
@@ -282,8 +290,8 @@ impl BemSolver {
             .map_err(failed)?;
         Ok(CudaHMatrixBemSession {
             pool,
-            operator,
-            preconditioner,
+            operator: Some(operator),
+            preconditioner: Some(device_preconditioner),
             krylov,
             controls: BackendKrylovConfig {
                 max_iterations: self.max_iterations,
@@ -316,11 +324,99 @@ impl BemSolver {
             compression_ratio: host.compression_ratio,
             low_rank_blocks: host.low_rank_blocks.len(),
             batched_execution,
+            clusters,
+            aca_tolerance: self.hmatrix_aca_tolerance,
+            max_rank,
+            preconditioner_kind: preconditioner,
+            action,
+            use_burton_miller: problem.use_burton_miller,
+            ka_radius: problem.ka() / problem.physics.wave_number,
         })
     }
 }
 
 impl CudaHMatrixBemSession<'_> {
+    /// Return the frequency of the prepared device operator.
+    pub fn prepared_frequency_hz(&self) -> f64 {
+        self.metadata.physics.frequency
+    }
+
+    /// Refresh the frequency-dependent operator while retaining the device workspace.
+    ///
+    /// Geometry, medium, formulation, cluster topology, and Krylov storage stay
+    /// fixed. H-matrix factors and the cluster inverse are assembled on the
+    /// host, then uploaded. The previous operator is released before upload
+    /// so the peak device allocation does not include two complete operators.
+    /// A failed upload leaves the session unprepared; another refresh can
+    /// recover it. The next solve must start from zero.
+    ///
+    /// # Errors
+    /// Rejects an invalid frequency, unresolved ACA rank cap, active CUDA
+    /// capture, or failed device allocation or transfer.
+    pub fn refresh_frequency(&mut self, frequency_hz: f64) -> Result<(), BemError> {
+        let old = &self.metadata.physics;
+        let physics =
+            PhysicsParams::try_new(frequency_hz, old.speed_of_sound, old.density, old.tau < 0.0)
+                .map_err(|error| BemError::InvalidParameters(error.to_string()))?;
+        if frequency_hz == old.frequency && self.operator.is_some() && self.preconditioner.is_some()
+        {
+            return Ok(());
+        }
+        self.pool
+            .backend()
+            .try_require_no_capture("cuda_hmatrix_frequency_refresh")
+            .map_err(failed)?;
+        self.published = false;
+        self.field = None;
+        let beta_scale = if self.use_burton_miller {
+            PhysicsParams::optimal_beta_scale(physics.wave_number * self.ka_radius)
+        } else {
+            0.0
+        };
+        let host = build_hmatrix_stabilized(
+            &self.metadata.elements,
+            &self.metadata.nodes,
+            &self.clusters,
+            &physics,
+            self.aca_tolerance,
+            self.max_rank,
+            1.0,
+            beta_scale,
+        );
+        if host.rank_stats().saturated_count != 0 {
+            return Err(failed(
+                "ACA rank cap unresolved; increase max rank and reprepare",
+            ));
+        }
+        let inverse = linear::orient_inverse(
+            inverse_blocks(&host, self.preconditioner_kind)?,
+            self.action,
+        )?;
+        drop(self.operator.take());
+        drop(self.preconditioner.take());
+        let operator = if self.batched_execution {
+            host.try_to_cuda_batched(self.pool.clone())
+        } else {
+            host.try_to_cuda(self.pool.clone())
+        }
+        .map_err(failed)?;
+        let preconditioner = Inverse(
+            PersistentDeviceCsr::try_from_host_csr_ref(
+                self.pool.backend(),
+                inverse.as_host_csr_ref(),
+            )
+            .map_err(failed)?,
+        );
+        self.operator = Some(operator);
+        self.preconditioner = Some(preconditioner);
+        self.beta_scale = beta_scale;
+        self.compression_ratio = host.compression_ratio;
+        self.low_rank_blocks = host.low_rank_blocks.len();
+        self.metadata.physics = physics;
+        self.source_count = 0;
+        Ok(())
+    }
+
     /// Return whether this session explicitly selected packed batched actions.
     pub fn batched_execution_enabled(&self) -> bool {
         self.batched_execution
@@ -385,8 +481,12 @@ impl CudaHMatrixBemSession<'_> {
         let status = self
             .krylov
             .solve(
-                &self.operator,
-                &self.preconditioner,
+                self.operator
+                    .as_ref()
+                    .ok_or_else(|| failed("H-matrix session has no prepared operator"))?,
+                self.preconditioner
+                    .as_ref()
+                    .ok_or_else(|| failed("H-matrix session has no prepared preconditioner"))?,
                 self.rhs.raw(),
                 initial,
                 &self.controls,

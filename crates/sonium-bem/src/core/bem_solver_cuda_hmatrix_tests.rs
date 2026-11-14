@@ -164,6 +164,66 @@ fn native_hmatrix_small_matches_independent_dense_surface_and_fields() {
 }
 
 #[test]
+fn native_hmatrix_frequency_refresh_matches_fresh_dense_references() {
+    let Some(pool) = cuda_pool() else { return };
+    let mut problem = problem(2, BoundaryConditionType::Impedance, true);
+    let mut session = solver()
+        .prepare_cuda_hmatrix(
+            &problem,
+            &pool,
+            CudaHMatrixPreconditioner::ClusterBlockJacobi,
+        )
+        .expect("initial compressed session");
+    assert!(session.low_rank_blocks() > 0);
+    session
+        .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
+        .expect("initial frequency solve");
+    assert!(session.solution_device().is_some());
+    assert!(session.refresh_frequency(-1.0).is_err());
+    assert!(session.solution_device().is_some());
+
+    for frequency_hz in [90.0, 120.0] {
+        problem.physics = PhysicsParams::try_new(frequency_hz, 343.0, 1.21, false).unwrap();
+        session
+            .refresh_frequency(frequency_hz)
+            .expect("frequency refresh");
+        assert_eq!(session.prepared_frequency_hz(), frequency_hz);
+        assert!(session.low_rank_blocks() > 0);
+        assert!(session.solution_device().is_none());
+        assert!(
+            session
+                .solve_incident(
+                    &problem.incident_field,
+                    DeviceInitialGuess::PreviousSolution,
+                )
+                .is_err()
+        );
+        let report = session
+            .solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)
+            .expect("refreshed solve");
+        assert!(report.exact_relative_residual.unwrap() < 1.0e-7);
+        let refreshed = session.download_solution().expect("refreshed solution");
+        let reference = BemSolver::default()
+            .solve(&problem)
+            .expect("fresh dense reference");
+        let error = refreshed
+            .surface_pressure
+            .iter()
+            .zip(&reference.surface_pressure)
+            .map(|(actual, expected)| (*actual - *expected).norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        let norm = reference
+            .surface_pressure
+            .iter()
+            .map(Complex64::norm_sqr)
+            .sum::<f64>()
+            .sqrt();
+        assert!(error / norm < 1.0e-7, "surface error {}", error / norm);
+    }
+}
+
+#[test]
 fn native_hmatrix_resident_fields_follow_sources_and_recover() {
     let Some(pool) = cuda_pool() else { return };
     let mut problem = problem(1, BoundaryConditionType::Impedance, true);

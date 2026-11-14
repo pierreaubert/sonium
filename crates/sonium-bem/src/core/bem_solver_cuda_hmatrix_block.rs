@@ -132,7 +132,10 @@ impl CudaHMatrixLinearSession<'_> {
             None
         };
         let operator = OrientedOperator {
-            operator: &s.operator,
+            operator: s
+                .operator
+                .as_ref()
+                .ok_or_else(|| failed("H-matrix session has no prepared operator"))?,
             backend,
             action: self.action,
         };
@@ -140,7 +143,9 @@ impl CudaHMatrixLinearSession<'_> {
             backend,
             &mut block.krylov,
             &operator,
-            &s.preconditioner,
+            s.preconditioner
+                .as_ref()
+                .ok_or_else(|| failed("H-matrix session has no prepared preconditioner"))?,
             rhs,
             x0,
             block.output.raw_mut(),

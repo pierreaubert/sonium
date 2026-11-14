@@ -177,6 +177,40 @@ fn native_hmatrix_linear_all_actions_match_dense_reference() {
 }
 
 #[test]
+fn native_hmatrix_linear_refresh_preserves_adjoint_orientation() {
+    let Some(pool) = pool() else { return };
+    for kind in [CudaHMatrixAction::Transpose, CudaHMatrixAction::Hermitian] {
+        let mut problem = problem(1, BoundaryConditionType::Impedance, true);
+        let original = dense(&problem);
+        let mut session = solver()
+            .prepare_cuda_hmatrix_linear(
+                &problem,
+                &pool,
+                CudaHMatrixPreconditioner::ClusterBlockJacobi,
+                kind,
+            )
+            .expect("initial linear session");
+        let n = session.num_dofs();
+        let expected = vec![Complex64::new(0.5, -0.2); n];
+        let host_rhs = action(&original, &expected, kind);
+        let mut rhs = pool.try_alloc(n).unwrap();
+        pool.backend()
+            .try_copy_h2d(&host_rhs, rhs.raw_mut())
+            .unwrap();
+        session
+            .solve_device(rhs.raw(), DeviceInitialGuess::Zero)
+            .expect("initial adjoint solve");
+        assert!(session.solution_device().is_some());
+
+        problem.physics = PhysicsParams::try_new(90.0, 343.0, 1.21, false).unwrap();
+        session.refresh_frequency(90.0).expect("adjoint refresh");
+        assert_eq!(session.prepared_frequency_hz(), 90.0);
+        assert!(session.solution_device().is_none());
+        check(session, &dense(&problem));
+    }
+}
+
+#[test]
 fn native_hmatrix_linear_compressed_adjoint_without_host_certification() {
     let Some(pool) = pool() else { return };
     let problem = problem(2, BoundaryConditionType::Impedance, true);
