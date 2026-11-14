@@ -150,6 +150,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,
             "receivers": points.len(),
+            "receiver_pressure": result.complex_pressure.as_slice(),
             "sweep_seconds": sweep_seconds,
             "operator_build_seconds": timings.operator_build_seconds,
             "hmatrix_preconditioner_build_seconds": timings.hmatrix_preconditioner_build_seconds,
