@@ -352,6 +352,18 @@ The current performance records and their concurrency limits are in
   establish a useful product-size improvement; neither trial was
   merged. Ignored logs are `target/phase-b3-hmatrix-5120-edge-rule-cache.txt`
   and `target/phase-b3-hmatrix-5120-elide-planar-e.txt`.
+- **2026-11-14 cluster-separation trial:** An isolated worktree at
+  `5232490c` changed the speaker octree's near/far separation ratio from
+  2.0 to 1.0. The 1,984-panel dense/compressed receiver error remained
+  1.953e-7. A 20,102-panel, two-frequency speaker probe passed both true
+  residual gates unchanged (8.870e-8 and 9.977e-8), but operator build
+  still took 137.609 s in 201.568 s wall, a **68.28%** setup share. The
+  previous clean probe measured 139.206 s in 203.054 s (68.57%). These
+  shared-host single runs do not establish a useful speedup toward 15%; the
+  ratio change was discarded. Ignored artifacts are
+  `target/phase-b3-separation-1-{coarse,20k-probe}.json`, with SHA-256
+  `5f75ef23fc44c37b1b322b2ba09be6f8946b6ed9eaf7eb58d415cf98c5c3a6dd`
+  and `019a710b2c2e3170c7c1aadcd0654025b79a9c1a8ebccd8eee35d19f5c73e85c`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
