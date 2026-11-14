@@ -163,15 +163,19 @@ and reports raw samples, a median, and a min/max interval with 98.44%
 nominal median coverage:
 
 ```bash
-cargo bench -p sonium-fem --bench scaling_3d -- --n 47 --threads 1,8,16,32,64 --repeats 7
+cargo bench --locked -p sonium-fem --bench scaling_3d -- --n 47 --threads 1,8,16,32,64 --repeats 7
 CROSSOVER_SUBDIVS=0 CROSSOVER_SPHERE_GRID=51,100 \
   CROSSOVER_THREADS=1,8,16,32,64 CROSSOVER_REPEATS=7 \
-  cargo run --release -p sonium-bem --example phase_b_auto_crossover
+  cargo run --release --locked -p sonium-bem --example phase_b_auto_crossover
 ```
 
 The FEM case has 110,592 DOFs; the BEM case has 10,000 panels. Both
 probes print cumulative process VmHWM, so use a fresh process for each
 campaign and do not attribute a later row's peak to that row alone.
+The BEM scaling probe uses `AssemblyMethod::Auto` by default, which
+resolves to MLFMM at 10,000 panels. Set `CROSSOVER_SCALING_METHOD=h` to
+measure the H-matrix path separately. It reports mesh-build and
+per-solve progress to stderr; only each solve is timed.
 These commands measure the scaling campaign; `just phase-b-perf-decks`
 regenerates the direct and iterative solver reports.
 

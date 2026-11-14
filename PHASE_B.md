@@ -378,6 +378,14 @@ published honest end-to-end numbers for it:
   from its header in a one-thread smoke, which includes mesh creation;
   it was stopped without a solve-time result. The seven-repeat BEM
   campaign remains open.
+- **2026-11-14 scaling probe correction:** The 10,000-panel thread
+  probe now measures `AssemblyMethod::Auto` by default (MLFMM at this
+  size); its earlier hard-coded H-matrix path did not measure the
+  production default. An explicit `CROSSOVER_SCALING_METHOD=h` retains
+  a forced H-matrix comparison. Mesh-build and individual-solve
+  progress are printed outside timed regions, so a long first cell
+  can be distinguished from mesh creation. The updated example passes
+  `cargo check`; the seven-repeat scaling campaign remains pending.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 

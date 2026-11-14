@@ -12,6 +12,9 @@
 //! For exactly 10,000 quasi-uniform panels, use
 //! `CROSSOVER_SUBDIVS=0 CROSSOVER_SPHERE_GRID=51,100 CROSSOVER_THREADS=1,8,16,32,64`.
 //! `CROSSOVER_REPEATS` defaults to seven fresh solves per thread count.
+//! `CROSSOVER_SCALING_METHOD=auto` measures the production default (MLFMM
+//! above 5,120 panels); set `h` or `mlfmm` for a forced-method comparison.
+//! Mesh creation and each solve emit progress on stderr outside timed regions.
 
 use std::time::Instant;
 
@@ -122,6 +125,15 @@ fn main() {
     let run_m = methods_filter.split(',').any(|part| part.trim() == "mlfmm");
 
     if let Ok(thread_spec) = std::env::var("CROSSOVER_THREADS") {
+        let (scaling_method, method_label) = match std::env::var("CROSSOVER_SCALING_METHOD")
+            .unwrap_or_else(|_| "auto".to_owned())
+            .as_str()
+        {
+            "auto" => (AssemblyMethod::Auto, "auto"),
+            "h" => (AssemblyMethod::Hmatrix, "h"),
+            "mlfmm" => (AssemblyMethod::Mlfmm, "mlfmm"),
+            _ => panic!("CROSSOVER_SCALING_METHOD must be auto, h, or mlfmm"),
+        };
         let repeats: usize = std::env::var("CROSSOVER_REPEATS")
             .unwrap_or_else(|_| "7".to_owned())
             .parse()
@@ -141,15 +153,22 @@ fn main() {
         // nominal coverage; a single smoke sample gives zero coverage.
         let ci_coverage = 1.0 - 2.0_f64.powi(1 - repeats as i32);
         println!(
-            "mesh panels threads repeats median_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_s"
+            "mesh panels method resolved threads repeats median_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_s"
         );
         for subdiv in subdivs {
+            eprintln!("mesh build started: subdiv={subdiv} grid={sphere_grid:?}");
+            let mesh_started = Instant::now();
             let problem = sphere_problem(subdiv, kd, sphere_grid);
             let panels = problem.mesh.elements.len();
+            eprintln!(
+                "mesh build finished: panels={panels} elapsed_s={:.3}",
+                mesh_started.elapsed().as_secs_f64()
+            );
             assert!(
                 panels >= 10_000,
                 "B5 BEM thread scaling requires >=10k panels"
             );
+            let resolved_method = scaling_method.resolve(panels);
             let mesh_label = sphere_grid.map_or_else(
                 || format!("ico-{subdiv}"),
                 |(n_theta, n_phi)| format!("fib-{n_theta}x{n_phi}"),
@@ -162,10 +181,23 @@ fn main() {
                     .expect("thread pool");
                 let mut samples = Vec::with_capacity(repeats);
                 let mut max_error = 0.0_f64;
-                for _ in 0..repeats {
-                    let (seconds, result) =
-                        pool.install(|| solve_timed(&problem, AssemblyMethod::Hmatrix));
-                    let solution = result.expect("H-matrix thread scaling solve failed");
+                for sample_index in 0..repeats {
+                    eprintln!(
+                        "solve started: mesh={mesh_label} method={method_label} resolved={resolved_method:?} threads={thread_count} sample={}/{}",
+                        sample_index + 1,
+                        repeats
+                    );
+                    let (seconds, result) = pool.install(|| {
+                        assert_eq!(rayon::current_num_threads(), thread_count);
+                        solve_timed(&problem, scaling_method)
+                    });
+                    eprintln!(
+                        "solve finished: mesh={mesh_label} method={method_label} resolved={resolved_method:?} threads={thread_count} sample={}/{} elapsed_s={seconds:.3} peak_rss_kib={:?}",
+                        sample_index + 1,
+                        repeats,
+                        process_peak_rss_kib()
+                    );
+                    let solution = result.expect("BEM thread scaling solve failed");
                     let error = baseline
                         .as_ref()
                         .map_or(0.0, |reference| relative_l2(&solution, reference));
@@ -181,7 +213,7 @@ fn main() {
                 }
                 let (median, ci_min, ci_max) = median_and_extremes(&samples);
                 println!(
-                    "{mesh_label:>10} {panels:>6} {thread_count:>7} {repeats:>7} {median:>8.3} {ci_min:>8.3} {ci_max:>8.3} {ci_coverage:>11.4} {max_error:>24.3e} {:>21?} {samples:?}",
+                    "{mesh_label:>10} {panels:>6} {method_label:>6} {resolved_method:>8?} {thread_count:>7} {repeats:>7} {median:>8.3} {ci_min:>8.3} {ci_max:>8.3} {ci_coverage:>11.4} {max_error:>24.3e} {:>21?} {samples:?}",
                     process_peak_rss_kib(),
                 );
             }
