@@ -493,6 +493,17 @@ published honest end-to-end numbers for it:
   meaningful preference differences still rank first. The
   regression test uses the measured values. The product search has
   not yet been repeated with this correction.
+- **2026-11-14 full-run entry point:**
+  `scripts/phase_b_product_acceptance.sh MODEL.json OUTPUT_DIR`
+  generates its small plan in the ignored output directory and runs
+  a clean-commit staged product search: 20 coarse iterations, up to
+  24 refinement evaluations, seven validation frequencies spanning
+  200 Hz–16 kHz, and three requested body-fitted gate mesh levels.
+  `--plan-only` inspects the generated plan without launching a solve;
+  `--resume` uses the optimizer's matching checkpoint. Product and
+  waveguide summaries and CLI messages now name their actual design
+  and frequency ranges. Shell syntax and the speaker library/binary
+  check pass; the full run has not yet been executed.
 
 ## Verification summary (2026-10-31, this worktree)
 

@@ -37,7 +37,6 @@ use sonium_sim_speaker_modeling::{
 
 const PLAN_VERSION: u32 = 1;
 const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 1;
-const BAND_LABEL: &str = "200 Hz–5 kHz band-limited";
 const WAVEGUIDE_PARAMETER_COUNT: usize = 5;
 const REFERENCE_PANEL_MODE_ORDER: usize = 3;
 // The 25-candidate two-frequency product run changed preference scores by
@@ -2161,9 +2160,31 @@ fn optimize_with_evaluator(
         .collect::<Vec<_>>();
     let product_broadband_mesh_gate =
         reported_product_broadband_gate(plan.design_space, validation_diagnostics.as_ref());
+    let (start_hz, end_hz, stage) = plan.validation.as_ref().map_or_else(
+        || {
+            (
+                plan.coarse.resolution.frequency_start_hz,
+                plan.coarse.resolution.frequency_end_hz,
+                "preview",
+            )
+        },
+        |validation| {
+            (
+                validation.frequency_start_hz,
+                validation.frequency_end_hz,
+                "validation",
+            )
+        },
+    );
+    let design = if plan.design_space == DesignSpace::Product {
+        "product"
+    } else {
+        "waveguide"
+    };
+    let band_label = format!("{start_hz:.0} Hz–{end_hz:.0} Hz {design} {stage}");
     let summary = StagedOptimizationSummary {
         plan_version: PLAN_VERSION,
-        band_label: BAND_LABEL.to_string(),
+        band_label,
         model_identity: identity.model_identity,
         plan_identity: identity.plan_identity,
         resumed: resume,

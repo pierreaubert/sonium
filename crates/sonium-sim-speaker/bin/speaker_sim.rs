@@ -873,11 +873,16 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         } else {
             optimization::OptimizationPlanV1::waveguide_balanced()
         };
+        let design_label = if plan.design_space == optimization::DesignSpace::Product {
+            "Product"
+        } else {
+            "Waveguide"
+        };
         if cli.verbose {
             eprintln!(
-                "Starting staged waveguide optimization ({})...",
+                "Starting staged {design_label} optimization ({})...",
                 if plan.validation.is_some() {
-                    "balanced"
+                    "validation"
                 } else {
                     "preview"
                 }
@@ -886,8 +891,8 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         let result = optimization::optimize_with_plan(&model, &plan, &output, cli.resume)?;
         let summary = result.summary;
         eprintln!(
-            "Waveguide result: preference score {:.2} (200 Hz–5 kHz band-limited), accepted={}",
-            summary.best_metrics.preference_score, summary.accepted
+            "{design_label} result: preference score {:.2} ({}), accepted={}",
+            summary.best_metrics.preference_score, summary.band_label, summary.accepted
         );
         (result.model, Some(summary))
     } else {
@@ -1050,14 +1055,7 @@ fn run_with_pool(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     // --- Spinorama scoring ---
     let metrics = cea2034_output::compute_spinorama_metrics(&result).map_err(invalid_data)?;
     eprintln!("\n--- Spinorama Metrics ---");
-    if staged_mode {
-        eprintln!(
-            "Preference score: {:.2} (200 Hz–5 kHz band-limited)",
-            metrics.preference_score
-        );
-    } else {
-        eprintln!("Preference score: {:.2}", metrics.preference_score);
-    }
+    eprintln!("Preference score: {:.2}", metrics.preference_score);
 
     // Write mesh .geo alongside (the imported surface when one was used)
     let mesh = external_mesh
