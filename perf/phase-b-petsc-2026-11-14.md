@@ -126,5 +126,60 @@ RUST_LOG=warn ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
 The ignored JSON report has SHA-256
 `675f29d57772ed3546663841e4055b48522bce59b1280cee93675e6efd490b64`.
 
-These remain focused local external baselines, not the second-machine
-canonical deck or an external baseline for every solver family.
+## Broader AMG deck and one-million-unknown FGMRES follow-up
+
+Clean revision `f61aab10` used Rust 1.100.0 and the PETSc 3.19.6 reference
+binary (SHA-256
+`9c65d7d1206a45703a4048440f92ae1e8a9960e67ea0302bd1868a247f853ca4`).
+The local Threadripper PRO 3995WX used one Rayon worker, one PETSc MPI rank,
+and one OpenMP/OpenBLAS worker. Each arm took seven setup-and-solve samples.
+Matrix creation and Matrix Market loading were outside the timers; AMG
+setup and Krylov solves were inside. Both arms used the same matrix and
+right-hand side and had to pass an independently recomputed 1e-6 true
+relative residual. The interval columns are the sample minimum and maximum,
+with 98.44% nominal order-statistic coverage for the population median.
+
+| Solver and matrix | Unknowns / nonzeros | Sonium median (interval), ms | PETSc median (interval), ms | Sonium / PETSc median | True residual, Sonium / PETSc | Process VmHWM, KiB, Sonium / PETSc |
+|---|---:|---:|---:|---:|---:|---:|
+| GMRES+AMG, 2-D Poisson | 99,856 / 498,016 | 404.299 (399.808–459.231) | 239.526 (234.802–277.910) | 1.688 | 8.542e-7 / 4.646e-7 | 153,900 / 95,680 |
+| FGMRES+AMG, 2-D Poisson | 99,856 / 498,016 | 393.561 (383.152–394.373) | 236.942 (235.584–240.608) | 1.661 | 6.855e-7 / 4.646e-7 | 153,900 / 103,644 |
+| CG+AMG, 2-D Poisson | 99,856 / 498,016 | 381.064 (362.266–407.141) | 226.856 (224.048–227.969) | 1.680 | 6.617e-7 / 5.902e-7 | 153,900 / 94,200 |
+| CG+AMG, 2-D anisotropic diffusion | 99,856 / 498,016 | 397.272 (390.431–410.319) | 190.718 (188.968–193.339) | 2.083 | 2.833e-7 / 4.470e-7 | 153,900 / 94,224 |
+| CG+AMG, 3-D Laplacian | 97,336 / 668,656 | 603.269 (582.068–684.140) | 431.363 (427.669–464.578) | 1.399 | 5.252e-7 / 5.364e-7 | 247,680 / 101,268 |
+| FGMRES+AMG, 2-D Poisson | 1,000,000 / 4,996,000 | 5,846.611 (5,769.477–5,914.376) | 2,798.671 (2,747.717–2,854.969) | 2.089 | 4.415e-7 / 5.854e-7 | 1,256,720 / 696,796 |
+
+The 100k deck validator reported **5 passed, 0 failed, 0 warnings**; the
+one-million-unknown FGMRES comparison reported **1 passed, 0 failed,
+0 warnings**. Sonium `VmHWM` is cumulative for the parent benchmark process;
+PETSc `VmHWM` is the largest child process in the seven samples. The 100k
+row memory values therefore share a cumulative Sonium scope, and these
+memory figures should not be read as isolated AMG allocation ratios.
+Sonium uses its AMG and PETSc uses GAMG; both pass the equal-error gate,
+but their preconditioner implementations differ. The compared costs are
+one-rank/one-worker setup plus solve, not multi-rank scaling.
+
+Reproduce from `f61aab10` after `just bench-petsc-build`:
+
+```bash
+RUST_LOG=warn ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_SIZES=100000 ITERATIVE_PERF_FILTER='*/amg/*' \
+  ITERATIVE_PERF_REPEATS=7 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-petsc-amg-100k-deck-clean-f61aab10.json
+RUST_LOG=warn ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_SIZES=1000000 \
+  ITERATIVE_PERF_FILTER='fgmres/amg/poisson_2d' \
+  ITERATIVE_PERF_REPEATS=7 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-petsc-fgmres-amg-1m-one-worker-clean-f61aab10.json
+```
+
+The ignored JSON artifacts have SHA-256
+`a367da29892f1d6b8699ffbdf3f34f8b272cee9ae890793aa91bf50290f23805`
+for the 100k deck and
+`a5596dc6a8aca2f55ca15774e2d2bc954251cf299129725bfb7b0e11790c8472`
+for the one-million-unknown FGMRES run. These are local external baselines;
+the canonical two-machine deck is documented separately in
+`phase-b-spin-decks-2026-11-14.md`. ILU/ILUT arms remain excluded because
+they have not passed matched convergence; the failed arm is recorded in
+`INVALID_ARMS.md`.
