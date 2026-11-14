@@ -14,7 +14,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe after these changes still spent 68.6% of wall in operator setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
-| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers; product-size BEM sweep residency and end-to-end timing remain unproven. |
+| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers. A clean 5,120-panel rigid-sphere CPU/GPU size-proxy sweep passed pressure parity; packed GPU time was 166.4 s versus 175.5 s CPU for two frequencies, with host construction dominant. Product-speaker GPU acceptance remains unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A focused 97,336-DOF one-worker PETSc comparison now passes a shared true-residual gate with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
 
@@ -430,6 +430,20 @@ published honest end-to-end numbers for it:
   AMG setup and records 884,736 or 8,000,000 bytes each of RHS upload
   and solution download. See `perf/phase-b-gpu-fem-2026-11-14.md`
   for methods, errors, intervals, memory, and raw-artifact hashes.
+- **2026-11-14 compressed BEM GPU size-proxy sweep:** A clean
+  5,120-panel rigid-sphere scattering probe at 200 and 400 Hz passed
+  CPU/GPU surface-pressure parity (maximum relative L2 1.037e-6)
+  and GPU compressed residuals below 1e-6. Keeping one frequency-
+  refreshed CUDA session, the packed path took 166.374 s total
+  (including backend initialization, host builds, uploads, and solves)
+  versus 175.524 s for the two CPU H-matrix solves. Packed CUDA
+  allocation operations dropped to 99 and 21 across the two
+  frequencies, compared with 885,287 and 884,669 unpacked. The two
+  packed device solves took 0.331 s together, but host H-matrix
+  construction and upload took 165.670 s. These are single shared-host
+  runs, so no confidence interval or product-speaker acceptance claim
+  follows. See `perf/phase-b-gpu-bem-2026-11-14.md` for the methods,
+  exact revisions, transfer counts, memory, and raw-artifact hashes.
 - **Remaining-parts follow-up (2026-10-31, post-merge): one FEM
   driver consolidated.** The rotating-machine A_z Newton loop
   (`physics/electromagnetics/rotating_machine/az.rs`,

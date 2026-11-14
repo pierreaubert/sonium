@@ -9,6 +9,8 @@
 > [phase-b-scaling-2026-10-31.md](phase-b-scaling-2026-10-31.md).
 > The clean assembled FEM CPU/CUDA end-to-end comparison is in
 > [phase-b-gpu-fem-2026-11-14.md](phase-b-gpu-fem-2026-11-14.md).
+> The compressed BEM CPU/CUDA size-proxy diagnostic is in
+> [phase-b-gpu-bem-2026-11-14.md](phase-b-gpu-bem-2026-11-14.md).
 > The clean local direct/iterative deck and 10k-panel matvec record is in
 > [phase-b-local-decks-2026-11-14.md](phase-b-local-decks-2026-11-14.md).
 > The corrected equal-error local PETSc comparison is in
