@@ -72,6 +72,7 @@ fn hmatrix_cluster_inverse_respects_spatial_numbering_and_rejects_bad_blocks() {
         transpose_partitions: Vec::new(),
         memory_bytes: 0,
         compression_ratio: 1.0,
+        build_stats: None,
     };
     let inverse = inverse_blocks(&host, CudaHMatrixPreconditioner::ClusterBlockJacobi).unwrap();
     let expected = [c(0.5, -0.2), c(-0.1, 0.3), c(1.0, 0.5), c(0.7, -0.4)];

@@ -7695,6 +7695,7 @@ mod tests {
             transpose_partitions: Vec::new(),
             memory_bytes: 0,
             compression_ratio: 1.0,
+            build_stats: None,
         };
 
         assert!(matches!(

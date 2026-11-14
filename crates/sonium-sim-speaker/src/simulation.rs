@@ -410,9 +410,18 @@ pub struct SimulationTimings {
     /// Smallest dense-equivalent/H-matrix byte ratio across frequencies.
     #[serde(default)]
     pub hmatrix_min_compression_ratio: Option<f64>,
-    /// Largest count of ACA blocks that reached the configured rank cap.
+    /// Largest count of retained unresolved ACA blocks; dense fallbacks are excluded.
     #[serde(default)]
     pub hmatrix_max_saturated_blocks: Option<usize>,
+    /// Sum of geometric near-field assembly worker seconds across frequencies.
+    #[serde(default)]
+    pub hmatrix_near_field_worker_seconds: Option<f64>,
+    /// Sum of far-field ACA and fallback assembly worker seconds across frequencies.
+    #[serde(default)]
+    pub hmatrix_far_field_worker_seconds: Option<f64>,
+    /// Largest number of far-field ACA blocks converted to dense storage.
+    #[serde(default)]
+    pub hmatrix_max_aca_dense_fallback_blocks: Option<usize>,
     #[serde(default)]
     pub dense_factor_build_seconds: f64,
     #[serde(default)]
@@ -5825,6 +5834,9 @@ fn try_run_simulation_with_config_inner(
     let mut hmatrix_peak_dense_bytes = None::<usize>;
     let mut hmatrix_min_compression_ratio = None::<f64>;
     let mut hmatrix_max_saturated_blocks = None::<usize>;
+    let mut hmatrix_near_field_worker_seconds = None::<f64>;
+    let mut hmatrix_far_field_worker_seconds = None::<f64>;
+    let mut hmatrix_max_aca_dense_fallback_blocks = None::<usize>;
     let mut dense_factor_build_seconds = 0.0;
     let mut dense_ilu_preconditioner_build_seconds = 0.0;
     let mut serial_dense_preconditioner: Option<IluPreconditioner<Complex64>> = None;
@@ -5925,6 +5937,21 @@ fn try_run_simulation_with_config_inner(
                         .unwrap_or(0)
                         .max(hmatrix.rank_stats().saturated_count),
                 );
+                if let Some(stats) = hmatrix.build_stats {
+                    hmatrix_near_field_worker_seconds = Some(
+                        hmatrix_near_field_worker_seconds.unwrap_or(0.0)
+                            + stats.near_field_worker_seconds,
+                    );
+                    hmatrix_far_field_worker_seconds = Some(
+                        hmatrix_far_field_worker_seconds.unwrap_or(0.0)
+                            + stats.far_field_worker_seconds,
+                    );
+                    hmatrix_max_aca_dense_fallback_blocks = Some(
+                        hmatrix_max_aca_dense_fallback_blocks
+                            .unwrap_or(0)
+                            .max(stats.aca_dense_fallback_blocks),
+                    );
+                }
             }
             operator_build_seconds += operator_build_start.elapsed().as_secs_f64();
             let preconditioner_build_start = Instant::now();
@@ -6428,6 +6455,9 @@ fn try_run_simulation_with_config_inner(
         hmatrix_peak_dense_bytes,
         hmatrix_min_compression_ratio,
         hmatrix_max_saturated_blocks,
+        hmatrix_near_field_worker_seconds,
+        hmatrix_far_field_worker_seconds,
+        hmatrix_max_aca_dense_fallback_blocks,
         dense_factor_build_seconds,
         dense_ilu_preconditioner_build_seconds,
         core_sweep_seconds: total,

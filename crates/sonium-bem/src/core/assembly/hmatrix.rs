@@ -17,6 +17,7 @@ use sonium_compute::{
 use sonium_solvers::dense::DenseMatrix;
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
+use std::time::Instant;
 
 #[path = "hmatrix_recompress.rs"]
 mod recompress;
@@ -1096,6 +1097,21 @@ pub struct HMatrixTransposePartition {
     pub num_dofs: usize,
 }
 
+/// Work measured while building H-matrix blocks.
+///
+/// Worker seconds sum elapsed time across source clusters. They may exceed
+/// operator wall time when clusters run concurrently. Failed far-field ACA
+/// blocks are counted even though their final storage is dense.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HMatrixBuildStats {
+    /// Sum of worker time spent assembling geometric near-field blocks.
+    pub near_field_worker_seconds: f64,
+    /// Sum of worker time spent assembling far-field ACA and dense fallbacks.
+    pub far_field_worker_seconds: f64,
+    /// Number of far-field ACA blocks converted to dense storage.
+    pub aca_dense_fallback_blocks: usize,
+}
+
 /// H-matrix: hierarchical decomposition with near-field dense + far-field low-rank
 #[derive(Clone)]
 pub struct HMatrix {
@@ -1121,6 +1137,8 @@ pub struct HMatrix {
     pub memory_bytes: usize,
     /// Compression ratio vs dense (dense_bytes / hmatrix_bytes)
     pub compression_ratio: f64,
+    /// Build diagnostics; absent for manually assembled matrices.
+    pub build_stats: Option<HMatrixBuildStats>,
 }
 
 /// Per-block rank statistics for a populated H-matrix.
@@ -4544,6 +4562,9 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         dense_blocks: Vec<DenseBlock>,
         low_rank_blocks: Vec<LowRankBlock>,
         memory_bytes: usize,
+        near_field_worker_seconds: f64,
+        far_field_worker_seconds: f64,
+        aca_dense_fallback_blocks: usize,
     }
 
     // Cluster block construction (rayon above the machine-adaptive gate,
@@ -4559,6 +4580,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             let mut low_rank_blocks = Vec::new();
             let mut memory_bytes = 0_usize;
             let mut entry_cache = AcaEntryCache::new(entry_mode);
+            let near_field_start = Instant::now();
 
             // Near-field: dense blocks
             for &fld_idx in &src_cluster.near_clusters {
@@ -4590,6 +4612,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                     matrix: block_matrix,
                 });
             }
+            let near_field_worker_seconds = near_field_start.elapsed().as_secs_f64();
 
             // Higher-order ACA uses DOF proxies instead of the original
             // elements. Drop near-block entries before switching index spaces.
@@ -4598,6 +4621,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             }
 
             // Far-field: ACA compressed blocks
+            let far_field_start = Instant::now();
+            let mut aca_dense_fallback_blocks = 0_usize;
             for &fld_idx in &src_cluster.far_clusters {
                 let (src_indices, fld_indices, aca_elements): (Vec<usize>, Vec<usize>, &[Element]) =
                     if higher_order_mode {
@@ -4686,6 +4711,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                 };
 
                 if !converged {
+                    aca_dense_fallback_blocks += 1;
                     if higher_order_mode {
                         entry_cache.clear();
                     }
@@ -4727,12 +4753,16 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                     });
                 }
             }
+            let far_field_worker_seconds = far_field_start.elapsed().as_secs_f64();
 
             BuiltBlocks {
                 source_cluster: src_idx,
                 dense_blocks,
                 low_rank_blocks,
                 memory_bytes,
+                near_field_worker_seconds,
+                far_field_worker_seconds,
+                aca_dense_fallback_blocks,
             }
         },
     );
@@ -4741,6 +4771,11 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
     let mut low_rank_blocks = Vec::new();
     let mut partitions = Vec::new();
     let mut total_memory = 0_usize;
+    let mut build_stats = HMatrixBuildStats {
+        near_field_worker_seconds: 0.0,
+        far_field_worker_seconds: 0.0,
+        aca_dense_fallback_blocks: 0,
+    };
     let num_partitions = rayon::current_num_threads()
         .max(1)
         .min(built_blocks.len().max(1));
@@ -4764,6 +4799,9 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         }
 
         total_memory += blocks.memory_bytes;
+        build_stats.near_field_worker_seconds += blocks.near_field_worker_seconds;
+        build_stats.far_field_worker_seconds += blocks.far_field_worker_seconds;
+        build_stats.aca_dense_fallback_blocks += blocks.aca_dense_fallback_blocks;
         if let Some(partition) = active_partition.as_mut() {
             partition.cluster_indices.push(blocks.source_cluster);
             partition.num_dofs += cluster_dof_indices[blocks.source_cluster].len();
@@ -4841,6 +4879,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         transpose_partitions,
         memory_bytes: total_memory,
         compression_ratio,
+        build_stats: Some(build_stats),
     }
 }
 
@@ -5245,6 +5284,7 @@ impl HMatrix {
             transpose_partitions: self.transpose_partitions.clone(),
             memory_bytes,
             compression_ratio,
+            build_stats: None,
         })
     }
 
@@ -7768,6 +7808,7 @@ mod tests {
             transpose_partitions: Vec::new(),
             memory_bytes: 0,
             compression_ratio: 1.0,
+            build_stats: None,
         };
         let stats = hmat.rank_stats();
         assert_eq!(stats.block_count, 0);

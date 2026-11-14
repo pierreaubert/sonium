@@ -1614,6 +1614,7 @@ mod tests {
             }],
             memory_bytes: 16,
             compression_ratio: 1.0,
+            build_stats: None,
         };
         let error = require_sweep_operator_accuracy(
             "H-matrix impossible budget".to_owned(),
