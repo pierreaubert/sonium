@@ -108,11 +108,48 @@ field is not a post-teardown leak measurement. The ignored JSON and log
 `target/phase-b4-product-cuda-20k-24freq-561f0651.{json,log}` have SHA-256
 hashes `0bc01822d1999358f62448d0b19bee767083790f5c6a543a83f63a3f0448a210`
 and `f62af641cb34f5461f14fc4b1161bc7491d4562445bfe369938f92481015f911`.
-Both full runs are single shared-host measurements; no product CPU/GPU
-speedup follows from them.
+Both full runs are single shared-host measurements; no 24-frequency
+CPU/GPU speedup follows from them.
 
-The two-frequency pair and 2,582-panel typed-driver test above establish
-product receiver and coupling parity. A ≥100k-panel BEM run and repeated
-product-size CPU/CUDA timings remain unmeasured. The separate FEM B4
+Seven matched two-frequency product probes then ran from clean revision
+`561f0651` with one immutable release binary, 20,102 panels, 200/800 Hz,
+ACA tolerance `1e-6`, and 16 Rayon workers. Each arm was a fresh process.
+The arm order alternated by pair (CPU first in odd pairs, CUDA first in
+even pairs). All seven parity reports passed the `1e-6` receiver limit;
+each reported maximum relative receiver error `2.638659e-8`. Every host
+true residual gate passed. Wall time includes host assembly and all CUDA
+setup, transfers, solves, and receiver evaluation.
+
+| Pair | CPU wall (s) | CUDA wall (s) | CUDA/CPU |
+|---:|---:|---:|---:|
+| 1 | 167.979 | 133.856 | 0.7969 |
+| 2 | 167.144 | 132.977 | 0.7956 |
+| 3 | 165.218 | 136.867 | 0.8284 |
+| 4 | 164.843 | 133.127 | 0.8076 |
+| 5 | 167.143 | 133.988 | 0.8016 |
+| 6 | 164.343 | 132.810 | 0.8081 |
+| 7 | 165.817 | 133.326 | 0.8041 |
+
+The paired median CUDA/CPU ratio is `0.8041`; the exact seven-sample
+min/max order-statistic interval is `0.7956–0.8284` (nominal 98.44%
+coverage under independent samples). Arm medians are 165.817 s CPU and
+133.326 s CUDA. The maximum CPU/CUDA process `VmHWM` values were
+5,421,096/15,080,048 KiB. Each CUDA probe reported 11,455,295,696
+host-to-device bytes and at most 5,830,985,159 live CUDA allocation
+high-water bytes. The shared GPU also hosted unrelated workloads: two
+CUDA launch attempts failed during allocation when that workload consumed
+the remaining free memory. Those failed launches are retained as `*-oom.log`
+and excluded from the seven complete pairs; the matching CPU arm for pair
+3 was rerun next to its successful CUDA arm. This interval describes this
+shared-host campaign, not an isolated-machine guarantee.
+
+The ignored raw artifacts are under
+`target/phase-b4-product-20k-repeats-561f0651/`. `SHA256SUMS` lists the
+21 accepted CPU, CUDA, and parity JSON files and has SHA-256
+`d34e85b95977f01c5c887211b672d92b49617536a1b7c080486265c6b2fa60d9`.
+
+The two-frequency pairs and 2,582-panel typed-driver test above establish
+product receiver and coupling parity. A ≥100k-panel BEM run remains
+unmeasured. The separate FEM B4
 comparison covers assembled 110,592- and 1,000,000-DOF matrices with
 seven samples.
