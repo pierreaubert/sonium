@@ -2491,16 +2491,18 @@ impl MonolithicSealedProductCoupling {
             &self.exterior_mesh.elements,
         );
         // The product evidence gate allows 1e-8 block residuals. Use a
-        // two-order tighter true-residual target; the 80-vector restart and
-        // 200-restart cap bound Krylov workspace and failed-solve work.
+        // two-order tighter true-residual target; the 160-vector restart and
+        // 100-restart cap bound Krylov workspace and failed-solve work.
         const REFERENCE_TOLERANCE: f64 = 1.0e-10;
         let config = FgmresConfig {
-            max_iterations: 200,
-            restart: 80,
+            max_iterations: 100,
+            restart: 160,
             tolerance: REFERENCE_TOLERANCE,
             print_interval: 0,
             convergence_check_interval: 1,
-            exact_residual_check_interval: 1,
+            // FGMRES checks the true residual before accepting convergence;
+            // checking it on every iteration doubles operator work.
+            exact_residual_check_interval: 0,
         };
         // Match the rank ceiling used by the BEM frequency sweep.
         let max_rank = self.exterior_mesh.elements.len() / 4 + 1;

@@ -1478,3 +1478,16 @@ inferred. The gate binary SHA-256 was
 the product modeling and gate-example sources were unchanged from the
 clean 1 kHz revision `4560c7a2`. This bounded failure and the 16 kHz
 mesh-resolution limit leave the seven-frequency physical gate open.
+
+An isolated 1 kHz rerun of that same checked three-mesh ladder disabled
+per-iteration exact-residual evaluations in the reference FGMRES solve.
+FGMRES still checks the true residual before accepting convergence, and
+the product solve independently checks its coupled residual. The full
+`broadband_mesh_reference.json` matched the clean `4560c7a2` baseline
+byte for byte (SHA-256
+`eb5ab443661b9a93447c8a2df8e96105fe1023c84645bb1970b4340437636fa7`).
+The sweep fell from 455.553 to 413.455 s (9.24%); the isolated trial
+retains timing instrumentation, so this is a diagnostic comparison, not
+a clean-commit performance claim. Its ignored report and sweep are in
+`target/phase-b6-gmsh-1khz-exact0-trial/`. The physical convergence
+result is unchanged and the seven-frequency gate remains open.
