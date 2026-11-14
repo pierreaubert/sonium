@@ -224,9 +224,9 @@ fn regular_integration_with_normals_mode(
             let (crd_poi, jacobian, el_norm) = if node_normals.is_some() {
                 quadrature_geometry(
                     element_coords,
-                    &params.shape_fn,
-                    &params.shape_ds,
-                    &params.shape_dt,
+                    params.shape_fn(),
+                    params.shape_ds(),
+                    params.shape_dt(),
                     node_normals,
                 )
             } else {
@@ -307,7 +307,7 @@ fn regular_integration_with_normals_mode(
             if compute_rhs && let Some(bc) = bc_values {
                 // Interpolate BC at quadrature point
                 let mut zbgao = Complex64::new(0.0, 0.0);
-                for (i, &n) in params.shape_fn.iter().enumerate() {
+                for (i, &n) in params.shape_fn().iter().enumerate() {
                     if i < bc.len() {
                         zbgao += bc[i] * n;
                     }
@@ -492,9 +492,9 @@ pub fn regular_integration_linear_with_normals(
             let (crd_poi, jacobian, el_norm) = if node_normals.is_some() {
                 quadrature_geometry(
                     element_coords,
-                    &params.shape_fn,
-                    &params.shape_ds,
-                    &params.shape_dt,
+                    params.shape_fn(),
+                    params.shape_ds(),
+                    params.shape_dt(),
                     node_normals,
                 )
             } else {
@@ -615,9 +615,9 @@ pub(crate) fn regular_integration_linear_wavenumber_derivative_with_normals(
             let (position, jacobian, element_normal) = if node_normals.is_some() {
                 quadrature_geometry(
                     element_coords,
-                    &params.shape_fn,
-                    &params.shape_ds,
-                    &params.shape_dt,
+                    params.shape_fn(),
+                    params.shape_ds(),
+                    params.shape_dt(),
                     node_normals,
                 )
             } else {
@@ -699,12 +699,27 @@ fn get_quadrature_points(element_type: ElementType, order: usize) -> Vec<(f64, f
 }
 
 struct ElementParameters {
-    shape_fn: Vec<f64>,
-    shape_ds: Vec<f64>,
-    shape_dt: Vec<f64>,
+    shape_fn: [f64; 4],
+    shape_ds: [f64; 4],
+    shape_dt: [f64; 4],
+    num_nodes: usize,
     jacobian: f64,
     normal: [f64; 3],
     position: [f64; 3],
+}
+
+impl ElementParameters {
+    fn shape_fn(&self) -> &[f64] {
+        &self.shape_fn[..self.num_nodes]
+    }
+
+    fn shape_ds(&self) -> &[f64] {
+        &self.shape_ds[..self.num_nodes]
+    }
+
+    fn shape_dt(&self) -> &[f64] {
+        &self.shape_dt[..self.num_nodes]
+    }
 }
 
 /// Compute shape functions, Jacobian, normal and position at local coordinates
@@ -722,9 +737,9 @@ fn compute_parameters(
             // N0 = 1-s-t (vertex at (0,0))
             // N1 = s (vertex at (1,0))
             // N2 = t (vertex at (0,1))
-            let shape_fn = vec![1.0 - s - t, s, t];
-            let shape_ds = vec![-1.0, 1.0, 0.0];
-            let shape_dt = vec![-1.0, 0.0, 1.0];
+            let shape_fn = [1.0 - s - t, s, t, 0.0];
+            let shape_ds = [-1.0, 1.0, 0.0, 0.0];
+            let shape_dt = [-1.0, 0.0, 1.0, 0.0];
             (shape_fn, shape_ds, shape_dt)
         }
         ElementType::Quad4 => {
@@ -734,14 +749,14 @@ fn compute_parameters(
             let t1 = t + 1.0;
             let t2 = t - 1.0;
 
-            let shape_fn = vec![s1 * t1, -s2 * t1, s2 * t2, -s1 * t2];
-            let shape_ds = vec![
+            let shape_fn = [s1 * t1, -s2 * t1, s2 * t2, -s1 * t2];
+            let shape_ds = [
                 0.25 * (t + 1.0),
                 -0.25 * (t + 1.0),
                 0.25 * (t - 1.0),
                 -0.25 * (t - 1.0),
             ];
-            let shape_dt = vec![
+            let shape_dt = [
                 0.25 * (s + 1.0),
                 0.25 * (1.0 - s),
                 0.25 * (s - 1.0),
@@ -782,6 +797,7 @@ fn compute_parameters(
         shape_fn,
         shape_ds,
         shape_dt,
+        num_nodes,
         jacobian,
         normal: el_norm,
         position: crd_poi,
@@ -1164,9 +1180,9 @@ pub(crate) fn regular_integration_linear_fixed_order_wavenumber_derivative_with_
         let (position, jacobian, normal) = if node_normals.is_some() {
             quadrature_geometry(
                 element_coords,
-                &params.shape_fn,
-                &params.shape_ds,
-                &params.shape_dt,
+                params.shape_fn(),
+                params.shape_ds(),
+                params.shape_dt(),
                 node_normals,
             )
         } else {
@@ -2135,7 +2151,7 @@ mod tests {
         let params = compute_parameters(&coords, ElementType::Tri3, 0.5, 0.25);
 
         // Shape functions should sum to 1
-        let sum: f64 = params.shape_fn.iter().sum();
+        let sum: f64 = params.shape_fn().iter().sum();
         assert!((sum - 1.0).abs() < 1e-10);
 
         // Jacobian should be 2 * area = 1
@@ -2156,7 +2172,7 @@ mod tests {
         let params = compute_parameters(&coords, ElementType::Quad4, 0.0, 0.0);
 
         // Shape functions should sum to 1
-        let sum: f64 = params.shape_fn.iter().sum();
+        let sum: f64 = params.shape_fn().iter().sum();
         assert!((sum - 1.0).abs() < 1e-10);
 
         // Normal should be (0, 0, 1)
