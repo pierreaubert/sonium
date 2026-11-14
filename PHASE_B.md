@@ -458,6 +458,15 @@ published honest end-to-end numbers for it:
   and `preview_only=true`; no optimum was promoted. These are
   low-band 500/1,000 Hz preview iterations while the B2 sweep
   shared the host, so full-band product promotion remains open.
+- **2026-11-14 gate probe:** The existing
+  `adjacent_mesh_convergence_error` already rejects adjacent levels
+  without strictly increasing resolved node and tetrahedron counts;
+  its requested-size fingerprint alone is not relied on for this.
+  The saved-candidate probe `phase_b_product_broadband_gate` runs the
+  exact seven-frequency, three-level production gate and retains the
+  raw sweep and verdict.
+  The probe is compiled but its full-band run is pending, so it does
+  not yet establish a promoted optimum.
 
 ## Verification summary (2026-10-31, this worktree)
 
