@@ -25,7 +25,7 @@ use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::direct::lu_factorize;
 use sonium_solvers::sparse::{CsrMatrix, TripletMatrix};
 use sonium_solvers::traits::{AdjointCapability, LinearOperator, Preconditioner};
-use sonium_solvers::{FgmresConfig, IluPreconditioner, fgmres_preconditioned};
+use sonium_solvers::{FgmresConfig, IluConfig, IluPreconditioner, fgmres_preconditioned};
 
 /// Errors raised by the product-independent monolithic acoustic operator.
 ///
@@ -260,8 +260,7 @@ impl CompressedMonolithicFemBemOperator {
     pub fn build_field_split_preconditioner(
         &self,
     ) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
-        let interior = IluPreconditioner::try_from_csr(&self.fem)
-            .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+        let interior = checked_interior_ilu(&self.fem)?;
         let interior_size = self.num_interior_dofs();
         let pressure_size = self.offsets().1;
 
@@ -670,6 +669,29 @@ fn hmatrix_self_cluster_inverse(
         .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))
 }
 
+/// Helmholtz pivots can be small relative to an uneliminated row even when
+/// the final factorization is usable. Keep strict skipped-pivot checks, and
+/// retry with bounded lower thresholds before rejecting the field split.
+fn checked_interior_ilu(
+    fem: &CsrMatrix<Complex64>,
+) -> Result<IluPreconditioner<Complex64>, MonolithicCouplingError> {
+    let mut failures = Vec::new();
+    for pivot_tolerance in [1.0e-2, 1.0e-3, 1.0e-4] {
+        let config = IluConfig {
+            pivot_tolerance,
+            ..IluConfig::default()
+        };
+        match IluPreconditioner::try_from_csr_with_config(fem, &config) {
+            Ok(interior) => return Ok(interior),
+            Err(error) => failures.push(format!("{pivot_tolerance:e}: {error}")),
+        }
+    }
+    Err(MonolithicCouplingError::FieldSplitSetup(format!(
+        "interior ILU failed at all pivot thresholds ({})",
+        failures.join("; ")
+    )))
+}
+
 pub fn build_pressure_port_field_split_preconditioner(
     fem: &CsrMatrix<Complex64>,
     exterior: &HMatrix,
@@ -681,8 +703,7 @@ pub fn build_pressure_port_field_split_preconditioner(
     interface_weights: &[Vec<(usize, f64)>],
     omega_density: Complex64,
 ) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
-    let interior = IluPreconditioner::try_from_csr(fem)
-        .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+    let interior = checked_interior_ilu(fem)?;
     let interior_size = fem.num_rows();
     let pressure_size = interior_size + exterior.num_dofs;
 
@@ -800,6 +821,31 @@ mod tests {
     use sonium_bem::core::assembly::hmatrix::DenseBlock;
 
     #[test]
+    fn interior_ilu_retries_small_but_nonzero_helmholtz_pivot() {
+        let mut triplets = TripletMatrix::new(2, 2);
+        triplets.push(0, 0, Complex64::new(5.0e-3, 0.0));
+        triplets.push(0, 1, Complex64::new(1.0, 0.0));
+        triplets.push(1, 1, Complex64::new(1.0, 0.0));
+        let matrix = triplets.try_to_csr().expect("valid sparse matrix");
+        assert!(IluPreconditioner::try_from_csr(&matrix).is_err());
+
+        let interior = checked_interior_ilu(&matrix).expect("smaller threshold accepts pivot");
+        let rhs = [Complex64::new(1.0, 0.0), Complex64::new(2.0, 0.0)];
+        let solved = interior.apply(&rhs);
+        let reconstructed = matrix.matvec(&solved);
+        for (actual, expected) in reconstructed.iter().zip(rhs) {
+            assert!((*actual - expected).norm() < 1.0e-12);
+        }
+
+        let mut singular = TripletMatrix::new(2, 2);
+        singular.push(0, 0, Complex64::default());
+        singular.push(0, 1, Complex64::new(1.0, 0.0));
+        singular.push(1, 1, Complex64::new(1.0, 0.0));
+        let singular = singular.try_to_csr().expect("valid sparse matrix");
+        assert!(checked_interior_ilu(&singular).is_err());
+    }
+
+    #[test]
     fn self_cluster_inverse_respects_noncontiguous_global_dofs() {
         let mut first = DenseMatrix::zeros(2, 2);
         first[[0, 0]] = Complex64::new(3.0, 0.0);
@@ -833,6 +879,7 @@ mod tests {
             transpose_partitions: Vec::new(),
             memory_bytes: 0,
             compression_ratio: 1.0,
+            build_stats: Default::default(),
         };
         let inverse = hmatrix_self_cluster_inverse(&hmatrix).expect("invertible self blocks");
         let rhs = [
