@@ -1242,6 +1242,11 @@ pub struct SolverConfig {
     /// Relative ACA compression tolerance for H-matrix far-field blocks.
     /// This must not exceed the iterative convergence tolerance.
     pub hmatrix_aca_tolerance: f64,
+    /// Rebuild previous far-field dense fallbacks directly in serial sweeps.
+    ///
+    /// Entries are always evaluated for the current frequency. Disabling this
+    /// provides a same-revision benchmark control for ACA retry costs.
+    pub hmatrix_reuse_dense_fallbacks: bool,
     /// Solve the serial speaker H-matrix on CUDA with a resident operator.
     ///
     /// CPU assembly and field evaluation remain host work. Each physical RHS
@@ -1291,6 +1296,7 @@ impl Default for SolverConfig {
             recycle_subspace_size: 20,
             hmatrix_threshold: 5_000,
             hmatrix_aca_tolerance: 1e-8,
+            hmatrix_reuse_dense_fallbacks: true,
             speaker_hmatrix_cuda: false,
             verify_exact_hmatrix_residual: false,
             exact_residual_sentinel: SentinelPolicy::default(),
@@ -5944,10 +5950,14 @@ fn try_run_simulation_with_config_inner(
                     clusters,
                     &physics,
                     solver_config,
-                    hmatrix_dense_hints.as_ref(),
+                    hmatrix_dense_hints
+                        .as_ref()
+                        .filter(|_| solver_config.hmatrix_reuse_dense_fallbacks),
                 );
-                hmatrix_dense_hints =
-                    Some(HMatrixDenseFallbackHints::from_previous(&matrix, clusters));
+                if solver_config.hmatrix_reuse_dense_fallbacks {
+                    hmatrix_dense_hints =
+                        Some(HMatrixDenseFallbackHints::from_previous(&matrix, clusters));
+                }
                 hmatrix_hint_frequency = Some(freq);
                 Some(matrix)
             } else {
