@@ -232,3 +232,11 @@ was 0.360 s at 16 threads. The nonzero-value regression test checks
 both corrected RHS and eliminated matrix against the column-elimination
 equations. A clean idle rerun is needed before calibrating a thread
 crossover or quoting the absolute speedup.
+
+The exact 10,000-panel BEM thread-scaling probe was compiled at clean
+commit `06eba344` and started with one repeat at 1, 8, 16, 32, and
+64 threads. It produced no first result row after about 12 minutes
+from the header during the one-thread leg and was stopped. That bound
+includes mesh creation before the timed solve, so it is not a BEM
+solve-time measurement. The seven-repeat BEM deck and its confidence
+intervals remain unmeasured.

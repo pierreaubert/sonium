@@ -356,9 +356,10 @@ published honest end-to-end numbers for it:
   (run dir `target/bench-runs/20261031-215306-x2uhfuwf`, dirty
   worktree with the remaining-parts diff, shared machine — cite
   as smoke-level medians, not clean-tree records). 5 of 6 targets
-  PASS; `sonium-fem/scaling_3d` FAILs for a pre-existing reason
-  (custom `harness = false` main rejects cargo's `--bench`
-  argument; untouched by this diff). Headline medians
+  PASS; `sonium-fem/scaling_3d` failed in that run because its custom
+  harness rejected Cargo's `--bench` argument. The current harness
+  accepts that flag; this historical failure is not a current
+  admission blocker. Headline medians
   (Criterion quick, 95% CI in the run logs):
   `tbem_assembly_scaling` 320 panels: 675 ms 1-thread vs
   14.2 ms all-threads (the B2 fix path); `hmatrix_matvec`
@@ -366,6 +367,17 @@ published honest end-to-end numbers for it:
   12×24 ka1: 118.7 ms; FEM `assembly_3d/helmholtz/10`: 8.65 ms;
   solvers `gmres/ilut/10000`: 6.73 ms, `cg/amg_sgs/10000`:
   11.1 ms. The full clean-tree deck remains a separate campaign.
+- **2026-11-14 deck follow-up:** `just phase-b-perf-decks` now writes
+  both direct and iterative reports into ignored `target/` locations
+  during measurement and updates tracked reports only after both
+  complete. Both commands use Cargo's `--locked` flag. A fake-Cargo
+  smoke verified that the second deck sees a clean worktree and that
+  both reports publish after success; the full canonical decks have
+  not yet run on two machine classes. The exact 10,000-panel BEM
+  thread-scaling probe produced no first row after about 12 minutes
+  from its header in a one-thread smoke, which includes mesh creation;
+  it was stopped without a solve-time result. The seven-repeat BEM
+  campaign remains open.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 
