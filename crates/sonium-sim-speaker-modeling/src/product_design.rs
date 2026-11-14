@@ -34,6 +34,7 @@ use super::thermal_network::{
 };
 use super::waveguide_design::ProductWaveguideDesign;
 use super::{AcousticMedium, CabinetDesign, CabinetDesignError, EnclosureSpec};
+use sonium_fem::mesh::{ElementType, Mesh as FemMesh};
 use sonium_solvers::LinearSolveConfig;
 
 /// The idealized passive branch shape used by a product crossover.
@@ -1820,6 +1821,80 @@ impl MonolithicProductReferenceEvidence {
     }
 }
 
+/// Integrate P1 cavity pressure over tetrahedron volume. The complex mean is
+/// exact for the represented field; the mean magnitude uses symmetric
+/// four-point tetrahedral quadrature rather than a mesh-dependent node count.
+fn volume_weighted_pressure_means(
+    mesh: &FemMesh,
+    nodal_pressure: &[Complex64],
+) -> Result<(Complex64, f64), ProductDesignError> {
+    if mesh.nodes.len() != nodal_pressure.len() || mesh.elements.is_empty() {
+        return Err(ProductDesignError::InvalidReferenceEvidence(
+            "interior pressure must match a nonempty tetrahedral mesh".into(),
+        ));
+    }
+    const MAJOR: f64 = 0.585_410_196_624_968_5;
+    const MINOR: f64 = 0.138_196_601_125_010_5;
+    let mut volume = 0.0;
+    let mut complex_integral = Complex64::default();
+    let mut magnitude_integral = 0.0;
+    for element in &mesh.elements {
+        if element.element_type != ElementType::Tetrahedron || element.nodes.len() != 4 {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "interior pressure averaging requires tetrahedra".into(),
+            ));
+        }
+        let indices = &element.nodes;
+        if indices.iter().any(|&node| node >= nodal_pressure.len()) {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "interior pressure mesh references an invalid node".into(),
+            ));
+        }
+        let p0 = mesh.nodes[indices[0]];
+        let p1 = mesh.nodes[indices[1]];
+        let p2 = mesh.nodes[indices[2]];
+        let p3 = mesh.nodes[indices[3]];
+        let ax = p1.x - p0.x;
+        let ay = p1.y - p0.y;
+        let az = p1.z - p0.z;
+        let bx = p2.x - p0.x;
+        let by = p2.y - p0.y;
+        let bz = p2.z - p0.z;
+        let cx = p3.x - p0.x;
+        let cy = p3.y - p0.y;
+        let cz = p3.z - p0.z;
+        let cell_volume =
+            (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)).abs()
+                / 6.0;
+        if !cell_volume.is_finite() || cell_volume <= 0.0 {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "interior pressure mesh has a degenerate tetrahedron".into(),
+            ));
+        }
+        let values = [
+            nodal_pressure[indices[0]],
+            nodal_pressure[indices[1]],
+            nodal_pressure[indices[2]],
+            nodal_pressure[indices[3]],
+        ];
+        let sum = values.iter().copied().sum::<Complex64>();
+        complex_integral += sum * (cell_volume * 0.25);
+        for value in values {
+            let quadrature_pressure = sum * MINOR + value * (MAJOR - MINOR);
+            magnitude_integral += quadrature_pressure.norm() * (cell_volume * 0.25);
+        }
+        volume += cell_volume;
+    }
+    let mean = complex_integral / volume;
+    let mean_magnitude = magnitude_integral / volume;
+    if !mean.re.is_finite() || !mean.im.is_finite() || !mean_magnitude.is_finite() {
+        return Err(ProductDesignError::InvalidReferenceEvidence(
+            "interior pressure volume average is non-finite".into(),
+        ));
+    }
+    Ok((mean, mean_magnitude))
+}
+
 impl ProductReferencePoint {
     /// Convert a monolithic solve without optional explicit structural
     /// modal evidence.
@@ -1850,16 +1925,8 @@ impl ProductReferencePoint {
                 "monolithic mesh-convergence evidence must be finite and non-negative".into(),
             ));
         }
-        let mean_pressure_rms_pa = if solution.interior_pressure.is_empty() {
-            Complex64::default()
-        } else {
-            solution
-                .interior_pressure
-                .iter()
-                .copied()
-                .sum::<Complex64>()
-                / solution.interior_pressure.len() as f64
-        };
+        let (mean_pressure_rms_pa, mean_abs_pressure_pa) =
+            volume_weighted_pressure_means(&mesh.mesh, &solution.interior_pressure)?;
         let driver_count = solution.driver_velocity_m_per_s.len();
         if solution.driver_mechanical_relative_residual.len() != driver_count
             || solution.driver_electrical_relative_residual.len() != driver_count
@@ -1906,12 +1973,7 @@ impl ProductReferencePoint {
             driver_velocities_rms_m_per_s: solution.driver_velocity_m_per_s.clone(),
             aperture_volume_velocity_m3_per_s: solution.port_volume_velocity_m3_per_s,
             mean_pressure_rms_pa,
-            mean_abs_pressure_pa: solution
-                .interior_pressure
-                .iter()
-                .map(|pressure| pressure.norm())
-                .sum::<f64>()
-                / solution.interior_pressure.len().max(1) as f64,
+            mean_abs_pressure_pa,
             solver_iterations: 1,
             relative_residual: solution.relative_residual,
             monolithic_evidence: Some(
@@ -5020,6 +5082,58 @@ mod tests {
     use crate::structural_acoustic::StructuralAcousticMode;
     use crate::thermal_network::{DriverThermalNetworkConfig, ThermalNetworkPower};
     use crate::{CabinetMaterial, ProductWaveguideDesign};
+    use sonium_fem::mesh::Point;
+
+    #[test]
+    fn cavity_volume_mean_is_invariant_to_nonuniform_tetrahedral_refinement() {
+        let mut coarse = FemMesh::new(3);
+        for coordinates in [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ] {
+            coarse.add_node(Point::new_3d(
+                coordinates[0],
+                coordinates[1],
+                coordinates[2],
+            ));
+        }
+        coarse.add_element(ElementType::Tetrahedron, vec![0, 1, 2, 3]);
+        let mut refined = coarse.clone();
+        refined.elements.clear();
+        refined.add_node(Point::new_3d(0.1, 0.1, 0.1));
+        for nodes in [[4, 1, 2, 3], [0, 4, 2, 3], [0, 1, 4, 3], [0, 1, 2, 4]] {
+            refined.add_element(ElementType::Tetrahedron, nodes.to_vec());
+        }
+        let pressure_for = |mesh: &FemMesh| {
+            mesh.nodes
+                .iter()
+                .map(|point| Complex64::new(1.0 + point.x, point.y))
+                .collect::<Vec<_>>()
+        };
+        let coarse_pressure = pressure_for(&coarse);
+        let refined_pressure = pressure_for(&refined);
+        let coarse_mean = volume_weighted_pressure_means(&coarse, &coarse_pressure)
+            .expect("valid coarse tetrahedron")
+            .0;
+        let refined_mean = volume_weighted_pressure_means(&refined, &refined_pressure)
+            .expect("valid refined tetrahedra")
+            .0;
+        let exact = Complex64::new(1.25, 0.25);
+        assert!((coarse_mean - exact).norm() < 1.0e-14);
+        assert!((refined_mean - exact).norm() < 1.0e-14);
+        let node_mean =
+            refined_pressure.iter().copied().sum::<Complex64>() / refined_pressure.len() as f64;
+        assert!((node_mean - exact).norm() > 0.01);
+
+        let constant = vec![Complex64::new(2.0, 3.0); refined.nodes.len()];
+        let (mean, mean_magnitude) =
+            volume_weighted_pressure_means(&refined, &constant).expect("constant field");
+        assert!((mean - constant[0]).norm() < 1.0e-14);
+        assert!((mean_magnitude - 13.0_f64.sqrt()).abs() < 1.0e-14);
+        assert!(volume_weighted_pressure_means(&refined, &constant[..4]).is_err());
+    }
 
     fn driver(id: &str, x: f64, y: f64, branch: usize) -> ProductDriver {
         ProductDriver {
