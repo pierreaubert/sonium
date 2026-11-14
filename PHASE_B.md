@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. On the clean 20k × 24 sweep, H-matrix operator construction still consumed 74.3% of wall; the broad <15% setup target is unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. A subsequent saved-candidate gate on genuinely refined cavity volumes finished all seven frequencies in 48.7 s but failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. A clean-commit saved-candidate gate on genuinely refined cavity volumes finished all seven frequencies in 49.1 s but failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -626,11 +626,12 @@ published honest end-to-end numbers for it:
   base sizes with 0/1/2 volume passes. On the saved candidate, these
   resolved to 59/285/1,689 nodes, 112/896/7,168 tetrahedra, and
   longest edges 0.472/0.236/0.118 m. The seven-frequency physical probe
-  completed in 48.655 s with 706,708 KiB peak RSS; final-step exterior
+  completed on clean revision `40474f93` in 49.118 s with 701,880 KiB
+  peak RSS; final-step exterior
   pressure-equivalent changes were 1.23% at 200 Hz, 4.60% at 500 Hz,
   241% at 1 kHz, and 113% at 16 kHz. Its strict gate failed at 500 Hz;
   the ignored record is
-  `target/phase-b-product-gate-volume-refinement-compact-20261114/gate_report.json`.
+  `target/phase-b-product-gate-volume-refinement-compact-20261114-clean/gate_report.json`.
   The 0.118 m finest edge is still over five wavelengths at 16 kHz, so
   this mesh is far from a credible high-band volume resolution. Further
   refinement needs better initial tetrahedralization and a coupled solve
