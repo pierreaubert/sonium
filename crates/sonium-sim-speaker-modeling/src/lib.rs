@@ -165,7 +165,8 @@ pub use power_ledger::{PowerClosure, PowerLedger, PowerLedgerError, PowerLedgerT
 pub use product_acoustic_mesh::{
     InteriorWall, ProductInteriorMesh, ProductInteriorMeshConfig, ProductInteriorMeshDiagnostics,
     ProductInteriorMeshError, ProductInteriorPatch, ProductInteriorPatchKind, ResolvedPortGeometry,
-    build_body_fitted_sealed_product_interior_mesh, build_ported_product_interior_mesh,
+    build_body_fitted_sealed_product_interior_mesh,
+    build_body_fitted_sealed_product_interior_mesh_refined, build_ported_product_interior_mesh,
     build_sealed_product_interior_mesh,
 };
 pub use product_design::{

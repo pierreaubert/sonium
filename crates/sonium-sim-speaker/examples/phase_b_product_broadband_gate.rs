@@ -2,7 +2,8 @@
 //!
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]`.
-//! The default mesh sizes are 0.018,0.016,0.014 metres. This probe records a
+//! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
+//! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate.
 
 // Rust guideline compliant 2026-10-09
@@ -18,7 +19,7 @@ use sonium_sim_speaker::model::LoudspeakerModel;
 use sonium_sim_speaker_modeling::{
     BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR, MonolithicEvidenceGate,
     ProductBodyFittedMeshLevel, ProductDesignError, ProductInteriorMeshConfig,
-    build_body_fitted_sealed_product_interior_mesh,
+    build_body_fitted_sealed_product_interior_mesh_refined,
 };
 
 fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, Box<dyn Error>> {
@@ -43,6 +44,7 @@ fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, B
                 max_element_size_m,
                 ..ProductInteriorMeshConfig::default()
             },
+            volume_refinement_passes: index,
         })
         .collect())
 }
@@ -77,7 +79,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let output_dir = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
     let sizes = arguments
         .next()
-        .unwrap_or_else(|| "0.018,0.016,0.014".to_owned());
+        .unwrap_or_else(|| "0.018,0.0179,0.0178".to_owned());
     if arguments.next().is_some() || output_dir.exists() {
         return Err("unexpected argument or output directory already exists".into());
     }
@@ -93,7 +95,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let resolved_meshes = levels
         .iter()
-        .map(|level| build_body_fitted_sealed_product_interior_mesh(product, level.mesh_config))
+        .map(|level| {
+            build_body_fitted_sealed_product_interior_mesh_refined(
+                product,
+                level.mesh_config,
+                level.volume_refinement_passes,
+            )
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let resolved_mesh_levels = levels
         .iter()
@@ -102,6 +110,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             json!({
                 "label": level.label,
                 "requested_max_element_size_m": level.mesh_config.max_element_size_m,
+                "volume_refinement_passes": level.volume_refinement_passes,
+                "maximum_tetrahedron_edge_m": mesh.maximum_tetrahedron_edge_m(),
                 "geometry_fingerprint": mesh.geometry_fingerprint,
                 "diagnostics": mesh.diagnostics,
             })
@@ -111,6 +121,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
             && pair[0].diagnostics.node_count < pair[1].diagnostics.node_count
             && pair[0].diagnostics.tetrahedron_count < pair[1].diagnostics.tetrahedron_count
+            && pair[0].maximum_tetrahedron_edge_m() > pair[1].maximum_tetrahedron_edge_m()
     });
 
     let started = Instant::now();

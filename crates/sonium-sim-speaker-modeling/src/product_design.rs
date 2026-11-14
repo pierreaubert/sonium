@@ -22,7 +22,7 @@ use super::port_flow::{
 };
 use super::product_acoustic_mesh::{
     ProductInteriorMeshConfig, ProductInteriorPatchKind,
-    build_body_fitted_sealed_product_interior_mesh,
+    build_body_fitted_sealed_product_interior_mesh_refined,
 };
 use super::structural_acoustic::{StructuralAcousticFeedback, StructuralAcousticResponse};
 use super::structural_constraints::{CabinetPanelEvaluation, cabinet_panel_response};
@@ -1454,6 +1454,9 @@ pub struct MonolithicProductReferenceEvidence {
     pub mesh_node_count: usize,
     pub mesh_tetrahedron_count: usize,
     pub mesh_geometry_fingerprint: String,
+    /// Longest tetrahedral edge; absent in legacy reference artifacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub maximum_tetrahedron_edge_m: Option<f64>,
     /// Optional externally measured response at this frequency.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub independent_validation: Option<ProductIndependentValidationEvidence>,
@@ -1777,6 +1780,7 @@ impl MonolithicProductReferenceEvidence {
             mesh_node_count: mesh.diagnostics.node_count,
             mesh_tetrahedron_count: mesh.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.geometry_fingerprint.clone(),
+            maximum_tetrahedron_edge_m: Some(mesh.maximum_tetrahedron_edge_m()),
             independent_validation: None,
         })
     }
@@ -1802,6 +1806,9 @@ impl MonolithicProductReferenceEvidence {
             || self.mesh_node_count == 0
             || self.mesh_tetrahedron_count == 0
             || self.mesh_geometry_fingerprint.trim().is_empty()
+            || self
+                .maximum_tetrahedron_edge_m
+                .is_some_and(|edge| !edge.is_finite() || edge <= 0.0)
         {
             return Err(ProductDesignError::InvalidReferenceEvidence(
                 "invalid monolithic product reference evidence".into(),
@@ -2202,6 +2209,12 @@ pub struct ProductBodyFittedMeshLevel {
     pub label: String,
     /// Independent body-fitted mesh policy used for this level.
     pub mesh_config: ProductInteriorMeshConfig,
+    /// Checked uniform tetrahedral refinements of the complete cavity volume.
+    ///
+    /// Older serialized ladders default to zero passes, preserving their
+    /// original rim-only meshes and evidence identity.
+    #[serde(default)]
+    pub volume_refinement_passes: usize,
 }
 
 pub const PRODUCT_MESH_CONVERGENCE_SCHEMA_VERSION: u32 = 1;
@@ -2905,6 +2918,35 @@ impl ProductReferenceSweep {
                             "broadband mesh-convergence gate requires a retained mesh ladder at {required_frequency} Hz"
                         ))
                     })?;
+                let final_pair = ladder
+                    .levels
+                    .get(ladder.levels.len().saturating_sub(2)..)
+                    .filter(|levels| levels.len() == 2)
+                    .ok_or_else(|| {
+                        ProductDesignError::InvalidReferenceEvidence(
+                            "broadband mesh-convergence gate requires two final mesh levels".into(),
+                        )
+                    })?;
+                let edge_length = |level: &ProductMeshConvergenceLevel| {
+                    level
+                        .point
+                        .monolithic_evidence
+                        .as_ref()
+                        .and_then(|evidence| evidence.maximum_tetrahedron_edge_m)
+                };
+                let (Some(coarser_edge), Some(finer_edge)) =
+                    (edge_length(&final_pair[0]), edge_length(&final_pair[1]))
+                else {
+                    return Err(ProductDesignError::InvalidReferenceEvidence(
+                        "broadband mesh-convergence gate requires volume edge evidence".into(),
+                    ));
+                };
+                if finer_edge >= coarser_edge {
+                    return Err(ProductDesignError::InvalidReferenceEvidence(
+                        "broadband mesh-convergence gate requires a strictly refined cavity volume"
+                            .into(),
+                    ));
+                }
                 let qoi_change = ladder.last_step_far_field_error()?;
                 if qoi_change > BROADBAND_GATE_MAX_ADJACENT_ERROR {
                     return Err(ProductDesignError::InvalidReferenceEvidence(format!(
@@ -3516,6 +3558,16 @@ impl ProductDesign {
         speed_of_sound: f64,
         density: f64,
     ) -> Result<MonolithicSealedProductCoupling, ProductDesignError> {
+        self.build_body_fitted_monolithic_reference_refined(mesh_config, 0, speed_of_sound, density)
+    }
+
+    fn build_body_fitted_monolithic_reference_refined(
+        &self,
+        mesh_config: ProductInteriorMeshConfig,
+        volume_refinement_passes: usize,
+        speed_of_sound: f64,
+        density: f64,
+    ) -> Result<MonolithicSealedProductCoupling, ProductDesignError> {
         self.validate()?;
         if !speed_of_sound.is_finite()
             || speed_of_sound <= 0.0
@@ -3526,8 +3578,12 @@ impl ProductDesign {
                 "body-fitted reference medium must have finite positive speed and density".into(),
             ));
         }
-        let mesh = build_body_fitted_sealed_product_interior_mesh(self, mesh_config)
-            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+        let mesh = build_body_fitted_sealed_product_interior_mesh_refined(
+            self,
+            mesh_config,
+            volume_refinement_passes,
+        )
+        .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
         MonolithicSealedProductCoupling::new(self, mesh, speed_of_sound, density)
             .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))
     }
@@ -3547,6 +3603,25 @@ impl ProductDesign {
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_reference_sweep_refined(
+            mesh_config,
+            0,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+        )
+    }
+
+    fn solve_body_fitted_monolithic_reference_sweep_refined(
+        &self,
+        mesh_config: ProductInteriorMeshConfig,
+        volume_refinement_passes: usize,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if frequencies_hz.is_empty() {
             return Err(ProductDesignError::ReferenceSweepEmpty);
         }
@@ -3560,8 +3635,12 @@ impl ProductDesign {
             return Err(ProductDesignError::InvalidFrequency);
         }
 
-        let coupling =
-            self.build_body_fitted_monolithic_reference(mesh_config, speed_of_sound, density)?;
+        let coupling = self.build_body_fitted_monolithic_reference_refined(
+            mesh_config,
+            volume_refinement_passes,
+            speed_of_sound,
+            density,
+        )?;
         let mesh = coupling.interior_mesh();
         let aperture_elements = mesh
             .patches
@@ -3668,6 +3747,29 @@ impl ProductDesign {
         thermal_config: DriverThermalNetworkConfig,
         eddy_loss_w: &[Vec<f64>],
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_reference_sweep_with_thermal_refined(
+            mesh_config,
+            0,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            thermal_config,
+            eddy_loss_w,
+        )
+    }
+
+    fn solve_body_fitted_monolithic_reference_sweep_with_thermal_refined(
+        &self,
+        mesh_config: ProductInteriorMeshConfig,
+        volume_refinement_passes: usize,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        thermal_config: DriverThermalNetworkConfig,
+        eddy_loss_w: &[Vec<f64>],
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if frequencies_hz.is_empty() {
             return Err(ProductDesignError::ReferenceSweepEmpty);
         }
@@ -3682,8 +3784,12 @@ impl ProductDesign {
         }
         self.validate_body_fitted_thermal_inputs(frequencies_hz, thermal_config, eddy_loss_w)?;
 
-        let coupling =
-            self.build_body_fitted_monolithic_reference(mesh_config, speed_of_sound, density)?;
+        let coupling = self.build_body_fitted_monolithic_reference_refined(
+            mesh_config,
+            volume_refinement_passes,
+            speed_of_sound,
+            density,
+        )?;
         let mesh = coupling.interior_mesh();
         let aperture_elements = mesh
             .patches
@@ -3960,8 +4066,9 @@ impl ProductDesign {
         let level_sweeps = mesh_levels
             .iter()
             .map(|level| {
-                self.solve_body_fitted_monolithic_reference_sweep(
+                self.solve_body_fitted_monolithic_reference_sweep_refined(
                     level.mesh_config,
+                    level.volume_refinement_passes,
                     speed_of_sound,
                     density,
                     frequencies_hz,
@@ -4069,8 +4176,9 @@ impl ProductDesign {
         let level_sweeps = mesh_levels
             .iter()
             .map(|level| {
-                self.solve_body_fitted_monolithic_reference_sweep_with_thermal(
+                self.solve_body_fitted_monolithic_reference_sweep_with_thermal_refined(
                     level.mesh_config,
+                    level.volume_refinement_passes,
                     speed_of_sound,
                     density,
                     frequencies_hz,
@@ -5239,6 +5347,7 @@ mod tests {
                 min_cells_per_axis: 2,
                 max_cells_per_axis: 32,
             },
+            volume_refinement_passes: 0,
         };
 
         let sweep = design
@@ -5374,6 +5483,7 @@ mod tests {
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
                 },
+                volume_refinement_passes: 0,
             },
             ProductBodyFittedMeshLevel {
                 label: "medium".into(),
@@ -5382,6 +5492,7 @@ mod tests {
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
                 },
+                volume_refinement_passes: 0,
             },
             ProductBodyFittedMeshLevel {
                 label: "fine".into(),
@@ -5390,6 +5501,7 @@ mod tests {
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
                 },
+                volume_refinement_passes: 0,
             },
         ];
 
@@ -5435,6 +5547,7 @@ mod tests {
                 min_cells_per_axis: 2,
                 max_cells_per_axis: 32,
             },
+            volume_refinement_passes: 0,
         };
 
         assert!(matches!(
@@ -5833,6 +5946,7 @@ mod tests {
                 mesh_node_count,
                 mesh_tetrahedron_count,
                 mesh_geometry_fingerprint: mesh_geometry_fingerprint.into(),
+                maximum_tetrahedron_edge_m: Some(1.0 / mesh_tetrahedron_count as f64),
                 independent_validation: None,
             }),
             interface_evidence: Some(vec![InterfaceReferenceEvidence {
@@ -6143,6 +6257,7 @@ mod tests {
             mesh_node_count: mesh.interior.diagnostics.node_count,
             mesh_tetrahedron_count: mesh.interior.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.interior.geometry_fingerprint.clone(),
+            maximum_tetrahedron_edge_m: Some(mesh.interior.maximum_tetrahedron_edge_m()),
             independent_validation: None,
         };
         let point = ProductReferencePoint {
@@ -6640,6 +6755,27 @@ mod tests {
         sweep
             .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
             .expect("broadband-converged sweep should promote");
+
+        let mut unrefined_volume = sweep.clone();
+        let fine_edge = unrefined_volume.mesh_convergence[0].levels[2]
+            .point
+            .monolithic_evidence
+            .as_ref()
+            .expect("fine mesh evidence")
+            .maximum_tetrahedron_edge_m;
+        unrefined_volume.mesh_convergence[0].levels[1]
+            .point
+            .monolithic_evidence
+            .as_mut()
+            .expect("medium mesh evidence")
+            .maximum_tetrahedron_edge_m = fine_edge;
+        assert!(matches!(
+            unrefined_volume.validate_monolithic_product_evidence(
+                MonolithicEvidenceGate::strict_broadband_product()
+            ),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("strictly refined cavity volume")
+        ));
 
         // The same sweep truncated to a single low frequency — the
         // historical single-point claim — must not promote.
@@ -7210,6 +7346,7 @@ mod tests {
             mesh_node_count: 4,
             mesh_tetrahedron_count: 1,
             mesh_geometry_fingerprint: "product-interior-v1-test".into(),
+            maximum_tetrahedron_edge_m: Some(0.1),
             independent_validation: None,
         });
         sweep.points[0].interface_evidence = Some(vec![InterfaceReferenceEvidence {
@@ -7450,6 +7587,7 @@ mod tests {
                 mesh_node_count: 4,
                 mesh_tetrahedron_count: 1,
                 mesh_geometry_fingerprint: "mesh-v1".into(),
+                maximum_tetrahedron_edge_m: Some(0.1),
                 independent_validation: None,
             }),
             interface_evidence: Some(vec![InterfaceReferenceEvidence {
@@ -7533,6 +7671,7 @@ mod tests {
                             mesh_node_count: 24,
                             mesh_tetrahedron_count: 48,
                             mesh_geometry_fingerprint: "ported-product-fixture-v1".into(),
+                            maximum_tetrahedron_edge_m: Some(0.1),
                             independent_validation: None,
                         }),
                         interface_evidence: Some(interfaces),

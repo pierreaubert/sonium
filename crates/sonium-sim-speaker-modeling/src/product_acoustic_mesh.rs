@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sonium_fem::mesh::{
     BoundaryType, ElementType, Mesh as FemMesh, Point, SurfaceFacet, TetrahedralizeConfig,
-    box_mesh_tetrahedra, tetrahedralize_surface_with_facets,
+    box_mesh_tetrahedra, tetrahedralize_surface_with_facets, uniform_refine_checked,
 };
 use sonium_mesher::mesh::triangulate::triangulate_convex_polygon_with_holes;
 
@@ -39,6 +39,9 @@ const FRONT_PLANE_TOLERANCE_M: f64 = 1.0e-10;
 // A 24-sided inscribed driver disk remains within the public 2% circular-area
 // acceptance tolerance even when the nominal edge policy is coarser.
 const MIN_BODY_FITTED_RING_SEGMENTS: usize = 24;
+// Checked uniform refinement clones the mesh before mutation. Bound its
+// eightfold tetrahedron growth before allocating the next level.
+const MAX_BODY_FITTED_VOLUME_TETRAHEDRA: usize = 1_000_000;
 
 /// Fully resolved geometric contract for a straight front-panel bass-reflex
 /// duct.
@@ -494,6 +497,26 @@ pub struct ProductInteriorMesh {
 }
 
 impl ProductInteriorMesh {
+    /// Return the longest physical edge of the cavity tetrahedralization.
+    ///
+    /// # Panics
+    /// Panics if a public mesh element contains an invalid node index.
+    pub fn maximum_tetrahedron_edge_m(&self) -> f64 {
+        let mut maximum = 0.0_f64;
+        for element in &self.mesh.elements {
+            for (index, &left) in element.nodes.iter().enumerate() {
+                for &right in &element.nodes[index + 1..] {
+                    let a = self.mesh.nodes[left];
+                    let b = self.mesh.nodes[right];
+                    let edge =
+                        ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt();
+                    maximum = maximum.max(edge);
+                }
+            }
+        }
+        maximum
+    }
+
     pub(crate) fn requires_canonical_product_adapter(&self) -> bool {
         self.geometry_fingerprint
             .starts_with("canonical-interior-v1:")
@@ -563,6 +586,54 @@ pub enum ProductInteriorMeshError {
     BodyFittedResolutionLimit { requested: usize, maximum: usize },
     #[error("body-fitted waveguide requires one axis-aligned driver on a cabinet face")]
     WaveguideLayoutUnsupported,
+    #[error(
+        "body-fitted volume refinement requires {requested} tetrahedra, exceeding limit {maximum}"
+    )]
+    VolumeRefinementLimit { requested: usize, maximum: usize },
+    #[error("body-fitted volume refinement failed: {0}")]
+    VolumeRefinement(String),
+}
+
+/// Build a body-fitted product mesh with uniform tetrahedral volume refinement.
+///
+/// Every pass splits each tetrahedron into eight children and preserves the
+/// marked driver and cabinet boundary faces. Zero passes returns the ordinary
+/// body-fitted mesh. Refined patch areas, counts, and mesh identity are
+/// recomputed from the resulting mesh.
+///
+/// # Errors
+/// Returns an error if meshing or checked refinement fails, or if the next
+/// level would exceed the explicit tetrahedron limit.
+pub fn build_body_fitted_sealed_product_interior_mesh_refined(
+    design: &ProductDesign,
+    config: ProductInteriorMeshConfig,
+    passes: usize,
+) -> Result<ProductInteriorMesh, ProductInteriorMeshError> {
+    let base = build_body_fitted_sealed_product_interior_mesh(design, config)?;
+    if passes == 0 {
+        return Ok(base);
+    }
+    let ProductInteriorMesh {
+        mut mesh,
+        geometry_fingerprint,
+        ..
+    } = base;
+    for _ in 0..passes {
+        let requested = mesh.num_elements().saturating_mul(8);
+        if requested > MAX_BODY_FITTED_VOLUME_TETRAHEDRA {
+            return Err(ProductInteriorMeshError::VolumeRefinementLimit {
+                requested,
+                maximum: MAX_BODY_FITTED_VOLUME_TETRAHEDRA,
+            });
+        }
+        uniform_refine_checked(&mut mesh)
+            .map_err(|error| ProductInteriorMeshError::VolumeRefinement(error.to_string()))?;
+    }
+    body_fitted_product_mesh_result_with_fingerprint(
+        design,
+        mesh,
+        format!("{geometry_fingerprint}-volume-refinement-{passes}"),
+    )
 }
 
 /// Build a body-fitted sealed-cabinet interior mesh for one bounded
@@ -2479,6 +2550,22 @@ fn body_fitted_product_mesh_result(
     ring_segments: usize,
     mesh: FemMesh,
 ) -> Result<ProductInteriorMesh, ProductInteriorMeshError> {
+    body_fitted_product_mesh_result_with_fingerprint(
+        design,
+        mesh,
+        format!(
+            "{}-body-fitted-driver-{}",
+            geometry_fingerprint(design, config),
+            ring_segments
+        ),
+    )
+}
+
+fn body_fitted_product_mesh_result_with_fingerprint(
+    design: &ProductDesign,
+    mesh: FemMesh,
+    geometry_fingerprint: String,
+) -> Result<ProductInteriorMesh, ProductInteriorMeshError> {
     let kinds = InteriorWall::ALL
         .into_iter()
         .map(ProductInteriorPatchKind::RigidWall)
@@ -2564,11 +2651,7 @@ fn body_fitted_product_mesh_result(
         mesh,
         patches,
         diagnostics,
-        geometry_fingerprint: format!(
-            "{}-body-fitted-driver-{}",
-            geometry_fingerprint(design, config),
-            ring_segments
-        ),
+        geometry_fingerprint,
     })
 }
 
@@ -3928,6 +4011,56 @@ mod tests {
                 / design.cabinet.volume_m3()
                 < 1.0e-10
         );
+    }
+
+    #[test]
+    fn body_fitted_volume_refinement_preserves_two_driver_patches() {
+        let mut design = sealed_product();
+        design.cabinet.box_width_m = 0.4;
+        design.cabinet.baffle_width_m = 0.44;
+        design.drivers[0].position_m[0] = -0.1;
+        let mut second = design.drivers[0].clone();
+        second.id = "second-front-driver".into();
+        second.crossover_branch = 1;
+        second.position_m = [0.1, 0.0, 0.0];
+        design.drivers.push(second);
+        design.crossover.branches.push(CrossoverBranch::default());
+
+        let config = ProductInteriorMeshConfig::default();
+        let levels = (0..=2)
+            .map(|passes| {
+                build_body_fitted_sealed_product_interior_mesh_refined(&design, config, passes)
+                    .expect("checked volume refinement")
+            })
+            .collect::<Vec<_>>();
+        for pair in levels.windows(2) {
+            assert_eq!(
+                pair[1].diagnostics.tetrahedron_count,
+                8 * pair[0].diagnostics.tetrahedron_count
+            );
+            assert_eq!(
+                pair[1].diagnostics.boundary_face_count,
+                4 * pair[0].diagnostics.boundary_face_count
+            );
+            assert!(pair[1].diagnostics.node_count > pair[0].diagnostics.node_count);
+            assert!(pair[1].maximum_tetrahedron_edge_m() < pair[0].maximum_tetrahedron_edge_m());
+            assert_ne!(pair[1].geometry_fingerprint, pair[0].geometry_fingerprint);
+        }
+        for level in &levels {
+            let relative_volume_error =
+                (level.diagnostics.fluid_volume_m3 - design.cabinet.volume_m3()).abs()
+                    / design.cabinet.volume_m3();
+            assert!(relative_volume_error < 1.0e-10);
+            for (driver_index, _) in design.drivers.iter().enumerate() {
+                let reference = levels[0]
+                    .patch(ProductInteriorPatchKind::DriverRear { driver_index })
+                    .expect("base driver patch");
+                let refined = level
+                    .patch(ProductInteriorPatchKind::DriverRear { driver_index })
+                    .expect("refined driver patch");
+                assert!((refined.area_m2 - reference.area_m2).abs() < 1.0e-12);
+            }
+        }
     }
 
     #[test]

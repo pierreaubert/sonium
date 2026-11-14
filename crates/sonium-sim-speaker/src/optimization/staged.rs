@@ -3221,6 +3221,7 @@ mod tests {
                     max_element_size_m,
                     ..ProductInteriorMeshConfig::default()
                 },
+                volume_refinement_passes: 0,
             })
             .collect::<Vec<_>>();
         plan.validation
