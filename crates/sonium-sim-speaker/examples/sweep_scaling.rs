@@ -1,4 +1,7 @@
 //! Measure actual BEM sweeps with accepted-error CPU and GPU comparisons.
+//!
+//! `--phase-b-operator-probe` runs one certified compressed speaker sweep
+//! and records setup share without the dense comparison or scaling repeats.
 
 // Rust guideline compliant 2026-02-21
 use serde_json::json;
@@ -91,6 +94,53 @@ fn main() -> Result<(), Box<dyn Error>> {
             [angle.sin(), 0.0, front + angle.cos()]
         })
         .collect();
+    if args
+        .iter()
+        .any(|argument| argument == "--phase-b-operator-probe")
+    {
+        if !(20_000..=22_000).contains(&mesh.triangles.len()) {
+            return Err("Phase B operator probe requires 20k–22k speaker panels".into());
+        }
+        let config = SolverConfig {
+            direct_threshold: 0,
+            hmatrix_threshold: 1,
+            parallel_frequency_sweep: false,
+            max_frequency_lanes: Some(1),
+            ..SolverConfig::default()
+        };
+        let started = Instant::now();
+        let result = try_run_simulation_with_config(&model, &points, &config)?;
+        let sweep_seconds = started.elapsed().as_secs_f64();
+        let timings = result
+            .provenance
+            .timings
+            .ok_or("certified speaker sweep returned no setup timings")?;
+        let output = option("--output").unwrap_or("target/phase-b-speaker-operator-probe.json");
+        let report = json!({
+            "schema_version": 1,
+            "kind": "phase_b_speaker_operator_probe",
+            "diagnostic_only": true,
+            "accepted": false,
+            "mesh_panels": mesh.triangles.len(),
+            "mesh_seconds": mesh_seconds,
+            "frequency_count": result.frequencies.len(),
+            "frequencies_hz": result.frequencies,
+            "receivers": points.len(),
+            "sweep_seconds": sweep_seconds,
+            "operator_build_seconds": timings.operator_build_seconds,
+            "hmatrix_preconditioner_build_seconds": timings.hmatrix_preconditioner_build_seconds,
+            "setup_build_share_lower_bound": (timings.operator_build_seconds
+                + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
+            "process_peak_rss_kib": process_peak_rss_kib(),
+            "provenance": result.provenance,
+            "rayon_threads": rayon::current_num_threads(),
+            "worktree_revision": std::process::Command::new("git").args(["rev-parse", "HEAD"]).output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned()),
+            "worktree_clean": std::process::Command::new("git").args(["status", "--porcelain"]).output().ok().is_some_and(|output| output.status.success() && output.stdout.is_empty()),
+        });
+        std::fs::write(output, serde_json::to_vec_pretty(&report)?)?;
+        println!("Wrote {output}");
+        return Ok(());
+    }
     if args
         .iter()
         .any(|argument| argument == "--phase-b-acceptance")
