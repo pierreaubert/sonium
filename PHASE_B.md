@@ -1435,3 +1435,14 @@ optimum was promoted. At 16 kHz and the retained 343 m/s sound speed,
 one wavelength is 0.02144 m; the finest imported mesh has maximum
 tetrahedron edge 0.03905 m (1.82 wavelengths). Reusing this ladder for
 the top-band solve would not provide meaningful spatial resolution.
+
+A subsequent 2 kHz diagnostic on the same checked
+0.04/0.03/0.02 m Gmsh ladder used the standalone gate with
+`--diagnostic-frequency 2000`, 16 Rayon workers, and a 1,200 s
+process limit. It exited at that limit (`timeout` status 124) before
+writing a sweep or gate report. No 2 kHz convergence error can be
+inferred. The gate binary SHA-256 was
+`1b9217479ac6f9c728bd2698ce6e7352b06f417b154029638a9d48dd0f74be0b`;
+the product modeling and gate-example sources were unchanged from the
+clean 1 kHz revision `4560c7a2`. This bounded failure and the 16 kHz
+mesh-resolution limit leave the seven-frequency physical gate open.
