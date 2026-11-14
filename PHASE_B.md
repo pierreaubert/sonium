@@ -1331,3 +1331,24 @@ The report and sweep are under
 `294b969c62dcdaaa75e080dceefef79de647d90a03d37980a5fc88ab531eefb4`).
 The 2% physical criterion is not met, and the seven-frequency gate
 has not been run on this ladder.
+
+An optional Gmsh mesh-generation entry point,
+`scripts/phase_b_gmsh_cavity.py MODEL.json OUTPUT.msh --edge-m H`, now
+produces a marked Tet4 cavity for sealed, front-driver rectangular
+products. It writes a companion JSON manifest with the input and mesh
+hashes, Gmsh version, resolved counts, maximum tetrahedron edge, fluid
+volume, and wall/driver patch areas. It rejects unsupported geometry and
+checks the full volume and the 2% driver-area limit before publication.
+The saved two-driver candidate's requested 0.04/0.03/0.025/0.02 m ladder
+resolved to 2,183/3,085/4,161/6,205 nodes and
+8,995/13,482/19,115/29,975 tetrahedra; measured maximum edges were
+0.0727/0.0555/0.0490/0.0391 m. The 0.02 m mesh preserves the 0.020 m³
+cavity volume and both driver areas within 0.286%; a repeat produced
+the identical `.msh` SHA-256
+`60968b1d51ff4602fbbee87fa5a8deba089aea726697f2a3cc18dba45005236a`.
+The ignored manifest is
+`target/phase-b-gmsh-cavity-0p02-checked-58664189.json` (SHA-256
+`0e2cd6fbb5e7676e1cc4cdba89f0d5ddfe0e570dfbfa694ca3489287330e0b8b`).
+This establishes a faster geometric mesh source only: Sonium has not
+yet imported this mesh into the monolithic reference solve, and no
+new physical convergence or optimum-promotion claim follows.
