@@ -15,7 +15,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe after these changes still spent 68.6% of wall in operator setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers. A clean 5,120-panel rigid-sphere CPU/GPU size-proxy sweep passed pressure parity; packed GPU time was 166.4 s versus 175.5 s CPU for two frequencies, with host construction dominant. Product-speaker GPU acceptance remains unproven. |
-| B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A focused 97,336-DOF one-worker PETSc comparison now passes a shared true-residual gate with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
+| B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons at 97,336 and 1,000,000 DOFs now pass a shared true-residual gate with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
 
 The current performance records and their concurrency limits are in
@@ -597,6 +597,19 @@ published honest end-to-end numbers for it:
   process peak RSS reported for both. The local focused record and raw hashes
   are in `perf/phase-b-petsc-2026-11-14.md`. The second-machine canonical
   decks and a broader external solver comparison are still open.
+- **2026-11-14 1M external comparison and missing-arm guard:** A clean
+  revision `989af1d4` one-worker/one-rank seven-repeat CG+AMG run on a
+  1,000,000-DOF, 6,940,000-nonzero 3-D Laplacian passed the shared
+  1e-6 true-residual gate. Sonium/PETSc medians were 7,467.658/5,664.037 ms,
+  residuals 5.486e-7/3.672e-7, and process high-water marks
+  2,119,660/562,520 KiB. The ratio was 1.318, with a conservative
+  sample-extreme range of 1.158–1.381. The benchmark now exits
+  unsuccessfully when a requested PETSc arm fails rather than writing a
+  Sonium-only result with zero comparisons. Its missing-binary check
+  returned failure without a report, and the real PETSc run passed after
+  Open MPI was given local shared-memory access. See the B5 PETSc record
+  for timing scope, samples, and raw-artifact hash. The second machine
+  and other external solver families remain outstanding.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 

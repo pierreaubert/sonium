@@ -1,9 +1,10 @@
 # Phase B5 external solver comparison — 2026-11-14
 
-This is one clean-commit, equal-error PETSc comparison on `horn.home`, an
-AMD Ryzen Threadripper PRO 3995WX host. Source revision `f5b5295b` was clean
-during both runs. Release Rust 1.99.0 and PETSc 3.19.6 solved the same
-97,336-unknown, 668,656-nonzero 3-D Laplacian with CG and AMG, a right-hand
+These are two clean-commit, equal-error PETSc comparisons on `horn.home`, an
+AMD Ryzen Threadripper PRO 3995WX host. The 97,336-unknown run used clean
+revision `f5b5295b`; the 1,000,000-unknown run below used clean revision
+`989af1d4`. In the first comparison, release Rust 1.99.0 and PETSc 3.19.6
+solved the same 97,336-unknown, 668,656-nonzero 3-D Laplacian with CG and AMG, a right-hand
 side of ones, a zero initial guess, and a 1e-6 true relative residual limit.
 PETSc used one MPI rank. The matched run set `RAYON_NUM_THREADS=1`,
 `OMP_NUM_THREADS=1`, and `OPENBLAS_NUM_THREADS=1`.
@@ -53,5 +54,46 @@ Raw ignored reports:
 - `target/phase-b5-petsc-100k-seven-clean.json`, SHA-256
   `7dc43eeec65f5f6df31708964fd234f44c7d5a1167d43d8d4f248f7398656c07`.
 
-This is a focused local external baseline, not the second-machine canonical
-deck or an external baseline for every solver family.
+## 1,000,000-unknown follow-up
+
+At clean revision `989af1d4`, the same local one-worker/one-rank setup
+ran seven samples per arm on a 1,000,000-unknown, 6,940,000-nonzero
+3-D Laplacian. Both arms passed the independently recomputed 1e-6 true
+relative residual gate; the validator recorded one passed comparison.
+The timed scope and median-interval convention match the 97,336-unknown
+case above. Open MPI needed local access outside the filesystem sandbox
+for its shared-memory setup; no source or data was transferred to another
+machine.
+
+| Arm | Workers / ranks | Median total (ms) | Median interval (ms) | Setup / solve at median (ms) | True residual | Process VmHWM (KiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Sonium CG+AMG | 1 Rayon worker | 7,467.658 | 7,343.092–7,748.316 | 5,849.035 / 1,618.624 | 5.486e-7 | 2,119,660 |
+| PETSc CG+GAMG | 1 MPI rank | 5,664.037 | 5,612.078–6,339.492 | 4,786.911 / 877.125 | 3.672e-7 | 562,520 |
+
+The matched median ratio Sonium/PETSc is **1.318**. The conservative
+ratio range from the opposite sample extremes is 1.158–1.381. This is
+one matrix family on one host, with no machine-to-machine interval.
+The Sonium `VmHWM` is cumulative parent-process memory; PETSc's is the
+largest child-process high-water mark across the seven samples.
+
+Reproduce from revision `989af1d4` after `just bench-petsc-build`:
+
+```bash
+RUST_LOG=warn ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_SIZES=1000000 \
+  ITERATIVE_PERF_FILTER='cg/amg/laplacian_3d' \
+  ITERATIVE_PERF_REPEATS=7 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 RUSTUP_TOOLCHAIN=1.99.0 \
+  bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-petsc-1m-one-worker-complete-clean.json
+```
+
+The ignored JSON report has SHA-256
+`26bf2f346140bd3a01b9519c9d02f5a12e4fdbf3364e2d9d9e26ed96cddf028a`.
+An earlier sandboxed attempt emitted only a Sonium row because Open MPI
+could not initialize. Revision `989af1d4` changes the benchmark to exit
+unsuccessfully if a requested PETSc arm is missing. The sandboxed
+Sonium-only JSON is not an external comparison and must not be quoted.
+
+These remain focused local external baselines, not the second-machine
+canonical deck or an external baseline for every solver family.
