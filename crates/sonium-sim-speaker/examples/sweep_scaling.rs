@@ -77,9 +77,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let operator_probe = args
         .iter()
         .any(|argument| argument == "--phase-b-operator-probe");
-    let disable_dense_hints = args
-        .iter()
-        .any(|argument| argument == "--disable-hmatrix-dense-hints");
     if count == 0
         || (count < 2 && !operator_probe)
         || repeats == 0
@@ -94,7 +91,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         || aca_tolerance > SolverConfig::default().tolerance
         || (coarse_only && !phase_b_acceptance)
         || (speaker_cuda_hmatrix && !phase_b_acceptance && !operator_probe)
-        || (disable_dense_hints && !operator_probe)
     {
         return Err(
             "positive threads/repeats, >=2 frequencies except a single-frequency operator probe, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, and a Phase B probe for --speaker-cuda-hmatrix required".into(),
@@ -130,7 +126,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             direct_threshold: 0,
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
-            hmatrix_reuse_dense_fallbacks: !disable_dense_hints,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
@@ -152,7 +147,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             "mesh_panels": mesh.triangles.len(),
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
-            "hmatrix_reuse_dense_fallbacks": !disable_dense_hints,
             "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,
@@ -168,7 +162,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             "hmatrix_near_field_worker_seconds": timings.hmatrix_near_field_worker_seconds,
             "hmatrix_far_field_worker_seconds": timings.hmatrix_far_field_worker_seconds,
             "hmatrix_max_aca_dense_fallback_blocks": timings.hmatrix_max_aca_dense_fallback_blocks,
-            "hmatrix_aca_skipped_by_hint_blocks": timings.hmatrix_aca_skipped_by_hint_blocks,
             "setup_build_share_lower_bound": (timings.operator_build_seconds
                 + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
             "process_peak_rss_kib": process_peak_rss_kib(),
