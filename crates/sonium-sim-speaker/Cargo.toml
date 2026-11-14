@@ -71,6 +71,7 @@ clap = { workspace = true, optional = true }
 default = ["cli"]
 
 cli = ["dep:clap"]
+gmsh = ["sonium-sim-speaker-modeling/gmsh"]
 cuda = ["sonium-bem/cuda", "sonium-compute/cuda"]
 metal = ["sonium-bem/metal", "sonium-compute/metal"]
 

@@ -59,6 +59,7 @@ libc = { workspace = true }
 
 [features]
 default = []
+gmsh = ["sonium-mesher/mshio"]
 # The CUDA path is intentionally opt-in: loading the CUDA driver is a runtime
 # operation and the portable CPU/f64 golden path must remain available on
 # machines without NVIDIA libraries.

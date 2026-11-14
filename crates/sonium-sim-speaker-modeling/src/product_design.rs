@@ -23,7 +23,7 @@ use super::port_flow::{
     replay_port_flow_promotion, validate_port_flow_promotion,
 };
 use super::product_acoustic_mesh::{
-    ProductInteriorMeshConfig, ProductInteriorPatchKind,
+    ProductInteriorMesh, ProductInteriorMeshConfig, ProductInteriorPatchKind,
     build_body_fitted_sealed_product_interior_mesh_refined,
 };
 use super::structural_acoustic::{StructuralAcousticFeedback, StructuralAcousticResponse};
@@ -3686,6 +3686,29 @@ impl ProductDesign {
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        let mesh = build_body_fitted_sealed_product_interior_mesh_refined(
+            self,
+            mesh_config,
+            volume_refinement_passes,
+        )
+        .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+        self.solve_body_fitted_monolithic_reference_sweep_on_mesh(
+            mesh,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+        )
+    }
+
+    fn solve_body_fitted_monolithic_reference_sweep_on_mesh(
+        &self,
+        mesh: ProductInteriorMesh,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if frequencies_hz.is_empty() {
             return Err(ProductDesignError::ReferenceSweepEmpty);
         }
@@ -3699,12 +3722,18 @@ impl ProductDesign {
             return Err(ProductDesignError::InvalidFrequency);
         }
 
-        let coupling = self.build_body_fitted_monolithic_reference_refined(
-            mesh_config,
-            volume_refinement_passes,
-            speed_of_sound,
-            density,
-        )?;
+        self.validate()?;
+        if !speed_of_sound.is_finite()
+            || speed_of_sound <= 0.0
+            || !density.is_finite()
+            || density <= 0.0
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "body-fitted reference medium must have finite positive speed and density".into(),
+            ));
+        }
+        let coupling = MonolithicSealedProductCoupling::new(self, mesh, speed_of_sound, density)
+            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
         let mesh = coupling.interior_mesh();
         let aperture_elements = mesh
             .patches
@@ -4094,6 +4123,82 @@ impl ProductDesign {
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_mesh_convergence_with_source(
+            mesh_levels,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            |level| {
+                build_body_fitted_sealed_product_interior_mesh_refined(
+                    self,
+                    level.mesh_config,
+                    level.volume_refinement_passes,
+                )
+                .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))
+            },
+        )
+    }
+
+    /// Solve a product mesh ladder using independently supplied cavity meshes.
+    ///
+    /// The supplied meshes must be strictly refined in nodes, tetrahedra, and
+    /// longest edge. Each mesh is solved once and retained in the same physical
+    /// convergence evidence as the generated-mesh path.
+    ///
+    /// # Errors
+    /// Returns an error for inconsistent levels, invalid drive or medium, or
+    /// any failed monolithic solve or physical evidence check.
+    pub fn solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes(
+        &self,
+        mesh_levels: &[ProductBodyFittedMeshLevel],
+        meshes: &[ProductInteriorMesh],
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        if mesh_levels.len() != meshes.len()
+            || !meshes.windows(2).all(|pair| {
+                pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
+                    && pair[0].diagnostics.node_count < pair[1].diagnostics.node_count
+                    && pair[0].diagnostics.tetrahedron_count < pair[1].diagnostics.tetrahedron_count
+                    && pair[0].maximum_tetrahedron_edge_m() > pair[1].maximum_tetrahedron_edge_m()
+            })
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "supplied body-fitted meshes are not strictly refined".into(),
+            ));
+        }
+        let mut supplied = meshes.iter();
+        self.solve_body_fitted_monolithic_mesh_convergence_with_source(
+            mesh_levels,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            |_| {
+                supplied.next().cloned().ok_or_else(|| {
+                    ProductDesignError::InvalidReferenceEvidence(
+                        "supplied mesh ladder ended before its levels".into(),
+                    )
+                })
+            },
+        )
+    }
+
+    fn solve_body_fitted_monolithic_mesh_convergence_with_source<F>(
+        &self,
+        mesh_levels: &[ProductBodyFittedMeshLevel],
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        mut mesh_source: F,
+    ) -> Result<ProductReferenceSweep, ProductDesignError>
+    where
+        F: FnMut(&ProductBodyFittedMeshLevel) -> Result<ProductInteriorMesh, ProductDesignError>,
+    {
         if mesh_levels.len() < 3 {
             return Err(ProductDesignError::InvalidReferenceEvidence(
                 "body-fitted mesh convergence requires at least three levels".into(),
@@ -4142,9 +4247,9 @@ impl ProductDesign {
         let level_sweeps = mesh_levels
             .iter()
             .map(|level| {
-                self.solve_body_fitted_monolithic_reference_sweep_refined(
-                    level.mesh_config,
-                    level.volume_refinement_passes,
+                let mesh = mesh_source(level)?;
+                self.solve_body_fitted_monolithic_reference_sweep_on_mesh(
+                    mesh,
                     speed_of_sound,
                     density,
                     frequencies_hz,

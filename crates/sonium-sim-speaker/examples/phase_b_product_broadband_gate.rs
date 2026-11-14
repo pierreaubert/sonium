@@ -2,7 +2,8 @@
 //!
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]
-//! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]`.
+//! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]
+//! [--gmsh-meshes coarse.msh,medium.msh,fine.msh]`.
 //! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
@@ -18,6 +19,8 @@ use num_complex::Complex64;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sonium_sim_speaker::model::LoudspeakerModel;
+#[cfg(feature = "gmsh")]
+use sonium_sim_speaker_modeling::load_body_fitted_sealed_product_interior_gmsh;
 use sonium_sim_speaker_modeling::{
     BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR, MonolithicEvidenceGate,
     ProductBodyFittedMeshLevel, ProductDesignError, ProductInteriorMeshConfig,
@@ -110,6 +113,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let mut diagnostic_frequency_hz = None;
     let mut volume_targets = None;
+    let mut gmsh_meshes = None;
     while let Some(flag) = arguments.next() {
         match flag.as_str() {
             "--diagnostic-frequency" if diagnostic_frequency_hz.is_none() => {
@@ -127,6 +131,16 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .ok_or("expected comma-separated edges after --volume-targets")?,
                 );
             }
+            "--gmsh-meshes" if gmsh_meshes.is_none() => {
+                gmsh_meshes = Some(
+                    arguments
+                        .next()
+                        .ok_or("expected comma-separated paths after --gmsh-meshes")?
+                        .split(',')
+                        .map(PathBuf::from)
+                        .collect::<Vec<_>>(),
+                );
+            }
             _ => return Err(format!("unexpected or duplicate argument: {flag}").into()),
         }
     }
@@ -140,7 +154,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         || BROADBAND_GATE_FREQUENCIES_HZ.to_vec(),
         |frequency| vec![frequency],
     );
-    let levels = mesh_levels(&sizes, volume_targets.as_deref())?;
+    if gmsh_meshes.is_some() && volume_targets.is_some() {
+        return Err("--volume-targets cannot be combined with --gmsh-meshes".into());
+    }
+    let mut levels = mesh_levels(&sizes, volume_targets.as_deref())?;
+    if gmsh_meshes.is_some() {
+        for level in &mut levels {
+            level.volume_refinement_passes = 0;
+        }
+    }
     let model_bytes = std::fs::read(&model_path)?;
     let model_sha256 = format!("{:x}", Sha256::digest(&model_bytes));
     let model: LoudspeakerModel = serde_json::from_slice(&model_bytes)?;
@@ -150,16 +172,69 @@ fn main() -> Result<(), Box<dyn Error>> {
         .ok_or("model has no product design")?;
     std::fs::create_dir_all(&output_dir)?;
 
-    let resolved_meshes = levels
-        .iter()
-        .map(|level| {
-            build_body_fitted_sealed_product_interior_mesh_refined(
-                product,
-                level.mesh_config,
-                level.volume_refinement_passes,
-            )
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let resolved_meshes = if let Some(ref paths) = gmsh_meshes {
+        #[cfg(feature = "gmsh")]
+        {
+            if paths.len() != levels.len() {
+                return Err("Gmsh mesh count must match mesh levels".into());
+            }
+            paths
+                .iter()
+                .zip(&levels)
+                .map(|(path, level)| {
+                    let manifest: serde_json::Value =
+                        serde_json::from_slice(&std::fs::read(path.with_extension("json"))?)?;
+                    let mesh_sha256 = format!("{:x}", Sha256::digest(std::fs::read(path)?));
+                    if manifest["kind"] != "phase_b_gmsh_sealed_cavity"
+                        || manifest["model_sha256"].as_str() != Some(model_sha256.as_str())
+                        || manifest["mesh_sha256"].as_str() != Some(mesh_sha256.as_str())
+                        || manifest["requested_edge_m"].as_f64().is_none_or(|edge| {
+                            (edge - level.mesh_config.max_element_size_m).abs() > 1.0e-12
+                        })
+                    {
+                        return Err(format!(
+                            "Gmsh manifest does not match model, mesh, or level: {}",
+                            path.display()
+                        )
+                        .into());
+                    }
+                    let mesh = load_body_fitted_sealed_product_interior_gmsh(product, path)?;
+                    if manifest["nodes"].as_u64() != Some(mesh.diagnostics.node_count as u64)
+                        || manifest["tetrahedra"].as_u64()
+                            != Some(mesh.diagnostics.tetrahedron_count as u64)
+                        || manifest["maximum_tetrahedron_edge_m"]
+                            .as_f64()
+                            .is_none_or(|edge| {
+                                (edge - mesh.maximum_tetrahedron_edge_m()).abs() > 1.0e-10
+                            })
+                    {
+                        return Err(format!(
+                            "Gmsh manifest diagnostics differ from imported mesh: {}",
+                            path.display()
+                        )
+                        .into());
+                    }
+                    Ok(mesh)
+                })
+                .collect::<Result<Vec<_>, Box<dyn Error>>>()?
+        }
+        #[cfg(not(feature = "gmsh"))]
+        {
+            let _ = paths;
+            return Err("--gmsh-meshes requires --features gmsh".into());
+        }
+    } else {
+        levels
+            .iter()
+            .map(|level| {
+                build_body_fitted_sealed_product_interior_mesh_refined(
+                    product,
+                    level.mesh_config,
+                    level.volume_refinement_passes,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
     let resolved_mesh_levels = levels
         .iter()
         .zip(&resolved_meshes)
@@ -184,13 +259,24 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let started = Instant::now();
     let sweep = if strictly_refined {
-        product.solve_body_fitted_monolithic_mesh_convergence_sweep(
-            &levels,
-            model.simulation.speed_of_sound,
-            model.simulation.air_density,
-            &frequencies_hz,
-            Complex64::new(1.0, 0.0),
-        )
+        if gmsh_meshes.is_some() {
+            product.solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes(
+                &levels,
+                &resolved_meshes,
+                model.simulation.speed_of_sound,
+                model.simulation.air_density,
+                &frequencies_hz,
+                Complex64::new(1.0, 0.0),
+            )
+        } else {
+            product.solve_body_fitted_monolithic_mesh_convergence_sweep(
+                &levels,
+                model.simulation.speed_of_sound,
+                model.simulation.air_density,
+                &frequencies_hz,
+                Complex64::new(1.0, 0.0),
+            )
+        }
     } else {
         Err(ProductDesignError::InvalidReferenceEvidence(
             "resolved body-fitted meshes are not strictly refined".to_owned(),
@@ -252,6 +338,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "source_model": model_path,
         "source_model_sha256": model_sha256,
         "mesh_levels": levels,
+        "gmsh_meshes": gmsh_meshes,
         "resolved_mesh_levels": resolved_mesh_levels,
         "frequencies_hz": frequencies_hz,
         "diagnostic_only": diagnostic_frequency_hz.is_some(),

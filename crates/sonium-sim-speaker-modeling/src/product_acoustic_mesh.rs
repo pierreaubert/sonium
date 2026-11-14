@@ -618,6 +618,202 @@ pub enum ProductInteriorMeshError {
     VolumeRefinementLimit { requested: usize, maximum: usize },
     #[error("body-fitted volume refinement failed: {0}")]
     VolumeRefinement(String),
+    #[error("external body-fitted mesh is invalid: {0}")]
+    InvalidExternalMesh(String),
+}
+
+/// Load a marked Gmsh cavity mesh for a sealed rectangular product.
+///
+/// The mesh must use the product wall and driver marker IDs and reproduce the
+/// declared cavity volume and driver areas. The file hash identifies the exact
+/// tetrahedralization in retained convergence evidence.
+///
+/// # Errors
+/// Returns an error for an unsupported product, unreadable or malformed MSH
+/// file, incomplete boundary markers, or inconsistent physical geometry.
+#[cfg(feature = "gmsh")]
+pub fn load_body_fitted_sealed_product_interior_gmsh(
+    design: &ProductDesign,
+    path: impl AsRef<std::path::Path>,
+) -> Result<ProductInteriorMesh, ProductInteriorMeshError> {
+    use sha2::{Digest, Sha256};
+
+    design.validate()?;
+    if design.cabinet.port.is_some()
+        || !design.cabinet.braces.is_empty()
+        || design.waveguide.is_some()
+    {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(
+            "Gmsh cavity import requires a sealed cabinet without braces or waveguide".into(),
+        ));
+    }
+    let width = design.cabinet.box_width_m;
+    let height = design.cabinet.box_height_m;
+    let depth = design.cabinet.box_depth_m;
+    for (index, driver) in design.drivers.iter().enumerate() {
+        if driver.position_m[2].abs() > FRONT_PLANE_TOLERANCE_M
+            || driver.normal[0].abs() > FRONT_PLANE_TOLERANCE_M
+            || driver.normal[1].abs() > FRONT_PLANE_TOLERANCE_M
+            || (driver.normal[2] - 1.0).abs() > FRONT_PLANE_TOLERANCE_M
+            || driver.position_m[0].abs() + driver.radius_m >= width * 0.5
+            || driver.position_m[1].abs() + driver.radius_m >= height * 0.5
+        {
+            return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+                "driver {index} is not a bounded front-wall disk"
+            )));
+        }
+        for prior in &design.drivers[..index] {
+            if (driver.position_m[0] - prior.position_m[0])
+                .hypot(driver.position_m[1] - prior.position_m[1])
+                <= driver.radius_m + prior.radius_m
+            {
+                return Err(ProductInteriorMeshError::InvalidExternalMesh(
+                    "driver disks overlap".into(),
+                ));
+            }
+        }
+    }
+    let bytes = std::fs::read(path.as_ref()).map_err(|error| {
+        ProductInteriorMeshError::InvalidExternalMesh(format!(
+            "cannot read {}: {error}",
+            path.as_ref().display()
+        ))
+    })?;
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    let mesh = sonium_mesher::mesh::gmsh::from_msh_bytes(&bytes)
+        .map_err(ProductInteriorMeshError::InvalidExternalMesh)?;
+    let inverted = sonium_mesher::mesh::validate::try_check_orientation(&mesh)
+        .map_err(|error| ProductInteriorMeshError::InvalidExternalMesh(error.to_string()))?;
+    if !inverted.is_empty() {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+            "mesh has {} inverted tetrahedra",
+            inverted.len()
+        )));
+    }
+    if mesh.nodes.is_empty() || mesh.elements.is_empty() || mesh.boundaries.is_empty() {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(
+            "mesh is missing nodes, tetrahedra, or marked boundary faces".into(),
+        ));
+    }
+    let tolerance = 1.0e-8;
+    if mesh.nodes.iter().any(|point| {
+        !point.x.is_finite()
+            || !point.y.is_finite()
+            || !point.z.is_finite()
+            || point.x.abs() > width * 0.5 + tolerance
+            || point.y.abs() > height * 0.5 + tolerance
+            || point.z < -depth - tolerance
+            || point.z > tolerance
+    }) || mesh.elements.iter().any(|element| {
+        element.element_type != ElementType::Tetrahedron
+            || element.nodes.len() != 4
+            || element.nodes.iter().any(|&node| node >= mesh.nodes.len())
+    }) {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(
+            "mesh has invalid tetrahedra or nodes outside the cabinet".into(),
+        ));
+    }
+    let mut known_markers = InteriorWall::ALL
+        .into_iter()
+        .map(InteriorWall::marker)
+        .collect::<Vec<_>>();
+    for driver_index in 0..design.drivers.len() {
+        known_markers.push(marker_for(ProductInteriorPatchKind::DriverRear {
+            driver_index,
+        })?);
+    }
+    for (index, face) in mesh.boundaries.iter().enumerate() {
+        if !known_markers.contains(&face.marker)
+            || face.nodes.len() != 3
+            || face.nodes.iter().any(|&node| node >= mesh.nodes.len())
+        {
+            return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+                "boundary face {index} has an unknown marker or invalid nodes"
+            )));
+        }
+    }
+    let product_mesh =
+        body_fitted_product_mesh_result_with_fingerprint(design, mesh, format!("gmsh-v1:{hash}"))?;
+    let box_volume = width * height * depth;
+    if (product_mesh.diagnostics.fluid_volume_m3 / box_volume - 1.0).abs() > 1.0e-6 {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(
+            "tetrahedral volume differs from cabinet volume".into(),
+        ));
+    }
+    let mut front_area = 0.0;
+    for patch in &product_mesh.patches {
+        match patch.kind {
+            ProductInteriorPatchKind::RigidWall(wall) => {
+                let expected = match wall {
+                    InteriorWall::Left | InteriorWall::Right => height * depth,
+                    InteriorWall::Bottom | InteriorWall::Top => width * depth,
+                    InteriorWall::Back | InteriorWall::Front => width * height,
+                };
+                if wall == InteriorWall::Front {
+                    front_area += patch.area_m2;
+                } else if (patch.area_m2 / expected - 1.0).abs() > 1.0e-6 {
+                    return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+                        "wall {wall:?} area differs from cabinet geometry"
+                    )));
+                }
+            }
+            ProductInteriorPatchKind::DriverRear { driver_index } => {
+                let expected = std::f64::consts::PI * design.drivers[driver_index].radius_m.powi(2);
+                if (patch.area_m2 / expected - 1.0).abs() > 0.02 {
+                    return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+                        "driver {driver_index} area differs by more than 2%"
+                    )));
+                }
+                front_area += patch.area_m2;
+            }
+            _ => unreachable!("sealed Gmsh cavity only has rigid walls and driver disks"),
+        }
+        for &face_index in &patch.boundary_faces {
+            let (x, y, z) = boundary_centroid(&product_mesh.mesh, face_index)?;
+            let on_wall = match patch.kind {
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Left) => {
+                    (x + width * 0.5).abs() <= tolerance
+                }
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Right) => {
+                    (x - width * 0.5).abs() <= tolerance
+                }
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Bottom) => {
+                    (y + height * 0.5).abs() <= tolerance
+                }
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Top) => {
+                    (y - height * 0.5).abs() <= tolerance
+                }
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Back) => {
+                    (z + depth).abs() <= tolerance
+                }
+                ProductInteriorPatchKind::RigidWall(InteriorWall::Front) => {
+                    z.abs() <= tolerance
+                        && design.drivers.iter().all(|driver| {
+                            (x - driver.position_m[0]).hypot(y - driver.position_m[1])
+                                >= driver.radius_m - tolerance
+                        })
+                }
+                ProductInteriorPatchKind::DriverRear { driver_index } => {
+                    let driver = &design.drivers[driver_index];
+                    z.abs() <= tolerance
+                        && (x - driver.position_m[0]).hypot(y - driver.position_m[1])
+                            <= driver.radius_m + tolerance
+                }
+                _ => false,
+            };
+            if !on_wall {
+                return Err(ProductInteriorMeshError::InvalidExternalMesh(format!(
+                    "boundary face {face_index} is not on its marked wall"
+                )));
+            }
+        }
+    }
+    if (front_area / (width * height) - 1.0).abs() > 1.0e-6 {
+        return Err(ProductInteriorMeshError::InvalidExternalMesh(
+            "front wall and driver patches do not cover the cabinet face".into(),
+        ));
+    }
+    Ok(product_mesh)
 }
 
 /// Build a body-fitted product mesh with uniform tetrahedral volume refinement.

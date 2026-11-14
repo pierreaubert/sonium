@@ -169,6 +169,9 @@ pub use product_acoustic_mesh::{
     build_body_fitted_sealed_product_interior_mesh_refined, build_ported_product_interior_mesh,
     build_sealed_product_interior_mesh,
 };
+#[cfg(feature = "gmsh")]
+#[doc(inline)]
+pub use product_acoustic_mesh::load_body_fitted_sealed_product_interior_gmsh;
 pub use product_design::{
     BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR,
     BROADBAND_GATE_MAX_FREQUENCY_HZ, BROADBAND_GATE_MIN_FREQUENCY_COUNT,

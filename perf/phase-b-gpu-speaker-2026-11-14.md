@@ -92,8 +92,24 @@ not a CPU/GPU speedup estimate. The raw JSON and log are ignored files
 SHA-256 hashes `6dee0629004db29bea31740b13c7d2c0d9c1f1f5c71c678159d8f93910ff94e8`
 and `cd6b610d850c28920f72680df84be0aff12045619d9ff309422d4541947c27d3`.
 The first report did not copy the full sweep's CUDA transfer and
-allocation counters from its provenance into JSON. Revision `561f0651`
-adds those fields; its clean rerun is underway.
+allocation counters from its provenance into JSON. The clean rerun at
+`561f0651` did: `accepted=true`, `status=complete`, 24 product frequencies,
+full-sweep wall `1,850.803 s`, operator build `1,348.956 s`, preconditioner
+setup and upload `183.804 s`, and setup share `82.82%`. Its coarse
+dense/compressed check passed at `2.295e-7`, and both exact uncompressed
+sentinels passed at `1.168e-7` and `9.987e-8`; all product host residuals
+remained below `1e-7`. Process `VmHWM` was `15,832,332 KiB`. The copied
+full-sweep CUDA counters report peak allocation `5,924,972,039 bytes`,
+staging peak `80,412 bytes`, host-to-device `137,635,474,120 bytes` in
+479 operations, device-to-host `10,915,744 bytes` in 4,076 operations,
+and device-to-device `1,448,932,320 bytes` in 8,529 operations. The
+allocation snapshot was taken before device teardown, so its live-byte
+field is not a post-teardown leak measurement. The ignored JSON and log
+`target/phase-b4-product-cuda-20k-24freq-561f0651.{json,log}` have SHA-256
+hashes `0bc01822d1999358f62448d0b19bee767083790f5c6a543a83f63a3f0448a210`
+and `f62af641cb34f5461f14fc4b1161bc7491d4562445bfe369938f92481015f911`.
+Both full runs are single shared-host measurements; no product CPU/GPU
+speedup follows from them.
 
 The two-frequency pair and 2,582-panel typed-driver test above establish
 product receiver and coupling parity. A ≥100k-panel BEM run and repeated
