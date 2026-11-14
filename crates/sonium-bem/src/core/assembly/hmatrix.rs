@@ -5196,12 +5196,18 @@ impl HMatrix {
         assert_eq!(y.len(), self.num_dofs);
         y.fill(Complex64::new(0.0, 0.0));
 
-        // Partition matvec (rayon above the machine-adaptive gate, serial
-        // for small systems). Work is output entries.
+        // A compressed matvec evaluates dense and low-rank blocks, not one
+        // cheap kernel per output entry. Count blocks so the machine-adaptive
+        // gate opens for measured 10k-panel H-matrices without imposing rayon
+        // dispatch on genuinely small operators.
+        let block_work = self
+            .dense_blocks
+            .len()
+            .saturating_add(self.low_rank_blocks.len());
         let partition_updates: Vec<Vec<(usize, Complex64)>> = gated_map(
             &self.partitions,
-            self.num_dofs,
-            BEM_ENTRIES_PER_THREAD,
+            block_work,
+            BEM_BLOCKS_PER_THREAD,
             |partition| {
                 let mut updates = Vec::with_capacity(partition.num_dofs);
 
