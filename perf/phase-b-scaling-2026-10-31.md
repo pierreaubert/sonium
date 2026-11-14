@@ -187,6 +187,14 @@ RSS excludes device VRAM. These ratios establish equal-error
 acceptance-size functionality, not uncontended performance. Repeat
 on an idle machine before quoting a speedup.
 
+The probe now defaults to seven samples per backend and records the
+sample minimum and maximum around each median. Under independent
+sampling, that range covers the population median with 98.44% nominal
+probability. It also records a conservative GPU/CPU ratio range using
+the GPU minimum divided by the CPU maximum and the GPU maximum divided
+by the CPU minimum; the corresponding coverage lower bound is 96.88%
+at seven samples. The idle-host seven-sample records remain to be run.
+
 Probe: `phase_b_resident_session` (~100k DOFs, 10 solves, GMRES+AMG).
 CUDA resident total 0.94 s = setup 0.39 s (host AMG build + upload,
 typed `HostSetupDeviceApply`) + 0.55 s of `solve_host` calls

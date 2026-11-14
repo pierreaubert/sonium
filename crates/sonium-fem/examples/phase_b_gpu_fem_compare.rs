@@ -1,7 +1,9 @@
 //! Phase B4: paired CPU/CUDA solves of an assembled 3-D Poisson FEM system.
 //!
-//! `cargo run --release -p sonium-fem --features cuda --example phase_b_gpu_fem_compare -- 47 3`
-//! uses 110,592 P1 DOFs; `99 3` uses 1,000,000 DOFs. Add `--cpu-only`
+//! `cargo run --release -p sonium-fem --features cuda --example phase_b_gpu_fem_compare -- 47 7`
+//! uses 110,592 P1 DOFs; `99 7` uses 1,000,000 DOFs. Seven samples are the
+//! default and give a 98.44% distribution-free min/max interval for each median
+//! under independent sampling. Add `--cpu-only`
 //! when CUDA is unavailable. The matrix is assembled from tetrahedral elements,
 //! not generated as a stencil. Both solvers receive the same CSR and RHS.
 
@@ -80,6 +82,12 @@ fn median(samples: &[f64]) -> f64 {
     ordered[ordered.len() / 2]
 }
 
+fn min_max(samples: &[f64]) -> [f64; 2] {
+    let minimum = samples.iter().copied().min_by(f64::total_cmp).unwrap();
+    let maximum = samples.iter().copied().max_by(f64::total_cmp).unwrap();
+    [minimum, maximum]
+}
+
 fn command_output(program: &str, arguments: &[&str]) -> Option<String> {
     let output = Command::new(program)
         .args(arguments)
@@ -98,7 +106,7 @@ fn main() -> Result<()> {
         .first()
         .context("expected subdivisions (47 or 99)")?
         .parse()?;
-    let samples: usize = args.get(1).map_or(Ok(3), |value| value.parse())?;
+    let samples: usize = args.get(1).map_or(Ok(7), |value| value.parse())?;
     ensure!(
         subdivisions >= 3 && samples > 0,
         "require subdivisions >= 3 and samples > 0"
@@ -200,6 +208,19 @@ fn main() -> Result<()> {
         .iter()
         .map(|row| row["end_to_end_seconds"].as_f64().unwrap())
         .collect();
+    let [cpu_min, cpu_max] = min_max(&cpu_times);
+    let cpu_end_to_end_range = [assembly_seconds + cpu_min, assembly_seconds + cpu_max];
+    let gpu_end_to_end_range = (!gpu_times.is_empty()).then(|| {
+        let [gpu_min, gpu_max] = min_max(&gpu_times);
+        let fixed_cost = assembly_seconds + backend_setup_seconds.unwrap();
+        [fixed_cost + gpu_min, fixed_cost + gpu_max]
+    });
+    let ratio_range = gpu_end_to_end_range.map(|[gpu_min, gpu_max]| {
+        [
+            gpu_min / cpu_end_to_end_range[1],
+            gpu_max / cpu_end_to_end_range[0],
+        ]
+    });
     let report = serde_json::json!({
         "fixture":"assembled_unit_cube_p1_tetrahedral_laplacian_symmetric_dirichlet",
         "subdivisions":subdivisions,"dofs":matrix.num_rows,"tetrahedra":mesh.num_elements(),
@@ -211,9 +232,16 @@ fn main() -> Result<()> {
         "gpu_device":(!cpu_only).then(|| command_output("nvidia-smi", &["--query-gpu=name","--format=csv,noheader"])).flatten(),
         "assembly_seconds":assembly_seconds,"gpu_backend_setup_seconds":backend_setup_seconds,
         "gpu_residency":residency,"cpu_samples":cpu,"gpu_samples":gpu,
+        "sample_count_per_backend":samples,
+        "range_method":"sample_min_max_for_population_median",
+        "median_range_nominal_coverage":1.0-2.0_f64.powf(1.0-samples as f64),
+        "ratio_range_nominal_coverage_lower_bound":(1.0-2.0_f64.powf(2.0-samples as f64)).max(0.0),
         "cpu_median_end_to_end_seconds":assembly_seconds+median(&cpu_times),
+        "cpu_end_to_end_min_max_seconds":cpu_end_to_end_range,
         "gpu_median_end_to_end_seconds":(!gpu_times.is_empty()).then(|| assembly_seconds+backend_setup_seconds.unwrap()+median(&gpu_times)),
+        "gpu_end_to_end_min_max_seconds":gpu_end_to_end_range,
         "gpu_over_cpu_ratio":(!gpu_times.is_empty()).then(|| (assembly_seconds+backend_setup_seconds.unwrap()+median(&gpu_times))/(assembly_seconds+median(&cpu_times))),
+        "gpu_over_cpu_ratio_conservative_range":ratio_range,
         "peak_process_rss_kib":peak_rss_kib(),
     });
     println!("{}", serde_json::to_string_pretty(&report)?);
