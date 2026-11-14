@@ -10,7 +10,7 @@ sparse_grids="${DIRECT_PERF_SPARSE_GRIDS:-8,12,16,20,28}"
 repeats="${DIRECT_PERF_REPEATS:-3}"
 
 cd "${repo_root}"
-"${cargo_bin}" run --release -p sonium-solvers \
+"${cargo_bin}" run --release --locked -p sonium-solvers \
     --features native-direct-perf \
     --bin direct-solver-perf -- \
     --output "${output}" \

@@ -87,7 +87,7 @@ if [[ -n "${max_iteration_regression}" ]]; then
 fi
 
 cd "${repo_root}"
-"${cargo_bin}" run --release -p sonium-solvers \
+"${cargo_bin}" run --release --locked -p sonium-solvers \
     --features cli \
     --bin sonium-benchmark -- \
     "${benchmark_args[@]}" \

@@ -861,6 +861,11 @@ fn render_report(
         "- Regenerate with `scripts/direct_solver_perf.sh`. Override sizes with `DIRECT_PERF_DENSE_SIZES`, `DIRECT_PERF_SPARSE_GRIDS`, and `DIRECT_PERF_REPEATS`."
     )
     .unwrap();
+    writeln!(
+        report,
+        "- For the Phase B5 two-deck procedure, run `just phase-b-perf-decks` from the same clean commit on each of two machine classes. It regenerates this report and `perf/ITERATIVE_PERF.json`, retaining each machine's raw logs and reports under `target/phase-b-perf-decks/`."
+    )
+    .unwrap();
     writeln!(report, "\n## Timing confidence intervals\n").unwrap();
     writeln!(
         report,

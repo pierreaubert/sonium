@@ -56,6 +56,7 @@ _Generated 2026-10-24T17:42:09Z from commit `eb67217-dirty`._
 - Every backend must pass a relative infinity-norm residual gate of `1e-10` before timing.
 - Ratios above 1.0 mean Sonium is slower than the platform reference; below 1.0 means faster.
 - Regenerate with `scripts/direct_solver_perf.sh`. Override sizes with `DIRECT_PERF_DENSE_SIZES`, `DIRECT_PERF_SPARSE_GRIDS`, and `DIRECT_PERF_REPEATS`.
+- For the Phase B5 two-deck procedure, run `just phase-b-perf-decks` from the same clean commit on each of two machine classes. It regenerates this report and `perf/ITERATIVE_PERF.json`, retaining each machine's raw logs and reports under `target/phase-b-perf-decks/`.
 
 <!-- BENCHMARK-RUN-BEGIN -->
 ## CPU and CUDA report scope

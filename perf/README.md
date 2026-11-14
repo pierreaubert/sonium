@@ -141,9 +141,11 @@ Standalone vendor benches (see `just --list`, group `bench`):
 
 At the same clean commit on each of two different machine classes, run
 `just phase-b-perf-decks`. The recipe refuses a dirty worktree before
-either deck starts. It regenerates `perf/PERF.md` from the seven-repeat
-direct deck (dense sizes 128–2048, sparse grids 16–64), then
-`perf/ITERATIVE_PERF.json` from the full 1k/10k/100k iterative deck.
+either deck starts. It generates the seven-repeat direct deck (dense
+sizes 128–2048, sparse grids 16–64) and the full 1k/10k/100k iterative
+deck under ignored `target/`, then updates `perf/PERF.md` and
+`perf/ITERATIVE_PERF.json` after both succeed. The source tree stays
+clean throughout both measurements.
 The direct report retains every timing sample and an exact
 order-statistic confidence interval for each median. With seven repeats,
 the narrowest interval meeting 95% coverage spans the minimum and maximum
@@ -162,11 +164,12 @@ nominal median coverage:
 
 ```bash
 cargo bench -p sonium-fem --bench scaling_3d -- --n 47 --threads 1,8,16,32,64 --repeats 7
-CROSSOVER_SUBDIVS=5 CROSSOVER_THREADS=1,8,16,32,64 CROSSOVER_REPEATS=7 \
+CROSSOVER_SUBDIVS=0 CROSSOVER_SPHERE_GRID=51,100 \
+  CROSSOVER_THREADS=1,8,16,32,64 CROSSOVER_REPEATS=7 \
   cargo run --release -p sonium-bem --example phase_b_auto_crossover
 ```
 
-The FEM case has 110,592 DOFs; the BEM case has 20,480 panels. Both
+The FEM case has 110,592 DOFs; the BEM case has 10,000 panels. Both
 probes print cumulative process VmHWM, so use a fresh process for each
 campaign and do not attribute a later row's peak to that row alone.
 These commands measure the scaling campaign; `just phase-b-perf-decks`
