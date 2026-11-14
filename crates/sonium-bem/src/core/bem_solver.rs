@@ -296,9 +296,9 @@ pub enum BemPreconditioner {
 /// - **`Auto`** picks `Tbem` for `N < AUTO_TBEM_DOF_LIMIT` (1280 by
 ///   default, the first measured size at which `Hmatrix` strictly beats
 ///   `Tbem`), `Hmatrix` up to `AUTO_MLFMM_DOF_LIMIT`, and `Mlfmm` at
-///   and above it (Phase B2; see that constant for the crossover
-///   measurement — at 5,120 DOFs / `kD = 10` the H-matrix path ran
-///   out of memory while MLFMM completed). `BemSolver::default()`
+///   and above it (Phase B2; see that constant for the measured
+///   crossover and the corrected H-matrix memory record).
+///   `BemSolver::default()`
 ///   selects `Auto`, so the dense path is unreachable by default at
 ///   and above 1,280 DOFs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -335,14 +335,15 @@ pub const AUTO_TBEM_DOF_LIMIT: usize = 1280;
 /// `kD = 10`, constant panels, GMRES to 1e-6, release build,
 /// 2026-10-31): at 1,280 DOFs the two paths are at parity (26.0 s
 /// H-matrix vs 25.7 s MLFMM end-to-end, solutions agreeing to
-/// 1.1e-6 relative L2); at 5,120 DOFs the H-matrix path did not
-/// finish — it was killed after reaching 237 GiB RSS — while MLFMM
-/// completed in 6.5 min at 10.7 GiB RSS. The crossover is therefore
-/// set at the smallest measured size where MLFMM is the only
-/// feasible compressed path. The true crossover is wavenumber-
-/// dependent (ACA ranks grow with `kD`); `resolve` has no wavenumber
-/// input, so callers with extreme `kD` should still select a method
-/// explicitly.
+/// 1.1e-6 relative L2). The original 237 GiB H-matrix failure at
+/// 5,120 DOFs came from parallel dense RHS assembly, which Phase B2
+/// fixed. After that fix, both methods completed at 5,120 DOFs:
+/// H-matrix 328 s and MLFMM 325 s in a contended run, with relative
+/// L2 difference 7.0e-7. The threshold remains a provisional
+/// performance choice, not an H-matrix feasibility boundary.
+/// The true crossover depends on wavenumber and host; `resolve` has
+/// no wavenumber input, so callers with extreme `kD` should select
+/// a method explicitly.
 pub const AUTO_MLFMM_DOF_LIMIT: usize = 5120;
 
 impl AssemblyMethod {
