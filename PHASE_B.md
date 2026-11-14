@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. A source-cluster H-matrix entry cache reduced 1,280-panel HCA construction from 24.1 s to 17.8 s; the clean 20k × 24 sweep has not been rerun, and its prior 74.3% operator-build share leaves the broad <15% setup target unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers; product-size BEM sweep residency and end-to-end timing remain unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The broadband gate's reference sweep now routes systems above the 4,096-DOF dense cap through a compressed coupled solve with full evidence; one above-cap 200 Hz physical reference passed in 140.46 s on the working tree. The prior seven-frequency saved-candidate gate failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. Above-cap body-fitted references retain full evidence. A clean saved-candidate gate exposed a 1 kHz compressed-solve stall at 4,478 coupled DOFs; an exterior self-cluster block inverse now converges there with a 9.75e-11 true residual. Physical mesh convergence still fails: the 500 Hz and 1 kHz far-field last-step changes are 4.48% and 237%, versus the 2% limit. No optimum was promoted. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -684,7 +684,36 @@ published honest end-to-end numbers for it:
   This
   establishes an above-cap route, not the seven-frequency 2% broadband
   convergence or <60 s product iteration. The saved-candidate gate still
-  needs a finer mesh ladder and a full rerun before any promotion.
+  needs a finer mesh ladder and a passing full rerun before any promotion.
+- **2026-11-14 compressed reference diagnosis:** A clean seven-frequency
+  saved-candidate run at requested 0.018/0.016/0.014 m with 0/1/2 cavity
+  refinement passes reached 59/325/2,169 interior nodes and
+  112/1,024/9,216 tetrahedra. It stopped at the finest mesh after 16,000
+  FGMRES iterations with a 0.215 true residual; the 913.848 s report is
+  `target/phase-b-product-gate-compressed-20261114-clean/gate_report.json`
+  from clean revision `8bceb838`. The gate probe now records mesh and
+  frequency in solve failures and has a single-frequency diagnostic mode
+  that cannot pass the broadband gate. Clean revision `c54f3a43` pinned
+  the stalled solve to 1,000 Hz on `mesh-3`, in 533.502 s. The 200 and
+  500 Hz diagnostics completed, but their maximum adjacent-observable
+  errors were 2.85% and 37.7%; the 500 Hz far-field last-step error was
+  4.48%, already above the 2% limit.
+- **2026-11-14 exterior field-split correction:** The compressed coupled
+  preconditioner now inverts the existing dense H-matrix self-cluster
+  blocks instead of probing the exterior diagonal with one global matvec
+  per panel. It retains FEM ILU and the explicit aperture Schur solve.
+  A noncontiguous-DOF block-inverse test and the coupling library and
+  seam-contract tests pass. On clean revision `0014b743`, the saved
+  candidate's 1,000 Hz finest mesh converged at a 9.75e-11 true global
+  residual with interior/exterior block residuals 9.04e-11/3.66e-11;
+  the ignored report and full sweep are under
+  `target/phase-b-product-gate-compressed-1000hz-block-inverse/`.
+  At 200 Hz, all reference numeric fields agree with the prior clean
+  diagonal-preconditioned solve to at most 9.62e-10 scaled difference.
+  These diagnostics shared the host, so their elapsed times are not
+  performance claims. The physical 1,000 Hz far-field last-step change
+  is 237%, and the finest cavity edge is still 0.118 m; the seven-frequency
+  2% gate remains unpassed. No optimum was promoted.
 
 ## Verification summary (2026-10-31, this worktree)
 
