@@ -5801,7 +5801,9 @@ fn try_run_simulation_with_config_inner(
     // Pre-build octree and clusters for H-matrix path (geometry is fixed)
     let hmatrix_clusters: Option<Vec<Cluster>> = if use_hmatrix {
         let centers: Vec<[f64; 3]> = elements.iter().map(|e| e.center).collect();
-        let mut octree = Octree::build(&centers, 32, 8);
+        // At 20k panels, 64-panel leaves reduce ACA dense fallbacks and
+        // operator setup while preserving receiver and residual parity.
+        let mut octree = Octree::build(&centers, 64, 8);
         octree.compute_interaction_lists(2.0);
         Some(clusters_from_octree(&elements, &octree))
     } else {
