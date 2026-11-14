@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe still spent 70.8% of wall in operator setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe after these changes still spent 68.6% of wall in operator setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers; product-size BEM sweep residency and end-to-end timing remain unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
@@ -334,6 +334,14 @@ The current performance records and their concurrency limits are in
   artifact and log are `target/phase-b-operator-20k-2freq.{json,log}`.
   This short-grid diagnostic confirms the dominant setup cost but
   cannot replace the 24-frequency B3 acceptance measurement.
+- **2026-11-14 product-size shape-workspace rerun:** On clean revision
+  `008a48b3`, the same 20,102-panel two-frequency probe completed in
+  203.054 s, with 139.206 s of H-matrix operator construction (68.57%
+  of wall). The previous clean revision took 217.741 s and 154.113 s
+  (70.79%). Both true residuals, 8.870e-8 and 9.977e-8, were unchanged
+  and passed the gate. The new ignored artifacts are
+  `target/phase-b-operator-20k-2freq-shape-stack.{json,log}`. The broad
+  <15% B3 setup target remains unmet.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
