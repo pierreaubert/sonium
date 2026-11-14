@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. A source-cluster H-matrix entry cache reduced 1,280-panel HCA construction from 24.1 s to 17.8 s; the clean 20k × 24 sweep has not been rerun, and its prior 74.3% operator-build share leaves the broad <15% setup target unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. A clean-commit saved-candidate gate on genuinely refined cavity volumes finished all seven frequencies in 49.1 s but failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The broadband gate's reference sweep now routes systems above the 4,096-DOF dense cap through a compressed coupled solve with full evidence; one above-cap 200 Hz physical reference passed in 140.46 s on the working tree. The prior seven-frequency saved-candidate gate failed the final-step 2% exterior limit (4.60% at 500 Hz and larger high-band changes). No optimum was promoted. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -655,6 +655,22 @@ published honest end-to-end numbers for it:
   refinement needs better initial tetrahedralization and a coupled solve
   that scales beyond the current dense 4,096-DOF cap. No candidate was
   promoted.
+- **2026-11-14 compressed-reference follow-up:** The body-fitted reference
+  sweep now dispatches systems above the dense 4,096-DOF cap to the existing
+  compressed FEM–BEM operator. It retains the same resolved pressure,
+  interface flow, driver work, structural modal state, true block residuals,
+  and far-field trace in the product reference artifact. The automatic
+  path uses the BEM sweep's octree clusters and a 1e-10 FGMRES tolerance.
+  Dense and compressed structural solutions agree on the small parity test,
+  including electrical work and far-field amplitudes; the test also caught
+  and fixed dense current extraction that had included structural modes.
+  A separate physical, two-driver body-fitted reference with two volume
+  refinement passes exceeds the dense cap and passes the default product
+  evidence gate at 200 Hz in 140.46 s (release, one frequency, working tree).
+  This
+  establishes an above-cap route, not the seven-frequency 2% broadband
+  convergence or <60 s product iteration. The saved-candidate gate still
+  needs a finer mesh ladder and a full rerun before any promotion.
 
 ## Verification summary (2026-10-31, this worktree)
 

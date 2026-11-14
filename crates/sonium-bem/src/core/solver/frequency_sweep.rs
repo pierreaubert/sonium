@@ -1170,8 +1170,8 @@ fn elements_with_surface_admittance(
 /// H-matrix and SLFMM intentionally share the same octree partition and
 /// near/far interaction policy. Keeping this construction in one helper makes
 /// frequency-sweep backend comparisons meaningful instead of comparing
-/// different clusterizations.
-fn build_octree_clusters(elements: &[Element]) -> Vec<Cluster> {
+/// different clusterizations. Product reference solves use this policy too.
+pub fn build_octree_clusters(elements: &[Element]) -> Vec<Cluster> {
     let centers: Vec<[f64; 3]> = elements.iter().map(|element| element.center).collect();
     let mut octree = Octree::build(&centers, 32, 8);
     octree.compute_interaction_lists(1.2);

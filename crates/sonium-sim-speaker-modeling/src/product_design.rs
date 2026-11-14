@@ -15,7 +15,9 @@ use super::conventions::ArtifactProvenance;
 use super::fem_bem_coupling::coupled::{CouplingDrive, DriverVelocityProfile, FemBemCoupling};
 use super::fem_bem_coupling::fixtures::CylinderFixtureDiscretization;
 use super::fem_bem_coupling::rom::{RomPromotionPolicy, RomPromotionReport};
-use super::fem_bem_coupling::{MonolithicSealedProductCoupling, ProductCouplingMesh};
+use super::fem_bem_coupling::{
+    MonolithicProductCouplingError, MonolithicSealedProductCoupling, ProductCouplingMesh,
+};
 use super::port_flow::{
     PortFlowPromotionEvidence, PortFlowPromotionGate, PortFlowRuntimePromotionArtifact,
     replay_port_flow_promotion, validate_port_flow_promotion,
@@ -3666,9 +3668,15 @@ impl ProductDesign {
             .normal;
 
         for &frequency_hz in frequencies_hz {
-            let solution = coupling
-                .solve_frequency(self, frequency_hz, input_voltage_rms)
-                .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+            let solution = match coupling.solve_frequency(self, frequency_hz, input_voltage_rms) {
+                Ok(solution) => solution,
+                Err(MonolithicProductCouplingError::DenseSystemTooLarge { .. }) => coupling
+                    .solve_compressed_reference_auto(self, frequency_hz, input_voltage_rms)
+                    .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?,
+                Err(error) => {
+                    return Err(ProductDesignError::ReferenceCoupling(error.to_string()));
+                }
+            };
             let mut point =
                 ProductReferencePoint::from_monolithic_solution_with_structural_feedback(
                     &solution,
@@ -5037,6 +5045,47 @@ mod tests {
             waveguide: None,
             structural_acoustic: None,
         }
+    }
+
+    #[test]
+    #[ignore = "one large body-fitted compressed reference solve"]
+    fn body_fitted_reference_sweep_exceeds_dense_cap_with_full_evidence() {
+        let mut design = product();
+        design.cabinet.port = None;
+        for (index, driver) in design.drivers.iter_mut().enumerate() {
+            driver.radius_m = 0.065;
+            driver.position_m[0] = if index == 0 { -0.05 } else { 0.05 };
+        }
+        let mesh_config = ProductInteriorMeshConfig {
+            max_element_size_m: 0.014,
+            ..ProductInteriorMeshConfig::default()
+        };
+        let coupling = design
+            .build_body_fitted_monolithic_reference_refined(mesh_config, 2, 343.0, 1.204)
+            .expect("refined body-fitted coupling");
+        let dense = coupling.solve_frequency(&design, 200.0, Complex64::new(1.0, 0.0));
+        assert!(
+            matches!(
+                &dense,
+                Err(MonolithicProductCouplingError::DenseSystemTooLarge { .. })
+            ),
+            "unexpected dense result: {:?}",
+            dense.as_ref().map(|_| ()).map_err(ToString::to_string)
+        );
+        let sweep = design
+            .solve_body_fitted_monolithic_reference_sweep_refined(
+                mesh_config,
+                2,
+                343.0,
+                1.204,
+                &[200.0],
+                Complex64::new(1.0, 0.0),
+            )
+            .expect("compressed body-fitted reference sweep");
+        sweep
+            .validate_monolithic_product_evidence(MonolithicEvidenceGate::default())
+            .expect("compressed reference evidence");
+        assert!(sweep.points[0].far_field_qoi.is_some());
     }
 
     #[test]

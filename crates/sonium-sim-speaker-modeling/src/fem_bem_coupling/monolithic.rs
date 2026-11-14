@@ -856,6 +856,17 @@ pub struct MonolithicSealedProductSolution {
     pub electrical_relative_residual: f64,
 }
 
+struct ProductSolutionResiduals {
+    total: f64,
+    interior: f64,
+    exterior: f64,
+    mechanical: f64,
+    electrical: f64,
+    structural: f64,
+    driver_mechanical: Vec<f64>,
+    driver_electrical: Vec<f64>,
+}
+
 impl MonolithicFemBemCoupling {
     /// Build an uncondensed reference directly from a tagged FEM fixture.
     pub fn from_fixture(
@@ -2097,9 +2108,183 @@ impl MonolithicSealedProductCoupling {
         if state.iter().any(|value| !value.is_finite()) {
             return Err(MonolithicProductCouplingError::NonFiniteState);
         }
+        let driver_mechanical_relative_residual = (0..n_drivers)
+            .map(|driver_index| {
+                block_relative_residual(
+                    &matrix,
+                    &state,
+                    &rhs,
+                    velocity_offset + driver_index,
+                    velocity_offset + driver_index + 1,
+                )
+            })
+            .collect();
+        let driver_electrical_relative_residual = (0..n_drivers)
+            .map(|driver_index| {
+                block_relative_residual(
+                    &matrix,
+                    &state,
+                    &rhs,
+                    current_offset + driver_index,
+                    current_offset + driver_index + 1,
+                )
+            })
+            .collect();
+        let residuals = ProductSolutionResiduals {
+            total: relative_residual(&matrix, &state, &rhs),
+            interior: block_relative_residual(&matrix, &state, &rhs, 0, n_interior),
+            exterior: block_relative_residual(
+                &matrix,
+                &state,
+                &rhs,
+                exterior_offset,
+                port_velocity_offset,
+            ),
+            mechanical: block_relative_residual(
+                &matrix,
+                &state,
+                &rhs,
+                velocity_offset,
+                current_offset,
+            ),
+            electrical: block_relative_residual(
+                &matrix,
+                &state,
+                &rhs,
+                current_offset,
+                structural_offset,
+            ),
+            structural: if structural_block.is_some() {
+                block_relative_residual(&matrix, &state, &rhs, structural_offset, total)
+            } else {
+                0.0
+            },
+            driver_mechanical: driver_mechanical_relative_residual,
+            driver_electrical: driver_electrical_relative_residual,
+        };
+        self.materialize_product_solution(
+            design,
+            frequency_hz,
+            terminal_voltage,
+            &state,
+            structural_block.as_ref(),
+            coil_resistances_ohm,
+            residuals,
+        )
+    }
+
+    /// Solve one compressed product frequency and retain complete reference evidence.
+    ///
+    /// # Errors
+    /// Returns an assembly, convergence, or invalid-drive error.
+    pub fn solve_compressed_reference(
+        &self,
+        design: &ProductDesign,
+        frequency_hz: f64,
+        input_voltage_rms: Complex64,
+        clusters: &[sonium_bem::core::types::Cluster],
+        aca_tolerance: f64,
+        max_rank: usize,
+        config: &FgmresConfig<f64>,
+    ) -> Result<MonolithicSealedProductSolution, MonolithicProductCouplingError> {
+        if !frequency_hz.is_finite() || frequency_hz <= 0.0 || !input_voltage_rms.is_finite() {
+            return Err(MonolithicProductCouplingError::InvalidDrive);
+        }
+        let operator = self.build_compressed_product_operator(
+            design,
+            frequency_hz,
+            clusters,
+            aca_tolerance,
+            max_rank,
+        )?;
+        let (n_interior, _, port_velocity_offset, velocity_offset, current_offset, total) =
+            operator.offsets();
+        let structural_offset = operator.structural_offset();
+        let n_drivers = design.drivers.len();
+        let transfers = design.crossover.transfers_at(n_drivers, frequency_hz)?;
+        let terminal_voltage = transfers
+            .into_iter()
+            .map(|transfer| transfer * input_voltage_rms)
+            .collect::<Vec<_>>();
+        let mut rhs = vec![Complex64::default(); total];
+        rhs[current_offset..structural_offset].copy_from_slice(&terminal_voltage);
+        let compressed = operator.solve_compressed(&rhs, config)?;
+        let state = &compressed.state;
+        let mut residual = operator.apply(state);
+        for (actual, expected) in residual.iter_mut().zip(&rhs) {
+            *actual -= *expected;
+        }
+        let rhs_norm = rhs
+            .iter()
+            .map(Complex64::norm_sqr)
+            .sum::<f64>()
+            .sqrt()
+            .max(1.0);
+        let block_relative_residual = |start: usize, end: usize| {
+            let numerator = residual[start..end]
+                .iter()
+                .map(Complex64::norm_sqr)
+                .sum::<f64>()
+                .sqrt();
+            numerator / rhs_norm
+        };
+        let structural_block = design
+            .structural_acoustic
+            .as_ref()
+            .map(|feedback| StructuralAcousticModalBlock::from_feedback(feedback, frequency_hz))
+            .transpose()
+            .map_err(|error| {
+                MonolithicProductCouplingError::StructuralFeedback(error.to_string())
+            })?;
+        let residuals = ProductSolutionResiduals {
+            total: compressed.relative_residual,
+            interior: block_relative_residual(0, n_interior),
+            exterior: block_relative_residual(n_interior, port_velocity_offset),
+            mechanical: block_relative_residual(velocity_offset, current_offset),
+            electrical: block_relative_residual(current_offset, structural_offset),
+            structural: compressed.structural_relative_residual,
+            driver_mechanical: compressed.driver_mechanical_relative_residual,
+            driver_electrical: compressed.driver_electrical_relative_residual,
+        };
+        self.materialize_product_solution(
+            design,
+            frequency_hz,
+            terminal_voltage,
+            state,
+            structural_block.as_ref(),
+            None,
+            residuals,
+        )
+    }
+
+    fn materialize_product_solution(
+        &self,
+        design: &ProductDesign,
+        frequency_hz: f64,
+        terminal_voltage: Vec<Complex64>,
+        state: &[Complex64],
+        structural_block: Option<&StructuralAcousticModalBlock>,
+        coil_resistances_ohm: Option<&[f64]>,
+        residuals: ProductSolutionResiduals,
+    ) -> Result<MonolithicSealedProductSolution, MonolithicProductCouplingError> {
+        let n_interior = self.interior_mesh.mesh.num_nodes();
+        let n_exterior = self.exterior_mesh.elements.len();
+        let n_port = self.port_fem_faces.len();
+        let n_drivers = design.drivers.len();
+        let exterior_offset = n_interior;
+        let port_velocity_offset = exterior_offset + n_exterior;
+        let velocity_offset = port_velocity_offset + n_port;
+        let current_offset = velocity_offset + n_drivers;
+        let structural_offset = current_offset + n_drivers;
+        let total = state.len();
+        let coil_resistance = |driver_index: usize| {
+            coil_resistances_ohm
+                .map(|resistances| resistances[driver_index])
+                .unwrap_or(design.drivers[driver_index].coil_resistance_ohm)
+        };
         let port_velocity_m_per_s = state[port_velocity_offset..velocity_offset].to_vec();
         let driver_velocity_m_per_s = state[velocity_offset..current_offset].to_vec();
-        let driver_current_a = state[current_offset..total].to_vec();
+        let driver_current_a = state[current_offset..structural_offset].to_vec();
         let interior_pressure = state[..n_interior].to_vec();
         let exterior_pressure = state[exterior_offset..port_velocity_offset].to_vec();
         let port_pressure_jump_pa = self
@@ -2189,28 +2374,6 @@ impl MonolithicSealedProductCoupling {
             .zip(&driver_velocity_m_per_s)
             .map(|((rear, front), velocity)| ((*rear - *front) * velocity.conj()).re)
             .sum();
-        let driver_mechanical_relative_residual = (0..n_drivers)
-            .map(|driver_index| {
-                block_relative_residual(
-                    &matrix,
-                    &state,
-                    &rhs,
-                    velocity_offset + driver_index,
-                    velocity_offset + driver_index + 1,
-                )
-            })
-            .collect();
-        let driver_electrical_relative_residual = (0..n_drivers)
-            .map(|driver_index| {
-                block_relative_residual(
-                    &matrix,
-                    &state,
-                    &rhs,
-                    current_offset + driver_index,
-                    current_offset + driver_index + 1,
-                )
-            })
-            .collect();
         let driver_volume_velocity_m3_per_s = (0..n_drivers)
             .map(|driver_index| {
                 let area = self
@@ -2271,10 +2434,7 @@ impl MonolithicSealedProductCoupling {
                     .collect()
             })
             .unwrap_or_default();
-        let structural_relative_residual = structural_block
-            .as_ref()
-            .map(|_| block_relative_residual(&matrix, &state, &rhs, structural_offset, total))
-            .unwrap_or(0.0);
+        let structural_relative_residual = residuals.structural;
 
         Ok(MonolithicSealedProductSolution {
             frequency_hz,
@@ -2294,8 +2454,8 @@ impl MonolithicSealedProductCoupling {
             driver_front_pressure_force_n,
             electrical_input_power_w,
             motor_mechanical_power_w,
-            driver_mechanical_relative_residual,
-            driver_electrical_relative_residual,
+            driver_mechanical_relative_residual: residuals.driver_mechanical,
+            driver_electrical_relative_residual: residuals.driver_electrical,
             driver_volume_velocity_m3_per_s,
             driver_electrical_power_residual_w,
             driver_mechanical_power_residual_w,
@@ -2307,32 +2467,52 @@ impl MonolithicSealedProductCoupling {
                 - motor_mechanical_power_w,
             mechanical_power_residual_w: motor_mechanical_power_w + acoustic_pressure_power_w
                 - mechanical_dissipation_w,
-            relative_residual: relative_residual(&matrix, &state, &rhs),
-            interior_relative_residual: block_relative_residual(
-                &matrix, &state, &rhs, 0, n_interior,
-            ),
-            exterior_relative_residual: block_relative_residual(
-                &matrix,
-                &state,
-                &rhs,
-                exterior_offset,
-                port_velocity_offset,
-            ),
-            mechanical_relative_residual: block_relative_residual(
-                &matrix,
-                &state,
-                &rhs,
-                velocity_offset,
-                current_offset,
-            ),
-            electrical_relative_residual: block_relative_residual(
-                &matrix,
-                &state,
-                &rhs,
-                current_offset,
-                total,
-            ),
+            relative_residual: residuals.total,
+            interior_relative_residual: residuals.interior,
+            exterior_relative_residual: residuals.exterior,
+            mechanical_relative_residual: residuals.mechanical,
+            electrical_relative_residual: residuals.electrical,
         })
+    }
+
+    /// Solve a large product reference with the sweep's octree cluster policy.
+    ///
+    /// The strict reference tolerance is tighter than the product evidence gate.
+    ///
+    /// # Errors
+    /// Returns an assembly, convergence, or invalid-drive error.
+    pub fn solve_compressed_reference_auto(
+        &self,
+        design: &ProductDesign,
+        frequency_hz: f64,
+        input_voltage_rms: Complex64,
+    ) -> Result<MonolithicSealedProductSolution, MonolithicProductCouplingError> {
+        let clusters = sonium_bem::core::solver::frequency_sweep::build_octree_clusters(
+            &self.exterior_mesh.elements,
+        );
+        // The product evidence gate allows 1e-8 block residuals. Use a
+        // two-order tighter true-residual target; the 80-vector restart and
+        // 200-restart cap bound Krylov workspace and failed-solve work.
+        const REFERENCE_TOLERANCE: f64 = 1.0e-10;
+        let config = FgmresConfig {
+            max_iterations: 200,
+            restart: 80,
+            tolerance: REFERENCE_TOLERANCE,
+            print_interval: 0,
+            convergence_check_interval: 1,
+            exact_residual_check_interval: 1,
+        };
+        // Match the rank ceiling used by the BEM frequency sweep.
+        let max_rank = self.exterior_mesh.elements.len() / 4 + 1;
+        self.solve_compressed_reference(
+            design,
+            frequency_hz,
+            input_voltage_rms,
+            &clusters,
+            REFERENCE_TOLERANCE,
+            max_rank,
+            &config,
+        )
     }
 }
 
@@ -2752,12 +2932,87 @@ mod tests {
         let dense = coupling
             .solve_frequency(&feedback_design, 120.0, Complex64::new(2.0, 0.0))
             .expect("dense structural solve");
+        let compressed_reference = coupling
+            .solve_compressed_reference(
+                &feedback_design,
+                120.0,
+                Complex64::new(2.0, 0.0),
+                &clusters,
+                1.0e-10,
+                16,
+                &config,
+            )
+            .expect("compressed structural reference");
+        let automatic_reference = coupling
+            .solve_compressed_reference_auto(&feedback_design, 120.0, Complex64::new(2.0, 0.0))
+            .expect("automatic compressed structural reference");
+        assert_eq!(dense.driver_current_a.len(), feedback_design.drivers.len());
+        assert_eq!(
+            compressed_reference.driver_current_a.len(),
+            dense.driver_current_a.len()
+        );
+        assert_eq!(
+            compressed_reference
+                .structural_generalized_displacement_peak
+                .len(),
+            dense.structural_generalized_displacement_peak.len()
+        );
+        assert!(
+            (compressed_reference.electrical_input_power_w - dense.electrical_input_power_w).abs()
+                < 1.0e-6
+        );
+        assert!(
+            (compressed_reference.port_volume_velocity_m3_per_s
+                - dense.port_volume_velocity_m3_per_s)
+                .norm()
+                < 1.0e-6
+        );
+        assert!(compressed_reference.relative_residual < 1.0e-8);
+        assert!(automatic_reference.relative_residual < 1.0e-8);
+        let directions = [[0.0, 0.0, 1.0], [0.5, 0.0, 3.0_f64.sqrt() * 0.5]];
+        let dense_far_field = coupling
+            .far_field_amplitudes(&dense, &directions)
+            .expect("dense far field");
+        let compressed_far_field = coupling
+            .far_field_amplitudes(&automatic_reference, &directions)
+            .expect("compressed far field");
+        assert!(
+            dense_far_field
+                .iter()
+                .zip(&compressed_far_field)
+                .all(|(dense, compressed)| (*dense - *compressed).norm() < 1.0e-6)
+        );
+        let capped = coupling.with_max_dofs(1);
+        assert!(matches!(
+            capped.solve_frequency(&feedback_design, 120.0, Complex64::new(2.0, 0.0)),
+            Err(MonolithicProductCouplingError::DenseSystemTooLarge { .. })
+        ));
+        let capped_reference = capped
+            .solve_compressed_reference_auto(&feedback_design, 120.0, Complex64::new(2.0, 0.0))
+            .expect("compressed reference ignores dense cap");
+        ProductReferencePoint::from_monolithic_solution_with_structural_feedback(
+            &capped_reference,
+            capped.interior_mesh(),
+            0.0,
+            feedback_design.structural_acoustic.as_ref(),
+        )
+        .expect("compressed product reference evidence");
+        assert_eq!(
+            dense.structural_generalized_displacement_peak.len(),
+            feedback_design
+                .structural_acoustic
+                .as_ref()
+                .expect("structural feedback")
+                .modes
+                .len()
+        );
         let mut dense_state = dense.interior_pressure.clone();
         dense_state.extend_from_slice(&dense.exterior_pressure);
         dense_state.extend_from_slice(&dense.port_velocity_m_per_s);
         dense_state.extend_from_slice(&dense.driver_velocity_m_per_s);
         dense_state.extend_from_slice(&dense.driver_current_a);
         dense_state.extend_from_slice(&dense.structural_generalized_displacement_peak);
+        assert_eq!(dense_state.len(), compressed.state.len());
         let max_state_difference = compressed
             .state
             .iter()
