@@ -13,8 +13,8 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe at ACA tolerance 1e-6 reduced operator construction to 111.3 s but still spent 63.2% of wall in setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
-| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers. A clean 5,120-panel rigid-sphere CPU/GPU size-proxy sweep passed pressure parity; packed GPU time was 166.4 s versus 175.5 s CPU for two frequencies, with host construction dominant. Product-speaker GPU acceptance remains unproven. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
+| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. The actual 20,102-panel speaker CPU/CUDA two-frequency pair passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; CUDA/CPU wall ratio was 0.917 in one pair, with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. The product-size 24-frequency sweep and repeated timing remain open. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
 
@@ -465,6 +465,23 @@ published honest end-to-end numbers for it:
   runs, so no confidence interval or product-speaker acceptance claim
   follows. See `perf/phase-b-gpu-bem-2026-11-14.md` for the methods,
   exact revisions, transfer counts, memory, and raw-artifact hashes.
+- **2026-11-14 actual speaker CUDA path:** `CudaHMatrixSystemSession`
+  accepts the speaker's preassembled H-matrix and its physical
+  prescribed-velocity right-hand sides. The serial speaker loop retains
+  the packed CUDA operator across unit-load and final coupled solves,
+  refreshes it between frequencies, and recomputes each returned
+  solution's residual against the host compressed matrix. A clean
+  1,984-panel dense-CPU/compressed-CUDA check passed at three frequencies
+  with maximum receiver error 3.015e-7. At 20,102 panels, the matched
+  clean two-frequency CPU/CUDA pair passed receiver parity at 2.639e-8
+  maximum error, with CUDA/CPU wall ratio 0.917 in one run per arm.
+  CUDA setup (host build, inverse, and upload) was 91.9% of wall versus
+  67.7% for CPU. The clean typed-driver test passed pressure,
+  radiation-matrix, and loaded-impedance parity at 2,582 panels and two
+  frequencies. See `perf/phase-b-gpu-speaker-2026-11-14.md` for exact
+  timings, residuals, transfer and memory counts, method, limitations,
+  and raw-artifact hashes. A full 24-frequency product GPU sweep and
+  repeated product-size timings remain unmeasured.
 - **Remaining-parts follow-up (2026-10-31, post-merge): one FEM
   driver consolidated.** The rotating-machine A_z Newton loop
   (`physics/electromagnetics/rotating_machine/az.rs`,

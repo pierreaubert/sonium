@@ -1,0 +1,82 @@
+# Phase B4 product speaker CPU/CUDA H-matrix comparison — 2026-11-14
+
+The serial speaker sweep can now solve its **caller-assembled** H-matrix on
+CUDA. This uses the actual prescribed-velocity TBEM right-hand sides, and
+the typed-driver path reuses the operator for every radiation-matrix unit
+load and final coupled pressure solve. The CPU builds the H-matrix, block
+inverse, right-hand side, and receiver field; compressed matvecs, block
+inverse application, and GMRES use CUDA. Every downloaded solution passes
+an independent host H-matrix residual check. The exact uncompressed TBEM
+sentinel retains the existing speaker policy.
+
+The matched product-size diagnostic used clean revision `f9b53db8`, the
+bundled two-way speaker, 20,102 panels, 19 receivers, 200 and 800 Hz,
+ACA tolerance `1e-6`, and 16 Rayon workers. CPU and CUDA each ran one
+fresh release process. Both arms built a frequency-dependent operator at
+each frequency. The CUDA arm retained its Krylov workspace and released
+old device factors before each refresh. Timings cover the complete
+simulation call, including backend creation, host assembly, upload,
+solve, download, and receiver evaluation; mesh generation preceded the
+timed call. The receiver-error calculation uses the same pointwise scale
+floor as `sweep_scaling` (`max(|p_ref|, 1e-6 max|p_ref|, 1e-30)`).
+
+| Arm | Two-frequency wall | Host operator build | Preconditioner/setup and upload | Setup share | Process VmHWM |
+|---|---:|---:|---:|---:|---:|
+| CPU H-matrix | 180.620 s | 122.335 s | 0.031 s | 67.75% | 5,380,148 KiB |
+| CUDA packed H-matrix | 165.606 s | 127.942 s | 24.259 s | 91.91% | 14,971,192 KiB |
+
+| Frequency | CPU true compressed residual | CUDA host true compressed residual | Maximum complex receiver error |
+|---:|---:|---:|---:|
+| 200 Hz | 8.870e-8 | 7.794e-8 | 1.298e-8 |
+| 800 Hz | 9.977e-8 | 9.374e-8 | 2.639e-8 |
+
+The maximum receiver error was `2.638659e-8`, below the `1e-6` parity
+gate. CUDA/CPU wall ratio was `0.917` for these **single** runs. It has
+no confidence interval and does not establish a hardware speedup. The
+CUDA backend reported 11,455,295,696 host-to-device bytes, 910,040
+device-to-host bytes, and 5,830,985,159 bytes at its allocation
+high-water mark. The process VmHWM includes host packing/staging and is
+not device memory. Only about 7.5 GiB was free on the shared 97.9 GiB GPU
+before the run; the session released its allocations after completion.
+The 91.91% setup share confirms that B3's broad <15% target remains open.
+
+A separate clean `fd051df1` 1,984-panel, three-frequency check compared
+CUDA compressed output against the dense CPU reference and passed with
+maximum receiver error `3.015339e-7`. The ignored artifact is
+`target/phase-b4-product-cuda-coarse-clean.json` (SHA-256
+`46267b0dd747f85fd12aee645062b587e09bccc2659452be57281bed130386b6`).
+The clean native test `typed_driver_cuda_hmatrix_matches_cpu_coupling`
+passed at 500 and 1,000 Hz on a 2,582-panel typed-driver speaker,
+checking receiver pressure, radiation matrix, and loaded electrical
+impedance within `1e-4`. It performed six CUDA solves across the two
+frequencies. The product-size two-frequency probe used prescribed driver
+velocities; the typed-driver test is the direct coupling-path check.
+
+Reproduce the matched product-size pair and fail-closed parity report:
+
+```bash
+cargo build --release --locked -p sonium-sim-speaker --features cuda --example sweep_scaling
+RAYON_NUM_THREADS=16 target/release/examples/sweep_scaling \
+  --phase-b-operator-probe --frequencies 2 --max-frequency 800 \
+  --mesh-frequency 5800 --aca-tolerance 1e-6 \
+  --output target/phase-b4-product-cpu-20k-parity-clean.json
+RAYON_NUM_THREADS=16 target/release/examples/sweep_scaling \
+  --phase-b-operator-probe --speaker-cuda-hmatrix --frequencies 2 \
+  --max-frequency 800 --mesh-frequency 5800 --aca-tolerance 1e-6 \
+  --output target/phase-b4-product-cuda-20k-parity-clean.json
+python3 scripts/phase_b_compare_speaker_probes.py \
+  target/phase-b4-product-cpu-20k-parity-clean.json \
+  target/phase-b4-product-cuda-20k-parity-clean.json \
+  --output target/phase-b4-product-cuda-parity-clean.json
+```
+
+The ignored CPU, CUDA, and parity JSON SHA-256 hashes are respectively
+`ef56f84d6e614376dd5b3597a50e0667c482186a5df102f61a070a86c94c2566`,
+`6a4970fa1900b6180866f173a1d8ff18026d08c41c43399eb38d9391f8c1ab13`,
+and `1bde5792d25ee4255d8974fee513b866f045dbc71fb8afd01819fc6a92235ec8`.
+
+This is two frequencies at product size and one typed-driver test at
+2,582 panels. A 24-frequency product GPU sweep, a ≥100k-panel BEM run,
+and repeated product-size CPU/CUDA timings remain unmeasured. The
+separate FEM B4 comparison already covers assembled 110,592- and
+1,000,000-DOF matrices with seven samples.
