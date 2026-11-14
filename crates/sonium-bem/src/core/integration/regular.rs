@@ -160,14 +160,6 @@ fn regular_integration_with_normals_mode(
     let subelements =
         generate_subelements(source_point, element_coords, element_type, element_area);
 
-    // Local coordinates of element vertices (standard vertex mapping)
-    // Triangle: N0 at (0,0), N1 at (1,0), N2 at (0,1)
-    // Quad: bilinear on [-1,1]²
-    let (_csi_nodes, _eta_nodes): (Vec<f64>, Vec<f64>) = match element_type {
-        ElementType::Tri3 => (vec![0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0]),
-        ElementType::Quad4 => (vec![1.0, -1.0, -1.0, 1.0], vec![1.0, 1.0, -1.0, -1.0]),
-    };
-
     // Process each subelement
     for subel in &subelements {
         let xice = subel.xi_center;

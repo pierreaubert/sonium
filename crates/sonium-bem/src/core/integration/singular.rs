@@ -1714,17 +1714,38 @@ fn generate_subelements_legacy(
     const GAU_ACCU: f64 = 0.0005; // Accuracy tolerance
 
     let num_vertices = element_type.num_nodes();
+    let (xi_center, eta_center, tri_vertices) = match element_type {
+        ElementType::Tri3 => (
+            1.0 / 3.0,
+            1.0 / 3.0,
+            Some([(CSI6[0], ETA6[0]), (CSI6[1], ETA6[1]), (CSI6[2], ETA6[2])]),
+        ),
+        ElementType::Quad4 => (0.0, 0.0, None),
+    };
+    let center = local_to_global(element_coords, element_type, xi_center, eta_center);
+    let distance_ratio = distance(&center, source_point) / element_area.sqrt();
+    if distance_ratio >= TOL_F {
+        // The first legacy pass has unit scale and accepts this panel as-is.
+        // Avoid its fixed 120-vector workspace for every far interaction.
+        return vec![Subelement {
+            xi_center,
+            eta_center,
+            factor: 1.0,
+            gauss_order: compute_gauss_order(0.5 / distance_ratio, GAU_MIN, GAU_MAX, GAU_ACCU),
+            tri_vertices,
+        }];
+    }
     let mut result = Vec::new();
 
     // Local coordinates of vertices
-    let (csi_nodes, eta_nodes): (Vec<f64>, Vec<f64>) = match element_type {
-        ElementType::Tri3 => (CSI6[0..3].to_vec(), ETA6[0..3].to_vec()),
-        ElementType::Quad4 => (CSI8[0..4].to_vec(), ETA8[0..4].to_vec()),
+    let (csi_nodes, eta_nodes): (&[f64], &[f64]) = match element_type {
+        ElementType::Tri3 => (&CSI6[0..3], &ETA6[0..3]),
+        ElementType::Quad4 => (&CSI8[0..4], &ETA8[0..4]),
     };
 
     // Working arrays for subelement vertices
-    let mut xi_sfp: Vec<Vec<f64>> = vec![vec![0.0; num_vertices]; MAX_NSE];
-    let mut et_sfp: Vec<Vec<f64>> = vec![vec![0.0; num_vertices]; MAX_NSE];
+    let mut xi_sfp = [[0.0; 4]; MAX_NSE];
+    let mut et_sfp = [[0.0; 4]; MAX_NSE];
 
     // Initialize with original element
     xi_sfp[0][..num_vertices].copy_from_slice(&csi_nodes[..num_vertices]);
@@ -1740,8 +1761,10 @@ fn generate_subelements_legacy(
         let nsel = nsfl;
 
         // Copy current level
-        let xi_sep: Vec<Vec<f64>> = xi_sfp[..nsel].to_vec();
-        let et_sep: Vec<Vec<f64>> = et_sfp[..nsel].to_vec();
+        let mut xi_sep = [[0.0; 4]; MAX_NSE];
+        let mut et_sep = [[0.0; 4]; MAX_NSE];
+        xi_sep[..nsel].copy_from_slice(&xi_sfp[..nsel]);
+        et_sep[..nsel].copy_from_slice(&et_sfp[..nsel]);
 
         for idi in 0..nsel {
             // Compute center of current subelement
@@ -1769,8 +1792,8 @@ fn generate_subelements_legacy(
                 let nsf0 = nsfl - NSE;
 
                 // Generate midside points
-                let mut xisp = vec![0.0; num_vertices * 2];
-                let mut etsp = vec![0.0; num_vertices * 2];
+                let mut xisp = [0.0; 8];
+                let mut etsp = [0.0; 8];
 
                 for j in 0..num_vertices {
                     let j1 = (j + 1) % num_vertices;
@@ -1797,25 +1820,27 @@ fn generate_subelements_legacy(
 
                     match element_type {
                         ElementType::Quad4 => {
-                            xi_sfp[nsu] = vec![xisp[j], xisp[j1], scent, xisp[j2]];
-                            et_sfp[nsu] = vec![etsp[j], etsp[j1], tcent, etsp[j2]];
+                            xi_sfp[nsu] = [xisp[j], xisp[j1], scent, xisp[j2]];
+                            et_sfp[nsu] = [etsp[j], etsp[j1], tcent, etsp[j2]];
                         }
                         ElementType::Tri3 => {
-                            xi_sfp[nsu] = vec![xisp[j], xisp[j1], xisp[j2]];
-                            et_sfp[nsu] = vec![etsp[j], etsp[j1], etsp[j2]];
+                            xi_sfp[nsu] = [xisp[j], xisp[j1], xisp[j2], 0.0];
+                            et_sfp[nsu] = [etsp[j], etsp[j1], etsp[j2], 0.0];
 
                             // Central triangle for Tri3
                             if j == num_vertices - 1 {
                                 let nsu_center = nsf0 + NSE - 1;
-                                xi_sfp[nsu_center] = vec![
+                                xi_sfp[nsu_center] = [
                                     xisp[num_vertices],
                                     xisp[num_vertices + 1],
                                     xisp[num_vertices + 2],
+                                    0.0,
                                 ];
-                                et_sfp[nsu_center] = vec![
+                                et_sfp[nsu_center] = [
                                     etsp[num_vertices],
                                     etsp[num_vertices + 1],
                                     etsp[num_vertices + 2],
+                                    0.0,
                                 ];
                             }
                         }

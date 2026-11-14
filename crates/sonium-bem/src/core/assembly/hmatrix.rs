@@ -2938,7 +2938,9 @@ fn apply_tbem_stabilized_exact_higher_order_impl(
 // Repeated ACA pivot rows and columns request identical kernel entries. Keep
 // only a small source-cluster window: a fresh cache for each source cluster
 // prevents a frequency, mesh, or matrix-entry mode from reusing stale values.
-const ACA_ENTRY_CACHE_CAPACITY: usize = 256;
+// A 32-panel source cluster may revisit entries across dozens of field
+// blocks; retain several complete pivot rows before FIFO eviction.
+const ACA_ENTRY_CACHE_CAPACITY: usize = 4_096;
 
 struct AcaEntryCache {
     mode: MatrixEntryMode,

@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. A source-cluster H-matrix entry cache reduced 1,280-panel HCA construction from 24.1 s to 17.8 s; the clean 20k × 24 sweep has not been rerun, and its prior 74.3% operator-build share leaves the broad <15% setup target unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. A larger bounded ACA cache and allocation-free adaptive-subdivision workspace reduced a 5,120-panel H-matrix build from 239.3 to 122.6 s with unchanged blocks and reported matvec. The clean 20k × 24 sweep has not been rerun, and its prior 74.3% operator-build share leaves the broad <15% setup target unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers; product-size BEM sweep residency and end-to-end timing remain unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
@@ -296,6 +296,22 @@ The current performance records and their concurrency limits are in
   and `target/phase-b3-hmatrix-probe-1280-clean.json` in the B3 worktree.
   These probes measure construction on a sphere, not the 20k-panel
   speaker sweep; no <15% full-sweep setup claim follows from them.
+- **2026-11-14 allocation follow-up:** The ACA entry cache now retains
+  4,096 entries per source cluster, and regular adaptive panel
+  integration returns immediately for the exact no-subdivision case.
+  Near-panel subdivision workspaces use fixed arrays; unused regular
+  integration vertex vectors were removed. On the same 16-thread
+  1,280-panel sphere probe, rebuilding the 256-entry baseline measured
+  20.83/20.71 s, the larger-cache-only version 14.75/14.78 s, and
+  the final version 8.95 s for H-matrix construction. On the
+  5,120-panel sphere, the larger-cache version took 239.31 s and
+  the final version 122.63 s. The 5,120-panel operator kept 116,236
+  dense blocks, 37,428 low-rank blocks, 361.5 MiB stored size, and
+  the same reported matvec value. The 62 integration tests and 57
+  H-matrix tests passed (one manual probe ignored). The final release
+  probe is retained at `target/phase-b3-hmatrix-5120-final.txt`.
+  These are sphere probes on a shared host, not the clean 20k × 24
+  speaker sweep; the <15% B3 setup acceptance remains unproven.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
