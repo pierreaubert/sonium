@@ -382,14 +382,17 @@ pub struct SimulationProvenance {
 
 /// Wall-clock breakdown for the CPU speaker sweep.
 ///
-/// Operator and H-matrix block-preconditioner construction are measured
-/// separately. Both exclude RHS assembly, exact-residual certificates, mesh
-/// generation, and field evaluation. For a serial sweep their sum is a lower
-/// bound on total setup cost; parallel-lane sums can exceed wall time.
+/// Operator, direct factor, and preconditioner construction are measured
+/// separately. They exclude RHS assembly, exact-residual certificates, mesh
+/// generation, and field evaluation. Parallel-lane sums can exceed wall time.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SimulationTimings {
     pub operator_build_seconds: f64,
     pub hmatrix_preconditioner_build_seconds: f64,
+    #[serde(default)]
+    pub dense_factor_build_seconds: f64,
+    #[serde(default)]
+    pub dense_ilu_preconditioner_build_seconds: f64,
     pub core_sweep_seconds: f64,
 }
 
@@ -1509,6 +1512,29 @@ pub(crate) fn solve_bem_system_with_preconditioner_control(
     reused_preconditioner: Option<&IluPreconditioner<Complex64>>,
     control: Option<&SimulationControl>,
 ) -> Result<Vec<Complex64>, SimulationError> {
+    solve_bem_system_with_factor_control(
+        matrix,
+        rhs,
+        x0,
+        config,
+        gcro_dr_subspace,
+        reused_preconditioner,
+        None,
+        control,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_bem_system_with_factor_control(
+    matrix: &DenseMatrix<Complex64>,
+    rhs: &[Complex64],
+    x0: Option<&[Complex64]>,
+    config: &SolverConfig,
+    gcro_dr_subspace: Option<&mut GcroDrSubspace<Complex64>>,
+    reused_preconditioner: Option<&IluPreconditioner<Complex64>>,
+    dense_factor: Option<&LuFactorization<Complex64>>,
+    control: Option<&SimulationControl>,
+) -> Result<Vec<Complex64>, SimulationError> {
     if let Some(control) = control {
         control.check()?;
     }
@@ -1524,8 +1550,12 @@ pub(crate) fn solve_bem_system_with_preconditioner_control(
         ));
     }
     if n <= config.direct_threshold {
-        let sol = lu_solve(matrix, rhs)
-            .map_err(|err| SimulationError::new(format!("LU solve failed: {err}")))?;
+        let sol = if let Some(factor) = dense_factor {
+            factor.solve(rhs)
+        } else {
+            lu_solve(matrix, rhs)
+        }
+        .map_err(|err| SimulationError::new(format!("LU solve failed: {err}")))?;
         if let Some(control) = control {
             control.check()?;
         }
@@ -2477,6 +2507,8 @@ struct FrequencySweepOutput {
     exact_residual_evaluations: usize,
     operator_build_seconds: f64,
     hmatrix_preconditioner_build_seconds: f64,
+    dense_factor_build_seconds: f64,
+    dense_ilu_preconditioner_build_seconds: f64,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2548,6 +2580,18 @@ fn solve_frequency_point(
     let preconditioner_build_start = Instant::now();
     let hmatrix_preconditioner = hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix);
     let hmatrix_preconditioner_build_seconds = preconditioner_build_start.elapsed().as_secs_f64();
+    let factor_build_start = Instant::now();
+    let dense_factor = dense_matrix
+        .as_ref()
+        .filter(|matrix| matrix.nrows() <= config.direct_threshold)
+        .map(lu_factorize)
+        .transpose()
+        .map_err(|err| SimulationError::new(format!("LU factorization failed: {err}")))?;
+    let dense_factor_build_seconds = dense_factor
+        .as_ref()
+        .map_or(0.0, |_| factor_build_start.elapsed().as_secs_f64());
+    let ilu_build_start = Instant::now();
+    let mut built_dense_ilu = false;
     if let Some(matrix) = &dense_matrix
         && matrix.nrows() > config.direct_threshold
         && !should_recycle_initial_guess(
@@ -2558,7 +2602,13 @@ fn solve_frequency_point(
     {
         state.dense_preconditioner = Some(dense_ilu_preconditioner(matrix, config));
         state.preconditioner_frequency = Some(frequency);
+        built_dense_ilu = true;
     }
+    let dense_ilu_preconditioner_build_seconds = if built_dense_ilu {
+        ilu_build_start.elapsed().as_secs_f64()
+    } else {
+        0.0
+    };
 
     let recycle_initial_guess = should_recycle_initial_guess(
         state.previous_frequency,
@@ -2640,6 +2690,7 @@ fn solve_frequency_point(
                 iteration_guess.as_deref(),
                 &mut state.sentinel,
                 structural_velocity.as_deref(),
+                dense_factor.as_ref(),
                 control,
             )?;
             (pressure, Some(coupling))
@@ -2661,6 +2712,7 @@ fn solve_frequency_point(
                 iteration_guess.as_deref(),
                 &mut state.sentinel,
                 structural_velocity.as_deref(),
+                dense_factor.as_ref(),
                 control,
             )?;
             (pressure, None)
@@ -2767,6 +2819,8 @@ fn solve_frequency_point(
         exact_residual_evaluations: state.sentinel.exact_checks() - exact_residuals_before,
         operator_build_seconds,
         hmatrix_preconditioner_build_seconds,
+        dense_factor_build_seconds,
+        dense_ilu_preconditioner_build_seconds,
     })
 }
 
@@ -4434,6 +4488,7 @@ where
                 None,
                 &mut cpu_sentinel,
                 None,
+                None,
                 control,
             )?;
             let cpu_surface_velocity = build_surface_velocity(&elements);
@@ -5670,6 +5725,10 @@ fn try_run_simulation_with_config_inner(
     let mut exact_residual_evaluations = 0usize;
     let mut operator_build_seconds = 0.0;
     let mut hmatrix_preconditioner_build_seconds = 0.0;
+    let mut dense_factor_build_seconds = 0.0;
+    let mut dense_ilu_preconditioner_build_seconds = 0.0;
+    let mut serial_dense_preconditioner: Option<IluPreconditioner<Complex64>> = None;
+    let mut serial_preconditioner_frequency = None;
 
     let total_start = Instant::now();
 
@@ -5731,6 +5790,30 @@ fn try_run_simulation_with_config_inner(
             let hmatrix_preconditioner = hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix);
             hmatrix_preconditioner_build_seconds +=
                 preconditioner_build_start.elapsed().as_secs_f64();
+            let factor_build_start = Instant::now();
+            let dense_factor = dense_matrix
+                .as_ref()
+                .filter(|matrix| matrix.nrows() <= solver_config.direct_threshold)
+                .map(lu_factorize)
+                .transpose()
+                .map_err(|err| SimulationError::new(format!("LU factorization failed: {err}")))?;
+            if dense_factor.is_some() {
+                dense_factor_build_seconds += factor_build_start.elapsed().as_secs_f64();
+            }
+            if let Some(matrix) = dense_matrix
+                .as_ref()
+                .filter(|matrix| matrix.nrows() > solver_config.direct_threshold)
+                && !should_recycle_initial_guess(
+                    serial_preconditioner_frequency,
+                    freq,
+                    solver_config.max_recycled_guess_octaves,
+                )
+            {
+                let ilu_build_start = Instant::now();
+                serial_dense_preconditioner = Some(dense_ilu_preconditioner(matrix, solver_config));
+                serial_preconditioner_frequency = Some(freq);
+                dense_ilu_preconditioner_build_seconds += ilu_build_start.elapsed().as_secs_f64();
+            }
 
             // 3. Solve, coupling typed driver models to the BEM through the
             // full two-port radiation matrix. Impedance ratios are
@@ -5800,10 +5883,11 @@ fn try_run_simulation_with_config_inner(
                         hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
-                        None,
+                        serial_dense_preconditioner.as_ref(),
                         iteration_guess.as_deref(),
                         &mut sentinel,
                         structural_velocity.as_deref(),
+                        dense_factor.as_ref(),
                         control,
                     )?;
                     (pressure, Some(coupling))
@@ -5821,10 +5905,11 @@ fn try_run_simulation_with_config_inner(
                         hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
-                        None,
+                        serial_dense_preconditioner.as_ref(),
                         iteration_guess.as_deref(),
                         &mut sentinel,
                         structural_velocity.as_deref(),
+                        dense_factor.as_ref(),
                         control,
                     )?;
                     (pressure, None)
@@ -6117,6 +6202,8 @@ fn try_run_simulation_with_config_inner(
             exact_residual_evaluations += output.exact_residual_evaluations;
             operator_build_seconds += output.operator_build_seconds;
             hmatrix_preconditioner_build_seconds += output.hmatrix_preconditioner_build_seconds;
+            dense_factor_build_seconds += output.dense_factor_build_seconds;
+            dense_ilu_preconditioner_build_seconds += output.dense_ilu_preconditioner_build_seconds;
             if let Some(warm_start) = warm_start.as_deref_mut() {
                 if warm_start.surface_pressure_by_frequency.len() < n_freqs {
                     warm_start
@@ -6151,6 +6238,8 @@ fn try_run_simulation_with_config_inner(
     provenance.timings = Some(SimulationTimings {
         operator_build_seconds,
         hmatrix_preconditioner_build_seconds,
+        dense_factor_build_seconds,
+        dense_ilu_preconditioner_build_seconds,
         core_sweep_seconds: total,
     });
     // Compat fill of the deprecated per-driver vectors (the driver matrix
@@ -6767,6 +6856,7 @@ fn solve_bem_with_driver_velocities_and_structure(
         sentinel,
         structural_cabinet_velocity,
         None,
+        None,
     )
 }
 
@@ -6788,6 +6878,7 @@ fn solve_bem_with_driver_velocities_and_structure_control(
     guess: Option<&[Complex64]>,
     sentinel: &mut ExactResidualSentinel,
     structural_cabinet_velocity: Option<&[Complex64]>,
+    dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
 ) -> Result<Vec<Complex64>, SimulationError> {
     if let Some(control) = control {
@@ -6829,13 +6920,14 @@ fn solve_bem_with_driver_velocities_and_structure_control(
         let matrix = dense_matrix.ok_or_else(|| {
             SimulationError::new("dense BEM matrix was not assembled for dense solve")
         })?;
-        solve_bem_system_with_preconditioner_control(
+        solve_bem_system_with_factor_control(
             matrix,
             &rhs,
             guess,
             config,
             gcro_dr_subspace.as_mut(),
             dense_preconditioner,
+            dense_factor,
             control,
         )
     }
@@ -6921,6 +7013,7 @@ fn solve_unit_load_radiation_matrix(
         sentinel,
         structural_cabinet_velocity,
         None,
+        None,
     )
 }
 
@@ -6941,6 +7034,7 @@ fn solve_unit_load_radiation_matrix_control(
     guess: Option<&[Complex64]>,
     sentinel: &mut ExactResidualSentinel,
     structural_cabinet_velocity: Option<&[Complex64]>,
+    dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
 ) -> Result<Vec<Vec<Complex64>>, SimulationError> {
     if let Some(control) = control {
@@ -7095,6 +7189,7 @@ fn solve_unit_load_radiation_matrix_control(
             guess,
             sentinel,
             structural_cabinet_velocity,
+            dense_factor,
             control,
         )?;
         let forces = integrate_driver_axial_forces(elements, speaker_mesh, &pressure);
@@ -7160,6 +7255,7 @@ pub(crate) fn solve_typed_driver_coupling(
         sentinel,
         None,
         None,
+        None,
     )
 }
 
@@ -7180,6 +7276,7 @@ fn solve_typed_driver_coupling_with_structure_control(
     guess: Option<&[Complex64]>,
     sentinel: &mut ExactResidualSentinel,
     structural_cabinet_velocity: Option<&[Complex64]>,
+    dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
 ) -> Result<(Vec<Complex64>, TypedDriverCoupling), SimulationError> {
     if let Some(control) = control {
@@ -7204,6 +7301,7 @@ fn solve_typed_driver_coupling_with_structure_control(
         guess,
         sentinel,
         structural_cabinet_velocity,
+        dense_factor,
         control,
     )?;
     // 2. Direct network solve. Use one N-port implementation for every
@@ -7232,6 +7330,7 @@ fn solve_typed_driver_coupling_with_structure_control(
         guess,
         sentinel,
         structural_cabinet_velocity,
+        dense_factor,
         control,
     )?;
     Ok((surface_pressure, coupling))

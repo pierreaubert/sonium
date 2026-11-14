@@ -140,7 +140,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         .summary
         .telemetry
         .hmatrix_preconditioner_build_seconds;
+    let dense_factor_build_seconds = result.summary.telemetry.dense_factor_build_seconds;
+    let dense_ilu_preconditioner_build_seconds = result
+        .summary
+        .telemetry
+        .dense_ilu_preconditioner_build_seconds;
     let setup_build_share_upper_bound = (operator_build_seconds + preconditioner_build_seconds)
+        / result.summary.elapsed_seconds.max(f64::MIN_POSITIVE);
+    let factor_preconditioner_setup_share_upper_bound = (preconditioner_build_seconds
+        + dense_factor_build_seconds
+        + dense_ilu_preconditioner_build_seconds)
         / result.summary.elapsed_seconds.max(f64::MIN_POSITIVE);
     let report = json!({
         "kind": "phase_b_product_optimization_probe",
@@ -159,7 +168,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         "total_seconds": result.summary.elapsed_seconds,
         "operator_build_seconds": operator_build_seconds,
         "hmatrix_preconditioner_build_seconds": preconditioner_build_seconds,
+        "dense_factor_build_seconds": dense_factor_build_seconds,
+        "dense_ilu_preconditioner_build_seconds": dense_ilu_preconditioner_build_seconds,
         "setup_build_share_upper_bound": setup_build_share_upper_bound,
+        "factor_preconditioner_setup_share_upper_bound": factor_preconditioner_setup_share_upper_bound,
         "setup_note": "parallel frequency-lane setup durations are summed, so the share is a conservative upper bound",
         "rayon_threads": rayon::current_num_threads(),
         "worktree_revision": std::process::Command::new("git").args(["rev-parse", "HEAD"]).output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()),

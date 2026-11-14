@@ -591,6 +591,12 @@ pub struct OptimizationTelemetry {
     /// CPU H-matrix preconditioner construction during this invocation.
     #[serde(default)]
     pub hmatrix_preconditioner_build_seconds: f64,
+    /// CPU dense LU factorization, once per direct-solve frequency.
+    #[serde(default)]
+    pub dense_factor_build_seconds: f64,
+    /// CPU dense ILU setup, including any refreshes during a sweep.
+    #[serde(default)]
+    pub dense_ilu_preconditioner_build_seconds: f64,
     pub gradient_evaluations: usize,
     pub accepted_gradient_steps: usize,
     pub failed_evaluations: usize,
@@ -1264,6 +1270,8 @@ struct RunContext<'a> {
     exact_residual_evaluations: usize,
     operator_build_seconds: f64,
     hmatrix_preconditioner_build_seconds: f64,
+    dense_factor_build_seconds: f64,
+    dense_ilu_preconditioner_build_seconds: f64,
     gradient_evaluations: usize,
     accepted_gradient_steps: usize,
 }
@@ -1512,6 +1520,9 @@ impl<'a> RunContext<'a> {
                         self.operator_build_seconds += timings.operator_build_seconds;
                         self.hmatrix_preconditioner_build_seconds +=
                             timings.hmatrix_preconditioner_build_seconds;
+                        self.dense_factor_build_seconds += timings.dense_factor_build_seconds;
+                        self.dense_ilu_preconditioner_build_seconds +=
+                            timings.dense_ilu_preconditioner_build_seconds;
                     }
                     match candidate_metrics(
                         &result,
@@ -1551,6 +1562,9 @@ impl<'a> RunContext<'a> {
                             self.operator_build_seconds += timings.operator_build_seconds;
                             self.hmatrix_preconditioner_build_seconds +=
                                 timings.hmatrix_preconditioner_build_seconds;
+                            self.dense_factor_build_seconds += timings.dense_factor_build_seconds;
+                            self.dense_ilu_preconditioner_build_seconds +=
+                                timings.dense_ilu_preconditioner_build_seconds;
                         }
                         candidate_metrics(
                             &result,
@@ -1636,6 +1650,8 @@ impl<'a> RunContext<'a> {
             exact_residual_evaluations: self.exact_residual_evaluations,
             operator_build_seconds: self.operator_build_seconds,
             hmatrix_preconditioner_build_seconds: self.hmatrix_preconditioner_build_seconds,
+            dense_factor_build_seconds: self.dense_factor_build_seconds,
+            dense_ilu_preconditioner_build_seconds: self.dense_ilu_preconditioner_build_seconds,
             gradient_evaluations: self.gradient_evaluations,
             accepted_gradient_steps: self.accepted_gradient_steps,
             failed_evaluations,
@@ -1776,6 +1792,8 @@ fn optimize_with_evaluator(
         exact_residual_evaluations,
         operator_build_seconds: 0.0,
         hmatrix_preconditioner_build_seconds: 0.0,
+        dense_factor_build_seconds: 0.0,
+        dense_ilu_preconditioner_build_seconds: 0.0,
         gradient_evaluations: 0,
         accepted_gradient_steps: 0,
     };

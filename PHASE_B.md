@@ -1,26 +1,19 @@
-# Phase B implementation record (branch `phase-b`, base 44e1531d)
+# Phase B implementation and acceptance record
 
 Source plan: `muse-20261031.md` §6 Phase B (B1–B6) in the parent
-`all_of_sonium` checkout. Phase A outcomes already in the base commit
+`all_of_sonium` checkout. Phase A outcomes already in the original base commit
 (checked `try_tabulate`, connectivity-fingerprint topology cache in
 H1, PCG true-residual certification, GMRES candidate fix) are built
-on, not re-done. Phase A/C1/QA agents work concurrently in other
-checkouts; this branch touches only the files listed per item.
+on, not re-done. This record began on branch `phase-b` at base
+`44e1531d`; the changes are now on `main`.
 
-Local verification scaffolding (NOT part of this deliverable):
-`crates/sonium-fem/src/physics/solid/contact/type25_triangle_impact.rs`
-is copied untracked from the main checkout and excluded via
-`.git/info/exclude`, because base HEAD declares the module but the
-QA agent has not committed the file yet. Delete the copy on rebase
-once their wave lands it.
-
-## Acceptance status (2026-11-13 follow-up)
+## Acceptance status (2026-11-14 follow-up)
 
 | Item | Current acceptance state |
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | 1,984-panel dense/compressed parity passes; the 20,102-panel × 24-frequency run is in progress. |
-| B3 | Reuse mechanism and room-FEM driver exist. The measured 20-iteration product loop has operator assembly ≥43.2% of wall; dense LU factor setup is not timed separately, so the <15% factor-setup criterion remains open. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. A six-candidate product smoke measured factor/preconditioner setup at ≤3.4% of wall; the full 20-step and 20k × 24 acceptance runs still need setup timing from the new build. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup; repeat on an idle host before quoting a speedup. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists; ≥10k-panel BEM scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
@@ -240,6 +233,17 @@ The current performance records and their concurrency limits are in
   not separately reported. B3's <15% factor-setup criterion is
   therefore not yet established. The 20k × 24 B2 sweep remains
   the other B3 acceptance target.
+- **2026-11-14 reuse follow-up:** the CPU speaker sweep now factors a
+  dense direct operator once per frequency and reuses it for all typed
+  driver unit loads, final field solves, and structural feedback solves.
+  The serial dense iterative path also retains an ILU across right-hand
+  sides and nearby frequencies, matching the parallel lane policy.
+  Separate LU and ILU setup counters enter simulation provenance and
+  staged telemetry. A six-candidate product smoke with two frequency
+  lanes measured 4.922 s of LU setup in 145.064 s wall, an upper-bound
+  share of **3.39%**; all six candidates completed with no failed solves.
+  This was a dirty-worktree run sharing the host with B2, so the full
+  clean-commit 20-step acceptance rerun remains necessary.
 
 ## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
 

@@ -109,6 +109,23 @@ uses LU through 3,500 DOFs, with the six-candidate crossover smoke run
 completing 2,736–3,126-DOF candidates in 21.3–28.3 s under the same
 shared-machine conditions.
 
+### Dense factor reuse smoke (2026-11-14)
+
+The CPU sweep now factors a dense direct operator once per frequency and
+reuses its LU factors across the typed driver's unit-load, final-field,
+and structural-feedback right-hand sides. Serial dense iterative sweeps
+also cache ILU across nearby frequencies. Separate setup counters feed
+simulation provenance and staged telemetry. A dirty-worktree smoke of
+`phase_b_product_optimization target/phase-b-product-factor-reuse-smoke 1 16`
+completed all six preview candidates at 16 Rayon threads, with candidate
+times 21.045–27.840 s and zero failed evaluations. Dense LU factor setup
+summed to 4.922 s over two frequency lanes, H-matrix and dense ILU setup
+were zero, and total wall was 145.064 s. The summed-lane setup share was
+**3.39%**, an upper bound on wall occupancy and below the 15% B3 target
+for this smoke. The host also ran the B2 sweep, and the full 20-step
+clean-commit acceptance rerun is still required. Raw artifact:
+`target/phase-b-product-factor-reuse-smoke/phase_b_probe.json`.
+
 Probe: `phase_b_lagged_amortization` (~100k DOFs, 10 solves).
 Stateless 18.9 s / 10 builds; lagged 15.1 s / 2 builds / 133 vs
 110 iterations (0.80× wall). Cold-baseline policy variant measured
