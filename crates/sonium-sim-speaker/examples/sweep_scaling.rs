@@ -59,6 +59,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         .unwrap_or(option("--max-frequency").unwrap_or("800"))
         .parse()?;
     let repeats: usize = option("--repeats").unwrap_or("3").parse()?;
+    let aca_tolerance = option("--aca-tolerance")
+        .map(str::parse::<f64>)
+        .transpose()?
+        .unwrap_or(SolverConfig::default().hmatrix_aca_tolerance);
+    let coarse_only = args
+        .iter()
+        .any(|argument| argument == "--phase-b-coarse-only");
+    let phase_b_acceptance = args
+        .iter()
+        .any(|argument| argument == "--phase-b-acceptance");
     if count < 2
         || repeats == 0
         || thread_counts.is_empty()
@@ -67,9 +77,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         || maximum < 200.0
         || !mesh_frequency.is_finite()
         || mesh_frequency < maximum
+        || !aca_tolerance.is_finite()
+        || aca_tolerance <= 0.0
+        || aca_tolerance > SolverConfig::default().tolerance
+        || (coarse_only && !phase_b_acceptance)
     {
         return Err(
-            "positive threads/repeats, >=2 frequencies and max-frequency >=200 required".into(),
+            "positive threads/repeats, >=2 frequencies, max-frequency >=200, valid ACA tolerance, and --phase-b-acceptance for --phase-b-coarse-only required".into(),
         );
     }
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
@@ -104,6 +118,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let config = SolverConfig {
             direct_threshold: 0,
             hmatrix_threshold: 1,
+            hmatrix_aca_tolerance: aca_tolerance,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -123,6 +138,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "accepted": false,
             "mesh_panels": mesh.triangles.len(),
             "mesh_seconds": mesh_seconds,
+            "hmatrix_aca_tolerance": aca_tolerance,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,
             "receivers": points.len(),
@@ -141,10 +157,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("Wrote {output}");
         return Ok(());
     }
-    if args
-        .iter()
-        .any(|argument| argument == "--phase-b-acceptance")
-    {
+    if phase_b_acceptance {
         if count != 24 || maximum > 1_750.0 || !(20_000..=22_000).contains(&mesh.triangles.len()) {
             return Err("Phase B acceptance requires 24 frequencies ending at or below 1,750 Hz and 20k–22k speaker panels".into());
         }
@@ -170,6 +183,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let compressed_config = SolverConfig {
             direct_threshold: 0,
             hmatrix_threshold: 1,
+            hmatrix_aca_tolerance: aca_tolerance,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -199,6 +213,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "coarse_panels": coarse_mesh.triangles.len(),
             "receivers": points.len(),
             "mesh_seconds": mesh_seconds,
+            "hmatrix_aca_tolerance": aca_tolerance,
             "coarse_dense_seconds": dense_seconds,
             "coarse_compressed_seconds": compressed_seconds,
             "coarse_dense_operator_build_seconds": dense.provenance.timings.map(|timings| timings.operator_build_seconds),
@@ -217,14 +232,26 @@ fn main() -> Result<(), Box<dyn Error>> {
             "toolchain": std::process::Command::new("rustc").arg("--version").output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()),
         });
         std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
-        println!(
-            "2k-panel dense/compressed parity: {coarse_error:.3e}; starting 20k-panel × 24-frequency sweep"
-        );
+        if coarse_only {
+            println!("2k-panel dense/compressed parity diagnostic: {coarse_error:.3e}");
+        } else {
+            println!(
+                "2k-panel dense/compressed parity: {coarse_error:.3e}; starting 20k-panel × 24-frequency sweep"
+            );
+        }
         if !coarse_error.is_finite() || coarse_error > 1.0e-6 {
             return Err("2k-panel compressed/dense field parity exceeded 1e-6".into());
         }
+        if coarse_only {
+            artifact["status"] = json!("coarse_parity_only");
+            artifact["diagnostic_only"] = json!(true);
+            std::fs::write(output, serde_json::to_vec_pretty(&artifact)?)?;
+            println!("Wrote {output}");
+            return Ok(());
+        }
 
         let full_config = SolverConfig {
+            hmatrix_aca_tolerance: aca_tolerance,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -280,6 +307,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             &model,
             &points,
             &SolverConfig {
+                hmatrix_aca_tolerance: aca_tolerance,
                 parallel_frequency_sweep: false,
                 ..Default::default()
             },
@@ -301,6 +329,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     &model,
                     &points,
                     &SolverConfig {
+                        hmatrix_aca_tolerance: aca_tolerance,
                         max_frequency_lanes: Some(threads),
                         ..Default::default()
                     },
@@ -330,6 +359,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     &model,
                     &points,
                     &SolverConfig {
+                        hmatrix_aca_tolerance: aca_tolerance,
                         gpu_validation: policy,
                         ..Default::default()
                     },
@@ -363,6 +393,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "toolchain":std::process::Command::new("rustc").arg("--version").output().ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()),
         "available_threads":std::thread::available_parallelism().map(usize::from).unwrap_or(1),
         "mesh_triangles":mesh.triangles.len(), "mesh_seconds":mesh_seconds,
+        "hmatrix_aca_tolerance":aca_tolerance,
         "frequencies_hz":reference.frequencies, "receivers":points.len(),
         "memory_note":"VmHWM is the cumulative process high-water mark, not per-run allocation", "rows":rows });
     let output = option("--output").unwrap_or("speaker-sweep-scaling.json");
