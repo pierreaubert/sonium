@@ -14,7 +14,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | The 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. This run had dirty-worktree provenance, so a clean publication rerun remains. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. The 20k × 24 sweep was built before setup timing existed, so its <15% criterion remains unmeasured. |
-| B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending before quoting a speedup. |
+| B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The strict gate now checks exterior SPL and directivity convergence, but the preview's retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
 
@@ -261,7 +261,7 @@ The current performance records and their concurrency limits are in
   was 1,079,484 KiB. This satisfies B3's 20-step setup target;
   the 20k × 24 sweep was built before setup timing was added.
 
-## B4 — One resident GPU story (done: typed residency + end-to-end numbers)
+## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
 The persistent device-resident session already existed
 (`CudaLinearSolveSession`: persistent device CSR, retained
@@ -294,6 +294,15 @@ published honest end-to-end numbers for it:
   is follow-up work. The audit's "one story" is satisfied at the
   solver-session layer with typed staging; driver consolidation
   was not attempted in this branch.
+- **2026-11-14 driver audit:** The BEM CUDA frequency-sweep path does keep
+  one `CudaTbemGmresSession`, device RHS, and geometry buffers across
+  frequencies, while the FEM CUDA thermal time stepper keeps its device
+  operator, preconditioner, and Krylov workspace across steps. These are
+  persistent device paths, but the TBEM sweep is a dense path restricted
+  to fewer than 1,000 DOFs. The compressed CUDA H-matrix session retains
+  its buffers across right-hand sides at one frequency and has no
+  frequency-update operation. A product-size compressed BEM CUDA sweep
+  therefore remains outside the demonstrated B4 driver coverage.
 - **Remaining-parts follow-up (2026-10-31, post-merge): one FEM
   driver consolidated.** The rotating-machine A_z Newton loop
   (`physics/electromagnetics/rotating_machine/az.rs`,
