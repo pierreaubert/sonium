@@ -544,6 +544,21 @@ published honest end-to-end numbers for it:
   `target/phase-b-product-gate-candidate-20261114-clean/gate_report.json`;
   that rerun records clean revision `1bc2b091`.
   This is a failed convergence result, so no candidate was promoted.
+- **2026-11-14 finer-ladder diagnosis:** Three further clean-revision
+  saved-candidate runs also failed the exterior gate. Requested
+  0.006/0.004/0.003 m resolved to 72/104/140 rim segments and missed the
+  2% limit at 4, 8, and 16 kHz (2.08%, 2.61%, 2.44%). Requested
+  0.003/0.0025/0.002 m resolved to 140/164/208 segments and missed at
+  2 kHz (2.79%); 0.0025/0.002/0.0016 m resolved to 164/208/256 segments
+  and missed at 8 and 16 kHz (2.84% and 3.60%). The ignored reports are
+  under `target/phase-b-product-gate-candidate-20261114-finer*/`.
+  In the sealed multi-driver path, every surface triangle is joined to a
+  single central cavity node; `max_element_size_m` only changes the driver
+  rim arc. For this 0.25×0.40×0.20 m cabinet, the center-to-corner edge
+  remains about 0.256 m at every level, roughly 12 wavelengths at 16 kHz
+  in 343 m/s air. Therefore, continued rim-only refinement is not a
+  credible volume-mesh convergence route. The product mesh needs genuine
+  interior refinement and a scalable coupled solve before B6 promotion.
 - **2026-11-14 staged product routing:** Refinement previously forced
   H-matrix solves at every DOF count, and validation reverted to the
   generic 3,000-DOF direct threshold. Both paths now use the measured
