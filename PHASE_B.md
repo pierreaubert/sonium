@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. The actual 20,102-panel speaker CPU/CUDA two-frequency pair passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; CUDA/CPU wall ratio was 0.917 in one pair, with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. The product-size 24-frequency sweep and repeated timing remain open. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A finer 0.06/0.04/0.03 m 1 kHz diagnostic reduced the last far-field change to 2.94%, but its maximum adjacent observable error remains 65.4%. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries: last-step far-field change was 0.470%, but the maximum adjacent observable error was 78.9% and the sweep took 601 s. Volume-weighted cavity-pressure reporting corrected the mesh-node averaging bias; a matched 0.06/0.04/0.03 m 1 kHz rerun still had a 66.6% maximum adjacent error. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -1239,12 +1239,49 @@ A clean-commit 1 kHz diagnostic on `96ddf47b` used the finer
 0.06/0.04/0.03 m ladder (616/1,452/2,499 nodes and
 1,880/4,918/9,075 tetrahedra). The final far-field pressure change
 fell to 2.936%, while the maximum adjacent product-observable error
-remained 65.387%. Its largest component was the complex mean cavity
-pressure (65.387%); driver 0 velocity changed by 25.029% and mean
-absolute pressure by 27.198%. All three solves had relative residuals
+remained 115.902% over both steps. On the final 0.04→0.03 m step,
+the largest component was complex mean cavity pressure (65.387%);
+driver 0 velocity changed by 25.029% and mean absolute pressure by
+27.198%. All three solves had relative residuals
 at or below 8.09e-11. This is a one-frequency diagnostic, so it cannot
 pass the seven-frequency gate. The report and sweep are retained at
 `target/phase-b-volume-mesh-gate-1000hz-finer/` (SHA-256 of
 `gate_report.json`: `1f58689a9ce2606e969865494ab7f604d1eff1c36db15fc5a5e30a736b169864`;
 `broadband_mesh_reference.json`:
 `452897fdbbd1d8084688e5e9c1e5f8c025aa1f18922a1d650c13719bf0c5ccf1`).
+
+The next 0.04/0.03/0.025 m ladder resolved to 1,452/2,499/3,762
+nodes and 4,918/9,075/13,721 tetrahedra; its maximum measured edge
+fell to 0.0433 m. On clean revision `5cf54659`, the 0.025 m level
+failed compressed field-split ILU setup after 556.745 s of sweep work:
+six pivots were below the default relative threshold. The strict ILU
+setup now retries with bounded lower thresholds, retaining the
+skipped-pivot check. On clean revision `7b53a12c`, the same ladder
+solved with all relative residuals at or below 9.16e-11. Its final
+far-field pressure change was 0.470%, but the maximum adjacent
+product-observable error was 78.859%, dominated by complex mean cavity
+pressure on the final step. The sweep took 601.159 s and peaked at
+1,623,368 KiB process RSS. The diagnostic-only report and sweep are
+under `target/phase-b-volume-mesh-gate-1000hz-finest-ilu-retry/`
+(SHA-256: `gate_report.json`
+`fe467e730a79049650a22b601aa106e7433748dfaab0f8ebb252f07b0c099b20`,
+`broadband_mesh_reference.json`
+`5208242b0f548c675c51cb7d41d24fc61217ca37c15211e347f2c3bf65a5c894`).
+
+The monolithic reference formerly averaged pressure by counting nodes,
+which biases a field's mean when mesh density varies. It now integrates
+complex P1 pressure by tetrahedron volume and uses four-point quadrature
+for mean absolute pressure. A clean matched 0.06/0.04/0.03 m 1 kHz rerun
+on `8b9a4a68` kept solver residuals, driver velocities, and far-field
+quantities bitwise identical to the pre-change run. The final-step
+complex mean-pressure change fell from 65.387% to 22.616%; the full
+ladder maximum fell from 115.902% to 66.649%, now set by driver 0
+velocity on the first step. The final-step maximum remains 25.384% on
+mean absolute pressure. The sweep took 200.211 s and peaked at
+1,376,880 KiB process RSS. Its diagnostic-only artifacts are under
+`target/phase-b-volume-mesh-gate-1000hz-finer-volume-mean/` (SHA-256:
+`gate_report.json` `aa47e99bb33c4ed85fa5ac9d0789708fabd370fc66bc838591899ce00533b137`,
+`broadband_mesh_reference.json`
+`188a4874067ffc2aa3c62ca988633d17dadaa7738129fbed1b6918b4fe614bdc`).
+Further physical refinement and a scalable seven-frequency solve are
+still required before promotion.
