@@ -1,0 +1,194 @@
+//! Compare end-to-end CPU and retained CUDA MLFMM solves on a physical sphere.
+//!
+//! Set `PHASE_B_MLFMM_THETA=201` and `PHASE_B_MLFMM_PHI=250` for exactly
+//! 100,000 Tri3 panels. `PHASE_B_MLFMM_CPU_ONLY=1` records a bounded CPU
+//! preflight while the GPU is unavailable. Build with `--features cuda`.
+
+// Rust guideline compliant 2026-10-09
+
+#[cfg(feature = "cuda")]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use serde_json::json;
+    use sonium_bem::core::bem_solver::{
+        AssemblyMethod, BemProblem, BemSolver, CudaMlfmmPreconditioner, SolverMethod,
+    };
+    use sonium_bem::core::mesh::generators::generate_sphere_mesh;
+    use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
+    use sonium_solvers::iterative::DeviceInitialGuess;
+    use std::time::Instant;
+
+    let theta = std::env::var("PHASE_B_MLFMM_THETA")
+        .unwrap_or_else(|_| "21".into())
+        .parse::<usize>()?;
+    let phi = std::env::var("PHASE_B_MLFMM_PHI")
+        .unwrap_or_else(|_| "25".into())
+        .parse::<usize>()?;
+    // These bounds cover the 100k-panel acceptance case without accidental
+    // million-panel allocations in a benchmark command.
+    if !(3..=201).contains(&theta) || !(3..=250).contains(&phi) {
+        return Err("sphere resolution must satisfy 3<=theta<=201 and 3<=phi<=250".into());
+    }
+    let frequency_hz = std::env::var("PHASE_B_MLFMM_FREQUENCY_HZ")
+        .unwrap_or_else(|_| "200".into())
+        .parse::<f64>()?;
+    if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
+        return Err("frequency must be finite and positive".into());
+    }
+    let cpu_only = std::env::var("PHASE_B_MLFMM_CPU_ONLY").is_ok_and(|value| value == "1");
+    let output = std::env::var("PHASE_B_MLFMM_OUTPUT")
+        .unwrap_or_else(|_| "target/phase-b-cuda-mlfmm-sphere.json".into());
+
+    let mesh_started = Instant::now();
+    let mut problem = BemProblem::try_rigid_sphere_scattering(0.5, frequency_hz, 343.0, 1.21)?;
+    problem.mesh = generate_sphere_mesh(0.5, theta, phi);
+    let mesh_seconds = mesh_started.elapsed().as_secs_f64();
+    let panels = problem.mesh.elements.len();
+    let solver = BemSolver {
+        solver_method: SolverMethod::Gmres,
+        assembly_method: AssemblyMethod::Mlfmm,
+        tolerance: 1e-6,
+        max_iterations: 600,
+        gmres_restart: 60,
+        compressed_exact_residual_dof_limit: 0,
+        ..BemSolver::default()
+    };
+
+    eprintln!("CPU MLFMM solve: {panels} Tri3 panels at {frequency_hz} Hz");
+    let cpu_started = Instant::now();
+    let cpu_solution = solver.solve(&problem)?;
+    let cpu_total_seconds = cpu_started.elapsed().as_secs_f64();
+    let cpu_peak_rss_kib = process_peak_rss_kib();
+    let revision = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()?;
+    let clean = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .output()?;
+    let source_revision = String::from_utf8_lossy(&revision.stdout).trim().to_owned();
+    let worktree_clean = clean.status.success() && clean.stdout.is_empty();
+
+    if cpu_only {
+        let report = json!({
+            "schema_version": 1,
+            "kind": "phase_b_cpu_mlfmm_sphere_preflight",
+            "diagnostic_only": true,
+            "gpu_measurement": false,
+            "physical_scope": "rigid-sphere scattering; non-synthetic Tri3 BEM matrix",
+            "panels": panels,
+            "theta": theta,
+            "phi": phi,
+            "frequency_hz": frequency_hz,
+            "mesh_seconds_outside_timing": mesh_seconds,
+            "cpu_total_seconds": cpu_total_seconds,
+            "cpu_peak_rss_kib": cpu_peak_rss_kib,
+            "revision": source_revision,
+            "worktree_clean": worktree_clean,
+            "rayon_threads": rayon::current_num_threads(),
+        });
+        std::fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
+        println!("Wrote {output}");
+        return Ok(());
+    }
+
+    eprintln!("CUDA MLFMM solve: {panels} Tri3 panels at {frequency_hz} Hz");
+    let gpu_started = Instant::now();
+    let pool = MemoryPool::new(CudaBackend::new_default()?, MemoryPoolConfig::default())?;
+    let backend_init_seconds = gpu_started.elapsed().as_secs_f64();
+    let stats_before = pool.backend().begin_runtime_stats();
+    let setup_started = Instant::now();
+    let mut session =
+        solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)?;
+    let setup_seconds = setup_started.elapsed().as_secs_f64();
+    let solve_started = Instant::now();
+    let solve = session.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
+    let solve_seconds = solve_started.elapsed().as_secs_f64();
+    let download_started = Instant::now();
+    let gpu_solution = session.download_solution()?;
+    let download_seconds = download_started.elapsed().as_secs_f64();
+    let gpu_total_seconds = gpu_started.elapsed().as_secs_f64();
+    let relative_l2 = relative_l2(
+        &gpu_solution.surface_pressure,
+        &cpu_solution.surface_pressure,
+    );
+    let parity_passed = relative_l2.is_finite()
+        && relative_l2 <= 1e-5
+        && solve.mlfmm_relative_residual.is_finite()
+        && solve.mlfmm_relative_residual <= 1e-6;
+    let stats = pool.backend().runtime_stats_since(stats_before);
+    let report = json!({
+        "schema_version": 1,
+        "kind": "phase_b_cuda_mlfmm_rigid_sphere_comparison",
+        "diagnostic_only": true,
+        "product_speaker_evidence": false,
+        "physical_scope": "rigid-sphere scattering; non-synthetic Tri3 BEM matrix",
+        "cpu_cuda_surface_parity_passed": parity_passed,
+        "panels": panels,
+        "theta": theta,
+        "phi": phi,
+        "frequency_hz": frequency_hz,
+        "mesh_seconds_outside_timing": mesh_seconds,
+        "cpu_total_seconds": cpu_total_seconds,
+        "gpu_total_seconds_including_backend_init": gpu_total_seconds,
+        "gpu_backend_init_seconds": backend_init_seconds,
+        "gpu_host_build_and_upload_seconds": setup_seconds,
+        "gpu_solve_seconds": solve_seconds,
+        "gpu_download_seconds": download_seconds,
+        "gpu_iterations": solve.iterations,
+        "gpu_mlfmm_relative_residual": solve.mlfmm_relative_residual,
+        "cpu_gpu_surface_relative_l2": relative_l2,
+        "h2d_bytes": stats.transfer.h2d_bytes,
+        "d2h_bytes": stats.transfer.d2h_bytes,
+        "device_allocation_operations": stats.allocation_operations,
+        "device_live_allocation_bytes": stats.live_allocation_bytes,
+        "cpu_peak_rss_kib": cpu_peak_rss_kib,
+        "cumulative_process_peak_rss_kib": process_peak_rss_kib(),
+        "revision": source_revision,
+        "worktree_clean": worktree_clean,
+        "rayon_threads": rayon::current_num_threads(),
+    });
+    std::fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
+    if !parity_passed {
+        return Err(format!(
+            "MLFMM parity or residual failed: relative L2 {relative_l2:.3e}, residual {:.3e}",
+            solve.mlfmm_relative_residual
+        )
+        .into());
+    }
+    println!("Wrote {output}");
+    Ok(())
+}
+
+#[cfg(feature = "cuda")]
+fn relative_l2(a: &[num_complex::Complex64], b: &[num_complex::Complex64]) -> f64 {
+    if a.len() != b.len() {
+        return f64::INFINITY;
+    }
+    let difference = a
+        .iter()
+        .zip(b)
+        .map(|(actual, expected)| (actual - expected).norm_sqr())
+        .sum::<f64>()
+        .sqrt();
+    let reference = b.iter().map(|value| value.norm_sqr()).sum::<f64>().sqrt();
+    difference / reference.max(f64::MIN_POSITIVE)
+}
+
+#[cfg(feature = "cuda")]
+fn process_peak_rss_kib() -> Option<usize> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
+
+#[cfg(not(feature = "cuda"))]
+fn main() {
+    eprintln!("phase_b_cuda_mlfmm_sphere requires --features cuda");
+    std::process::exit(2);
+}
