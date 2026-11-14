@@ -12,8 +12,8 @@ on, not re-done. This record began on branch `phase-b` at base
 | Item | Current acceptance state |
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
-| B2 | The 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. This run had dirty-worktree provenance, so a clean publication rerun remains. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. The 20k × 24 sweep was built before setup timing existed, so its <15% criterion remains unmeasured. |
+| B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. On the clean 20k × 24 sweep, H-matrix operator construction still consumed 74.3% of wall; the broad <15% setup target is unmet. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The strict gate now checks exterior SPL and directivity convergence, but the preview's retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
@@ -171,6 +171,15 @@ The current performance records and their concurrency limits are in
   completion, parity, and a diagnostic time/memory record. A
   clean-commit rerun is needed for B5 publication and to time B3
   setup on the full B2 sweep.
+- **2026-11-14 clean-commit acceptance rerun:** the same 20,102-panel
+  24-frequency sweep completed from clean revision `06eba344` with
+  `accepted=true`, a passed 1e-6 residual gate, and 1.953e-7
+  maximum relative receiver-field error against dense on 1,984
+  panels. Full-sweep wall time was 9,449.358 s at 16 Rayon threads;
+  process VmHWM was 6,450,736 KiB. Source provenance is clean, but
+  several focused test builds shared the host during this run, so
+  the wall time is diagnostic rather than an idle-machine speed claim.
+  The ignored artifact is `target/phase-b-speaker-sweep-clean-2.json`.
 
 ## B3 — Lagged preconditioners + assembly pools (partial: B2 setup timing open)
 
@@ -260,6 +269,15 @@ The current performance records and their concurrency limits are in
   wall, an upper-bound setup share of **3.11%**. Process VmHWM
   was 1,079,484 KiB. This satisfies B3's 20-step setup target;
   the 20k × 24 sweep was built before setup timing was added.
+- **2026-11-14 full-sweep setup measurement:** the clean-commit B2
+  rerun measured 7,018.785 s of H-matrix operator construction in
+  9,449.358 s wall, or 74.28%. H-matrix preconditioner construction
+  was only 0.242 s (0.003% of wall); the sweep used neither dense LU
+  nor dense ILU. The narrow preconditioner-reuse part of B3 works,
+  while the broader <15% setup-share acceptance is not met because
+  the frequency-dependent H-matrix operator is rebuilt at every
+  frequency. Host-sharing makes the exact ratio exploratory, but
+  it does not turn a 74% measured share into evidence of <15%.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
