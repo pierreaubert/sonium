@@ -258,10 +258,33 @@ both corrected RHS and eliminated matrix against the column-elimination
 equations. A clean idle rerun is needed before calibrating a thread
 crossover or quoting the absolute speedup.
 
-The exact 10,000-panel BEM thread-scaling probe was compiled at clean
-commit `06eba344` and started with one repeat at 1, 8, 16, 32, and
-64 threads. It produced no first result row after about 12 minutes
-from the header during the one-thread leg and was stopped. That bound
-includes mesh creation before the timed solve, so it is not a BEM
-solve-time measurement. The seven-repeat BEM deck and its confidence
-intervals remain unmeasured.
+### Clean 10,000-panel BEM full-solve scaling (2026-11-14)
+
+The release `phase_b_auto_crossover` example ran on clean commit
+`e2e2ebd9` on `horn` (AMD Ryzen Threadripper PRO 3995WX, 64 cores,
+128 logical CPUs). A `51×100` sphere grid produced exactly 10,000
+constant panels. At `kD=10`, a rigid scattering problem used
+Burton–Miller stabilization, GMRES tolerance `1e-6`, and the production
+`AssemblyMethod::Auto` policy, which resolved to MLFMM. Mesh creation
+took 1.081 s outside the timed solves. Each worker count ran seven
+fresh full solves, including assembly and preconditioner setup, in a
+Rayon pool of that size. The harness checked every pressure vector
+against the one-worker result at a relative L2 tolerance of `1e-5`.
+
+| Workers | Median solve | Min/max median interval | Speedup vs 1 | Max relative L2 difference | Cumulative VmHWM |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 307.657 s | 304.071–327.699 s | 1.00× | 0 | 43.77 GiB |
+| 8 | 201.772 s | 192.595–213.396 s | 1.52× | 3.404e-13 | 43.83 GiB |
+| 16 | 188.318 s | 187.187–191.551 s | 1.63× | 3.424e-13 | 43.88 GiB |
+| 32 | 185.573 s | 183.454–187.515 s | 1.66× | 3.425e-13 | 43.88 GiB |
+| 64 | 186.796 s | 182.529–193.981 s | 1.65× | 3.511e-13 | 46.36 GiB |
+
+Each interval is the sample minimum and maximum, with 98.44% nominal
+coverage for the population median under independent samples. `VmHWM`
+is cumulative across the one-process campaign and cannot be attributed
+to one row. The result shows little end-to-end benefit past 16 workers
+for this problem; the earlier 2.79× H-matrix *matvec* result measures a
+different workload. All 35 solves completed. The ignored raw log is
+`target/phase-b-bem-solve-10k-seven-repeat-local.log` (SHA-256
+`5d9c90fc57f6ecf28e9654c69273ac9fc8ddbcbe15af8b79f277d0ead07069be`).
+The second-machine-class run remains outstanding.
