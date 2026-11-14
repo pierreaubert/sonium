@@ -43,8 +43,9 @@ time and min/max median interval:
 | Laplacian 3-D, CG+AMG | 97,336 | 353.88 | 331.51–368.75 | 5.25e-7 |
 
 These are different matrices and tolerances from the direct deck. No
-cross-deck solver speed ratio is inferred from this table. A second machine
-class is still required by B5.
+cross-deck solver speed ratio is inferred from this table. The second
+machine-class deck is recorded in
+[phase-b-spin-decks-2026-11-14.md](phase-b-spin-decks-2026-11-14.md).
 
 ## 10,000-panel BEM H-matrix matvec
 

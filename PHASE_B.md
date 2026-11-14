@@ -15,7 +15,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. The full 24-frequency CPU sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. A ≥100k-panel BEM run remains open. |
-| B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
+| B5 | Clean seven-repeat direct/iterative decks now cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm. The broader external iterative-solver deck remains open. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained observables by 18.05% and 12.27%, so the physical gate remains open. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
 
 The current performance records and their concurrency limits are in
@@ -643,7 +643,7 @@ published honest end-to-end numbers for it:
   coverage above). Stokes BDF CUDA workspace and BEM CUDA paths
   keep their own sessions (unchanged).
 
-## B5 — Quotable performance records (done: hygiene + fixes; full deck rerun pending)
+## B5 — Quotable performance records (two machine classes measured; broader external deck open)
 
 - `perf/INVALID_ARMS.md` is now the do-not-quote authority
   (bf16 widening arm — annotated in all four BLAS records —
@@ -662,7 +662,7 @@ published honest end-to-end numbers for it:
   outside-set recomputation remains as-is) and the capture
   resampler caches its 1025×129 Kaiser prototype table by exact
   ratio instead of rebuilding ~132k Bessel evaluations per call.
-- **Remaining B5 gap:** the full canonical-deck rerun (`just bench`
+- **Remaining B5 gap at that checkpoint:** the full canonical-deck rerun (`just bench`
   on a clean tree with medians/CI/VmHWM per cell) was not
   executed — it is a multi-hour campaign and this worktree is by
   construction dirty with the Phase B diff. The committed probe
@@ -690,12 +690,12 @@ published honest end-to-end numbers for it:
   during measurement and updates tracked reports only after both
   complete. Both commands use Cargo's `--locked` flag. A fake-Cargo
   smoke verified that the second deck sees a clean worktree and that
-  both reports publish after success; the full canonical decks have
-  not yet run on two machine classes. The exact 10,000-panel BEM
+  both reports publish after success; the full canonical decks had
+  not yet run on two machine classes at that checkpoint. The exact 10,000-panel BEM
   thread-scaling probe produced no first row after about 12 minutes
   from its header in a one-thread smoke, which includes mesh creation;
   it was stopped without a solve-time result. The seven-repeat BEM
-  campaign remains open.
+  campaign was completed subsequently.
 - **2026-11-14 scaling probe correction:** The 10,000-panel thread
   probe now measures `AssemblyMethod::Auto` by default (MLFMM at this
   size); its earlier hard-coded H-matrix path did not measure the
@@ -713,7 +713,7 @@ published honest end-to-end numbers for it:
   cumulative process `VmHWM`. The Phase B two-deck recipe requests seven
   repeats. A one-case, two-thread smoke produced seven timings, a 98.44%
   nominal median interval, and measured peak RSS; it is not a publication
-  measurement. The full local and second-machine runs remain pending.
+  measurement. The full local and second-machine runs were completed later.
 - **2026-11-14 clean local deck run:** `just phase-b-perf-decks`
   completed on clean revision `1bc2b091`, with seven repeats per case.
   The direct report covers 5 dense and 5 sparse sizes, with exact
@@ -729,8 +729,19 @@ published honest end-to-end numbers for it:
   `61bd0b1b` rerun measured 437.959 ms at one worker and 157.052 ms at
   64 (2.79×), exact parity, and 2,247,576 KiB peak process RSS. See
   `perf/phase-b-local-decks-2026-11-14.md` for methods, intervals, and
-  raw-artifact hashes. Full BEM solve scaling was subsequently completed;
-  the second machine class remains open.
+  raw-artifact hashes. Full BEM solve scaling was subsequently completed.
+- **2026-11-14 second machine-class deck:** The exact source tree of
+  `1bc2b091` was transferred as a history-free snapshot to `spin`
+  (Intel i9-9900K, eight Rayon workers) and verified by Git tree hash.
+  The full seven-repeat direct/iterative deck completed on that clean
+  snapshot. The direct deck was then rerun from the same clean tree with
+  a private SuperLU 6.0.1 development overlay, matching the local
+  direct solver arms. All 62 iterative cases retain seven samples;
+  54 converged and eight are explicitly failed, the same case identities
+  as on `horn`. Maximum iterative process `VmHWM` was 423,344 KiB.
+  The second-machine method, results, environment differences, raw
+  artifacts, and hashes are in `perf/phase-b-spin-decks-2026-11-14.md`.
+  A broader external iterative-solver deck remains open.
 - **2026-11-14 full-solve cost bound:** A clean-revision, one-thread,
   one-repeat 10,000-panel rigid-sphere solve with the production `Auto`
   policy resolved to MLFMM. Mesh creation took 1.523 s. The timed solve
@@ -750,8 +761,8 @@ published honest end-to-end numbers for it:
   have 98.44% nominal coverage; cumulative process `VmHWM` reached
   48,616,496 KiB (46.36 GiB). Mesh creation took 1.081 s outside the
   timed solves. Raw samples, method, intervals, host CPU class and log
-  hash are in `perf/phase-b-scaling-2026-10-31.md`. A second machine
-  class is still required for the two-deck acceptance procedure.
+  hash are in `perf/phase-b-scaling-2026-10-31.md`. The two-deck
+  second-machine run was completed later, as recorded above.
 - **2026-11-14 external baseline correction and local comparison:** The
   PETSc reference previously reported `KSPGetResidualNorm`, which can be a
   preconditioned absolute norm; the validator also counted two failed solves
@@ -763,8 +774,8 @@ published honest end-to-end numbers for it:
   Sonium/PETSc residuals 5.252e-7/5.364e-7. Seven-sample median totals were
   584.412/434.273 ms, with 98.44%-coverage min/max median intervals and
   process peak RSS reported for both. The local focused record and raw hashes
-  are in `perf/phase-b-petsc-2026-11-14.md`. The second-machine canonical
-  decks and a broader external solver comparison are still open.
+  are in `perf/phase-b-petsc-2026-11-14.md`. The canonical second-machine
+  decks were completed later; a broader external solver comparison remains open.
 - **2026-11-14 1M external comparison and missing-arm guard:** A clean
   revision `989af1d4` one-worker/one-rank seven-repeat CG+AMG run on a
   1,000,000-DOF, 6,940,000-nonzero 3-D Laplacian passed the shared
@@ -776,8 +787,8 @@ published honest end-to-end numbers for it:
   Sonium-only result with zero comparisons. Its missing-binary check
   returned failure without a report, and the real PETSc run passed after
   Open MPI was given local shared-memory access. See the B5 PETSc record
-  for timing scope, samples, and raw-artifact hash. The second machine
-  and other external solver families remain outstanding.
+  for timing scope, samples, and raw-artifact hash. Second-machine
+  external solver comparisons and other external families remain outstanding.
 - **2026-11-14 FGMRES+AMG external comparison:** A clean revision
   `d6b8047d` seven-repeat one-worker/one-rank comparison on a
   99,856-DOF, 498,016-nonzero 2-D Poisson matrix passed the shared
@@ -1201,8 +1212,8 @@ below.
   `target/phase-b-perf-decks/`. Shell syntax and the clean-tree guard
   were verified. The direct report now retains sorted timing samples
   and exact order-statistic confidence intervals for every median;
-  the seven-repeat interval has 98.44% coverage. Two clean
-  machine-class runs are still required.
+  the seven-repeat interval has 98.44% nominal coverage. The clean
+  two-machine-class runs were completed later, as recorded above.
 - CPU speaker simulations now build one H-matrix block-Jacobi
   preconditioner per frequency and share it across the unit-load,
   coupled-state, and structural-feedback solves against that fixed
