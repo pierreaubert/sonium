@@ -16,6 +16,7 @@ Environment:
   ITERATIVE_PERF_SIZES                 DOF sizes (default: 1000,10000,100000)
   ITERATIVE_PERF_FILTER                solver/preconditioner/matrix filter
   ITERATIVE_PERF_RHS_COUNT             solves per setup (default: 1)
+  ITERATIVE_PERF_REPEATS               setup-and-solve samples per case (default: 1)
   ITERATIVE_PERF_QUICK                 set to 1 for the smallest size only
   ITERATIVE_PERF_VERBOSE               set to 0 to hide extra progress details
   ITERATIVE_PERF_PETSC                 optional petsc_reference binary
@@ -43,6 +44,7 @@ cargo_bin="${CARGO:-cargo}"
 sizes="${ITERATIVE_PERF_SIZES:-1000,10000,100000}"
 filter="${ITERATIVE_PERF_FILTER:-}"
 rhs_count="${ITERATIVE_PERF_RHS_COUNT:-1}"
+repeats="${ITERATIVE_PERF_REPEATS:-1}"
 quick="${ITERATIVE_PERF_QUICK:-0}"
 verbose="${ITERATIVE_PERF_VERBOSE:-1}"
 petsc="${ITERATIVE_PERF_PETSC:-}"
@@ -56,6 +58,7 @@ benchmark_args=(
     --output "${output}"
     --sizes "${sizes}"
     --rhs-count "${rhs_count}"
+    --repeats "${repeats}"
 )
 
 if [[ -n "${filter}" ]]; then

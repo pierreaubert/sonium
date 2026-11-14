@@ -33,6 +33,7 @@ DIRECT_PERF_REPEATS=7 \
 echo "Iterative deck: ${run_dir}/iterative.log"
 ITERATIVE_PERF_SIZES=1000,10000,100000 \
 ITERATIVE_PERF_QUICK=0 \
+ITERATIVE_PERF_REPEATS=7 \
     bash scripts/iterative_solver_perf.sh "${iterative_output}" 2>&1 \
     | tee "${run_dir}/iterative.log"
 

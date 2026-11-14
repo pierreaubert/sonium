@@ -142,7 +142,7 @@ Standalone vendor benches (see `just --list`, group `bench`):
 At the same clean commit on each of two different machine classes, run
 `just phase-b-perf-decks`. The recipe refuses a dirty worktree before
 either deck starts. It generates the seven-repeat direct deck (dense
-sizes 128–2048, sparse grids 16–64) and the full 1k/10k/100k iterative
+sizes 128–2048, sparse grids 16–64) and the seven-repeat 1k/10k/100k iterative
 deck under ignored `target/`, then updates `perf/PERF.md` and
 `perf/ITERATIVE_PERF.json` after both succeed. The source tree stays
 clean throughout both measurements.
@@ -150,6 +150,10 @@ The direct report retains every timing sample and an exact
 order-statistic confidence interval for each median. With seven repeats,
 the narrowest interval meeting 95% coverage spans the minimum and maximum
 sample (98.44% coverage); the report prints that coverage explicitly.
+The iterative report retains each case's raw setup, solve, and total
+times, its median-total run, the min/max median interval and coverage,
+the Rayon worker count, and cumulative process `VmHWM` after the case.
+Its per-case memory value may include earlier cases in the same process.
 The recipe archives both generated files, raw logs, and commit/host
 provenance under `target/phase-b-perf-decks/` on each machine. Compare
 those two run directories before selecting numbers for a combined report. Run

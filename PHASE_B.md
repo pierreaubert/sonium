@@ -386,6 +386,16 @@ published honest end-to-end numbers for it:
   progress are printed outside timed regions, so a long first cell
   can be distinguished from mesh creation. The updated example passes
   `cargo check`; the seven-repeat scaling campaign remains pending.
+- **2026-11-14 iterative-deck correction:** The canonical iterative
+  solver report previously stored one timing per case, so it could not
+  substantiate the B5 median/interval requirement. The benchmark now
+  accepts repeated setup-and-solve samples, retains their raw setup,
+  solve, and total times, and reports the median-total run with a
+  distribution-free min/max median interval, Rayon worker count, and
+  cumulative process `VmHWM`. The Phase B two-deck recipe requests seven
+  repeats. A one-case, two-thread smoke produced seven timings, a 98.44%
+  nominal median interval, and measured peak RSS; it is not a publication
+  measurement. The full local and second-machine runs remain pending.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 

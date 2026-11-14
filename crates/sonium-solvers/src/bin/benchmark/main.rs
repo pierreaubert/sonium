@@ -22,7 +22,7 @@ use combinations::{all_cases, filter_cases};
 use matrix_market::{standard_matrices, standard_rhs};
 use platform::detect_platform;
 use regression::RegressionGateConfig;
-use results::{BenchmarkReport, ValidationSummary};
+use results::{BenchmarkReport, ValidationSummary, summarize_repeats};
 use validation::validate;
 
 #[derive(Parser)]
@@ -91,6 +91,10 @@ struct Cli {
     #[arg(long, default_value_t = 1)]
     rhs_count: usize,
 
+    /// Independent setup-and-solve timing samples per Sonium case
+    #[arg(long, default_value_t = 1)]
+    repeats: usize,
+
     /// Compare results against a previous benchmark JSON and fail on regressions
     #[arg(long)]
     regression_baseline: Option<PathBuf>,
@@ -108,9 +112,23 @@ struct Cli {
     max_iteration_regression: f64,
 }
 
+fn process_peak_rss_kib() -> Option<u64> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
+
 fn main() {
     env_logger::init();
     let cli = Cli::parse();
+    assert!(cli.repeats > 0, "--repeats must be positive");
 
     // Website generation mode
     if let Some(ref json_dir) = cli.generate_site {
@@ -223,8 +241,22 @@ fn main() {
 
     for case in &cases {
         for &size in &case.sizes {
-            // Run sonium
-            if let Some(result) = runner::run_case(case, size, cli.verbose, rhs_count) {
+            // Each repeat reconstructs the matrix and preconditioner so the
+            // setup sample matches the one-shot production scope.
+            let mut samples = Vec::with_capacity(cli.repeats);
+            for _ in 0..cli.repeats {
+                match runner::run_case(case, size, cli.verbose, rhs_count) {
+                    Some(result) => samples.push(result),
+                    None if samples.is_empty() => break,
+                    None => panic!("benchmark case failed before all repeats completed"),
+                }
+            }
+            if !samples.is_empty() {
+                let result = summarize_repeats(
+                    samples,
+                    rayon::current_num_threads(),
+                    process_peak_rss_kib(),
+                );
                 print_row(&result);
                 all_runs.push(result);
             }
