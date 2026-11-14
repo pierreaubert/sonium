@@ -16,6 +16,7 @@ use sonium_compute::{
 };
 use sonium_solvers::dense::DenseMatrix;
 use std::cell::RefCell;
+use std::collections::{HashMap, VecDeque};
 
 #[path = "hmatrix_recompress.rs"]
 mod recompress;
@@ -2934,6 +2935,102 @@ fn apply_tbem_stabilized_exact_higher_order_impl(
 // Partially-pivoted ACA algorithm
 // ============================================================================
 
+// Repeated ACA pivot rows and columns request identical kernel entries. Keep
+// only a small source-cluster window: a fresh cache for each source cluster
+// prevents a frequency, mesh, or matrix-entry mode from reusing stale values.
+const ACA_ENTRY_CACHE_CAPACITY: usize = 256;
+
+struct AcaEntryCache {
+    mode: MatrixEntryMode,
+    values: HashMap<(usize, usize), Complex64>,
+    order: VecDeque<(usize, usize)>,
+}
+
+impl AcaEntryCache {
+    fn new(mode: MatrixEntryMode) -> Self {
+        Self {
+            mode,
+            values: HashMap::with_capacity(ACA_ENTRY_CACHE_CAPACITY),
+            order: VecDeque::with_capacity(ACA_ENTRY_CACHE_CAPACITY),
+        }
+    }
+
+    fn clear(&mut self) {
+        self.values.clear();
+        self.order.clear();
+    }
+
+    fn evaluate(
+        &mut self,
+        source_index: usize,
+        field_index: usize,
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        physics: &PhysicsParams,
+    ) -> Complex64 {
+        let key = (source_index, field_index);
+        if let Some(&value) = self.values.get(&key) {
+            return value;
+        }
+        let value = self.mode.evaluate(
+            source_index,
+            field_index,
+            &elements[source_index],
+            &elements[field_index],
+            nodes,
+            physics,
+        );
+        if self.values.len() == ACA_ENTRY_CACHE_CAPACITY
+            && let Some(oldest) = self.order.pop_front()
+        {
+            self.values.remove(&oldest);
+        }
+        self.values.insert(key, value);
+        self.order.push_back(key);
+        value
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the dense block maps global and local DOF addresses to one matrix entry"
+    )]
+    fn evaluate_dof(
+        &mut self,
+        source_dof: usize,
+        field_dof: usize,
+        source_index: usize,
+        field_index: usize,
+        source_local: usize,
+        field_local: usize,
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        physics: &PhysicsParams,
+    ) -> Complex64 {
+        let source_elem = &elements[source_index];
+        let field_elem = &elements[field_index];
+        if source_elem.dof_addresses.len() == 1
+            && field_elem.dof_addresses.len() == 1
+            && decode_dof_proxy_group(source_elem.group).is_none()
+            && decode_dof_proxy_group(field_elem.group).is_none()
+        {
+            self.evaluate(source_index, field_index, elements, nodes, physics)
+        } else {
+            self.mode.evaluate_dof(
+                source_dof,
+                field_dof,
+                source_index,
+                field_index,
+                source_local,
+                field_local,
+                source_elem,
+                field_elem,
+                nodes,
+                physics,
+            )
+        }
+    }
+}
+
 /// Perform partially-pivoted Adaptive Cross Approximation on a single far-field block.
 ///
 /// The ACA algorithm generates a low-rank approximation `A ≈ U V^T` without ever
@@ -2972,18 +3069,19 @@ fn aca_partial_pivot(
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
+    let mut entry_cache = AcaEntryCache::new(MatrixEntryMode::Value {
+        gamma,
+        tau,
+        beta,
+        sign: dg_dn_sign,
+    });
     aca_partial_pivot_with_mode(
         source_indices,
         field_indices,
         elements,
         nodes,
         physics,
-        MatrixEntryMode::Value {
-            gamma,
-            tau,
-            beta,
-            sign: dg_dn_sign,
-        },
+        &mut entry_cache,
         aca_tolerance,
         max_rank,
     )
@@ -2995,7 +3093,7 @@ fn aca_partial_pivot_with_mode(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
@@ -3045,11 +3143,10 @@ fn aca_partial_pivot_with_mode(
         // R[pivot_row, :] = A[pivot_row, :] - sum_{l<k} u_l[pivot_row] * v_l^H
         let mut row_residual = vec![Complex64::new(0.0, 0.0); n];
         for (j_local, &j_global) in field_indices.iter().enumerate() {
-            row_residual[j_local] = entry_mode.evaluate(
+            row_residual[j_local] = entry_cache.evaluate(
                 source_indices[pivot_row],
                 j_global,
-                &elements[source_indices[pivot_row]],
-                &elements[j_global],
+                elements,
                 nodes,
                 physics,
             );
@@ -3087,14 +3184,8 @@ fn aca_partial_pivot_with_mode(
         // R[:, pivot_col] = A[:, pivot_col] - sum_{l<k} v_l[pivot_col] * u_l
         let mut col_residual = vec![Complex64::new(0.0, 0.0); m];
         for (i_local, &i_global) in source_indices.iter().enumerate() {
-            col_residual[i_local] = entry_mode.evaluate(
-                i_global,
-                field_indices[pivot_col],
-                &elements[i_global],
-                &elements[field_indices[pivot_col]],
-                nodes,
-                physics,
-            );
+            col_residual[i_local] =
+                entry_cache.evaluate(i_global, field_indices[pivot_col], elements, nodes, physics);
         }
         // Subtract contributions from previous low-rank terms
         for l in 0..k {
@@ -3302,18 +3393,19 @@ fn aca_plus(
     } else {
         0
     };
+    let mut entry_cache = AcaEntryCache::new(MatrixEntryMode::Value {
+        gamma,
+        tau,
+        beta,
+        sign: dg_dn_sign,
+    });
     aca_plus_with_seed(
         source_indices,
         field_indices,
         elements,
         nodes,
         physics,
-        MatrixEntryMode::Value {
-            gamma,
-            tau,
-            beta,
-            sign: dg_dn_sign,
-        },
+        &mut entry_cache,
         aca_tolerance,
         max_rank,
         initial_j_ref,
@@ -3327,7 +3419,7 @@ fn aca_plus_with_mode(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
@@ -3346,7 +3438,7 @@ fn aca_plus_with_mode(
         elements,
         nodes,
         physics,
-        entry_mode,
+        entry_cache,
         aca_tolerance,
         max_rank,
         initial_j_ref,
@@ -3382,18 +3474,19 @@ fn aca_gp(
     } else {
         None
     };
+    let mut entry_cache = AcaEntryCache::new(MatrixEntryMode::Value {
+        gamma,
+        tau,
+        beta,
+        sign: dg_dn_sign,
+    });
     aca_plus_with_seed(
         source_indices,
         field_indices,
         elements,
         nodes,
         physics,
-        MatrixEntryMode::Value {
-            gamma,
-            tau,
-            beta,
-            sign: dg_dn_sign,
-        },
+        &mut entry_cache,
         aca_tolerance,
         max_rank,
         initial_j_ref,
@@ -3407,7 +3500,7 @@ fn aca_gp_with_mode(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
@@ -3427,7 +3520,7 @@ fn aca_gp_with_mode(
         elements,
         nodes,
         physics,
-        entry_mode,
+        entry_cache,
         aca_tolerance,
         max_rank,
         initial_j_ref,
@@ -3495,18 +3588,19 @@ fn hca(
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
+    let mut entry_cache = AcaEntryCache::new(MatrixEntryMode::Value {
+        gamma,
+        tau,
+        beta,
+        sign: dg_dn_sign,
+    });
     hca_with_mode(
         source_indices,
         field_indices,
         elements,
         nodes,
         physics,
-        MatrixEntryMode::Value {
-            gamma,
-            tau,
-            beta,
-            sign: dg_dn_sign,
-        },
+        &mut entry_cache,
         aca_tolerance,
         max_rank,
     )
@@ -3518,7 +3612,7 @@ fn hca_with_mode(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
     aca_tolerance: f64,
     max_rank: usize,
 ) -> (DenseMatrix<Complex64>, DenseMatrix<Complex64>, usize, bool) {
@@ -3542,11 +3636,10 @@ fn hca_with_mode(
 
     for &i_local in &source_seeds {
         for &j_local in &field_seeds {
-            let value = entry_mode.evaluate(
+            let value = entry_cache.evaluate(
                 source_indices[i_local],
                 field_indices[j_local],
-                &elements[source_indices[i_local]],
-                &elements[field_indices[j_local]],
+                elements,
                 nodes,
                 physics,
             );
@@ -3567,7 +3660,7 @@ fn hca_with_mode(
         elements,
         nodes,
         physics,
-        entry_mode,
+        entry_cache,
         aca_tolerance,
         max_rank,
         best_col,
@@ -3588,7 +3681,7 @@ fn assemble_dense_block_matrix_with_mode(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
 ) -> DenseMatrix<Complex64> {
     let mut block_matrix = DenseMatrix::<Complex64>::zeros(src_dofs.len(), fld_dofs.len());
     let use_incidence_elements = src_element_indices.len() == src_dofs.len()
@@ -3644,15 +3737,14 @@ fn assemble_dense_block_matrix_with_mode(
                     .position(|&dof| dof == j_global_dof)
                     .expect("build_hmatrix: field DOF owner does not contain DOF")
             };
-            block_matrix[[i_local, j_local]] = entry_mode.evaluate_dof(
+            block_matrix[[i_local, j_local]] = entry_cache.evaluate_dof(
                 i_global_dof,
                 j_global_dof,
                 src_elem_idx,
                 fld_elem_idx,
                 src_local,
                 fld_local,
-                &elements[src_elem_idx],
-                &elements[fld_elem_idx],
+                elements,
                 nodes,
                 physics,
             );
@@ -3671,7 +3763,7 @@ fn aca_plus_with_seed(
     elements: &[Element],
     nodes: &[[f64; 3]],
     physics: &PhysicsParams,
-    entry_mode: MatrixEntryMode,
+    entry_cache: &mut AcaEntryCache,
     aca_tolerance: f64,
     max_rank: usize,
     initial_j_ref: usize,
@@ -3705,56 +3797,48 @@ fn aca_plus_with_seed(
 
     let mut frobenius_sq = 0.0_f64;
 
-    let column_residual =
-        |j_local: usize, u_cols: &[Vec<Complex64>], v_cols: &[Vec<Complex64>]| -> Vec<Complex64> {
-            let j_global = field_indices[j_local];
-            let mut col = vec![Complex64::new(0.0, 0.0); m];
-            for (i_local, &i_global) in source_indices.iter().enumerate() {
-                col[i_local] = entry_mode.evaluate(
-                    i_global,
-                    j_global,
-                    &elements[i_global],
-                    &elements[j_global],
-                    nodes,
-                    physics,
-                );
+    let column_residual = |j_local: usize,
+                           u_cols: &[Vec<Complex64>],
+                           v_cols: &[Vec<Complex64>],
+                           entry_cache: &mut AcaEntryCache|
+     -> Vec<Complex64> {
+        let j_global = field_indices[j_local];
+        let mut col = vec![Complex64::new(0.0, 0.0); m];
+        for (i_local, &i_global) in source_indices.iter().enumerate() {
+            col[i_local] = entry_cache.evaluate(i_global, j_global, elements, nodes, physics);
+        }
+        for (u_l, v_l) in u_cols.iter().zip(v_cols.iter()) {
+            let v_val = v_l[j_local];
+            for i in 0..m {
+                col[i] -= v_val * u_l[i];
             }
-            for (u_l, v_l) in u_cols.iter().zip(v_cols.iter()) {
-                let v_val = v_l[j_local];
-                for i in 0..m {
-                    col[i] -= v_val * u_l[i];
-                }
-            }
-            col
-        };
+        }
+        col
+    };
 
-    let row_residual =
-        |i_local: usize, u_cols: &[Vec<Complex64>], v_cols: &[Vec<Complex64>]| -> Vec<Complex64> {
-            let i_global = source_indices[i_local];
-            let mut row = vec![Complex64::new(0.0, 0.0); n];
-            for (j_local, &j_global) in field_indices.iter().enumerate() {
-                row[j_local] = entry_mode.evaluate(
-                    i_global,
-                    j_global,
-                    &elements[i_global],
-                    &elements[j_global],
-                    nodes,
-                    physics,
-                );
+    let row_residual = |i_local: usize,
+                        u_cols: &[Vec<Complex64>],
+                        v_cols: &[Vec<Complex64>],
+                        entry_cache: &mut AcaEntryCache|
+     -> Vec<Complex64> {
+        let i_global = source_indices[i_local];
+        let mut row = vec![Complex64::new(0.0, 0.0); n];
+        for (j_local, &j_global) in field_indices.iter().enumerate() {
+            row[j_local] = entry_cache.evaluate(i_global, j_global, elements, nodes, physics);
+        }
+        for (u_l, v_l) in u_cols.iter().zip(v_cols.iter()) {
+            let u_val = u_l[i_local];
+            for j in 0..n {
+                row[j] -= u_val * v_l[j];
             }
-            for (u_l, v_l) in u_cols.iter().zip(v_cols.iter()) {
-                let u_val = u_l[i_local];
-                for j in 0..n {
-                    row[j] -= u_val * v_l[j];
-                }
-            }
-            row
-        };
+        }
+        row
+    };
 
     for _k in 0..effective_max_rank {
         // Step 1: residual at the reference column. This guides the choice of
         // row pivot — the key ACA+ idea.
-        let mut r_col = column_residual(j_ref, &u_cols, &v_cols);
+        let mut r_col = column_residual(j_ref, &u_cols, &v_cols, entry_cache);
 
         // Pick row pivot among unused rows; if the reference column itself
         // is exhausted, hop to a different unused column and try again.
@@ -3805,7 +3889,7 @@ fn aca_plus_with_seed(
             match new_ref {
                 Some(jj) => {
                     j_ref = jj;
-                    r_col = column_residual(j_ref, &u_cols, &v_cols);
+                    r_col = column_residual(j_ref, &u_cols, &v_cols, entry_cache);
                     let mut alt_max = 0.0_f64;
                     let mut alt_pivot = 0_usize;
                     let mut alt_found = false;
@@ -3836,7 +3920,7 @@ fn aca_plus_with_seed(
         let _ = max_val; // keep for diagnostics; not used after the pivot is locked
 
         // Step 2: full residual row at the chosen pivot row.
-        let r_row = row_residual(pivot_row, &u_cols, &v_cols);
+        let r_row = row_residual(pivot_row, &u_cols, &v_cols, entry_cache);
 
         // Step 3: column pivot from the row residual, excluding used columns.
         let mut pivot_col = 0_usize;
@@ -3868,7 +3952,7 @@ fn aca_plus_with_seed(
         let u_new = if pivot_col == j_ref {
             r_col
         } else {
-            column_residual(pivot_col, &u_cols, &v_cols)
+            column_residual(pivot_col, &u_cols, &v_cols, entry_cache)
         };
 
         // Frobenius update with full cross-term accounting (mirrors the
@@ -4472,6 +4556,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             let mut dense_blocks = Vec::new();
             let mut low_rank_blocks = Vec::new();
             let mut memory_bytes = 0_usize;
+            let mut entry_cache = AcaEntryCache::new(entry_mode);
 
             // Near-field: dense blocks
             for &fld_idx in &src_cluster.near_clusters {
@@ -4493,7 +4578,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                     elements,
                     nodes,
                     physics,
-                    entry_mode,
+                    &mut entry_cache,
                 );
 
                 memory_bytes += m * n * 16; // 16 bytes per Complex64
@@ -4502,6 +4587,12 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                     field_cluster: fld_idx,
                     matrix: block_matrix,
                 });
+            }
+
+            // Higher-order ACA uses DOF proxies instead of the original
+            // elements. Drop near-block entries before switching index spaces.
+            if higher_order_mode {
+                entry_cache.clear();
             }
 
             // Far-field: ACA compressed blocks
@@ -4556,7 +4647,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                         aca_elements,
                         nodes,
                         physics,
-                        entry_mode,
+                        &mut entry_cache,
                         aca_tolerance,
                         block_max_rank,
                     ),
@@ -4566,7 +4657,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                         aca_elements,
                         nodes,
                         physics,
-                        entry_mode,
+                        &mut entry_cache,
                         aca_tolerance,
                         block_max_rank,
                     ),
@@ -4576,7 +4667,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                         aca_elements,
                         nodes,
                         physics,
-                        entry_mode,
+                        &mut entry_cache,
                         aca_tolerance,
                         block_max_rank,
                     ),
@@ -4586,13 +4677,16 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                         aca_elements,
                         nodes,
                         physics,
-                        entry_mode,
+                        &mut entry_cache,
                         aca_tolerance,
                         block_max_rank,
                     ),
                 };
 
                 if !converged {
+                    if higher_order_mode {
+                        entry_cache.clear();
+                    }
                     let src_dofs = &cluster_dof_indices[src_idx];
                     let fld_dofs = &cluster_dof_indices[fld_idx];
                     let block_matrix = assemble_dense_block_matrix_with_mode(
@@ -4604,8 +4698,11 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                         elements,
                         nodes,
                         physics,
-                        entry_mode,
+                        &mut entry_cache,
                     );
+                    if higher_order_mode {
+                        entry_cache.clear();
+                    }
                     memory_bytes += src_dofs.len() * fld_dofs.len() * 16;
                     dense_blocks.push(DenseBlock {
                         source_cluster: src_idx,
