@@ -1,0 +1,57 @@
+# Phase B5 external solver comparison — 2026-11-14
+
+This is one clean-commit, equal-error PETSc comparison on `horn.home`, an
+AMD Ryzen Threadripper PRO 3995WX host. Source revision `f5b5295b` was clean
+during both runs. Release Rust 1.99.0 and PETSc 3.19.6 solved the same
+97,336-unknown, 668,656-nonzero 3-D Laplacian with CG and AMG, a right-hand
+side of ones, a zero initial guess, and a 1e-6 true relative residual limit.
+PETSc used one MPI rank. The matched run set `RAYON_NUM_THREADS=1`,
+`OMP_NUM_THREADS=1`, and `OPENBLAS_NUM_THREADS=1`.
+
+Both arms had seven setup-and-solve samples. The interval is the sample
+minimum and maximum, with 98.44% nominal order-statistic coverage for the
+population median under independent continuous samples. Matrix construction,
+RHS generation, and PETSc Matrix Market loading were outside each timed
+region; AMG setup and the solve were inside. The residuals below are
+independently checked true relative residuals. PETSc now uses the
+unpreconditioned norm for stopping and recomputes `||b−Ax||/||b||` after
+`KSPSolve`; the benchmark validator requires both arms to pass 1e-6.
+
+| Arm | Workers / ranks | Median total (ms) | Median interval (ms) | Setup / solve at median (ms) | True residual | Process VmHWM (KiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Sonium CG+AMG | 1 Rayon worker | 584.412 | 579.097–660.813 | 448.798 / 135.615 | 5.252e-7 | 260,076 |
+| PETSc CG+GAMG | 1 MPI rank | 434.273 | 433.024–439.352 | 370.457 / 63.816 | 5.364e-7 | 101,216 |
+
+The matched one-worker median ratio Sonium/PETSc is **1.346** on this case.
+The intervals do not overlap. Sonium's `VmHWM` is the cumulative parent
+benchmark process high-water mark; PETSc's value is the maximum of seven
+separate child-process high-water marks. Treat these memory figures as
+process-footprint diagnostics, not an isolated AMG allocation ratio.
+
+For the production-style parallel setting, the same clean commit was also
+measured with `RAYON_NUM_THREADS=16`: Sonium median 376.527 ms, interval
+370.384–568.640 ms, true residual 5.250e-7, cumulative parent `VmHWM`
+558,228 KiB. The PETSc arm remained one MPI rank (median 522.673 ms,
+interval 519.052–529.529 ms, true residual 5.364e-7, child `VmHWM`
+109,256 KiB). That row shows parallel Sonium behavior and is not a
+matched-thread speed comparison.
+
+Reproduction, after `just bench-petsc-build` on a host with PETSc and MPI:
+
+```bash
+ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_SIZES=100000 ITERATIVE_PERF_FILTER='cg/amg/laplacian_3d' \
+  ITERATIVE_PERF_REPEATS=7 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-petsc-100k-one-worker-clean.json
+```
+
+Raw ignored reports:
+
+- `target/phase-b5-petsc-100k-one-worker-clean.json`, SHA-256
+  `976a7f4f66f50f1ae193252cbc3b197ca4bd5755e27662559919e026956fcfdd`.
+- `target/phase-b5-petsc-100k-seven-clean.json`, SHA-256
+  `7dc43eeec65f5f6df31708964fd234f44c7d5a1167d43d8d4f248f7398656c07`.
+
+This is a focused local external baseline, not the second-machine canonical
+deck or an external baseline for every solver family.
