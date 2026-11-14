@@ -3672,9 +3672,15 @@ impl ProductDesign {
                 Ok(solution) => solution,
                 Err(MonolithicProductCouplingError::DenseSystemTooLarge { .. }) => coupling
                     .solve_compressed_reference_auto(self, frequency_hz, input_voltage_rms)
-                    .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?,
+                    .map_err(|error| {
+                        ProductDesignError::ReferenceCoupling(format!(
+                            "frequency {frequency_hz} Hz: {error}"
+                        ))
+                    })?,
                 Err(error) => {
-                    return Err(ProductDesignError::ReferenceCoupling(error.to_string()));
+                    return Err(ProductDesignError::ReferenceCoupling(format!(
+                        "frequency {frequency_hz} Hz: {error}"
+                    )));
                 }
             };
             let mut point =
@@ -4082,6 +4088,15 @@ impl ProductDesign {
                     frequencies_hz,
                     input_voltage_rms,
                 )
+                .map_err(|error| match error {
+                    ProductDesignError::ReferenceCoupling(message) => {
+                        ProductDesignError::ReferenceCoupling(format!(
+                            "mesh level {}: {message}",
+                            level.label
+                        ))
+                    }
+                    error => error,
+                })
             })
             .collect::<Result<Vec<_>, _>>()?;
         let finest = level_sweeps.last().ok_or_else(|| {
