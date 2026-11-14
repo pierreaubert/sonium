@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. The full 24-frequency CPU sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. The actual 20,102-panel speaker CPU/CUDA two-frequency pair passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; CUDA/CPU wall ratio was 0.917 in one pair, with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Repeated product-size CPU/CUDA timing remains open. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained observables by 18.05% and 12.27%, so the physical gate remains open. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
@@ -474,6 +474,33 @@ The current performance records and their concurrency limits are in
   `caf0b3e104a36d470e2bcfb69065c802683ea98da09089faab781b963b65bba1`,
   `aa77578c450b30030d30575d33c5643487debf713f3477f65fa4013d998e0859`,
   `118c21d351a71de0b6aa5eb512ecd7bbdda6659ea1802e2cbae083619ebfe40e`).
+- **2026-11-14 larger speaker octree leaves:** Two sequential
+  20,102-panel, 200 Hz, 16-worker leaf-32/leaf-64 pairs at ACA
+  tolerance `1e-6`, run in opposite orders, passed the same true
+  compressed-residual gate. Leaf 64 reduced operator build from
+  49.321/50.868 s to 46.185/45.758 s and full probe wall from
+  76.743/80.160 s to 72.417/73.437 s. Maximum receiver-pressure
+  difference was `1.464e-8` relative. Dense ACA fallback blocks fell
+  from 162,183 to 3,650, stored dense-block bytes from 849.6 to
+  372.8 MB, and peak process `VmHWM` from 5,406,256/5,394,968 KiB to
+  4,825,560/4,850,276 KiB. The
+  trial worktree was dirty by design; a clean `f7f2526f` probe then
+  measured 46.542 s operator build, 77.046 s wall, 4,813,468 KiB
+  process `VmHWM`, and true residual `8.593e-8`. Its setup share was
+  **60.42%**, still above the B3 <15% target. The 1,984-panel
+  three-frequency dense/compressed trial check passed at `1.360e-7`.
+  The ignored clean JSON is
+  `target/phase-b3-leaf64-20k-clean-f7f2526f.json` (SHA-256
+  `354cd729406dd46d19d9d4a086e9746cdb156080450dfc932a3c534fdfb4c867`).
+  The ignored paired JSON hashes are leaf-32 controls
+  `52f0905ec5a24c85c5e9cbd73d32d84ae02501036f822ba5d2e9a38550c7eebb`,
+  `86e842779eac0ba38518f452b1ac808e5165c1726bb0b5cb6c28c1a5af08d3bd`
+  and leaf-64 trials
+  `ce687a609b4cb7f75bdb96b7dd9d27eef29886b7120402a1179c591ec640ec6b`,
+  `5dd20ebd33f42135df1e232b875f828e10fbe8b12d71707c3f34c0d15a109542`.
+  The coarse trial JSON hash is
+  `4d5731a950b7f075b702dab9f5cee18873129786f1f226f2bf6bed528b19e55b`.
+  Two paired samples on a shared host do not establish a confidence interval.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
