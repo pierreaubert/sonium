@@ -21,6 +21,10 @@ mod field;
 mod linear;
 #[doc(inline)]
 pub use linear::{CudaHMatrixAction, CudaHMatrixBlockSolveReport, CudaHMatrixLinearSession};
+#[path = "bem_solver_cuda_hmatrix_system.rs"]
+mod system;
+#[doc(inline)]
+pub use system::CudaHMatrixSystemSession;
 
 /// Device preconditioner selected explicitly for a compressed CUDA session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

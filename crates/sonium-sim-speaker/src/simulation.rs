@@ -31,6 +31,8 @@ use sonium_bem::core::assembly::hmatrix::{
 #[cfg(feature = "cuda")]
 use sonium_bem::core::assembly::tbem::CudaTbemAssemblyWorkspace;
 use sonium_bem::core::assembly::tbem::{build_tbem_rhs_stabilized, build_tbem_system_stabilized};
+#[cfg(feature = "cuda")]
+use sonium_bem::core::bem_solver::{CudaHMatrixPreconditioner, CudaHMatrixSystemSession};
 use sonium_bem::core::mesh::octree::Octree;
 #[cfg(feature = "cuda")]
 use sonium_bem::core::postprocess::pressure::build_constant_field_operator;
@@ -266,7 +268,7 @@ fn preview_indices(length: usize, maximum: usize) -> Vec<usize> {
 pub enum SimulationBackend {
     /// Deterministic f64 CPU reference path.
     Cpu,
-    /// CUDA dense path with f32 inner solves and f64 acceptance gates.
+    /// CUDA dense or compressed path with explicit f64 acceptance gates.
     Cuda,
     /// Metal dense path with f32 inner solves and f64 acceptance gates.
     Metal,
@@ -373,14 +375,23 @@ pub struct SimulationProvenance {
     pub precision: PrecisionPolicy,
     pub residual_gate: ResidualGateReport,
     pub artifact: SimulationArtifactMetadata,
-    /// CPU timing evidence when a native speaker sweep was executed.
+    /// Timing evidence when a native speaker sweep was executed.
     /// Wall time varies between runs, so performance probes record it
     /// explicitly rather than embedding it in scientific artifacts.
     #[serde(skip)]
     pub timings: Option<SimulationTimings>,
+    /// CUDA transfer counts for a serial compressed speaker solve.
+    ///
+    /// Omitted from scientific artifacts because backend implementation
+    /// details can vary independently of the physical result.
+    #[serde(skip)]
+    pub transfers: Option<GpuTransferReport>,
+    /// CUDA allocation and staging high-water marks for performance probes.
+    #[serde(skip)]
+    pub gpu_memory: Option<GpuMemoryReport>,
 }
 
-/// Wall-clock breakdown for the CPU speaker sweep.
+/// Wall-clock breakdown for the speaker sweep.
 ///
 /// Operator, direct factor, and preconditioner construction are measured
 /// separately. They exclude RHS assembly, exact-residual certificates, mesh
@@ -388,6 +399,7 @@ pub struct SimulationProvenance {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SimulationTimings {
     pub operator_build_seconds: f64,
+    /// CPU block factorization or CUDA block inverse construction and upload.
     pub hmatrix_preconditioner_build_seconds: f64,
     #[serde(default)]
     pub dense_factor_build_seconds: f64,
@@ -420,6 +432,8 @@ impl SimulationProvenance {
                 float_format: ArtifactFloatFormat::Ieee754Binary64,
             },
             timings: None,
+            transfers: None,
+            gpu_memory: None,
         }
     }
 
@@ -1203,6 +1217,11 @@ pub struct SolverConfig {
     /// Relative ACA compression tolerance for H-matrix far-field blocks.
     /// This must not exceed the iterative convergence tolerance.
     pub hmatrix_aca_tolerance: f64,
+    /// Solve the serial speaker H-matrix on CUDA with a resident operator.
+    ///
+    /// CPU assembly and field evaluation remain host work. Each physical RHS
+    /// transfers to CUDA and each accepted solution transfers back to the host.
+    pub speaker_hmatrix_cuda: bool,
     /// Re-apply the uncompressed O(N²) TBEM operator after an H-matrix solve.
     ///
     /// Legacy override: `true` forces [`SentinelPolicy::EverySolve`]
@@ -1247,6 +1266,7 @@ impl Default for SolverConfig {
             recycle_subspace_size: 20,
             hmatrix_threshold: 5_000,
             hmatrix_aca_tolerance: 1e-8,
+            speaker_hmatrix_cuda: false,
             verify_exact_hmatrix_residual: false,
             exact_residual_sentinel: SentinelPolicy::default(),
             parallel_frequency_sweep: true,
@@ -1322,6 +1342,17 @@ pub(crate) fn estimate_frequency_sweep_live_bytes(
 
 pub(crate) fn validate_solver_config(config: &SolverConfig) -> Result<(), SimulationError> {
     config.gpu_validation.validate()?;
+    if config.speaker_hmatrix_cuda && config.parallel_frequency_sweep {
+        return Err(SimulationError::new(
+            "speaker_hmatrix_cuda requires a serial frequency sweep",
+        ));
+    }
+    #[cfg(not(feature = "cuda"))]
+    if config.speaker_hmatrix_cuda {
+        return Err(SimulationError::new(
+            "speaker_hmatrix_cuda requires the cuda Cargo feature",
+        ));
+    }
     if config.direct_threshold >= config.hmatrix_threshold {
         return Err(SimulationError::new(
             "direct_threshold must be smaller than hmatrix_threshold so the dense iterative range is non-empty",
@@ -2171,6 +2202,50 @@ fn relative_residual_hmatrix(
     residual_norm / rhs_norm.max(1e-30)
 }
 
+trait SpeakerHMatrixDeviceSolve {
+    #[cfg(feature = "cuda")]
+    fn refresh_hmatrix(&mut self, hmatrix: &HMatrix) -> Result<(), SimulationError>;
+
+    fn solve_rhs(
+        &mut self,
+        hmatrix: &HMatrix,
+        rhs: &[Complex64],
+        tolerance: f64,
+    ) -> Result<(Vec<Complex64>, f64), SimulationError>;
+}
+
+#[cfg(feature = "cuda")]
+impl SpeakerHMatrixDeviceSolve for CudaHMatrixSystemSession<'_> {
+    fn refresh_hmatrix(&mut self, hmatrix: &HMatrix) -> Result<(), SimulationError> {
+        self.refresh_hmatrix(hmatrix, CudaHMatrixPreconditioner::ClusterBlockJacobi)
+            .map_err(|error| {
+                SimulationError::new(format!("speaker CUDA H-matrix refresh failed: {error}"))
+            })
+    }
+
+    fn solve_rhs(
+        &mut self,
+        hmatrix: &HMatrix,
+        rhs: &[Complex64],
+        tolerance: f64,
+    ) -> Result<(Vec<Complex64>, f64), SimulationError> {
+        let (solution, report) = self.solve_host_rhs(rhs).map_err(|error| {
+            SimulationError::new(format!("speaker CUDA H-matrix solve failed: {error}"))
+        })?;
+        let residual = relative_residual_hmatrix(hmatrix, &solution, rhs);
+        if !complex_values_are_finite(&solution) || !residual.is_finite() || residual > tolerance {
+            return Err(SimulationError::new(format!(
+                "speaker CUDA H-matrix host residual {residual:.3e} exceeded tolerance {tolerance:.3e}"
+            )));
+        }
+        eprintln!(
+            "  CUDA H-matrix GMRES: {} iters, device residual={:.3e}, host residual={residual:.3e}",
+            report.iterations, report.compressed_relative_residual
+        );
+        Ok((solution, residual))
+    }
+}
+
 /// True residual of the adjoint system `Aᴴ λ = rhs` against the compressed
 /// H-matrix operator's Hermitian matvec.
 fn relative_residual_hmatrix_adjoint(
@@ -2692,6 +2767,7 @@ fn solve_frequency_point(
                 structural_velocity.as_deref(),
                 dense_factor.as_ref(),
                 control,
+                None,
             )?;
             (pressure, Some(coupling))
         } else {
@@ -2714,6 +2790,7 @@ fn solve_frequency_point(
                 structural_velocity.as_deref(),
                 dense_factor.as_ref(),
                 control,
+                None,
             )?;
             (pressure, None)
         };
@@ -4490,6 +4567,7 @@ where
                 None,
                 None,
                 control,
+                None,
             )?;
             let cpu_surface_velocity = build_surface_velocity(&elements);
             let cpu_field = compute_scattered_field(
@@ -5681,6 +5759,11 @@ fn try_run_simulation_with_config_inner(
     let n_dofs = elements.len();
     let strategy = select_solver_strategy(n_dofs, solver_config);
     let use_hmatrix = strategy == SolverStrategy::HMatrixIterative;
+    if solver_config.speaker_hmatrix_cuda && !use_hmatrix {
+        return Err(SimulationError::new(
+            "speaker_hmatrix_cuda requires H-matrix solver selection",
+        ));
+    }
     let solver_label = match strategy {
         SolverStrategy::Direct => "LU",
         SolverStrategy::DenseIterative => "FGMRES+ILU",
@@ -5719,7 +5802,8 @@ fn try_run_simulation_with_config_inner(
         vec![vec![Complex64::default(); model.drivers().len()]; n_freqs];
     let mut prev_solution: Option<Vec<Complex64>> = None;
     let mut prev_frequency: Option<f64> = None;
-    let mut gcro_dr_subspace = (solver_config.recycle_subspace_size > 0)
+    let mut gcro_dr_subspace = (solver_config.recycle_subspace_size > 0
+        && !solver_config.speaker_hmatrix_cuda)
         .then(|| GcroDrSubspace::<Complex64>::new(solver_config.recycle_subspace_size));
     let mut sentinel = ExactResidualSentinel::default();
     let mut exact_residual_evaluations = 0usize;
@@ -5729,6 +5813,22 @@ fn try_run_simulation_with_config_inner(
     let mut dense_ilu_preconditioner_build_seconds = 0.0;
     let mut serial_dense_preconditioner: Option<IluPreconditioner<Complex64>> = None;
     let mut serial_preconditioner_frequency = None;
+    #[cfg(feature = "cuda")]
+    let gpu_pool = if solver_config.speaker_hmatrix_cuda {
+        let backend = sonium_compute::CudaBackend::new_default().map_err(|error| {
+            SimulationError::new(format!("speaker CUDA backend unavailable: {error}"))
+        })?;
+        Some(
+            sonium_compute::MemoryPool::new(
+                backend,
+                sonium_compute::MemoryPoolConfig::default(),
+            )
+            .map_err(|error| SimulationError::new(format!("speaker CUDA pool failed: {error}")))?,
+        )
+    } else {
+        None
+    };
+    let mut gpu_session: Option<Box<dyn SpeakerHMatrixDeviceSolve + '_>> = None;
 
     let total_start = Instant::now();
 
@@ -5787,7 +5887,42 @@ fn try_run_simulation_with_config_inner(
             };
             operator_build_seconds += operator_build_start.elapsed().as_secs_f64();
             let preconditioner_build_start = Instant::now();
-            let hmatrix_preconditioner = hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix);
+            let hmatrix_preconditioner = if solver_config.speaker_hmatrix_cuda {
+                None
+            } else {
+                hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix)
+            };
+            #[cfg(feature = "cuda")]
+            if let Some(hmatrix) = hmatrix
+                .as_ref()
+                .filter(|_| solver_config.speaker_hmatrix_cuda)
+            {
+                if let Some(session) = gpu_session.as_mut() {
+                    session.refresh_hmatrix(hmatrix)?;
+                } else {
+                    let controls = sonium_solvers::iterative::BackendKrylovConfig {
+                        max_iterations: solver_config.max_iterations,
+                        restart: solver_config.restart,
+                        tolerance: solver_config.tolerance * 0.1,
+                        require_native: true,
+                        exact_residual_check_interval: 0,
+                    };
+                    let session = CudaHMatrixSystemSession::try_new(
+                        hmatrix,
+                        gpu_pool
+                            .as_ref()
+                            .expect("CUDA pool exists for requested speaker H-matrix"),
+                        CudaHMatrixPreconditioner::ClusterBlockJacobi,
+                        controls,
+                    )
+                    .map_err(|error| {
+                        SimulationError::new(format!(
+                            "speaker CUDA H-matrix preparation failed: {error}"
+                        ))
+                    })?;
+                    gpu_session = Some(Box::new(session));
+                }
+            }
             hmatrix_preconditioner_build_seconds +=
                 preconditioner_build_start.elapsed().as_secs_f64();
             let factor_build_start = Instant::now();
@@ -5889,6 +6024,9 @@ fn try_run_simulation_with_config_inner(
                         structural_velocity.as_deref(),
                         dense_factor.as_ref(),
                         control,
+                        gpu_session
+                            .as_mut()
+                            .map(|session| &mut **session as &mut dyn SpeakerHMatrixDeviceSolve),
                     )?;
                     (pressure, Some(coupling))
                 } else {
@@ -5911,6 +6049,9 @@ fn try_run_simulation_with_config_inner(
                         structural_velocity.as_deref(),
                         dense_factor.as_ref(),
                         control,
+                        gpu_session
+                            .as_mut()
+                            .map(|session| &mut **session as &mut dyn SpeakerHMatrixDeviceSolve),
                     )?;
                     (pressure, None)
                 };
@@ -6228,7 +6369,11 @@ fn try_run_simulation_with_config_inner(
     let frequency_count = frequencies.len();
 
     let mut provenance = SimulationProvenance::solved(
-        SimulationBackend::Cpu,
+        if solver_config.speaker_hmatrix_cuda {
+            SimulationBackend::Cuda
+        } else {
+            SimulationBackend::Cpu
+        },
         solver_config.execution_profile,
         PrecisionPolicy::F64,
         ResidualGateReport::passed(solver_config.tolerance),
@@ -6242,6 +6387,28 @@ fn try_run_simulation_with_config_inner(
         dense_ilu_preconditioner_build_seconds,
         core_sweep_seconds: total,
     });
+    #[cfg(feature = "cuda")]
+    if let Some(pool) = gpu_pool.as_ref() {
+        let stats = pool.backend().transfer_stats();
+        let memory = pool.backend().memory_stats();
+        provenance.transfers = Some(GpuTransferReport {
+            h2d_operations: stats.h2d_operations,
+            h2d_bytes: stats.h2d_bytes,
+            d2h_operations: stats.d2h_operations,
+            d2h_bytes: stats.d2h_bytes,
+            d2d_operations: stats.d2d_operations,
+            d2d_bytes: stats.d2d_bytes,
+        });
+        provenance.gpu_memory = Some(GpuMemoryReport {
+            total_device_bytes: pool.backend().total_device_memory_bytes(),
+            live_allocation_bytes: memory.live_allocation_bytes,
+            allocation_high_water_bytes: memory.allocation_high_water_bytes,
+            live_staging_bytes: memory.live_staging_bytes,
+            staging_high_water_bytes: memory.staging_high_water_bytes,
+            post_teardown_live_allocation_bytes: None,
+            post_teardown_live_staging_bytes: None,
+        });
+    }
     // Compat fill of the deprecated per-driver vectors (the driver matrix
     // below is canonical).
     #[allow(deprecated)]
@@ -6857,6 +7024,7 @@ fn solve_bem_with_driver_velocities_and_structure(
         structural_cabinet_velocity,
         None,
         None,
+        None,
     )
 }
 
@@ -6880,6 +7048,7 @@ fn solve_bem_with_driver_velocities_and_structure_control(
     structural_cabinet_velocity: Option<&[Complex64]>,
     dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
+    gpu_session: Option<&mut dyn SpeakerHMatrixDeviceSolve>,
 ) -> Result<Vec<Complex64>, SimulationError> {
     if let Some(control) = control {
         control.check()?;
@@ -6900,15 +7069,19 @@ fn solve_bem_with_driver_velocities_and_structure_control(
         config.beta_scale,
     );
     if let Some(hmatrix) = hmatrix {
-        let (solution, residual) = solve_bem_system_hmatrix_with_preconditioner_control(
-            hmatrix,
-            &rhs,
-            guess,
-            config,
-            gcro_dr_subspace.as_mut(),
-            hmatrix_preconditioner,
-            control,
-        )?;
+        let (solution, residual) = if let Some(session) = gpu_session {
+            session.solve_rhs(hmatrix, &rhs, config.tolerance)?
+        } else {
+            solve_bem_system_hmatrix_with_preconditioner_control(
+                hmatrix,
+                &rhs,
+                guess,
+                config,
+                gcro_dr_subspace.as_mut(),
+                hmatrix_preconditioner,
+                control,
+            )?
+        };
         if sentinel.should_verify_exact(config, residual) {
             if let Some(control) = control {
                 control.check()?;
@@ -7014,6 +7187,7 @@ fn solve_unit_load_radiation_matrix(
         structural_cabinet_velocity,
         None,
         None,
+        None,
     )
 }
 
@@ -7036,6 +7210,7 @@ fn solve_unit_load_radiation_matrix_control(
     structural_cabinet_velocity: Option<&[Complex64]>,
     dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
+    mut gpu_session: Option<&mut dyn SpeakerHMatrixDeviceSolve>,
 ) -> Result<Vec<Vec<Complex64>>, SimulationError> {
     if let Some(control) = control {
         control.check()?;
@@ -7191,6 +7366,9 @@ fn solve_unit_load_radiation_matrix_control(
             structural_cabinet_velocity,
             dense_factor,
             control,
+            gpu_session
+                .as_mut()
+                .map(|session| &mut **session as &mut dyn SpeakerHMatrixDeviceSolve),
         )?;
         let forces = integrate_driver_axial_forces(elements, speaker_mesh, &pressure);
         // Convention bridge (see driver_radiation_impedances): conjugation
@@ -7256,6 +7434,7 @@ pub(crate) fn solve_typed_driver_coupling(
         None,
         None,
         None,
+        None,
     )
 }
 
@@ -7278,6 +7457,7 @@ fn solve_typed_driver_coupling_with_structure_control(
     structural_cabinet_velocity: Option<&[Complex64]>,
     dense_factor: Option<&LuFactorization<Complex64>>,
     control: Option<&SimulationControl>,
+    mut gpu_session: Option<&mut dyn SpeakerHMatrixDeviceSolve>,
 ) -> Result<(Vec<Complex64>, TypedDriverCoupling), SimulationError> {
     if let Some(control) = control {
         control.check()?;
@@ -7303,6 +7483,9 @@ fn solve_typed_driver_coupling_with_structure_control(
         structural_cabinet_velocity,
         dense_factor,
         control,
+        gpu_session
+            .as_mut()
+            .map(|session| &mut **session as &mut dyn SpeakerHMatrixDeviceSolve),
     )?;
     // 2. Direct network solve. Use one N-port implementation for every
     // production driver count. The fixed two-driver helper remains below as
@@ -7332,6 +7515,7 @@ fn solve_typed_driver_coupling_with_structure_control(
         structural_cabinet_velocity,
         dense_factor,
         control,
+        gpu_session,
     )?;
     Ok((surface_pressure, coupling))
 }
@@ -10514,6 +10698,72 @@ pub(crate) mod tests {
         model.woofer.driver_model =
             Some(sonium_sim_speaker_modeling::DriverModel::from_study(&study).unwrap());
         model
+    }
+
+    #[cfg(feature = "cuda")]
+    #[test]
+    #[ignore = "requires a local CUDA device"]
+    fn typed_driver_cuda_hmatrix_matches_cpu_coupling() {
+        let mut model = typed_woofer_model();
+        model.simulation.freq_start = 500.0;
+        model.simulation.freq_end = 1000.0;
+        model.simulation.freq_points = 2;
+        let points = [[0.0, 0.0, 1.14], [0.2, 0.0, 1.14]];
+        let config = SolverConfig {
+            direct_threshold: 0,
+            hmatrix_threshold: 1,
+            hmatrix_aca_tolerance: 1e-6,
+            parallel_frequency_sweep: false,
+            ..SolverConfig::default()
+        };
+        let cpu = try_run_simulation_with_config(&model, &points, &config).unwrap();
+        let gpu = try_run_simulation_with_config(
+            &model,
+            &points,
+            &SolverConfig {
+                speaker_hmatrix_cuda: true,
+                ..config
+            },
+        )
+        .unwrap();
+        assert_eq!(gpu.provenance.backend, SimulationBackend::Cuda);
+        let transfers = gpu.provenance.transfers.as_ref().unwrap();
+        assert!(transfers.h2d_bytes > 0 && transfers.d2h_bytes > 0);
+        for (actual, reference) in gpu
+            .complex_pressure
+            .as_slice()
+            .iter()
+            .zip(cpu.complex_pressure.as_slice())
+        {
+            let error = (*actual - *reference).norm() / reference.norm().max(1e-12);
+            assert!(error < 1e-4, "typed speaker field parity {error:.3e}");
+        }
+        assert!(
+            gpu.driver_electrical_impedances_ohm
+                .iter()
+                .flatten()
+                .any(Option::is_some),
+            "typed speaker must report a loaded electrical impedance"
+        );
+        for (actual, reference) in gpu
+            .driver_electrical_impedances_ohm
+            .iter()
+            .flatten()
+            .zip(cpu.driver_electrical_impedances_ohm.iter().flatten())
+        {
+            if let (Some(actual), Some(reference)) = (actual, reference) {
+                let error = (*actual - *reference).norm() / reference.norm().max(1e-12);
+                assert!(error < 1e-4, "typed speaker impedance parity {error:.3e}");
+            }
+        }
+        for (actual, reference) in gpu.radiation_matrices.iter().zip(&cpu.radiation_matrices) {
+            let actual = actual.as_ref().expect("CUDA radiation matrix");
+            let reference = reference.as_ref().expect("CPU radiation matrix");
+            for (actual, reference) in actual.iter().flatten().zip(reference.iter().flatten()) {
+                let error = (*actual - *reference).norm() / reference.norm().max(1e-12);
+                assert!(error < 1e-4, "typed speaker radiation parity {error:.3e}");
+            }
+        }
     }
 
     #[test]

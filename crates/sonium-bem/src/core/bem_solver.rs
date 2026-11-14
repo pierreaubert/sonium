@@ -42,9 +42,9 @@ pub(crate) use cuda::pack_incident_sources;
 pub use cuda::{
     CudaBemGmresSession, CudaBemSession, CudaHMatrixAction, CudaHMatrixBemSession,
     CudaHMatrixBlockSolveReport, CudaHMatrixLinearSession, CudaHMatrixPreconditioner,
-    CudaHMatrixSolveReport, CudaMlfmmBemSession, CudaMlfmmBemSolveReport, CudaMlfmmPreconditioner,
-    CudaScatteringOptions, CudaScatteringPreconditioner, CudaScatteringReport,
-    CudaScatteringSession,
+    CudaHMatrixSolveReport, CudaHMatrixSystemSession, CudaMlfmmBemSession, CudaMlfmmBemSolveReport,
+    CudaMlfmmPreconditioner, CudaScatteringOptions, CudaScatteringPreconditioner,
+    CudaScatteringReport, CudaScatteringSession,
 };
 
 use num_complex::Complex64;

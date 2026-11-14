@@ -2,6 +2,8 @@
 //!
 //! `--phase-b-operator-probe` runs one certified compressed speaker sweep
 //! and records setup share without the dense comparison or scaling repeats.
+//! `--speaker-cuda-hmatrix` selects the resident CUDA H-matrix for Phase B
+//! probes, including the driver unit loads and final coupled surface solve.
 
 // Rust guideline compliant 2026-02-21
 use serde_json::json;
@@ -66,9 +68,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     let coarse_only = args
         .iter()
         .any(|argument| argument == "--phase-b-coarse-only");
+    let speaker_cuda_hmatrix = args
+        .iter()
+        .any(|argument| argument == "--speaker-cuda-hmatrix");
     let phase_b_acceptance = args
         .iter()
         .any(|argument| argument == "--phase-b-acceptance");
+    let operator_probe = args
+        .iter()
+        .any(|argument| argument == "--phase-b-operator-probe");
     if count < 2
         || repeats == 0
         || thread_counts.is_empty()
@@ -81,9 +89,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         || aca_tolerance <= 0.0
         || aca_tolerance > SolverConfig::default().tolerance
         || (coarse_only && !phase_b_acceptance)
+        || (speaker_cuda_hmatrix && !phase_b_acceptance && !operator_probe)
     {
         return Err(
-            "positive threads/repeats, >=2 frequencies, max-frequency >=200, valid ACA tolerance, and --phase-b-acceptance for --phase-b-coarse-only required".into(),
+            "positive threads/repeats, >=2 frequencies, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, and a Phase B probe for --speaker-cuda-hmatrix required".into(),
         );
     }
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
@@ -108,10 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             [angle.sin(), 0.0, front + angle.cos()]
         })
         .collect();
-    if args
-        .iter()
-        .any(|argument| argument == "--phase-b-operator-probe")
-    {
+    if operator_probe {
         if !(20_000..=22_000).contains(&mesh.triangles.len()) {
             return Err("Phase B operator probe requires 20k–22k speaker panels".into());
         }
@@ -119,6 +125,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             direct_threshold: 0,
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
+            speaker_hmatrix_cuda: speaker_cuda_hmatrix,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -139,6 +146,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "mesh_panels": mesh.triangles.len(),
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
+            "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,
             "receivers": points.len(),
@@ -149,6 +157,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
             "process_peak_rss_kib": process_peak_rss_kib(),
             "provenance": result.provenance,
+            "cuda_transfers": result.provenance.transfers,
+            "cuda_memory": result.provenance.gpu_memory,
             "rayon_threads": rayon::current_num_threads(),
             "worktree_revision": std::process::Command::new("git").args(["rev-parse", "HEAD"]).output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned()),
             "worktree_clean": std::process::Command::new("git").args(["status", "--porcelain"]).output().ok().is_some_and(|output| output.status.success() && output.stdout.is_empty()),
@@ -184,6 +194,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             direct_threshold: 0,
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
+            speaker_hmatrix_cuda: speaker_cuda_hmatrix,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -214,6 +225,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "receivers": points.len(),
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
+            "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
             "coarse_dense_seconds": dense_seconds,
             "coarse_compressed_seconds": compressed_seconds,
             "coarse_dense_operator_build_seconds": dense.provenance.timings.map(|timings| timings.operator_build_seconds),
@@ -226,6 +238,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "compressed_peak_rss_kib": compressed_peak_rss_kib,
             "dense_provenance": &dense.provenance,
             "compressed_provenance": &compressed.provenance,
+            "compressed_cuda_transfers": &compressed.provenance.transfers,
+            "compressed_cuda_memory": &compressed.provenance.gpu_memory,
             "memory_note": "VmHWM is the cumulative process high-water mark, not per-leg allocation",
             "worktree_revision": std::process::Command::new("git").args(["rev-parse", "HEAD"]).output().ok().map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()),
             "worktree_clean": std::process::Command::new("git").args(["status", "--porcelain"]).output().ok().is_some_and(|output| output.status.success() && output.stdout.is_empty()),
@@ -252,6 +266,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
         let full_config = SolverConfig {
             hmatrix_aca_tolerance: aca_tolerance,
+            speaker_hmatrix_cuda: speaker_cuda_hmatrix,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()

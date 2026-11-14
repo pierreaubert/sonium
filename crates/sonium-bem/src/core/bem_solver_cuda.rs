@@ -34,6 +34,7 @@ mod hmatrix;
 pub use hmatrix::{
     CudaHMatrixAction, CudaHMatrixBemSession, CudaHMatrixBlockSolveReport,
     CudaHMatrixLinearSession, CudaHMatrixPreconditioner, CudaHMatrixSolveReport,
+    CudaHMatrixSystemSession,
 };
 
 #[path = "bem_solver_cuda_mlfmm.rs"]
