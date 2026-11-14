@@ -449,6 +449,14 @@ published honest end-to-end numbers for it:
   `perf/phase-b-local-decks-2026-11-14.md` for methods, intervals, and
   raw-artifact hashes. Full BEM solve scaling and a second machine class
   remain open.
+- **2026-11-14 full-solve cost bound:** A clean-revision, one-thread,
+  one-repeat 10,000-panel rigid-sphere solve with the production `Auto`
+  policy resolved to MLFMM. Mesh creation took 1.523 s. The timed solve
+  produced no completed row after nearly five minutes and was terminated;
+  no solve-time or memory number is inferred from it. The ignored log is
+  `target/phase-b-bem-solve-10k-one-thread-smoke.log`. The 10k-panel
+  matvec record above is the completed BEM worker-scaling result; an
+  end-to-end seven-repeat solve campaign remains open.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 
