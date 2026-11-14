@@ -15,7 +15,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B2 | The 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. This run had dirty-worktree provenance, so a clean publication rerun remains. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. The 20k × 24 sweep was built before setup timing existed, so its <15% criterion remains unmeasured. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending before quoting a speedup. |
-| B5 | Clean-commit 110k-DOF FEM thread scaling exists; ≥10k-panel BEM scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
+| B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
 
 The current performance records and their concurrency limits are in

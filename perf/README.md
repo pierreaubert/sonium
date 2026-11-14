@@ -176,6 +176,12 @@ The BEM scaling probe uses `AssemblyMethod::Auto` by default, which
 resolves to MLFMM at 10,000 panels. Set `CROSSOVER_SCALING_METHOD=h` to
 measure the H-matrix path separately. It reports mesh-build and
 per-solve progress to stderr; only each solve is timed.
+For an operator-stage thread curve on the same 10,000-panel class, run
+`cargo run --release --locked -p sonium-bem --example phase_b_bem_matvec_scaling`.
+This builds one H-matrix at 16 threads and times seven batches of eight
+operator applications at each thread count. Its report includes the
+separate build time, ACA tolerance, maximum output difference against
+one thread, raw timings, median, min/max interval, and cumulative VmHWM.
 These commands measure the scaling campaign; `just phase-b-perf-decks`
 regenerates the direct and iterative solver reports.
 
