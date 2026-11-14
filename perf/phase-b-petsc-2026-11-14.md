@@ -95,5 +95,36 @@ could not initialize. Revision `989af1d4` changes the benchmark to exit
 unsuccessfully if a requested PETSc arm is missing. The sandboxed
 Sonium-only JSON is not an external comparison and must not be quoted.
 
+## 99,856-unknown FGMRES+AMG follow-up
+
+At clean revision `d6b8047d`, the same host ran seven samples per arm
+on a 99,856-unknown, 498,016-nonzero 2-D Poisson matrix. Sonium used
+one Rayon worker and PETSc one MPI rank. Both passed the 1e-6 true
+relative residual gate; the validator recorded one passed comparison.
+The timing scope and interval convention are the same as above.
+
+| Arm | Median total (ms) | Median interval (ms) | Setup / solve at median (ms) | True residual | Process VmHWM (KiB) |
+|---|---:|---:|---:|---:|---:|
+| Sonium FGMRES+AMG | 381.639 | 379.175–422.609 | 215.658 / 165.980 | 6.855e-7 | 150,888 |
+| PETSc FGMRES+GAMG | 240.656 | 237.254–246.730 | 168.400 / 72.256 | 4.646e-7 | 103,576 |
+
+The matched median ratio Sonium/PETSc is **1.586**. The conservative
+ratio range from the opposite sample extremes is 1.537–1.781. The
+same parent-versus-child `VmHWM` scope applies. Reproduce from
+revision `d6b8047d`:
+
+```bash
+RUST_LOG=warn ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_SIZES=100000 \
+  ITERATIVE_PERF_FILTER='fgmres/amg/poisson_2d' \
+  ITERATIVE_PERF_REPEATS=7 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 RUSTUP_TOOLCHAIN=1.99.0 \
+  bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-petsc-fgmres-amg-100k-one-worker-clean.json
+```
+
+The ignored JSON report has SHA-256
+`675f29d57772ed3546663841e4055b48522bce59b1280cee93675e6efd490b64`.
+
 These remain focused local external baselines, not the second-machine
 canonical deck or an external baseline for every solver family.
