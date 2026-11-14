@@ -15,7 +15,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. On the clean 20k × 24 sweep, H-matrix operator construction still consumed 74.3% of wall; the broad <15% setup target is unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
-| B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The 10k matvec was serial under the current gate. Full BEM solve scaling and a second machine class remain. |
+| B5 | Clean local seven-repeat direct/iterative decks and a 10,000-panel H-matrix matvec probe are published with intervals and memory. The corrected matvec gate yields 2.79× throughput at 64 workers with exact parity. Full BEM solve scaling and a second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The saved candidate ran the seven-frequency physical exterior gate on three distinct body-fitted meshes and failed the final-step 2% limit (13.38% at 8 kHz; 10.44% at 16 kHz). No optimum was promoted. |
 
 The current performance records and their concurrency limits are in
@@ -440,10 +440,12 @@ published honest end-to-end numbers for it:
   raw samples and 98.4375% nominal min/max median intervals. Fifty-four
   converged; eight failed their iteration/residual gate and are flagged in
   `perf/INVALID_ARMS.md`. No external equal-error baseline was run. The
-  10,000-panel H-matrix probe recorded exact matvec parity, 1,899,072 KiB
-  peak RSS, and 447–449 ms medians from 1–64 Rayon workers. Its current
-  65,536-output-entries-per-thread gate serializes this size, so those
-  numbers do not establish multicore H-matrix scaling. See
+  initial 10,000-panel H-matrix probe recorded exact matvec parity and
+  447–449 ms medians from 1–64 Rayon workers: its former
+  65,536-output-entries-per-thread gate serialized this size. The gate now
+  counts compressed blocks at four blocks per worker. A clean revision
+  `61bd0b1b` rerun measured 437.959 ms at one worker and 157.052 ms at
+  64 (2.79×), exact parity, and 2,247,576 KiB peak process RSS. See
   `perf/phase-b-local-decks-2026-11-14.md` for methods, intervals, and
   raw-artifact hashes. Full BEM solve scaling and a second machine class
   remain open.

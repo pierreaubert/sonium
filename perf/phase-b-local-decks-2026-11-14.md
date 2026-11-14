@@ -1,7 +1,8 @@
 # Phase B5 local clean-commit performance run — 2026-11-14
 
-Source revision `1bc2b091eeace8fb8ff8c4ffcd58a0447fba872e` was clean
-throughout measurement. Host `horn.home`: Linux x86-64, AMD Ryzen Threadripper
+The canonical deck source revision `1bc2b091eeace8fb8ff8c4ffcd58a0447fba872e`
+and corrected BEM matvec revision `61bd0b1b8242dd98a518fa7222b12d9e130e32b0`
+were each clean throughout their measurements. Host `horn.home`: Linux x86-64, AMD Ryzen Threadripper
 PRO 3995WX, 128 logical CPUs, 251.5 GiB RAM, Rust 1.99.0. `RAYON_NUM_THREADS=16`.
 The machine was not isolated from other users, so these times describe this
 run rather than an uncontended hardware baseline.
@@ -47,23 +48,29 @@ class is still required by B5.
 
 ## 10,000-panel BEM H-matrix matvec
 
-Command: `CARGO_BUILD_JOBS=4 RUSTUP_TOOLCHAIN=1.99.0 RAYON_NUM_THREADS=16 cargo run --release --locked -p sonium-bem --example phase_b_bem_matvec_scaling`.
-The H-matrix build used 16 threads and took 128.743 s. Each matvec timing is
+Command: `RAYON_NUM_THREADS=16 target/release/examples/phase_b_bem_matvec_scaling`
+from the release build of revision `61bd0b1b`. The H-matrix build used
+16 threads and took 129.703 s. Each matvec timing is
 the median of seven samples of eight applications at kD=10 and ACA tolerance
-1e-6. The process reached 1,899,072 KiB `VmHWM`. Output was exactly equal
+1e-6. The process reached 2,247,576 KiB `VmHWM`. Output was exactly equal
 to the one-thread result at every worker count.
 
 | Rayon workers | Median matvec ms | Min/max median interval ms |
 |---:|---:|---:|
-| 1 | 448.815 | 446.457–451.275 |
-| 8 | 448.173 | 445.000–453.349 |
-| 16 | 449.442 | 445.375–454.920 |
-| 32 | 447.939 | 441.278–450.006 |
-| 64 | 447.150 | 445.932–450.050 |
+| 1 | 437.959 | 434.878–441.693 |
+| 8 | 210.620 | 204.255–213.270 |
+| 16 | 179.198 | 145.206–192.199 |
+| 32 | 164.622 | 130.340–178.325 |
+| 64 | 157.052 | 138.656–168.419 |
 
-All intervals have 98.44% nominal median coverage. The near-flat timings
-show no throughput gain at this size. The current H-matrix matvec parallel
-gate uses 65,536 output entries per thread; 10,000 entries cannot enable
-parallel work under its default policy. This is a serial-path measurement,
-not evidence of multicore H-matrix scaling. Raw timing SHA-256:
+All intervals have 98.44% nominal median coverage. The 64-worker median is
+2.79× faster than one worker. Parallel workers increased cumulative process
+`VmHWM` from 1,903,064 KiB at one worker to 2,247,576 KiB at 64 workers.
+The former H-matrix gate used 65,536 output entries per thread and kept this
+size serial: a clean diagnostic at revision `1bc2b091` measured 447–449 ms
+across 1–64 workers with exact parity. The shipped gate counts compressed
+dense and low-rank blocks with `BEM_BLOCKS_PER_THREAD = 4`, which enables
+Rayon for this measured operator. Raw corrected timing SHA-256:
+`a4f4ef16d7041a6a69370283fdb568293e90a5777456845d37ea1d824fb63c09`;
+former serial diagnostic SHA-256:
 `1d101f902fcb31f36a242d5311cc0c4f4dea15bb7fbdf049d0e249ff23d67d67`.
