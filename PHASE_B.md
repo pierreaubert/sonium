@@ -475,6 +475,14 @@ published honest end-to-end numbers for it:
   raw sweep and verdict.
   The probe is compiled but its full-band run is pending, so it does
   not yet establish a promoted optimum.
+- **2026-11-14 staged product routing:** Refinement previously forced
+  H-matrix solves at every DOF count, and validation reverted to the
+  generic 3,000-DOF direct threshold. Both paths now use the measured
+  3,500-DOF product direct threshold used by coarse previews, keeping
+  the 2.5k–3.1k-DOF product regime on dense LU. Larger product
+  refinement meshes still use the default H-matrix threshold;
+  waveguide refinement keeps its compressed route. The full
+  validated product run and broadband gate are still pending.
 
 ## Verification summary (2026-10-31, this worktree)
 

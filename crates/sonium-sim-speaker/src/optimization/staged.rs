@@ -40,10 +40,12 @@ const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 1;
 const BAND_LABEL: &str = "200 Hz–5 kHz band-limited";
 const WAVEGUIDE_PARAMETER_COUNT: usize = 5;
 const REFERENCE_PANEL_MODE_ORDER: usize = 3;
-// Product preview candidates near 3,000 DOFs repeatedly crossed the generic
+// Product candidates near 3,000 DOFs repeatedly crossed the generic
 // dense FGMRES+ILU threshold. At 3,016 DOFs that path exceeded 150 seconds,
 // while the neighboring 2,736-DOF LU candidates completed in about 22 seconds.
-const PRODUCT_PREVIEW_DIRECT_THRESHOLD: usize = 3_500;
+// Apply the measured routing to every staged product evaluation, including
+// refinement and validation; it does not change the waveguide solver policy.
+const PRODUCT_STAGED_DIRECT_THRESHOLD: usize = 3_500;
 
 /// Deterministic, solver-stable distributed reference fixture used by the
 /// staged gate.  The full production BEM mesh remains the candidate's native
@@ -1805,7 +1807,7 @@ fn optimize_with_evaluator(
         execution_profile: ExecutionProfile::Preview,
         parallel_frequency_sweep: true,
         direct_threshold: if plan.design_space == DesignSpace::Product {
-            PRODUCT_PREVIEW_DIRECT_THRESHOLD
+            PRODUCT_STAGED_DIRECT_THRESHOLD
         } else {
             SolverConfig::default().direct_threshold
         },
@@ -1943,8 +1945,16 @@ fn optimize_with_evaluator(
             execution_profile: ExecutionProfile::Preview,
             tolerance: refinement.fgmres_tolerance,
             hmatrix_aca_tolerance: refinement.aca_tolerance,
-            direct_threshold: 1,
-            hmatrix_threshold: 2,
+            direct_threshold: if plan.design_space == DesignSpace::Product {
+                PRODUCT_STAGED_DIRECT_THRESHOLD
+            } else {
+                1
+            },
+            hmatrix_threshold: if plan.design_space == DesignSpace::Product {
+                SolverConfig::default().hmatrix_threshold
+            } else {
+                2
+            },
             parallel_frequency_sweep: true,
             ..Default::default()
         };
@@ -2059,6 +2069,11 @@ fn optimize_with_evaluator(
         let production_solver = SolverConfig {
             execution_profile: ExecutionProfile::Golden,
             parallel_frequency_sweep: true,
+            direct_threshold: if plan.design_space == DesignSpace::Product {
+                PRODUCT_STAGED_DIRECT_THRESHOLD
+            } else {
+                SolverConfig::default().direct_threshold
+            },
             ..Default::default()
         };
         let baseline_metrics = context.evaluate(
