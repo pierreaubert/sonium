@@ -1244,6 +1244,8 @@ pub struct SolverConfig {
     /// Relative ACA compression tolerance for H-matrix far-field blocks.
     /// This must not exceed the iterative convergence tolerance.
     pub hmatrix_aca_tolerance: f64,
+    /// Group well-separated target octree branches in speaker H-matrix blocks.
+    pub speaker_hmatrix_hierarchical_targets: bool,
     /// Solve the serial speaker H-matrix on CUDA with a resident operator.
     ///
     /// CPU assembly and field evaluation remain host work. Each physical RHS
@@ -1293,6 +1295,7 @@ impl Default for SolverConfig {
             recycle_subspace_size: 20,
             hmatrix_threshold: 5_000,
             hmatrix_aca_tolerance: 1e-8,
+            speaker_hmatrix_hierarchical_targets: false,
             speaker_hmatrix_cuda: false,
             verify_exact_hmatrix_residual: false,
             exact_residual_sentinel: SentinelPolicy::default(),
@@ -1369,6 +1372,13 @@ pub(crate) fn estimate_frequency_sweep_live_bytes(
 
 pub(crate) fn validate_solver_config(config: &SolverConfig) -> Result<(), SimulationError> {
     config.gpu_validation.validate()?;
+    if config.speaker_hmatrix_hierarchical_targets
+        && (config.speaker_hmatrix_cuda || config.parallel_frequency_sweep)
+    {
+        return Err(SimulationError::new(
+            "hierarchical H-matrix target blocks require a serial CPU sweep",
+        ));
+    }
     if config.speaker_hmatrix_cuda && config.parallel_frequency_sweep {
         return Err(SimulationError::new(
             "speaker_hmatrix_cuda requires a serial frequency sweep",
@@ -5786,6 +5796,11 @@ fn try_run_simulation_with_config_inner(
     let n_dofs = elements.len();
     let strategy = select_solver_strategy(n_dofs, solver_config);
     let use_hmatrix = strategy == SolverStrategy::HMatrixIterative;
+    if solver_config.speaker_hmatrix_hierarchical_targets && !use_hmatrix {
+        return Err(SimulationError::new(
+            "hierarchical H-matrix target blocks require H-matrix solver selection",
+        ));
+    }
     if solver_config.speaker_hmatrix_cuda && !use_hmatrix {
         return Err(SimulationError::new(
             "speaker_hmatrix_cuda requires H-matrix solver selection",
@@ -5804,11 +5819,36 @@ fn try_run_simulation_with_config_inner(
         // At 20k panels, 64-panel leaves reduce ACA dense fallbacks and
         // operator setup while preserving receiver and residual parity.
         let mut octree = Octree::build(&centers, 64, 8);
-        octree.compute_interaction_lists(2.0);
-        Some(clusters_from_octree(&elements, &octree))
+        if !solver_config.speaker_hmatrix_hierarchical_targets {
+            octree.compute_interaction_lists(2.0);
+        }
+        Some(if solver_config.speaker_hmatrix_hierarchical_targets {
+            clusters_from_octree_hierarchical_targets(&elements, &octree)
+        } else {
+            clusters_from_octree(&elements, &octree)
+        })
     } else {
         None
     };
+    if solver_config.speaker_hmatrix_hierarchical_targets {
+        let clusters = hmatrix_clusters
+            .as_ref()
+            .expect("H-matrix clusters were requested");
+        let near_blocks: usize = clusters
+            .iter()
+            .map(|cluster| cluster.near_clusters.len())
+            .sum();
+        let far_blocks: usize = clusters
+            .iter()
+            .map(|cluster| cluster.far_clusters.len())
+            .sum();
+        eprintln!(
+            "  hierarchical target partition: {} clusters, {} near blocks, {} far blocks",
+            clusters.len(),
+            near_blocks,
+            far_blocks
+        );
+    }
 
     let n_freqs = frequencies.len();
     let design_point_guesses = warm_start
@@ -6580,6 +6620,116 @@ pub(crate) fn clusters_from_octree(elements: &[Element], octree: &Octree) -> Vec
         }
     }
 
+    clusters
+}
+
+/// Group distant target subtrees while retaining disjoint source leaves.
+fn clusters_from_octree_hierarchical_targets(
+    elements: &[Element],
+    octree: &Octree,
+) -> Vec<Cluster> {
+    if octree.nodes.is_empty() {
+        return Vec::new();
+    }
+
+    // Internal octree nodes do not retain elements; reconstruct descendant
+    // incidence so each target subtree can be assembled as one ACA block.
+    let mut descendants = vec![Vec::<usize>::new(); octree.nodes.len()];
+    for node_index in (0..octree.nodes.len()).rev() {
+        let node = &octree.nodes[node_index];
+        descendants[node_index] = if let Some(children) = node.children {
+            children
+                .iter()
+                .flat_map(|&child| descendants[child].iter().copied())
+                .collect()
+        } else {
+            node.element_indices.clone()
+        };
+    }
+
+    let mut node_to_cluster = vec![usize::MAX; octree.nodes.len()];
+    let mut clusters = Vec::new();
+    for (node_index, node) in octree.nodes.iter().enumerate() {
+        let indices = &descendants[node_index];
+        if indices.is_empty() {
+            continue;
+        }
+        let mut cluster = Cluster::new(node.center);
+        cluster.element_indices = indices.clone();
+        cluster.num_elements = indices.len();
+        cluster.element_property = ElementProperty::Surface;
+        cluster.radius = node.radius();
+        cluster.level = node.level;
+        cluster.num_dofs = indices
+            .iter()
+            .filter(|&&index| !elements[index].property.is_evaluation())
+            .count();
+        cluster.dofs_per_element = 1;
+        node_to_cluster[node_index] = clusters.len();
+        clusters.push(cluster);
+    }
+
+    // A bounded target group prevents one failed ACA attempt from becoming
+    // a very large dense fallback. Source leaves remain disjoint, preserving
+    // the existing forward partition scatter contract.
+    const MAX_FAR_TARGET_ELEMENTS: usize = 512;
+    const SEPARATION_RATIO: f64 = 2.0;
+    fn partition_targets(
+        source: usize,
+        target: usize,
+        octree: &Octree,
+        descendants: &[Vec<usize>],
+        node_to_cluster: &[usize],
+        near: &mut Vec<usize>,
+        far: &mut Vec<usize>,
+    ) {
+        let target_elements = &descendants[target];
+        if target_elements.is_empty() {
+            return;
+        }
+        let source_node = &octree.nodes[source];
+        let target_node = &octree.nodes[target];
+        let dx = source_node.center[0] - target_node.center[0];
+        let dy = source_node.center[1] - target_node.center[1];
+        let dz = source_node.center[2] - target_node.center[2];
+        let distance = (dx * dx + dy * dy + dz * dz).sqrt();
+        if distance > SEPARATION_RATIO * (source_node.radius() + target_node.radius())
+            && target_elements.len() <= MAX_FAR_TARGET_ELEMENTS
+        {
+            far.push(node_to_cluster[target]);
+        } else if let Some(children) = target_node.children {
+            for child in children {
+                partition_targets(
+                    source,
+                    child,
+                    octree,
+                    descendants,
+                    node_to_cluster,
+                    near,
+                    far,
+                );
+            }
+        } else {
+            near.push(node_to_cluster[target]);
+        }
+    }
+
+    for source in octree.leaves() {
+        let mut near = Vec::new();
+        let mut far = Vec::new();
+        partition_targets(
+            source,
+            0,
+            octree,
+            &descendants,
+            &node_to_cluster,
+            &mut near,
+            &mut far,
+        );
+        let source_cluster = node_to_cluster[source];
+        clusters[source_cluster].near_clusters = near;
+        clusters[source_cluster].far_clusters = far;
+    }
     clusters
 }
 
@@ -8940,6 +9090,49 @@ pub fn write_field_pos(
 pub(crate) mod tests {
     use super::*;
     use crate::model::*;
+
+    #[test]
+    fn hierarchical_target_partition_covers_each_matrix_entry_once() {
+        let model = tiny_model();
+        let mesh = crate::mesh_gen::generate_loudspeaker_mesh(&model);
+        let (_, elements) = speaker_mesh_to_bem(&mesh, &model).expect("valid test speaker mesh");
+        let centers: Vec<_> = elements.iter().map(|element| element.center).collect();
+        let mut octree = Octree::build(&centers, 16, 8);
+        let hierarchical = clusters_from_octree_hierarchical_targets(&elements, &octree);
+        octree.compute_interaction_lists(2.0);
+        let flat = clusters_from_octree(&elements, &octree);
+        let hierarchical_blocks: usize = hierarchical
+            .iter()
+            .map(|cluster| cluster.near_clusters.len() + cluster.far_clusters.len())
+            .sum();
+        let flat_blocks: usize = flat
+            .iter()
+            .map(|cluster| cluster.near_clusters.len() + cluster.far_clusters.len())
+            .sum();
+        assert!(hierarchical_blocks < flat_blocks);
+
+        let mut source_coverage = vec![0usize; elements.len()];
+        for leaf in octree.leaves() {
+            for &element in &octree.nodes[leaf].element_indices {
+                source_coverage[element] += 1;
+            }
+            let cluster = hierarchical
+                .iter()
+                .find(|cluster| {
+                    cluster.level == octree.nodes[leaf].level
+                        && cluster.element_indices == octree.nodes[leaf].element_indices
+                })
+                .expect("each source leaf has a cluster");
+            let mut target_coverage = vec![0usize; elements.len()];
+            for &target in cluster.near_clusters.iter().chain(&cluster.far_clusters) {
+                for &element in &hierarchical[target].element_indices {
+                    target_coverage[element] += 1;
+                }
+            }
+            assert!(target_coverage.iter().all(|&count| count == 1));
+        }
+        assert!(source_coverage.iter().all(|&count| count == 1));
+    }
 
     #[test]
     fn explicit_cpu_frequency_grid_rejects_invalid_requests_before_mesh_or_solver_work() {

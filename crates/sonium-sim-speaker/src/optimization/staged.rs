@@ -2778,7 +2778,7 @@ fn evaluation_key(
 /// the whole configuration: adding a field to `SolverConfig` must trigger a
 /// deliberate cache-schema review rather than silently changing identity.
 fn solver_cache_identity(config: &SolverConfig) -> String {
-    format!(
+    let mut identity = format!(
         "solver-schema-v1;backend=cpu-bem-v1;profile={:?};beta={:.17e};direct={};tol={:.17e};max_iter={};restart={};ilu_shift={:.17e};recycle_octaves={:.17e};recycle_size={};hmatrix_threshold={};aca_tol={:.17e};verify_exact={};sentinel={:?};parallel={};max_lanes={:?};memory_fraction={:.17e}",
         config.execution_profile,
         config.beta_scale,
@@ -2796,7 +2796,11 @@ fn solver_cache_identity(config: &SolverConfig) -> String {
         config.parallel_frequency_sweep,
         config.max_frequency_lanes,
         config.frequency_sweep_memory_fraction,
-    )
+    );
+    if config.speaker_hmatrix_hierarchical_targets {
+        identity.push_str(";hierarchical_targets=true");
+    }
+    identity
 }
 
 fn stable_json_identity<T: Serialize>(value: &T) -> Result<String, OptimizationError> {
@@ -3790,6 +3794,12 @@ mod tests {
         );
         assert_ne!(default_key, altered_solver_key);
         assert_ne!(default_key, altered_policy_key);
+        let mut hierarchical_solver = SolverConfig::default();
+        hierarchical_solver.speaker_hmatrix_hierarchical_targets = true;
+        assert_ne!(
+            solver_cache_identity(&SolverConfig::default()),
+            solver_cache_identity(&hierarchical_solver)
+        );
     }
 
     #[test]

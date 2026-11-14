@@ -4845,11 +4845,39 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
 
     // Field-cluster (transpose) schedule. Blocks are stored in row order,
     // so transpose partitions index through per-kind order arrays sorted by
-    // the Morton position of each block's field cluster. Cluster chunking
-    // matches the row schedule (`partition_len` clusters per partition) so
-    // forward and transpose matvecs use the same number of partitions.
+    // the Morton position of each block's field cluster. Hierarchical target
+    // clusters may share DOFs. In that case all transpose blocks use one
+    // partition, preserving the disjoint-write contract of the scatter path.
     let (transpose_dense_order, transpose_low_rank_order, transpose_partitions) = {
         let num_clusters = clusters.len();
+        let mut field_dof_owner = vec![usize::MAX; num_dofs];
+        let mut visited_field_clusters = vec![false; num_clusters];
+        let mut field_clusters_overlap = false;
+        for field_cluster in dense_blocks
+            .iter()
+            .map(|block| block.field_cluster)
+            .chain(low_rank_blocks.iter().map(|block| block.field_cluster))
+        {
+            if visited_field_clusters[field_cluster] {
+                continue;
+            }
+            visited_field_clusters[field_cluster] = true;
+            for &dof in &cluster_dof_indices[field_cluster] {
+                if field_dof_owner[dof] != usize::MAX && field_dof_owner[dof] != field_cluster {
+                    field_clusters_overlap = true;
+                    break;
+                }
+                field_dof_owner[dof] = field_cluster;
+            }
+            if field_clusters_overlap {
+                break;
+            }
+        }
+        let transpose_partition_len = if field_clusters_overlap {
+            source_order.len().max(1)
+        } else {
+            partition_len.max(1)
+        };
         let mut morton_pos = vec![usize::MAX; num_clusters];
         for (pos, &cluster_idx) in source_order.iter().enumerate() {
             morton_pos[cluster_idx] = pos;
@@ -4871,7 +4899,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         let mut t_partitions = Vec::new();
         let mut dense_cursor = 0_usize;
         let mut low_rank_cursor = 0_usize;
-        for chunk in source_order.chunks(partition_len.max(1)) {
+        for chunk in source_order.chunks(transpose_partition_len) {
             let dense_count: usize = chunk.iter().map(|&c| dense_by_field[c]).sum();
             let low_rank_count: usize = chunk.iter().map(|&c| low_rank_by_field[c]).sum();
             let num_dofs: usize = chunk.iter().map(|&c| cluster_dof_indices[c].len()).sum();
@@ -8716,6 +8744,77 @@ mod tests {
             for row in 0..n {
                 assert!((block_output[[row, rhs]] - expected[row]).norm() < 1e-10);
             }
+        }
+    }
+
+    #[test]
+    fn overlapping_target_clusters_keep_transpose_scatter_disjoint() {
+        let physics = PhysicsParams::new(250.0, 343.0, 1.21, false);
+        let (elements, nodes) = make_test_mesh();
+        let mut first = Cluster::new(elements[0].center);
+        first.element_indices = vec![0];
+        first.near_clusters = vec![0, 1, 2];
+        let mut second = Cluster::new(elements[1].center);
+        second.element_indices = vec![1];
+        second.near_clusters = vec![0, 1, 2];
+        let mut third = Cluster::new(elements[2].center);
+        third.element_indices = vec![2, 3];
+        third.near_clusters = vec![2];
+        third.far_clusters = vec![3];
+        let mut grouped_target = Cluster::new(elements[0].center);
+        grouped_target.element_indices = vec![0, 1];
+        let hmat = build_hmatrix(
+            &elements,
+            &nodes,
+            &[first, second, third, grouped_target],
+            &physics,
+            1e-10,
+            16,
+        );
+        assert_eq!(hmat.transpose_partitions.len(), 1);
+
+        let n = elements.len();
+        let gamma = Complex64::new(physics.gamma(), 0.0);
+        let tau = Complex64::new(physics.tau, 0.0);
+        let beta = physics.burton_miller_beta();
+        let sign = PhysicsParams::optimal_formulation_sign(physics.wave_number);
+        let dense = DenseMatrix::from_fn(n, n, |i, j| {
+            compute_matrix_entry(
+                i,
+                j,
+                &elements[i],
+                &elements[j],
+                &nodes,
+                &physics,
+                gamma,
+                tau,
+                beta,
+                sign,
+            )
+        });
+        let input = DenseMatrix::from_fn(n, 2, |row, rhs| {
+            probe_vector(n)[row] * Complex64::new(1.0, rhs as f64)
+        });
+        let forward_block = hmat.matvec_block(&input);
+        let transpose_block = hmat.matvec_transpose_block(&input);
+        for rhs in 0..2 {
+            let column: Vec<_> = (0..n).map(|row| input[[row, rhs]]).collect();
+            let mut expected = vec![Complex64::new(0.0, 0.0); n];
+            dense.matvec_into(&column, &mut expected);
+            let actual = hmat.apply(&column);
+            assert!(relative_vec_error(&actual, &expected) < 1e-6);
+            for row in 0..n {
+                assert!((forward_block[[row, rhs]] - expected[row]).norm() < 1e-6);
+            }
+            dense.matvec_transpose_into(&column, &mut expected);
+            let actual = hmat.apply_transpose(&column);
+            assert!(relative_vec_error(&actual, &expected) < 1e-6);
+            for row in 0..n {
+                assert!((transpose_block[[row, rhs]] - expected[row]).norm() < 1e-6);
+            }
+            dense.matvec_hermitian_into(&column, &mut expected);
+            let actual = hmat.matvec_hermitian(&column);
+            assert!(relative_vec_error(&actual, &expected) < 1e-6);
         }
     }
 

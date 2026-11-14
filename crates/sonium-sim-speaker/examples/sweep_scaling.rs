@@ -71,6 +71,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let speaker_cuda_hmatrix = args
         .iter()
         .any(|argument| argument == "--speaker-cuda-hmatrix");
+    let hierarchical_targets = args
+        .iter()
+        .any(|argument| argument == "--hierarchical-targets");
     let phase_b_acceptance = args
         .iter()
         .any(|argument| argument == "--phase-b-acceptance");
@@ -91,9 +94,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         || aca_tolerance > SolverConfig::default().tolerance
         || (coarse_only && !phase_b_acceptance)
         || (speaker_cuda_hmatrix && !phase_b_acceptance && !operator_probe)
+        || (hierarchical_targets && speaker_cuda_hmatrix)
+        || (hierarchical_targets && !phase_b_acceptance && !operator_probe)
     {
         return Err(
-            "positive threads/repeats, >=2 frequencies except a single-frequency operator probe, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, and a Phase B probe for --speaker-cuda-hmatrix required".into(),
+            "positive threads/repeats, >=2 frequencies except a single-frequency operator probe, max-frequency >=200, valid ACA tolerance, --phase-b-acceptance for --phase-b-coarse-only, a Phase B probe for --speaker-cuda-hmatrix, and a CPU Phase B probe for --hierarchical-targets required".into(),
         );
     }
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
@@ -127,6 +132,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
+            speaker_hmatrix_hierarchical_targets: hierarchical_targets,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -148,6 +154,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
             "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
+            "hierarchical_targets": hierarchical_targets,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,
             "receivers": points.len(),
@@ -206,6 +213,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
+            speaker_hmatrix_hierarchical_targets: hierarchical_targets,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
@@ -237,6 +245,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
             "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
+            "hierarchical_targets": hierarchical_targets,
             "coarse_dense_seconds": dense_seconds,
             "coarse_compressed_seconds": compressed_seconds,
             "coarse_dense_operator_build_seconds": dense.provenance.timings.map(|timings| timings.operator_build_seconds),
@@ -278,6 +287,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let full_config = SolverConfig {
             hmatrix_aca_tolerance: aca_tolerance,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
+            speaker_hmatrix_hierarchical_targets: hierarchical_targets,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
             ..SolverConfig::default()
