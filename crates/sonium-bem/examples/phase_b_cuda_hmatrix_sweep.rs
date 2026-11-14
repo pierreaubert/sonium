@@ -2,6 +2,7 @@
 //!
 //! This size-matched probe does not represent prescribed speaker drivers.
 //! Run with `--features cuda`; set `PHASE_B_GPU_SUBDIV=5` for 20,480 panels.
+//! Set `PHASE_B_GPU_PACKED=1` for packed device H-matrix execution.
 
 // Rust guideline compliant 2026-10-09
 
@@ -24,6 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !(3..=5).contains(&subdiv) {
         return Err("PHASE_B_GPU_SUBDIV must be 3, 4, or 5".into());
     }
+    let packed = std::env::var("PHASE_B_GPU_PACKED").is_ok_and(|value| value == "1");
     let frequencies = std::env::var("PHASE_B_GPU_FREQUENCIES")
         .unwrap_or_else(|_| "200,400".into())
         .split(',')
@@ -82,11 +84,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(prepared) = &mut session {
             prepared.refresh_frequency(frequency)?;
         } else {
-            session = Some(solver.prepare_cuda_hmatrix(
-                &problem,
-                &pool,
-                CudaHMatrixPreconditioner::ClusterBlockJacobi,
-            )?);
+            session = Some(if packed {
+                solver.prepare_cuda_hmatrix_batched(
+                    &problem,
+                    &pool,
+                    CudaHMatrixPreconditioner::ClusterBlockJacobi,
+                )?
+            } else {
+                solver.prepare_cuda_hmatrix(
+                    &problem,
+                    &pool,
+                    CudaHMatrixPreconditioner::ClusterBlockJacobi,
+                )?
+            });
         }
         let setup_seconds = setup_started.elapsed().as_secs_f64();
         let prepared = session.as_mut().expect("CUDA session prepared");
@@ -146,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "cpu_cuda_surface_parity_passed": true,
         "product_speaker_evidence": false,
         "panels": panels,
+        "packed_cuda_hmatrix": packed,
         "mesh_seconds_outside_timing": mesh_seconds,
         "frequencies_hz": frequencies,
         "cpu_total_seconds": cpu_total_seconds,
