@@ -75,8 +75,28 @@ The ignored CPU, CUDA, and parity JSON SHA-256 hashes are respectively
 `6a4970fa1900b6180866f173a1d8ff18026d08c41c43399eb38d9391f8c1ab13`,
 and `1bde5792d25ee4255d8974fee513b866f045dbc71fb8afd01819fc6a92235ec8`.
 
-This is two frequencies at product size and one typed-driver test at
-2,582 panels. A 24-frequency product GPU sweep, a ≥100k-panel BEM run,
-and repeated product-size CPU/CUDA timings remain unmeasured. The
-separate FEM B4 comparison already covers assembled 110,592- and
-1,000,000-DOF matrices with seven samples.
+The first clean product-size 24-frequency CUDA sweep completed at revision
+`1875897f` (20,102 panels, 19 receivers, 200–1,750 Hz, ACA tolerance
+`1e-6`, 16 Rayon workers). Its built-in 1,984-panel, three-frequency
+dense/compressed receiver check passed at `2.295e-7` maximum relative
+error against the `1e-6` limit. All 24 product compressed solves passed
+their independently recomputed host residual gate; the largest logged
+host residual was `9.950e-8`. The scheduled exact uncompressed TBEM
+sentinels at frequencies 10 and 20 passed at `1.168e-7` and `9.987e-8`.
+The report records `accepted=true`, `status=complete`, full-sweep wall
+`1,905.336 s`, operator build `1,401.563 s`, CUDA preconditioner setup
+and upload `181.104 s`, setup share `83.06%`, and cumulative process
+`VmHWM` `15,720,712 KiB`. These are one shared-host run's measurements,
+not a CPU/GPU speedup estimate. The raw JSON and log are ignored files
+`target/phase-b4-product-cuda-20k-24freq-1875897f.{json,log}` with
+SHA-256 hashes `6dee0629004db29bea31740b13c7d2c0d9c1f1f5c71c678159d8f93910ff94e8`
+and `cd6b610d850c28920f72680df84be0aff12045619d9ff309422d4541947c27d3`.
+The first report did not copy the full sweep's CUDA transfer and
+allocation counters from its provenance into JSON. Revision `561f0651`
+adds those fields; its clean rerun is underway.
+
+The two-frequency pair and 2,582-panel typed-driver test above establish
+product receiver and coupling parity. A ≥100k-panel BEM run and repeated
+product-size CPU/CUDA timings remain unmeasured. The separate FEM B4
+comparison covers assembled 110,592- and 1,000,000-DOF matrices with
+seven samples.
