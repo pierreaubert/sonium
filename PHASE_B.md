@@ -18,6 +18,9 @@ on, not re-done. This record began on branch `phase-b` at base
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. Other external preconditioners and solver families are outside this matched deck. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
+The frequency-adaptive follow-up below has clean physical ladder results at
+200, 500, 1,000, and 2,000 Hz. The seven-frequency B6 gate remains open.
+
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
 
@@ -1583,6 +1586,76 @@ peaked at 4,328,368 KiB RSS. Its ignored report and sweep are under
 `target/phase-b6-gmsh-2khz-finer-ladder-clean-8f9e9434/` (SHA-256
 `15a9cfaf896502b422d43a0a9033f0c7a2fe95ae6dd323d250e3577d3719f169`
 and `408d85112bc15a7f4ac6dba96d0abc1542e89506478d66455690624e23844037`).
-This establishes the 2 kHz final-step exterior criterion only. Six
-other required frequencies and a physically resolved 16 kHz ladder
-remain open; no saved candidate was promoted.
+This established the 2 kHz final-step exterior criterion only. At that
+point six other required frequencies and a physically resolved 16 kHz
+ladder remained open; no saved candidate was promoted.
+
+The frequency-adaptive B6 path now combines independently refined
+single-frequency product sweeps without discarding any retained mesh,
+interface, residual, or far-field evidence. The broadband validator
+still requires all seven named frequencies, strict volume-edge refinement,
+and at most 2% pressure-equivalent change in the final-step exterior
+quantities. The new `phase_b_combine_broadband_gate` example verifies
+each input's saved model SHA-256, clean source revision, and agreement
+between the report's resolved meshes and the retained ladder before
+combining them. It records an incomplete verdict without promoting a
+candidate. Two focused broadband validator tests pass, including distinct
+per-frequency mesh identities, the legacy common-mesh invariant for other
+gates, missing-frequency rejection, and duplicate-frequency rejection.
+
+On clean signed revision `6384e3ed`, the saved two-driver candidate was
+solved at 200 and 500 Hz on the checked 0.04/0.03/0.02 m Gmsh ladder
+(2,183/3,085/6,205 cavity nodes). Both single-frequency diagnostics
+returned the expected nonzero gate exit because they cannot prove
+broadband coverage; their physical solves completed and the retained
+relative residuals were below 1e-10. The 200 Hz sweep took 298.337 s,
+peaked at 1,077,012 KiB process `VmHWM`, and changed the final-step
+far-field quantities by 0.458%; its maximum adjacent product-observable
+error was 0.228%. The 500 Hz sweep took 313.893 s, peaked at
+1,084,604 KiB, and changed the final-step far-field quantities by
+0.293%; its maximum adjacent product-observable error was 0.864%.
+Ignored report/reference SHA-256 pairs are
+`68ca090fd4176b73232dd40422d8b0bca5cc42e9d45843057aa24a65a6bf89c5` /
+`1117e9230061752d45790d3929bcea59c8ff397f0dd70158919157e54246452a` for 200 Hz and
+`802e2d74b062fc39b6dcf896c8c9096fbfba7512d5e8237b08747402e570dbe3` /
+`112e78558ff5b2b654a39e928138a3c2f81f98ad997ebc7d107d6e85add6dd77`
+for 500 Hz, under `target/phase-b6-gmsh-{200,500}hz-adaptive-clean-6384e3ed/`.
+
+The clean adaptive combiner then joined those two reports with the earlier
+clean 1 and 2 kHz reports, which share the same saved model hash. It retained
+four individually measured final-step exterior changes of 0.458%, 0.293%,
+0.971%, and 1.514%, respectively. The largest retained relative residual
+was 1.00e-10. Its `interior_dofs` summary is the maximum of the four finest
+meshes (14,817); the four mesh ladders retain their individual node counts.
+The report explicitly failed on the missing 4 kHz point; 8 and 16 kHz are
+also unmeasured. The ignored combined report and reference under
+`target/phase-b6-adaptive-200hz-2khz-clean-6384e3ed/` have SHA-256
+`f93c819e1079a5ca624e5400a4885e0d7c459c3e95cffe0fae02bf47e6c4275a` and
+`6084e82496548a23f59f4a22f351a4656a1e7ff92c499aed64960a15853fe7ce`.
+No optimum was promoted.
+
+Reproduce the new physical solves and adaptive verdict from `6384e3ed`:
+
+```bash
+for hz in 200 500; do
+  RAYON_NUM_THREADS=16 cargo run --release --locked \
+    -p sonium-sim-speaker --example phase_b_product_broadband_gate \
+    --features gmsh -- \
+    target/phase-b-product-optimization-25-clean/best_candidate_model.json \
+    "target/phase-b6-gmsh-${hz}hz-repro" 0.04,0.03,0.02 \
+    --gmsh-meshes target/phase-b-gmsh-cavity-0p04-checked-58664189.msh,target/phase-b-gmsh-cavity-0p03-checked-58664189.msh,target/phase-b-gmsh-cavity-0p02-checked-58664189.msh \
+    --diagnostic-frequency "$hz"
+done
+cargo run --locked -p sonium-sim-speaker \
+  --example phase_b_combine_broadband_gate -- \
+  target/phase-b-product-optimization-25-clean/best_candidate_model.json \
+  target/phase-b6-adaptive-four-frequency-repro \
+  target/phase-b6-gmsh-200hz-repro \
+  target/phase-b6-gmsh-500hz-repro \
+  target/phase-b6-gmsh-1khz-restart160-clean-d7d19f21 \
+  target/phase-b6-gmsh-2khz-finer-ladder-clean-8f9e9434
+```
+
+Each diagnostic and the four-frequency verdict intentionally exit nonzero
+because a single frequency or an incomplete frequency set cannot pass the
+seven-frequency gate; their JSON reports retain the physical results.
