@@ -201,6 +201,70 @@ mod row_action_contract_tests {
     }
 
     #[test]
+    fn compact_interlevel_phases_match_dense_forward_and_adjoint_actions() {
+        use crate::core::mesh::generators::generate_sphere_mesh;
+
+        let mesh = generate_sphere_mesh(0.5, 9, 20);
+        let physics = PhysicsParams::new(400.0, 343.0, 1.21, false);
+        let tree = build_cluster_tree(&mesh.elements, 16, &physics);
+        assert!(tree.len() > 1);
+        let dense = build_mlfmm_system_stabilized_checked(
+            &mesh.elements,
+            &mesh.nodes,
+            tree,
+            &physics,
+            1.0,
+            0.0,
+        )
+        .expect("small reference MLFMM assembly");
+        let mut compact = dense.clone();
+        for level in 0..compact.num_levels - 1 {
+            for matrix in &mut compact.t_matrices[level].matrices {
+                *matrix = DenseMatrix::zeros(0, 0);
+            }
+            for matrix in &mut compact.s_matrices[level].matrices {
+                *matrix = DenseMatrix::zeros(0, 0);
+            }
+        }
+        let input = (0..mesh.elements.len())
+            .map(|index| Complex64::new(index as f64 / 1000.0, 0.1))
+            .collect::<Vec<_>>();
+        let assert_close = |actual: Vec<Complex64>, expected: Vec<Complex64>| {
+            let error = actual
+                .iter()
+                .zip(&expected)
+                .map(|(a, b)| (*a - *b).norm_sqr())
+                .sum::<f64>()
+                .sqrt();
+            let reference = expected
+                .iter()
+                .map(|value| value.norm_sqr())
+                .sum::<f64>()
+                .sqrt();
+            assert!(
+                error <= 1e-12 * reference.max(1.0),
+                "relative action error {error:e}"
+            );
+        };
+        assert_close(
+            compact.matvec_checked(&input).unwrap(),
+            dense.matvec_checked(&input).unwrap(),
+        );
+        assert_close(
+            compact.matvec_transpose_checked(&input).unwrap(),
+            dense.matvec_transpose_checked(&input).unwrap(),
+        );
+        assert_close(
+            compact.apply_hermitian_checked(&input).unwrap(),
+            dense.apply_hermitian_checked(&input).unwrap(),
+        );
+        assert_close(
+            compact.apply_rows_checked(&input, &[0, 20, 100]).unwrap(),
+            dense.apply_rows_checked(&input, &[0, 20, 100]).unwrap(),
+        );
+    }
+
+    #[test]
     fn checked_full_actions_accept_valid_one_level_layout() {
         let system = valid_one_level_system();
         let input = [Complex64::new(1.0, 0.0)];
@@ -2128,6 +2192,24 @@ impl MlfmmSystem {
                 });
             }
 
+            let compact_t_level = level + 1 < expected_levels
+                && t_level
+                    .matrices
+                    .iter()
+                    .all(|matrix| matrix.nrows() == 0 && matrix.ncols() == 0)
+                && self
+                    .m2m_phase_plans
+                    .get(level)
+                    .is_some_and(|plan| !plan.is_empty());
+            let compact_s_level = level + 1 < expected_levels
+                && s_level
+                    .matrices
+                    .iter()
+                    .all(|matrix| matrix.nrows() == 0 && matrix.ncols() == 0)
+                && self
+                    .l2l_phase_plans
+                    .get(level)
+                    .is_some_and(|plan| !plan.is_empty());
             let points = self.sphere_points_per_level[level];
             for (cluster_index, cluster) in clusters.iter().enumerate() {
                 let child_points = if level + 1 < expected_levels {
@@ -2146,7 +2228,9 @@ impl MlfmmSystem {
                     self.leaf_dof_indices[cluster_index].len()
                 };
                 let t_matrix = &t_level.matrices[cluster_index];
-                if t_matrix.nrows() != points || t_matrix.ncols() != expected_t_cols {
+                if !compact_t_level
+                    && (t_matrix.nrows() != points || t_matrix.ncols() != expected_t_cols)
+                {
                     return Err(MlfmmRowActionError::TransferShape {
                         operation,
                         stage: "T",
@@ -2160,7 +2244,9 @@ impl MlfmmSystem {
                 }
 
                 let s_matrix = &s_level.matrices[cluster_index];
-                if s_matrix.nrows() != expected_child_rows || s_matrix.ncols() != points {
+                if !compact_s_level
+                    && (s_matrix.nrows() != expected_child_rows || s_matrix.ncols() != points)
+                {
                     return Err(MlfmmRowActionError::TransferShape {
                         operation,
                         stage: "S",
@@ -5004,20 +5090,38 @@ impl MlfmmSystem {
 
             let mut t_transfers = Vec::with_capacity(clusters.len());
             let mut s_transfers = Vec::with_capacity(clusters.len());
-            let packed_t_phase = batched
-                && level_index < last
+            let compact_t = t_level
+                .matrices
+                .iter()
+                .all(|matrix| matrix.nrows() == 0 && matrix.ncols() == 0);
+            let compact_s = s_level
+                .matrices
+                .iter()
+                .all(|matrix| matrix.nrows() == 0 && matrix.ncols() == 0);
+            let packed_t_phase = level_index < last
+                && (batched || compact_t)
                 && self.m2m_phase_plans.get(level_index).is_some_and(|p| {
                     p.parent_children
                         .iter()
                         .any(|children| !children.is_empty())
                 });
-            let packed_s_phase = batched
-                && level_index < last
+            let packed_s_phase = level_index < last
+                && (batched || compact_s)
                 && self.l2l_phase_plans.get(level_index).is_some_and(|p| {
                     p.parent_children
                         .iter()
                         .any(|children| !children.is_empty())
                 });
+            if level_index < last
+                && ((compact_t && !packed_t_phase) || (compact_s && !packed_s_phase))
+            {
+                return Err(BackendError::InvalidArgument {
+                    operation,
+                    reason: format!(
+                        "level {level_index} has compact transfers without phase plans"
+                    ),
+                });
+            }
             for cluster_index in 0..clusters.len() {
                 let cluster = &clusters[cluster_index];
                 let (t_src, t_dst, s_src, s_dst) = if level_index == last {
@@ -5058,8 +5162,10 @@ impl MlfmmSystem {
                     CudaMlfmmTransferC64Input,
                 > {
                     if omit {
-                        if src_indices.len().checked_mul(dst_indices.len())
-                            != Some(matrix.as_slice().len())
+                        let compact_marker = matrix.nrows() == 0 && matrix.ncols() == 0;
+                        if (!compact_marker
+                            && src_indices.len().checked_mul(dst_indices.len())
+                                != Some(matrix.as_slice().len()))
                             || matrix
                                 .as_slice()
                                 .iter()
@@ -7295,6 +7401,28 @@ fn build_mlfmm_system_stabilized_with_mode(
             coords.len()
         })
         .collect();
+    // Inter-level transfers are diagonal phase shifts already stored in the
+    // M2M/L2L phase plans. Dense P × (children·P) fallbacks are useful for
+    // small synthetic systems, but at production sizes their zero entries
+    // dominate memory. Omit them once their combined storage exceeds 256 MiB.
+    let dense_interlevel_bytes = (0..num_levels.saturating_sub(1))
+        .map(|level| {
+            let parent_points = actual_sphere_points[level] as u128;
+            let child_points = actual_sphere_points[level + 1] as u128;
+            cluster_levels[level]
+                .clusters
+                .iter()
+                .map(|cluster| {
+                    cluster.sons.len() as u128
+                        * parent_points
+                        * child_points
+                        * std::mem::size_of::<Complex64>() as u128
+                })
+                .sum::<u128>()
+        })
+        .sum::<u128>()
+        * 2;
+    let compact_interlevel = dense_interlevel_bytes > 256 * 1024 * 1024;
 
     let mut system = MlfmmSystem::new(
         num_dofs,
@@ -7321,21 +7449,31 @@ fn build_mlfmm_system_stabilized_with_mode(
         );
     }
     for (level_idx, level) in cluster_levels.iter().enumerate().rev() {
-        let (sphere_coords, sphere_weights) =
-            unit_sphere_quadrature(level.theta_points, level.phi_points);
-        let t_matrices = build_t_matrices_level(
-            elements,
-            nodes,
-            &level.clusters,
-            physics,
-            &sphere_coords,
-            &sphere_weights,
-            level_idx,
-            &cluster_levels,
-            &actual_sphere_points,
-            sign,
-            beta_scale,
-        );
+        let t_matrices = if compact_interlevel && level_idx + 1 < num_levels {
+            LevelMatrices {
+                level: level_idx,
+                num_clusters: level.clusters.len(),
+                matrices: (0..level.clusters.len())
+                    .map(|_| DenseMatrix::zeros(0, 0))
+                    .collect(),
+            }
+        } else {
+            let (sphere_coords, sphere_weights) =
+                unit_sphere_quadrature(level.theta_points, level.phi_points);
+            build_t_matrices_level(
+                elements,
+                nodes,
+                &level.clusters,
+                physics,
+                &sphere_coords,
+                &sphere_weights,
+                level_idx,
+                &cluster_levels,
+                &actual_sphere_points,
+                sign,
+                beta_scale,
+            )
+        };
         system.t_matrices.push(t_matrices);
     }
     system.t_matrices.reverse();
@@ -7355,20 +7493,30 @@ fn build_mlfmm_system_stabilized_with_mode(
     }
     system.rebuild_translation_plans();
     for (level_idx, level) in cluster_levels.iter().enumerate() {
-        let (sphere_coords, sphere_weights) =
-            unit_sphere_quadrature(level.theta_points, level.phi_points);
-        let s_matrices = build_s_matrices_level(
-            elements,
-            &level.clusters,
-            physics,
-            &sphere_coords,
-            &sphere_weights,
-            level_idx,
-            &cluster_levels,
-            &actual_sphere_points,
-            sign,
-            beta_scale,
-        );
+        let s_matrices = if compact_interlevel && level_idx + 1 < num_levels {
+            LevelMatrices {
+                level: level_idx,
+                num_clusters: level.clusters.len(),
+                matrices: (0..level.clusters.len())
+                    .map(|_| DenseMatrix::zeros(0, 0))
+                    .collect(),
+            }
+        } else {
+            let (sphere_coords, sphere_weights) =
+                unit_sphere_quadrature(level.theta_points, level.phi_points);
+            build_s_matrices_level(
+                elements,
+                &level.clusters,
+                physics,
+                &sphere_coords,
+                &sphere_weights,
+                level_idx,
+                &cluster_levels,
+                &actual_sphere_points,
+                sign,
+                beta_scale,
+            )
+        };
         system.s_matrices.push(s_matrices);
     }
     system

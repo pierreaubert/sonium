@@ -95,6 +95,62 @@ fn apply(system: &MlfmmSystem, action: Transpose, x: &[Complex64]) -> Vec<Comple
 }
 
 #[test]
+fn native_compact_interlevel_phases_match_dense_host_operator() {
+    let Some(pool) = pool() else {
+        return;
+    };
+    let (dense_system, _) = fixture(1, 4);
+    assert!(dense_system.num_levels > 1);
+    let mut compact = dense_system.clone();
+    for level in 0..compact.num_levels - 1 {
+        for matrix in &mut compact.t_matrices[level].matrices {
+            *matrix = sonium_solvers::dense::DenseMatrix::zeros(0, 0);
+        }
+        for matrix in &mut compact.s_matrices[level].matrices {
+            *matrix = sonium_solvers::dense::DenseMatrix::zeros(0, 0);
+        }
+    }
+
+    let n = compact.num_dofs;
+    let exact = (0..n)
+        .map(|index| Complex64::new((index as f64 * 0.13).sin(), 0.2))
+        .collect::<Vec<_>>();
+    let host_rhs = apply(&dense_system, Transpose::NoTrans, &exact);
+    let mut device_rhs = pool.try_alloc(n).unwrap();
+    pool.backend()
+        .try_copy_h2d(&host_rhs, device_rhs.raw_mut())
+        .unwrap();
+    let mut session = compact
+        .try_prepare_cuda_solve(
+            &pool,
+            Transpose::NoTrans,
+            CudaMlfmmPreconditioner::LeafBlockJacobi,
+            controls(),
+        )
+        .unwrap();
+    let report = session
+        .solve_device(device_rhs.raw(), DeviceInitialGuess::Zero)
+        .unwrap();
+    assert!(report.converged);
+    let mut solution = vec![Complex64::default(); n];
+    pool.backend()
+        .try_copy_d2h(session.solution_device().unwrap(), &mut solution)
+        .unwrap();
+    let residual = apply(&dense_system, Transpose::NoTrans, &solution)
+        .iter()
+        .zip(&host_rhs)
+        .map(|(actual, expected)| (*actual - *expected).norm_sqr())
+        .sum::<f64>()
+        .sqrt()
+        / host_rhs
+            .iter()
+            .map(|value| value.norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+    assert!(residual < 1e-7, "compact CUDA residual {residual:e}");
+}
+
+#[test]
 fn native_mlfmm_retained_preconditioned_solves() {
     let Some(pool) = pool() else {
         return;
