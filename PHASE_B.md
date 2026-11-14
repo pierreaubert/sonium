@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe after these changes still spent 68.6% of wall in operator setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker probe at ACA tolerance 1e-6 reduced operator construction to 111.3 s but still spent 63.2% of wall in setup. The full 24-frequency sweep has not been rerun, and the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session now refreshes frequency-dependent factors while retaining Krylov and geometry buffers. A clean 5,120-panel rigid-sphere CPU/GPU size-proxy sweep passed pressure parity; packed GPU time was 166.4 s versus 175.5 s CPU for two frequencies, with host construction dominant. Product-speaker GPU acceptance remains unproven. |
 | B5 | Clean local seven-repeat direct/iterative decks, a 10,000-panel H-matrix matvec probe, and a 10,000-panel production-`Auto` full-solve scaling campaign are published with intervals and memory. The matvec gained 2.79× throughput at 64 workers; the full MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. Focused one-worker PETSc comparisons now pass a shared true-residual gate at 97,336 and 1,000,000 DOFs for CG+AMG and 99,856 DOFs for FGMRES+AMG, with seven samples and peak memory per arm; the broader external deck and second machine class remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing now produces a strictly refined three-level ladder for the saved candidate. Clean 500 Hz and 1 kHz diagnostics show far-field last-step changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%, respectively. The seven-frequency 2% gate remains unpassed, and no optimum was promoted. |
@@ -364,6 +364,27 @@ The current performance records and their concurrency limits are in
   `target/phase-b3-separation-1-{coarse,20k-probe}.json`, with SHA-256
   `5f75ef23fc44c37b1b322b2ba09be6f8946b6ed9eaf7eb58d415cf98c5c3a6dd`
   and `019a710b2c2e3170c7c1aadcd0654025b79a9c1a8ebccd8eee35d19f5c73e85c`.
+- **2026-11-14 ACA-tolerance trial:** `sweep_scaling` now accepts
+  `--aca-tolerance` for the speaker sweep and `--phase-b-coarse-only`
+  for a diagnostic 1,984-panel dense/compressed parity check without
+  launching the 24-frequency run. On clean revision `15ef8b74`, ACA
+  tolerance 1e-6 passed the 1e-6 receiver gate at 1.953e-7 relative
+  error, essentially unchanged from the prior 1e-8 default. The
+  20,102-panel, two-frequency speaker probe kept true residuals
+  8.870e-8/9.977e-8 and reduced operator construction from 139.206
+  to 111.337 s, total wall from 203.054 to 176.317 s, and cumulative
+  process `VmHWM` from 6,517,208 to 5,395,756 KiB. Setup share
+  fell from 68.57% to **63.16%**. These are single shared-host runs;
+  the looser setting is an explicit probe choice, not a production
+  default or evidence for the unrun 24-frequency sweep. The <15%
+  target still needs a larger operator-assembly change. Ignored raw
+  artifacts are `target/phase-b3-aca1e6-{coarse,20k-probe}-clean.json`,
+  SHA-256 `74142bf7b461e4015dd96e54c8c8d21bebc635b5099f37579fb3efef61620611`
+  and `9e0a1e872c659b050bc44c1102119268027fc07c4cbe2b23bc87b0b3c6ff273b`.
+  Reproduce from the named revision with 16 Rayon threads using
+  `sweep_scaling --phase-b-acceptance --phase-b-coarse-only --frequencies 24 --max-frequency 800 --mesh-frequency 5800 --aca-tolerance 1e-6`
+  and then
+  `sweep_scaling --phase-b-operator-probe --frequencies 2 --max-frequency 800 --mesh-frequency 5800 --aca-tolerance 1e-6`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
