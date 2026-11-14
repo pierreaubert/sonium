@@ -35,6 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("frequency must be finite and positive".into());
     }
     let cpu_only = std::env::var("PHASE_B_MLFMM_CPU_ONLY").is_ok_and(|value| value == "1");
+    let tree_only = std::env::var("PHASE_B_MLFMM_TREE_ONLY").is_ok_and(|value| value == "1");
     let output = std::env::var("PHASE_B_MLFMM_OUTPUT")
         .unwrap_or_else(|_| "target/phase-b-cuda-mlfmm-sphere.json".into());
 
@@ -52,6 +53,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         compressed_exact_residual_dof_limit: 0,
         ..BemSolver::default()
     };
+
+    if tree_only {
+        use sonium_bem::core::assembly::mlfmm::build_cluster_tree;
+
+        let tree_started = Instant::now();
+        let levels = build_cluster_tree(&problem.mesh.elements, 32, &problem.physics);
+        let tree_seconds = tree_started.elapsed().as_secs_f64();
+        let leaves = &levels.last().ok_or("MLFMM tree has no levels")?.clusters;
+        let near_entries: u64 = leaves
+            .iter()
+            .map(|cluster| {
+                let rows = cluster.element_indices.len() as u64;
+                rows * rows
+                    + cluster
+                        .near_clusters
+                        .iter()
+                        .map(|&neighbor| rows * leaves[neighbor].element_indices.len() as u64)
+                        .sum::<u64>()
+            })
+            .sum();
+        let far_diagonal_entries: u64 = levels
+            .iter()
+            .map(|level| {
+                let directions = (level.theta_points * level.phi_points) as u64;
+                level
+                    .clusters
+                    .iter()
+                    .map(|cluster| cluster.far_clusters.len() as u64 * directions)
+                    .sum::<u64>()
+            })
+            .sum();
+        let revision = std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .output()?;
+        let clean = std::process::Command::new("git")
+            .args(["status", "--porcelain"])
+            .output()?;
+        let report = json!({
+            "schema_version": 1,
+            "kind": "phase_b_mlfmm_tree_storage_estimate",
+            "diagnostic_only": true,
+            "gpu_measurement": false,
+            "solver_measurement": false,
+            "panels": panels,
+            "theta": theta,
+            "phi": phi,
+            "frequency_hz": frequency_hz,
+            "mesh_seconds": mesh_seconds,
+            "tree_seconds": tree_seconds,
+            "tree_cluster_counts": levels.iter().map(|level| level.clusters.len()).collect::<Vec<_>>(),
+            "leaf_near_directed_pairs": leaves.iter().map(|cluster| cluster.near_clusters.len() as u64).sum::<u64>(),
+            "far_directed_pairs": levels.iter().flat_map(|level| &level.clusters).map(|cluster| cluster.far_clusters.len() as u64).sum::<u64>(),
+            "near_complex_entries": near_entries,
+            "near_coefficient_bytes_lower_bound": near_entries * 16,
+            "far_diagonal_complex_entries": far_diagonal_entries,
+            "far_diagonal_bytes_lower_bound": far_diagonal_entries * 16,
+            "estimate_excludes": "indices, workspaces, preconditioner, temporary copies, and allocation overhead",
+            "revision": String::from_utf8_lossy(&revision.stdout).trim(),
+            "worktree_clean": clean.status.success() && clean.stdout.is_empty(),
+            "rayon_threads": rayon::current_num_threads(),
+        });
+        std::fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
+        println!("Wrote {output}");
+        return Ok(());
+    }
 
     eprintln!("CPU MLFMM solve: {panels} Tri3 panels at {frequency_hz} Hz");
     let cpu_started = Instant::now();
