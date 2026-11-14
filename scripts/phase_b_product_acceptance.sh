@@ -69,9 +69,9 @@ cat > "${plan_file}" <<'JSON'
     "production_elements_per_wavelength": 8,
     "convergence_elements_per_wavelength": 10,
     "broadband_product_mesh_levels": [
-      {"label": "coarse", "mesh_config": {"max_element_size_m": 0.04, "min_cells_per_axis": 2, "max_cells_per_axis": 256}},
-      {"label": "medium", "mesh_config": {"max_element_size_m": 0.03, "min_cells_per_axis": 2, "max_cells_per_axis": 256}},
-      {"label": "fine", "mesh_config": {"max_element_size_m": 0.02, "min_cells_per_axis": 2, "max_cells_per_axis": 256}}
+      {"label": "coarse", "mesh_config": {"max_element_size_m": 0.018, "min_cells_per_axis": 2, "max_cells_per_axis": 256}},
+      {"label": "medium", "mesh_config": {"max_element_size_m": 0.016, "min_cells_per_axis": 2, "max_cells_per_axis": 256}},
+      {"label": "fine", "mesh_config": {"max_element_size_m": 0.014, "min_cells_per_axis": 2, "max_cells_per_axis": 256}}
     ]
   },
   "acceptance": {

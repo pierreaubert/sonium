@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. On the clean 20k × 24 sweep, H-matrix operator construction still consumed 74.3% of wall; the broad <15% setup target is unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The strict gate now checks exterior SPL and directivity convergence, but the preview's retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The saved candidate ran the seven-frequency physical exterior gate on three distinct body-fitted meshes and failed the final-step 2% limit (13.38% at 8 kHz; 10.44% at 16 kHz). No optimum was promoted. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -515,9 +515,17 @@ published honest end-to-end numbers for it:
   its requested-size fingerprint alone is not relied on for this.
   The saved-candidate probe `phase_b_product_broadband_gate` runs the
   exact seven-frequency, three-level production gate and retains the
-  raw sweep and verdict.
-  The probe is compiled but its full-band run is pending, so it does
-  not yet establish a promoted optimum.
+  raw sweep and verdict. The initial default 0.04/0.03/0.02 m ladder
+  resolved to the same 24-segment driver rim at every level and was
+  rejected after solving; the probe now records resolved mesh counts and
+  checks refinement before solving. Its default 0.018/0.016/0.014 m
+  ladder resolves to 59/112, 67/128, and 75/144 nodes/tetrahedra on
+  the saved candidate. The acceptance script uses the same ladder.
+  The seven-frequency physical run then failed the strict exterior gate:
+  final-step pressure-equivalent changes were 13.38% at 8 kHz and
+  10.44% at 16 kHz versus the 2% limit. The ignored report is
+  `target/phase-b-product-gate-candidate-20261114-refined/gate_report.json`.
+  This is a failed convergence result, so no candidate was promoted.
 - **2026-11-14 staged product routing:** Refinement previously forced
   H-matrix solves at every DOF count, and validation reverted to the
   generic 3,000-DOF direct threshold. Both paths now use the measured
@@ -557,8 +565,10 @@ published honest end-to-end numbers for it:
   threshold (about 0.17 dB). The earlier interior maximum remains in the
   report as supporting evidence. The synthetic pass/reject gate test and a
   physical body-fitted solve that retains finite exterior quantities pass;
-  modeling and speaker crate checks pass. A full-band saved-candidate run is
-  still needed to establish physical convergence and product promotion.
+  modeling and speaker crate checks pass. The full-band saved-candidate
+  run above establishes a convergence failure at the current mesh levels;
+  finer resolved product meshes and a passing gate remain required for
+  product promotion.
 
 ## Verification summary (2026-10-31, this worktree)
 

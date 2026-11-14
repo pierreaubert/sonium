@@ -2,7 +2,7 @@
 //!
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]`.
-//! The default mesh sizes are 0.04,0.03,0.02 metres. This probe records a
+//! The default mesh sizes are 0.018,0.016,0.014 metres. This probe records a
 //! gate verdict; it does not promote an optimization candidate.
 
 // Rust guideline compliant 2026-10-09
@@ -17,7 +17,8 @@ use sha2::{Digest, Sha256};
 use sonium_sim_speaker::model::LoudspeakerModel;
 use sonium_sim_speaker_modeling::{
     BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR, MonolithicEvidenceGate,
-    ProductBodyFittedMeshLevel, ProductInteriorMeshConfig,
+    ProductBodyFittedMeshLevel, ProductDesignError, ProductInteriorMeshConfig,
+    build_body_fitted_sealed_product_interior_mesh,
 };
 
 fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, Box<dyn Error>> {
@@ -76,7 +77,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let output_dir = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
     let sizes = arguments
         .next()
-        .unwrap_or_else(|| "0.04,0.03,0.02".to_owned());
+        .unwrap_or_else(|| "0.018,0.016,0.014".to_owned());
     if arguments.next().is_some() || output_dir.exists() {
         return Err("unexpected argument or output directory already exists".into());
     }
@@ -90,14 +91,42 @@ fn main() -> Result<(), Box<dyn Error>> {
         .ok_or("model has no product design")?;
     std::fs::create_dir_all(&output_dir)?;
 
+    let resolved_meshes = levels
+        .iter()
+        .map(|level| build_body_fitted_sealed_product_interior_mesh(product, level.mesh_config))
+        .collect::<Result<Vec<_>, _>>()?;
+    let resolved_mesh_levels = levels
+        .iter()
+        .zip(&resolved_meshes)
+        .map(|(level, mesh)| {
+            json!({
+                "label": level.label,
+                "requested_max_element_size_m": level.mesh_config.max_element_size_m,
+                "geometry_fingerprint": mesh.geometry_fingerprint,
+                "diagnostics": mesh.diagnostics,
+            })
+        })
+        .collect::<Vec<_>>();
+    let strictly_refined = resolved_meshes.windows(2).all(|pair| {
+        pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
+            && pair[0].diagnostics.node_count < pair[1].diagnostics.node_count
+            && pair[0].diagnostics.tetrahedron_count < pair[1].diagnostics.tetrahedron_count
+    });
+
     let started = Instant::now();
-    let sweep = product.solve_body_fitted_monolithic_mesh_convergence_sweep(
-        &levels,
-        model.simulation.speed_of_sound,
-        model.simulation.air_density,
-        &BROADBAND_GATE_FREQUENCIES_HZ,
-        Complex64::new(1.0, 0.0),
-    );
+    let sweep = if strictly_refined {
+        product.solve_body_fitted_monolithic_mesh_convergence_sweep(
+            &levels,
+            model.simulation.speed_of_sound,
+            model.simulation.air_density,
+            &BROADBAND_GATE_FREQUENCIES_HZ,
+            Complex64::new(1.0, 0.0),
+        )
+    } else {
+        Err(ProductDesignError::InvalidReferenceEvidence(
+            "resolved body-fitted meshes are not strictly refined".to_owned(),
+        ))
+    };
     let elapsed_seconds = started.elapsed().as_secs_f64();
     let (passed, failure, maximum_adjacent_errors, far_field_last_step_errors) = match sweep {
         Ok(sweep) => {
@@ -145,6 +174,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "source_model": model_path,
         "source_model_sha256": model_sha256,
         "mesh_levels": levels,
+        "resolved_mesh_levels": resolved_mesh_levels,
         "frequencies_hz": BROADBAND_GATE_FREQUENCIES_HZ,
         "maximum_adjacent_error_limit": BROADBAND_GATE_MAX_ADJACENT_ERROR,
         "maximum_adjacent_errors": maximum_adjacent_errors,
