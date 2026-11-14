@@ -162,6 +162,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "hmatrix_near_field_worker_seconds": timings.hmatrix_near_field_worker_seconds,
             "hmatrix_far_field_worker_seconds": timings.hmatrix_far_field_worker_seconds,
             "hmatrix_max_aca_dense_fallback_blocks": timings.hmatrix_max_aca_dense_fallback_blocks,
+            "hmatrix_far_field_min_dimension_bins": timings.hmatrix_far_field_min_dimension_bins,
+            "hmatrix_aca_dense_fallback_min_dimension_bins": timings.hmatrix_aca_dense_fallback_min_dimension_bins,
             "setup_build_share_lower_bound": (timings.operator_build_seconds
                 + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
             "process_peak_rss_kib": process_peak_rss_kib(),

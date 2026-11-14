@@ -1102,6 +1102,8 @@ pub struct HMatrixTransposePartition {
 /// Worker seconds sum elapsed time across source clusters. They may exceed
 /// operator wall time when clusters run concurrently. Failed far-field ACA
 /// blocks are counted even though their final storage is dense.
+/// Size bins use the smaller block dimension: 1–4, 5–8, 9–16, 17–32,
+/// 33–64, 65–128, and 129 or more DOFs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HMatrixBuildStats {
     /// Sum of worker time spent assembling geometric near-field blocks.
@@ -1110,6 +1112,15 @@ pub struct HMatrixBuildStats {
     pub far_field_worker_seconds: f64,
     /// Number of far-field ACA blocks converted to dense storage.
     pub aca_dense_fallback_blocks: usize,
+    /// Far-field ACA attempts by smaller block dimension.
+    pub far_field_min_dimension_bins: [usize; 7],
+    /// Dense fallbacks among those attempts, using the same size bins.
+    pub aca_dense_fallback_min_dimension_bins: [usize; 7],
+}
+
+fn far_field_min_dimension_bin(dimension: usize) -> usize {
+    // These bins distinguish tiny ACA blocks from large failed compression.
+    [4, 8, 16, 32, 64, 128].partition_point(|&upper| dimension > upper)
 }
 
 /// H-matrix: hierarchical decomposition with near-field dense + far-field low-rank
@@ -4565,6 +4576,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         near_field_worker_seconds: f64,
         far_field_worker_seconds: f64,
         aca_dense_fallback_blocks: usize,
+        far_field_min_dimension_bins: [usize; 7],
+        aca_dense_fallback_min_dimension_bins: [usize; 7],
     }
 
     // Cluster block construction (rayon above the machine-adaptive gate,
@@ -4623,6 +4636,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             // Far-field: ACA compressed blocks
             let far_field_start = Instant::now();
             let mut aca_dense_fallback_blocks = 0_usize;
+            let mut far_field_min_dimension_bins = [0_usize; 7];
+            let mut aca_dense_fallback_min_dimension_bins = [0_usize; 7];
             for &fld_idx in &src_cluster.far_clusters {
                 let (src_indices, fld_indices, aca_elements): (Vec<usize>, Vec<usize>, &[Element]) =
                     if higher_order_mode {
@@ -4665,6 +4680,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
 
                 let m = src_indices.len();
                 let n = fld_indices.len();
+                let size_bin = far_field_min_dimension_bin(m.min(n));
+                far_field_min_dimension_bins[size_bin] += 1;
                 let block_max_rank = max_rank.min(m / 2 + 1).min(n / 2 + 1);
 
                 let (u, v, rank, converged) = match variant {
@@ -4712,6 +4729,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
 
                 if !converged {
                     aca_dense_fallback_blocks += 1;
+                    aca_dense_fallback_min_dimension_bins[size_bin] += 1;
                     if higher_order_mode {
                         entry_cache.clear();
                     }
@@ -4763,6 +4781,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                 near_field_worker_seconds,
                 far_field_worker_seconds,
                 aca_dense_fallback_blocks,
+                far_field_min_dimension_bins,
+                aca_dense_fallback_min_dimension_bins,
             }
         },
     );
@@ -4775,6 +4795,8 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         near_field_worker_seconds: 0.0,
         far_field_worker_seconds: 0.0,
         aca_dense_fallback_blocks: 0,
+        far_field_min_dimension_bins: [0; 7],
+        aca_dense_fallback_min_dimension_bins: [0; 7],
     };
     let num_partitions = rayon::current_num_threads()
         .max(1)
@@ -4802,6 +4824,12 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         build_stats.near_field_worker_seconds += blocks.near_field_worker_seconds;
         build_stats.far_field_worker_seconds += blocks.far_field_worker_seconds;
         build_stats.aca_dense_fallback_blocks += blocks.aca_dense_fallback_blocks;
+        for bin in 0..7 {
+            build_stats.far_field_min_dimension_bins[bin] +=
+                blocks.far_field_min_dimension_bins[bin];
+            build_stats.aca_dense_fallback_min_dimension_bins[bin] +=
+                blocks.aca_dense_fallback_min_dimension_bins[bin];
+        }
         if let Some(partition) = active_partition.as_mut() {
             partition.cluster_indices.push(blocks.source_cluster);
             partition.num_dofs += cluster_dof_indices[blocks.source_cluster].len();
@@ -7515,6 +7543,18 @@ mod tests {
             "Should have at least one dense block"
         );
         assert!(hmat.memory_bytes > 0, "Memory should be non-zero");
+        let stats = hmat.build_stats.expect("builder records block diagnostics");
+        assert_eq!(
+            stats
+                .aca_dense_fallback_min_dimension_bins
+                .iter()
+                .sum::<usize>(),
+            stats.aca_dense_fallback_blocks,
+        );
+        assert!(
+            stats.far_field_min_dimension_bins.iter().sum::<usize>()
+                >= stats.aca_dense_fallback_blocks
+        );
         // For very small test meshes the H-matrix may use more storage than dense
         // due to block overhead. Just verify the ratio is computed and positive.
         assert!(

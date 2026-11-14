@@ -422,6 +422,12 @@ pub struct SimulationTimings {
     /// Largest number of far-field ACA blocks converted to dense storage.
     #[serde(default)]
     pub hmatrix_max_aca_dense_fallback_blocks: Option<usize>,
+    /// Sum of far-field block counts by smaller dimension across frequencies.
+    #[serde(default)]
+    pub hmatrix_far_field_min_dimension_bins: Option<[usize; 7]>,
+    /// Sum of ACA dense fallback counts in the same dimension bins.
+    #[serde(default)]
+    pub hmatrix_aca_dense_fallback_min_dimension_bins: Option<[usize; 7]>,
     #[serde(default)]
     pub dense_factor_build_seconds: f64,
     #[serde(default)]
@@ -5837,6 +5843,8 @@ fn try_run_simulation_with_config_inner(
     let mut hmatrix_near_field_worker_seconds = None::<f64>;
     let mut hmatrix_far_field_worker_seconds = None::<f64>;
     let mut hmatrix_max_aca_dense_fallback_blocks = None::<usize>;
+    let mut hmatrix_far_field_min_dimension_bins = None::<[usize; 7]>;
+    let mut hmatrix_aca_dense_fallback_min_dimension_bins = None::<[usize; 7]>;
     let mut dense_factor_build_seconds = 0.0;
     let mut dense_ilu_preconditioner_build_seconds = 0.0;
     let mut serial_dense_preconditioner: Option<IluPreconditioner<Complex64>> = None;
@@ -5951,6 +5959,13 @@ fn try_run_simulation_with_config_inner(
                             .unwrap_or(0)
                             .max(stats.aca_dense_fallback_blocks),
                     );
+                    let far_bins = hmatrix_far_field_min_dimension_bins.get_or_insert([0; 7]);
+                    let fallback_bins =
+                        hmatrix_aca_dense_fallback_min_dimension_bins.get_or_insert([0; 7]);
+                    for bin in 0..7 {
+                        far_bins[bin] += stats.far_field_min_dimension_bins[bin];
+                        fallback_bins[bin] += stats.aca_dense_fallback_min_dimension_bins[bin];
+                    }
                 }
             }
             operator_build_seconds += operator_build_start.elapsed().as_secs_f64();
@@ -6458,6 +6473,8 @@ fn try_run_simulation_with_config_inner(
         hmatrix_near_field_worker_seconds,
         hmatrix_far_field_worker_seconds,
         hmatrix_max_aca_dense_fallback_blocks,
+        hmatrix_far_field_min_dimension_bins,
+        hmatrix_aca_dense_fallback_min_dimension_bins,
         dense_factor_build_seconds,
         dense_ilu_preconditioner_build_seconds,
         core_sweep_seconds: total,
