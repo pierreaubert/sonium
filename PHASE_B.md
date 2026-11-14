@@ -483,6 +483,16 @@ published honest end-to-end numbers for it:
   refinement meshes still use the default H-matrix threshold;
   waveguide refinement keeps its compressed route. The full
   validated product run and broadband gate are still pending.
+- **2026-11-14 ranking correction:** In the clean 25-candidate
+  two-frequency preview, preference scores spanned only
+  3.377439281311760–3.377439281311761, while smooth objectives
+  spanned 157.179–289.546. Exact floating-point preference ranking
+  selected an objective of 181.576 rather than the best measured
+  157.179. Candidate ordering now buckets preference scores at
+  1e-9 resolution, then uses the smooth objective to break ties;
+  meaningful preference differences still rank first. The
+  regression test uses the measured values. The product search has
+  not yet been repeated with this correction.
 
 ## Verification summary (2026-10-31, this worktree)
 

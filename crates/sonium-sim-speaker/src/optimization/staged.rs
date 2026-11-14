@@ -40,6 +40,11 @@ const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 1;
 const BAND_LABEL: &str = "200 Hz–5 kHz band-limited";
 const WAVEGUIDE_PARAMETER_COUNT: usize = 5;
 const REFERENCE_PANEL_MODE_ORDER: usize = 3;
+// The 25-candidate two-frequency product run changed preference scores by
+// less than 1e-14 while its smooth objectives differed materially. One
+// nanounit removes floating-point ranking noise, far below the default 0.05
+// preference-improvement acceptance gate.
+const PREFERENCE_SCORE_RANK_RESOLUTION: f64 = 1.0e-9;
 // Product candidates near 3,000 DOFs repeatedly crossed the generic
 // dense FGMRES+ILU threshold. At 3,016 DOFs that path exceeded 150 seconds,
 // while the neighboring 2,736-DOF LU candidates completed in about 22 seconds.
@@ -2641,11 +2646,15 @@ fn rank_candidates(
     left: &(Vec<f64>, CandidateMetrics),
     right: &(Vec<f64>, CandidateMetrics),
 ) -> std::cmp::Ordering {
-    right
-        .1
-        .preference_score
-        .total_cmp(&left.1.preference_score)
+    // Quantized scores preserve a total ordering; pairwise epsilon ties do not.
+    let bucket = |score: f64| {
+        let rounded = (score / PREFERENCE_SCORE_RANK_RESOLUTION).round();
+        if rounded == 0.0 { 0.0 } else { rounded }
+    };
+    bucket(right.1.preference_score)
+        .total_cmp(&bucket(left.1.preference_score))
         .then_with(|| left.1.smooth_objective.total_cmp(&right.1.smooth_objective))
+        .then_with(|| right.1.preference_score.total_cmp(&left.1.preference_score))
 }
 
 fn bounded_affine(centroid: &[f64], worst: &[f64], factor: f64) -> Vec<f64> {
@@ -3116,6 +3125,33 @@ mod tests {
         assert_eq!(decoded.refinement.as_ref().unwrap().max_evaluations, 24);
         assert_eq!(decoded.validation.as_ref().unwrap().frequency_points, 40);
         assert!(OptimizationPlanV1::waveguide_preview().validation.is_none());
+    }
+
+    #[test]
+    fn candidate_ranking_uses_objective_when_preference_score_is_numerically_flat() {
+        // Values come from the 25-candidate Phase B product preview: the
+        // nominal preference score varied only in its last printed digit.
+        let mut better_objective = penalty_metrics(&[0.0]);
+        better_objective.preference_score = 3.377_439_281_311_760;
+        better_objective.smooth_objective = 157.179_437_061_943_5;
+        let mut worse_objective = penalty_metrics(&[1.0]);
+        worse_objective.preference_score = 3.377_439_281_311_761;
+        worse_objective.smooth_objective = 181.575_753_805_507_36;
+
+        let mut ranked = vec![
+            (vec![1.0], worse_objective.clone()),
+            (vec![0.0], better_objective.clone()),
+        ];
+        ranked.sort_by(rank_candidates);
+        assert_eq!(
+            ranked[0].1.smooth_objective,
+            better_objective.smooth_objective
+        );
+
+        worse_objective.preference_score += 0.05;
+        let mut ranked = vec![(vec![0.0], better_objective), (vec![1.0], worse_objective)];
+        ranked.sort_by(rank_candidates);
+        assert_eq!(ranked[0].0, vec![1.0]);
     }
 
     #[test]
