@@ -279,8 +279,14 @@ fn main() {
                         &case.scalar.to_string(),
                     ) {
                         Some(result) => petsc_samples.push(result),
-                        None if petsc_samples.is_empty() => break,
-                        None => panic!("PETSc benchmark case failed before all repeats completed"),
+                        None => {
+                            let _ = std::fs::remove_file(&mtx_path);
+                            eprintln!(
+                                "PETSc comparison failed for {}/{}/{} at requested size {size}; set RUST_LOG=warn for the subprocess error",
+                                case.solver, case.preconditioner, case.matrix
+                            );
+                            std::process::exit(1);
+                        }
                     }
                 }
                 if !petsc_samples.is_empty() {
