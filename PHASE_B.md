@@ -501,6 +501,19 @@ The current performance records and their concurrency limits are in
   The coarse trial JSON hash is
   `4d5731a950b7f075b702dab9f5cee18873129786f1f226f2bf6bed528b19e55b`.
   Two paired samples on a shared host do not establish a confidence interval.
+- **2026-11-14 speaker MLFMM feasibility trial:** An isolated, opt-in
+  speaker path used the existing MLFMM operator with a near-field ILU and
+  the same true-residual check. On the 1,984-panel, three-frequency
+  dense/compressed receiver check, all compressed solves converged, but
+  the maximum receiver difference was `8.194e-5`, above the `1e-6`
+  gate. The three compressed solves took 136.2 s versus 3.6 s for the
+  dense reference. The first MLFMM solve alone took 56.02 s. This path
+  cannot replace the speaker H-matrix under the current accuracy and
+  performance gates, so the provisional code was not merged. The
+  ignored log is `target/phase-b3-mlfmm-coarse-trial.log` (SHA-256
+  `ed2ad19f3e81f25eddc28ba5bd35e9e7e724bb6570139c6aa8839e4fb252dcd2`);
+  the isolated release binary had SHA-256
+  `704d8d4a136a0471c1711cd5d12767a676c137e751f75f831e082ea8b335e2ba`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
