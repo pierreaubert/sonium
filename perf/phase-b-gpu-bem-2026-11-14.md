@@ -87,6 +87,22 @@ the compressed-operator residual, but this report does not expose its
 numeric residual. No repeated timing interval or 100,000-panel CPU/GPU
 ratio is established.
 
+The same source tree was transferred to `spin.local` as a signed,
+single-commit snapshot (`96cbe6df`; tree
+`ae01343c35d39f4d341c71a96f5b2c69c874f9d8`, identical to local
+`da032ba7`). The clean i9-9900K run used Rust 1.100.0, eight Rayon workers,
+the same 80 GiB virtual-memory cap and surface-mass preconditioner, and
+`RUSTFLAGS="-C target-cpu=native"` with the system `cc` linker because this
+host has no `mold`. The CPU arm took **383.864 s**, with **30,473,724 KiB**
+process `VmHWM`; mesh generation took another 17.940 s outside the timer.
+Its ignored copied JSON report is
+`target/phase-b4-mlfmm-100000-panel-400hz-cpu-spin-clean-da032ba7.json`
+(SHA-256 `81d4527eb5795fedb031fd5e86db60f4fa5960416f7f0dda3c8e48e62d74c269`).
+The remote checkout was clean and the result records `gpu_measurement: false`
+and `diagnostic_only: true`. These two single CPU samples have different
+processor classes and worker counts; they do not yield a CPU speedup
+estimate or a GPU/CPU ratio.
+
 Before `9488922a`, nonleaf MLFMM T/S transfers were stored as dense
 `P × (children·P)` matrices even though only one diagonal phase per child
 is used. A bounded 400 Hz diagnostic rose from 13,431,416 KiB RSS after
