@@ -14,7 +14,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. On the clean 20k × 24 sweep, H-matrix operator construction still consumed 74.3% of wall; the broad <15% setup target is unmet. |
-| B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
+| B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session remains fixed-frequency, so product-size BEM sweep residency is unproven. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The strict gate now checks exterior SPL and directivity convergence, but the preview's retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
 
@@ -321,6 +321,15 @@ published honest end-to-end numbers for it:
   its buffers across right-hand sides at one frequency and has no
   frequency-update operation. A product-size compressed BEM CUDA sweep
   therefore remains outside the demonstrated B4 driver coverage.
+- **2026-11-14 clean CPU/CUDA acceptance:** Seven paired solves of the
+  same assembled P1 tetrahedral Laplacian passed recomputed 1e-8
+  residual checks at 110,592 and 1,000,000 DOFs. End-to-end GPU/CPU
+  ratios, including assembly and host/device setup, were 1.223
+  (conservative range 1.160–1.261) and 0.939 (0.926–0.957),
+  respectively, with 16 Rayon threads. The GPU result names host
+  AMG setup and records 884,736 or 8,000,000 bytes each of RHS upload
+  and solution download. See `perf/phase-b-gpu-fem-2026-11-14.md`
+  for methods, errors, intervals, memory, and raw-artifact hashes.
 - **Remaining-parts follow-up (2026-10-31, post-merge): one FEM
   driver consolidated.** The rotating-machine A_z Newton loop
   (`physics/electromagnetics/rotating_machine/az.rs`,

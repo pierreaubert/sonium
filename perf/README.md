@@ -7,6 +7,8 @@
 > must not be cited. Phase B scaling/crossover measurements with
 > full provenance are in
 > [phase-b-scaling-2026-10-31.md](phase-b-scaling-2026-10-31.md).
+> The clean assembled FEM CPU/CUDA end-to-end comparison is in
+> [phase-b-gpu-fem-2026-11-14.md](phase-b-gpu-fem-2026-11-14.md).
 
 One committed markdown file per (platform, workload cell):
 
