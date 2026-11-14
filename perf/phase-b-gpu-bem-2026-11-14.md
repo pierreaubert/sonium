@@ -67,3 +67,73 @@ measured after the packed attempt. These failures do not establish an
 intrinsic size limit. The packed attempt's ignored log is
 `target/phase-b-cuda-hmatrix-sphere-20k-packed-clean.log` (SHA-256
 `f008eb88e0e8384c7a4b3edf369d728c2b80425112f6bdc70891229d56d64aa9`).
+
+## 100,000-panel physical MLFMM scale follow-up
+
+The new `phase_b_cuda_mlfmm_sphere` probe uses a conforming, closed
+100,000-Tri3-panel sphere of radius 0.5 m with rigid scattering at 400 Hz.
+This is a physical BEM operator, not the product speaker. On the Threadripper
+PRO 3995WX host, a clean release run at `9488922a` (Rust 1.100.0,
+16 Rayon workers, 80 GiB virtual-memory cap) used GMRES at tolerance 1e-6
+with explicit surface-mass preconditioning. Mesh generation was outside the
+CPU solve timer. The single CPU arm completed in **179.243 s** and reached
+**30,938,612 KiB** process `VmHWM`; the mesh took another 23.357 s.
+The ignored JSON report is
+`target/phase-b4-mlfmm-100000-panel-400hz-cpu-compact-clean-9488922a.json`
+(SHA-256 `51f53b0725b6f56a024efa0208b7fc590db0b986f88024150262d9e4f5613802`).
+It records `worktree_clean: true`, `gpu_measurement: false`, and
+`diagnostic_only: true`. The CPU solver checks convergence and recomputes
+the compressed-operator residual, but this report does not expose its
+numeric residual. No repeated timing interval or 100,000-panel CPU/GPU
+ratio is established.
+
+Before `9488922a`, nonleaf MLFMM T/S transfers were stored as dense
+`P × (children·P)` matrices even though only one diagonal phase per child
+is used. A bounded 400 Hz diagnostic rose from 13,431,416 KiB RSS after
+near-field assembly to 82,637,076 KiB during T-matrix assembly, then hit
+its 80 GiB virtual-memory cap. The fix retains the already-computed compact
+M2M/L2L phase plans and omits redundant dense fallbacks when their combined
+estimate exceeds 256 MiB. Focused CPU forward, transpose, Hermitian, and
+selected-row actions match the dense representation; a native CUDA solve
+from a manually compacted small hierarchy passes its host-operator residual
+check. The dirty phase-trace log is
+`target/phase-b4-mlfmm-100000-panel-400hz-cpu-compact-dirty.log`
+(SHA-256 `5821ed2a98a3d94ce7896b7d805afc86b9713693fdd40776b39486c95af3dbcc`).
+
+Other bounded ≥100k preflights produced no solve report: a 101,400-panel
+Quad4 H-matrix 200 Hz arm exhausted a 150 GiB virtual-memory cap; a
+100,000-panel Tri3 MLFMM 200 Hz arm failed to allocate near-field CSR
+storage under an 80 GiB cap; 400 and 600 Hz Tri3 arms before the compact
+transfer fix also exhausted 80 GiB. The tree-only probe estimated 50.76 GB
+of near coefficients at 200 Hz, 12.80 GB near plus 14.92 GB translation
+diagonals at 400 Hz, and 6.04 GB near plus 44.48 GB diagonals at 600 Hz.
+These are lower bounds that exclude preconditioners, workspaces, copies,
+and allocation overhead. The failed arms are listed in `INVALID_ARMS.md`.
+
+A separate clean 1,000-panel CPU/CUDA smoke at `88654772` used the same
+physical mesh family at 200 Hz. Its surface-pressure relative L2 difference
+was 9.998e-7, and the GPU compressed relative residual was 4.671e-7.
+CPU total was 4.563 s; GPU total was 5.771 s including backend init,
+host build, upload, solve, and download. The GPU arm transferred
+368,728,764 bytes host-to-device and 22,516 bytes device-to-host and
+retained 370,340,659 bytes of live device allocations. This is one
+diagnostic sample. The ignored JSON report is
+`target/phase-b4-mlfmm-1000-panel-cpu-gpu-mass-clean-88654772.json`
+(SHA-256 `1233ea12269b46f37ee48d0495ff3717ef2d3c2080d09de35455f9c37203f676`).
+
+The shared RTX PRO 6000 still had only 7,469 MiB free of 97,887 MiB;
+another workload used 89,873 MiB. A 100,000-panel CUDA arm has therefore
+not been measured. The 1,000-panel device allocation is not a reliable
+extrapolation of the larger case.
+
+Reproduce the clean CPU preflight at `9488922a`:
+
+```bash
+ulimit -v 83886080
+PHASE_B_MLFMM_THETA=201 PHASE_B_MLFMM_PHI=250 \
+  PHASE_B_MLFMM_FREQUENCY_HZ=400 \
+  PHASE_B_MLFMM_CPU_MASS_PRECONDITIONER=1 PHASE_B_MLFMM_CPU_ONLY=1 \
+  PHASE_B_MLFMM_OUTPUT=target/phase-b4-mlfmm-100000-panel-400hz-cpu.json \
+  RAYON_NUM_THREADS=16 cargo run --release --locked --features cuda \
+  -p sonium-bem --example phase_b_cuda_mlfmm_sphere
+```
