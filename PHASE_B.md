@@ -342,6 +342,16 @@ The current performance records and their concurrency limits are in
   and passed the gate. The new ignored artifacts are
   `target/phase-b-operator-20k-2freq-shape-stack.{json,log}`. The broad
   <15% B3 setup target remains unmet.
+- **2026-11-14 discarded hot-path trials:** On the same 16-worker,
+  5,120-panel sphere probe, borrowing cached edge Gauss rules took
+  109.93 s and skipping the overwritten planar surface E integral took
+  111.55 s, versus the previous 112.94 s build. Each retained the same
+  116,236 dense blocks, 37,428 low-rank blocks, 361.5 MiB stored size,
+  and identical reported `y[0]`. Integration and H-matrix unit subsets
+  passed for both trials. These single-run differences are too small to
+  establish a useful product-size improvement; neither trial was
+  merged. Ignored logs are `target/phase-b3-hmatrix-5120-edge-rule-cache.txt`
+  and `target/phase-b3-hmatrix-5120-elide-planar-e.txt`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
