@@ -1516,6 +1516,9 @@ pub struct MonolithicEvidenceGate {
     /// explicitly; legacy gates keep this false.
     #[serde(default)]
     pub require_broadband_mesh_convergence: bool,
+    /// Allow a distinct finest mesh at each frequency in a broadband gate.
+    #[serde(default)]
+    pub allow_frequency_adaptive_meshes: bool,
 }
 
 /// Lowest frequency of the broadband mesh-convergence gate (Phase B6).
@@ -1575,6 +1578,7 @@ impl Default for MonolithicEvidenceGate {
             require_independent_validation: false,
             max_independent_validation_error: default_max_independent_validation_error(),
             require_broadband_mesh_convergence: false,
+            allow_frequency_adaptive_meshes: false,
         }
     }
 }
@@ -1678,6 +1682,7 @@ impl MonolithicEvidenceGate {
         Self {
             require_mesh_convergence_ladder: true,
             require_broadband_mesh_convergence: true,
+            allow_frequency_adaptive_meshes: true,
             // The broadband decision uses the final-step exterior quantities.
             // Interior changes remain retained in the ladder for inspection.
             max_mesh_convergence_error: f64::MAX,
@@ -1712,6 +1717,13 @@ impl MonolithicEvidenceGate {
         {
             return Err(ProductDesignError::InvalidReferenceEvidence(
                 "invalid monolithic evidence gate".into(),
+            ));
+        }
+        if self.allow_frequency_adaptive_meshes
+            && (!self.require_mesh_convergence_ladder || !self.require_broadband_mesh_convergence)
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "frequency-adaptive meshes require the full broadband mesh gate".into(),
             ));
         }
         self.thermal.validate()?;
@@ -2471,6 +2483,45 @@ impl ProductMeshConvergenceEvidence {
         }
         Ok(middle_qoi.pressure_equivalent_change(fine_qoi))
     }
+
+    fn validate_broadband_final_step(&self) -> Result<(), ProductDesignError> {
+        let final_pair = self
+            .levels
+            .get(self.levels.len().saturating_sub(2)..)
+            .filter(|levels| levels.len() == 2)
+            .ok_or_else(|| {
+                ProductDesignError::InvalidReferenceEvidence(
+                    "broadband mesh-convergence gate requires two final mesh levels".into(),
+                )
+            })?;
+        let edge_length = |level: &ProductMeshConvergenceLevel| {
+            level
+                .point
+                .monolithic_evidence
+                .as_ref()
+                .and_then(|evidence| evidence.maximum_tetrahedron_edge_m)
+        };
+        let (Some(coarser_edge), Some(finer_edge)) =
+            (edge_length(&final_pair[0]), edge_length(&final_pair[1]))
+        else {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "broadband mesh-convergence gate requires volume edge evidence".into(),
+            ));
+        };
+        if finer_edge >= coarser_edge {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "broadband mesh-convergence gate requires a strictly refined cavity volume".into(),
+            ));
+        }
+        let qoi_change = self.last_step_far_field_error()?;
+        if qoi_change > BROADBAND_GATE_MAX_ADJACENT_ERROR {
+            return Err(ProductDesignError::InvalidReferenceEvidence(format!(
+                "broadband mesh-convergence gate exceeded at {} Hz: far-field pressure-equivalent change {qoi_change:.4} > {:.4}",
+                self.frequency_hz, BROADBAND_GATE_MAX_ADJACENT_ERROR
+            )));
+        }
+        Ok(())
+    }
 }
 
 /// Product-facing evidence from the distributed FEM–BEM reference sweep.
@@ -2478,7 +2529,9 @@ impl ProductMeshConvergenceEvidence {
 pub struct ProductReferenceSweep {
     pub speed_of_sound_m_per_s: f64,
     pub density_kg_per_m3: f64,
+    /// Interior DOFs, or the largest count in a frequency-adaptive sweep.
     pub interior_dofs: usize,
+    /// Aperture elements, or the largest count in a frequency-adaptive sweep.
     pub aperture_elements: usize,
     pub points: Vec<ProductReferencePoint>,
     /// Stable product driver count used by the distributed reference points.
@@ -2607,6 +2660,81 @@ impl ProductRomPromotionEvidence {
 }
 
 impl ProductReferenceSweep {
+    /// Combine independently refined single-frequency product sweeps.
+    ///
+    /// The largest interior and aperture counts become sweep-level summaries;
+    /// every point retains its own mesh identity and convergence ladder.
+    ///
+    /// # Errors
+    /// Returns an error for invalid ladders, duplicate frequencies, or
+    /// inconsistent medium, driver, or provenance metadata.
+    pub fn combine_frequency_ladders(mut sweeps: Vec<Self>) -> Result<Self, ProductDesignError> {
+        if sweeps.is_empty() {
+            return Err(ProductDesignError::ReferenceSweepEmpty);
+        }
+        for sweep in &sweeps {
+            if sweep.points.len() != 1 || sweep.mesh_convergence.len() != 1 {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "frequency-adaptive input must contain one point and one mesh ladder".into(),
+                ));
+            }
+            if sweep.rom_promotion.is_some() {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "frequency-adaptive mesh evidence cannot combine ROM promotion summaries"
+                        .into(),
+                ));
+            }
+            if sweep.points[0]
+                .monolithic_evidence
+                .as_ref()
+                .is_none_or(|evidence| evidence.mesh_node_count != sweep.interior_dofs)
+            {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "single-frequency interior DOFs differ from the retained finest mesh".into(),
+                ));
+            }
+            sweep.validate_monolithic_product_evidence(MonolithicEvidenceGate {
+                require_mesh_convergence_ladder: true,
+                max_mesh_convergence_error: f64::MAX,
+                ..MonolithicEvidenceGate::default()
+            })?;
+        }
+        sweeps.sort_by(|left, right| {
+            left.points[0]
+                .frequency_hz
+                .total_cmp(&right.points[0].frequency_hz)
+        });
+        let mut combined = sweeps.remove(0);
+        let mut previous_frequency = combined.points[0].frequency_hz;
+        for mut sweep in sweeps {
+            if sweep.speed_of_sound_m_per_s != combined.speed_of_sound_m_per_s
+                || sweep.density_kg_per_m3 != combined.density_kg_per_m3
+                || sweep.driver_count.max(1) != combined.driver_count.max(1)
+                || sweep.provenance != combined.provenance
+            {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "frequency-adaptive sweeps have inconsistent medium, drivers, or provenance"
+                        .into(),
+                ));
+            }
+            let frequency_hz = sweep.points[0].frequency_hz;
+            if frequency_hz <= previous_frequency {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "frequency-adaptive sweeps contain a duplicate frequency".into(),
+                ));
+            }
+            previous_frequency = frequency_hz;
+            combined.interior_dofs = combined.interior_dofs.max(sweep.interior_dofs);
+            combined.aperture_elements = combined.aperture_elements.max(sweep.aperture_elements);
+            combined.points.append(&mut sweep.points);
+            combined
+                .mesh_convergence
+                .append(&mut sweep.mesh_convergence);
+        }
+        combined.validate()?;
+        Ok(combined)
+    }
+
     pub fn validate(&self) -> Result<(), ProductDesignError> {
         if !self.speed_of_sound_m_per_s.is_finite() || self.speed_of_sound_m_per_s <= 0.0 {
             return Err(ProductDesignError::InvalidReferenceEvidence(
@@ -2905,6 +3033,19 @@ impl ProductReferenceSweep {
     ) -> Result<(), ProductDesignError> {
         self.validate()?;
         gate.validate()?;
+        if gate.allow_frequency_adaptive_meshes
+            && self
+                .points
+                .iter()
+                .filter_map(|point| point.monolithic_evidence.as_ref())
+                .map(|evidence| evidence.mesh_node_count)
+                .max()
+                != Some(self.interior_dofs)
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "frequency-adaptive sweep interior DOFs must equal its largest mesh".into(),
+            ));
+        }
         if gate.require_mesh_convergence_ladder {
             if self.mesh_convergence.len() != self.points.len() {
                 return Err(ProductDesignError::InvalidReferenceEvidence(
@@ -2982,42 +3123,7 @@ impl ProductReferenceSweep {
                             "broadband mesh-convergence gate requires a retained mesh ladder at {required_frequency} Hz"
                         ))
                     })?;
-                let final_pair = ladder
-                    .levels
-                    .get(ladder.levels.len().saturating_sub(2)..)
-                    .filter(|levels| levels.len() == 2)
-                    .ok_or_else(|| {
-                        ProductDesignError::InvalidReferenceEvidence(
-                            "broadband mesh-convergence gate requires two final mesh levels".into(),
-                        )
-                    })?;
-                let edge_length = |level: &ProductMeshConvergenceLevel| {
-                    level
-                        .point
-                        .monolithic_evidence
-                        .as_ref()
-                        .and_then(|evidence| evidence.maximum_tetrahedron_edge_m)
-                };
-                let (Some(coarser_edge), Some(finer_edge)) =
-                    (edge_length(&final_pair[0]), edge_length(&final_pair[1]))
-                else {
-                    return Err(ProductDesignError::InvalidReferenceEvidence(
-                        "broadband mesh-convergence gate requires volume edge evidence".into(),
-                    ));
-                };
-                if finer_edge >= coarser_edge {
-                    return Err(ProductDesignError::InvalidReferenceEvidence(
-                        "broadband mesh-convergence gate requires a strictly refined cavity volume"
-                            .into(),
-                    ));
-                }
-                let qoi_change = ladder.last_step_far_field_error()?;
-                if qoi_change > BROADBAND_GATE_MAX_ADJACENT_ERROR {
-                    return Err(ProductDesignError::InvalidReferenceEvidence(format!(
-                        "broadband mesh-convergence gate exceeded at {required_frequency} Hz: far-field pressure-equivalent change {qoi_change:.4} > {:.4}",
-                        BROADBAND_GATE_MAX_ADJACENT_ERROR
-                    )));
-                }
+                ladder.validate_broadband_final_step()?;
             }
         }
         let mut expected_interface_ids = None;
@@ -3122,7 +3228,7 @@ impl ProductReferenceSweep {
                 evidence.mesh_geometry_fingerprint.as_str(),
             );
             if let Some(expected) = expected_mesh_identity {
-                if expected != mesh_identity {
+                if expected != mesh_identity && !gate.allow_frequency_adaptive_meshes {
                     return Err(ProductDesignError::InvalidReferenceEvidence(
                         "resolved product reference mesh identity differs across frequencies"
                             .into(),
@@ -7139,6 +7245,82 @@ mod tests {
         broadband_sweep([1.5, 1.0, 1.005])
             .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
             .expect("last two levels determine the Phase B6 quantity gate");
+    }
+
+    #[test]
+    fn broadband_gate_accepts_independent_frequency_mesh_ladders() {
+        let baseline = broadband_sweep([1.0, 1.005, 1.008]);
+        let mut separate = Vec::new();
+        for (index, mut ladder) in baseline.mesh_convergence.into_iter().enumerate() {
+            for level in &mut ladder.levels {
+                let evidence = level
+                    .point
+                    .monolithic_evidence
+                    .as_mut()
+                    .expect("mesh evidence");
+                evidence.mesh_node_count += index * 10;
+                evidence.mesh_tetrahedron_count += index * 20;
+                evidence.mesh_geometry_fingerprint = format!("frequency-{index}-{}", level.label);
+            }
+            let point = ladder.finest_point().expect("fine point").clone();
+            let mut single = broadband_sweep([1.0, 1.005, 1.008]);
+            single.interior_dofs = point
+                .monolithic_evidence
+                .as_ref()
+                .expect("fine evidence")
+                .mesh_node_count;
+            single.points = vec![point];
+            single.mesh_convergence = vec![ladder];
+            separate.push(single);
+        }
+        let combined = ProductReferenceSweep::combine_frequency_ladders(separate.clone())
+            .expect("single-frequency ladders should combine");
+        assert_eq!(combined.interior_dofs, 360);
+        combined
+            .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
+            .expect("adaptive broadband ladders should pass the physical gate");
+        let mut incorrect_summary = combined.clone();
+        incorrect_summary.interior_dofs -= 1;
+        assert!(matches!(
+            incorrect_summary.validate_monolithic_product_evidence(
+                MonolithicEvidenceGate::strict_broadband_product()
+            ),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("largest mesh")
+        ));
+        assert!(matches!(
+            combined.validate_monolithic_product_evidence(MonolithicEvidenceGate {
+                require_mesh_convergence_ladder: true,
+                max_mesh_convergence_error: f64::MAX,
+                ..MonolithicEvidenceGate::default()
+            }),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("mesh identity differs across frequencies")
+        ));
+        assert!(matches!(
+            combined.validate_monolithic_product_evidence(MonolithicEvidenceGate {
+                allow_frequency_adaptive_meshes: true,
+                ..MonolithicEvidenceGate::default()
+            }),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("require the full broadband mesh gate")
+        ));
+
+        let partial = ProductReferenceSweep::combine_frequency_ladders(separate[..6].to_vec())
+            .expect("partial diagnostics may combine");
+        assert!(matches!(
+            partial.validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product()),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("requires a sweep point at 16000 Hz")
+        ));
+        assert!(matches!(
+            ProductReferenceSweep::combine_frequency_ladders(vec![
+                separate[0].clone(),
+                separate[0].clone()
+            ]),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("duplicate frequency")
+        ));
     }
 
     #[test]
