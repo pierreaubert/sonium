@@ -657,6 +657,9 @@ pub struct BroadbandMeshGateDiagnostics {
     pub passed: bool,
     /// Per-frequency maximum adjacent-level observable errors when available.
     pub maximum_adjacent_errors: Vec<(f64, f64)>,
+    /// Per-frequency final-step pressure-equivalent errors for exterior QoIs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub far_field_last_step_errors: Vec<(f64, f64)>,
     /// Physical solve or gate failure; absent on a passing sweep.
     pub failure: Option<String>,
 }
@@ -2115,6 +2118,7 @@ fn optimize_with_evaluator(
                 BroadbandMeshGateDiagnostics {
                     passed: false,
                     maximum_adjacent_errors: Vec::new(),
+                    far_field_last_step_errors: Vec::new(),
                     failure: Some(
                         "other product acceptance gates failed; broadband solve was not run".into(),
                     ),
@@ -2222,6 +2226,7 @@ fn reported_product_broadband_gate(
             .unwrap_or_else(|| BroadbandMeshGateDiagnostics {
                 passed: false,
                 maximum_adjacent_errors: Vec::new(),
+                far_field_last_step_errors: Vec::new(),
                 failure: Some("product preview has no broadband validation stage".into()),
             })
     })
@@ -2601,6 +2606,7 @@ fn evaluate_broadband_product_gate(
         return Ok(BroadbandMeshGateDiagnostics {
             passed: false,
             maximum_adjacent_errors: Vec::new(),
+            far_field_last_step_errors: Vec::new(),
             failure: Some(
                 "product candidate has no product design for broadband mesh evidence".into(),
             ),
@@ -2618,6 +2624,7 @@ fn evaluate_broadband_product_gate(
             return Ok(BroadbandMeshGateDiagnostics {
                 passed: false,
                 maximum_adjacent_errors: Vec::new(),
+                far_field_last_step_errors: Vec::new(),
                 failure: Some(format!("broadband product mesh solve failed: {error}")),
             });
         }
@@ -2633,11 +2640,22 @@ fn evaluate_broadband_product_gate(
             )
         })
         .collect();
+    let far_field_last_step_errors = sweep
+        .mesh_convergence
+        .iter()
+        .filter_map(|ladder| {
+            ladder
+                .last_step_far_field_error()
+                .ok()
+                .map(|error| (ladder.frequency_hz, error))
+        })
+        .collect();
     let gate_result = sweep
         .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product());
     Ok(BroadbandMeshGateDiagnostics {
         passed: gate_result.is_ok(),
         maximum_adjacent_errors,
+        far_field_last_step_errors,
         failure: gate_result.err().map(|error| error.to_string()),
     })
 }
@@ -3241,6 +3259,7 @@ mod tests {
             broadband_mesh_gate: Some(BroadbandMeshGateDiagnostics {
                 passed: false,
                 maximum_adjacent_errors: vec![(16_000.0, 0.03)],
+                far_field_last_step_errors: Vec::new(),
                 failure: Some("16 kHz did not converge".into()),
             }),
         };

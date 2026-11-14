@@ -1140,6 +1140,118 @@ impl ProductStructuralReferenceEvidence {
     }
 }
 
+/// Far-field quantities retained by the Phase B6 product mesh gate.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ProductFarFieldQoi {
+    /// One-metre on-axis sound pressure level, referenced to 20 µPa.
+    pub on_axis_spl_db: f64,
+    /// One-metre sound pressure level at 60 degrees in the horizontal plane.
+    pub sixty_degree_spl_db: f64,
+    /// On-axis level minus spherical-average sound power level.
+    pub directivity_index_db: f64,
+    /// Equal-area directions used for the spherical power average.
+    pub angular_samples: usize,
+}
+
+impl ProductFarFieldQoi {
+    fn from_solution(
+        coupling: &crate::fem_bem_coupling::MonolithicSealedProductCoupling,
+        solution: &crate::fem_bem_coupling::MonolithicSealedProductSolution,
+        axis: [f64; 3],
+    ) -> Result<Self, ProductDesignError> {
+        let reference = if axis[0].abs() < 0.9 {
+            [1.0, 0.0, 0.0]
+        } else {
+            [0.0, 1.0, 0.0]
+        };
+        let dot = axis.iter().zip(reference).map(|(a, b)| a * b).sum::<f64>();
+        let tangent = [
+            reference[0] - dot * axis[0],
+            reference[1] - dot * axis[1],
+            reference[2] - dot * axis[2],
+        ];
+        let tangent_norm = tangent
+            .iter()
+            .map(|value| value * value)
+            .sum::<f64>()
+            .sqrt();
+        if !tangent_norm.is_finite() || tangent_norm <= f64::MIN_POSITIVE {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "product far-field axis has no horizontal tangent".into(),
+            ));
+        }
+        let sixty = std::array::from_fn(|component| {
+            0.5 * axis[component] + 0.5 * 3.0_f64.sqrt() * tangent[component] / tangent_norm
+        });
+        // Equal-area Fibonacci directions provide a deterministic spherical
+        // mean for directivity index on every independently refined mesh.
+        const SPHERE_DIRECTIONS: usize = 256;
+        let golden_angle = std::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
+        let mut directions = Vec::with_capacity(SPHERE_DIRECTIONS + 2);
+        directions.extend([axis, sixty]);
+        for index in 0..SPHERE_DIRECTIONS {
+            let z = 1.0 - 2.0 * (index as f64 + 0.5) / SPHERE_DIRECTIONS as f64;
+            let radius = (1.0 - z * z).sqrt();
+            let azimuth = golden_angle * index as f64;
+            directions.push([radius * azimuth.cos(), radius * azimuth.sin(), z]);
+        }
+        let amplitudes = coupling
+            .far_field_amplitudes(solution, &directions)
+            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+        let on_axis_power = amplitudes[0].norm_sqr();
+        let sixty_degree_power = amplitudes[1].norm_sqr();
+        let mean_power =
+            amplitudes[2..].iter().map(Complex64::norm_sqr).sum::<f64>() / SPHERE_DIRECTIONS as f64;
+        if [on_axis_power, sixty_degree_power, mean_power]
+            .iter()
+            .any(|power| !power.is_finite() || *power <= 0.0)
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "product far-field pressure is zero or non-finite".into(),
+            ));
+        }
+        // The BEM trace and far-field amplitude use peak phasors; SPL uses RMS.
+        let one_meter_reference = 4.0 * std::f64::consts::PI * 2.0_f64.sqrt() * 20.0e-6;
+        let reference_power = one_meter_reference * one_meter_reference;
+        let qoi = Self {
+            on_axis_spl_db: 10.0 * (on_axis_power / reference_power).log10(),
+            sixty_degree_spl_db: 10.0 * (sixty_degree_power / reference_power).log10(),
+            directivity_index_db: 10.0 * (on_axis_power / mean_power).log10(),
+            angular_samples: SPHERE_DIRECTIONS,
+        };
+        qoi.validate()?;
+        Ok(qoi)
+    }
+
+    fn validate(self) -> Result<(), ProductDesignError> {
+        if self.angular_samples < 16
+            || [
+                self.on_axis_spl_db,
+                self.sixty_degree_spl_db,
+                self.directivity_index_db,
+            ]
+            .iter()
+            .any(|value| !value.is_finite())
+        {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "product far-field quantities or angular sampling are invalid".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn pressure_equivalent_change(self, finer: Self) -> f64 {
+        [
+            self.on_axis_spl_db - finer.on_axis_spl_db,
+            self.sixty_degree_spl_db - finer.sixty_degree_spl_db,
+            self.directivity_index_db - finer.directivity_index_db,
+        ]
+        .into_iter()
+        .map(|change_db| 10.0_f64.powf(change_db.abs() / 20.0) - 1.0)
+        .fold(0.0, f64::max)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProductReferencePoint {
     pub frequency_hz: f64,
@@ -1173,6 +1285,9 @@ pub struct ProductReferencePoint {
     /// feedback promotion. Legacy acoustic-only references omit this field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub structural_evidence: Option<ProductStructuralReferenceEvidence>,
+    /// Retained exterior on-axis, 60-degree, and directivity-index values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub far_field_qoi: Option<ProductFarFieldQoi>,
 }
 
 /// Residual and conservation evidence for one named FEM/BEM interface.
@@ -1549,14 +1664,17 @@ impl MonolithicEvidenceGate {
     /// Require broadband mesh-convergence evidence (Phase B6): a
     /// retained ladder at every frequency in
     /// [`BROADBAND_GATE_FREQUENCIES_HZ`] (200 Hz–16 kHz) with
-    /// adjacent-level observable error at most
-    /// [`BROADBAND_GATE_MAX_ADJACENT_ERROR`], on top of the
-    /// per-frequency ladder requirement. This replaces any
-    /// single-frequency convergence claim for promotion decisions.
+    /// on-axis SPL, 60-degree SPL, and directivity-index changes equivalent
+    /// to at most [`BROADBAND_GATE_MAX_ADJACENT_ERROR`] pressure between
+    /// the final two mesh levels. Interior observables remain retained as
+    /// supporting evidence; this gate tests the named exterior quantities.
     pub fn strict_broadband_product() -> Self {
         Self {
             require_mesh_convergence_ladder: true,
             require_broadband_mesh_convergence: true,
+            // The broadband decision uses the final-step exterior quantities.
+            // Interior changes remain retained in the ladder for inspection.
+            max_mesh_convergence_error: f64::MAX,
             ..Self::default()
         }
     }
@@ -1797,6 +1915,7 @@ impl ProductReferencePoint {
             interface_evidence: Some(interface_evidence),
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         };
         if let Some(feedback) = structural_feedback {
             point.structural_evidence = Some(
@@ -1815,6 +1934,9 @@ impl ProductReferencePoint {
     fn validate(&self) -> Result<(), ProductDesignError> {
         if !self.frequency_hz.is_finite() || self.frequency_hz <= 0.0 {
             return Err(ProductDesignError::InvalidFrequency);
+        }
+        if let Some(qoi) = self.far_field_qoi {
+            qoi.validate()?;
         }
         for (field, value) in [
             ("drive velocity real", self.drive_velocity_rms_m_per_s.re),
@@ -2241,6 +2363,36 @@ impl ProductMeshConvergenceEvidence {
 
     pub fn finest_point(&self) -> Option<&ProductReferencePoint> {
         self.levels.last().map(|level| &level.point)
+    }
+
+    /// Return the final mesh-step change in exterior acoustic quantities.
+    ///
+    /// The value is a pressure-equivalent fraction across on-axis SPL,
+    /// 60-degree SPL, and directivity index.
+    ///
+    /// # Errors
+    /// Returns an error when the ladder or either final level lacks valid
+    /// retained far-field quantities.
+    pub fn last_step_far_field_error(&self) -> Result<f64, ProductDesignError> {
+        self.validate_shape()?;
+        let middle = &self.levels[self.levels.len() - 2];
+        let fine = &self.levels[self.levels.len() - 1];
+        let missing = || {
+            ProductDesignError::InvalidReferenceEvidence(format!(
+                "broadband mesh-convergence gate is missing far-field quantities at {} Hz",
+                self.frequency_hz
+            ))
+        };
+        let middle_qoi = middle.point.far_field_qoi.ok_or_else(missing)?;
+        let fine_qoi = fine.point.far_field_qoi.ok_or_else(missing)?;
+        middle_qoi.validate()?;
+        fine_qoi.validate()?;
+        if middle_qoi.angular_samples != fine_qoi.angular_samples {
+            return Err(ProductDesignError::InvalidReferenceEvidence(
+                "final product mesh levels use different directivity sampling".into(),
+            ));
+        }
+        Ok(middle_qoi.pressure_equivalent_change(fine_qoi))
     }
 }
 
@@ -2698,7 +2850,9 @@ impl ProductReferenceSweep {
                         "strict product-scale mesh ladder has no finest point".into(),
                     )
                 })?;
-                if retained_product_observable_error(point, finest)? > 1.0e-10 {
+                if retained_product_observable_error(point, finest)? > 1.0e-10
+                    || point.far_field_qoi != finest.far_field_qoi
+                {
                     return Err(ProductDesignError::InvalidReferenceEvidence(
                         "reference sweep point differs from its retained finest mesh level".into(),
                     ));
@@ -2729,8 +2883,8 @@ impl ProductReferenceSweep {
             // Phase B6: broadband coverage is a property of the
             // whole sweep, not of any single point. Every gated
             // frequency needs both a sweep point and a retained
-            // ladder within the 2% adjacent-level bound; a sweep
-            // that only proves convergence at 500 Hz cannot promote
+            // ladder whose last two meshes agree in the named exterior
+            // quantities. A sweep that only proves 500 Hz cannot promote
             // a design whose errors live at 2–16 kHz.
             for required_frequency in BROADBAND_GATE_FREQUENCIES_HZ {
                 if !self
@@ -2751,10 +2905,11 @@ impl ProductReferenceSweep {
                             "broadband mesh-convergence gate requires a retained mesh ladder at {required_frequency} Hz"
                         ))
                     })?;
-                if ladder.maximum_adjacent_observable_error > BROADBAND_GATE_MAX_ADJACENT_ERROR {
+                let qoi_change = ladder.last_step_far_field_error()?;
+                if qoi_change > BROADBAND_GATE_MAX_ADJACENT_ERROR {
                     return Err(ProductDesignError::InvalidReferenceEvidence(format!(
-                        "broadband mesh-convergence gate exceeded at {required_frequency} Hz: adjacent-level error {:.4} > {:.4}",
-                        ladder.maximum_adjacent_observable_error, BROADBAND_GATE_MAX_ADJACENT_ERROR
+                        "broadband mesh-convergence gate exceeded at {required_frequency} Hz: far-field pressure-equivalent change {qoi_change:.4} > {:.4}",
+                        BROADBAND_GATE_MAX_ADJACENT_ERROR
                     )));
                 }
             }
@@ -3421,19 +3576,31 @@ impl ProductDesign {
             .map(|patch| patch.boundary_faces.len())
             .sum();
         let mut points = Vec::with_capacity(frequencies_hz.len());
+        let axis = self
+            .drivers
+            .first()
+            .ok_or_else(|| {
+                ProductDesignError::InvalidReferenceEvidence(
+                    "body-fitted directivity requires a driver".into(),
+                )
+            })?
+            .normal;
 
         for &frequency_hz in frequencies_hz {
             let solution = coupling
                 .solve_frequency(self, frequency_hz, input_voltage_rms)
                 .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
-            points.push(
+            let mut point =
                 ProductReferencePoint::from_monolithic_solution_with_structural_feedback(
                     &solution,
                     mesh,
                     0.0,
                     self.structural_acoustic.as_ref(),
-                )?,
-            );
+                )?;
+            point.far_field_qoi = Some(ProductFarFieldQoi::from_solution(
+                &coupling, &solution, axis,
+            )?);
+            points.push(point);
         }
 
         let sweep = ProductReferenceSweep {
@@ -4065,6 +4232,7 @@ impl ProductDesign {
                 interface_evidence: None,
                 thermal_evidence: None,
                 structural_evidence: None,
+                far_field_qoi: None,
             });
         }
         let sweep = ProductReferenceSweep {
@@ -5143,6 +5311,11 @@ mod tests {
                     .iter()
                     .any(|interface| interface.interface_id == "driver-aperture-0"))
         );
+        sweep.points[0]
+            .far_field_qoi
+            .expect("body-fitted solve must retain exterior quantities")
+            .validate()
+            .expect("finite exterior quantities");
     }
 
     #[test]
@@ -5625,6 +5798,7 @@ mod tests {
             interface_evidence: None,
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         }
     }
 
@@ -5671,6 +5845,7 @@ mod tests {
             }]),
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         };
         point.validate().expect("synthetic mesh level point");
         point
@@ -6000,6 +6175,7 @@ mod tests {
             ]),
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         };
         let sweep = ProductReferenceSweep {
             speed_of_sound_m_per_s: 343.0,
@@ -6394,7 +6570,7 @@ mod tests {
     }
 
     fn broadband_ladder_at(frequency_hz: f64, scales: [f64; 3]) -> ProductMeshConvergenceEvidence {
-        ProductMeshConvergenceEvidence::from_levels(vec![
+        let mut levels = vec![
             ProductMeshConvergenceLevel {
                 label: "coarse".into(),
                 characteristic_size_m: 0.004,
@@ -6410,8 +6586,17 @@ mod tests {
                 characteristic_size_m: 0.002,
                 point: retained_mesh_level_point(frequency_hz, 300, 600, "mesh-fine", scales[2]),
             },
-        ])
-        .expect("broadband synthetic ladder")
+        ];
+        for (level, scale) in levels.iter_mut().zip(scales) {
+            let spl_change_db = 20.0 * scale.log10();
+            level.point.far_field_qoi = Some(ProductFarFieldQoi {
+                on_axis_spl_db: 80.0 + spl_change_db,
+                sixty_degree_spl_db: 74.0 + spl_change_db,
+                directivity_index_db: 6.0,
+                angular_samples: 256,
+            });
+        }
+        ProductMeshConvergenceEvidence::from_levels(levels).expect("broadband synthetic ladder")
     }
 
     fn broadband_sweep(scales: [f64; 3]) -> ProductReferenceSweep {
@@ -6450,8 +6635,7 @@ mod tests {
         );
         assert_eq!(BROADBAND_GATE_MAX_ADJACENT_ERROR, 0.02);
 
-        // Converged ladders (sub-1% adjacent steps) at every gated
-        // frequency promote under the broadband gate.
+        // The final two meshes agree in all three exterior quantities.
         let sweep = broadband_sweep([1.0, 1.005, 1.008]);
         sweep
             .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
@@ -6474,9 +6658,7 @@ mod tests {
                 if message.contains("broadband mesh-convergence gate requires a sweep point")
         ));
 
-        // A 5%-step ladder at the top of the band fails the 2% bound
-        // even when the generic ladder budget is relaxed to 10%, so
-        // the broadband check is the one that fires.
+        // A 5% exterior SPL step at 16 kHz exceeds the 2% bound.
         let mut coarse_top_band = broadband_sweep([1.0, 1.005, 1.008]);
         let top = BROADBAND_GATE_FREQUENCIES_HZ.len() - 1;
         coarse_top_band.mesh_convergence[top] =
@@ -6485,15 +6667,39 @@ mod tests {
             .finest_point()
             .expect("fine point")
             .clone();
-        let gate = MonolithicEvidenceGate {
-            max_mesh_convergence_error: 0.10,
-            ..MonolithicEvidenceGate::strict_broadband_product()
-        };
         assert!(matches!(
-            coarse_top_band.validate_monolithic_product_evidence(gate),
+            coarse_top_band.validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product()),
             Err(ProductDesignError::InvalidReferenceEvidence(message))
                 if message.contains("broadband mesh-convergence gate exceeded at 16000 Hz")
         ));
+
+        let mut missing_far_field = sweep.clone();
+        missing_far_field.mesh_convergence[top].levels[1]
+            .point
+            .far_field_qoi = None;
+        assert!(matches!(
+            missing_far_field.validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product()),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("missing far-field quantities at 16000 Hz")
+        ));
+
+        let mut divergent_di = sweep.clone();
+        divergent_di.mesh_convergence[top].levels[1]
+            .point
+            .far_field_qoi
+            .as_mut()
+            .expect("synthetic directivity")
+            .directivity_index_db += 0.3;
+        assert!(matches!(
+            divergent_di.validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product()),
+            Err(ProductDesignError::InvalidReferenceEvidence(message))
+                if message.contains("broadband mesh-convergence gate exceeded at 16000 Hz")
+        ));
+
+        // The coarse level may be far away while the final two levels agree.
+        broadband_sweep([1.5, 1.0, 1.005])
+            .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
+            .expect("last two levels determine the Phase B6 quantity gate");
     }
 
     #[test]
@@ -6845,6 +7051,7 @@ mod tests {
                 interface_evidence: None,
                 thermal_evidence: None,
                 structural_evidence: None,
+                far_field_qoi: None,
             }],
             driver_count: 1,
             rom_promotion: None,
@@ -6924,6 +7131,7 @@ mod tests {
                 interface_evidence: None,
                 thermal_evidence: None,
                 structural_evidence: None,
+                far_field_qoi: None,
             }],
             driver_count: 1,
             provenance: ArtifactProvenance::native_golden(),
@@ -6972,6 +7180,7 @@ mod tests {
             interface_evidence: None,
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         };
         let mut sweep = ProductReferenceSweep {
             speed_of_sound_m_per_s: 343.0,
@@ -7253,6 +7462,7 @@ mod tests {
             }]),
             thermal_evidence: None,
             structural_evidence: None,
+            far_field_qoi: None,
         };
         let sweep = ProductReferenceSweep {
             speed_of_sound_m_per_s: 343.0,
@@ -7328,6 +7538,7 @@ mod tests {
                         interface_evidence: Some(interfaces),
                         thermal_evidence: None,
                         structural_evidence: None,
+                        far_field_qoi: None,
                     }
                 })
                 .collect::<Vec<_>>();

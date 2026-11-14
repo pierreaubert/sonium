@@ -664,6 +664,7 @@ mod tests {
                     interface_evidence: None,
                     thermal_evidence: None,
                     structural_evidence: None,
+                    far_field_qoi: None,
                 },
                 ProductReferencePoint {
                     frequency_hz: 200.0,
@@ -678,6 +679,7 @@ mod tests {
                     interface_evidence: None,
                     thermal_evidence: None,
                     structural_evidence: None,
+                    far_field_qoi: None,
                 },
             ],
             driver_count: 1,

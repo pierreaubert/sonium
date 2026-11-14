@@ -99,7 +99,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         Complex64::new(1.0, 0.0),
     );
     let elapsed_seconds = started.elapsed().as_secs_f64();
-    let (passed, failure, maximum_adjacent_errors) = match sweep {
+    let (passed, failure, maximum_adjacent_errors, far_field_last_step_errors) = match sweep {
         Ok(sweep) => {
             std::fs::write(
                 output_dir.join("broadband_mesh_reference.json"),
@@ -115,16 +115,27 @@ fn main() -> Result<(), Box<dyn Error>> {
                     )
                 })
                 .collect::<Vec<_>>();
+            let far_field_errors = sweep
+                .mesh_convergence
+                .iter()
+                .filter_map(|ladder| {
+                    ladder
+                        .last_step_far_field_error()
+                        .ok()
+                        .map(|error| (ladder.frequency_hz, error))
+                })
+                .collect::<Vec<_>>();
             match sweep.validate_monolithic_product_evidence(
                 MonolithicEvidenceGate::strict_broadband_product(),
             ) {
-                Ok(()) => (true, None, errors),
-                Err(error) => (false, Some(error.to_string()), errors),
+                Ok(()) => (true, None, errors, far_field_errors),
+                Err(error) => (false, Some(error.to_string()), errors, far_field_errors),
             }
         }
         Err(error) => (
             false,
             Some(format!("broadband product mesh solve failed: {error}")),
+            Vec::new(),
             Vec::new(),
         ),
     };
@@ -137,6 +148,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "frequencies_hz": BROADBAND_GATE_FREQUENCIES_HZ,
         "maximum_adjacent_error_limit": BROADBAND_GATE_MAX_ADJACENT_ERROR,
         "maximum_adjacent_errors": maximum_adjacent_errors,
+        "far_field_last_step_errors": far_field_last_step_errors,
         "passed": passed,
         "failure": failure,
         "elapsed_seconds": elapsed_seconds,

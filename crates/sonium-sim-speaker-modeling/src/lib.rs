@@ -177,11 +177,12 @@ pub use product_design::{
     PRODUCT_MESH_CONVERGENCE_SCHEMA_VERSION, PRODUCT_REFERENCE_ARTIFACT_SCHEMA_VERSION,
     PRODUCT_STRUCTURAL_EVIDENCE_SCHEMA_VERSION, PRODUCT_THERMAL_EVIDENCE_SCHEMA_VERSION,
     ProductBodyFittedMeshLevel, ProductDesign, ProductDesignArtifact, ProductDesignError,
-    ProductDriver, ProductIndependentValidationEvidence, ProductMeshConvergenceEvidence,
-    ProductMeshConvergenceLevel, ProductReferenceArtifact, ProductReferencePoint,
-    ProductReferenceSweep, ProductRomPromotionEvidence, ProductStructuralPromotionGate,
-    ProductStructuralReferenceEvidence, ProductThermalPromotionGate,
-    ProductThermalReferenceEvidence, ProductValidationObservable, adjacent_mesh_convergence_error,
+    ProductDriver, ProductFarFieldQoi, ProductIndependentValidationEvidence,
+    ProductMeshConvergenceEvidence, ProductMeshConvergenceLevel, ProductReferenceArtifact,
+    ProductReferencePoint, ProductReferenceSweep, ProductRomPromotionEvidence,
+    ProductStructuralPromotionGate, ProductStructuralReferenceEvidence,
+    ProductThermalPromotionGate, ProductThermalReferenceEvidence, ProductValidationObservable,
+    adjacent_mesh_convergence_error,
 };
 pub use projected_reanalysis::{
     BoundaryLoop, ProjectedReanalysisConfig, ProjectedReanalysisError, ProjectedReanalysisReport,

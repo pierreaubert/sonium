@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps now reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. The 20k × 24 sweep was built before setup timing existed, so its <15% criterion remains unmeasured. |
 | B4 | Equal-error assembled FEM CPU/GPU records exist at 110,592 and 1,000,000 DOFs, with transfers and typed host setup. The probe now emits seven-sample median intervals; an idle-host rerun is pending before quoting a speedup. |
 | B5 | Clean-commit 110k-DOF FEM thread scaling exists. A 10,000-panel H-matrix matvec scaling probe is ready; its measurements, full BEM solve scaling, canonical two-machine decks, and confidence intervals for all headline cells remain. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh; its retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. The strict gate now checks exterior SPL and directivity convergence, but the preview's retained broadband gate says not run, so it promotes no optimum. Full-band product-size acceptance remains unproven. |
 
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
@@ -389,16 +389,13 @@ published honest end-to-end numbers for it:
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 
-- Broadband gate implemented in `MonolithicEvidenceGate`
+- Broadband coverage is implemented in `MonolithicEvidenceGate`
   (`require_broadband_mesh_convergence`, constructor
   `strict_broadband_product()`): promotion requires a retained
   three-level ladder at each of seven frequencies spanning
-  200 Hz–16 kHz (`BROADBAND_GATE_FREQUENCIES_HZ`) with
-  adjacent-level observable error ≤ 2%
-  (`BROADBAND_GATE_MAX_ADJACENT_ERROR`), enforced inside
-  `validate_monolithic_product_evidence` with errors naming the
-  missing/exceeded frequency. The historical single-frequency
-  ladder claim no longer promotes under this gate (tested).
+  200 Hz–16 kHz (`BROADBAND_GATE_FREQUENCIES_HZ`). The initial
+  gate compared interior product observables at adjacent levels.
+  The 2026-11-14 correction below adds the named exterior quantities.
 - Compressed adjoint: already wired — above the speaker
   H-matrix threshold the forward and adjoint solves both run
   FGMRES on the H-matrix operator (`solve_bem_system_hmatrix`,
@@ -504,6 +501,18 @@ published honest end-to-end numbers for it:
   waveguide summaries and CLI messages now name their actual design
   and frequency ranges. Shell syntax and the speaker library/binary
   check pass; the full run has not yet been executed.
+- **2026-11-14 exterior-QoI gate correction:** The earlier broadband
+  threshold checked driver velocity, cavity pressure, and other retained
+  interior values; it did not test the source plan's on-axis SPL, 60° SPL,
+  or directivity index. Each body-fitted monolithic solution now retains
+  those far-field quantities from its solved BEM pressure and normal
+  velocity trace. The strict gate requires them at all seven frequencies
+  and compares the final two mesh levels using a 2%-pressure-equivalent
+  threshold (about 0.17 dB). The earlier interior maximum remains in the
+  report as supporting evidence. The synthetic pass/reject gate test and a
+  physical body-fitted solve that retains finite exterior quantities pass;
+  modeling and speaker crate checks pass. A full-band saved-candidate run is
+  still needed to establish physical convergence and product promotion.
 
 ## Verification summary (2026-10-31, this worktree)
 

@@ -297,6 +297,7 @@ fn reference_sweep_for_canonical_mesh(
         ]),
         thermal_evidence: None,
         structural_evidence: None,
+        far_field_qoi: None,
     };
     ProductReferenceSweep {
         speed_of_sound_m_per_s: 343.0,

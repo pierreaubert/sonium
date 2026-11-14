@@ -17,6 +17,7 @@ use sonium_bem::core::assembly::hmatrix::HMatrix;
 use sonium_bem::core::assembly::tbem::{
     HMatrixVelocityOperator, StabilizedTbemVelocityOperator, TbemVelocityOperatorError,
 };
+use sonium_bem::core::postprocess::{FarFieldError, compute_constant_panel_far_field_checked};
 use sonium_bem::core::solver::frequency_sweep::validate_frequency_grid;
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::physics::acoustics::pressure::{
@@ -740,6 +741,10 @@ pub enum MonolithicProductCouplingError {
     MeshBridge(#[from] MeshBridgeError),
     #[error(transparent)]
     BemOperator(#[from] TbemVelocityOperatorError),
+    #[error(transparent)]
+    FarField(#[from] FarFieldError),
+    #[error("monolithic product far-field state does not match the exterior trace")]
+    InvalidFarFieldState,
     #[error("the sealed product monolithic reference does not accept a port")]
     PortUnsupported,
     #[error("the sealed product monolithic reference does not accept braces")]
@@ -1530,6 +1535,63 @@ impl MonolithicSealedProductCoupling {
 
     pub fn interior_mesh(&self) -> &ProductInteriorMesh {
         &self.interior_mesh
+    }
+
+    /// Evaluate outgoing far-field amplitudes from the solved exterior trace.
+    ///
+    /// The same port and diaphragm normal velocities used by the monolithic
+    /// BEM equations are supplied to the constant-panel field evaluator.
+    ///
+    /// # Errors
+    /// Returns an error for a mismatched solution trace or invalid far-field input.
+    pub fn far_field_amplitudes(
+        &self,
+        solution: &MonolithicSealedProductSolution,
+        directions: &[[f64; 3]],
+    ) -> Result<Vec<Complex64>, MonolithicProductCouplingError> {
+        let panel_count = self.exterior_mesh.elements.len();
+        if solution.exterior_pressure.len() != panel_count
+            || solution.port_velocity_m_per_s.len() != self.port_bem_elements.len()
+            || solution.driver_velocity_m_per_s.len() != self.driver_bem_elements.len()
+        {
+            return Err(MonolithicProductCouplingError::InvalidFarFieldState);
+        }
+        let mut velocity = vec![Complex64::default(); panel_count];
+        for (&panel, &value) in self
+            .port_bem_elements
+            .iter()
+            .zip(&solution.port_velocity_m_per_s)
+        {
+            *velocity
+                .get_mut(panel)
+                .ok_or(MonolithicProductCouplingError::InvalidFarFieldState)? += value;
+        }
+        for (panels, &value) in self
+            .driver_bem_elements
+            .iter()
+            .zip(&solution.driver_velocity_m_per_s)
+        {
+            for &panel in panels {
+                *velocity
+                    .get_mut(panel)
+                    .ok_or(MonolithicProductCouplingError::InvalidFarFieldState)? += value;
+            }
+        }
+        let physics = sonium_bem::core::types::PhysicsParams::new(
+            solution.frequency_hz,
+            self.speed_of_sound,
+            self.density,
+            false,
+        );
+        compute_constant_panel_far_field_checked(
+            directions,
+            &self.exterior_mesh.elements,
+            &self.exterior_mesh.nodes,
+            &solution.exterior_pressure,
+            Some(&velocity),
+            &physics,
+        )
+        .map_err(Into::into)
     }
 
     /// Build the monolithic reference from the canonical product coupling
