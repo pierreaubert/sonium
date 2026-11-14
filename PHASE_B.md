@@ -990,3 +990,13 @@ maximum tetrahedron edge. The acceptance script now writes the measured
 standalone gate accepts it through `--volume-targets 0.08,0.06,0.04`.
 The seven-frequency 2% physical gate has not passed, and
 no optimum has been promoted.
+
+Clean-commit single-frequency diagnostics on `2cbe25cb` resolved the
+three-level ladder and solved each level to a relative residual below
+5e-13. At 500 Hz, the final far-field pressure change was 0.917%,
+but the maximum adjacent observable error was 68.8%. At 1 kHz, the
+final far-field pressure change was 84.8% and the maximum adjacent
+observable error was 142.9%. These diagnostic runs cannot pass the
+broadband gate; reports and physical sweeps are retained under
+`target/phase-b-volume-mesh-gate-{500,1000}hz/`. Further refinement
+and a scalable high-frequency mesh/solve path are required.
