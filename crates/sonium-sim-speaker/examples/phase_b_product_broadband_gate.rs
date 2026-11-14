@@ -2,7 +2,7 @@
 //!
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]
-//! [--diagnostic-frequency HZ]`.
+//! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]`.
 //! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
@@ -24,7 +24,10 @@ use sonium_sim_speaker_modeling::{
     build_body_fitted_sealed_product_interior_mesh_refined,
 };
 
-fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, Box<dyn Error>> {
+fn mesh_levels(
+    specification: &str,
+    volume_targets: Option<&str>,
+) -> Result<Vec<ProductBodyFittedMeshLevel>, Box<dyn Error>> {
     let sizes = specification
         .split(',')
         .map(str::parse::<f64>)
@@ -37,6 +40,21 @@ fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, B
             "mesh sizes must be at least three positive, strictly decreasing values".into(),
         );
     }
+    let targets = volume_targets
+        .map(|specification| {
+            specification
+                .split(',')
+                .map(str::parse::<f64>)
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .transpose()?;
+    if targets.as_ref().is_some_and(|targets| {
+        targets.len() != sizes.len()
+            || targets.iter().any(|edge| !edge.is_finite() || *edge <= 0.0)
+            || targets.windows(2).any(|pair| pair[1] >= pair[0])
+    }) {
+        return Err("volume targets must match mesh sizes and strictly decrease".into());
+    }
     Ok(sizes
         .into_iter()
         .enumerate()
@@ -44,9 +62,10 @@ fn mesh_levels(specification: &str) -> Result<Vec<ProductBodyFittedMeshLevel>, B
             label: format!("mesh-{}", index + 1),
             mesh_config: ProductInteriorMeshConfig {
                 max_element_size_m,
+                volume_target_edge_m: targets.as_ref().map(|values| values[index]),
                 ..ProductInteriorMeshConfig::default()
             },
-            volume_refinement_passes: index,
+            volume_refinement_passes: if targets.is_some() { 0 } else { index },
         })
         .collect())
 }
@@ -76,24 +95,43 @@ fn git_output(arguments: &[&str]) -> Option<String> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut arguments = std::env::args().skip(1);
+    let mut arguments = std::env::args().skip(1).peekable();
     let model_path = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
     let output_dir = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
-    let sizes = arguments
-        .next()
-        .unwrap_or_else(|| "0.018,0.0179,0.0178".to_owned());
-    let diagnostic_frequency_hz = match arguments.next().as_deref() {
-        Some("--diagnostic-frequency") => Some(
-            arguments
-                .next()
-                .ok_or("expected a frequency after --diagnostic-frequency")?
-                .parse::<f64>()?,
-        ),
-        Some(_) => return Err("unexpected argument; expected --diagnostic-frequency HZ".into()),
-        None => None,
+    let sizes = if arguments
+        .peek()
+        .is_some_and(|argument| argument.starts_with("--"))
+    {
+        "0.018,0.0179,0.0178".to_owned()
+    } else {
+        arguments
+            .next()
+            .unwrap_or_else(|| "0.018,0.0179,0.0178".to_owned())
     };
-    if arguments.next().is_some() || output_dir.exists() {
-        return Err("unexpected argument or output directory already exists".into());
+    let mut diagnostic_frequency_hz = None;
+    let mut volume_targets = None;
+    while let Some(flag) = arguments.next() {
+        match flag.as_str() {
+            "--diagnostic-frequency" if diagnostic_frequency_hz.is_none() => {
+                diagnostic_frequency_hz = Some(
+                    arguments
+                        .next()
+                        .ok_or("expected a frequency after --diagnostic-frequency")?
+                        .parse::<f64>()?,
+                );
+            }
+            "--volume-targets" if volume_targets.is_none() => {
+                volume_targets = Some(
+                    arguments
+                        .next()
+                        .ok_or("expected comma-separated edges after --volume-targets")?,
+                );
+            }
+            _ => return Err(format!("unexpected or duplicate argument: {flag}").into()),
+        }
+    }
+    if output_dir.exists() {
+        return Err("output directory already exists".into());
     }
     if diagnostic_frequency_hz.is_some_and(|frequency| !frequency.is_finite() || frequency <= 0.0) {
         return Err("diagnostic frequency must be finite and positive".into());
@@ -102,7 +140,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         || BROADBAND_GATE_FREQUENCIES_HZ.to_vec(),
         |frequency| vec![frequency],
     );
-    let levels = mesh_levels(&sizes)?;
+    let levels = mesh_levels(&sizes, volume_targets.as_deref())?;
     let model_bytes = std::fs::read(&model_path)?;
     let model_sha256 = format!("{:x}", Sha256::digest(&model_bytes));
     let model: LoudspeakerModel = serde_json::from_slice(&model_bytes)?;
@@ -129,6 +167,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             json!({
                 "label": level.label,
                 "requested_max_element_size_m": level.mesh_config.max_element_size_m,
+                "requested_volume_target_edge_m": level.mesh_config.volume_target_edge_m,
                 "volume_refinement_passes": level.volume_refinement_passes,
                 "maximum_tetrahedron_edge_m": mesh.maximum_tetrahedron_edge_m(),
                 "geometry_fingerprint": mesh.geometry_fingerprint,

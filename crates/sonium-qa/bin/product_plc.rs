@@ -74,6 +74,7 @@ fn config() -> ProductInteriorMeshConfig {
         max_element_size_m: 0.025,
         min_cells_per_axis: 2,
         max_cells_per_axis: 256,
+        ..ProductInteriorMeshConfig::default()
     }
 }
 

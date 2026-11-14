@@ -69,9 +69,9 @@ cat > "${plan_file}" <<'JSON'
     "production_elements_per_wavelength": 8,
     "convergence_elements_per_wavelength": 10,
     "broadband_product_mesh_levels": [
-      {"label": "coarse", "mesh_config": {"max_element_size_m": 0.018, "min_cells_per_axis": 2, "max_cells_per_axis": 256}, "volume_refinement_passes": 0},
-      {"label": "medium", "mesh_config": {"max_element_size_m": 0.0179, "min_cells_per_axis": 2, "max_cells_per_axis": 256}, "volume_refinement_passes": 1},
-      {"label": "fine", "mesh_config": {"max_element_size_m": 0.0178, "min_cells_per_axis": 2, "max_cells_per_axis": 256}, "volume_refinement_passes": 2}
+      {"label": "coarse", "mesh_config": {"max_element_size_m": 0.018, "min_cells_per_axis": 2, "max_cells_per_axis": 256, "volume_target_edge_m": 0.08}, "volume_refinement_passes": 0},
+      {"label": "medium", "mesh_config": {"max_element_size_m": 0.0179, "min_cells_per_axis": 2, "max_cells_per_axis": 256, "volume_target_edge_m": 0.06}, "volume_refinement_passes": 0},
+      {"label": "fine", "mesh_config": {"max_element_size_m": 0.0178, "min_cells_per_axis": 2, "max_cells_per_axis": 256, "volume_target_edge_m": 0.04}, "volume_refinement_passes": 0}
     ]
   },
   "acceptance": {

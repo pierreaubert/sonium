@@ -42,6 +42,9 @@ const MIN_BODY_FITTED_RING_SEGMENTS: usize = 24;
 // Checked uniform refinement clones the mesh before mutation. Bound its
 // eightfold tetrahedron growth before allocating the next level.
 const MAX_BODY_FITTED_VOLUME_TETRAHEDRA: usize = 1_000_000;
+// Constrained Delaunay recovery is bounded before inserting a volume grid.
+const MAX_BODY_FITTED_VOLUME_SEEDS: usize = 1_000;
+const MAX_BODY_FITTED_SURFACE_FACETS: usize = 20_000;
 
 /// Fully resolved geometric contract for a straight front-panel bass-reflex
 /// duct.
@@ -352,6 +355,14 @@ pub struct ProductInteriorMeshConfig {
     /// Body-fitted lowering allows four times this count around the rim, one
     /// deterministic run for each rectangular-cabinet side.
     pub max_cells_per_axis: usize,
+    /// Optional full-volume edge target for a body-fitted sealed cavity.
+    ///
+    /// `None` keeps the inexpensive center-fan mesh for design previews.
+    /// `Some` refines the marked surface and seeds the cavity interior before
+    /// constrained tetrahedralization. Ports and braces are not yet supported
+    /// with this volume policy.
+    #[serde(default)]
+    pub volume_target_edge_m: Option<f64>,
 }
 
 impl Default for ProductInteriorMeshConfig {
@@ -360,6 +371,7 @@ impl Default for ProductInteriorMeshConfig {
             max_element_size_m: 0.025,
             min_cells_per_axis: 2,
             max_cells_per_axis: 256,
+            volume_target_edge_m: None,
         }
     }
 }
@@ -374,6 +386,14 @@ impl ProductInteriorMeshConfig {
         if self.min_cells_per_axis == 0 || self.max_cells_per_axis < self.min_cells_per_axis {
             return Err(ProductInteriorMeshError::InvalidMeshConfig(
                 "cell-count bounds must be positive and ordered",
+            ));
+        }
+        if self
+            .volume_target_edge_m
+            .is_some_and(|edge| !edge.is_finite() || edge <= 0.0)
+        {
+            return Err(ProductInteriorMeshError::InvalidMeshConfig(
+                "volume_target_edge_m must be finite and positive",
             ));
         }
         Ok(())
@@ -584,6 +604,12 @@ pub enum ProductInteriorMeshError {
         "body-fitted driver rim requires {requested} segments, exceeding configured maximum {maximum}"
     )]
     BodyFittedResolutionLimit { requested: usize, maximum: usize },
+    #[error(
+        "body-fitted surface refinement requires {requested} facets, exceeding limit {maximum}"
+    )]
+    SurfaceFacetLimit { requested: usize, maximum: usize },
+    #[error("body-fitted volume grid requires {requested} seeds, exceeding limit {maximum}")]
+    VolumeSeedLimit { requested: usize, maximum: usize },
     #[error("body-fitted waveguide requires one axis-aligned driver on a cabinet face")]
     WaveguideLayoutUnsupported,
     #[error(
@@ -655,13 +681,15 @@ pub fn build_body_fitted_sealed_product_interior_mesh(
     if design.waveguide.is_some()
         && (design.drivers.len() > 1
             || design.cabinet.port.is_some()
-            || !design.cabinet.braces.is_empty())
+            || !design.cabinet.braces.is_empty()
+            || config.volume_target_edge_m.is_some())
     {
         return Err(ProductInteriorMeshError::WaveguideLayoutUnsupported);
     }
     if design.drivers.len() > 1
         || design.cabinet.port.is_some()
         || !design.cabinet.braces.is_empty()
+        || config.volume_target_edge_m.is_some()
     {
         return build_multiwall_body_fitted_sealed_product_interior_mesh(design, config);
     }
@@ -1331,8 +1359,19 @@ fn build_multiwall_body_fitted_sealed_product_interior_mesh(
     }
 
     let mut facets = body_fitted_refine_surface_facets(&nodes, &facets);
+    if let Some(max_edge_m) = config.volume_target_edge_m {
+        if port.is_some() || !braces.is_empty() {
+            return Err(ProductInteriorMeshError::InvalidMeshConfig(
+                "full-volume edge policy currently supports sealed cabinets without braces",
+            ));
+        }
+        body_fitted_volume_grid_cells(cabinet, config, max_edge_m)?;
+        body_fitted_limit_surface_edges(&mut nodes, &mut facets, max_edge_m)?;
+        body_fitted_seed_cavity_volume(&mut nodes, cabinet, config, max_edge_m)?;
+    }
     body_fitted_orient_surface_facets(&nodes, &mut facets);
-    let mut mesh = if port.is_some() || !braces.is_empty() {
+    let mut mesh = if port.is_some() || !braces.is_empty() || config.volume_target_edge_m.is_some()
+    {
         tetrahedralize_surface_with_facets(
             &nodes,
             &facets
@@ -1350,7 +1389,13 @@ fn build_multiwall_body_fitted_sealed_product_interior_mesh(
                 max_ratio: 1.5,
             },
         )
-        .map_err(|_| ProductInteriorMeshError::BodyFittedDriverLayoutUnsupported)?
+        .map_err(|error| {
+            if config.volume_target_edge_m.is_some() {
+                ProductInteriorMeshError::VolumeRefinement(error.to_string())
+            } else {
+                ProductInteriorMeshError::BodyFittedDriverLayoutUnsupported
+            }
+        })?
     } else {
         let interior = body_fitted_insert_node(&mut nodes, [0.0, 0.0, -cabinet.box_depth_m * 0.5]);
         let mut mesh = FemMesh::new(3);
@@ -2251,6 +2296,120 @@ fn body_fitted_refine_surface_facets(
     refined
 }
 
+fn body_fitted_limit_surface_edges(
+    nodes: &mut Vec<Point>,
+    facets: &mut Vec<([usize; 3], i32)>,
+    max_edge_m: f64,
+) -> Result<(), ProductInteriorMeshError> {
+    let maximum_squared = max_edge_m * max_edge_m * (1.0 + 1.0e-12);
+    loop {
+        let mut longest = (0.0_f64, [0_usize; 2]);
+        for &(triangle, _) in facets.iter() {
+            for (start, end) in [
+                (triangle[0], triangle[1]),
+                (triangle[1], triangle[2]),
+                (triangle[2], triangle[0]),
+            ] {
+                let a = nodes[start];
+                let b = nodes[end];
+                let squared = (a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2);
+                if squared > longest.0 {
+                    longest = (squared, [start.min(end), start.max(end)]);
+                }
+            }
+        }
+        if longest.0 <= maximum_squared {
+            return Ok(());
+        }
+        let [start, end] = longest.1;
+        let a = nodes[start];
+        let b = nodes[end];
+        let midpoint = nodes.len();
+        nodes.push(Point::new_3d(
+            (a.x + b.x) * 0.5,
+            (a.y + b.y) * 0.5,
+            (a.z + b.z) * 0.5,
+        ));
+        let mut next = Vec::with_capacity(facets.len() + 2);
+        for &(triangle, marker) in facets.iter() {
+            let split = (0..3).find(|&edge| {
+                let left = triangle[edge];
+                let right = triangle[(edge + 1) % 3];
+                [left.min(right), left.max(right)] == longest.1
+            });
+            if let Some(edge) = split {
+                let left = triangle[edge];
+                let right = triangle[(edge + 1) % 3];
+                let opposite = triangle[(edge + 2) % 3];
+                next.push(([left, midpoint, opposite], marker));
+                next.push(([midpoint, right, opposite], marker));
+            } else {
+                next.push((triangle, marker));
+            }
+        }
+        if next.len() > MAX_BODY_FITTED_SURFACE_FACETS {
+            return Err(ProductInteriorMeshError::SurfaceFacetLimit {
+                requested: next.len(),
+                maximum: MAX_BODY_FITTED_SURFACE_FACETS,
+            });
+        }
+        *facets = next;
+    }
+}
+
+fn body_fitted_seed_cavity_volume(
+    nodes: &mut Vec<Point>,
+    cabinet: &CabinetDesign,
+    config: ProductInteriorMeshConfig,
+    max_edge_m: f64,
+) -> Result<(), ProductInteriorMeshError> {
+    let [nx, ny, nz] = body_fitted_volume_grid_cells(cabinet, config, max_edge_m)?;
+    let requested = (nx - 1) * (ny - 1) * (nz - 1);
+    nodes.reserve(requested);
+    for k in 1..nz {
+        let z = -cabinet.box_depth_m * k as f64 / nz as f64;
+        for j in 1..ny {
+            let y = cabinet.box_height_m * (j as f64 / ny as f64 - 0.5);
+            for i in 1..nx {
+                let x = cabinet.box_width_m * (i as f64 / nx as f64 - 0.5);
+                nodes.push(Point::new_3d(x, y, z));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn body_fitted_volume_grid_cells(
+    cabinet: &CabinetDesign,
+    config: ProductInteriorMeshConfig,
+    max_edge_m: f64,
+) -> Result<[usize; 3], ProductInteriorMeshError> {
+    let cells_for = |length_m: f64| {
+        let cells = (length_m / max_edge_m)
+            .ceil()
+            .max(config.min_cells_per_axis as f64) as usize;
+        if cells > config.max_cells_per_axis {
+            Err(ProductInteriorMeshError::ResourceLimit {
+                requested: cells,
+                maximum: config.max_cells_per_axis,
+            })
+        } else {
+            Ok(cells)
+        }
+    };
+    let nx = cells_for(cabinet.box_width_m)?;
+    let ny = cells_for(cabinet.box_height_m)?;
+    let nz = cells_for(cabinet.box_depth_m)?;
+    let requested = (nx - 1).saturating_mul(ny - 1).saturating_mul(nz - 1);
+    if requested > MAX_BODY_FITTED_VOLUME_SEEDS {
+        return Err(ProductInteriorMeshError::VolumeSeedLimit {
+            requested,
+            maximum: MAX_BODY_FITTED_VOLUME_SEEDS,
+        });
+    }
+    Ok([nx, ny, nz])
+}
+
 fn body_fitted_point_on_segment(point: Point, start: Point, end: Point) -> bool {
     let direction = [end.x - start.x, end.y - start.y, end.z - start.z];
     let offset = [point.x - start.x, point.y - start.y, point.z - start.z];
@@ -2669,6 +2828,11 @@ pub fn build_sealed_product_interior_mesh(
 ) -> Result<ProductInteriorMesh, ProductInteriorMeshError> {
     design.validate()?;
     config.validate()?;
+    if config.volume_target_edge_m.is_some() {
+        return Err(ProductInteriorMeshError::InvalidMeshConfig(
+            "volume_target_edge_m requires the body-fitted mesh builder",
+        ));
+    }
     if let Some(port) = design.cabinet.port {
         // Resolve before returning the capability error so callers receive
         // the more useful missing-solid-geometry diagnostic for legacy input.
@@ -3400,6 +3564,12 @@ fn geometry_fingerprint(design: &ProductDesign, config: ProductInteriorMeshConfi
     }
     hash.write_u64(config.min_cells_per_axis as u64);
     hash.write_u64(config.max_cells_per_axis as u64);
+    if let Some(max_edge_m) = config.volume_target_edge_m {
+        // Preserve the legacy preview identity while distinguishing opt-in
+        // volume-resolved meshes from the center-fan topology.
+        hash.write_u64(0x766f6c756d65);
+        hash.write_f64(max_edge_m);
+    }
     hash.write_u64(design.drivers.len() as u64);
     for driver in &design.drivers {
         hash.write_str(&driver.id);
@@ -4064,6 +4234,46 @@ mod tests {
     }
 
     #[test]
+    fn body_fitted_full_volume_grid_refines_cavity_and_preserves_driver() {
+        let design = sealed_product();
+        let preview = build_body_fitted_sealed_product_interior_mesh(
+            &design,
+            ProductInteriorMeshConfig::default(),
+        )
+        .expect("preview mesh");
+        let resolve = |volume_target_edge_m| {
+            build_body_fitted_sealed_product_interior_mesh(
+                &design,
+                ProductInteriorMeshConfig {
+                    volume_target_edge_m: Some(volume_target_edge_m),
+                    ..ProductInteriorMeshConfig::default()
+                },
+            )
+            .expect("volume-resolved mesh")
+        };
+        let coarse = resolve(0.12);
+        let fine = resolve(0.08);
+        assert!(coarse.maximum_tetrahedron_edge_m() < preview.maximum_tetrahedron_edge_m());
+        assert!(fine.maximum_tetrahedron_edge_m() < coarse.maximum_tetrahedron_edge_m());
+        assert!(fine.diagnostics.node_count > coarse.diagnostics.node_count);
+        assert!(fine.diagnostics.tetrahedron_count > coarse.diagnostics.tetrahedron_count);
+        for mesh in [&coarse, &fine] {
+            let relative_volume_error =
+                (mesh.diagnostics.fluid_volume_m3 - design.cabinet.volume_m3()).abs()
+                    / design.cabinet.volume_m3();
+            assert!(relative_volume_error < 1.0e-10);
+            let patch = mesh
+                .patch(ProductInteriorPatchKind::DriverRear { driver_index: 0 })
+                .expect("driver patch");
+            let reference = preview
+                .patch(ProductInteriorPatchKind::DriverRear { driver_index: 0 })
+                .expect("preview driver patch");
+            assert!((patch.area_m2 - reference.area_m2).abs() < 1.0e-12);
+            assert_ne!(mesh.geometry_fingerprint, preview.geometry_fingerprint);
+        }
+    }
+
+    #[test]
     fn body_fitted_mesh_supports_tilted_drivers_on_one_wall() {
         let mut design = sealed_product();
         design.cabinet.box_width_m = 0.4;
@@ -4319,6 +4529,7 @@ mod tests {
                 max_element_size_m: 0.001,
                 min_cells_per_axis: 2,
                 max_cells_per_axis: 8,
+                ..ProductInteriorMeshConfig::default()
             },
         )
         .expect_err("excessively fine rim must obey the resource limit");

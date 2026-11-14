@@ -53,6 +53,7 @@ fn run() -> Result<(usize, usize, f64, f64, f64, f64, f64, f64, f64, u64), Strin
             max_element_size_m: 0.025,
             min_cells_per_axis: 2,
             max_cells_per_axis: 256,
+            ..ProductInteriorMeshConfig::default()
         },
     )
     .map_err(|error| format!("body-fitted mesh failed: {error}"))?;
@@ -110,6 +111,7 @@ fn run() -> Result<(usize, usize, f64, f64, f64, f64, f64, f64, f64, u64), Strin
             max_element_size_m: 0.035,
             min_cells_per_axis: 2,
             max_cells_per_axis: 256,
+            ..ProductInteriorMeshConfig::default()
         },
     )
     .map_err(|error| format!("multi-wall body-fitted mesh failed: {error}"))?;
@@ -150,6 +152,7 @@ fn run() -> Result<(usize, usize, f64, f64, f64, f64, f64, f64, f64, u64), Strin
             max_element_size_m: 0.025,
             min_cells_per_axis: 2,
             max_cells_per_axis: 256,
+            ..ProductInteriorMeshConfig::default()
         },
     )
     .map_err(|error| format!("body-fitted brace mesh failed: {error}"))?;

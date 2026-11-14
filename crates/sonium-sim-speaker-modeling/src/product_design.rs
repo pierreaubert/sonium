@@ -5143,6 +5143,7 @@ mod tests {
                     max_element_size_m: 0.08,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 343.0,
                 1.204,
@@ -5178,6 +5179,7 @@ mod tests {
                     max_element_size_m: 0.08,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 343.0,
                 1.204,
@@ -5214,6 +5216,7 @@ mod tests {
                     max_element_size_m: 0.08,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 343.0,
                 1.204,
@@ -5278,6 +5281,7 @@ mod tests {
             max_element_size_m: 0.08,
             min_cells_per_axis: 2,
             max_cells_per_axis: 32,
+            ..ProductInteriorMeshConfig::default()
         };
         let invalid = design
             .solve_body_fitted_monolithic_reference_sweep_with_thermal_feedback(
@@ -5321,6 +5325,7 @@ mod tests {
                     max_element_size_m: 0.08,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 343.0,
                 1.204,
@@ -5352,6 +5357,7 @@ mod tests {
             max_element_size_m: 0.025,
             min_cells_per_axis: 2,
             max_cells_per_axis: 256,
+            ..ProductInteriorMeshConfig::default()
         };
 
         assert!(matches!(
@@ -5410,6 +5416,7 @@ mod tests {
                 max_element_size_m: size_m,
                 min_cells_per_axis: 2,
                 max_cells_per_axis: 32,
+                ..ProductInteriorMeshConfig::default()
             },
             volume_refinement_passes: 0,
         };
@@ -5453,6 +5460,7 @@ mod tests {
                     max_element_size_m: 0.08,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 343.0,
                 1.204,
@@ -5500,6 +5508,7 @@ mod tests {
             max_element_size_m: 0.08,
             min_cells_per_axis: 2,
             max_cells_per_axis: 32,
+            ..ProductInteriorMeshConfig::default()
         };
 
         assert!(matches!(
@@ -5546,6 +5555,7 @@ mod tests {
                     max_element_size_m: 0.01,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 volume_refinement_passes: 0,
             },
@@ -5555,6 +5565,7 @@ mod tests {
                     max_element_size_m: 0.008,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 volume_refinement_passes: 0,
             },
@@ -5564,6 +5575,7 @@ mod tests {
                     max_element_size_m: 0.006,
                     min_cells_per_axis: 2,
                     max_cells_per_axis: 32,
+                    ..ProductInteriorMeshConfig::default()
                 },
                 volume_refinement_passes: 0,
             },
@@ -5610,6 +5622,7 @@ mod tests {
                 max_element_size_m: size_m,
                 min_cells_per_axis: 2,
                 max_cells_per_axis: 32,
+                ..ProductInteriorMeshConfig::default()
             },
             volume_refinement_passes: 0,
         };

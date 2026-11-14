@@ -582,6 +582,7 @@ fn native_x86_modeling_replay_evidence_v1() {
             max_element_size_m: 0.06,
             min_cells_per_axis: 2,
             max_cells_per_axis: 16,
+            ..ProductInteriorMeshConfig::default()
         },
     )
     .unwrap();

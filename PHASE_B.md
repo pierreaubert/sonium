@@ -968,3 +968,25 @@ below.
   for residuals, sample times, memory, and provenance. The B2 sweep
   was running concurrently, so uncontended performance and a useful
   confidence interval remain outstanding.
+
+## B6 full-volume mesh follow-up (2026-11-14)
+
+The body-fitted sealed-cabinet builder now accepts an opt-in
+`volume_target_edge_m`. It refines the marked cavity surface, seeds
+interior points, and uses constrained tetrahedralization. The preview
+mesh remains the default. This policy currently supports sealed
+cabinet cavities without ports, braces, or a waveguide; unsupported
+combinations return an error. Seed and facet limits bound requests.
+
+On the saved two-driver candidate, targets 0.08, 0.06, 0.04, and
+0.03 m produced 369, 616, 1,452, and 2,499 nodes. Measured maximum
+tetrahedron edges were 0.121, 0.091, 0.067, and 0.049 m, with the
+0.020 m³ cavity volume and both driver patch areas preserved. A
+0.02 m request exceeded a five-minute diagnostic limit; the seed
+cap now rejects this candidate setting before surface refinement.
+The target is a surface/grid spacing request, not a guaranteed
+maximum tetrahedron edge. The acceptance script now writes the measured
+0.08/0.06/0.04 m ladder without uniform volume refinement, and the
+standalone gate accepts it through `--volume-targets 0.08,0.06,0.04`.
+The seven-frequency 2% physical gate has not passed, and
+no optimum has been promoted.

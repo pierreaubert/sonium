@@ -72,6 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         max_element_size_m: args[1].parse()?,
         min_cells_per_axis: 2,
         max_cells_per_axis: 16,
+        ..ProductInteriorMeshConfig::default()
     };
     // Bound mesh allocation before invoking the existing builder. Its own
     // feature-resolution/solid-connectivity checks remain authoritative.
