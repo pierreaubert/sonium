@@ -142,6 +142,23 @@ unpromoted because broadband validation was not run. The host still
 shared the B2 sweep, so absolute iteration times are diagnostic.
 Raw artifact: `target/phase-b-product-factor-reuse-25-clean/phase_b_probe.json`.
 
+### H-matrix source-cluster entry reuse (2026-11-14)
+
+The H-matrix builder now caches 256 exact matrix entries per source
+cluster while assembling near blocks and ACA far blocks. The cache has
+no cross-frequency lifetime. On the existing one-thread 1,280-panel
+icosphere probe, HCA build time fell from 24.106 s at clean base
+`5b821bc8` to 17.786 s at clean revision `aabab7c2` (1.36× throughput),
+and kernel evaluations fell from 2,533,157 to 1,831,217. The
+test-only 256-entry cache arm had the same matrix action and block
+counts as its no-test-cache arm. An earlier 320-panel diagnostic measured
+3.723 → 1.610 s for HCA. The ignored JSON artifacts are
+`target/phase-b3-hmatrix-probe-1280-baseline.json` in the main checkout
+and `target/phase-b3-hmatrix-probe-1280-clean.json` in the B3 worktree.
+This is a sphere construction microbenchmark, not the B2 speaker sweep;
+the latter still needs a clean 20k × 24 rerun to assess B3's <15%
+setup-share target.
+
 Probe: `phase_b_lagged_amortization` (~100k DOFs, 10 solves).
 Stateless 18.9 s / 10 builds; lagged 15.1 s / 2 builds / 133 vs
 110 iterations (0.80× wall). Cold-baseline policy variant measured
