@@ -1110,6 +1110,42 @@ pub struct HMatrixBuildStats {
     pub far_field_worker_seconds: f64,
     /// Number of far-field ACA blocks converted to dense storage.
     pub aca_dense_fallback_blocks: usize,
+    /// Number of far-field ACA attempts skipped using previous dense fallbacks.
+    pub aca_skipped_by_hint_blocks: usize,
+}
+
+/// Exact dense-block hints from an earlier operator on the same clusters.
+///
+/// A hint changes only the assembly route: the new frequency's entries are
+/// evaluated afresh and stored densely. It cannot reuse old coefficients.
+#[derive(Debug, Clone, Default)]
+pub struct HMatrixDenseFallbackHints {
+    pairs: Vec<(usize, usize)>,
+}
+
+impl HMatrixDenseFallbackHints {
+    /// Extract far-field blocks that the previous operator stored densely.
+    pub fn from_previous(matrix: &HMatrix, clusters: &[Cluster]) -> Self {
+        let mut pairs = matrix
+            .dense_blocks
+            .iter()
+            .filter(|block| {
+                clusters
+                    .get(block.source_cluster)
+                    .is_some_and(|cluster| cluster.far_clusters.contains(&block.field_cluster))
+            })
+            .map(|block| (block.source_cluster, block.field_cluster))
+            .collect::<Vec<_>>();
+        pairs.sort_unstable();
+        pairs.dedup();
+        Self { pairs }
+    }
+
+    fn contains(&self, source_cluster: usize, field_cluster: usize) -> bool {
+        self.pairs
+            .binary_search(&(source_cluster, field_cluster))
+            .is_ok()
+    }
 }
 
 /// H-matrix: hierarchical decomposition with near-field dense + far-field low-rank
@@ -4230,6 +4266,42 @@ pub fn build_hmatrix_stabilized(
     )
 }
 
+/// Build a stabilized H-matrix using previous dense fallbacks as exact hints.
+///
+/// Each hinted far-field block is assembled from the current `physics` and
+/// boundary data without an ACA attempt. Other blocks follow the ordinary
+/// HCA path. Hints with cluster pairs absent from `clusters` have no effect.
+#[allow(clippy::too_many_arguments)]
+pub fn build_hmatrix_stabilized_with_dense_hints(
+    elements: &[Element],
+    nodes: &[[f64; 3]],
+    clusters: &[Cluster],
+    physics: &PhysicsParams,
+    aca_tolerance: f64,
+    max_rank: usize,
+    sign: f64,
+    beta_scale: f64,
+    hints: &HMatrixDenseFallbackHints,
+) -> HMatrix {
+    build_hmatrix_with_variant_precision_and_beta_mode(
+        elements,
+        nodes,
+        clusters,
+        physics,
+        aca_tolerance,
+        max_rank,
+        AcaVariant::default(),
+        LowRankPrecision::default(),
+        MatrixEntryMode::Value {
+            gamma: Complex64::new(physics.gamma(), 0.0),
+            tau: Complex64::new(physics.tau, 0.0),
+            beta: physics.burton_miller_beta_scaled(beta_scale),
+            sign,
+        },
+        Some(hints),
+    )
+}
+
 /// Build a compressed H-matrix for the fixed-geometry wavenumber derivative
 /// of the stabilised TBEM operator.
 ///
@@ -4277,6 +4349,7 @@ pub fn build_hmatrix_stabilized_density_derivative(
         variant,
         precision,
         mode,
+        None,
     ))
 }
 
@@ -4344,6 +4417,7 @@ pub fn build_hmatrix_stabilized_wavenumber_derivative(
         variant,
         precision,
         mode,
+        None,
     ))
 }
 
@@ -4404,6 +4478,7 @@ pub fn build_hmatrix_with_variant_precision_and_beta(
             beta,
             sign,
         },
+        None,
     )
 }
 
@@ -4466,6 +4541,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
     variant: AcaVariant,
     precision: LowRankPrecision,
     entry_mode: MatrixEntryMode,
+    dense_hints: Option<&HMatrixDenseFallbackHints>,
 ) -> HMatrix {
     // Ordinary H-matrix inputs are either discontinuous panel DOFs or the
     // one-proxy-per-DOF layout produced by `build_dof_proxies`, so summing
@@ -4565,6 +4641,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         near_field_worker_seconds: f64,
         far_field_worker_seconds: f64,
         aca_dense_fallback_blocks: usize,
+        aca_skipped_by_hint_blocks: usize,
     }
 
     // Cluster block construction (rayon above the machine-adaptive gate,
@@ -4623,7 +4700,40 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             // Far-field: ACA compressed blocks
             let far_field_start = Instant::now();
             let mut aca_dense_fallback_blocks = 0_usize;
+            let mut aca_skipped_by_hint_blocks = 0_usize;
             for &fld_idx in &src_cluster.far_clusters {
+                if dense_hints.is_some_and(|hints| hints.contains(src_idx, fld_idx)) {
+                    let src_dofs = &cluster_dof_indices[src_idx];
+                    let fld_dofs = &cluster_dof_indices[fld_idx];
+                    if src_dofs.is_empty() || fld_dofs.is_empty() {
+                        continue;
+                    }
+                    if higher_order_mode {
+                        entry_cache.clear();
+                    }
+                    let block_matrix = assemble_dense_block_matrix_with_mode(
+                        src_dofs,
+                        fld_dofs,
+                        &cluster_element_indices[src_idx],
+                        &cluster_element_indices[fld_idx],
+                        &dof_to_element,
+                        elements,
+                        nodes,
+                        physics,
+                        &mut entry_cache,
+                    );
+                    if higher_order_mode {
+                        entry_cache.clear();
+                    }
+                    memory_bytes += src_dofs.len() * fld_dofs.len() * 16;
+                    dense_blocks.push(DenseBlock {
+                        source_cluster: src_idx,
+                        field_cluster: fld_idx,
+                        matrix: block_matrix,
+                    });
+                    aca_skipped_by_hint_blocks += 1;
+                    continue;
+                }
                 let (src_indices, fld_indices, aca_elements): (Vec<usize>, Vec<usize>, &[Element]) =
                     if higher_order_mode {
                         let proxy_map = dof_to_proxy
@@ -4763,6 +4873,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
                 near_field_worker_seconds,
                 far_field_worker_seconds,
                 aca_dense_fallback_blocks,
+                aca_skipped_by_hint_blocks,
             }
         },
     );
@@ -4775,6 +4886,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         near_field_worker_seconds: 0.0,
         far_field_worker_seconds: 0.0,
         aca_dense_fallback_blocks: 0,
+        aca_skipped_by_hint_blocks: 0,
     };
     let num_partitions = rayon::current_num_threads()
         .max(1)
@@ -4802,6 +4914,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
         build_stats.near_field_worker_seconds += blocks.near_field_worker_seconds;
         build_stats.far_field_worker_seconds += blocks.far_field_worker_seconds;
         build_stats.aca_dense_fallback_blocks += blocks.aca_dense_fallback_blocks;
+        build_stats.aca_skipped_by_hint_blocks += blocks.aca_skipped_by_hint_blocks;
         if let Some(partition) = active_partition.as_mut() {
             partition.cluster_indices.push(blocks.source_cluster);
             partition.num_dofs += cluster_dof_indices[blocks.source_cluster].len();
@@ -7792,6 +7905,65 @@ mod tests {
                 "thread-count-dependent H-matrix matvec: {a:?} vs {b:?}"
             );
         }
+    }
+
+    #[test]
+    fn dense_fallback_hints_skip_aca_and_refresh_frequency_entries() {
+        let (elements, nodes) = make_test_mesh();
+        let clusters = make_test_clusters();
+        let first_physics = PhysicsParams::new(200.0, 343.0, 1.21, false);
+        let next_physics = PhysicsParams::new(800.0, 343.0, 1.21, false);
+        let first = build_hmatrix_stabilized(
+            &elements,
+            &nodes,
+            &clusters,
+            &first_physics,
+            1e-12,
+            0,
+            1.0,
+            1.0,
+        );
+        let hints = HMatrixDenseFallbackHints::from_previous(&first, &clusters);
+        assert_eq!(hints.pairs.len(), 2);
+
+        let hinted = build_hmatrix_stabilized_with_dense_hints(
+            &elements,
+            &nodes,
+            &clusters,
+            &next_physics,
+            1e-12,
+            1,
+            1.0,
+            1.0,
+            &hints,
+        );
+        let reference = build_hmatrix_stabilized(
+            &elements,
+            &nodes,
+            &clusters,
+            &next_physics,
+            1e-12,
+            1,
+            1.0,
+            1.0,
+        );
+        assert_eq!(hinted.build_stats.unwrap().aca_skipped_by_hint_blocks, 2);
+        let vector = vec![Complex64::new(1.0, -0.25); elements.len()];
+        let hinted_values = hinted.matvec(&vector);
+        let reference_values = reference.matvec(&vector);
+        let first_values = first.matvec(&vector);
+        assert!(
+            hinted_values
+                .iter()
+                .zip(reference_values.iter())
+                .all(|(a, b)| (*a - *b).norm() <= 1e-10)
+        );
+        assert!(
+            hinted_values
+                .iter()
+                .zip(first_values.iter())
+                .any(|(a, b)| (*a - *b).norm() > 1e-8)
+        );
     }
 
     #[test]

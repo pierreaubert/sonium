@@ -25,8 +25,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 use sonium_bem::core::assembly::hmatrix::{
-    HMatrix, HMatrixBlockJacobi, apply_tbem_stabilized_exact,
+    HMatrix, HMatrixBlockJacobi, HMatrixDenseFallbackHints, apply_tbem_stabilized_exact,
     apply_tbem_stabilized_exact_hermitian, build_hmatrix_stabilized,
+    build_hmatrix_stabilized_with_dense_hints,
 };
 #[cfg(feature = "cuda")]
 use sonium_bem::core::assembly::tbem::CudaTbemAssemblyWorkspace;
@@ -422,6 +423,9 @@ pub struct SimulationTimings {
     /// Largest number of far-field ACA blocks converted to dense storage.
     #[serde(default)]
     pub hmatrix_max_aca_dense_fallback_blocks: Option<usize>,
+    /// Far-field ACA attempts skipped across frequencies using exact dense hints.
+    #[serde(default)]
+    pub hmatrix_aca_skipped_by_hint_blocks: Option<usize>,
     #[serde(default)]
     pub dense_factor_build_seconds: f64,
     #[serde(default)]
@@ -2443,21 +2447,46 @@ pub(crate) fn build_simulation_hmatrix(
     physics: &PhysicsParams,
     config: &SolverConfig,
 ) -> HMatrix {
+    build_simulation_hmatrix_with_dense_hints(elements, nodes, clusters, physics, config, None)
+}
+
+fn build_simulation_hmatrix_with_dense_hints(
+    elements: &[Element],
+    nodes: &[[f64; 3]],
+    clusters: &[Cluster],
+    physics: &PhysicsParams,
+    config: &SolverConfig,
+    hints: Option<&HMatrixDenseFallbackHints>,
+) -> HMatrix {
     let n_dofs = elements
         .iter()
         .filter(|element| !element.property.is_evaluation())
         .map(|element| element.dof_addresses.len())
         .sum::<usize>();
-    build_hmatrix_stabilized(
-        elements,
-        nodes,
-        clusters,
-        physics,
-        config.hmatrix_aca_tolerance,
-        n_dofs / 4 + 1,
-        EXTERIOR_TBEM_SIGN,
-        config.beta_scale,
-    )
+    if let Some(hints) = hints {
+        build_hmatrix_stabilized_with_dense_hints(
+            elements,
+            nodes,
+            clusters,
+            physics,
+            config.hmatrix_aca_tolerance,
+            n_dofs / 4 + 1,
+            EXTERIOR_TBEM_SIGN,
+            config.beta_scale,
+            hints,
+        )
+    } else {
+        build_hmatrix_stabilized(
+            elements,
+            nodes,
+            clusters,
+            physics,
+            config.hmatrix_aca_tolerance,
+            n_dofs / 4 + 1,
+            EXTERIOR_TBEM_SIGN,
+            config.beta_scale,
+        )
+    }
 }
 
 pub(crate) fn verify_exact_hmatrix_solution(
@@ -5837,6 +5866,9 @@ fn try_run_simulation_with_config_inner(
     let mut hmatrix_near_field_worker_seconds = None::<f64>;
     let mut hmatrix_far_field_worker_seconds = None::<f64>;
     let mut hmatrix_max_aca_dense_fallback_blocks = None::<usize>;
+    let mut hmatrix_aca_skipped_by_hint_blocks = None::<usize>;
+    let mut hmatrix_dense_hints = None::<HMatrixDenseFallbackHints>;
+    let mut hmatrix_hint_frequency = None::<f64>;
     let mut dense_factor_build_seconds = 0.0;
     let mut dense_ilu_preconditioner_build_seconds = 0.0;
     let mut serial_dense_preconditioner: Option<IluPreconditioner<Complex64>> = None;
@@ -5903,13 +5935,21 @@ fn try_run_simulation_with_config_inner(
                 let clusters = hmatrix_clusters.as_ref().ok_or_else(|| {
                     SimulationError::new("H-matrix solver selected without geometry clusters")
                 })?;
-                Some(build_simulation_hmatrix(
+                if hmatrix_hint_frequency.is_some_and(|previous| freq < previous) {
+                    hmatrix_dense_hints = None;
+                }
+                let matrix = build_simulation_hmatrix_with_dense_hints(
                     &elements,
                     &nodes,
                     clusters,
                     &physics,
                     solver_config,
-                ))
+                    hmatrix_dense_hints.as_ref(),
+                );
+                hmatrix_dense_hints =
+                    Some(HMatrixDenseFallbackHints::from_previous(&matrix, clusters));
+                hmatrix_hint_frequency = Some(freq);
+                Some(matrix)
             } else {
                 None
             };
@@ -5950,6 +5990,10 @@ fn try_run_simulation_with_config_inner(
                         hmatrix_max_aca_dense_fallback_blocks
                             .unwrap_or(0)
                             .max(stats.aca_dense_fallback_blocks),
+                    );
+                    hmatrix_aca_skipped_by_hint_blocks = Some(
+                        hmatrix_aca_skipped_by_hint_blocks.unwrap_or(0)
+                            + stats.aca_skipped_by_hint_blocks,
                     );
                 }
             }
@@ -6458,6 +6502,7 @@ fn try_run_simulation_with_config_inner(
         hmatrix_near_field_worker_seconds,
         hmatrix_far_field_worker_seconds,
         hmatrix_max_aca_dense_fallback_blocks,
+        hmatrix_aca_skipped_by_hint_blocks,
         dense_factor_build_seconds,
         dense_ilu_preconditioner_build_seconds,
         core_sweep_seconds: total,
