@@ -608,6 +608,22 @@ The current performance records and their concurrency limits are in
   The ignored `target/phase-b3-edge-trig-200-800-clean-e2c8fded.json`
   records `worktree_clean: true` and has SHA-256
   `e16637628f362bc062633954f8d38bd810c71a43b0683ee38768835f1a14fbba`.
+- **2026-11-15 matrix-free speaker operator trial:** An isolated ignored
+  diagnostic built the existing CPU MLFMM operator on the same 20,102-panel
+  two-way speaker mesh, then compared one operator action against independent
+  exact TBEM at 200 and 800 Hz. With 16 Rayon workers and an 80 GiB virtual
+  memory cap, the 200 Hz build took 69.719 s and its relative action error
+  was `2.626e-14` (peak RSS 7,134,300 KiB). At 800 Hz, the default
+  expansion built in 15.611 s but had `3.869e-4` action error; increasing
+  the expansion order to 16 took 17.982 s and still had `3.553e-4` error
+  (peak RSS 4,793,496 and 5,515,004 KiB respectively). Thus the faster
+  high-frequency arm misses the `1e-6` action target even on this single
+  smooth probe vector. No MLFMM speaker solve or receiver parity is claimed.
+  The exploratory test was removed, leaving production dispatch unchanged.
+  Ignored logs `target/phase-b3-mlfmm-speaker-action-20k{,-800hz,-800hz-p16}.log`
+  have SHA-256 `2fb1107343ba3eb9801810d0e4714d2df127bcdbaa9f1982db43594131069c11`,
+  `1211d4b65e17dffb079522fd26a538ff23901391bedaea161bcdf8d9c429ae95`, and
+  `7ff5101f6df33a3d5b85e11800290dbc8bd8938f36510133e1cd91347c6c5fe8`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
