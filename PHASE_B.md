@@ -2456,3 +2456,26 @@ mesh, metadata, and generation log under `target/` have SHA-256
 `edcf252af4384a9593c8ffc0b11fccb5ba874874091548832f7c8bb4234079e8`.
 The ignored failure log `target/phase-b6-mumps-basis-4khz-mesh8-180g-clean-31257ab8.log`
 has SHA-256 `3bb91f8a24175f8811b3077401306decc0efe35c83805c7321192405ec503bed`.
+
+### B6 quadratic interior acoustic reference (2026-11-15)
+
+The opt-in `--fem-degree p2` path now assembles a six-node triangular
+boundary mass on each affine tetrahedral face, couples the driver to the
+quadratic edge trace, and reports a volume-weighted quadratic cavity pressure.
+The bulk H1 map builds the P2 edge topology once for the full mesh. Small
+P1/P2 dense and compressed coupling tests and a quadratic pressure integral
+test passed; the release physical gate example compiled with Gmsh support.
+
+A clean-source diagnostic at 8 kHz on `spin.local` used the checked 0.008 m
+Gmsh mesh (41,895 vertices, 230,373 tetrahedra, 19,918 boundary faces,
+0.017408 m maximum edge). P2 added 282,226 edge pressure DOFs for 324,121
+interior pressure DOFs total. Eight workers completed the solve in
+1,206.253 s with a 63,460,660 KiB peak resident set and a `7.613e-11`
+independently recomputed coupled relative residual. On-axis SPL was
+112.103 dB, compared with 113.554 dB on P1 at the same mesh. This is a
+single-mesh diagnostic, so it does not establish the 2% spatial gate. The
+ignored report, reference, and timing log under
+`target/sonium-b6-p2-8khz-mesh1-82b6cbc2/` have SHA-256
+`06525b90e807bdb087bfeaea89cd062f8fd8cd052bcac9939b6810666eec2699`,
+`82b864fc8987aed0435b7daebe9922c9284395117b38d1a491ed54fb03233ea5`, and
+`cef45efd55174250c9425d8a00a9e8a1f1fb36eea331f669b187c24ca17e86bb`.
