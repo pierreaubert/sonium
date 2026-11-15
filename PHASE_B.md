@@ -2512,11 +2512,21 @@ relative residual. Comparing it with the `spin.local` points, the
 0.008 → 0.0075 m far-field pressure-equivalent change is **5.438%** and
 the retained-observable change is **28.069%**. The 0.0075 → 0.007 m changes
 are **1.236%** and **20.076%**, respectively. The latter far-field step
-meets 2%, while the retained-observable step does not; this comparison
-crosses CPU classes, so a same-host intermediate solve is being checked.
+meets 2%, while the retained-observable step does not.
 The ignored local report, reference, and timing log at
 `target/sonium-b6-p2-8khz-mesh15-local-82b6cbc2/` (log alongside the
 directory) have SHA-256
 `0495cfa5b28745f9622b5bfe8c15ce16cb265b0acdddc394cfa67bad1457a0fc`,
 `8e85433b81cbcf8616d384f03c9f5b81a9672bc343a3480e503c478d3e62d898`, and
 `17e06ab84f303294083d60b589b15db821770f46c1f98bc88bd8342385176210`.
+
+A matched `spin.local` rerun of that 0.0075 m P2 mesh took 1,537.926 s,
+peaked at 79,386,980 KiB resident memory, and produced a byte-identical
+reference JSON to the local Threadripper run (SHA-256
+`8e85433b81cbcf8616d384f03c9f5b81a9672bc343a3480e503c478d3e62d898`).
+Thus the three-point 0.008/0.0075/0.007 m comparison is now a clean,
+same-host, same-revision comparison, and the retained-observable failure
+persists. The ignored `spin.local` report and timing log under
+`target/sonium-b6-p2-8khz-mesh15-spin-82b6cbc2/` have SHA-256
+`e087ed3d7b26a50f3a652f46a69dbacdcaa98b10f182a20de01cf1140e53a792` and
+`3ae9fa6ad5dcf3829180c394aff3743e55ea624a29eb600a82890cc939e5b3d3`.
