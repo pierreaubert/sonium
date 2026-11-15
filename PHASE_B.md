@@ -2278,3 +2278,27 @@ combined ladder. The ignored report, reference, and timing log under
 `847f96545bb69d5ea5f82b1fa72223aebbe250fb5706620351a3e49f4ed9a6a8`.
 A 0.005 m, 148,590-node 16 kHz diagnostic is running separately. The
 seven-frequency physical gate remains open.
+
+### B6 optional out-of-core cavity factor (2026-11-15)
+
+SSH-signed main revision `c998f75d` adds an opt-in sequential MUMPS factor
+for the sealed driver-basis pressure split. The normal BLR path remains the
+default; `PHASE_B6_MUMPS=1` selects MUMPS when the driver basis is active.
+The native shim is compiled separately against matching MUMPS headers and
+library and loaded from `PHASE_B6_MUMPS_SHIM`; its build and scratch-directory
+instructions are in `native/README.md`. This keeps the normal Rust build free
+of a system MUMPS prerequisite. The native complex-CSR test reused one factor
+for two right-hand sides and passed. The product modeling crate passed
+`cargo check`, and the release product diagnostic built with Gmsh enabled.
+
+From clean signed branch revision `301ca5f6`, the combined MUMPS, driver-basis,
+and hierarchical-target path solved the checked 24,186-node 4 kHz physical
+mesh in 129.611 s with a `9.755e-11` coupled true residual and 3,319,772 KiB
+peak resident memory. The mesh fingerprint matched the clean BLR driver-basis
+point exactly; all three far-field quantities agreed within `8.527e-14` dB.
+This is a physical parity check, not evidence that the full seven-frequency
+ladder passes. The ignored report, reference, and timing log under
+`target/phase-b6-mumps-driver-basis-4khz-mesh2-clean-301ca5f6/` have SHA-256
+`213541893510a8ea846270bd4fc9655bfe8645e065be5dc532fc92d5655d2767`,
+`cac57d6842cf873f4d2fef0d955d057d9daf984a70fea0cc63234d1176fd6006`, and
+`c95af591331123297e85b7c0eecc75efe405c1423fa1c3b8ecf6962fdd5d8775`.
