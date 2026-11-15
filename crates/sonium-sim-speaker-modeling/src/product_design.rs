@@ -34,7 +34,10 @@ use super::thermal_network::{
 };
 use super::waveguide_design::ProductWaveguideDesign;
 use super::{AcousticMedium, CabinetDesign, CabinetDesignError, EnclosureSpec};
+use sonium_fem::basis::{PolynomialDegree, evaluate_shape};
 use sonium_fem::mesh::{ElementType, Mesh as FemMesh};
+use sonium_fem::quadrature::gauss_tetrahedron;
+use sonium_fem::spaces::{FunctionSpace, H1Space};
 use sonium_solvers::LinearSolveConfig;
 
 /// The idealized passive branch shape used by a product crossover.
@@ -1455,6 +1458,9 @@ pub struct MonolithicProductReferenceEvidence {
     pub port_volume_velocity_m3_per_s: Complex64,
     pub maximum_port_pressure_jump_pa: f64,
     pub mesh_node_count: usize,
+    /// Pressure unknowns when a higher-order interior has more DOFs than mesh vertices.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interior_pressure_dofs: Option<usize>,
     pub mesh_tetrahedron_count: usize,
     pub mesh_geometry_fingerprint: String,
     /// Longest tetrahedral edge; absent in legacy reference artifacts.
@@ -1793,6 +1799,9 @@ impl MonolithicProductReferenceEvidence {
                 .map(|jump| jump.norm())
                 .fold(0.0, f64::max),
             mesh_node_count: mesh.diagnostics.node_count,
+            interior_pressure_dofs: (solution.interior_pressure.len()
+                != mesh.diagnostics.node_count)
+                .then_some(solution.interior_pressure.len()),
             mesh_tetrahedron_count: mesh.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.geometry_fingerprint.clone(),
             maximum_tetrahedron_edge_m: Some(mesh.maximum_tetrahedron_edge_m()),
@@ -1819,6 +1828,9 @@ impl MonolithicProductReferenceEvidence {
             || self.electrical_relative_residual < 0.0
             || self.maximum_port_pressure_jump_pa < 0.0
             || self.mesh_node_count == 0
+            || self
+                .interior_pressure_dofs
+                .is_some_and(|dofs| dofs <= self.mesh_node_count)
             || self.mesh_tetrahedron_count == 0
             || self.mesh_geometry_fingerprint.trim().is_empty()
             || self
@@ -1840,7 +1852,10 @@ fn volume_weighted_pressure_means(
     mesh: &FemMesh,
     nodal_pressure: &[Complex64],
 ) -> Result<(Complex64, f64), ProductDesignError> {
-    if mesh.nodes.len() != nodal_pressure.len() || mesh.elements.is_empty() {
+    if mesh.nodes.len() != nodal_pressure.len() {
+        return volume_weighted_quadratic_pressure_means(mesh, nodal_pressure);
+    }
+    if mesh.elements.is_empty() {
         return Err(ProductDesignError::InvalidReferenceEvidence(
             "interior pressure must match a nonempty tetrahedral mesh".into(),
         ));
@@ -1903,6 +1918,80 @@ fn volume_weighted_pressure_means(
         return Err(ProductDesignError::InvalidReferenceEvidence(
             "interior pressure volume average is non-finite".into(),
         ));
+    }
+    Ok((mean, mean_magnitude))
+}
+
+/// Integrate the represented quadratic pressure field over tetrahedral volume.
+fn volume_weighted_quadratic_pressure_means(
+    mesh: &FemMesh,
+    pressure: &[Complex64],
+) -> Result<(Complex64, f64), ProductDesignError> {
+    let invalid = || {
+        ProductDesignError::InvalidReferenceEvidence(
+            "quadratic pressure must match a nonempty tetrahedral mesh".into(),
+        )
+    };
+    if mesh.elements.is_empty()
+        || mesh.elements.iter().any(|element| {
+            element.element_type != ElementType::Tetrahedron || element.nodes.len() != 4
+        })
+    {
+        return Err(invalid());
+    }
+    let space = H1Space::new(PolynomialDegree::P2);
+    if space.num_global_dofs(mesh) != pressure.len() {
+        return Err(invalid());
+    }
+    let element_dofs = space.local_to_global_all(mesh);
+    let quadrature = gauss_tetrahedron(2)
+        .into_iter()
+        .map(|point| {
+            let shape = evaluate_shape(
+                ElementType::Tetrahedron,
+                PolynomialDegree::P2,
+                point.xi(),
+                point.eta(),
+                point.zeta(),
+            );
+            (point.weight * 6.0, shape.values)
+        })
+        .collect::<Vec<_>>();
+    let mut total_volume = 0.0;
+    let mut pressure_integral = Complex64::default();
+    let mut magnitude_integral = 0.0;
+    for (element, dofs) in mesh.elements.iter().zip(element_dofs) {
+        let [a, b, c, d] = [
+            mesh.nodes[element.nodes[0]],
+            mesh.nodes[element.nodes[1]],
+            mesh.nodes[element.nodes[2]],
+            mesh.nodes[element.nodes[3]],
+        ];
+        let u = [b.x - a.x, b.y - a.y, b.z - a.z];
+        let v = [c.x - a.x, c.y - a.y, c.z - a.z];
+        let w = [d.x - a.x, d.y - a.y, d.z - a.z];
+        let volume = (u[0] * (v[1] * w[2] - v[2] * w[1]) - u[1] * (v[0] * w[2] - v[2] * w[0])
+            + u[2] * (v[0] * w[1] - v[1] * w[0]))
+            .abs()
+            / 6.0;
+        if !volume.is_finite() || volume <= 0.0 {
+            return Err(invalid());
+        }
+        for (weight, shape) in &quadrature {
+            let value = dofs
+                .iter()
+                .zip(shape)
+                .map(|(&dof, &basis)| pressure[dof] * basis)
+                .sum::<Complex64>();
+            pressure_integral += value * (volume * weight);
+            magnitude_integral += value.norm() * volume * weight;
+        }
+        total_volume += volume;
+    }
+    let mean = pressure_integral / total_volume;
+    let mean_magnitude = magnitude_integral / total_volume;
+    if !mean.re.is_finite() || !mean.im.is_finite() || !mean_magnitude.is_finite() {
+        return Err(invalid());
     }
     Ok((mean, mean_magnitude))
 }
@@ -2687,7 +2776,12 @@ impl ProductReferenceSweep {
             if sweep.points[0]
                 .monolithic_evidence
                 .as_ref()
-                .is_none_or(|evidence| evidence.mesh_node_count != sweep.interior_dofs)
+                .is_none_or(|evidence| {
+                    evidence
+                        .interior_pressure_dofs
+                        .unwrap_or(evidence.mesh_node_count)
+                        != sweep.interior_dofs
+                })
             {
                 return Err(ProductDesignError::InvalidReferenceEvidence(
                     "single-frequency interior DOFs differ from the retained finest mesh".into(),
@@ -2850,7 +2944,19 @@ impl ProductReferenceSweep {
                 "reference sweep driver count differs from canonical product coupling mesh".into(),
             ));
         }
-        if self.interior_dofs != coupling_mesh.interior.diagnostics.node_count {
+        let mesh_pressure_dofs = if self
+            .points
+            .first()
+            .and_then(|point| point.monolithic_evidence.as_ref())
+            .and_then(|evidence| evidence.interior_pressure_dofs)
+            .is_some()
+        {
+            let mesh = &coupling_mesh.interior.mesh;
+            mesh.num_nodes() + sonium_fem::mesh::MeshTopology::build(mesh).num_edges()
+        } else {
+            coupling_mesh.interior.diagnostics.node_count
+        };
+        if self.interior_dofs != mesh_pressure_dofs {
             return Err(ProductDesignError::InvalidReferenceEvidence(
                 "reference sweep interior DOF count differs from canonical product coupling mesh"
                     .into(),
@@ -3038,7 +3144,11 @@ impl ProductReferenceSweep {
                 .points
                 .iter()
                 .filter_map(|point| point.monolithic_evidence.as_ref())
-                .map(|evidence| evidence.mesh_node_count)
+                .map(|evidence| {
+                    evidence
+                        .interior_pressure_dofs
+                        .unwrap_or(evidence.mesh_node_count)
+                })
                 .max()
                 != Some(self.interior_dofs)
         {
@@ -3822,6 +3932,29 @@ impl ProductDesign {
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
+            mesh,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            PolynomialDegree::P1,
+        )
+    }
+
+    /// Solve one body-fitted mesh using the selected interior pressure order.
+    ///
+    /// # Errors
+    /// Returns an error for invalid inputs, unsupported mesh order, or failed solve.
+    pub fn solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
+        &self,
+        mesh: ProductInteriorMesh,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        degree: PolynomialDegree,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if frequencies_hz.is_empty() {
             return Err(ProductDesignError::ReferenceSweepEmpty);
         }
@@ -3845,8 +3978,14 @@ impl ProductDesign {
                 "body-fitted reference medium must have finite positive speed and density".into(),
             ));
         }
-        let coupling = MonolithicSealedProductCoupling::new(self, mesh, speed_of_sound, density)
-            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+        let coupling = MonolithicSealedProductCoupling::new_with_degree(
+            self,
+            mesh,
+            speed_of_sound,
+            density,
+            degree,
+        )
+        .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
         let mesh = coupling.interior_mesh();
         let aperture_elements = mesh
             .patches
@@ -3903,7 +4042,7 @@ impl ProductDesign {
         let sweep = ProductReferenceSweep {
             speed_of_sound_m_per_s: speed_of_sound,
             density_kg_per_m3: density,
-            interior_dofs: mesh.diagnostics.node_count,
+            interior_dofs: coupling.interior_pressure_dofs(),
             aperture_elements,
             points,
             driver_count: self.drivers.len(),
@@ -4242,6 +4381,7 @@ impl ProductDesign {
             density,
             frequencies_hz,
             input_voltage_rms,
+            PolynomialDegree::P1,
             |level| {
                 build_body_fitted_sealed_product_interior_mesh_refined(
                     self,
@@ -4271,6 +4411,31 @@ impl ProductDesign {
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes_with_degree(
+            mesh_levels,
+            meshes,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            PolynomialDegree::P1,
+        )
+    }
+
+    /// Solve a supplied mesh ladder with the selected interior pressure order.
+    ///
+    /// # Errors
+    /// Returns an error for inconsistent levels, unsupported order, or failed solve.
+    pub fn solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes_with_degree(
+        &self,
+        mesh_levels: &[ProductBodyFittedMeshLevel],
+        meshes: &[ProductInteriorMesh],
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        degree: PolynomialDegree,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if mesh_levels.len() != meshes.len()
             || !meshes.windows(2).all(|pair| {
                 pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
@@ -4290,6 +4455,7 @@ impl ProductDesign {
             density,
             frequencies_hz,
             input_voltage_rms,
+            degree,
             |_| {
                 supplied.next().cloned().ok_or_else(|| {
                     ProductDesignError::InvalidReferenceEvidence(
@@ -4307,6 +4473,7 @@ impl ProductDesign {
         density: f64,
         frequencies_hz: &[f64],
         input_voltage_rms: Complex64,
+        degree: PolynomialDegree,
         mut mesh_source: F,
     ) -> Result<ProductReferenceSweep, ProductDesignError>
     where
@@ -4361,12 +4528,13 @@ impl ProductDesign {
             .iter()
             .map(|level| {
                 let mesh = mesh_source(level)?;
-                self.solve_body_fitted_monolithic_reference_sweep_on_mesh(
+                self.solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
                     mesh,
                     speed_of_sound,
                     density,
                     frequencies_hz,
                     input_voltage_rms,
+                    degree,
                 )
                 .map_err(|error| match error {
                     ProductDesignError::ReferenceCoupling(message) => {
@@ -5351,6 +5519,26 @@ mod tests {
         assert!((mean - constant[0]).norm() < 1.0e-14);
         assert!((mean_magnitude - 13.0_f64.sqrt()).abs() < 1.0e-14);
         assert!(volume_weighted_pressure_means(&refined, &constant[..4]).is_err());
+    }
+
+    #[test]
+    fn quadratic_cavity_volume_mean_integrates_represented_pressure() {
+        let mesh = sonium_fem::mesh::unit_cube_tetrahedra(1);
+        let topology = sonium_fem::mesh::MeshTopology::build(&mesh);
+        let mut pressure = mesh
+            .nodes
+            .iter()
+            .map(|point| Complex64::new(point.x * point.x, 0.0))
+            .collect::<Vec<_>>();
+        pressure.extend(topology.edges.iter().map(|&(a, b)| {
+            let midpoint_x = (mesh.nodes[a].x + mesh.nodes[b].x) * 0.5;
+            Complex64::new(midpoint_x * midpoint_x, 0.0)
+        }));
+        let (mean, mean_magnitude) =
+            volume_weighted_pressure_means(&mesh, &pressure).expect("quadratic pressure");
+        assert!((mean.re - 1.0 / 3.0).abs() < 1.0e-12);
+        assert!(mean.im.abs() < 1.0e-12);
+        assert!((mean_magnitude - 1.0 / 3.0).abs() < 1.0e-12);
     }
 
     fn driver(id: &str, x: f64, y: f64, branch: usize) -> ProductDriver {
@@ -6353,6 +6541,7 @@ mod tests {
                 port_volume_velocity_m3_per_s: aperture_flow,
                 maximum_port_pressure_jump_pa: 1.0e-10,
                 mesh_node_count,
+                interior_pressure_dofs: None,
                 mesh_tetrahedron_count,
                 mesh_geometry_fingerprint: mesh_geometry_fingerprint.into(),
                 maximum_tetrahedron_edge_m: Some(1.0 / mesh_tetrahedron_count as f64),
@@ -6664,6 +6853,7 @@ mod tests {
             port_volume_velocity_m3_per_s: Complex64::new(0.0, 0.0),
             maximum_port_pressure_jump_pa: 0.0,
             mesh_node_count: mesh.interior.diagnostics.node_count,
+            interior_pressure_dofs: None,
             mesh_tetrahedron_count: mesh.interior.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.interior.geometry_fingerprint.clone(),
             maximum_tetrahedron_edge_m: Some(mesh.interior.maximum_tetrahedron_edge_m()),
@@ -7829,6 +8019,7 @@ mod tests {
             port_volume_velocity_m3_per_s: Complex64::default(),
             maximum_port_pressure_jump_pa: 1.0e-10,
             mesh_node_count: 4,
+            interior_pressure_dofs: None,
             mesh_tetrahedron_count: 1,
             mesh_geometry_fingerprint: "product-interior-v1-test".into(),
             maximum_tetrahedron_edge_m: Some(0.1),
@@ -8070,6 +8261,7 @@ mod tests {
                 port_volume_velocity_m3_per_s: Complex64::default(),
                 maximum_port_pressure_jump_pa: 1.0e-10,
                 mesh_node_count: 4,
+                interior_pressure_dofs: None,
                 mesh_tetrahedron_count: 1,
                 mesh_geometry_fingerprint: "mesh-v1".into(),
                 maximum_tetrahedron_edge_m: Some(0.1),
@@ -8154,6 +8346,7 @@ mod tests {
                             port_volume_velocity_m3_per_s: Complex64::new(2.0e-5, 0.0),
                             maximum_port_pressure_jump_pa: 1.0e-10,
                             mesh_node_count: 24,
+                            interior_pressure_dofs: None,
                             mesh_tetrahedron_count: 48,
                             mesh_geometry_fingerprint: "ported-product-fixture-v1".into(),
                             maximum_tetrahedron_edge_m: Some(0.1),

@@ -955,6 +955,61 @@ impl FunctionSpace for H1Space {
         }
     }
 
+    fn local_to_global_all(&self, mesh: &Mesh) -> Vec<Vec<usize>> {
+        if self.degree != PolynomialDegree::P2 || Self::has_explicit_p2_geometry(mesh) {
+            return (0..mesh.num_elements())
+                .map(|element| self.local_to_global(mesh, element))
+                .collect();
+        }
+
+        // Reuse one topology and one interior-DOF prefix pass.
+        // Calling local_to_global for every element fingerprints the whole
+        // mesh and recounts preceding Q2 bubbles each time.
+        let topology = self.topology(mesh);
+        let vertex_count = mesh.num_nodes();
+        let face_offset = vertex_count + topology.num_edges();
+        let has_face_centres = mesh
+            .elements
+            .iter()
+            .any(|element| element.element_type.p2_has_face_centres());
+        let interior_offset = face_offset
+            + if has_face_centres {
+                topology.num_faces()
+            } else {
+                0
+            };
+        let mut interior_local_index = 0;
+
+        mesh.elements
+            .iter()
+            .enumerate()
+            .map(|(element_index, element)| {
+                let mut dofs = Vec::with_capacity(element.element_type.num_nodes_p2());
+                dofs.extend_from_slice(&element.nodes[..element.element_type.num_vertices()]);
+                dofs.extend(
+                    topology
+                        .element_edge_indices(element_index)
+                        .iter()
+                        .map(|&edge| vertex_count + edge),
+                );
+                if element.element_type.p2_has_face_centres() {
+                    dofs.extend(
+                        topology
+                            .element_face_indices(element_index)
+                            .iter()
+                            .map(|&face| face_offset + face),
+                    );
+                }
+                if element.element_type.p2_has_interior() {
+                    dofs.push(interior_offset + interior_local_index);
+                    interior_local_index += 1;
+                }
+                debug_assert_eq!(dofs.len(), element.element_type.num_nodes_p2());
+                dofs
+            })
+            .collect()
+    }
+
     fn tabulate(
         &self,
         mesh: &Mesh,
@@ -1983,7 +2038,9 @@ mod tests {
     }
 
     use super::*;
-    use crate::mesh::{unit_cube_hexahedra, unit_square_quads, unit_square_triangles};
+    use crate::mesh::{
+        unit_cube_hexahedra, unit_cube_tetrahedra, unit_square_quads, unit_square_triangles,
+    };
 
     #[test]
     fn test_h1_space_p1_dof_count() {
@@ -2076,6 +2133,23 @@ mod tests {
             for &d in &dofs[3..] {
                 assert!(d >= n_nodes, "edge DOF {d} < num_nodes {n_nodes}");
                 assert!(d < n_global, "edge DOF {d} >= n_global {n_global}");
+            }
+        }
+    }
+
+    #[test]
+    fn p2_bulk_maps_match_element_maps_for_affine_cells() {
+        for mesh in [
+            unit_square_triangles(2),
+            unit_square_quads(2),
+            unit_cube_tetrahedra(2),
+            unit_cube_hexahedra(2),
+        ] {
+            let space = H1Space::new(PolynomialDegree::P2);
+            let bulk = space.local_to_global_all(&mesh);
+            assert_eq!(bulk.len(), mesh.num_elements());
+            for (element_index, dofs) in bulk.iter().enumerate() {
+                assert_eq!(*dofs, space.local_to_global(&mesh, element_index));
             }
         }
     }
@@ -2338,12 +2412,16 @@ mod tests {
         }
         let dofs_before = space.num_global_dofs(&mesh);
         assert!(dofs_before > mesh.num_nodes());
+        let bulk_before = space.local_to_global_all(&mesh);
 
         // Rewire the first element to skip the centre node.
         // Node/element counts and the mesh address are unchanged.
         mesh.elements[0].nodes = vec![0, 1, 2];
 
         let fresh = H1Space::new(PolynomialDegree::P2);
+        let bulk_after = space.local_to_global_all(&mesh);
+        assert_ne!(bulk_before, bulk_after);
+        assert_eq!(bulk_after, fresh.local_to_global_all(&mesh));
         assert_eq!(
             space.num_global_dofs(&mesh),
             fresh.num_global_dofs(&mesh),

@@ -3,7 +3,8 @@
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]
 //! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]
-//! [--gmsh-meshes coarse.msh,medium.msh,fine.msh] [--diagnostic-mesh INDEX]`.
+//! [--gmsh-meshes coarse.msh,medium.msh,fine.msh] [--diagnostic-mesh INDEX]
+//! [--fem-degree p1|p2]`.
 //! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
@@ -19,6 +20,7 @@ use std::time::Instant;
 use num_complex::Complex64;
 use serde_json::json;
 use sha2::{Digest, Sha256};
+use sonium_fem::basis::PolynomialDegree;
 use sonium_sim_speaker::model::LoudspeakerModel;
 #[cfg(feature = "gmsh")]
 use sonium_sim_speaker_modeling::load_body_fitted_sealed_product_interior_gmsh;
@@ -116,6 +118,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut diagnostic_mesh = None;
     let mut volume_targets = None;
     let mut gmsh_meshes = None;
+    let mut fem_degree = None;
     while let Some(flag) = arguments.next() {
         match flag.as_str() {
             "--diagnostic-frequency" if diagnostic_frequency_hz.is_none() => {
@@ -151,6 +154,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                         .collect::<Vec<_>>(),
                 );
             }
+            "--fem-degree" if fem_degree.is_none() => {
+                fem_degree = Some(match arguments.next().as_deref() {
+                    Some("p1") => PolynomialDegree::P1,
+                    Some("p2") => PolynomialDegree::P2,
+                    _ => return Err("expected p1 or p2 after --fem-degree".into()),
+                });
+            }
             _ => return Err(format!("unexpected or duplicate argument: {flag}").into()),
         }
     }
@@ -166,6 +176,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     if gmsh_meshes.is_some() && volume_targets.is_some() {
         return Err("--volume-targets cannot be combined with --gmsh-meshes".into());
+    }
+    let fem_degree = fem_degree.unwrap_or(PolynomialDegree::P1);
+    if fem_degree == PolynomialDegree::P2 && gmsh_meshes.is_none() {
+        return Err("quadratic interior order requires supplied Gmsh meshes".into());
     }
     let mut levels = mesh_levels(&sizes, volume_targets.as_deref())?;
     if gmsh_meshes.is_some() {
@@ -276,12 +290,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             .filter(|&index| index < resolved_meshes.len())
             .ok_or("diagnostic mesh index is outside the resolved ladder")?;
         let started = Instant::now();
-        let sweep = product.solve_body_fitted_monolithic_reference_sweep_on_mesh(
+        let sweep = product.solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
             resolved_meshes[selected].clone(),
             model.simulation.speed_of_sound,
             model.simulation.air_density,
             &frequencies_hz,
             Complex64::new(1.0, 0.0),
+            fem_degree,
         )?;
         let report = json!({
             "schema_version": 1,
@@ -289,6 +304,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "diagnostic_only": true,
             "passed": false,
             "frequency_hz": frequencies_hz,
+            "fem_degree": format!("{fem_degree:?}"),
             "mesh": resolved_mesh_levels[selected].clone(),
             "elapsed_seconds": started.elapsed().as_secs_f64(),
             "maximum_relative_residual": sweep.maximum_relative_residual(),
@@ -311,13 +327,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     let sweep = if strictly_refined {
         if gmsh_meshes.is_some() {
-            product.solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes(
+            product.solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes_with_degree(
                 &levels,
                 &resolved_meshes,
                 model.simulation.speed_of_sound,
                 model.simulation.air_density,
                 &frequencies_hz,
                 Complex64::new(1.0, 0.0),
+                fem_degree,
             )
         } else {
             product.solve_body_fitted_monolithic_mesh_convergence_sweep(
@@ -392,6 +409,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "gmsh_meshes": gmsh_meshes,
         "resolved_mesh_levels": resolved_mesh_levels,
         "frequencies_hz": frequencies_hz,
+        "fem_degree": format!("{fem_degree:?}"),
         "diagnostic_only": diagnostic_frequency_hz.is_some(),
         "maximum_adjacent_error_limit": BROADBAND_GATE_MAX_ADJACENT_ERROR,
         "maximum_adjacent_errors": maximum_adjacent_errors,

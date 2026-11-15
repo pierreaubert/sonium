@@ -8,7 +8,7 @@ use crate::assembly::TripletMatrix;
 use crate::assembly::prebaked::PrebakedAssembler;
 use crate::basis::PolynomialDegree;
 use crate::forms::{LaplacianForm, MassForm};
-use crate::mesh::Mesh;
+use crate::mesh::{ElementType, Mesh, MeshTopology};
 use crate::spaces::H1Space;
 use num_complex::Complex64;
 use sonium_solvers::CsrMatrix;
@@ -54,12 +54,24 @@ pub fn build_acoustics_assembler_with_boundaries(
         crate::assembly::assemble_bilinear(&LaplacianForm, &space, &space, mesh, quad_stiffness);
     let mass = crate::assembly::assemble_bilinear(&MassForm, &space, &space, mesh, quad_mass);
 
-    // Assemble boundary mass matrices using the legacy function for now
-    // (boundary surface integration is not yet in the generic assembler)
+    let quadratic_tetrahedra = degree == PolynomialDegree::P2
+        && mesh.elements.iter().all(|element| {
+            element.element_type == ElementType::Tetrahedron && element.nodes.len() == 4
+        });
+    let quadratic_topology = quadratic_tetrahedra.then(|| MeshTopology::build(mesh));
     let mut boundary_triplets = Vec::new();
     for &tag in boundary_tags {
-        let b_mass = crate::assembly::assemble_boundary_mass(mesh, degree, tag);
-        if b_mass.nnz() > 0 {
+        if let Some(topology) = &quadratic_topology {
+            let triplet = assemble_quadratic_tetrahedron_boundary_mass(mesh, topology, tag);
+            if !triplet.values.is_empty() {
+                boundary_triplets.push((tag as usize, triplet));
+            }
+        } else {
+            // The legacy surface builder covers P1 traces.
+            let b_mass = crate::assembly::assemble_boundary_mass(mesh, degree, tag);
+            if b_mass.nnz() == 0 {
+                continue;
+            }
             let triplet = TripletMatrix {
                 rows: b_mass.rows,
                 cols: b_mass.cols,
@@ -72,6 +84,51 @@ pub fn build_acoustics_assembler_with_boundaries(
     }
 
     PrebakedAssembler::from_triplets([stiffness, mass], &boundary_triplets)
+}
+
+/// Assemble the exact six-node triangle mass matrix for affine P2 tetrahedra.
+fn assemble_quadratic_tetrahedron_boundary_mass(
+    mesh: &Mesh,
+    topology: &MeshTopology,
+    marker: i32,
+) -> TripletMatrix<f64> {
+    // Rows follow [vertices 0,1,2; edges 0-1,1-2,2-0].
+    const MASS: [[f64; 6]; 6] = [
+        [6.0, -1.0, -1.0, 0.0, -4.0, 0.0],
+        [-1.0, 6.0, -1.0, 0.0, 0.0, -4.0],
+        [-1.0, -1.0, 6.0, -4.0, 0.0, 0.0],
+        [0.0, 0.0, -4.0, 32.0, 16.0, 16.0],
+        [-4.0, 0.0, 0.0, 16.0, 32.0, 16.0],
+        [0.0, -4.0, 0.0, 16.0, 16.0, 32.0],
+    ];
+    let n_dofs = mesh.num_nodes() + topology.num_edges();
+    let mut matrix = TripletMatrix::new(n_dofs, n_dofs);
+    for face in mesh.boundaries.iter().filter(|face| face.marker == marker) {
+        let [a, b, c] = <[usize; 3]>::try_from(face.nodes.as_slice())
+            .expect("quadratic tetrahedron boundary must be triangular");
+        let edge_dof = |left: usize, right: usize| {
+            let key = (left.min(right), left.max(right));
+            mesh.num_nodes() + topology.edge_map[&key]
+        };
+        let dofs = [a, b, c, edge_dof(a, b), edge_dof(b, c), edge_dof(c, a)];
+        let [pa, pb, pc] = [mesh.nodes[a], mesh.nodes[b], mesh.nodes[c]];
+        let u = [pb.x - pa.x, pb.y - pa.y, pb.z - pa.z];
+        let v = [pc.x - pa.x, pc.y - pa.y, pc.z - pa.z];
+        let cross = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        let area = 0.5 * cross.iter().map(|value| value * value).sum::<f64>().sqrt();
+        for (local_row, &row) in dofs.iter().enumerate() {
+            for (local_col, &col) in dofs.iter().enumerate() {
+                if MASS[local_row][local_col] != 0.0 {
+                    matrix.push(row, col, area * MASS[local_row][local_col] / 180.0);
+                }
+            }
+        }
+    }
+    matrix
 }
 
 /// Extension methods for the acoustics assembler.
@@ -141,7 +198,7 @@ impl AcousticsAssemblerExt for AcousticsAssembler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mesh::unit_square_triangles;
+    use crate::mesh::{unit_cube_tetrahedra, unit_square_triangles};
 
     #[test]
     fn test_build_acoustics_assembler() {
@@ -183,6 +240,95 @@ mod tests {
                 diag.is_some_and(|v| v > 0.0),
                 "Diagonal at {i} should be positive"
             );
+        }
+    }
+
+    #[test]
+    fn p2_tetrahedron_boundary_mass_preserves_constant_pressure() {
+        let mesh = unit_cube_tetrahedra(1);
+        let marker = mesh.boundaries[0].marker;
+        let topology = MeshTopology::build(&mesh);
+        let mass = assemble_quadratic_tetrahedron_boundary_mass(&mesh, &topology, marker);
+        let selected_area = mesh
+            .boundaries
+            .iter()
+            .filter(|face| face.marker == marker)
+            .map(|face| {
+                let [a, b, c] = [
+                    mesh.nodes[face.nodes[0]],
+                    mesh.nodes[face.nodes[1]],
+                    mesh.nodes[face.nodes[2]],
+                ];
+                let u = [b.x - a.x, b.y - a.y, b.z - a.z];
+                let v = [c.x - a.x, c.y - a.y, c.z - a.z];
+                let cross = [
+                    u[1] * v[2] - u[2] * v[1],
+                    u[2] * v[0] - u[0] * v[2],
+                    u[0] * v[1] - u[1] * v[0],
+                ];
+                0.5 * cross.iter().map(|value| value * value).sum::<f64>().sqrt()
+            })
+            .sum::<f64>();
+        assert!((mass.values.iter().sum::<f64>() - selected_area).abs() < 1.0e-12);
+        let assembler =
+            build_acoustics_assembler_with_boundaries(&mesh, PolynomialDegree::P2, &[marker]);
+        assert_eq!(assembler.num_rows, mesh.num_nodes() + topology.num_edges());
+        let with_boundary = assembler.assemble_helmholtz(
+            Complex64::default(),
+            &HashMap::from([(marker as usize, Complex64::new(1.0, 0.0))]),
+        );
+        let constant_action = (0..with_boundary.num_rows)
+            .map(|row| {
+                with_boundary
+                    .row_entries(row)
+                    .map(|(_, value)| value)
+                    .sum::<Complex64>()
+            })
+            .sum::<Complex64>();
+        assert!((constant_action.re - selected_area).abs() < 1.0e-11);
+        assert!(constant_action.im.abs() < 1.0e-11);
+    }
+
+    #[test]
+    fn p2_tetrahedron_boundary_mass_matches_quadratic_shape_quadrature() {
+        let mut mesh = unit_cube_tetrahedra(1);
+        for face in &mut mesh.boundaries {
+            face.marker = 1;
+        }
+        mesh.boundaries[0].marker = 2;
+        let topology = MeshTopology::build(&mesh);
+        let matrix = assemble_quadratic_tetrahedron_boundary_mass(&mesh, &topology, 2);
+        let [a, b, c] =
+            <[usize; 3]>::try_from(mesh.boundaries[0].nodes.as_slice()).expect("triangular face");
+        let edge = |left: usize, right: usize| {
+            mesh.num_nodes() + topology.edge_map[&(left.min(right), left.max(right))]
+        };
+        let dofs = [a, b, c, edge(a, b), edge(b, c), edge(c, a)];
+        let area = matrix.values.iter().sum::<f64>();
+        let quadrature = crate::quadrature::gauss_triangle(4);
+        for (&row, &col, &value) in matrix
+            .rows
+            .iter()
+            .zip(&matrix.cols)
+            .zip(&matrix.values)
+            .map(|((row, col), value)| (row, col, value))
+        {
+            let local_row = dofs.iter().position(|&dof| dof == row).expect("local row");
+            let local_col = dofs.iter().position(|&dof| dof == col).expect("local col");
+            let expected = quadrature
+                .iter()
+                .map(|point| {
+                    let shape = crate::basis::evaluate_shape(
+                        ElementType::Triangle,
+                        PolynomialDegree::P2,
+                        point.xi(),
+                        point.eta(),
+                        0.0,
+                    );
+                    shape.values[local_row] * shape.values[local_col] * point.weight * 2.0 * area
+                })
+                .sum::<f64>();
+            assert!((value - expected).abs() < 1.0e-12);
         }
     }
 }

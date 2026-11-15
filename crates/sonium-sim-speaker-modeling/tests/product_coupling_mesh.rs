@@ -287,8 +287,10 @@ fn reference_sweep_for_canonical_mesh(
             port_volume_velocity_m3_per_s: Complex64::new(0.0, 0.0),
             maximum_port_pressure_jump_pa: 0.0,
             mesh_node_count: mesh.interior.diagnostics.node_count,
+            interior_pressure_dofs: None,
             mesh_tetrahedron_count: mesh.interior.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.interior.geometry_fingerprint.clone(),
+            maximum_tetrahedron_edge_m: Some(mesh.interior.maximum_tetrahedron_edge_m()),
             independent_validation: None,
         }),
         interface_evidence: Some(vec![
