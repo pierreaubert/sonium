@@ -2206,6 +2206,21 @@ under `target/phase-b6-driver-basis-4khz-mesh2-clean-03d0b2b7/`, and
 `736254de48773bf275b14715ed440163e0865c4b0572931a162c24a3ca875f78`
 under `target/phase-b6-driver-basis-4khz-mesh4-clean-03d0b2b7/`.
 
+The same opt-in driver basis and hierarchical-target path completed a
+274,465-node 4 kHz sixth-mesh diagnostic on `spin.local` with eight workers,
+the BLR cavity factor, and a 115 GiB virtual-memory cap. It took 2,919.553 s,
+peaked at 105,331,220 KiB resident memory, and reached a `9.248e-11` coupled
+true residual. Its mesh fingerprint matched the earlier out-of-core MUMPS
+sixth point, and all three far-field quantities agreed within `1.421e-11` dB.
+The previous MUMPS point ran on another host, so those two durations are not
+a controlled speed comparison. The sixth-level physical change remains above
+the 2% gate. This remote source snapshot was dirty; the ignored report,
+reference, and timing log under `target/sonium-b6-driver-basis-mesh6-trial/`
+have SHA-256
+`4dba8f6ad8ce98cf323adddbd9a7cba342d2d3e017fa5038b79b1cda09d79669`,
+`db3c4c027821b2e90db5fcffd3cd1f0c232caf7b30f04203a3ce6d65e981ce97`, and
+`2ecafc756f1f60a6185c96687d18c61c14230c3d0608b05c1a4c2b97a1dee0ca`.
+
 The combined driver-basis and out-of-core MUMPS path also passed a physical
 24,186-node 4 kHz smoke run on the same Gmsh fingerprint as the clean BLR
 mesh-2 point. Its coupled true residual was `9.755e-11`, and the three
