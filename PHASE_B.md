@@ -25,7 +25,9 @@ three-level ladder, 33.46% on a four-level ladder, and 1.842% after adding a
 148,590-node fifth level. The fifth level meets the named 2% far-field
 last-step limit, but its adjacent maximum product-observable change is 6.283%
 and the full-ladder maximum is 107.087%. The seven-frequency B6 gate remains
-open.
+open. Clean three-level 8 and 16 kHz physical ladders now solve with residuals
+below `1e-10`, but their final far-field changes are 13.742% and 31.421%,
+respectively, above the 2% limit.
 
 A clean 20,102-panel, 24-frequency CPU operator probe on `spin.local` measured
 75.538% of wall in operator and preconditioner setup, as a lower bound. All
@@ -2026,3 +2028,35 @@ resident memory. This provides no coupled convergence, full-solve memory
 bound, or useful runtime. The separate trial worktree
 `../tmp/sonium-b6-amg-trial` holds the uncommitted source; production remains
 on BLR. The sixth mesh and seven-frequency gate remain open.
+
+### First physical 8 and 16 kHz ladders (2026-11-15)
+
+Clean signed revision `3fee4bb1` solved the saved product candidate on the
+checked 0.0125/0.010/0.008 m Gmsh cavity ladder at both 8 and 16 kHz.
+The three meshes have 14,817/24,186/41,895 interior nodes, 76,835/129,487/
+230,373 tetrahedra, and maximum edges 0.02637/0.02157/0.01741 m. All six
+compressed coupled solves completed with independently recomputed maximum
+relative residuals below `1e-10`. Their solve timers were 122.473/230.936/
+536.118 s at 8 kHz and 136.287/265.727/624.541 s at 16 kHz; mesh-2 and
+mesh-3 arms overlapped on the shared host, so these are not scaling ratios.
+Peak RSS across the six `/usr/bin/time -v` records was 15,942,832 KiB.
+
+The clean combiner retained final-step far-field pressure-equivalent changes
+of **13.742% at 8 kHz** and **31.421% at 16 kHz**, against the 2% limit.
+The maximum adjacent product-observable changes across each full ladder were
+116.436% and 98.106%. At 8 kHz, on-axis SPL moved 83.407 → 112.435 →
+113.554 dB; at 16 kHz it moved 108.375 → 119.708 → 117.335 dB. These are
+physical solves but not converged high-band evidence. The 0.008 m mesh's
+0.01741 m longest tetrahedral edge is still about 0.81 wavelengths at
+16 kHz in 343 m/s air. Each single-mesh report records the same model hash,
+clean source revision, mesh identity, true residual, and retained far-field
+quantities. The combined reports under
+`target/phase-b6-blr-{8,16}khz-three-level-clean-3fee4bb1/` retain hashes
+of all six inputs. Their report/reference SHA-256 pairs are
+`82cabe461e60c20404592c4a36ebbb16cb46dbd5c9fb5cf34a979f6a4db47421` /
+`a1d1cbb3e9508a67700ba39c3302a1c83e01afdd35d4ec977f4f7299255c3d3a`
+and `9c8a7171c782e98a07af378ffe4b562ad581eafcf8b36b0366c1881efb9648da` /
+`3e45612af35dfdfaac846a651fb08dfde6112c5a089336db8244693aa510b49c`.
+The single-frequency combiners exit nonzero by design and did not promote an
+optimum. Finer 8 and 16 kHz ladders and a lower-memory cavity solver remain
+necessary for the seven-frequency gate.
