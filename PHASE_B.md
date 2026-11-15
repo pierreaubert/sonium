@@ -20,9 +20,9 @@ on, not re-done. This record began on branch `phase-b` at base
 
 The frequency-adaptive follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved, but
-their final far-field changes were 28.23% on the initial ladder and 7.64% on
-a finer ladder, both above the 2% limit. The seven-frequency B6 gate remains
-open.
+their final far-field changes were 28.23% on the initial ladder, 7.64% on a
+finer three-level ladder, and 33.46% on a four-level ladder, all above the
+2% limit. The seven-frequency B6 gate remains open.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
 class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
@@ -1780,7 +1780,25 @@ not establish a speedup interval. Trial reports are ignored under
 and `314a9e5c5f76befba7b2b7e90481525ad183eb14553034cdf65bdaa576f1a186`).
 Commit `6a36e363` selects the checked supernodal backend for this product
 factor. The coupling library's 13 tests and focused product
-dense/compressed parity test pass. A clean-commit supernodal ladder is next.
+dense/compressed parity test pass.
+
+Four clean single-mesh solves at signed `613114d3` used the checked
+0.0125/0.010/0.008/0.006 m ladder, with 14,817/24,186/41,895/91,774
+interior nodes and solve timers of 104.835/189.073/454.115/1,700.191 s.
+Each independently recomputed true relative residual was below `1e-10`.
+The first three points reproduce the earlier 7.641% final far-field change
+to numerical precision. Adding the 91,774-node point gives a **33.461%**
+0.008→0.006 m far-field change and 45.986% adjacent maximum product-observable
+change; the four-level maximum is 107.087%. This finer physical point
+therefore still fails the named 2% criterion. The ignored combined report
+and reference under
+`target/phase-b6-gmsh-4khz-supernodal-four-level-clean-613114d3/`
+have SHA-256 `181cdde2bd5f4d851041074823147a53c1186018bfd54e008d8c1691eb81fe6f`
+and `ef70acd268eb88d3c70f72465f655d4ea58c0f08fd47f269bb62b4416b5b6cff`.
+The report retains the four input hashes and clean source revision. The
+91,774-node run was capped at 120 GiB virtual memory and two hours wall;
+it completed within both bounds. These concurrent single runs do not form
+a controlled performance comparison.
 
 For subsequent physically resolved ladders, the checked Gmsh generator
 produced 0.010/0.008/0.006 m cavity meshes with 24,186/41,895/91,774 nodes,
@@ -1793,7 +1811,7 @@ and `88cbc5ea6232d78a9458a993a0c7e2057f068d053d9c6ae7d6608b9187fc02bd`,
 respectively. A further 0.004 m checked Gmsh mesh has 274,465 nodes,
 1,608,253 tetrahedra, and a 0.008584 m maximum edge; its ignored mesh has
 SHA-256 `032b83ef38240e9fb76f2073b30750a07fd22d0f0839b3e9ab94120dfc57d1a3`.
-The 0.006 and 0.004 m meshes remain geometry checks only; the 0.010 and
-0.008 m meshes now have solved 4 kHz points above. No 8 or 16 kHz field
-solve on these meshes is claimed. The seven-frequency promotion gate remains
+The 0.004 m mesh remains a geometry check only. The 0.010, 0.008, and
+0.006 m meshes have solved 4 kHz points above. No 8 or 16 kHz field solve
+on these meshes is claimed. The seven-frequency promotion gate remains
 unpassed.
