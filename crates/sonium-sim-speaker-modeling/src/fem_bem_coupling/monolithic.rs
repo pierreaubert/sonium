@@ -239,7 +239,8 @@ impl CompressedMonolithicProductOperator {
     /// Build the product field-split preconditioner.
     ///
     /// The pressure/port coupling uses the shared field split. The cavity
-    /// factor is ILU below 4 kHz and multifrontal BLR from 4 kHz upward;
+    /// factor is ILU below 4 kHz and multifrontal BLR from 4 kHz upward.
+    /// Sealed driver-basis runs can opt into out-of-core MUMPS.
     /// driver blocks remain exact 2x2 solves.
     pub fn build_field_split_preconditioner(
         &self,
@@ -258,9 +259,16 @@ impl CompressedMonolithicProductOperator {
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();
-        // The 4 kHz reference stalls with interior ILU(0). BLR restores a
-        // converged coupled solve while retaining the compressed exterior.
-        let acoustic = if self.driver_velocity_basis.is_some() {
+        // The 4 kHz reference stalls with interior ILU(0). BLR or opt-in
+        // MUMPS restores the coupled solve with the compressed exterior.
+        let acoustic = if self.driver_velocity_basis.is_some()
+            && std::env::var_os("PHASE_B6_MUMPS").is_some()
+        {
+            sonium_coupling::monolithic::build_pressure_only_field_split_preconditioner_with_mumps(
+                &self.fem,
+                &self.exterior,
+            )
+        } else if self.driver_velocity_basis.is_some() {
             sonium_coupling::monolithic::build_pressure_only_field_split_preconditioner_with_blr(
                 &self.fem,
                 &self.exterior,

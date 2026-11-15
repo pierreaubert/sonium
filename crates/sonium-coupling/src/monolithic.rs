@@ -29,6 +29,9 @@ use sonium_solvers::{
     FgmresConfig, IluConfig, IluPreconditioner, SparseLuFactorization, fgmres_preconditioned,
 };
 
+mod mumps;
+use mumps::MumpsFactor;
+
 /// Errors raised by the product-independent monolithic acoustic operator.
 ///
 /// Product crates keep their own error enums (fixture, mesh-bridge, design
@@ -403,6 +406,7 @@ enum InteriorPressureInverse {
     Ilu(IluPreconditioner<Complex64>),
     SparseLu(SparseLuFactorization<Complex64>),
     Blr(MultifrontalBlrFactorization<Complex64>),
+    Mumps(MumpsFactor),
 }
 
 impl InteriorPressureInverse {
@@ -411,6 +415,7 @@ impl InteriorPressureInverse {
             Self::Ilu(factor) => factor.apply(rhs),
             Self::SparseLu(factor) => factor.apply(rhs),
             Self::Blr(factor) => factor.solve(rhs),
+            Self::Mumps(factor) => factor.solve(rhs),
         }
     }
 }
@@ -829,6 +834,29 @@ pub fn build_pressure_only_field_split_preconditioner_with_blr(
         )
         .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?,
     );
+    build_pressure_only_field_split_preconditioner_with_interior(fem, exterior, interior)
+}
+
+/// Build a sealed-cavity pressure field split with an out-of-core MUMPS factor.
+///
+/// Set `PHASE_B6_MUMPS_SHIM` to the matching native shim library and optionally
+/// set `PHASE_B6_MUMPS_OOC_DIR` to an existing scratch directory.
+///
+/// # Errors
+/// Returns an error if the native shim, cavity factor, or exterior inverse fails.
+pub fn build_pressure_only_field_split_preconditioner_with_mumps(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
+    let interior = InteriorPressureInverse::Mumps(MumpsFactor::factorize(fem)?);
+    build_pressure_only_field_split_preconditioner_with_interior(fem, exterior, interior)
+}
+
+fn build_pressure_only_field_split_preconditioner_with_interior(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+    interior: InteriorPressureInverse,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
     let interior_size = fem.num_rows();
     let pressure_size = interior_size + exterior.num_dofs;
     let exterior_inverse = hmatrix_self_cluster_inverse(exterior)?;

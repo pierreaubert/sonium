@@ -19,6 +19,7 @@ sonium-fem = { workspace = true }
 sonium-solvers = { workspace = true }
 sonium-xem = { workspace = true }
 num-complex = { workspace = true }
+libloading = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
