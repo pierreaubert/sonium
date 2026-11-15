@@ -2232,3 +2232,25 @@ have SHA-256
 `b5fd5c2ffb69ded40c9d4df28e81109bfeafdc020c7414584b28f87fae0329a7`,
 `d256394a8957c3b0ed1ad1b44695cc045cbc6af6dc73d3c4f164f66c89d300cc`, and
 `38dff0c49db9082046b3f853a082073ad064b3ab133fa26d8a50ac0e05afe37d`.
+
+### B6 finer 8 kHz physical point (2026-11-15)
+
+The clean main revision `4f1e5d94` ran the opt-in driver basis and
+hierarchical targets on a checked 0.006 m Gmsh mesh at 8 kHz. The mesh has
+91,774 interior nodes, 520,908 tetrahedra, 34,120 boundary faces, and a
+0.013102 m maximum tetrahedron edge. The coupled solve finished in 749.245 s
+with an independently recomputed `8.838e-11` true residual; `/usr/bin/time -v`
+measured 24,408,872 KiB peak resident memory. Its geometry fingerprint and
+saved model hash match the earlier clean 0.008 m, 41,895-node point.
+
+The 0.008 → 0.006 m final-step far-field pressure-equivalent change is
+**43.848%** against the 2% gate, and the largest adjacent retained-observable
+change is **82.204%**. On-axis SPL moved 113.554 → 110.396 dB. This is a
+clean single-mesh diagnostic from a later revision; it has not been admitted
+to a same-revision combined ladder. It does show that another physical high-band
+refinement remains necessary. The ignored report, reference, and timing log
+under `target/phase-b6-driver-basis-8khz-mesh4-clean-5e380cf7/` have SHA-256
+`99a4fd3a12a228d3b54c764b0f1b25bdfd6b7da2b87ee6ec1b2f7ff3c54d2985`,
+`8094d46d158545ebf1e9d3d919c0cd0ee7308393a53b1e37b2e0585e3b742a49`, and
+`427c24dea6c1ff253116deb2fa29024da5010542d662b6f9e8b61fc937ecf72b`.
+The seven-frequency physical gate remains open.
