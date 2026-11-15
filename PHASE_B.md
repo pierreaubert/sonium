@@ -16,7 +16,7 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. An opt-in hierarchical target partition passed a clean two-frequency 20,102-panel probe in 101.49 s with receiver parity, but setup still took 82.72% of wall. A clean full 24-frequency spin CPU probe measured a 75.54% setup-share lower bound; the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Clean 100,000-panel physical Tri3 CPU MLFMM solves at 400 Hz completed in 179.243 s with 30,938,612 KiB process VmHWM on the Threadripper PRO 3995WX (16 workers) and 383.864 s with 30,473,724 KiB on the i9-9900K (8 workers), after compacting redundant interlevel transfers. The matching ≥100k-panel GPU arm and ratio remain open. |
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. Other external preconditioners and solver families are outside this matched deck. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. A clean five-level 4 kHz ladder brought the final far-field change to 1.842%, while the latest maximum product-observable change remained 6.283%. The seven-frequency gate remains unpassed, and no optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. A clean five-level 4 kHz ladder brought the final far-field change to 1.842%, with a 6.283% adjacent product-observable change. An isolated MUMPS sixth-level solve reached 274,465 nodes and a 9.290e-11 true residual, but its final far-field and product-observable changes rose to 12.123% and 12.573%. A same-host isolated driver-basis trial reduced 91,774-node solve time by 1.813× and peak memory by 42.7% with far-field parity. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
 The frequency-adaptive follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved. Their
@@ -2133,5 +2133,60 @@ most `2.9e-14` dB. The ignored reference, report, and timing log under
 `9cb0cc444f19cd1972f42d0324eb9920c141ed4fb30a43a95254680071006c66`, and
 `312060268032e43adfeac6c8b361e28f2f0ec2927d1c599a4494d9169107bee8`.
 These runs show that the cavity factor can be inexpensive while exterior
-assembly and coupled field evaluation dominate this size. A sixth-level
-field and the seven-frequency physical gate remain open.
+assembly and coupled field evaluation dominate this size. With eight workers
+and a 175 GiB virtual-memory cap, the same isolated MUMPS path completed the
+274,465-node, 1,608,253-tetrahedron sixth 4 kHz mesh in 5,410.906 s. MUMPS
+factored the cavity in 23.763 s, and the coupled solve reached a `9.290e-11`
+true residual in one FGMRES iteration. `/usr/bin/time -v` measured
+165,453,076 KiB peak resident memory. The measured maximum tetrahedron edge
+was 0.008584 m. The far-field on-axis/60-degree/directivity quantities were
+107.7713/83.8835/14.0946 dB. Relative to the clean 148,590-node fifth
+point, the same `ProductFarFieldQoi::pressure_equivalent_change` formula gives
+a **12.123%** final-step far-field change; the same retained-observable
+formula gives **12.573%**. Both exceed the 2% criterion. This is a dirty
+single-mesh trial, so the clean same-revision combiner cannot admit it and no
+promotion is claimed. The ignored report, reference, and timing log under
+`target/phase-b6-mumps-4khz-mesh6-coupled-175g-trial/` have SHA-256
+`1c2a2ae4cc00b9fa83bf23d1d0ca3b76e8093ff4bf5fb13a3a7b980cd7a8880e`,
+`4788f1cda3abc437e78ba9cd2886e9f735e630126c3f80dcb5d8b98ca5866f72`, and
+`f0fa0c9c63464639609983cdc139a5dc3b8b6cfa737e07f3acbd00ccc6520ffa`.
+The seven-frequency physical gate remains open.
+
+### B6 sealed-driver basis and hierarchical-target trial (2026-11-15)
+
+An isolated worktree at `../tmp/sonium-b6-hier-target-trial` groups exterior
+targets hierarchically while retaining disjoint source leaves. For a sealed
+product at 4 kHz or above, a second opt-in path constructs one exact stabilized
+TBEM right-hand-side column per driver and applies those columns directly in
+the coupled forward, transpose, and Hermitian operators. It avoids storing a
+separate exterior velocity H-matrix and uses a pressure-only field split.
+The coupled FEM/BEM system, physical mesh, and independently recomputed true
+residual remain intact. Focused tests passed for cluster partitioning, exact
+right-hand-side parity, and all three operator actions. Both changes remain
+experimental and the worktrees are dirty.
+
+On the identical 91,774-node, 34,120-boundary-face 4 kHz Gmsh mesh on
+`spin.local` with eight workers, hierarchical targets alone took 1,374.449 s
+and 42,539,536 KiB peak resident memory. Hierarchical targets plus the driver
+basis took 757.909 s and 24,360,452 KiB peak resident memory, a 1.813×
+same-host speedup and 42.7% lower peak memory. The latter converged in one
+FGMRES iteration with a `9.0085e-11` coupled true residual. Its three
+far-field quantities differed from the clean BLR reference by at most
+`1.711e-11` dB; the mesh fingerprint matched exactly. The ignored driver-basis
+report, reference, and timing log under
+`target/sonium-b6-driver-basis-mesh4-trial/` have SHA-256
+`c829a24693eee3f0dfe3a7ca7dc62e775ccd53fdbb6fdce4967ec8902ab92a10`,
+`01daee2821016b317ea13e5b475f10702b07c50bd0acf3c374dcff31a297708e`, and
+`eba109c622f8f7620674687fddab464402baed1d11eebd286126befcb894ea91`.
+
+The combined driver-basis and out-of-core MUMPS path also passed a physical
+24,186-node 4 kHz smoke run on the same Gmsh fingerprint as the clean BLR
+mesh-2 point. Its coupled true residual was `9.755e-11`, and the three
+far-field quantities differed by at most `8.015e-11` dB. It took 129.677 s
+and 3,295,864 KiB peak resident memory while the much larger sixth-mesh job
+ran concurrently; no controlled timing comparison is inferred. The ignored
+report, reference, and log under `target/phase-b6-mumps-basis-4khz-mesh3-trial/`
+have SHA-256
+`b5fd5c2ffb69ded40c9d4df28e81109bfeafdc020c7414584b28f87fae0329a7`,
+`d256394a8957c3b0ed1ad1b44695cc045cbc6af6dc73d3c4f164f66c89d300cc`, and
+`38dff0c49db9082046b3f853a082073ad064b3ab133fa26d8a50ac0e05afe37d`.
