@@ -588,6 +588,20 @@ The current performance records and their concurrency limits are in
   `target/phase-b3-cluster-indices-candidate-5120.log` (SHA-256
   `6eedcc297ebe4a820797f1ebdfa08f2bd870d7c88cc36b65788ff7fb826b6580`
   and `0c6f15fbdfbc12c22c05f04341c9d3971a6bd6105b2922ee0cf19eaedb51108a`).
+- **2026-11-15 edge-kernel trigonometry:** The planar Helmholtz edge
+  remainder now reuses its already-computed cosine outside `|kr| < 0.1`;
+  the half-angle expression stays in the small-phase branch. An isolated
+  16-worker paired trial on the same 20,102-panel speaker at 200 and 800 Hz
+  reduced operator build from 83.899 to 77.638 s (7.46%) and sweep wall
+  from 101.539 to 95.024 s (6.42%). The largest receiver difference was
+  `5.251e-12` relative; both compressed true residuals remained below
+  `1e-7`, and the ACA fallback count stayed 5,329. All 63 integration
+  library tests passed. This single shared-host pair is diagnostic and does
+  not establish a 24-frequency timing interval or B3's <15% setup target.
+  The ignored baseline/trial JSON files are
+  `target/phase-b3-edge-trig-200-800-{baseline,trial}-1910f026.json`
+  (SHA-256 `10ef7b5c93ccf0e01ae691422c2b0bb5b63a04cf57bcff65b14fa905f531137c` /
+  `34192918bdffb39fe5154c0acebd24c720d2ee57260433538288fc0d79bd18e5`).
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 

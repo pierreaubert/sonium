@@ -45,7 +45,13 @@ fn helmholtz_gradient_remainder(phase: f64, distance: f64) -> Complex64 {
     // starts at x^3; its series through x^9 has <3e-14 relative truncation
     // error at |x|=0.1 and avoids cancellation of x*cos(x)-sin(x).
     let (sin, cos) = phase.sin_cos();
-    let real = 2.0 * (phase * 0.5).sin().powi(2) - phase * sin;
+    // The cosine already computed above gives the same numerator away from
+    // zero; keep the half-angle form where 1 - cos(x) loses precision.
+    let real = if phase.abs() < 0.1 {
+        2.0 * (phase * 0.5).sin().powi(2) - phase * sin
+    } else {
+        1.0 - cos - phase * sin
+    };
     let imaginary = if phase.abs() < 0.1 {
         let square = phase * phase;
         phase
