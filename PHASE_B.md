@@ -2502,3 +2502,21 @@ On-axis SPL moved 112.103 → 112.289 dB. Both spatial errors remain above
 `d90a87aa9fb37b628f79966ad6be377d2ba3acfa92e8f4340283fb65a321265c`,
 `dc32597f19b7400eda33e0a0268f93b9df23586ab331690b8a45800be96a8922`, and
 `cda6150874ef291ed526e4d22eafd89e4b3248d6f3ad17a33616e48fca4fa805`.
+
+A clean local Threadripper PRO 3995WX diagnostic from the same `82b6cbc2`
+revision completed the intermediate 0.0075 m mesh: 51,200 vertices,
+284,372 tetrahedra, 22,866 boundary faces, 398,204 pressure DOFs, and a
+0.015739 m maximum edge. With eight workers, it took 1,153.396 s, peaked
+at 80,319,832 KiB resident memory, and reached a `7.921e-11` coupled
+relative residual. Comparing it with the `spin.local` points, the
+0.008 → 0.0075 m far-field pressure-equivalent change is **5.438%** and
+the retained-observable change is **28.069%**. The 0.0075 → 0.007 m changes
+are **1.236%** and **20.076%**, respectively. The latter far-field step
+meets 2%, while the retained-observable step does not; this comparison
+crosses CPU classes, so a same-host intermediate solve is being checked.
+The ignored local report, reference, and timing log at
+`target/sonium-b6-p2-8khz-mesh15-local-82b6cbc2/` (log alongside the
+directory) have SHA-256
+`0495cfa5b28745f9622b5bfe8c15ce16cb265b0acdddc394cfa67bad1457a0fc`,
+`8e85433b81cbcf8616d384f03c9f5b81a9672bc343a3480e503c478d3e62d898`, and
+`17e06ab84f303294083d60b589b15db821770f46c1f98bc88bd8342385176210`.
