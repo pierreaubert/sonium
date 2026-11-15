@@ -39,6 +39,7 @@ pub use sonium_coupling::{
     CompressedMonolithicFemBemOperator, CompressedMonolithicFieldSplitPreconditioner,
     CompressedMonolithicSolution, DEFAULT_MONOLITHIC_MAX_DOFS, MonolithicCoupledSolution,
     build_pressure_port_field_split_preconditioner,
+    build_pressure_port_field_split_preconditioner_with_blr,
     build_pressure_port_field_split_preconditioner_with_sparse_lu, build_velocity_mode_hmatrix,
 };
 
@@ -51,7 +52,7 @@ use crate::product_acoustic_mesh::{ProductInteriorMesh, ProductInteriorPatchKind
 use crate::product_design::{ProductDesign, ProductDesignError};
 use crate::structural_acoustic::StructuralAcousticModalBlock;
 
-const PRODUCT_SPARSE_LU_MIN_FREQUENCY_HZ: f64 = 4_000.0;
+const PRODUCT_BLR_MIN_FREQUENCY_HZ: f64 = 4_000.0;
 
 /// Errors raised by the dense monolithic acoustic reference.
 #[derive(Debug, thiserror::Error)]
@@ -236,7 +237,7 @@ impl CompressedMonolithicProductOperator {
     /// Build the product field-split preconditioner.
     ///
     /// The pressure/port coupling uses the shared field split. The cavity
-    /// factor is ILU below 4 kHz and exact sparse LU from 4 kHz upward;
+    /// factor is ILU below 4 kHz and multifrontal BLR from 4 kHz upward;
     /// driver blocks remain exact 2x2 solves.
     pub fn build_field_split_preconditioner(
         &self,
@@ -255,10 +256,10 @@ impl CompressedMonolithicProductOperator {
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();
-        // The 4 kHz reference stalls with interior ILU(0); exact sparse LU
-        // restores a converged coupled solve while retaining compressed BEM.
-        let acoustic = if self.frequency_hz >= PRODUCT_SPARSE_LU_MIN_FREQUENCY_HZ {
-            build_pressure_port_field_split_preconditioner_with_sparse_lu(
+        // The 4 kHz reference stalls with interior ILU(0). BLR restores a
+        // converged coupled solve while retaining the compressed exterior.
+        let acoustic = if self.frequency_hz >= PRODUCT_BLR_MIN_FREQUENCY_HZ {
+            build_pressure_port_field_split_preconditioner_with_blr(
                 &self.fem,
                 &self.exterior,
                 &self.velocity,

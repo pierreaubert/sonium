@@ -36,6 +36,7 @@ pub use monolithic::{
     CompressedMonolithicFemBemOperator, CompressedMonolithicFieldSplitPreconditioner,
     CompressedMonolithicSolution, DEFAULT_MONOLITHIC_MAX_DOFS, MonolithicCoupledSolution,
     MonolithicCouplingError, build_pressure_port_field_split_preconditioner,
+    build_pressure_port_field_split_preconditioner_with_blr,
     build_pressure_port_field_split_preconditioner_with_sparse_lu, build_velocity_mode_hmatrix,
 };
 pub use power::{InterfacePowerLedger, PowerLedgerError};

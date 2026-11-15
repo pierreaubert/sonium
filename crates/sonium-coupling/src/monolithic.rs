@@ -22,7 +22,7 @@ use sonium_bem::core::assembly::hmatrix::{
 };
 use sonium_bem::core::assembly::tbem::{HMatrixVelocityOperator, TbemVelocityOperatorError};
 use sonium_solvers::dense::DenseMatrix;
-use sonium_solvers::direct::lu_factorize;
+use sonium_solvers::direct::{BlrConfig, MultifrontalBlrFactorization, lu_factorize};
 use sonium_solvers::sparse::{CsrMatrix, TripletMatrix};
 use sonium_solvers::traits::{AdjointCapability, LinearOperator, Preconditioner};
 use sonium_solvers::{
@@ -402,6 +402,7 @@ pub struct CompressedMonolithicFieldSplitPreconditioner {
 enum InteriorPressureInverse {
     Ilu(IluPreconditioner<Complex64>),
     SparseLu(SparseLuFactorization<Complex64>),
+    Blr(MultifrontalBlrFactorization<Complex64>),
 }
 
 impl InteriorPressureInverse {
@@ -409,6 +410,7 @@ impl InteriorPressureInverse {
         match self {
             Self::Ilu(factor) => factor.apply(rhs),
             Self::SparseLu(factor) => factor.apply(rhs),
+            Self::Blr(factor) => factor.solve(rhs),
         }
     }
 }
@@ -765,6 +767,47 @@ pub fn build_pressure_port_field_split_preconditioner_with_sparse_lu(
         interface_weights,
         omega_density,
         InteriorPressureInverse::SparseLu(factor),
+    )
+}
+
+/// Build a pressure/port field split with compressed multifrontal cavity factors.
+///
+/// The BLR factor uses a `1e-8` compression tolerance. The coupled FGMRES
+/// caller must still verify its independently recomputed true residual.
+///
+/// # Errors
+///
+/// Returns an error if BLR factorization or field-split setup fails.
+pub fn build_pressure_port_field_split_preconditioner_with_blr(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+    velocity: &HMatrixVelocityOperator,
+    aperture_faces: &[([usize; 3], f64)],
+    aperture_bem_elements: &[usize],
+    aperture_velocity_slots: &[usize],
+    aperture_source_nodes: &[usize],
+    interface_weights: &[Vec<(usize, f64)>],
+    omega_density: Complex64,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
+    let factor = MultifrontalBlrFactorization::factorize_with_config(
+        fem,
+        &BlrConfig {
+            epsilon: 1e-8,
+            ..BlrConfig::default()
+        },
+    )
+    .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+    build_pressure_port_field_split_preconditioner_with_interior(
+        fem,
+        exterior,
+        velocity,
+        aperture_faces,
+        aperture_bem_elements,
+        aperture_velocity_slots,
+        aperture_source_nodes,
+        interface_weights,
+        omega_density,
+        InteriorPressureInverse::Blr(factor),
     )
 }
 
