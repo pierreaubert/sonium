@@ -19,9 +19,10 @@ on, not re-done. This record began on branch `phase-b` at base
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
 The frequency-adaptive follow-up below has clean physical ladder results at
-200, 500, 1,000, and 2,000 Hz. A later clean 4 kHz sparse-LU run solved all
-three levels, but its final far-field change was 28.23%, above the 2% limit.
-The seven-frequency B6 gate remains open.
+200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved, but
+their final far-field changes were 28.23% on the initial ladder and 7.64% on
+a finer ladder, both above the 2% limit. The seven-frequency B6 gate remains
+open.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
 class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
@@ -1741,6 +1742,46 @@ one `--diagnostic-mesh` index per run, then pass the three output directories
 in increasing mesh-index order. Combining only one frequency remains a
 diagnostic and exits nonzero.
 
+### Finer 4 kHz ladder and import scaling
+
+Three clean single-mesh solves at signed `cd0c6d38` used the checked
+0.0125/0.010/0.008 m Gmsh ladder and 16 Rayon workers. Their interior node
+counts were 14,817/24,186/41,895; solve timers were
+154.297/304.601/1,083.626 s; maximum true residuals were
+`8.499e-11`/`9.761e-11`/`9.569e-11`. The combined physical reference reports
+107.09% and 95.25% adjacent maximum product-observable changes and a
+**7.641%** final far-field pressure-equivalent change. It still fails the
+named 2% criterion. The ignored combined reference and report under
+`target/phase-b6-gmsh-4khz-fine-combined-clean-cd0c6d38/` have SHA-256
+`df0b087e8563904f1f3dd992bfa8cc71b2390ba0a0993be7048f3f1264c7276f`
+and `5f610b95924fb8e0f187f33e4c32844d0b8eca005e284d1cd68f907a38c0e548`.
+The report retains each input's reference/report hash and records a clean
+worktree. These are individual solves under overlapping shared-host load, so
+the timings are not a controlled scaling ratio.
+
+Three earlier finer-mesh attempts were stopped before writing reference
+points when import was found to scan every tetrahedron separately for each
+Gmsh boundary face. Commit `cd0c6d38` indexes requested faces and edges in
+one volume pass, preserving the first owning element. The `mshio`-enabled
+mesher tests passed 6/6, including a new shared-face/curve-edge ownership
+test, and the Gmsh product gate compiles. Its clean 0.0125 m point exactly
+matches the old clean point's retained far-field and monolithic evidence.
+
+An isolated dirty-worktree trial changed only the cavity factorization from
+simplicial to supernodal sparse LU. At 14,817 and 41,895 nodes its solve
+timers were 98.720 and 447.170 s versus 154.297 and 1,083.626 s in the
+clean simplicial runs. Its true residuals stayed below `1e-10`, and all
+three far-field quantities differed by less than `2e-13` dB from the matching
+clean points. Shared-host load differs across runs; these single samples do
+not establish a speedup interval. Trial reports are ignored under
+`/tmp/sonium-b6-supernodal-4khz-mesh1-trial/` and
+`/tmp/sonium-b6-supernodal-4khz-mesh3-trial/` (report SHA-256
+`e9714f23622178392fd6fb4ab7bf7bb2bb217d277f38d28c970cc75cea107d63`
+and `314a9e5c5f76befba7b2b7e90481525ad183eb14553034cdf65bdaa576f1a186`).
+Commit `6a36e363` selects the checked supernodal backend for this product
+factor. The coupling library's 13 tests and focused product
+dense/compressed parity test pass. A clean-commit supernodal ladder is next.
+
 For subsequent physically resolved ladders, the checked Gmsh generator
 produced 0.010/0.008/0.006 m cavity meshes with 24,186/41,895/91,774 nodes,
 129,487/230,373/520,908 tetrahedra, and measured maximum edges
@@ -1752,5 +1793,7 @@ and `88cbc5ea6232d78a9458a993a0c7e2057f068d053d9c6ae7d6608b9187fc02bd`,
 respectively. A further 0.004 m checked Gmsh mesh has 274,465 nodes,
 1,608,253 tetrahedra, and a 0.008584 m maximum edge; its ignored mesh has
 SHA-256 `032b83ef38240e9fb76f2073b30750a07fd22d0f0839b3e9ab94120dfc57d1a3`.
-These finer meshes are geometry checks only; no 4, 8, or 16 kHz field solve
-on them is claimed. The seven-frequency promotion gate remains unpassed.
+The 0.006 and 0.004 m meshes remain geometry checks only; the 0.010 and
+0.008 m meshes now have solved 4 kHz points above. No 8 or 16 kHz field
+solve on these meshes is claimed. The seven-frequency promotion gate remains
+unpassed.
