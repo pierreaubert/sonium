@@ -7,22 +7,31 @@ H1, PCG true-residual certification, GMRES candidate fix) are built
 on, not re-done. This record began on branch `phase-b` at base
 `44e1531d`; the changes are now on `main`.
 
-## Acceptance status (2026-11-14 follow-up)
+## Acceptance status (2026-11-15 follow-up)
 
 | Item | Current acceptance state |
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. An opt-in hierarchical target partition passed a clean two-frequency 20,102-panel probe in 101.49 s with receiver parity, but setup still took 82.72% of wall. The full 24-frequency CPU sweep has not been rerun, and the broad <15% target remains unmet. |
+| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. An opt-in hierarchical target partition passed a clean two-frequency 20,102-panel probe in 101.49 s with receiver parity, but setup still took 82.72% of wall. A clean full 24-frequency spin CPU probe measured a 75.54% setup-share lower bound; the broad <15% target remains unmet. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Clean 100,000-panel physical Tri3 CPU MLFMM solves at 400 Hz completed in 179.243 s with 30,938,612 KiB process VmHWM on the Threadripper PRO 3995WX (16 workers) and 383.864 s with 30,473,724 KiB on the i9-9900K (8 workers), after compacting redundant interlevel transfers. The matching ≥100k-panel GPU arm and ratio remain open. |
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. Other external preconditioners and solver families are outside this matched deck. |
-| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. The seven-frequency gate remains unpassed, and no optimum was promoted. |
+| B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. A clean five-level 4 kHz ladder brought the final far-field change to 1.842%, while the latest maximum product-observable change remained 6.283%. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
 The frequency-adaptive follow-up below has clean physical ladder results at
-200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved, but
-their final far-field changes were 28.23% on the initial ladder, 7.64% on a
-finer three-level ladder, and 33.46% on a four-level ladder, all above the
-2% limit. The seven-frequency B6 gate remains open.
+200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved. Their
+final far-field changes were 28.23% on the initial ladder, 7.64% on a finer
+three-level ladder, 33.46% on a four-level ladder, and 1.842% after adding a
+148,590-node fifth level. The fifth level meets the named 2% far-field
+last-step limit, but its adjacent maximum product-observable change is 6.283%
+and the full-ladder maximum is 107.087%. The seven-frequency B6 gate remains
+open.
+
+A clean 20,102-panel, 24-frequency CPU operator probe on `spin.local` measured
+75.538% of wall in operator and preconditioner setup, as a lower bound. All
+24 compressed true residuals passed. This completes the broad B3 diagnostic
+sweep but still fails its <15% setup target; the signed-source record is in
+`perf/phase-b-spin-b3-2026-11-15.md`.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
 class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
@@ -544,8 +553,7 @@ The current performance records and their concurrency limits are in
   residuals remained below `1e-7`. These are sequential runs on a
   shared host, without a confidence interval. The operator probe is
   diagnostic-only. The clean two-frequency setup share was **82.72%**;
-  a clean full 24-frequency rerun and B3's **<15%** broad setup
-  acceptance are still open. Ignored clean JSON files are
+  B3's **<15%** broad setup acceptance is still open. Ignored clean JSON files are
   `target/phase-b3-hier-coarse-clean-9ceec0cf.json` and
   `target/phase-b3-hier-20k-twofreq-clean-9ceec0cf.json` (SHA-256
   `a5ea48a3f514471acea8910d5e36cd59347fb156a1bc332c09a4e73826fd3fb2`,
@@ -557,6 +565,17 @@ The current performance records and their concurrency limits are in
   `c44c2d5ec83a51d9ff85e0a67270c7bd8b6ff2132216a5547b9db4af495d40de`,
   `ed40046059586bd6e8bda4e170dda578950e4d06ecf593ab8acbf44ee3c21919`,
   `66ecabac115f9ef0b1bc2ab4a4181d2941dc22217a64aa9358dbf6ba8ce39a53`).
+
+- **2026-11-15 full speaker setup probe on the second CPU class:** A
+  clean, SSH-signed source snapshot on `spin.local` ran the same 20,102-panel
+  production compressed speaker path for all 24 frequencies from 200 to
+  800 Hz with eight Rayon workers. All compressed true residuals were below
+  `1e-7`. Its 2,800.014 s wall included 2,114.892 s operator build and
+  0.180 s preconditioner build, giving a **75.538% setup-share lower bound**.
+  The diagnostic probe does not repeat dense/compressed receiver parity.
+  The measured lower bound exceeds B3's <15% target. Source-tree identity,
+  command, memory, and raw hashes are in
+  `perf/phase-b-spin-b3-2026-11-15.md`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
@@ -1815,3 +1834,35 @@ The 0.004 m mesh remains a geometry check only. The 0.010, 0.008, and
 0.006 m meshes have solved 4 kHz points above. No 8 or 16 kHz field solve
 on these meshes is claimed. The seven-frequency promotion gate remains
 unpassed.
+
+### Fifth 4 kHz physical mesh level (2026-11-15)
+
+The checked 0.005 m Gmsh mesh has 148,590 nodes, 857,467 tetrahedra, and a
+0.010813 m measured maximum edge. Its fluid volume is 0.020 m³, and its
+driver patches are marked. The ignored mesh has SHA-256
+`5c94e2b59758d8ae098078d3724c134cfc0261bc661d45b190b61d0caf07ae0b`;
+the ignored JSON manifest has SHA-256
+`245d69bc08d8cd5be38622f38f50c49b951e2ad267fee9041dd2a2a64312a54f`.
+
+A clean single-mesh run from signed revision `613114d3`, using the same
+saved model and four preceding mesh identities, completed the 4 kHz solve
+in 3,047.042 s. Its independently recomputed interior and exterior relative
+residuals were `1.416e-13` and `9.112e-11`. The process was bounded by 170
+GiB virtual memory and two hours wall; its highest sampled resident memory
+was 119,308,172 KiB (113.8 GiB), which is a sample rather than a process
+high-water measurement. The ignored single-mesh report and reference under
+`target/phase-b6-gmsh-4khz-supernodal-mesh5-clean-613114d3/` have SHA-256
+`de28ac16c06cbed987f77b592bdce42254ede5ad19611ed843a5403dd877d2de`
+and `a9e32d20519b4b7feb8a66a429cea0a825a43f69145b5259ddc7443ab887d2fb`.
+
+Combining all five clean, same-revision single-mesh points gives a **1.842%**
+0.006→0.005 m far-field last-step change, below the named 2% limit. The
+latest adjacent maximum product-observable change is **6.283%**; the earlier
+adjacent changes are 107.087%, 95.246%, and 45.986%. The full-ladder
+maximum remains 107.087%. The ignored combined report and reference under
+`target/phase-b6-gmsh-4khz-supernodal-five-level-clean-613114d3/` have
+SHA-256 `65db04dc4e259bac363d16ba285bc0a96f7009645e26f0ecd4f397d4c61247b5`
+and `d8704347eb0fbe8d1a96e4dfbec1f78845bba672a2be8e34d075245a318add16`.
+The combiner exits nonzero by design because one frequency cannot pass the
+seven-frequency broadband gate. No 8 or 16 kHz physical field point or
+candidate promotion follows from this diagnostic.
