@@ -626,6 +626,20 @@ The current performance records and their concurrency limits are in
   have SHA-256 `2fb1107343ba3eb9801810d0e4714d2df127bcdbaa9f1982db43594131069c11`,
   `1211d4b65e17dffb079522fd26a538ff23901391bedaea161bcdf8d9c429ae95`, and
   `7ff5101f6df33a3d5b85e11800290dbc8bd8938f36510133e1cd91347c6c5fe8`.
+- **2026-11-15 MLFMM separation trial:** An isolated source snapshot of
+  `279443fd` on `spin.local` compared exact and MLFMM actions at 800 Hz on
+  the same 20,102-panel speaker, using expansion order 16, 32 panels per
+  leaf, and one deterministic oscillatory complex vector. Raising the
+  minimum geometric far-pair separation from `3.0` to `4.0` reduced
+  relative action error from `4.476e-6` to `3.003e-6`, while operator build
+  increased from 20.725 to 24.373 s and process peak RSS increased from
+  5,556,812 to 9,903,596 KiB. Both errors exceed the `1e-6` action gate;
+  the probe vector differs from the earlier smooth vector, so its absolute
+  errors are not comparable to the preceding trial. The threshold change
+  was not merged. Ignored logs are
+  `target/sonium-b3-mlfmm-threshold-{baseline,threshold4}.log` (SHA-256
+  `927adfdb2c962760c4c9f256ac0d3eec63c2a3b78a81efd0b7059e49ea0f8041`
+  and `9e74fc589c18fdb3b82a7b5a9570ca6fa625b779d265a8c84638debbc538837d`).
 - **2026-11-15 ACA-variant trial:** An isolated, dirty trial selected the
   existing ACA+ or partial-pivot builder in the speaker path without changing
   the default HCA production path. Both alternatives passed the 1,984-panel
