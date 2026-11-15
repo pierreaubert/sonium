@@ -20,6 +20,8 @@ on, not re-done. This record began on branch `phase-b` at base
 
 The frequency-adaptive follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. The seven-frequency B6 gate remains open.
+A clean 4 kHz attempt failed to solve its first mesh; it adds no convergence
+point to the retained four-frequency evidence.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
 class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
@@ -1676,3 +1678,36 @@ cargo run --locked -p sonium-sim-speaker \
 Each diagnostic and the four-frequency verdict intentionally exit nonzero
 because a single frequency or an incomplete frequency set cannot pass the
 seven-frequency gate; their JSON reports retain the physical results.
+
+### 2026-11-15 high-frequency solve diagnosis
+
+On clean signed revision `e6aedea3`, a 4 kHz diagnostic used the checked
+0.02/0.015/0.0125 m Gmsh ladder and 16 Rayon workers. Its first (0.02 m)
+mesh failed the compressed product reference after all 16,000 allowed
+FGMRES iterations; the independently recomputed relative residual was
+`9.9967218273644e-1`. No second or third mesh was solved, and no 4 kHz
+mesh-convergence result exists. The run spent 1,457.501 s in the attempted
+sweep and reached 1,596,692 KiB process `VmHWM`. The ignored
+`target/phase-b6-gmsh-4khz-adaptive-clean-e6aedea3/gate_report.json`
+(SHA-256 `10c36f2c89680b7cf992e8963c38a02ef76c2f9f9c698cab1f78ed81d235172d`)
+records `worktree_clean: true`, the exact revision, and the failed mesh and
+frequency. It has no `broadband_mesh_reference.json` because the physical
+solve stopped before a sweep point could be retained.
+
+An isolated, uncommitted diagnostic substituted the existing checked ILUTP
+factor for the cavity ILU(0) and requested only the first 4 kHz mesh. It
+produced no solution or residual report within a 1,200 s wall cap (exit
+124). The source change was reverted; this timeout does not establish an
+ILUTP convergence result. Its ignored log has SHA-256
+`03e8b8bdf16a40ddb3fae58be6beae11a4cb56698356826d6bf690b2c20e2f3c`.
+
+For subsequent physically resolved ladders, the checked Gmsh generator
+produced 0.010/0.008/0.006 m cavity meshes with 24,186/41,895/91,774 nodes,
+129,487/230,373/520,908 tetrahedra, and measured maximum edges
+0.02157/0.01741/0.01310 m. Each retains the 0.020 m³ cavity volume and
+marked driver patches. Their ignored JSON manifests have SHA-256
+`100a56c94948b632f3959e7bcaabe63a8b69797a5e3806891b3a13a5ddf8935b`,
+`094313831a00f8e45ddb070ea39b5f84c7fd1eeae8717235685c9a7813a43e16`,
+and `88cbc5ea6232d78a9458a993a0c7e2057f068d053d9c6ae7d6608b9187fc02bd`,
+respectively. These are geometry checks only; no 4, 8, or 16 kHz field solve
+on them is claimed. The seven-frequency promotion gate remains unpassed.
