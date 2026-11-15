@@ -659,6 +659,26 @@ The current performance records and their concurrency limits are in
   criterion remains open. The ignored threshold-5 and threshold-6 logs have
   SHA-256 `774d341b39d5d45b08f7d08013a179b367480041c40fc6c8a663a5b0f3ad7d67`
   and `678d2f64582a72d291588b734558e038b96987de76f8ded844c7522b602c8e1b`.
+- **2026-11-15 loaded MLFMM speaker solve trial:** The isolated
+  20,102-panel, 800 Hz test prescribed a unit woofer velocity and assembled
+  the stabilized TBEM right-hand side separately; the MLFMM operator builder
+  itself leaves its RHS at zero. An earlier zero-load test therefore gave a
+  trivial zero-iteration solve and is not convergence evidence. With order 16
+  and exact leaf self-block inverses as a block-Jacobi preconditioner, the
+  threshold-6 and threshold-8 variants both reported approximate convergence
+  in 138 iterations. Their independent exact TBEM residuals were `7.007e-5`
+  and `2.986e-5`, respectively, above the `1e-6` acceptance limit. Their
+  single-vector action errors were `6.149e-7` and `3.869e-7`; preconditioner
+  setup took 0.061/0.070 s and solve 54.028/55.944 s. Operator setup took
+  51.695/82.620 s while another large benchmark shared the host, so these
+  are not controlled timing comparisons. Peak process RSS was 24,878,584/
+  25,501,924 KiB. A separate near-field ILU attempt spent 23:56 on serial
+  setup without reaching a solve and was stopped. Neither threshold variant
+  was merged; exact solve and receiver parity, along with the full-sweep
+  <15% setup target, remain open. The ignored loaded-solve logs under the
+  isolated worktree's `target/` have SHA-256
+  `c095b54397eda7bbb78705348c095fc882eb48ea114bfaeaed1c068795a761a1`
+  and `ff8c618523cc9cfd9a20aecf18a7f0069d4b1546f19193573cd0b336fd0f1b00`.
 - **2026-11-15 ACA-variant trial:** An isolated, dirty trial selected the
   existing ACA+ or partial-pivot builder in the speaker path without changing
   the default HCA production path. Both alternatives passed the 1,984-panel
@@ -2171,7 +2191,6 @@ promotion is claimed. The ignored report, reference, and timing log under
 `f0fa0c9c63464639609983cdc139a5dc3b8b6cfa737e07f3acbd00ccc6520ffa`.
 The seven-frequency physical gate remains open.
 
-
 ### B6 sealed-driver basis and hierarchical-target trial (2026-11-15)
 
 The opt-in implementation in SSH-signed `b77c795e` groups exterior targets
@@ -2361,3 +2380,41 @@ under `target/phase-b6-driver-basis-16khz-mesh5-trial/` have SHA-256
 `b31107305d34398bffc44320e8c7c5cf2da41b09078438b6636e71b6b9a0b68e`, and
 `7523b30b60e196fa440ac4af2630708002f18897424d8477762008470fdceff6`.
 The seven-frequency physical gate remains open.
+
+### B6 148,590-node 8 kHz refinement (2026-11-15)
+
+The isolated driver-basis and hierarchical-target path completed the same
+checked 0.005 m Gmsh mesh at 8 kHz on `spin.local`. Its 148,590 nodes,
+857,467 tetrahedra, 47,062 boundary faces, 0.010813 m maximum edge, and
+model hash match the preceding 16 kHz mesh and the earlier 91,774-node 8 kHz
+model. With eight workers and an 80 GiB virtual-memory cap, the solve took
+1,601.924 s, peaked at 46,901,772 KiB resident memory, and reached an
+`8.353e-11` true residual.
+
+Against the 91,774-node 0.006 m 8 kHz point, the far-field
+pressure-equivalent change is **34.769%** and the largest retained-observable
+change is **99.361%** (woofer velocity and its interface flow). On-axis SPL
+moved 110.396 → 112.987 dB. The algebraic solve passed, but both adjacent
+physical errors exceed the 2% gate. The source snapshot is dirty, so it
+cannot enter the clean same-revision combined ladder. The ignored report,
+reference, and timing log under `target/phase-b6-driver-basis-8khz-mesh5-trial/`
+have SHA-256
+`4eae71de96e8776e6d0426692e212328cefcc60a142972a6472756a0b097db65`,
+`93af97491b2d6b45e1a0aeec9029374f5fdaecb6490db40611e249413c692c5c`, and
+`6528cb74309c8d49d96686425e8391a1ca04ce8bbaa814509b2a4f98ae114e82`.
+
+### B6 eighth 4 kHz mesh resource limit (2026-11-15)
+
+A clean-source diagnostic attempted the checked 0.0032 m Gmsh mesh with
+510,095 interior nodes, 3,027,253 tetrahedra, and 0.007240 m maximum edge.
+With eight workers, out-of-core MUMPS, and a 180 GiB address-space cap, the
+process ran 1:23:24, reached 185,144,432 KiB peak resident memory, then
+failed a 540,688-byte allocation at the cap (signal 6, process exit 134).
+It produced no solve report or physical observable. The seventh 4 kHz mesh
+remains the largest completed point, above the 2% gate. The checked eighth
+mesh, metadata, and generation log under `target/` have SHA-256
+`af6171625366da8b0a3bd234e370870a4e7a0fa3581853a05f45da5a22555105`,
+`ffa0871eb7d9bedeaffaf2f99ae22638a24a99a60bc21864d3aa83cbb13f84e0`, and
+`edcf252af4384a9593c8ffc0b11fccb5ba874874091548832f7c8bb4234079e8`.
+The ignored failure log `target/phase-b6-mumps-basis-4khz-mesh8-180g-clean-31257ab8.log`
+has SHA-256 `3bb91f8a24175f8811b3077401306decc0efe35c83805c7321192405ec503bed`.
