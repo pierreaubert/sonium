@@ -576,6 +576,18 @@ The current performance records and their concurrency limits are in
   The measured lower bound exceeds B3's <15% target. Source-tree identity,
   command, memory, and raw hashes are in
   `perf/phase-b-spin-b3-2026-11-15.md`.
+- **2026-11-15 discarded far-block index trial:** An isolated build reused
+  each cluster's filtered element or higher-order proxy index list instead
+  of allocating two vectors for every far-field block. The 57 H-matrix
+  library tests passed. In paired eight-worker `spin.local` 5,120-panel
+  sphere probes, the signed baseline built in 12.49 s and the candidate in
+  12.60 s. Both produced 116,236 dense blocks, 37,428 low-rank blocks,
+  361.5 MiB stored size, and the identical reported matvec value. This
+  single pair showed no setup improvement, so the code change was reverted.
+  Ignored logs are `target/phase-b3-cluster-indices-baseline-5120.log` and
+  `target/phase-b3-cluster-indices-candidate-5120.log` (SHA-256
+  `6eedcc297ebe4a820797f1ebdfa08f2bd870d7c88cc36b65788ff7fb826b6580`
+  and `0c6f15fbdfbc12c22c05f04341c9d3971a6bd6105b2922ee0cf19eaedb51108a`).
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
@@ -1866,3 +1878,59 @@ and `d8704347eb0fbe8d1a96e4dfbec1f78845bba672a2be8e34d075245a318add16`.
 The combiner exits nonzero by design because one frequency cannot pass the
 seven-frequency broadband gate. No 8 or 16 kHz physical field point or
 candidate promotion follows from this diagnostic.
+
+### Compressed cavity factor and sixth-mesh bound (2026-11-15)
+
+Signed revision `b6b79d7b` selects a multifrontal BLR cavity factor at
+4 kHz and above, with a `1e-8` factor tolerance. The coupled FGMRES solve
+still checks its independently recomputed true residual. The 13 coupling
+library tests, the focused dense/compressed product parity test, and the
+product gate example build passed. The BLR factor is a preconditioner, not a
+replacement for the physical mesh-convergence check.
+
+Five clean 4 kHz single-mesh solves from that revision used the same checked
+0.0125/0.010/0.008/0.006/0.005 m Gmsh ladder and saved candidate. The
+14,817/24,186/41,895-node points ran on the authorized `spin.local` i9-9900K
+CPU host; the 91,774/148,590-node points ran locally. Their solve times were
+132.905/255.619/558.958/1,126.539/1,932.366 s. All five reports record
+the same model hash, signed source revision, and clean worktree; their
+maximum independently recomputed relative residual was below `1e-10`.
+The 91,774- and 148,590-node far-field values differ from the matching
+supernodal LU references by at most `4.3e-14` dB across the three retained
+quantities. These runs used different machines and shared-host loads, so
+their durations are not a controlled speedup comparison.
+
+The combined five-level reference again gives a **1.842%** last-step
+far-field pressure-equivalent change at 4 kHz. The latest adjacent maximum
+product-observable change is **6.283%**, and the full-ladder maximum is
+107.087%. The ignored combined report and reference under
+`target/phase-b6-blr-five-level-clean-b6b79d7b/` have SHA-256
+`a46226dd34fb40a47f2a2bfe79520fcad3ea4007e18241163bdb4d3c30dbdc70`
+and `0f6d39e7117146e45bbf73a159ead12747fe33`, respectively.
+The combiner exits nonzero because this is a single-frequency diagnostic;
+no broadband promotion is claimed.
+
+The next checked 0.004 m Gmsh level has 274,465 nodes, 1,608,253
+tetrahedra, and a 0.008584 m maximum edge. A clean `b6b79d7b` 4 kHz
+single-mesh attempt with 16 Rayon workers and a 175 GiB virtual-memory cap
+stopped during factorization after 36 minutes: an allocation of
+145,794,888 bytes failed. The last sampled resident memory was 156,255,276
+KiB. It wrote no reference point, so there is no sixth-level convergence
+measurement. The ignored log is
+`target/phase-b6-blr-mesh6-clean-b6b79d7b.log`. The seven-frequency
+physical gate remains open, and no optimum has been promoted.
+
+An isolated `spin.local` trial relaxed the BLR factor tolerance to `1e-5`
+on the 91,774-node 4 kHz mesh. It completed in 1,726.115 s with a
+`9.034e-11` coupled true residual; its three far-field values agreed with
+the clean `1e-8` point within `1.6e-14` dB. `/usr/bin/time -v` measured
+45,922,268 KiB peak resident memory. The corresponding clean `1e-8` run
+on the other host was sampled near 46,425,828 KiB; these different hosts
+and sampling methods do not demonstrate a useful memory reduction. The
+trial worktree was dirty by design, and the production tolerance remains
+`1e-8`. Its ignored report, reference, and log are under
+`target/phase-b6-eps1e5-mesh4-trial/` and
+`target/phase-b6-eps1e5-mesh4-trial.log` (SHA-256
+`5835e9a3feb8fb83e61a824f167b5e594cb3461c40367b41c9e053f919204a73`,
+`cc90be1b12ef4181acb9f8a7ca6b0e025248d00339bd14dbc02d85e902165dac`,
+and `26d06aa8efec61a1720f565093377c46142b58ee0cd020696e11fafd6f87c244`).
