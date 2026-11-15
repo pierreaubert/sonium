@@ -811,6 +811,38 @@ pub fn build_pressure_port_field_split_preconditioner_with_blr(
     )
 }
 
+/// Build a pressure-only field split for a sealed cavity without port unknowns.
+///
+/// # Errors
+/// Returns an error if the cavity factor or exterior block inverse fails.
+pub fn build_pressure_only_field_split_preconditioner_with_blr(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
+    let interior = InteriorPressureInverse::Blr(
+        MultifrontalBlrFactorization::factorize_with_config(
+            fem,
+            &BlrConfig {
+                epsilon: 1e-8,
+                ..BlrConfig::default()
+            },
+        )
+        .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?,
+    );
+    let interior_size = fem.num_rows();
+    let pressure_size = interior_size + exterior.num_dofs;
+    let exterior_inverse = hmatrix_self_cluster_inverse(exterior)?;
+    Ok(CompressedMonolithicFieldSplitPreconditioner {
+        interior,
+        interior_size,
+        pressure_size,
+        exterior_inverse,
+        pressure_from_aperture: DenseMatrix::from_elem(pressure_size, 0, Complex64::default()),
+        aperture_from_pressure: DenseMatrix::from_elem(0, pressure_size, Complex64::default()),
+        aperture_schur_inverse: DenseMatrix::from_elem(0, 0, Complex64::default()),
+    })
+}
+
 fn build_pressure_port_field_split_preconditioner_with_interior(
     fem: &CsrMatrix<Complex64>,
     exterior: &HMatrix,

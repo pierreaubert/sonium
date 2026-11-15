@@ -2065,12 +2065,23 @@ pub fn build_tbem_rhs_stabilized_with_beta(
         .iter()
         .map(|element| get_element_coords(element, nodes))
         .collect();
+    let active_fields = elements
+        .iter()
+        .enumerate()
+        .filter_map(|(index, element)| {
+            if element.property.is_evaluation() {
+                return None;
+            }
+            let (bc_type, bc_values) = get_bc_type_and_value(&element.boundary_condition);
+            has_nonzero_bc(&bc_values).then_some((index, bc_type, bc_values))
+        })
+        .collect::<Vec<_>>();
 
     // RHS row contributions (rayon above the machine-adaptive gate, serial
     // for small systems). Work is source × field kernel evaluations.
     let rows: Vec<(usize, Complex64)> = gated_enumerate_filter_map(
         elements,
-        num_dofs.saturating_mul(elements.len()),
+        num_dofs.saturating_mul(active_fields.len()),
         BEM_QUADRATURE_PAIRS_PER_THREAD,
         |source_index, source_element| {
             if source_element.property.is_evaluation() {
@@ -2088,15 +2099,10 @@ pub fn build_tbem_rhs_stabilized_with_beta(
                 _ => Complex64::new(0.0, 0.0),
             };
 
-            for (field_index, field_element) in elements.iter().enumerate() {
-                if field_element.property.is_evaluation() {
-                    continue;
-                }
-                let (field_bc_type, field_bc_values) =
-                    get_bc_type_and_value(&field_element.boundary_condition);
-                if !has_nonzero_bc(&field_bc_values) {
-                    continue;
-                }
+            for (field_index, field_bc_type, field_bc_values) in &active_fields {
+                let field_index = *field_index;
+                let field_bc_type = *field_bc_type;
+                let field_element = &elements[field_index];
                 let element_coords = &all_coords[field_index];
                 let integration = if field_index == source_index {
                     singular_integration(
@@ -2105,7 +2111,7 @@ pub fn build_tbem_rhs_stabilized_with_beta(
                         element_coords,
                         field_element.element_type,
                         physics,
-                        Some(&field_bc_values),
+                        Some(field_bc_values),
                         field_bc_type,
                         true,
                     )
@@ -2117,7 +2123,7 @@ pub fn build_tbem_rhs_stabilized_with_beta(
                         field_element.element_type,
                         field_element.area,
                         physics,
-                        Some(&field_bc_values),
+                        Some(field_bc_values),
                         field_bc_type,
                         true,
                     )
@@ -2125,7 +2131,7 @@ pub fn build_tbem_rhs_stabilized_with_beta(
                 local_rhs += stabilized_constant_rhs_contribution(
                     &integration,
                     field_bc_type,
-                    &field_bc_values,
+                    field_bc_values,
                     sign,
                     gamma,
                     tau,

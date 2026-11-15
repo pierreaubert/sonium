@@ -1205,6 +1205,113 @@ pub fn build_octree_clusters(elements: &[Element]) -> Vec<Cluster> {
         .collect()
 }
 
+/// Group distant target subtrees while keeping source leaves disjoint.
+///
+/// A target group is limited to 512 panels to bound dense ACA fallbacks.
+/// The separation ratio of 2.0 is the speaker path's measured policy.
+pub fn build_hierarchical_clusters(elements: &[Element]) -> Vec<Cluster> {
+    let centers: Vec<[f64; 3]> = elements.iter().map(|element| element.center).collect();
+    let octree = Octree::build(&centers, 32, 8);
+    if octree.nodes.is_empty() {
+        return Vec::new();
+    }
+
+    let mut descendants = vec![Vec::<usize>::new(); octree.nodes.len()];
+    for node_index in (0..octree.nodes.len()).rev() {
+        let node = &octree.nodes[node_index];
+        descendants[node_index] = if let Some(children) = node.children {
+            children
+                .iter()
+                .flat_map(|&child| descendants[child].iter().copied())
+                .collect()
+        } else {
+            node.element_indices.clone()
+        };
+    }
+
+    let mut node_to_cluster = vec![usize::MAX; octree.nodes.len()];
+    let mut clusters = Vec::with_capacity(octree.nodes.len());
+    for (node_index, node) in octree.nodes.iter().enumerate() {
+        let indices = &descendants[node_index];
+        if indices.is_empty() {
+            continue;
+        }
+        let mut cluster = Cluster::new(node.center);
+        cluster.element_indices = indices.clone();
+        cluster.num_elements = indices.len();
+        cluster.element_property = crate::core::types::ElementProperty::Surface;
+        cluster.radius = node.radius();
+        cluster.level = node.level;
+        cluster.num_dofs = indices
+            .iter()
+            .filter(|&&index| !elements[index].property.is_evaluation())
+            .count();
+        cluster.dofs_per_element = 1;
+        node_to_cluster[node_index] = clusters.len();
+        clusters.push(cluster);
+    }
+
+    const MAX_FAR_TARGET_ELEMENTS: usize = 512;
+    const SEPARATION_RATIO: f64 = 2.0;
+    fn partition_targets(
+        source: usize,
+        target: usize,
+        octree: &Octree,
+        descendants: &[Vec<usize>],
+        node_to_cluster: &[usize],
+        near: &mut Vec<usize>,
+        far: &mut Vec<usize>,
+    ) {
+        let target_elements = &descendants[target];
+        if target_elements.is_empty() {
+            return;
+        }
+        let source_node = &octree.nodes[source];
+        let target_node = &octree.nodes[target];
+        let dx = source_node.center[0] - target_node.center[0];
+        let dy = source_node.center[1] - target_node.center[1];
+        let dz = source_node.center[2] - target_node.center[2];
+        let distance = (dx * dx + dy * dy + dz * dz).sqrt();
+        if distance > SEPARATION_RATIO * (source_node.radius() + target_node.radius())
+            && target_elements.len() <= MAX_FAR_TARGET_ELEMENTS
+        {
+            far.push(node_to_cluster[target]);
+        } else if let Some(children) = target_node.children {
+            for child in children {
+                partition_targets(
+                    source,
+                    child,
+                    octree,
+                    descendants,
+                    node_to_cluster,
+                    near,
+                    far,
+                );
+            }
+        } else {
+            near.push(node_to_cluster[target]);
+        }
+    }
+
+    for source in octree.leaves() {
+        let mut near = Vec::new();
+        let mut far = Vec::new();
+        partition_targets(
+            source,
+            0,
+            &octree,
+            &descendants,
+            &node_to_cluster,
+            &mut near,
+            &mut far,
+        );
+        let source_cluster = node_to_cluster[source];
+        clusters[source_cluster].near_clusters = near;
+        clusters[source_cluster].far_clusters = far;
+    }
+    clusters
+}
+
 fn build_hmatrix_at_frequency(
     elements: &[Element],
     nodes: &[[f64; 3]],
@@ -1255,6 +1362,45 @@ fn default_sweep_sign(elements: &[Element], physics: &PhysicsParams) -> f64 {
 mod tests {
     use super::*;
     use crate::core::types::{BoundaryCondition, ElementProperty, ElementType};
+
+    #[test]
+    fn hierarchical_targets_cover_each_source_target_pair_once() {
+        let mesh = crate::core::mesh::generators::generate_icosphere_mesh(0.3, 3);
+        let mut elements = mesh.elements;
+        let displaced = elements
+            .iter()
+            .cloned()
+            .map(|mut element| {
+                element.center[0] += 2.0;
+                element
+            })
+            .collect::<Vec<_>>();
+        elements.extend(displaced);
+        let clusters = build_hierarchical_clusters(&elements);
+        let mut source_coverage = vec![0usize; elements.len()];
+        let mut grouped_far_target = false;
+        for source in &clusters {
+            if source.near_clusters.is_empty() && source.far_clusters.is_empty() {
+                continue;
+            }
+            for &element in &source.element_indices {
+                source_coverage[element] += 1;
+            }
+            let mut target_coverage = vec![0usize; elements.len()];
+            for &target in source.near_clusters.iter().chain(&source.far_clusters) {
+                for &element in &clusters[target].element_indices {
+                    target_coverage[element] += 1;
+                }
+            }
+            grouped_far_target |= source
+                .far_clusters
+                .iter()
+                .any(|&target| clusters[target].num_elements > 32);
+            assert!(target_coverage.iter().all(|&count| count == 1));
+        }
+        assert!(source_coverage.iter().all(|&count| count == 1));
+        assert!(grouped_far_target);
+    }
 
     #[test]
     fn invalid_incident_is_rejected_before_geometry_preparation() {

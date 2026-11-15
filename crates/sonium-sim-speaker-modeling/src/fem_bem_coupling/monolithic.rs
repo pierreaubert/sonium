@@ -16,6 +16,7 @@ use sonium_bem::core::ConservativeTraceTransfer;
 use sonium_bem::core::assembly::hmatrix::HMatrix;
 use sonium_bem::core::assembly::tbem::{
     HMatrixVelocityOperator, StabilizedTbemVelocityOperator, TbemVelocityOperatorError,
+    build_tbem_rhs_stabilized_with_beta,
 };
 use sonium_bem::core::postprocess::{FarFieldError, compute_constant_panel_far_field_checked};
 use sonium_bem::core::solver::frequency_sweep::validate_frequency_grid;
@@ -177,7 +178,8 @@ pub struct CompressedMonolithicProductOperator {
     frequency_hz: f64,
     fem: CsrMatrix<Complex64>,
     exterior: HMatrix,
-    velocity: HMatrixVelocityOperator,
+    velocity: Option<HMatrixVelocityOperator>,
+    driver_velocity_basis: Option<Vec<Vec<Complex64>>>,
     exterior_element_areas: Vec<f64>,
     port_faces: Vec<([usize; 3], f64)>,
     port_bem_elements: Vec<usize>,
@@ -258,11 +260,16 @@ impl CompressedMonolithicProductOperator {
             .collect::<Vec<_>>();
         // The 4 kHz reference stalls with interior ILU(0). BLR restores a
         // converged coupled solve while retaining the compressed exterior.
-        let acoustic = if self.frequency_hz >= PRODUCT_BLR_MIN_FREQUENCY_HZ {
+        let acoustic = if self.driver_velocity_basis.is_some() {
+            sonium_coupling::monolithic::build_pressure_only_field_split_preconditioner_with_blr(
+                &self.fem,
+                &self.exterior,
+            )
+        } else if self.frequency_hz >= PRODUCT_BLR_MIN_FREQUENCY_HZ {
             build_pressure_port_field_split_preconditioner_with_blr(
                 &self.fem,
                 &self.exterior,
-                &self.velocity,
+                self.velocity.as_ref().expect("H-matrix velocity mode"),
                 &self.port_faces,
                 &self.port_bem_elements,
                 &self.port_velocity_slots,
@@ -274,7 +281,7 @@ impl CompressedMonolithicProductOperator {
             build_pressure_port_field_split_preconditioner(
                 &self.fem,
                 &self.exterior,
-                &self.velocity,
+                self.velocity.as_ref().expect("H-matrix velocity mode"),
                 &self.port_faces,
                 &self.port_bem_elements,
                 &self.port_velocity_slots,
@@ -516,21 +523,30 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
         self.exterior
             .apply_into(&x[n_interior..port_offset], &mut y[n_interior..port_offset]);
 
-        let mut full_velocity = vec![Complex64::default(); self.velocity.len()];
-        for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
-            full_velocity[slot] += x[port_offset + index];
-        }
-        for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-            for &slot in slots {
-                full_velocity[slot] += x[velocity_offset + driver_index];
+        if let Some(basis) = &self.driver_velocity_basis {
+            for (driver_index, column) in basis.iter().enumerate() {
+                let velocity = x[velocity_offset + driver_index];
+                for (row, &value) in column.iter().enumerate() {
+                    y[n_interior + row] -= value * velocity;
+                }
             }
-        }
-        let exterior_velocity = self
-            .velocity
-            .apply(&full_velocity)
-            .expect("validated compressed product velocity input");
-        for (row, value) in exterior_velocity.into_iter().enumerate() {
-            y[n_interior + row] -= value;
+        } else {
+            let velocity = self.velocity.as_ref().expect("H-matrix velocity mode");
+            let mut full_velocity = vec![Complex64::default(); velocity.len()];
+            for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
+                full_velocity[slot] += x[port_offset + index];
+            }
+            for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
+                for &slot in slots {
+                    full_velocity[slot] += x[velocity_offset + driver_index];
+                }
+            }
+            let exterior_velocity = velocity
+                .apply(&full_velocity)
+                .expect("validated compressed product velocity input");
+            for (row, value) in exterior_velocity.into_iter().enumerate() {
+                y[n_interior + row] -= value;
+            }
         }
 
         for (index, &(nodes, area)) in self.port_faces.iter().enumerate() {
@@ -589,15 +605,25 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
             .apply_transpose_into(&x[..n_interior], &mut y[..n_interior]);
         self.exterior
             .apply_transpose_into(&x[n_interior..port_offset], &mut y[n_interior..port_offset]);
-        let mut exterior_velocity = vec![Complex64::default(); self.velocity.len()];
-        self.velocity
-            .apply_transpose_into(&x[n_interior..port_offset], &mut exterior_velocity);
-        for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
-            y[port_offset + index] -= exterior_velocity[slot];
-        }
-        for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-            for &slot in slots {
-                y[velocity_offset + driver_index] -= exterior_velocity[slot];
+        if let Some(basis) = &self.driver_velocity_basis {
+            for (driver_index, column) in basis.iter().enumerate() {
+                y[velocity_offset + driver_index] -= column
+                    .iter()
+                    .zip(&x[n_interior..port_offset])
+                    .map(|(&coefficient, &value)| coefficient * value)
+                    .sum::<Complex64>();
+            }
+        } else {
+            let velocity = self.velocity.as_ref().expect("H-matrix velocity mode");
+            let mut exterior_velocity = vec![Complex64::default(); velocity.len()];
+            velocity.apply_transpose_into(&x[n_interior..port_offset], &mut exterior_velocity);
+            for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
+                y[port_offset + index] -= exterior_velocity[slot];
+            }
+            for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
+                for &slot in slots {
+                    y[velocity_offset + driver_index] -= exterior_velocity[slot];
+                }
             }
         }
 
@@ -655,16 +681,28 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
         y[..n_interior].copy_from_slice(&fem);
         let exterior = self.exterior.apply_hermitian(&x[n_interior..port_offset]);
         y[n_interior..port_offset].copy_from_slice(&exterior);
-        let exterior_velocity = self
-            .velocity
-            .apply_hermitian(&x[n_interior..port_offset])
-            .expect("validated compressed product Hermitian input");
-        for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
-            y[port_offset + index] -= exterior_velocity[slot];
-        }
-        for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-            for &slot in slots {
-                y[velocity_offset + driver_index] -= exterior_velocity[slot];
+        if let Some(basis) = &self.driver_velocity_basis {
+            for (driver_index, column) in basis.iter().enumerate() {
+                y[velocity_offset + driver_index] -= column
+                    .iter()
+                    .zip(&x[n_interior..port_offset])
+                    .map(|(&coefficient, &value)| coefficient.conj() * value)
+                    .sum::<Complex64>();
+            }
+        } else {
+            let exterior_velocity = self
+                .velocity
+                .as_ref()
+                .expect("H-matrix velocity mode")
+                .apply_hermitian(&x[n_interior..port_offset])
+                .expect("validated compressed product Hermitian input");
+            for (index, &slot) in self.port_velocity_slots.iter().enumerate() {
+                y[port_offset + index] -= exterior_velocity[slot];
+            }
+            for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
+                for &slot in slots {
+                    y[velocity_offset + driver_index] -= exterior_velocity[slot];
+                }
             }
         }
 
@@ -1178,6 +1216,25 @@ impl MonolithicSealedProductCoupling {
         aca_tolerance: f64,
         max_rank: usize,
     ) -> Result<CompressedMonolithicProductOperator, MonolithicProductCouplingError> {
+        self.build_product_operator_with_mode(
+            design,
+            frequency_hz,
+            clusters,
+            aca_tolerance,
+            max_rank,
+            std::env::var_os("PHASE_B6_DRIVER_BASIS").is_some(),
+        )
+    }
+
+    fn build_product_operator_with_mode(
+        &self,
+        design: &ProductDesign,
+        frequency_hz: f64,
+        clusters: &[sonium_bem::core::types::Cluster],
+        aca_tolerance: f64,
+        max_rank: usize,
+        driver_basis_requested: bool,
+    ) -> Result<CompressedMonolithicProductOperator, MonolithicProductCouplingError> {
         design.validate()?;
         if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
             return Err(MonolithicProductCouplingError::InvalidDrive);
@@ -1219,23 +1276,52 @@ impl MonolithicSealedProductCoupling {
             false,
         );
         let beta = physics.burton_miller_beta_scaled(0.2);
-        let velocity = HMatrixVelocityOperator::build(
-            &self.exterior_mesh.elements,
-            &self.exterior_mesh.nodes,
-            clusters,
-            &physics,
-            aca_tolerance,
-            max_rank,
-            1.0,
-            beta,
-        )?;
-        let active_elements = velocity.velocity_element_indices().to_vec();
-        let slot_for = |element: usize| {
-            active_elements
-                .iter()
-                .position(|&active| active == element)
-                .ok_or(MonolithicProductCouplingError::InvalidCompressedProductElement { element })
+        let use_driver_basis = frequency_hz >= PRODUCT_BLR_MIN_FREQUENCY_HZ
+            && self.port_fem_faces.is_empty()
+            && driver_basis_requested;
+        let velocity = if use_driver_basis {
+            None
+        } else {
+            Some(HMatrixVelocityOperator::build(
+                &self.exterior_mesh.elements,
+                &self.exterior_mesh.nodes,
+                clusters,
+                &physics,
+                aca_tolerance,
+                max_rank,
+                1.0,
+                beta,
+            )?)
         };
+        let active_elements = self
+            .exterior_mesh
+            .elements
+            .iter()
+            .enumerate()
+            .filter_map(|(index, element)| (!element.property.is_evaluation()).then_some(index))
+            .collect::<Vec<_>>();
+        let mut slot_by_element = vec![None; self.exterior_mesh.elements.len()];
+        for (slot, &element_index) in active_elements.iter().enumerate() {
+            if use_driver_basis
+                && self.exterior_mesh.elements[element_index]
+                    .dof_addresses
+                    .as_slice()
+                    != [slot]
+            {
+                return Err(
+                    MonolithicProductCouplingError::InvalidCompressedProductElement {
+                        element: element_index,
+                    },
+                );
+            }
+            slot_by_element[element_index] = Some(slot);
+        }
+        let slot_for =
+            |element: usize| {
+                slot_by_element.get(element).copied().flatten().ok_or(
+                    MonolithicProductCouplingError::InvalidCompressedProductElement { element },
+                )
+            };
 
         let port_faces = self
             .port_fem_faces
@@ -1279,7 +1365,42 @@ impl MonolithicSealedProductCoupling {
                     .collect::<Result<Vec<_>, _>>()
             })
             .collect::<Result<Vec<_>, _>>()?;
-
+        let driver_velocity_basis = if use_driver_basis {
+            let mut prescribed = self.exterior_mesh.elements.clone();
+            for element in &mut prescribed {
+                if !element.property.is_evaluation() {
+                    element.boundary_condition =
+                        sonium_bem::core::types::BoundaryCondition::Velocity(vec![
+                            Complex64::default(),
+                        ]);
+                }
+            }
+            let mut columns = Vec::with_capacity(driver_bem_elements.len());
+            for group in &driver_bem_elements {
+                for &element_index in group {
+                    prescribed[element_index].boundary_condition =
+                        sonium_bem::core::types::BoundaryCondition::Velocity(vec![Complex64::new(
+                            1.0, 0.0,
+                        )]);
+                }
+                columns.push(build_tbem_rhs_stabilized_with_beta(
+                    &prescribed,
+                    &self.exterior_mesh.nodes,
+                    &physics,
+                    1.0,
+                    beta,
+                ));
+                for &element_index in group {
+                    prescribed[element_index].boundary_condition =
+                        sonium_bem::core::types::BoundaryCondition::Velocity(vec![
+                            Complex64::default(),
+                        ]);
+                }
+            }
+            Some(columns)
+        } else {
+            None
+        };
         let omega_density = Complex64::new(0.0, omega * self.density);
         let mut structural_dynamic_stiffness = Vec::new();
         let mut structural_pressure_weights = Vec::new();
@@ -1348,6 +1469,7 @@ impl MonolithicSealedProductCoupling {
             fem,
             exterior,
             velocity,
+            driver_velocity_basis,
             exterior_element_areas: self
                 .exterior_mesh
                 .elements
@@ -2512,9 +2634,15 @@ impl MonolithicSealedProductCoupling {
         frequency_hz: f64,
         input_voltage_rms: Complex64,
     ) -> Result<MonolithicSealedProductSolution, MonolithicProductCouplingError> {
-        let clusters = sonium_bem::core::solver::frequency_sweep::build_octree_clusters(
-            &self.exterior_mesh.elements,
-        );
+        let clusters = if std::env::var_os("PHASE_B6_HIERARCHICAL_TARGETS").is_some() {
+            sonium_bem::core::solver::frequency_sweep::build_hierarchical_clusters(
+                &self.exterior_mesh.elements,
+            )
+        } else {
+            sonium_bem::core::solver::frequency_sweep::build_octree_clusters(
+                &self.exterior_mesh.elements,
+            )
+        };
         // The product evidence gate allows 1e-8 block residuals. Use a
         // two-order tighter true-residual target; the 160-vector restart and
         // 100-restart cap bound Krylov workspace and failed-solve work.
@@ -3330,6 +3458,88 @@ mod tests {
     }
 
     #[test]
+    fn sealed_driver_basis_matches_full_velocity_block_and_adjoints() {
+        let design = sealed_product();
+        let mesh = ProductCouplingMesh::build(&design, ProductInteriorMeshConfig::default())
+            .expect("sealed product mesh");
+        let exterior_dofs = mesh.exterior.mesh.elements.len();
+        let coupling =
+            MonolithicSealedProductCoupling::from_coupling_mesh(&design, mesh, 343.0, 1.204)
+                .expect("sealed product coupling");
+        let mut cluster = sonium_bem::core::types::Cluster::new([0.0; 3]);
+        cluster.element_indices = (0..exterior_dofs).collect();
+        cluster.num_elements = exterior_dofs;
+        cluster.radius = 1.0;
+        cluster.near_clusters = vec![0];
+        let clusters = [cluster];
+        let full = coupling
+            .build_product_operator_with_mode(
+                &design,
+                4_000.0,
+                &clusters,
+                1.0e-10,
+                exterior_dofs,
+                false,
+            )
+            .expect("full velocity operator");
+        let basis = coupling
+            .build_product_operator_with_mode(
+                &design,
+                4_000.0,
+                &clusters,
+                1.0e-10,
+                exterior_dofs,
+                true,
+            )
+            .expect("driver velocity basis");
+        assert!(basis.velocity.is_none());
+        assert_eq!(basis.driver_velocity_basis.as_ref().unwrap().len(), 1);
+        let (n_interior, _, port_offset, velocity_offset, _, total) = basis.offsets();
+        let mut driver_input = vec![Complex64::default(); total];
+        driver_input[velocity_offset] = Complex64::new(0.7, -0.2);
+        let full_forward = full.apply(&driver_input);
+        let basis_forward = basis.apply(&driver_input);
+        let forward_error = full_forward
+            .iter()
+            .zip(&basis_forward)
+            .map(|(left, right)| (*left - *right).norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        let forward_scale = full_forward
+            .iter()
+            .map(Complex64::norm_sqr)
+            .sum::<f64>()
+            .sqrt()
+            .max(1.0e-30);
+        assert!(forward_error / forward_scale < 1.0e-7);
+
+        let mut pressure_input = vec![Complex64::default(); total];
+        for (index, value) in pressure_input[n_interior..port_offset]
+            .iter_mut()
+            .enumerate()
+        {
+            let position = index as f64;
+            *value = Complex64::new((position * 0.37).sin(), (position * 0.19).cos());
+        }
+        let full_transpose = full.apply_transpose(&pressure_input);
+        let basis_transpose = basis.apply_transpose(&pressure_input);
+        let transpose_scale = full_transpose[velocity_offset].norm().max(1.0e-30);
+        assert!(
+            (full_transpose[velocity_offset] - basis_transpose[velocity_offset]).norm()
+                / transpose_scale
+                < 1.0e-7
+        );
+        let full_hermitian = full.apply_hermitian(&pressure_input);
+        let basis_hermitian = basis.apply_hermitian(&pressure_input);
+        let hermitian_scale = full_hermitian[velocity_offset].norm().max(1.0e-30);
+        assert!(
+            (full_hermitian[velocity_offset] - basis_hermitian[velocity_offset]).norm()
+                / hermitian_scale
+                < 1.0e-7
+        );
+    }
+
+    #[test]
     fn compressed_monolithic_product_operator_closes_electromechanical_blocks() {
         let mut design = sealed_product();
         design.drivers[0].position_m[0] = -0.06;
@@ -3544,13 +3754,16 @@ mod tests {
             physics.burton_miller_beta_scaled(0.2),
         )
         .expect("dense velocity operator");
+        let compressed_velocity = operator
+            .velocity
+            .as_ref()
+            .expect("H-matrix velocity operator");
         for (driver_index, slots) in operator.driver_velocity_slots.iter().enumerate() {
-            let mut velocity = vec![Complex64::default(); operator.velocity.len()];
+            let mut velocity = vec![Complex64::default(); compressed_velocity.len()];
             for &slot in slots {
                 velocity[slot] = Complex64::new(1.0, 0.0);
             }
-            let compressed_rhs = operator
-                .velocity
+            let compressed_rhs = compressed_velocity
                 .apply(&velocity)
                 .expect("compressed velocity RHS");
             let dense_rhs = dense_velocity
