@@ -679,6 +679,22 @@ The current performance records and their concurrency limits are in
   isolated worktree's `target/` have SHA-256
   `c095b54397eda7bbb78705348c095fc882eb48ea114bfaeaed1c068795a761a1`
   and `ff8c618523cc9cfd9a20aecf18a7f0069d4b1546f19193573cd0b336fd0f1b00`.
+- **2026-11-15 exact-defect correction trial:** On the same 20,102-panel,
+  800 Hz loaded problem at separation threshold 8, raising the expansion
+  order from 16 to 20 left both the one-vector action error (`3.869e-7`)
+  and the independently evaluated solve residual (`2.986e-5`) unchanged.
+  At order 16, one exact TBEM defect evaluation followed by a second MLFMM
+  solve with the same leaf-block preconditioner reduced the exact residual
+  from `2.986e-5` to **`3.073e-9`**. The first and correction solves took
+  99.167 and 121.030 s, with 138 and 142 iterations. Operator build took
+  12.786 s, preconditioner setup 0.047 s, and whole-process peak RSS was
+  27,385,928 KiB. This proves an algebraic recovery path for one loaded
+  frequency; receiver parity, production integration, and the 24-frequency
+  setup-share gate are still open. The trial source remains isolated and
+  dirty. Ignored logs `target/sonium-b3-mlfmm-threshold8-p16-refine.log`
+  and `target/sonium-b3-mlfmm-threshold8-p20-64g.log` have SHA-256
+  `c16aee7ed7ee7b0dcd31310d473bbc6a49b38bd903524758b43747d216495407`
+  and `f08bc2559f08b6c2fc230c1ba1ac7edec1b6a131bec238b21f0c02598d5fbda8`.
 - **2026-11-15 ACA-variant trial:** An isolated, dirty trial selected the
   existing ACA+ or partial-pivot builder in the speaker path without changing
   the default HCA production path. Both alternatives passed the 1,984-panel
@@ -2402,6 +2418,28 @@ have SHA-256
 `4eae71de96e8776e6d0426692e212328cefcc60a142972a6472756a0b097db65`,
 `93af97491b2d6b45e1a0aeec9029374f5fdaecb6490db40611e249413c692c5c`, and
 `6528cb74309c8d49d96686425e8391a1ca04ce8bbaa814509b2a4f98ae114e82`.
+
+### B6 274,465-node 8 kHz refinement (2026-11-15)
+
+The isolated driver-basis and hierarchical-target path completed the checked
+0.004 m Gmsh mesh at 8 kHz on `spin.local`. It has 274,465 interior nodes,
+1,608,253 tetrahedra, 72,084 boundary faces, and a 0.008584 m maximum edge.
+Its model hash matches the 148,590-node predecessor. With eight workers and
+a 115 GiB virtual-memory cap, the solve took 3,813.167 s, peaked at
+108,156,688 KiB resident memory, and reached an `8.713e-11` independently
+recomputed relative residual.
+
+The 0.005 → 0.004 m far-field pressure-equivalent change is **231.897%**;
+the largest adjacent retained-observable change is **106.161%** (woofer
+velocity and interface flow). On-axis SPL moved 112.987 → 102.567 dB.
+The small algebraic residual and matching model hash leave the 8 kHz
+spatial error unresolved, far above the 2% gate. This source snapshot is
+dirty and cannot enter a clean same-revision ladder. The ignored report,
+reference, and timing log under
+`target/phase-b6-driver-basis-8khz-mesh6-trial/` have SHA-256
+`5efe528055588c251f5258cd0a88e4cd798bee3d25a6b89474fe39b7f73e5a37`,
+`7ec30359b51db15ecb9f902c2a2325a69599da6da9cdc66fc33006c312980bc7`, and
+`79cd432c22599397518a11eae6ad88e1a237c2dbfab2165a6fb8a632d08d2afe`.
 
 ### B6 eighth 4 kHz mesh resource limit (2026-11-15)
 
