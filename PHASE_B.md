@@ -2530,3 +2530,20 @@ persists. The ignored `spin.local` report and timing log under
 `target/sonium-b6-p2-8khz-mesh15-spin-82b6cbc2/` have SHA-256
 `e087ed3d7b26a50f3a652f46a69dbacdcaa98b10f182a20de01cf1140e53a792` and
 `3ae9fa6ad5dcf3829180c394aff3743e55ea624a29eb600a82890cc939e5b3d3`.
+
+A further clean local P2 diagnostic at 8 kHz completed the 0.0065 m mesh:
+73,853 vertices, 415,860 tetrahedra, 29,338 boundary faces, 578,234
+pressure DOFs, and a 0.013789 m maximum edge. Eight workers took
+1,880.322 s, peaked at 137,579,204 KiB resident memory, and reached a
+`7.897e-11` coupled relative residual. Against the 0.007 m point, the
+far-field pressure-equivalent change is **1.957%**, within the named 2%
+limit, while the largest retained-observable change is **3.884%**
+(tweeter velocity and interface flow). The source revision and model hash
+match, but these two points were solved on different CPU classes; the
+byte-identical intermediate reference above supports cross-class numerical
+parity. The ignored report and reference under
+`target/sonium-b6-p2-8khz-mesh25-local-82b6cbc2/`, with its adjacent timing
+log, have SHA-256
+`1f7e4fc069ecc178d63ae3f83ffe0d5065129d819d7957b46b7edb8104cbdfbd`,
+`c0636460d939af4cf151b5ae5219d9fbccf8ec29c43673cc9f01512d5229868b`, and
+`9980bd74a113aed802666b9ef5b492d0bcc2d026ecdea1d752745457af702f53`.
