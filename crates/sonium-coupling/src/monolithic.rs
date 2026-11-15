@@ -25,7 +25,9 @@ use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::direct::lu_factorize;
 use sonium_solvers::sparse::{CsrMatrix, TripletMatrix};
 use sonium_solvers::traits::{AdjointCapability, LinearOperator, Preconditioner};
-use sonium_solvers::{FgmresConfig, IluConfig, IluPreconditioner, fgmres_preconditioned};
+use sonium_solvers::{
+    FgmresConfig, IluConfig, IluPreconditioner, SparseLuFactorization, fgmres_preconditioned,
+};
 
 /// Errors raised by the product-independent monolithic acoustic operator.
 ///
@@ -260,7 +262,7 @@ impl CompressedMonolithicFemBemOperator {
     pub fn build_field_split_preconditioner(
         &self,
     ) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
-        let interior = checked_interior_ilu(&self.fem)?;
+        let interior = InteriorPressureInverse::Ilu(checked_interior_ilu(&self.fem)?);
         let interior_size = self.num_interior_dofs();
         let pressure_size = self.offsets().1;
 
@@ -383,18 +385,32 @@ impl CompressedMonolithicFemBemOperator {
 
 /// Field-split preconditioner for the compressed monolithic acoustic block.
 ///
-/// The pressure field uses FEM ILU plus inverse H-matrix self-cluster blocks, and
+/// The pressure field uses FEM ILU or sparse LU plus inverse H-matrix self-cluster blocks, and
 /// the explicit aperture velocity field uses a dense Schur complement. This
 /// is a genuine single Krylov solve preconditioner; it does not partition the
 /// accepted product state into independent solves.
 pub struct CompressedMonolithicFieldSplitPreconditioner {
-    interior: IluPreconditioner<Complex64>,
+    interior: InteriorPressureInverse,
     interior_size: usize,
     pressure_size: usize,
     exterior_inverse: CsrMatrix<Complex64>,
     pressure_from_aperture: DenseMatrix<Complex64>,
     aperture_from_pressure: DenseMatrix<Complex64>,
     aperture_schur_inverse: DenseMatrix<Complex64>,
+}
+
+enum InteriorPressureInverse {
+    Ilu(IluPreconditioner<Complex64>),
+    SparseLu(SparseLuFactorization<Complex64>),
+}
+
+impl InteriorPressureInverse {
+    fn apply(&self, rhs: &[Complex64]) -> Vec<Complex64> {
+        match self {
+            Self::Ilu(factor) => factor.apply(rhs),
+            Self::SparseLu(factor) => factor.apply(rhs),
+        }
+    }
 }
 
 impl CompressedMonolithicFieldSplitPreconditioner {
@@ -703,7 +719,67 @@ pub fn build_pressure_port_field_split_preconditioner(
     interface_weights: &[Vec<(usize, f64)>],
     omega_density: Complex64,
 ) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
-    let interior = checked_interior_ilu(fem)?;
+    let interior = InteriorPressureInverse::Ilu(checked_interior_ilu(fem)?);
+    build_pressure_port_field_split_preconditioner_with_interior(
+        fem,
+        exterior,
+        velocity,
+        aperture_faces,
+        aperture_bem_elements,
+        aperture_velocity_slots,
+        aperture_source_nodes,
+        interface_weights,
+        omega_density,
+        interior,
+    )
+}
+
+/// Build a pressure/port field split with exact sparse LU for the interior.
+///
+/// This retains the compressed exterior and aperture Schur approximation.
+///
+/// # Errors
+///
+/// Returns an error if sparse LU factorization or field-split setup fails.
+pub fn build_pressure_port_field_split_preconditioner_with_sparse_lu(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+    velocity: &HMatrixVelocityOperator,
+    aperture_faces: &[([usize; 3], f64)],
+    aperture_bem_elements: &[usize],
+    aperture_velocity_slots: &[usize],
+    aperture_source_nodes: &[usize],
+    interface_weights: &[Vec<(usize, f64)>],
+    omega_density: Complex64,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
+    let factor = SparseLuFactorization::factorize(fem)
+        .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
+    build_pressure_port_field_split_preconditioner_with_interior(
+        fem,
+        exterior,
+        velocity,
+        aperture_faces,
+        aperture_bem_elements,
+        aperture_velocity_slots,
+        aperture_source_nodes,
+        interface_weights,
+        omega_density,
+        InteriorPressureInverse::SparseLu(factor),
+    )
+}
+
+fn build_pressure_port_field_split_preconditioner_with_interior(
+    fem: &CsrMatrix<Complex64>,
+    exterior: &HMatrix,
+    velocity: &HMatrixVelocityOperator,
+    aperture_faces: &[([usize; 3], f64)],
+    aperture_bem_elements: &[usize],
+    aperture_velocity_slots: &[usize],
+    aperture_source_nodes: &[usize],
+    interface_weights: &[Vec<(usize, f64)>],
+    omega_density: Complex64,
+    interior: InteriorPressureInverse,
+) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
     let interior_size = fem.num_rows();
     let pressure_size = interior_size + exterior.num_dofs;
 

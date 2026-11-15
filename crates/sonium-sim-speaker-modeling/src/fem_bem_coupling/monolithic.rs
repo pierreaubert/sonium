@@ -38,7 +38,8 @@ use sonium_coupling::MonolithicCouplingError as GenericMonolithicError;
 pub use sonium_coupling::{
     CompressedMonolithicFemBemOperator, CompressedMonolithicFieldSplitPreconditioner,
     CompressedMonolithicSolution, DEFAULT_MONOLITHIC_MAX_DOFS, MonolithicCoupledSolution,
-    build_pressure_port_field_split_preconditioner, build_velocity_mode_hmatrix,
+    build_pressure_port_field_split_preconditioner,
+    build_pressure_port_field_split_preconditioner_with_sparse_lu, build_velocity_mode_hmatrix,
 };
 
 use super::coupled::{CouplingDrive, CouplingError, FemBemCoupling};
@@ -49,6 +50,9 @@ use super::mesh_bridge::{
 use crate::product_acoustic_mesh::{ProductInteriorMesh, ProductInteriorPatchKind};
 use crate::product_design::{ProductDesign, ProductDesignError};
 use crate::structural_acoustic::StructuralAcousticModalBlock;
+
+const PRODUCT_SPARSE_LU_MIN_FREQUENCY_HZ: f64 = 4_000.0;
+
 /// Errors raised by the dense monolithic acoustic reference.
 #[derive(Debug, thiserror::Error)]
 pub enum MonolithicCouplingError {
@@ -169,6 +173,7 @@ pub struct CompressedMonolithicProductSweepPoint {
 }
 
 pub struct CompressedMonolithicProductOperator {
+    frequency_hz: f64,
     fem: CsrMatrix<Complex64>,
     exterior: HMatrix,
     velocity: HMatrixVelocityOperator,
@@ -228,9 +233,11 @@ impl CompressedMonolithicProductOperator {
         self.offsets().5
     }
 
-    /// Build the block-diagonal field-split preconditioner for the product
-    /// operator. The pressure/port setup is the same field split used by the
-    /// compressed acoustic operator; driver blocks remain exact 2x2 solves.
+    /// Build the product field-split preconditioner.
+    ///
+    /// The pressure/port coupling uses the shared field split. The cavity
+    /// factor is ILU below 4 kHz and exact sparse LU from 4 kHz upward;
+    /// driver blocks remain exact 2x2 solves.
     pub fn build_field_split_preconditioner(
         &self,
     ) -> Result<CompressedMonolithicProductFieldSplitPreconditioner, MonolithicProductCouplingError>
@@ -248,17 +255,33 @@ impl CompressedMonolithicProductOperator {
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();
-        let acoustic = build_pressure_port_field_split_preconditioner(
-            &self.fem,
-            &self.exterior,
-            &self.velocity,
-            &self.port_faces,
-            &self.port_bem_elements,
-            &self.port_velocity_slots,
-            &aperture_source_nodes,
-            &interface_weights,
-            self.omega_density,
-        )
+        // The 4 kHz reference stalls with interior ILU(0); exact sparse LU
+        // restores a converged coupled solve while retaining compressed BEM.
+        let acoustic = if self.frequency_hz >= PRODUCT_SPARSE_LU_MIN_FREQUENCY_HZ {
+            build_pressure_port_field_split_preconditioner_with_sparse_lu(
+                &self.fem,
+                &self.exterior,
+                &self.velocity,
+                &self.port_faces,
+                &self.port_bem_elements,
+                &self.port_velocity_slots,
+                &aperture_source_nodes,
+                &interface_weights,
+                self.omega_density,
+            )
+        } else {
+            build_pressure_port_field_split_preconditioner(
+                &self.fem,
+                &self.exterior,
+                &self.velocity,
+                &self.port_faces,
+                &self.port_bem_elements,
+                &self.port_velocity_slots,
+                &aperture_source_nodes,
+                &interface_weights,
+                self.omega_density,
+            )
+        }
         .map_err(|error| {
             MonolithicProductCouplingError::CompressedFieldSplitSetup(error.to_string())
         })?;
@@ -1320,6 +1343,7 @@ impl MonolithicSealedProductCoupling {
         );
 
         Ok(CompressedMonolithicProductOperator {
+            frequency_hz,
             fem,
             exterior,
             velocity,

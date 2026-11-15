@@ -1701,6 +1701,20 @@ produced no solution or residual report within a 1,200 s wall cap (exit
 ILUTP convergence result. Its ignored log has SHA-256
 `03e8b8bdf16a40ddb3fae58be6beae11a4cb56698356826d6bf690b2c20e2f3c`.
 
+A second, uncommitted single-mesh diagnostic substituted checked sparse LU
+for the cavity block while retaining the compressed exterior and port
+field split. On the same 6,205-node, 29,975-tetrahedron 4 kHz mesh, the
+coupled solve reached a `7.50857e-11` true relative residual in one
+FGMRES iteration; the attempted sweep took 413.213 s. This is a solved
+point, not a three-level convergence result. The diagnostic-only report
+and retained point under `target/phase-b6-gmsh-4khz-sparse-lu-mesh1-trial/`
+have SHA-256 `296e07cdf8d1cd81c5e5c45c06137a97f870e58c293ee9ea873913359e315c88`
+and `257336b875fd7f6c0dc83b80cd493efe55c6fa287fa8f8358f405b6d34b8a496`.
+The product reference now selects this cavity factor from 4 kHz upward;
+lower-frequency product and generic acoustic field splits retain ILU.
+The coupling library's 13 tests and the focused dense/compressed product
+parity test pass. A clean-commit full 4 kHz ladder remains to be measured.
+
 For subsequent physically resolved ladders, the checked Gmsh generator
 produced 0.010/0.008/0.006 m cavity meshes with 24,186/41,895/91,774 nodes,
 129,487/230,373/520,908 tetrahedra, and measured maximum edges
