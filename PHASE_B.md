@@ -640,6 +640,14 @@ The current performance records and their concurrency limits are in
   `target/sonium-b3-mlfmm-threshold-{baseline,threshold4}.log` (SHA-256
   `927adfdb2c962760c4c9f256ac0d3eec63c2a3b78a81efd0b7059e49ea0f8041`
   and `9e74fc589c18fdb3b82a7b5a9570ca6fa625b779d265a8c84638debbc538837d`).
+  A bounded local retry of the threshold-4 variant raised the expansion order
+  from 16 to 24 on the same 20,102-panel, 800 Hz oscillatory action probe.
+  Its relative error stayed at `3.003e-6`, while operator build took 24.962 s
+  and peak process RSS rose to 20,081,252 KiB. The action comparison ran for
+  104.97 s after compilation. Higher expansion order alone did not meet the
+  `1e-6` gate; this dirty trial did not run a speaker solve or receiver check.
+  Its ignored log `target/phase-b3-mlfmm-p24-threshold4-trial.log` has SHA-256
+  `9b8c9eb80689fd82cbfa1d3ab9ddfdd6b4ad7b34cb7adfe56b4b79e7565ca65c`.
 - **2026-11-15 ACA-variant trial:** An isolated, dirty trial selected the
   existing ACA+ or partial-pivot builder in the speaker path without changing
   the default HCA production path. Both alternatives passed the 1,984-panel
