@@ -2060,3 +2060,24 @@ and `9c8a7171c782e98a07af378ffe4b562ad581eafcf8b36b0366c1881efb9648da` /
 The single-frequency combiners exit nonzero by design and did not promote an
 optimum. Finer 8 and 16 kHz ladders and a lower-memory cavity solver remain
 necessary for the seven-frequency gate.
+
+### B6 ORAS cavity-factor trial (2026-11-15)
+
+An isolated worktree at `../tmp/sonium-b6-oras-trial` replaced only the
+interior BLR factor in the pressure/port field split with complex ORAS. It
+used automatic subdomains, one overlap layer, and the physical 4 kHz
+wavenumber `2π × 4000 / 343` rad/m. The FEM matrix, compressed exterior,
+coupled FGMRES, and independently recomputed true-residual check stayed in
+place. The trial compiled in release mode with the Gmsh feature.
+
+On the saved 14,817-node 4 kHz Gmsh mesh, one-level ORAS reached a 600 s
+wall limit without writing a field point. Adding the default GenEO coarse
+space also reached a 600 s limit without a field point (exit 124), with
+3,681,160 KiB peak resident memory under a 25 GiB virtual-memory cap and
+eight Rayon workers. The GenEO timing log is ignored at
+`target/phase-b6-oras-geneo-4khz-mesh1-trial-aa7f5a8c.log` (SHA-256
+`9468d4078e807f72a174390c50714915a2c4fcc11f6f7513093929a2068d7309`).
+The matching clean BLR solve completed in 132.905 s. Neither ORAS variant
+demonstrated a usable lower-memory coupled solve; neither changed production
+code or supplied mesh-convergence evidence. The seven-frequency gate remains
+open.
