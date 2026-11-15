@@ -2487,3 +2487,18 @@ ignored report, reference, and timing log under
 `06525b90e807bdb087bfeaea89cd062f8fd8cd052bcac9939b6810666eec2699`,
 `82b864fc8987aed0435b7daebe9922c9284395117b38d1a491ed54fb03233ea5`, and
 `cef45efd55174250c9425d8a00a9e8a1f1fb36eea331f669b187c24ca17e86bb`.
+
+The same clean source revision `82b6cbc2` completed a second 8 kHz P2
+diagnostic on the checked 0.007 m Gmsh mesh: 61,578 vertices, 344,441
+tetrahedra, 25,982 boundary faces, 480,587 pressure DOFs, and a
+0.014800 m maximum edge. Eight workers on `spin.local` took 2,259.528 s,
+peaked at 106,270,068 KiB resident memory, and reached a `9.588e-11`
+coupled relative residual. The 0.008 → 0.007 m far-field pressure-equivalent
+change is **6.741%** (largest at 60 degrees); the largest retained-observable
+change is **25.463%** (woofer velocity, with its interface flow close behind).
+On-axis SPL moved 112.103 → 112.289 dB. Both spatial errors remain above
+2%. The ignored report, reference, and timing log under
+`target/sonium-b6-p2-8khz-mesh2-82b6cbc2/` have SHA-256
+`d90a87aa9fb37b628f79966ad6be377d2ba3acfa92e8f4340283fb65a321265c`,
+`dc32597f19b7400eda33e0a0268f93b9df23586ab331690b8a45800be96a8922`, and
+`cda6150874ef291ed526e4d22eafd89e4b3248d6f3ad17a33616e48fca4fa805`.
