@@ -2162,16 +2162,18 @@ The seven-frequency physical gate remains open.
 
 ### B6 sealed-driver basis and hierarchical-target trial (2026-11-15)
 
-An isolated worktree at `../tmp/sonium-b6-hier-target-trial` groups exterior
-targets hierarchically while retaining disjoint source leaves. For a sealed
+The opt-in implementation in SSH-signed `b77c795e` groups exterior targets
+hierarchically while retaining disjoint source leaves. Set
+`PHASE_B6_HIERARCHICAL_TARGETS=1` to select that partition. For a sealed
 product at 4 kHz or above, a second opt-in path constructs one exact stabilized
 TBEM right-hand-side column per driver and applies those columns directly in
 the coupled forward, transpose, and Hermitian operators. It avoids storing a
-separate exterior velocity H-matrix and uses a pressure-only field split.
+separate exterior velocity H-matrix and uses a pressure-only field split;
+`PHASE_B6_DRIVER_BASIS=1` selects it.
 The coupled FEM/BEM system, physical mesh, and independently recomputed true
 residual remain intact. Focused tests passed for cluster partitioning, exact
-right-hand-side parity, and all three operator actions. Both changes remain
-experimental and the worktrees are dirty.
+right-hand-side parity, and all three operator actions. The initial timing
+trials below used dirty worktrees; the later clean-commit checks are separate.
 
 On the identical 91,774-node, 34,120-boundary-face 4 kHz Gmsh mesh on
 `spin.local` with eight workers, hierarchical targets alone took 1,374.449 s
@@ -2186,6 +2188,23 @@ report, reference, and timing log under
 `c829a24693eee3f0dfe3a7ca7dc62e775ccd53fdbb6fdce4967ec8902ab92a10`,
 `01daee2821016b317ea13e5b475f10702b07c50bd0acf3c374dcff31a297708e`, and
 `eba109c622f8f7620674687fddab464402baed1d11eebd286126befcb894ea91`.
+
+The SSH-signed `03d0b2b7` branch repeated the opt-in physical checks from a
+clean worktree. At 24,186 nodes, the 4 kHz solve took 124.124 s and
+3,901,204 KiB peak resident memory; its true residual was `9.757e-11` and
+the maximum far-field difference from the clean BLR point was `8.011e-11` dB.
+At 91,774 nodes, it took 710.874 s and 24,353,184 KiB peak resident memory;
+its true residual was `9.0085e-11` and the maximum far-field difference was
+`1.711e-11` dB. Both mesh fingerprints matched their clean BLR references.
+The ignored clean report/reference/log SHA-256 triples are
+`d1e6c2a21ef5288a6c23b3a1e28560e4ed5759b1f0e41fe754c4c69b2c6c7bee` /
+`3fb41a7bd56ee90d5737dc1e5fedac019536c434233ea99bc17611ca8f04f649` /
+`9d309d0dd65143e29f7791b6a1bb000212f5b969974476a8b93984e924e55f01`
+under `target/phase-b6-driver-basis-4khz-mesh2-clean-03d0b2b7/`, and
+`2848f59d36dbf8d54b9da7d2544a9d7c440b4786df12d0b8ff7026a7c2825797` /
+`01daee2821016b317ea13e5b475f10702b07c50bd0acf3c374dcff31a297708e` /
+`736254de48773bf275b14715ed440163e0865c4b0572931a162c24a3ca875f78`
+under `target/phase-b6-driver-basis-4khz-mesh4-clean-03d0b2b7/`.
 
 The combined driver-basis and out-of-core MUMPS path also passed a physical
 24,186-node 4 kHz smoke run on the same Gmsh fingerprint as the clean BLR
