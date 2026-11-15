@@ -19,9 +19,9 @@ on, not re-done. This record began on branch `phase-b` at base
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
 The frequency-adaptive follow-up below has clean physical ladder results at
-200, 500, 1,000, and 2,000 Hz. The seven-frequency B6 gate remains open.
-A clean 4 kHz attempt failed to solve its first mesh; it adds no convergence
-point to the retained four-frequency evidence.
+200, 500, 1,000, and 2,000 Hz. A later clean 4 kHz sparse-LU run solved all
+three levels, but its final far-field change was 28.23%, above the 2% limit.
+The seven-frequency B6 gate remains open.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
 class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
@@ -1713,7 +1713,33 @@ and `257336b875fd7f6c0dc83b80cd493efe55c6fa287fa8f8358f405b6d34b8a496`.
 The product reference now selects this cavity factor from 4 kHz upward;
 lower-frequency product and generic acoustic field splits retain ILU.
 The coupling library's 13 tests and the focused dense/compressed product
-parity test pass. A clean-commit full 4 kHz ladder remains to be measured.
+parity test pass.
+
+The clean signed `1720894e` rerun solved the full 0.02/0.015/0.0125 m 4 kHz
+Gmsh ladder in 641.974 s, with 4,750,472 KiB process `VmHWM`. The three
+interior true residuals were at most `2.294e-13`; exterior residuals were at
+most `9.420e-11`. The adjacent maximum product-observable changes were
+34.40% and 79.26%. The final far-field pressure-equivalent change was
+**28.23%**, so this physically solved ladder fails the named 2% criterion.
+Its ignored `target/phase-b6-gmsh-4khz-sparse-lu-clean-1720894e/`
+reference and report have SHA-256
+`9fbad2fcc24392bef4464bb9dae4b7ebf5e6a2f6651b8f55edb438c59db807d0`
+and `01dfa6ef59e4ed72b0c963e50ffd5a8a994101f440202014af1f734ffaae3b6a`;
+the report records the clean revision and all three resolved mesh identities.
+The single-frequency diagnostic exits nonzero by design and adds no 4 kHz
+point to a passing broadband gate.
+
+`phase_b_combine_mesh_levels` now validates clean, same-revision
+`--diagnostic-mesh` outputs for one canonical frequency and reconstructs a
+three-or-more-level ladder. It checks the model hash, medium, drivers,
+provenance, mesh fingerprints, counts, and measured edge refinement. The
+combined reference can feed `phase_b_combine_broadband_gate`, so a failed
+expensive level does not erase earlier solved levels. Against the saved clean
+1 kHz Gmsh ladder, the recombined JSON reference equaled the original; a
+source-revision mismatch was rejected. Use one `--diagnostic-frequency` and
+one `--diagnostic-mesh` index per run, then pass the three output directories
+in increasing mesh-index order. Combining only one frequency remains a
+diagnostic and exits nonzero.
 
 For subsequent physically resolved ladders, the checked Gmsh generator
 produced 0.010/0.008/0.006 m cavity meshes with 24,186/41,895/91,774 nodes,
@@ -1723,5 +1749,8 @@ marked driver patches. Their ignored JSON manifests have SHA-256
 `100a56c94948b632f3959e7bcaabe63a8b69797a5e3806891b3a13a5ddf8935b`,
 `094313831a00f8e45ddb070ea39b5f84c7fd1eeae8717235685c9a7813a43e16`,
 and `88cbc5ea6232d78a9458a993a0c7e2057f068d053d9c6ae7d6608b9187fc02bd`,
-respectively. These are geometry checks only; no 4, 8, or 16 kHz field solve
+respectively. A further 0.004 m checked Gmsh mesh has 274,465 nodes,
+1,608,253 tetrahedra, and a 0.008584 m maximum edge; its ignored mesh has
+SHA-256 `032b83ef38240e9fb76f2073b30750a07fd22d0f0839b3e9ab94120dfc57d1a3`.
+These finer meshes are geometry checks only; no 4, 8, or 16 kHz field solve
 on them is claimed. The seven-frequency promotion gate remains unpassed.
