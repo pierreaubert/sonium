@@ -734,7 +734,7 @@ pub fn build_pressure_port_field_split_preconditioner(
     )
 }
 
-/// Build a pressure/port field split with exact sparse LU for the interior.
+/// Build a pressure/port field split with exact supernodal LU for the interior.
 ///
 /// This retains the compressed exterior and aperture Schur approximation.
 ///
@@ -752,7 +752,7 @@ pub fn build_pressure_port_field_split_preconditioner_with_sparse_lu(
     interface_weights: &[Vec<(usize, f64)>],
     omega_density: Complex64,
 ) -> Result<CompressedMonolithicFieldSplitPreconditioner, MonolithicCouplingError> {
-    let factor = SparseLuFactorization::factorize(fem)
+    let factor = SparseLuFactorization::factorize_supernodal(fem)
         .map_err(|error| MonolithicCouplingError::FieldSplitSetup(error.to_string()))?;
     build_pressure_port_field_split_preconditioner_with_interior(
         fem,
