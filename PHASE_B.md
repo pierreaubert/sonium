@@ -624,6 +624,24 @@ The current performance records and their concurrency limits are in
   have SHA-256 `2fb1107343ba3eb9801810d0e4714d2df127bcdbaa9f1982db43594131069c11`,
   `1211d4b65e17dffb079522fd26a538ff23901391bedaea161bcdf8d9c429ae95`, and
   `7ff5101f6df33a3d5b85e11800290dbc8bd8938f36510133e1cd91347c6c5fe8`.
+- **2026-11-15 ACA-variant trial:** An isolated, dirty trial selected the
+  existing ACA+ or partial-pivot builder in the speaker path without changing
+  the default HCA production path. Both alternatives passed the 1,984-panel
+  three-frequency dense/compressed receiver gate at `1.361e-7` and
+  `1.359e-7` relative error. On the 20,102-panel, 200/800 Hz hierarchical
+  speaker probe (16 Rayon workers, ACA `1e-6`, 20 GiB virtual cap), ACA+
+  and a paired HCA control built in 77.280 and 77.763 s; sweep walls were
+  94.388 and 94.938 s, and setup shares were 81.897% and 81.930%.
+  Both passed the compressed true-residual gate. Receiver pressures differed
+  by at most `2.634e-9` relative to the maximum HCA pressure. ACA+ retained
+  5,422 dense fallback blocks versus HCA's 5,329 and slightly more matrix
+  payload. The 0.62% build-time difference in one shared-host pair does not
+  materially move the <15% B3 target; no variant change was shipped.
+  Ignored JSON files `target/phase-b3-aca-{plus-coarse,partial-coarse,plus-20k,hca-paired-20k}.json`
+  have SHA-256 `743e8c79e1d095efd3fcccf6e36702a627ff9cd660c775994e8e0f2cc3c54200`,
+  `95e5dd35b55a2dcb05302cc5719278069c96fb707c8716636a66877aea7394ce`,
+  `a5ae06ade84dd2ec42c7fb373bb9d08e860c885cbe16f9dd03bcf1519ce8e73f`, and
+  `40c1447c6bdccc6668c2a8005db78b1d9fb95d0b2e53eb0e3a28ef658aa9e524`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
