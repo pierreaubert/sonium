@@ -2081,3 +2081,43 @@ The matching clean BLR solve completed in 132.905 s. Neither ORAS variant
 demonstrated a usable lower-memory coupled solve; neither changed production
 code or supplied mesh-convergence evidence. The seven-frequency gate remains
 open.
+
+### B6 out-of-core MUMPS cavity trial (2026-11-15)
+
+The installed sequential complex MUMPS 5.6.2 library was tested through an
+isolated native shim in `../tmp/sonium-b6-oras-trial`. It factors the actual
+complex FEM cavity CSR with unsymmetric ordering and `ICNTL(22)=1`
+(out-of-core); the physical matrix, compressed exterior, coupled FGMRES, and
+independent true-residual check are unchanged. This is an experimental,
+uncommitted solver path, and its references mark the worktree dirty.
+
+The 14,817-node 4 kHz cavity matrix has 207,867 nonzeros. Its ignored Matrix
+Market export `target/phase-b6-fem-4khz-mesh1-aa7f5a8c.mtx` has SHA-256
+`5bd7a93cefae99fa3e1843804105344b2a3d092cb90af12b79736ddccea6b31b`.
+A standalone out-of-core factor/solve took 0.57 s, reached 48,556 KiB peak
+resident memory, and recovered a known all-ones solution with `9.74e-13`
+relative error. The complete coupled mesh-1 diagnostic took 142.670 s and
+3,673,088 KiB peak resident memory. It converged in one FGMRES iteration
+with `8.499e-11` independently recomputed relative residual. The three
+far-field quantities matched the clean BLR reference within `8.6e-14` dB.
+Its ignored reference and gate report under
+`target/phase-b6-mumps-4khz-mesh1-coupled-trial/` have SHA-256
+`7ee26fd2a5254467f339591744f2adcb2077dc2f2ef83bd7b091011897415cf9` and
+`ed0e104c78d10b71a053086993f1e9e001a114aae8624624ea9148166fcfb136`.
+
+The 91,774-node mesh-4 cavity has 1,351,256 nonzeros and 34,120 boundary
+faces. A 25 GiB virtual-memory cap stopped the coupled run before the MUMPS
+factor was called, after 13:31 at 25,283,784 KiB peak resident memory.
+With a 75 GiB cap, MUMPS factored the cavity in 4.869 s and the full field
+split completed in 8.091 s. The complete physical diagnostic took
+1,713.711 s, peaked at 42,253,596 KiB resident memory, and converged in one
+FGMRES iteration with `9.031e-11` true residual. Mesh fingerprints matched;
+the three far-field quantities differed from the clean BLR reference by at
+most `2.9e-14` dB. The ignored reference, report, and timing log under
+`target/phase-b6-mumps-4khz-mesh4-coupled-75g-trial/` have SHA-256
+`802c40927619aeff5b53ecd5d2529f0442cb2cc0a3fb5261fd6a0a651d5d0a3e`,
+`9cb0cc444f19cd1972f42d0324eb9920c141ed4fb30a43a95254680071006c66`, and
+`312060268032e43adfeac6c8b361e28f2f0ec2927d1c599a4494d9169107bee8`.
+These runs show that the cavity factor can be inexpensive while exterior
+assembly and coupled field evaluation dominate this size. A sixth-level
+field and the seven-frequency physical gate remain open.
