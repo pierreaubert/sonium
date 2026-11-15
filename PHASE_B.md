@@ -21,6 +21,11 @@ on, not re-done. This record began on branch `phase-b` at base
 The frequency-adaptive follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. The seven-frequency B6 gate remains open.
 
+The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
+class: five 100k AMG comparisons and one one-million-unknown FGMRES+AMG
+comparison, each with seven samples per arm. The matched results and raw
+hashes are in `perf/phase-b-spin-petsc-2026-11-15.md`.
+
 The current performance records and their concurrency limits are in
 `perf/phase-b-scaling-2026-10-31.md`.
 
@@ -867,8 +872,8 @@ published honest end-to-end numbers for it:
   Sonium-only result with zero comparisons. Its missing-binary check
   returned failure without a report, and the real PETSc run passed after
   Open MPI was given local shared-memory access. See the B5 PETSc record
-  for timing scope, samples, and raw-artifact hash. Second-machine
-  external solver comparisons and other external families remain outstanding.
+  for timing scope, samples, and raw-artifact hash. At that checkpoint,
+  second-machine external solver comparisons and other families were open.
 - **2026-11-14 FGMRES+AMG external comparison:** A clean revision
   `d6b8047d` seven-repeat one-worker/one-rank comparison on a
   99,856-DOF, 498,016-nonzero 2-D Poisson matrix passed the shared
@@ -879,6 +884,18 @@ published honest end-to-end numbers for it:
   failed equal-error validation because PETSc hit its 500-iteration
   cap at residual 4.80e-4; its rows are listed in `perf/INVALID_ARMS.md`
   and are not quoted.
+- **2026-11-15 second-machine PETSc deck:** A clean history-free snapshot
+  of signed revision `e6aedea3` on `spin` (i9-9900K) matched the local
+  source tree exactly. A container with PETSc 3.19.6 ran both arms at one
+  Rayon worker/one MPI rank. Five 97,336–99,856-unknown AMG comparisons
+  across GMRES, FGMRES, and CG passed the shared 1e-6 true-residual gate;
+  one 1,000,000-unknown FGMRES+AMG comparison also passed. Every arm
+  retained seven samples, median intervals, and process memory. The
+  100k deck validator reported five passed, zero failed or warned; the
+  1M deck reported one passed, zero failed or warned. Sonium/PETSc
+  median ratios span 1.358–1.900 at 100k and are 2.066 at 1M. See
+  `perf/phase-b-spin-petsc-2026-11-15.md` for the six matched methods,
+  exact intervals, residuals, memory scopes, environment, and raw hashes.
 
 ## B6 — Speaker loop at design speed with a real gate (partial)
 
