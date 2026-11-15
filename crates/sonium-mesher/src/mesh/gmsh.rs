@@ -331,8 +331,11 @@ pub fn from_msh_file(msh: &mshio::MshFile<u64, i32, f64>) -> Result<Mesh, String
         }
     }
 
+    let parent_faces = boundary_parent_indices(&mesh, &pending_boundaries);
     for (nodes, marker) in pending_boundaries {
-        let (element_idx, local_idx) = find_parent_face(&mesh, &nodes).ok_or_else(|| {
+        let mut key = nodes.clone();
+        key.sort_unstable();
+        let (element_idx, local_idx) = parent_faces.get(&key).copied().ok_or_else(|| {
             format!(
                 "boundary node set {:?} does not match any volume element face/edge",
                 nodes
@@ -355,40 +358,97 @@ pub fn from_msh_file(msh: &mshio::MshFile<u64, i32, f64>) -> Result<Mesh, String
     Ok(mesh)
 }
 
-/// Find the index of a volume element that contains all the given boundary nodes.
-fn find_parent_face(mesh: &Mesh, boundary_nodes: &[usize]) -> Option<(usize, usize)> {
-    let mut requested = boundary_nodes.to_vec();
-    requested.sort_unstable();
+/// Index the first owning element for each requested Gmsh boundary face or edge.
+fn boundary_parent_indices(
+    mesh: &Mesh,
+    boundaries: &[(Vec<usize>, i32)],
+) -> HashMap<Vec<usize>, (usize, usize)> {
+    let mut requested = HashMap::with_capacity(boundaries.len());
+    for (nodes, _) in boundaries {
+        let mut key = nodes.clone();
+        key.sort_unstable();
+        requested.entry(key).or_insert(None);
+    }
+    let need_edges = requested.keys().any(|nodes| nodes.len() == 2);
+    let need_faces = mesh.dimension == 3 && requested.keys().any(|nodes| nodes.len() != 2);
+    let mut remaining = requested.len();
     for (element_idx, element) in mesh.elements.iter().enumerate() {
-        if mesh.dimension == 3 {
-            // Gmsh writes 1D curve elements alongside the volume mesh; a
-            // 2-node set owns a tet edge, a 3-node set owns a tet face.
-            if requested.len() == 2 {
-                for (local_idx, (a, b)) in element.edges().into_iter().enumerate() {
-                    let mut candidate = vec![a, b];
-                    candidate.sort_unstable();
-                    if candidate == requested {
-                        return Some((element_idx, local_idx));
-                    }
-                }
-            } else {
-                for (local_idx, face) in element.faces().into_iter().enumerate() {
-                    let mut candidate = face;
-                    candidate.sort_unstable();
-                    if candidate == requested {
-                        return Some((element_idx, local_idx));
-                    }
-                }
-            }
-        } else {
+        // Gmsh writes 1D curve elements alongside 3D surface elements.
+        if need_edges {
             for (local_idx, (a, b)) in element.edges().into_iter().enumerate() {
-                let mut candidate = vec![a, b];
-                candidate.sort_unstable();
-                if candidate == requested {
-                    return Some((element_idx, local_idx));
+                let mut key = vec![a, b];
+                key.sort_unstable();
+                if let Some(parent) = requested.get_mut(&key)
+                    && parent.is_none()
+                {
+                    *parent = Some((element_idx, local_idx));
+                    remaining -= 1;
                 }
             }
         }
+        if need_faces {
+            for (local_idx, mut key) in element.faces().into_iter().enumerate() {
+                key.sort_unstable();
+                if let Some(parent) = requested.get_mut(&key)
+                    && parent.is_none()
+                {
+                    *parent = Some((element_idx, local_idx));
+                    remaining -= 1;
+                }
+            }
+        }
+        if remaining == 0 {
+            break;
+        }
     }
-    None
+    requested
+        .into_iter()
+        .filter_map(|(key, parent)| parent.map(|value| (key, value)))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boundary_parent_index_preserves_first_face_and_edge_owner() {
+        let mut mesh = Mesh::new(3);
+        for point in [
+            (0.0, 0.0, 0.0),
+            (1.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0),
+            (0.0, 0.0, 1.0),
+            (0.0, 0.0, -1.0),
+        ] {
+            mesh.add_node(Point::new_3d(point.0, point.1, point.2));
+        }
+        mesh.add_element(ElementType::Tetrahedron, vec![0, 1, 2, 3]);
+        mesh.add_element(ElementType::Tetrahedron, vec![0, 1, 2, 4]);
+        let parents = boundary_parent_indices(
+            &mesh,
+            &[
+                (vec![2, 0, 1], 7),
+                (vec![1, 0], 8),
+                (vec![4, 0, 1], 9),
+                (vec![0, 1, 2], 10),
+                (vec![10, 11], 11),
+            ],
+        );
+
+        let shared = parents[&vec![0, 1, 2]];
+        assert_eq!(shared.0, 0);
+        let mut shared_nodes = mesh.elements[shared.0].faces()[shared.1].clone();
+        shared_nodes.sort_unstable();
+        assert_eq!(shared_nodes, vec![0, 1, 2]);
+
+        let edge = parents[&vec![0, 1]];
+        assert_eq!(edge.0, 0);
+        let (a, b) = mesh.elements[edge.0].edges()[edge.1];
+        assert_eq!([a.min(b), a.max(b)], [0, 1]);
+
+        let second = parents[&vec![0, 1, 4]];
+        assert_eq!(second.0, 1);
+        assert!(!parents.contains_key(&vec![10, 11]));
+    }
 }
