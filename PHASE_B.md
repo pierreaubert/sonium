@@ -1934,3 +1934,29 @@ trial worktree was dirty by design, and the production tolerance remains
 `5835e9a3feb8fb83e61a824f167b5e594cb3461c40367b41c9e053f919204a73`,
 `cc90be1b12ef4181acb9f8a7ca6b0e025248d00339bd14dbc02d85e902165dac`,
 and `26d06aa8efec61a1720f565093377c46142b58ee0cd020696e11fafd6f87c244`).
+
+An eight-worker retry of the 274,465-node point used a separate clean
+`b6b79d7b` worktree and the same 175 GiB virtual-memory cap. It stopped
+during factorization after 1:11:23 when an allocation of 327,899,664 bytes
+failed. `/usr/bin/time -v` measured 179,032,404 KiB peak resident memory.
+No field or sixth-level reference was written. Lower worker concurrency
+therefore did not clear the memory bound. The ignored log
+`target/phase-b6-blr-mesh6-8threads-clean-b6b79d7b.log` has SHA-256
+`dbc47138d98b21a36792cf7cff15b7d72064310e6b3efd6fad4b928d9532705d`.
+
+Two isolated lower-memory preconditioner trials were rejected. Pivoted ILUT
+with drop tolerance `1e-5`, fill factor 20, and relative pivot tolerance
+`1e-10` reached the 900 s process limit on the 14,817-node 4 kHz point
+without writing a field result; peak resident memory was 3,788,020 KiB.
+The clean BLR point on the same CPU host completed in 132.905 s. The ignored
+ILUT log `target/phase-b6-ilut-mesh1-trial.log` has SHA-256
+`f150453d3fc05a21e3c6b56e4a52e6d200e3b23bbbd66d6f027355b0539eb21f`.
+A `PanelKind::NestedLr` factor at the production `1e-8` tolerance reached
+47,790,244 KiB resident memory on the 91,774-node point after 36:26,
+exceeding the 45,922,268 KiB peak of the earlier `1e-5` BLR trial on that
+host. It was stopped without a field result because it had not demonstrated
+a memory saving. Its ignored log
+`target/phase-b6-nestedlr-mesh4-trial.log` has SHA-256
+`692b38f980298bf8eb6c9833033fdbd70df065b6857b76763d00e45606d3f8cb`.
+Neither trial changed production code or established a convergence value.
+The seven-frequency physical gate remains open; no candidate was promoted.
