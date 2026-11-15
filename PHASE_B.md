@@ -1960,3 +1960,15 @@ a memory saving. Its ignored log
 `692b38f980298bf8eb6c9833033fdbd70df065b6857b76763d00e45606d3f8cb`.
 Neither trial changed production code or established a convergence value.
 The seven-frequency physical gate remains open; no candidate was promoted.
+
+An isolated shifted-Laplacian AMG trial also kept the physical FEM matrix
+and coupled true-residual check intact. It assembled `K - (1+0.5i)k²M` for
+the cavity preconditioner, using the existing Helmholtz AMG profile, and
+retained the same compressed exterior field split. The trial compiled, then
+ran the saved 14,817-node 4 kHz mesh with eight Rayon workers, a 25 GB
+virtual-memory cap, and a 600 s wall cap. It reached the wall cap without a
+field result (exit 124); `/usr/bin/time -v` recorded 3,674,576 KiB peak
+resident memory. This provides no coupled convergence, full-solve memory
+bound, or useful runtime. The separate trial worktree
+`../tmp/sonium-b6-amg-trial` holds the uncommitted source; production remains
+on BLR. The sixth mesh and seven-frequency gate remain open.
