@@ -2457,6 +2457,14 @@ mesh, metadata, and generation log under `target/` have SHA-256
 The ignored failure log `target/phase-b6-mumps-basis-4khz-mesh8-180g-clean-31257ab8.log`
 has SHA-256 `3bb91f8a24175f8811b3077401306decc0efe35c83805c7321192405ec503bed`.
 
+A second clean-source attempt from `1a1ed3c3` raised the cap to 190 GiB,
+retaining the same mesh and eight workers. After 1:29:52, MUMPS returned
+factorization status `-13`; the process exited with status 1 after reaching
+192,361,364 KiB peak resident memory. It again produced no solve report or
+physical observable. The ignored timing and failure log
+`target/phase-b6-mumps-basis-4khz-mesh8-190g-clean-1a1ed3c3.log` has
+SHA-256 `171a62abcda7c3122a2fcf4b60d0f028660fe2210283098c24026f6d473d4d7d`.
+
 ### B6 quadratic interior acoustic reference (2026-11-15)
 
 The opt-in `--fem-degree p2` path now assembles a six-node triangular
