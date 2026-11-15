@@ -127,8 +127,10 @@ impl MumpsFactor {
         if status < 0 {
             return vec![Complex64::new(f64::NAN, f64::NAN); self.n];
         }
-        interleaved
-            .chunks_exact(2)
+        let (pairs, remainder) = interleaved.as_chunks::<2>();
+        debug_assert!(remainder.is_empty());
+        pairs
+            .iter()
             .map(|part| Complex64::new(part[0], part[1]))
             .collect()
     }
