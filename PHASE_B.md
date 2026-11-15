@@ -602,6 +602,12 @@ The current performance records and their concurrency limits are in
   `target/phase-b3-edge-trig-200-800-{baseline,trial}-1910f026.json`
   (SHA-256 `10ef7b5c93ccf0e01ae691422c2b0bb5b63a04cf57bcff65b14fa905f531137c` /
   `34192918bdffb39fe5154c0acebd24c720d2ee57260433538288fc0d79bd18e5`).
+  A rerun from clean, SSH-signed `e2c8fded` reproduced both residuals and
+  the 5,329 fallback blocks; operator build took 77.855 s of 95.476 s
+  sweep wall. Its setup-share lower bound was 81.566%, so B3 remains open.
+  The ignored `target/phase-b3-edge-trig-200-800-clean-e2c8fded.json`
+  records `worktree_clean: true` and has SHA-256
+  `e16637628f362bc062633954f8d38bd810c71a43b0683ee38768835f1a14fbba`.
 
 ## B4 — One resident GPU story (partial: typed residency and driver coverage)
 
