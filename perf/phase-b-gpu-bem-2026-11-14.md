@@ -153,3 +153,31 @@ PHASE_B_MLFMM_THETA=201 PHASE_B_MLFMM_PHI=250 \
   RAYON_NUM_THREADS=16 cargo run --release --locked --features cuda \
   -p sonium-bem --example phase_b_cuda_mlfmm_sphere
 ```
+
+## Packed MLFMM on the 10,000-panel rigid sphere (2026-12-04)
+
+Each row is one clean CPU/CUDA pair on the Threadripper PRO 3995WX with
+eight Rayon workers and the RTX PRO 6000. Both arms use the same 0.5 m
+sphere with 51 polar and 100 azimuthal divisions, constant Tri3 basis,
+and a relative solve tolerance of 1e-6. CPU uses surface-mass scaling
+and CUDA uses leaf-block Jacobi. GPU wall time includes backend setup,
+host assembly, upload, solve, certification and pressure download.
+
+| Revision | Hz | Packed coefficients | CPU s | GPU s | Live GPU bytes | H2D bytes | D2H bytes | Relative pressure L2 |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| `1b9dfd42` | 400 | f64, shared M2L | 16.537 | 23.717 | 1,134,952,375 | 1,095,896,100 | 205,492 | 9.2443e-7 |
+| `8da0098d` | 400 | f64, compact interlevel phases | 16.355 | 21.515 | 966,726,951 | 927,670,676 | 205,492 | 9.2443e-7 |
+| `6c7a97ae` | 600 | f32, host f64 correction | 29.519 | 40.695 | 714,324,095 | 653,166,012 | 689,560 | 4.7538e-7 |
+
+Both 400 Hz solves reached a device residual of 8.130e-7. The initial
+600 Hz rounded-coefficient trial missed the original host operator's
+1e-6 residual target at 2.519e-5. The corrected run used 31 GPU iterations
+in total and one host f64 defect correction, obtaining a host residual of
+4.062e-8. Peak process VmHWM was 18,449,372 KiB on that run. The 600 Hz
+GPU arm stages the RHS and pressure through host memory and includes
+those transfers and host actions in its totals.
+
+Raw report SHA-256 digests in table order are
+`de74e37f8a3391b56fd1d988b8c1859ee5fec133411401a2b6a9dd8f7d3e51ab`,
+`2391cdbfb6e5e446437a26da0fb0ba6b1b4ab8d63985bcb445afe34df06c98f5`,
+and `acdf6628514aaeb80222bc2f3f38d2512de0c24298a3e110fae8b3c0165b0ff4`.
