@@ -3580,6 +3580,14 @@ mod tests {
         let (model, eval_points, solver_config, x, bounds) = batch_test_fixture();
         let h = f64::EPSILON.powf(1.0 / 3.0);
 
+        let serial_config = config_with_candidate_lanes(1);
+        let baseline = simulation::run_simulation_with_config(&model, &eval_points, &solver_config)
+            .expect("baseline simulation");
+        let score_scale = compute_objective(&baseline, &serial_config)
+            .expect("baseline objective")
+            .abs()
+            .max(1.0);
+
         // Serial path (max_candidate_lanes = 1): sequential per-parameter
         // evaluation with one compounding warm start — the pre-batch
         // behaviour, kept reachable through the config knob.
@@ -3590,7 +3598,7 @@ mod tests {
             &model,
             &eval_points,
             &solver_config,
-            &config_with_candidate_lanes(1),
+            &serial_config,
             &bounds,
             None,
         );
@@ -3616,10 +3624,14 @@ mod tests {
             );
             assert_eq!(gradient.len(), reference.len());
             for (parameter, (batched, expected)) in gradient.iter().zip(&reference).enumerate() {
-                let tolerance = 1.0e-9 * expected.abs().max(1.0);
+                // The direct LU uses different blocking for single- and multi-worker
+                // pools. Allow score roundoff in both terms of (f+ - f-) / (2*step).
+                let step = h * x[parameter].abs().max(1.0);
+                let score_roundoff = 32.0 * f64::EPSILON * score_scale;
+                let tolerance = (1.0e-9 * expected.abs().max(1.0)).max(score_roundoff / step);
                 assert!(
                     (batched - expected).abs() <= tolerance,
-                    "parameter {parameter}: batched={batched}, serial={expected}"
+                    "parameter {parameter}: batched={batched}, serial={expected}, step={step}, tolerance={tolerance}"
                 );
             }
         }
