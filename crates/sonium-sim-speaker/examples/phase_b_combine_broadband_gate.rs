@@ -8,6 +8,9 @@
 
 // Rust guideline compliant 2026-10-09
 
+#[path = "support/phase_b_ladder.rs"]
+mod phase_b_ladder;
+
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
@@ -30,60 +33,6 @@ fn git_output(arguments: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-fn verify_input(
-    report: &Value,
-    sweep: &ProductReferenceSweep,
-    model_sha256: &str,
-) -> Result<(), Box<dyn Error>> {
-    if report["kind"] != "phase_b_product_broadband_gate_probe"
-        || report["schema_version"] != 2
-        || report["diagnostic_only"] != true
-        || report["worktree_clean"] != true
-        || report["source_model_sha256"].as_str() != Some(model_sha256)
-        || sweep.points.len() != 1
-        || sweep.mesh_convergence.len() != 1
-        || report["frequencies_hz"]
-            .as_array()
-            .is_none_or(|frequencies| {
-                frequencies.len() != 1
-                    || frequencies[0].as_f64() != Some(sweep.points[0].frequency_hz)
-            })
-        || !BROADBAND_GATE_FREQUENCIES_HZ.contains(&sweep.points[0].frequency_hz)
-    {
-        return Err("input is not a clean canonical single-frequency model diagnostic".into());
-    }
-    let ladder = &sweep.mesh_convergence[0];
-    let resolved = report["resolved_mesh_levels"]
-        .as_array()
-        .ok_or("input report has no resolved mesh levels")?;
-    if resolved.len() != ladder.levels.len() {
-        return Err("input report and sweep have different mesh level counts".into());
-    }
-    for (reported, level) in resolved.iter().zip(&ladder.levels) {
-        let mesh = level
-            .point
-            .monolithic_evidence
-            .as_ref()
-            .ok_or("input ladder has no monolithic mesh evidence")?;
-        if mesh.exterior_surface_sha256.is_none()
-            || reported["exterior_surface_sha256"].as_str()
-                != mesh.exterior_surface_sha256.as_deref()
-            || reported["label"].as_str() != Some(level.label.as_str())
-            || reported["requested_max_element_size_m"].as_f64()
-                != Some(level.characteristic_size_m)
-            || reported["geometry_fingerprint"].as_str()
-                != Some(mesh.mesh_geometry_fingerprint.as_str())
-            || reported["diagnostics"]["node_count"].as_u64() != Some(mesh.mesh_node_count as u64)
-            || reported["diagnostics"]["tetrahedron_count"].as_u64()
-                != Some(mesh.mesh_tetrahedron_count as u64)
-            || reported["maximum_tetrahedron_edge_m"].as_f64() != mesh.maximum_tetrahedron_edge_m
-        {
-            return Err("input report and retained mesh evidence differ".into());
-        }
-    }
-    Ok(())
-}
-
 fn read_input(
     directory: &Path,
     model_sha256: &str,
@@ -92,14 +41,15 @@ fn read_input(
     let sweep_bytes = std::fs::read(directory.join("broadband_mesh_reference.json"))?;
     let report: Value = serde_json::from_slice(&report_bytes)?;
     let sweep: ProductReferenceSweep = serde_json::from_slice(&sweep_bytes)?;
-    verify_input(&report, &sweep, model_sha256)
+    phase_b_ladder::verify_input(&report, &sweep, model_sha256)
         .map_err(|error| format!("{}: {error}", directory.display()))?;
     let input = json!({
         "directory": directory,
         "frequency_hz": sweep.points[0].frequency_hz,
         "report_sha256": format!("{:x}", Sha256::digest(&report_bytes)),
         "reference_sha256": format!("{:x}", Sha256::digest(&sweep_bytes)),
-        "source_revision": report["worktree_revision"],
+        "source_revision": report.get("source_revision").unwrap_or(&report["worktree_revision"]),
+        "report_revision": report["worktree_revision"],
     });
     Ok((sweep, input))
 }

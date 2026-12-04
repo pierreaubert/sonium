@@ -5,7 +5,7 @@
 //! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]
 //! [--gmsh-meshes coarse.msh,medium.msh,fine.msh] [--diagnostic-mesh INDEX]
 //! [--fem-degree p1|p2]`.
-//! The default mesh sizes are 0.018,0.0179,0.0178 metres with 0,1,2 volume
+//! The default mesh sizes are 0.030,0.025,0.020 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
 //! single-frequency or single-mesh run diagnoses a failing solve and cannot
@@ -104,16 +104,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
     let model_path = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
     let output_dir = PathBuf::from(arguments.next().ok_or("expected MODEL.json OUTPUT_DIR")?);
-    let sizes = if arguments
-        .peek()
-        .is_some_and(|argument| argument.starts_with("--"))
-    {
-        "0.018,0.0179,0.0178".to_owned()
-    } else {
-        arguments
-            .next()
-            .unwrap_or_else(|| "0.018,0.0179,0.0178".to_owned())
-    };
+    let sizes = arguments
+        .next_if(|argument| !argument.starts_with("--"))
+        .unwrap_or_else(|| "0.030,0.025,0.020".to_owned());
     let mut diagnostic_frequency_hz = None;
     let mut diagnostic_mesh = None;
     let mut volume_targets = None;

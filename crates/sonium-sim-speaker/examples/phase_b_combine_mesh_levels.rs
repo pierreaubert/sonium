@@ -2,11 +2,16 @@
 //!
 //! Usage: `cargo run --release -p sonium-sim-speaker --example
 //! phase_b_combine_mesh_levels -- MODEL.json OUTPUT_DIR MESH_1_DIR MESH_2_DIR MESH_3_DIR...`.
-//! Each input must come from `phase_b_product_broadband_gate` with one
+//! An existing single-frequency ladder can be the first input, followed by one
+//! or more single-mesh diagnostics extending its numbered levels.
+//! Each single-mesh input must come from `phase_b_product_broadband_gate` with one
 //! diagnostic frequency and `--diagnostic-mesh` on the same clean revision.
 //! The result is still diagnostic until the seven-frequency gate passes.
 
 // Rust guideline compliant 2026-10-09
+
+#[path = "support/phase_b_ladder.rs"]
+mod phase_b_ladder;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -45,14 +50,81 @@ fn single_mesh_fem_degree(
     }
 }
 
+struct MeshInput {
+    sweep: ProductReferenceSweep,
+    resolved: Vec<Value>,
+    provenance: Value,
+}
+
 fn read_input(
     directory: &Path,
     model_sha256: &str,
     expected_index: usize,
-) -> Result<(ProductReferenceSweep, Value, Value), Box<dyn Error>> {
+) -> Result<MeshInput, Box<dyn Error>> {
     let report_bytes = std::fs::read(directory.join("gate_report.json"))?;
-    let reference_bytes = std::fs::read(directory.join("single_mesh_reference.json"))?;
     let report: Value = serde_json::from_slice(&report_bytes)?;
+    if expected_index == 1 && report["kind"] == "phase_b_product_broadband_gate_probe" {
+        let reference_bytes = std::fs::read(directory.join("broadband_mesh_reference.json"))?;
+        let sweep: ProductReferenceSweep = serde_json::from_slice(&reference_bytes)?;
+        phase_b_ladder::verify_input(&report, &sweep, model_sha256)?;
+        sweep.validate_monolithic_product_evidence(MonolithicEvidenceGate {
+            require_mesh_convergence_ladder: true,
+            max_mesh_convergence_error: f64::MAX,
+            ..MonolithicEvidenceGate::default()
+        })?;
+        let resolved = report["resolved_mesh_levels"]
+            .as_array()
+            .ok_or("missing resolved levels")?
+            .clone();
+        let first_point = &sweep.points[0];
+        let evidence = first_point
+            .monolithic_evidence
+            .as_ref()
+            .ok_or("missing finest mesh identity")?;
+        let degree = single_mesh_fem_degree(
+            report.get("fem_degree"),
+            evidence.mesh_node_count,
+            evidence.interior_pressure_dofs,
+            sweep.interior_dofs,
+        )
+        .ok_or("ladder FEM degree differs from its pressure space")?;
+        for level in &sweep.mesh_convergence[0].levels {
+            let evidence = level
+                .point
+                .monolithic_evidence
+                .as_ref()
+                .ok_or("missing mesh identity")?;
+            if single_mesh_fem_degree(
+                report.get("fem_degree"),
+                evidence.mesh_node_count,
+                evidence.interior_pressure_dofs,
+                evidence
+                    .interior_pressure_dofs
+                    .unwrap_or(evidence.mesh_node_count),
+            ) != Some(degree)
+            {
+                return Err("inconsistent FEM degree in input ladder".into());
+            }
+        }
+        let revision = report
+            .get("source_revision")
+            .unwrap_or(&report["worktree_revision"])
+            .as_str()
+            .filter(|revision| !revision.is_empty())
+            .ok_or("ladder has no solver revision")?;
+        let provenance = json!({
+            "directory": directory, "frequency_hz": first_point.frequency_hz,
+            "fem_degree": degree, "source_revision": revision, "level_count": resolved.len(),
+            "report_sha256": format!("{:x}", Sha256::digest(&report_bytes)),
+            "reference_sha256": format!("{:x}", Sha256::digest(&reference_bytes)),
+        });
+        return Ok(MeshInput {
+            sweep,
+            resolved,
+            provenance,
+        });
+    }
+    let reference_bytes = std::fs::read(directory.join("single_mesh_reference.json"))?;
     let sweep: ProductReferenceSweep = serde_json::from_slice(&reference_bytes)?;
     let mesh = &report["mesh"];
     let point = sweep
@@ -117,17 +189,24 @@ fn read_input(
         "report_sha256": format!("{:x}", Sha256::digest(&report_bytes)),
         "reference_sha256": format!("{:x}", Sha256::digest(&reference_bytes)),
     });
-    Ok((sweep, mesh.clone(), input))
+    Ok(MeshInput {
+        sweep,
+        resolved: vec![mesh.clone()],
+        provenance: input,
+    })
 }
 
-fn combine_inputs(
-    inputs: &[(ProductReferenceSweep, Value, Value)],
-) -> Result<ProductReferenceSweep, Box<dyn Error>> {
-    if inputs.len() < 3 {
+fn combine_inputs(inputs: &[MeshInput]) -> Result<ProductReferenceSweep, Box<dyn Error>> {
+    if inputs
+        .iter()
+        .map(|input| input.resolved.len())
+        .sum::<usize>()
+        < 3
+    {
         return Err("mesh convergence requires at least three solved levels".into());
     }
-    let (first, _, first_input) = &inputs[0];
-    let revision = first_input["source_revision"]
+    let first = &inputs[0].sweep;
+    let revision = inputs[0].provenance["source_revision"]
         .as_str()
         .ok_or("input has no source revision")?;
     let frequency_hz = first.points[0].frequency_hz;
@@ -136,53 +215,70 @@ fn combine_inputs(
     let mut previous_tetrahedra = 0;
     let mut previous_edge = f64::INFINITY;
     let mut fingerprints = std::collections::BTreeSet::new();
-    let mut levels = Vec::with_capacity(inputs.len());
-    for (sweep, mesh, input) in inputs {
+    let mut levels = Vec::new();
+    let mut previous_panels = 0;
+    for source in inputs {
+        let sweep = &source.sweep;
+        let input = &source.provenance;
         if sweep.points[0].frequency_hz != frequency_hz
             || sweep.speed_of_sound_m_per_s != first.speed_of_sound_m_per_s
             || sweep.density_kg_per_m3 != first.density_kg_per_m3
             || sweep.driver_count.max(1) != first.driver_count.max(1)
             || sweep.provenance != first.provenance
-            || input["fem_degree"] != first_input["fem_degree"]
+            || input["fem_degree"] != inputs[0].provenance["fem_degree"]
             || input["source_revision"].as_str() != Some(revision)
         {
             return Err("mesh diagnostics differ in frequency, medium, drivers, FEM degree, provenance, or source revision".into());
         }
-        let evidence = sweep.points[0]
-            .monolithic_evidence
-            .as_ref()
-            .ok_or("mesh diagnostic has no monolithic evidence")?;
-        let size = mesh["requested_max_element_size_m"]
-            .as_f64()
-            .ok_or("mesh diagnostic has no requested size")?;
-        let edge = evidence
-            .maximum_tetrahedron_edge_m
-            .ok_or("mesh diagnostic has no measured edge")?;
-        if size >= previous_size
-            || evidence.mesh_node_count <= previous_nodes
-            || evidence.mesh_tetrahedron_count <= previous_tetrahedra
-            || edge >= previous_edge
-            || !fingerprints.insert(&evidence.mesh_geometry_fingerprint)
-        {
-            return Err("single-mesh diagnostics are not strictly refined".into());
+        for (index, mesh) in source.resolved.iter().enumerate() {
+            let point = if let Some(ladder) = sweep.mesh_convergence.first() {
+                &ladder.levels[index].point
+            } else {
+                &sweep.points[0]
+            };
+            let evidence = point
+                .monolithic_evidence
+                .as_ref()
+                .ok_or("mesh diagnostic has no monolithic evidence")?;
+            let size = mesh["requested_max_element_size_m"]
+                .as_f64()
+                .ok_or("mesh diagnostic has no requested size")?;
+            let edge = evidence
+                .maximum_tetrahedron_edge_m
+                .ok_or("mesh diagnostic has no measured edge")?;
+            let panels = mesh["exterior_panel_count"]
+                .as_u64()
+                .ok_or("missing exterior panel count")?;
+            if mesh["label"].as_str() != Some(format!("mesh-{}", levels.len() + 1).as_str())
+                || panels <= previous_panels
+                || size >= previous_size
+                || evidence.mesh_node_count <= previous_nodes
+                || evidence.mesh_tetrahedron_count <= previous_tetrahedra
+                || edge >= previous_edge
+                || !fingerprints.insert(&evidence.mesh_geometry_fingerprint)
+            {
+                return Err("single-mesh diagnostics are not strictly refined".into());
+            }
+            previous_panels = panels;
+            previous_size = size;
+            previous_nodes = evidence.mesh_node_count;
+            previous_tetrahedra = evidence.mesh_tetrahedron_count;
+            previous_edge = edge;
+            levels.push(ProductMeshConvergenceLevel {
+                label: mesh["label"]
+                    .as_str()
+                    .ok_or("mesh diagnostic has no label")?
+                    .to_owned(),
+                characteristic_size_m: size,
+                point: point.clone(),
+            });
         }
-        previous_size = size;
-        previous_nodes = evidence.mesh_node_count;
-        previous_tetrahedra = evidence.mesh_tetrahedron_count;
-        previous_edge = edge;
-        levels.push(ProductMeshConvergenceLevel {
-            label: mesh["label"]
-                .as_str()
-                .ok_or("mesh diagnostic has no label")?
-                .to_owned(),
-            characteristic_size_m: size,
-            point: sweep.points[0].clone(),
-        });
     }
     let ladder = ProductMeshConvergenceEvidence::from_levels(levels)?;
-    let (finest, _, _) = inputs
+    let finest = &inputs
         .last()
-        .ok_or("mesh convergence has no finest level")?;
+        .ok_or("mesh convergence has no finest level")?
+        .sweep;
     let combined = ProductReferenceSweep {
         speed_of_sound_m_per_s: finest.speed_of_sound_m_per_s,
         density_kg_per_m3: finest.density_kg_per_m3,
@@ -190,7 +286,7 @@ fn combine_inputs(
         aperture_elements: finest.aperture_elements,
         points: finest.points.clone(),
         driver_count: finest.driver_count,
-        provenance: finest.provenance.clone(),
+        provenance: finest.provenance,
         rom_promotion: None,
         mesh_convergence: vec![ladder],
     };
@@ -215,8 +311,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             .ok_or("expected MODEL.json OUTPUT_DIR MESH_DIR...")?,
     );
     let input_dirs = arguments.map(PathBuf::from).collect::<Vec<_>>();
-    if input_dirs.len() < 3 {
-        return Err("expected at least three single-mesh input directories".into());
+    if input_dirs.len() < 2 {
+        return Err("expected solved mesh levels, or a ladder followed by a finer mesh".into());
     }
     if output_dir.exists() {
         return Err("output directory already exists".into());
@@ -228,14 +324,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("model has no product design".into());
     }
 
-    let inputs = input_dirs
-        .iter()
-        .enumerate()
-        .map(|(index, directory)| read_input(directory, &model_sha256, index + 1))
-        .collect::<Result<Vec<_>, _>>()?;
+    let mut inputs = Vec::new();
+    let mut next_index = 1;
+    for directory in &input_dirs {
+        let source = read_input(directory, &model_sha256, next_index)?;
+        next_index += source.resolved.len();
+        inputs.push(source);
+    }
     let combined = combine_inputs(&inputs)?;
     let ladder = &combined.mesh_convergence[0];
-    let source_revision = inputs[0].2["source_revision"]
+    let source_revision = inputs[0].provenance["source_revision"]
         .as_str()
         .ok_or("input has no source revision")?;
     let report = json!({
@@ -243,8 +341,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "schema_version": 2,
         "source_model": model_path,
         "source_model_sha256": model_sha256,
-        "inputs": inputs.iter().map(|(_, _, input)| input).collect::<Vec<_>>(),
-        "resolved_mesh_levels": inputs.iter().map(|(_, mesh, _)| mesh).collect::<Vec<_>>(),
+        "inputs": inputs.iter().map(|source| &source.provenance).collect::<Vec<_>>(),
+        "resolved_mesh_levels": inputs.iter().flat_map(|source| &source.resolved).collect::<Vec<_>>(),
         "frequencies_hz": [combined.points[0].frequency_hz],
         "maximum_adjacent_error_limit": BROADBAND_GATE_MAX_ADJACENT_ERROR,
         "maximum_adjacent_errors": [[ladder.frequency_hz, ladder.maximum_adjacent_observable_error]],
@@ -255,7 +353,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "standalone_gate_only": true,
         "candidate_promoted": false,
         "source_revision": source_revision,
-        "fem_degree": inputs[0].2["fem_degree"],
+        "fem_degree": inputs[0].provenance["fem_degree"],
         "worktree_revision": git_output(&["rev-parse", "HEAD"]),
         "worktree_clean": git_output(&["status", "--porcelain"]).as_deref() == Some(""),
     });
