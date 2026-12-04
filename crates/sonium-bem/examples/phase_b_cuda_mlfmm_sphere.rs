@@ -216,10 +216,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             CudaMlfmmPreconditioner::LeafBlockJacobi,
             32,
             precision,
-        )?
+        )
     } else {
-        solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)?
-    };
+        solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)
+    }.inspect_err(|_| {
+        let stats = pool.backend().runtime_stats_since(stats_before);
+        eprintln!("CPU wall {cpu_total_seconds:.3} s, CUDA preparation {:.3} s, pool high water {} bytes, H2D {} bytes, process VmHWM {:?} KiB",
+            setup_started.elapsed().as_secs_f64(), pool.high_water_bytes(), stats.transfer.h2d_bytes, process_peak_rss_kib());
+    })?;
     let setup_seconds = setup_started.elapsed().as_secs_f64();
     let solve_started = Instant::now();
     let solve = session.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
@@ -255,6 +259,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "gpu_batched_execution": session.batched_execution_enabled(),
         "gpu_coefficient_precision": format!("{precision:?}"),
         "device_pool_cap_bytes": pool_cap,
+        "device_pool_high_water_bytes": pool.high_water_bytes(),
         "host_f64_mlfmm_corrections": solve.host_mlfmm_corrections,
         "host_f64_mlfmm_relative_residual": solve.host_mlfmm_relative_residual,
         "gpu_total_seconds_including_backend_init": gpu_total_seconds,
