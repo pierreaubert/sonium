@@ -358,9 +358,34 @@ fn batched_hierarchy_orientations_and_true_rhs_execution() {
             .unwrap();
     }
     assert!(batch.try_reserve_block(usize::MAX).is_err());
+    let (levels, near) = fixture();
+    let mixed = CudaMlfmmC64::new_batched_with_precision(
+        pool.clone(),
+        4,
+        levels,
+        near,
+        sonium_compute::CudaMlfmmCoefficientPrecision::F32,
+    )
+    .unwrap();
+    let (levels, mut overflow) = fixture();
+    overflow[0].matrix[0].re = f64::MAX;
+    assert!(
+        CudaMlfmmC64::new_batched_with_precision(
+            pool.clone(),
+            4,
+            levels,
+            overflow,
+            sonium_compute::CudaMlfmmCoefficientPrecision::F32,
+        )
+        .is_err()
+    );
     let host_input = vec![C::new(0.2, -0.3); 4];
     for action in [Transpose::NoTrans, Transpose::Trans, Transpose::ConjTrans] {
         let actual = batch.try_apply(&host_input, action).unwrap();
+        let rounded = mixed.try_apply(&host_input, action).unwrap();
+        for (reference, value) in actual.iter().zip(rounded) {
+            assert!((*reference - value).norm() <= 1e-6 * reference.norm().max(1.0));
+        }
         for row in 0..4 {
             let expected: C = (0..4)
                 .map(|j| {

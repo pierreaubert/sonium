@@ -149,7 +149,7 @@ pub use transpose::{TransposeError, transpose_2d};
 
 #[cfg(feature = "cuda")]
 pub use cuda::{
-    CudaAllocationLedger, CudaBackend, CudaDenseJacobi, CudaBuffer, CudaMlfmmC64, CudaMlfmmLevelC64Input,
+    CudaAllocationLedger, CudaBackend, CudaDenseJacobi, CudaBuffer, CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input,
     CudaMlfmmNearBlockC64Input, CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input,
     CudaMlfmmTranslationC64Input, cuda_device_count, try_cuda_device_count,
 };

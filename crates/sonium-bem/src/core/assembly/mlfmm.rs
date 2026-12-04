@@ -25,7 +25,7 @@ use crate::core::parallel::{
 use crate::core::types::{BasisOrder, Cluster, ClusterLevel, Element, ElementType, PhysicsParams};
 #[cfg(feature = "cuda")]
 use sonium_compute::{
-    BackendError, CudaBackend, CudaMlfmmC64, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
+    BackendError, CudaBackend, CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
     CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input, CudaMlfmmTranslationC64Input,
     MemoryPool,
 };
@@ -4923,7 +4923,7 @@ impl MlfmmSystem {
         &self,
         pool: MemoryPool<CudaBackend>,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
-        self.try_to_cuda_execution(pool, false)
+        self.try_to_cuda_execution(pool, None)
     }
 
     /// Upload explicitly batched native stages with true multi-RHS execution.
@@ -4941,14 +4941,14 @@ impl MlfmmSystem {
         &self,
         pool: MemoryPool<CudaBackend>,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
-        self.try_to_cuda_execution(pool, true)
+        self.try_to_cuda_execution(pool, Some(CudaMlfmmCoefficientPrecision::F64))
     }
 
     #[cfg(feature = "cuda")]
-    fn try_to_cuda_execution(
+    pub(crate) fn try_to_cuda_execution(
         &self,
         pool: MemoryPool<CudaBackend>,
-        batched: bool,
+        precision: Option<CudaMlfmmCoefficientPrecision>,
     ) -> sonium_compute::BackendResult<CudaMlfmmC64> {
         let operation = "mlfmm_to_cuda";
         if self.directional_plans.iter().any(|plan| !plan.is_empty()) {
@@ -5099,14 +5099,14 @@ impl MlfmmSystem {
                 .iter()
                 .all(|matrix| matrix.nrows() == 0 && matrix.ncols() == 0);
             let packed_t_phase = level_index < last
-                && (batched || compact_t)
+                && (precision.is_some() || compact_t)
                 && self.m2m_phase_plans.get(level_index).is_some_and(|p| {
                     p.parent_children
                         .iter()
                         .any(|children| !children.is_empty())
                 });
             let packed_s_phase = level_index < last
-                && (batched || compact_s)
+                && (precision.is_some() || compact_s)
                 && self.l2l_phase_plans.get(level_index).is_some_and(|p| {
                     p.parent_children
                         .iter()
@@ -5293,8 +5293,8 @@ impl MlfmmSystem {
             })
             .collect::<sonium_compute::BackendResult<Vec<_>>>()?;
 
-        if batched {
-            CudaMlfmmC64::new_batched(pool, self.num_dofs, levels, near_blocks)
+        if let Some(precision) = precision {
+            CudaMlfmmC64::new_batched_with_precision(pool, self.num_dofs, levels, near_blocks, precision)
         } else {
             CudaMlfmmC64::new(pool, self.num_dofs, levels, near_blocks)
         }

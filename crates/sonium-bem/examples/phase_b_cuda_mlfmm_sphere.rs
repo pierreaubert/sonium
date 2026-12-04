@@ -15,7 +15,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         SolverMethod,
     };
     use sonium_bem::core::mesh::generators::generate_sphere_mesh;
-    use sonium_compute::{CudaBackend, MemoryPool, MemoryPoolConfig};
+    use sonium_compute::{
+        CudaBackend, CudaMlfmmCoefficientPrecision, MemoryPool, MemoryPoolConfig,
+    };
     use sonium_solvers::iterative::DeviceInitialGuess;
     use std::time::Instant;
 
@@ -40,6 +42,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cpu_mass_preconditioner =
         std::env::var("PHASE_B_MLFMM_CPU_MASS_PRECONDITIONER").is_ok_and(|value| value == "1");
     let batched = std::env::var("PHASE_B_MLFMM_BATCHED").is_ok_and(|value| value == "1");
+    let precision = match std::env::var("PHASE_B_MLFMM_COEFFICIENTS").as_deref() {
+        Ok("f32") if batched => CudaMlfmmCoefficientPrecision::F32,
+        Err(_) | Ok("f64") => CudaMlfmmCoefficientPrecision::F64,
+        _ => return Err("coefficient storage must be f64, or f32 with batched execution".into()),
+    };
     let tree_only = std::env::var("PHASE_B_MLFMM_TREE_ONLY").is_ok_and(|value| value == "1");
     let output = std::env::var("PHASE_B_MLFMM_OUTPUT")
         .unwrap_or_else(|_| "target/phase-b-cuda-mlfmm-sphere.json".into());
@@ -196,11 +203,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let stats_before = pool.backend().begin_runtime_stats();
     let setup_started = Instant::now();
     let mut session = if batched {
-        solver.prepare_cuda_mlfmm_batched(
+        solver.prepare_cuda_mlfmm_batched_with_precision(
             &problem,
             &pool,
             CudaMlfmmPreconditioner::LeafBlockJacobi,
             32,
+            precision,
         )?
     } else {
         solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)?
@@ -238,6 +246,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "cpu_preconditioner": if cpu_mass_preconditioner { "surface_mass_lumped" } else { "default_nearfield_ilu" },
         "gpu_preconditioner": "leaf_block_jacobi",
         "gpu_batched_execution": session.batched_execution_enabled(),
+        "gpu_coefficient_precision": format!("{precision:?}"),
+        "host_f64_mlfmm_relative_residual": solve.host_mlfmm_relative_residual,
         "gpu_total_seconds_including_backend_init": gpu_total_seconds,
         "gpu_backend_init_seconds": backend_init_seconds,
         "gpu_host_build_and_upload_seconds": setup_seconds,

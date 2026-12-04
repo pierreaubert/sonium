@@ -3,9 +3,9 @@
 // Rust guideline compliant 2026-02-21
 use super::*;
 use crate::core::assembly::mlfmm::{
-    CudaMlfmmSolveSession, build_cluster_tree, build_mlfmm_system_stabilized_checked,
+    CudaMlfmmSolveSession, MlfmmSystem, build_cluster_tree, build_mlfmm_system_stabilized_checked,
 };
-use sonium_compute::{Buffer, MemoryPool, Transpose};
+use sonium_compute::{Buffer, CudaMlfmmCoefficientPrecision, MemoryPool, Transpose};
 use sonium_solvers::iterative::{BackendKrylovConfig, DeviceInitialGuess};
 
 /// Residual certificates for a retained MLFMM scattering solve.
@@ -15,6 +15,8 @@ pub struct CudaMlfmmBemSolveReport {
     pub iterations: usize,
     /// Unpreconditioned relative MLFMM residual; absolute for zero RHS.
     pub mlfmm_relative_residual: f64,
+    /// Independent host f64 MLFMM residual for a rounded coefficient table.
+    pub host_mlfmm_relative_residual: Option<f64>,
     /// Optional independent uncompressed TBEM residual, computed on the host.
     pub exact_relative_residual: Option<f64>,
 }
@@ -35,7 +37,8 @@ pub struct CudaMlfmmBemSession<'a> {
     beta_scale: f64,
     exact_tolerance: Option<f64>,
     far_translations: usize,
-    batched_execution: bool,
+    precision: Option<CudaMlfmmCoefficientPrecision>,
+    host_reference: Option<(MlfmmSystem, f64)>,
     published: bool,
 }
 
@@ -44,7 +47,7 @@ impl std::fmt::Debug for CudaMlfmmBemSession<'_> {
         f.debug_struct("CudaMlfmmBemSession")
             .field("dofs", &self.rhs.len())
             .field("far_translations", &self.far_translations)
-            .field("batched_execution", &self.batched_execution)
+            .field("packed_coefficient_precision", &self.precision)
             .field("published", &self.published)
             .finish_non_exhaustive()
     }
@@ -94,7 +97,7 @@ impl BemSolver {
             pool,
             preconditioner,
             target_elements_per_leaf,
-            false,
+            None,
         )
     }
 
@@ -121,7 +124,32 @@ impl BemSolver {
             pool,
             preconditioner,
             target_elements_per_leaf,
-            true,
+            Some(CudaMlfmmCoefficientPrecision::F64),
+        )
+    }
+
+    /// Prepare a batched session with explicit coefficient storage precision.
+    /// F32 storage retains an independent host f64 operator. Each solve
+    /// downloads the pressure and RHS for certification at the requested
+    /// tolerance before publishing its resident solution.
+    ///
+    /// # Errors
+    /// Returns the preparation errors of [`Self::prepare_cuda_mlfmm_batched`]
+    /// and rejects coefficient values outside the selected storage range.
+    pub fn prepare_cuda_mlfmm_batched_with_precision<'a>(
+        &self,
+        problem: &BemProblem,
+        pool: &'a MemoryPool<CudaBackend>,
+        preconditioner: CudaMlfmmPreconditioner,
+        target_elements_per_leaf: usize,
+        precision: CudaMlfmmCoefficientPrecision,
+    ) -> Result<CudaMlfmmBemSession<'a>, BemError> {
+        self.prepare_cuda_mlfmm_execution(
+            problem,
+            pool,
+            preconditioner,
+            target_elements_per_leaf,
+            Some(precision),
         )
     }
 
@@ -131,7 +159,7 @@ impl BemSolver {
         pool: &'a MemoryPool<CudaBackend>,
         preconditioner: CudaMlfmmPreconditioner,
         target_elements_per_leaf: usize,
-        batched_execution: bool,
+        precision: Option<CudaMlfmmCoefficientPrecision>,
     ) -> Result<CudaMlfmmBemSession<'a>, BemError> {
         if target_elements_per_leaf == 0 {
             return Err(BemError::InvalidParameters(
@@ -194,16 +222,13 @@ impl BemSolver {
             require_native: true,
             exact_residual_check_interval: 0,
         };
-        let linear = if batched_execution {
-            system.try_prepare_cuda_solve_batched(
-                pool,
-                Transpose::NoTrans,
-                preconditioner,
-                controls,
-            )
-        } else {
-            system.try_prepare_cuda_solve(pool, Transpose::NoTrans, preconditioner, controls)
-        }?;
+        let linear = system.try_prepare_cuda_solve_execution(
+            pool,
+            Transpose::NoTrans,
+            preconditioner,
+            controls,
+            precision,
+        )?;
         let geometry: Vec<_> = elements
             .iter()
             .flat_map(|e| e.center.into_iter().chain(e.normal))
@@ -234,7 +259,9 @@ impl BemSolver {
                 && n <= self.compressed_exact_residual_dof_limit)
                 .then_some(self.compressed_exact_residual_tolerance),
             far_translations,
-            batched_execution,
+            precision,
+            host_reference: (precision == Some(CudaMlfmmCoefficientPrecision::F32))
+                .then_some((system, self.tolerance)),
             published: false,
         })
     }
@@ -243,7 +270,7 @@ impl BemSolver {
 impl CudaMlfmmBemSession<'_> {
     /// Return whether this session explicitly selected target-owned batched actions.
     pub fn batched_execution_enabled(&self) -> bool {
-        self.batched_execution
+        self.precision.is_some()
     }
 
     /// Number of retained far-field translation entries.
@@ -299,7 +326,9 @@ impl CudaMlfmmBemSession<'_> {
             )
             .map_err(failed)?;
         let status = self.linear.solve_device(self.rhs.raw(), initial)?;
-        let exact_relative_residual = if let Some(tolerance) = self.exact_tolerance {
+        let mut host_mlfmm_relative_residual = None;
+        let mut exact_relative_residual = None;
+        if self.exact_tolerance.is_some() || self.host_reference.is_some() {
             let mut x = vec![Complex64::default(); self.rhs.len()];
             let mut b = x.clone();
             backend
@@ -313,39 +342,49 @@ impl CudaMlfmmBemSession<'_> {
             backend
                 .try_copy_d2h(self.rhs.raw(), &mut b)
                 .map_err(failed)?;
-            let ax = apply_tbem_stabilized_exact(
-                &self.metadata.elements,
-                &self.metadata.nodes,
-                physics,
-                1.0,
-                self.beta_scale,
-                &x,
-            )
-            .map_err(failed)?;
             let norm = b.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
-            let residual = ax
-                .iter()
-                .zip(&b)
-                .map(|(a, b)| (*a - *b).norm_sqr())
-                .sum::<f64>()
-                .sqrt()
-                / if norm > 0.0 { norm } else { 1.0 };
-            if !residual.is_finite() || residual > tolerance {
-                return Err(BemError::ResidualCheckFailed {
-                    label: "cuda-mlfmm-independent-exact".into(),
-                    residual,
-                    tolerance,
-                });
+            let certify = |ax: &[Complex64], label: &str, tolerance: f64| {
+                let residual = ax
+                    .iter()
+                    .zip(&b)
+                    .map(|(a, b)| (*a - *b).norm_sqr())
+                    .sum::<f64>()
+                    .sqrt()
+                    / if norm > 0.0 { norm } else { 1.0 };
+                if !residual.is_finite() || residual > tolerance {
+                    return Err(BemError::ResidualCheckFailed {
+                        label: label.into(),
+                        residual,
+                        tolerance,
+                    });
+                }
+                Ok(residual)
+            };
+            if let Some((operator, tolerance)) = &self.host_reference {
+                let ax = operator.matvec_checked(&x).map_err(failed)?;
+                host_mlfmm_relative_residual =
+                    Some(certify(&ax, "cuda-mlfmm-host-f64", *tolerance)?);
             }
-            Some(residual)
-        } else {
-            None
-        };
+            if let Some(tolerance) = self.exact_tolerance {
+                let ax = apply_tbem_stabilized_exact(
+                    &self.metadata.elements,
+                    &self.metadata.nodes,
+                    physics,
+                    1.0,
+                    self.beta_scale,
+                    &x,
+                )
+                .map_err(failed)?;
+                exact_relative_residual =
+                    Some(certify(&ax, "cuda-mlfmm-independent-exact", tolerance)?);
+            }
+        }
         self.metadata.incident_field = incident.clone();
         self.published = true;
         Ok(CudaMlfmmBemSolveReport {
             iterations: status.iterations,
             mlfmm_relative_residual: status.true_residual,
+            host_mlfmm_relative_residual,
             exact_relative_residual,
         })
     }

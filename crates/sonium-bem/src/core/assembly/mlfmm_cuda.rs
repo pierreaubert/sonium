@@ -5,8 +5,9 @@ use super::MlfmmSystem;
 use crate::core::bem_solver::BemError;
 use num_complex::Complex64;
 use sonium_compute::{
-    Backend, BackendError, BackendResult, CudaBackend, CudaBuffer, CudaMlfmmC64, DeviceBufferLike,
-    DeviceOperator, DevicePreconditioner, MemoryPool, PersistentDeviceCsr, Transpose,
+    Backend, BackendError, BackendResult, CudaBackend, CudaBuffer, CudaMlfmmC64,
+    CudaMlfmmCoefficientPrecision, DeviceBufferLike, DeviceOperator, DevicePreconditioner,
+    MemoryPool, PersistentDeviceCsr, Transpose,
 };
 use sonium_solvers::iterative::{
     BackendKrylovConfig, BackendKrylovStatus, DeviceGmresSession, DeviceInitialGuess,
@@ -70,7 +71,7 @@ impl MlfmmSystem {
         preconditioner: CudaMlfmmPreconditioner,
         controls: BackendKrylovConfig<f64>,
     ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
-        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, false)
+        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, None)
     }
 
     /// Prepare a retained solve using explicitly batched native hierarchy stages.
@@ -89,16 +90,22 @@ impl MlfmmSystem {
         preconditioner: CudaMlfmmPreconditioner,
         controls: BackendKrylovConfig<f64>,
     ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
-        self.try_prepare_cuda_solve_execution(pool, action, preconditioner, controls, true)
+        self.try_prepare_cuda_solve_execution(
+            pool,
+            action,
+            preconditioner,
+            controls,
+            Some(CudaMlfmmCoefficientPrecision::F64),
+        )
     }
 
-    fn try_prepare_cuda_solve_execution<'a>(
+    pub(crate) fn try_prepare_cuda_solve_execution<'a>(
         &self,
         pool: &'a MemoryPool<CudaBackend>,
         action: Transpose,
         preconditioner: CudaMlfmmPreconditioner,
         controls: BackendKrylovConfig<f64>,
-        batched: bool,
+        precision: Option<CudaMlfmmCoefficientPrecision>,
     ) -> Result<CudaMlfmmSolveSession<'a>, BemError> {
         if self.num_dofs == 0
             || !controls.require_native
@@ -121,12 +128,9 @@ impl MlfmmSystem {
         )
         .map_err(failed)?;
         let host_inverse = inverse_blocks(self, action, preconditioner)?;
-        let operator = if batched {
-            self.try_to_cuda_batched(pool.clone())
-        } else {
-            self.try_to_cuda(pool.clone())
-        }
-        .map_err(failed)?;
+        let operator = self
+            .try_to_cuda_execution(pool.clone(), precision)
+            .map_err(failed)?;
         let inverse = Inverse(
             PersistentDeviceCsr::try_from_host_csr_ref(
                 pool.backend(),

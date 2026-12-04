@@ -19,6 +19,15 @@ use crate::{DeviceBufferLike, DeviceOperator};
 #[path = "mlfmm_batched.rs"]
 mod batched;
 
+/// Storage of packed CUDA MLFMM coefficients. Krylov vectors and sums use f64.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CudaMlfmmCoefficientPrecision {
+    /// Retain the source f64 coefficients.
+    F64,
+    /// Round coefficients once at upload and widen them before multiplication.
+    F32,
+}
+
 /// A row-major dense transfer with explicit source and destination maps.
 ///
 /// The operation represented by one value is
@@ -330,6 +339,28 @@ impl CudaMlfmmC64 {
         levels: Vec<CudaMlfmmLevelC64Input>,
         near_blocks: Vec<CudaMlfmmNearBlockC64Input>,
     ) -> BackendResult<Self> {
+        Self::new_batched_with_precision(
+            pool,
+            num_dofs,
+            levels,
+            near_blocks,
+            CudaMlfmmCoefficientPrecision::F64,
+        )
+    }
+
+    /// Prepare a packed hierarchy with explicit coefficient storage precision.
+    /// All actions accumulate in f64. F32 describes a rounded operator.
+    ///
+    /// # Errors
+    /// Returns the preparation errors of [`Self::new_batched`] and rejects
+    /// coefficients outside the finite range of the selected storage type.
+    pub fn new_batched_with_precision(
+        pool: MemoryPool<CudaBackend>,
+        num_dofs: usize,
+        levels: Vec<CudaMlfmmLevelC64Input>,
+        near_blocks: Vec<CudaMlfmmNearBlockC64Input>,
+        precision: CudaMlfmmCoefficientPrecision,
+    ) -> BackendResult<Self> {
         if size_of::<usize>() != 8 {
             return Err(invalid(
                 "cuda_mlfmm_batched",
@@ -352,7 +383,8 @@ impl CudaMlfmmC64 {
                 "prepare batched plans before capture",
             ));
         }
-        let batched = batched::BatchedHierarchy::new(&pool, num_dofs, &levels, &near_blocks)?;
+        let batched =
+            batched::BatchedHierarchy::new(&pool, num_dofs, &levels, &near_blocks, precision)?;
         let empty_result = pool.try_alloc(0).map_err(BackendError::from)?;
         Ok(Self {
             pool,
@@ -1326,7 +1358,9 @@ impl CudaMlfmmC64 {
         if self.batched.is_some() {
             // Reject before this convenience wrapper allocates or uploads;
             // the device action's packed guard would otherwise run too late.
-            self.pool.backend().try_require_no_capture("cuda_mlfmm_apply")?;
+            self.pool
+                .backend()
+                .try_require_no_capture("cuda_mlfmm_apply")?;
         }
         let device_input = upload(&self.pool, input)?;
         let mut device_output = self

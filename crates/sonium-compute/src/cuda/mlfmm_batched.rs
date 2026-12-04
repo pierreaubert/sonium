@@ -66,10 +66,46 @@ struct RowPlan {
     offsets: Buffer<usize, CudaBackend>,
     tasks: Buffer<usize, CudaBackend>,
 }
+enum DeviceCoefficients {
+    Full(Buffer<Complex64, CudaBackend>),
+    Single(Buffer<num_complex::Complex32, CudaBackend>),
+}
+
+impl DeviceCoefficients {
+    fn upload(
+        pool: &MemoryPool<CudaBackend>,
+        values: &[Complex64],
+        precision: CudaMlfmmCoefficientPrecision,
+    ) -> BackendResult<Self> {
+        match precision {
+            CudaMlfmmCoefficientPrecision::F64 => upload(pool, values).map(Self::Full),
+            CudaMlfmmCoefficientPrecision::F32 => {
+                let mut packed = Vec::new();
+                packed.try_reserve_exact(values.len()).map_err(failed)?;
+                for value in values {
+                    let z = num_complex::Complex32::new(value.re as f32, value.im as f32);
+                    if !z.re.is_finite() || !z.im.is_finite() {
+                        return Err(invalid(OP, "MLFMM coefficient exceeds finite f32 range"));
+                    }
+                    packed.push(z);
+                }
+                upload(pool, &packed).map(Self::Single)
+            }
+        }
+    }
+
+    fn raw(&self) -> BackendResult<&CudaSlice<u8>> {
+        match self {
+            Self::Full(values) => raw(values),
+            Self::Single(values) => raw(values),
+        }
+    }
+}
+
 struct DenseBatch {
     input_rows: usize,
     output_rows: usize,
-    coefficients: Buffer<Complex64, CudaBackend>,
+    coefficients: DeviceCoefficients,
     indices: Buffer<u32, CudaBackend>,
     forward: RowPlan,
     reverse: RowPlan,
@@ -106,6 +142,7 @@ impl DenseBatch {
         input_rows: usize,
         output_rows: usize,
         transfers: &[CudaMlfmmTransferC64Input],
+        precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         let mut forward = host_rows::<Task>(output_rows)?;
         let mut reverse = host_rows::<Task>(input_rows)?;
@@ -162,7 +199,7 @@ impl DenseBatch {
             input_rows,
             output_rows,
             terms,
-            coefficients: upload(pool, &coefficients)?,
+            coefficients: DeviceCoefficients::upload(pool, &coefficients, precision)?,
             indices: upload(pool, &indices)?,
             forward: rows(pool, forward)?,
             reverse: rows(pool, reverse)?,
@@ -205,7 +242,7 @@ impl DenseBatch {
                 .arg(raw(&plan.offsets)?)
                 .arg(raw(&plan.tasks)?)
                 .arg(raw(&self.indices)?)
-                .arg(raw(&self.coefficients)?)
+                .arg(self.coefficients.raw()?)
                 .arg(input)
                 .arg(output)
                 .arg(&(input_rows))
@@ -221,26 +258,38 @@ impl DenseBatch {
 
 /// Exact coefficient identity keeps all orientations and signed zeros intact.
 #[derive(Clone, Copy)]
-struct DiagonalKey<'a>(&'a [Complex64]);
+struct DiagonalKey<'a>(&'a [Complex64], CudaMlfmmCoefficientPrecision);
+
+impl DiagonalKey<'_> {
+    fn bits(&self, value: &Complex64) -> [u64; 2] {
+        match self.1 {
+            CudaMlfmmCoefficientPrecision::F64 => [value.re.to_bits(), value.im.to_bits()],
+            CudaMlfmmCoefficientPrecision::F32 => [
+                u64::from((value.re as f32).to_bits()),
+                u64::from((value.im as f32).to_bits()),
+            ],
+        }
+    }
+}
 
 impl Hash for DiagonalKey<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.0.len().hash(state);
         for value in self.0 {
-            value.re.to_bits().hash(state);
-            value.im.to_bits().hash(state);
+            self.bits(value).hash(state);
         }
     }
 }
 
 impl PartialEq for DiagonalKey<'_> {
     fn eq(&self, other: &Self) -> bool {
-        self.0.len() == other.0.len()
+        self.1 == other.1
+            && self.0.len() == other.0.len()
             && self
                 .0
                 .iter()
                 .zip(other.0)
-                .all(|(a, b)| a.re.to_bits() == b.re.to_bits() && a.im.to_bits() == b.im.to_bits())
+                .all(|(a, b)| self.bits(a) == other.bits(b))
     }
 }
 
@@ -258,7 +307,7 @@ struct DiagonalBatch {
     edges: usize,
     forward: RowPlan,
     reverse: RowPlan,
-    coefficients: Buffer<Complex64, CudaBackend>,
+    coefficients: DeviceCoefficients,
 }
 
 impl DiagonalBatch {
@@ -268,6 +317,7 @@ impl DiagonalBatch {
         source: ExpansionGrid,
         destination: ExpansionGrid,
         input: impl ExactSizeIterator<Item = (usize, usize, &'a [Complex64])>,
+        precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         let mut forward = host_rows::<Task>(destination.rows / destination.points)?;
         let mut reverse = host_rows::<Task>(source.rows / source.points)?;
@@ -277,7 +327,7 @@ impl DiagonalBatch {
         for (src, dst, diagonal) in input {
             // Each edge still accumulates separately. Equal displacements on
             // a regular octree can share one resident coefficient vector.
-            let key = DiagonalKey(diagonal);
+            let key = DiagonalKey(diagonal, precision);
             let slot = if let Some(&slot) = diagonals.get(&key) {
                 slot
             } else {
@@ -330,7 +380,7 @@ impl DiagonalBatch {
             edges,
             forward: edge_rows(pool, forward)?,
             reverse: edge_rows(pool, reverse)?,
-            coefficients: upload(pool, &coefficients)?,
+            coefficients: DeviceCoefficients::upload(pool, &coefficients, precision)?,
         })
     }
     fn launch(
@@ -361,7 +411,7 @@ impl DiagonalBatch {
                 .launch_builder(kernel)
                 .arg(raw(&plan.offsets)?)
                 .arg(raw(&plan.tasks)?)
-                .arg(raw(&self.coefficients)?)
+                .arg(self.coefficients.raw()?)
                 .arg(
                     input
                         .raw()
@@ -415,14 +465,16 @@ impl TransferBatch {
         destination: ExpansionGrid,
         dense: &[CudaMlfmmTransferC64Input],
         phases: &[CudaMlfmmPhaseTransferC64Input],
+        precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         if phases.is_empty() {
-            return DenseBatch::new(pool, source.rows, destination.rows, dense).map(Self::Dense);
+            return DenseBatch::new(pool, source.rows, destination.rows, dense, precision)
+                .map(Self::Dense);
         }
         let edges = phases
             .iter()
             .map(|p| (p.source_cluster, p.destination_cluster, p.phase.as_slice()));
-        DiagonalBatch::new(pool, source, destination, edges).map(Self::Phase)
+        DiagonalBatch::new(pool, source, destination, edges, precision).map(Self::Phase)
     }
 
     fn launch(
@@ -560,6 +612,7 @@ impl BatchedHierarchy {
         n: usize,
         levels: &[CudaMlfmmLevelC64Input],
         near: &[CudaMlfmmNearBlockC64Input],
+        precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         Self::validate_inputs(n, levels, near)?;
         if size_of::<usize>() != 8 {
@@ -572,7 +625,13 @@ impl BatchedHierarchy {
             return Err(invalid(OP, "prepare batched plans before capture"));
         }
         let ptx = crate::backend::catch_backend_panic(OP, || {
-            cudarc::nvrtc::compile_ptx(include_str!("kernels/mlfmm_batched.cu"))
+            let source = include_str!("kernels/mlfmm_batched.cu");
+            match precision {
+                CudaMlfmmCoefficientPrecision::F64 => cudarc::nvrtc::compile_ptx(source),
+                CudaMlfmmCoefficientPrecision::F32 => {
+                    cudarc::nvrtc::compile_ptx(format!("#define COEFFICIENT_F32\n{source}"))
+                }
+            }
         })?
         .map_err(failed)?;
         let module = pool.backend().context().load_module(ptx).map_err(failed)?;
@@ -608,6 +667,7 @@ impl BatchedHierarchy {
                 grid,
                 &level.t_transfers,
                 &level.t_phase_transfers,
+                precision,
             )?);
             s.push(TransferBatch::new(
                 pool,
@@ -615,12 +675,13 @@ impl BatchedHierarchy {
                 next,
                 &level.s_transfers,
                 &level.s_phase_transfers,
+                precision,
             )?);
             let edges = level
                 .translations
                 .iter()
                 .map(|t| (t.source_cluster, t.field_cluster, t.diagonal.as_slice()));
-            translations.push(DiagonalBatch::new(pool, grid, grid, edges)?);
+            translations.push(DiagonalBatch::new(pool, grid, grid, edges, precision)?);
         }
         let near = near
             .iter()
@@ -630,7 +691,7 @@ impl BatchedHierarchy {
                 dst_indices: b.row_indices.clone(),
             })
             .collect::<Vec<_>>();
-        let near = DenseBatch::new(pool, n, n, &near)?;
+        let near = DenseBatch::new(pool, n, n, &near, precision)?;
         let workspace = Mutex::new(Self::workspace(pool, n, &level_rows, 1)?);
         Ok(Self {
             dense_kernel,

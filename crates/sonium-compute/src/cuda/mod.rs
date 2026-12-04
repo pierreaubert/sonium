@@ -47,7 +47,7 @@ pub use hmatrix::{
 };
 #[cfg(feature = "cuda")]
 pub use mlfmm::{
-    CudaMlfmmC64, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
+    CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
     CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input, CudaMlfmmTranslationC64Input,
 };
 

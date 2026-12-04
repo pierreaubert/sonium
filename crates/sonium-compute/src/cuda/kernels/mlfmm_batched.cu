@@ -1,13 +1,19 @@
 // Each thread owns one target row and four adjacent RHS columns. The small
 // register tile reuses coefficients without a shared-memory race or atomics.
 struct Z { double re, im; };
+#ifdef COEFFICIENT_F32
+struct Coefficient { float re, im; };
+#else
+using Coefficient = Z;
+#endif
+__device__ Z load_coefficient(Coefficient a) { return {a.re, a.im}; }
 __device__ Z mul(Z a, Z b) {
   return {a.re*b.re-a.im*b.im, a.re*b.im+a.im*b.re};
 }
 constexpr unsigned int RHS_TILE=4;
 extern "C" __global__ void mlfmm_dense_rows(
     const unsigned long long* offsets, const unsigned long long* tasks,
-    const unsigned int* indices, const Z* coefficients,
+    const unsigned int* indices, const Coefficient* coefficients,
     const Z* input, Z* output, unsigned long long input_rows,
     unsigned long long output_rows, unsigned long long rhs,
     unsigned int conjugate) {
@@ -23,7 +29,7 @@ extern "C" __global__ void mlfmm_dense_rows(
     const unsigned long long* task=tasks+4*t;
     Z dot[RHS_TILE]={{0.,0.},{0.,0.},{0.,0.},{0.,0.}};
     for(unsigned long long j=0;j<task[2];++j) {
-      Z a=coefficients[task[0]+j*task[3]];
+      Z a=load_coefficient(coefficients[task[0]+j*task[3]]);
       if(conjugate) a.im=-a.im;
       unsigned int index=indices[task[1]+j];
       #pragma unroll
@@ -45,7 +51,7 @@ extern "C" __global__ void mlfmm_dense_rows(
 }
 extern "C" __global__ void mlfmm_translation_rows(
     const unsigned long long* offsets, const unsigned long long* edges,
-    const Z* coefficients, const Z* input, Z* output,
+    const Coefficient* coefficients, const Z* input, Z* output,
     unsigned long long input_rows, unsigned long long rows,
     unsigned long long source_points, unsigned long long target_points,
     unsigned long long rhs, unsigned int conjugate) {
@@ -60,7 +66,7 @@ extern "C" __global__ void mlfmm_translation_rows(
   for(unsigned int r=0;r<RHS_TILE;++r)
     sum[r]=first+r<rhs?output[(first+r)*rows+row]:Z{0.,0.};
   for(unsigned long long edge=offsets[cluster];edge<offsets[cluster+1];++edge) {
-    Z a=coefficients[edges[2*edge+1]*points+point];
+    Z a=load_coefficient(coefficients[edges[2*edge+1]*points+point]);
     if(conjugate) a.im=-a.im;
     unsigned long long source=edges[2*edge]*source_points+point;
     #pragma unroll
