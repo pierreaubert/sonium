@@ -36,7 +36,7 @@ respectively, above the 2% limit.
 
 A clean 20,102-panel, 24-frequency CPU operator probe on `spin.local` measured
 75.538% of wall in operator and preconditioner setup, as a lower bound. All
-24 compressed true residuals passed. This historical fresh-build path exceeds the B3 setup target; the signed-source record is in
+24 compressed true residuals passed. This historical fresh-build path exceeds the B3 setup target. The signed-source record is in
 `perf/phase-b-spin-b3-2026-11-15.md`.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
@@ -207,7 +207,7 @@ The current performance records and their concurrency limits are in
   the wall time is diagnostic rather than an idle-machine speed claim.
   The ignored artifact is `target/phase-b-speaker-sweep-clean-2.json`.
 
-## B3 — Lagged preconditioners + assembly pools (partial: B2 setup timing open)
+## B3 — Lagged preconditioners and assembly pools
 
 - New `LaggedAmgSession` (`sonium-solvers/src/solve/lagged.rs`,
   re-exported from `solve`): GMRES+AMG across a matrix sequence
