@@ -91,6 +91,10 @@ struct Cli {
     #[arg(long, default_value_t = 1)]
     rhs_count: usize,
 
+    /// Krylov iteration limit per solve for both Sonium and PETSc
+    #[arg(long, default_value_t = results::DEFAULT_MAX_ITERATIONS, value_parser = clap::value_parser!(u32).range(1..=i32::MAX as i64))]
+    max_iterations: u32,
+
     /// Independent setup-and-solve timing samples per Sonium case
     #[arg(long, default_value_t = 1)]
     repeats: usize,
@@ -245,7 +249,13 @@ fn main() {
             // setup sample matches the one-shot production scope.
             let mut samples = Vec::with_capacity(cli.repeats);
             for _ in 0..cli.repeats {
-                match runner::run_case(case, size, cli.verbose, rhs_count) {
+                match runner::run_case(
+                    case,
+                    size,
+                    cli.verbose,
+                    rhs_count,
+                    cli.max_iterations as usize,
+                ) {
                     Some(result) => samples.push(result),
                     None if samples.is_empty() => break,
                     None => panic!("benchmark case failed before all repeats completed"),
@@ -274,7 +284,7 @@ fn main() {
                         &case.solver.to_string(),
                         &case.preconditioner.to_string(),
                         BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
-                        500,
+                        cli.max_iterations as usize,
                         &case.matrix.to_string(),
                         &case.scalar.to_string(),
                     ) {
@@ -332,6 +342,7 @@ fn main() {
 
     // Build report
     let report = BenchmarkReport {
+        max_iterations: cli.max_iterations,
         schema_version: 1,
         timestamp: chrono::Utc::now().to_rfc3339(),
         platform,
@@ -475,7 +486,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
         eprintln!("{}", "-".repeat(80));
 
         let config = GmresConfig {
-            max_iterations: 500,
+            max_iterations: cli.max_iterations as usize,
             restart: 30,
             tolerance: 1e-6,
             convergence_check_interval: 1,
@@ -525,7 +536,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
                 &cli.mtx_solver,
                 &cli.mtx_precond,
                 BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
-                500,
+                cli.max_iterations as usize,
                 "local_matrix",
                 "f64",
             ) {
@@ -591,7 +602,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
     let mut failed = 0usize;
 
     let config = GmresConfig {
-        max_iterations: 500,
+        max_iterations: cli.max_iterations as usize,
         restart: 30,
         tolerance: 1e-6,
         convergence_check_interval: 1,
@@ -666,7 +677,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
                 &cli.mtx_solver,
                 &cli.mtx_precond,
                 BENCHMARK_RELATIVE_RESIDUAL_LIMIT,
-                500,
+                cli.max_iterations as usize,
                 mtx_id.name,
                 "f64",
             );
@@ -729,6 +740,7 @@ fn run_matrix_market_benchmark(cli: &Cli) {
 
     // Write JSON output
     let report = BenchmarkReport {
+        max_iterations: cli.max_iterations,
         schema_version: 2, // Bump schema for matrix market results
         timestamp: chrono::Utc::now().to_rfc3339(),
         platform,

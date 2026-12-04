@@ -1,8 +1,16 @@
 use serde::{Deserialize, Serialize};
 
+pub const DEFAULT_MAX_ITERATIONS: u32 = 500;
+
+fn default_max_iterations() -> u32 {
+    DEFAULT_MAX_ITERATIONS
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BenchmarkReport {
     pub schema_version: u32,
+    #[serde(default = "default_max_iterations")]
+    pub max_iterations: u32,
     pub timestamp: String,
     pub platform: PlatformInfo,
     pub sonium_version: String,

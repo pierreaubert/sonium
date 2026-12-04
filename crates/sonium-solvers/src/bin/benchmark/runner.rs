@@ -16,10 +16,11 @@ pub fn run_case(
     target_dofs: usize,
     verbose: bool,
     rhs_count: usize,
+    max_iterations: usize,
 ) -> Option<RunResult> {
     match case.scalar {
-        ScalarKind::F64 => run_real(case, target_dofs, verbose, rhs_count),
-        ScalarKind::Complex64 => run_complex(case, target_dofs, verbose, rhs_count),
+        ScalarKind::F64 => run_real(case, target_dofs, verbose, rhs_count, max_iterations),
+        ScalarKind::Complex64 => run_complex(case, target_dofs, verbose, rhs_count, max_iterations),
     }
 }
 
@@ -28,6 +29,7 @@ fn run_real(
     target_dofs: usize,
     verbose: bool,
     rhs_count: usize,
+    max_iterations: usize,
 ) -> Option<RunResult> {
     let (matrix, actual_n) = match case.matrix {
         MatrixKind::Poisson2D => matrices::poisson_2d(target_dofs),
@@ -50,7 +52,7 @@ fn run_real(
     }
 
     let config_gmres = GmresConfig {
-        max_iterations: 500,
+        max_iterations,
         restart: 30,
         tolerance: 1e-6,
         convergence_check_interval: 1,
@@ -59,17 +61,17 @@ fn run_real(
         ..Default::default()
     };
     let config_cg = CgConfig {
-        max_iterations: 500,
+        max_iterations,
         tolerance: 1e-6,
         print_interval: 0,
     };
     let config_bicgstab = BiCgstabConfig {
-        max_iterations: 500,
+        max_iterations,
         tolerance: 1e-6,
         print_interval: 0,
     };
     let config_idrs = IdrsConfig {
-        max_iterations: 500,
+        max_iterations,
         tolerance: 1e-6,
         s: 4,
         print_interval: 0,
@@ -103,7 +105,7 @@ fn run_real(
                         &matrix,
                         &rhs,
                         &FgmresConfig {
-                            max_iterations: 500,
+                            max_iterations,
                             restart: 30,
                             tolerance: 1e-6,
                             print_interval: 0,
@@ -118,19 +120,19 @@ fn run_real(
         }
         PrecondKind::Jacobi => {
             let p = DiagonalPreconditioner::from_csr(&matrix);
-            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count)
+            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count, max_iterations)
         }
         PrecondKind::Ilu => {
             let p = IluPreconditioner::from_csr(&matrix);
-            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count)
+            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count, max_iterations)
         }
         PrecondKind::Ilut => {
             let p = IlutPreconditioner::from_csr_with_config(&matrix, &IlutConfig::default());
-            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count)
+            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count, max_iterations)
         }
         PrecondKind::Amg => {
             let p = AmgPreconditioner::from_csr(&matrix, AmgConfig::for_aggregation());
-            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count)
+            solve_with_precond_real(&matrix, &rhs, &p, case, t_setup, rhs_count, max_iterations)
         }
     };
 
@@ -321,13 +323,14 @@ fn solve_with_precond_real<P: Preconditioner<f64>>(
     case: &BenchmarkCase,
     t_setup: Instant,
     rhs_count: usize,
+    max_iterations: usize,
 ) -> RepeatedSolveStats {
     let setup_ms = t_setup.elapsed().as_secs_f64() * 1000.0;
 
     repeat_solves(rhs_count, || match case.solver {
         SolverKind::Gmres => {
             let config = GmresConfig {
-                max_iterations: 500,
+                max_iterations,
                 restart: 30,
                 tolerance: 1e-6,
                 convergence_check_interval: 1,
@@ -340,7 +343,7 @@ fn solve_with_precond_real<P: Preconditioner<f64>>(
         }
         SolverKind::Fgmres => {
             let config = FgmresConfig {
-                max_iterations: 500,
+                max_iterations,
                 restart: 30,
                 tolerance: 1e-6,
                 print_interval: 0,
@@ -352,7 +355,7 @@ fn solve_with_precond_real<P: Preconditioner<f64>>(
         }
         SolverKind::Cg => {
             let config = CgConfig {
-                max_iterations: 500,
+                max_iterations,
                 tolerance: 1e-6,
                 print_interval: 0,
             };
@@ -361,7 +364,7 @@ fn solve_with_precond_real<P: Preconditioner<f64>>(
         }
         SolverKind::Idrs => {
             let config = IdrsConfig {
-                max_iterations: 500,
+                max_iterations,
                 tolerance: 1e-6,
                 s: 4,
                 print_interval: 0,
@@ -372,7 +375,7 @@ fn solve_with_precond_real<P: Preconditioner<f64>>(
         SolverKind::BiCgstab => {
             // BiCGSTAB doesn't have a preconditioned variant — run unpreconditioned
             let config = BiCgstabConfig {
-                max_iterations: 500,
+                max_iterations,
                 tolerance: 1e-6,
                 print_interval: 0,
             };
@@ -388,6 +391,7 @@ fn run_complex(
     target_dofs: usize,
     verbose: bool,
     rhs_count: usize,
+    max_iterations: usize,
 ) -> Option<RunResult> {
     let (matrix, actual_n) = match case.matrix {
         MatrixKind::Helmholtz2D => matrices::helmholtz_2d(target_dofs, 5.0),
@@ -410,7 +414,7 @@ fn run_complex(
     }
 
     let config_gmres = GmresConfig {
-        max_iterations: 500,
+        max_iterations,
         restart: 30,
         tolerance: 1e-6,
         convergence_check_interval: 1,
@@ -419,7 +423,7 @@ fn run_complex(
         ..Default::default()
     };
     let config_bicgstab = BiCgstabConfig {
-        max_iterations: 500,
+        max_iterations,
         tolerance: 1e-6,
         print_interval: 0,
     };

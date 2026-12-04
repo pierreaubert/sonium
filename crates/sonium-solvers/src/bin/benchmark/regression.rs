@@ -221,6 +221,7 @@ mod tests {
     fn report(run: RunResult) -> BenchmarkReport {
         BenchmarkReport {
             schema_version: 1,
+            max_iterations: crate::results::DEFAULT_MAX_ITERATIONS,
             timestamp: "2026-05-18T00:00:00Z".to_string(),
             platform: PlatformInfo {
                 name: "test".to_string(),
