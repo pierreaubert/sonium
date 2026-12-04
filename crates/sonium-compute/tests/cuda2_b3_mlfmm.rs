@@ -42,7 +42,7 @@ fn fixture() -> (Vec<Level>, Vec<Near>) {
                 ],
             )
         };
-        let translations = if level == 0 {
+        let mut translations = if level == 0 {
             vec![Translation {
                 source_cluster: 0,
                 field_cluster: 0,
@@ -58,6 +58,13 @@ fn fixture() -> (Vec<Level>, Vec<Near>) {
                 })
                 .collect()
         };
+        // The middle grid has an extra angular direction. Phase transfers
+        // use only the shared directions with the adjacent finer grid.
+        if level == 1 {
+            for edge in &mut translations {
+                edge.diagonal.push(C::new(0.1, -0.15));
+            }
+        }
         let phases = if level == 1 {
             (0..2)
                 .map(|cluster| Phase {
@@ -70,7 +77,7 @@ fn fixture() -> (Vec<Level>, Vec<Near>) {
             Vec::new()
         };
         levels.push(Level {
-            sphere_points: 2,
+            sphere_points: if level == 1 { 3 } else { 2 },
             t_transfers: t,
             s_transfers: s,
             t_phase_transfers: phases.clone(),

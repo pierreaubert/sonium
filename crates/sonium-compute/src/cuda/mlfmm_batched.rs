@@ -246,55 +246,49 @@ impl PartialEq for DiagonalKey<'_> {
 
 impl Eq for DiagonalKey<'_> {}
 
-struct TranslationBatch {
-    clusters: usize,
+#[derive(Clone, Copy)]
+struct ExpansionGrid {
+    rows: usize,
     points: usize,
+}
+
+struct DiagonalBatch {
+    source: ExpansionGrid,
+    destination: ExpansionGrid,
     edges: usize,
     forward: RowPlan,
     reverse: RowPlan,
     coefficients: Buffer<Complex64, CudaBackend>,
 }
-impl TranslationBatch {
-    fn new(
+
+impl DiagonalBatch {
+    // Shapes, cluster indices and values are checked by validate_inputs.
+    fn new<'a>(
         pool: &MemoryPool<CudaBackend>,
-        clusters: usize,
-        points: usize,
-        input: &[CudaMlfmmTranslationC64Input],
+        source: ExpansionGrid,
+        destination: ExpansionGrid,
+        input: impl ExactSizeIterator<Item = (usize, usize, &'a [Complex64])>,
     ) -> BackendResult<Self> {
-        let mut forward = host_rows::<Task>(clusters)?;
-        let mut reverse = host_rows::<Task>(clusters)?;
+        let mut forward = host_rows::<Task>(destination.rows / destination.points)?;
+        let mut reverse = host_rows::<Task>(source.rows / source.points)?;
         let mut coefficients = Vec::new();
         let mut diagonals = HashMap::new();
-        for t in input {
-            if t.source_cluster >= clusters
-                || t.field_cluster >= clusters
-                || t.diagonal.len() != points
-                || t.diagonal
-                    .iter()
-                    .any(|z| !z.re.is_finite() || !z.im.is_finite())
-            {
-                return Err(invalid(OP, "invalid translation task"));
-            }
+        let edges = input.len();
+        for (src, dst, diagonal) in input {
             // Each edge still accumulates separately. Equal displacements on
             // a regular octree can share one resident coefficient vector.
-            let key = DiagonalKey(&t.diagonal);
+            let key = DiagonalKey(diagonal);
             let slot = if let Some(&slot) = diagonals.get(&key) {
                 slot
             } else {
                 let slot = diagonals.len();
                 diagonals.try_reserve(1).map_err(failed)?;
-                append(&mut coefficients, &t.diagonal)?;
+                append(&mut coefficients, diagonal)?;
                 diagonals.insert(key, slot);
                 slot
             };
-            task(
-                &mut forward[t.field_cluster],
-                [t.source_cluster, slot, 0, 0],
-            )?;
-            task(
-                &mut reverse[t.source_cluster],
-                [t.field_cluster, slot, 0, 0],
-            )?;
+            task(&mut forward[dst], [src, slot, 0, 0])?;
+            task(&mut reverse[src], [dst, slot, 0, 0])?;
         }
         // The translation kernel uses two words per edge; RowPlan carries four
         // words for dense tasks, so compact the already grouped host edge lists.
@@ -331,9 +325,9 @@ impl TranslationBatch {
             coefficients.push(Complex64::new(0., 0.));
         }
         Ok(Self {
-            clusters,
-            points,
-            edges: input.len(),
+            source,
+            destination,
+            edges,
             forward: edge_rows(pool, forward)?,
             reverse: edge_rows(pool, reverse)?,
             coefficients: upload(pool, &coefficients)?,
@@ -345,22 +339,18 @@ impl TranslationBatch {
         kernel: &CudaFunction,
         action: Action,
         rhs: usize,
-        input: &Buffer<Complex64, CudaBackend>,
+        input: &CudaBuffer<Complex64>,
         output: &mut Buffer<Complex64, CudaBackend>,
     ) -> BackendResult<()> {
-        if self.edges == 0 || rhs == 0 || self.points == 0 || self.clusters == 0 {
+        if self.edges == 0 || rhs == 0 {
             return Ok(());
         }
-        let plan = if action_is_forward(action) {
-            &self.forward
+        let (plan, source, destination) = if action_is_forward(action) {
+            (&self.forward, self.source, self.destination)
         } else {
-            &self.reverse
+            (&self.reverse, self.destination, self.source)
         };
-        let count = self
-            .clusters
-            .checked_mul(self.points)
-            .ok_or_else(|| invalid(OP, "translation extent overflow"))?;
-        let config = configuration(count, rhs)?;
+        let config = configuration(destination.rows, rhs)?;
         let conjugate = u32::from(matches!(action, Action::Hermitian));
         backend.record_custom_kernel_launch();
         // SAFETY: checked cluster ranges and coefficient lengths define disjoint
@@ -372,15 +362,21 @@ impl TranslationBatch {
                 .arg(raw(&plan.offsets)?)
                 .arg(raw(&plan.tasks)?)
                 .arg(raw(&self.coefficients)?)
-                .arg(raw(input)?)
+                .arg(
+                    input
+                        .raw()
+                        .ok_or_else(|| invalid(OP, "missing diagonal input"))?,
+                )
                 .arg(
                     output
                         .raw_mut()
                         .raw_mut()
                         .ok_or_else(|| invalid(OP, "missing translation output"))?,
                 )
-                .arg(&(self.clusters))
-                .arg(&(self.points))
+                .arg(&source.rows)
+                .arg(&destination.rows)
+                .arg(&source.points)
+                .arg(&destination.points)
                 .arg(&(rhs))
                 .arg(&conjugate)
                 .launch(config)
@@ -399,43 +395,61 @@ struct Workspace {
 pub(super) struct BatchedHierarchy {
     dense_kernel: Arc<CudaFunction>,
     translation_kernel: Arc<CudaFunction>,
-    t: Vec<DenseBatch>,
-    s: Vec<DenseBatch>,
-    translations: Vec<TranslationBatch>,
+    t: Vec<TransferBatch>,
+    s: Vec<TransferBatch>,
+    translations: Vec<DiagonalBatch>,
     near: DenseBatch,
     level_rows: Vec<usize>,
     workspace: Mutex<Workspace>,
 }
 
-fn phase_transfers(
-    input: &[CudaMlfmmPhaseTransferC64Input],
-    src_stride: usize,
-    dst_stride: usize,
-) -> BackendResult<Vec<CudaMlfmmTransferC64Input>> {
-    let mut transfers = Vec::new();
-    for phase in input {
-        for (p, &value) in phase.phase.iter().enumerate() {
-            let src = phase
-                .source_cluster
-                .checked_mul(src_stride)
-                .and_then(|x| x.checked_add(p))
-                .and_then(|x| i32::try_from(x).ok())
-                .ok_or_else(|| invalid(OP, "phase source overflow"))?;
-            let dst = phase
-                .destination_cluster
-                .checked_mul(dst_stride)
-                .and_then(|x| x.checked_add(p))
-                .and_then(|x| i32::try_from(x).ok())
-                .ok_or_else(|| invalid(OP, "phase target overflow"))?;
-            transfers.push(CudaMlfmmTransferC64Input {
-                matrix: vec![value],
-                src_indices: vec![src],
-                dst_indices: vec![dst],
-            });
+enum TransferBatch {
+    Dense(DenseBatch),
+    Phase(DiagonalBatch),
+}
+
+impl TransferBatch {
+    fn new(
+        pool: &MemoryPool<CudaBackend>,
+        source: ExpansionGrid,
+        destination: ExpansionGrid,
+        dense: &[CudaMlfmmTransferC64Input],
+        phases: &[CudaMlfmmPhaseTransferC64Input],
+    ) -> BackendResult<Self> {
+        if phases.is_empty() {
+            return DenseBatch::new(pool, source.rows, destination.rows, dense).map(Self::Dense);
+        }
+        let edges = phases
+            .iter()
+            .map(|p| (p.source_cluster, p.destination_cluster, p.phase.as_slice()));
+        DiagonalBatch::new(pool, source, destination, edges).map(Self::Phase)
+    }
+
+    fn launch(
+        &self,
+        backend: &CudaBackend,
+        hierarchy: &BatchedHierarchy,
+        action: Action,
+        rhs: usize,
+        input: &CudaBuffer<Complex64>,
+        output: &mut Buffer<Complex64, CudaBackend>,
+    ) -> BackendResult<()> {
+        match self {
+            Self::Dense(batch) => {
+                batch.launch(backend, &hierarchy.dense_kernel, action, rhs, input, output)
+            }
+            Self::Phase(batch) => batch.launch(
+                backend,
+                &hierarchy.translation_kernel,
+                action,
+                rhs,
+                input,
+                output,
+            ),
         }
     }
-    Ok(transfers)
 }
+
 impl BatchedHierarchy {
     fn validate_inputs(
         n: usize,
@@ -580,46 +594,33 @@ impl BatchedHierarchy {
         let mut s = Vec::new();
         let mut translations = Vec::new();
         for (i, level) in levels.iter().enumerate() {
-            let next = level_rows.get(i + 1).copied().unwrap_or(n);
-            let next_points = levels
-                .get(i + 1)
-                .map_or(level.sphere_points, |l| l.sphere_points);
-            let tp = if i + 1 < levels.len() && !level.t_phase_transfers.is_empty() {
-                Some(phase_transfers(
-                    &level.t_phase_transfers,
-                    next_points,
-                    level.sphere_points,
-                )?)
-            } else {
-                None
+            let grid = ExpansionGrid {
+                rows: level_rows[i],
+                points: level.sphere_points,
             };
-            let sp = if i + 1 < levels.len() && !level.s_phase_transfers.is_empty() {
-                Some(phase_transfers(
-                    &level.s_phase_transfers,
-                    level.sphere_points,
-                    next_points,
-                )?)
-            } else {
-                None
+            let next = ExpansionGrid {
+                rows: level_rows.get(i + 1).copied().unwrap_or(n),
+                points: levels.get(i + 1).map_or(1, |l| l.sphere_points),
             };
-            t.push(DenseBatch::new(
+            t.push(TransferBatch::new(
                 pool,
                 next,
-                level_rows[i],
-                tp.as_deref().unwrap_or(&level.t_transfers),
+                grid,
+                &level.t_transfers,
+                &level.t_phase_transfers,
             )?);
-            s.push(DenseBatch::new(
+            s.push(TransferBatch::new(
                 pool,
-                level_rows[i],
+                grid,
                 next,
-                sp.as_deref().unwrap_or(&level.s_transfers),
+                &level.s_transfers,
+                &level.s_phase_transfers,
             )?);
-            translations.push(TranslationBatch::new(
-                pool,
-                level.t_transfers.len(),
-                level.sphere_points,
-                &level.translations,
-            )?);
+            let edges = level
+                .translations
+                .iter()
+                .map(|t| (t.source_cluster, t.field_cluster, t.diagonal.as_slice()));
+            translations.push(DiagonalBatch::new(pool, grid, grid, edges)?);
         }
         let near = near
             .iter()
@@ -787,24 +788,10 @@ impl BatchedHierarchy {
         if include_far && self.level_rows.len() > 1 {
             let last = self.level_rows.len() - 1;
             if action_is_forward(action) {
-                self.t[last].launch(
-                    backend,
-                    &self.dense_kernel,
-                    action,
-                    rhs,
-                    input,
-                    &mut w.multipoles[last],
-                )?;
+                self.t[last].launch(backend, self, action, rhs, input, &mut w.multipoles[last])?;
                 for i in (0..last).rev() {
                     let (a, b) = w.multipoles.split_at_mut(i + 1);
-                    self.t[i].launch(
-                        backend,
-                        &self.dense_kernel,
-                        action,
-                        rhs,
-                        b[0].raw(),
-                        &mut a[i],
-                    )?;
+                    self.t[i].launch(backend, self, action, rhs, b[0].raw(), &mut a[i])?;
                 }
                 for i in 0..=last {
                     let Workspace {
@@ -815,49 +802,21 @@ impl BatchedHierarchy {
                         &self.translation_kernel,
                         action,
                         rhs,
-                        &multipoles[i],
+                        multipoles[i].raw(),
                         &mut locals[i],
                     )?;
                 }
                 for i in 0..last {
                     let (a, b) = w.locals.split_at_mut(i + 1);
-                    self.s[i].launch(
-                        backend,
-                        &self.dense_kernel,
-                        action,
-                        rhs,
-                        a[i].raw(),
-                        &mut b[0],
-                    )?;
+                    self.s[i].launch(backend, self, action, rhs, a[i].raw(), &mut b[0])?;
                 }
                 let Workspace { locals, result, .. } = &mut *w;
-                self.s[last].launch(
-                    backend,
-                    &self.dense_kernel,
-                    action,
-                    rhs,
-                    locals[last].raw(),
-                    result,
-                )?;
+                self.s[last].launch(backend, self, action, rhs, locals[last].raw(), result)?;
             } else {
-                self.s[last].launch(
-                    backend,
-                    &self.dense_kernel,
-                    action,
-                    rhs,
-                    input,
-                    &mut w.locals[last],
-                )?;
+                self.s[last].launch(backend, self, action, rhs, input, &mut w.locals[last])?;
                 for i in (0..last).rev() {
                     let (a, b) = w.locals.split_at_mut(i + 1);
-                    self.s[i].launch(
-                        backend,
-                        &self.dense_kernel,
-                        action,
-                        rhs,
-                        b[0].raw(),
-                        &mut a[i],
-                    )?;
+                    self.s[i].launch(backend, self, action, rhs, b[0].raw(), &mut a[i])?;
                 }
                 for i in 0..=last {
                     let Workspace {
@@ -868,32 +827,18 @@ impl BatchedHierarchy {
                         &self.translation_kernel,
                         action,
                         rhs,
-                        &locals[i],
+                        locals[i].raw(),
                         &mut multipoles[i],
                     )?;
                 }
                 for i in 0..last {
                     let (a, b) = w.multipoles.split_at_mut(i + 1);
-                    self.t[i].launch(
-                        backend,
-                        &self.dense_kernel,
-                        action,
-                        rhs,
-                        a[i].raw(),
-                        &mut b[0],
-                    )?;
+                    self.t[i].launch(backend, self, action, rhs, a[i].raw(), &mut b[0])?;
                 }
                 let Workspace {
                     multipoles, result, ..
                 } = &mut *w;
-                self.t[last].launch(
-                    backend,
-                    &self.dense_kernel,
-                    action,
-                    rhs,
-                    multipoles[last].raw(),
-                    result,
-                )?;
+                self.t[last].launch(backend, self, action, rhs, multipoles[last].raw(), result)?;
             }
         }
         Ok(())

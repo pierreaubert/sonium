@@ -46,13 +46,15 @@ extern "C" __global__ void mlfmm_dense_rows(
 extern "C" __global__ void mlfmm_translation_rows(
     const unsigned long long* offsets, const unsigned long long* edges,
     const Z* coefficients, const Z* input, Z* output,
-    unsigned long long clusters, unsigned long long points,
+    unsigned long long input_rows, unsigned long long rows,
+    unsigned long long source_points, unsigned long long target_points,
     unsigned long long rhs, unsigned int conjugate) {
   unsigned long long q=(unsigned long long)blockIdx.x*blockDim.x+threadIdx.x;
-  unsigned long long rows=clusters*points;
+  unsigned long long points=source_points<target_points?source_points:target_points;
   unsigned long long tiles=rhs/RHS_TILE+(rhs%RHS_TILE!=0);
   if(q>=rows*tiles) return;
-  unsigned long long row=q%rows,first=(q/rows)*RHS_TILE,cluster=row/points,point=row%points;
+  unsigned long long row=q%rows,first=(q/rows)*RHS_TILE,cluster=row/target_points,point=row%target_points;
+  if(point>=points) return;
   Z sum[RHS_TILE];
   #pragma unroll
   for(unsigned int r=0;r<RHS_TILE;++r)
@@ -60,11 +62,11 @@ extern "C" __global__ void mlfmm_translation_rows(
   for(unsigned long long edge=offsets[cluster];edge<offsets[cluster+1];++edge) {
     Z a=coefficients[edges[2*edge+1]*points+point];
     if(conjugate) a.im=-a.im;
-    unsigned long long source=edges[2*edge]*points+point;
+    unsigned long long source=edges[2*edge]*source_points+point;
     #pragma unroll
     for(unsigned int r=0;r<RHS_TILE;++r) {
       if(first+r<rhs) {
-        Z value=mul(a,input[(first+r)*rows+source]);
+        Z value=mul(a,input[(first+r)*input_rows+source]);
         sum[r].re+=value.re; sum[r].im+=value.im;
       }
     }
