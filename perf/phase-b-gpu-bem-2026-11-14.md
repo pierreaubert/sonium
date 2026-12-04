@@ -138,8 +138,7 @@ diagnostic sample. The ignored JSON report is
 (SHA-256 `1233ea12269b46f37ee48d0495ff3717ef2d3c2080d09de35455f9c37203f676`).
 
 The shared RTX PRO 6000 still had only 7,469 MiB free of 97,887 MiB;
-another workload used 89,873 MiB. A 100,000-panel CUDA arm has therefore
-not been measured. The 1,000-panel device allocation is not a reliable
+another workload used 89,873 MiB. That November run ended before the 100,000-panel CUDA measurement. The 1,000-panel device allocation is not a reliable
 extrapolation of the larger case.
 
 Reproduce the clean CPU preflight at `9488922a`:
@@ -158,7 +157,7 @@ PHASE_B_MLFMM_THETA=201 PHASE_B_MLFMM_PHI=250 \
 
 Each row is one clean CPU/CUDA pair on the Threadripper PRO 3995WX with
 eight Rayon workers and the RTX PRO 6000. Both arms use the same 0.5 m
-sphere with 51 polar and 100 azimuthal divisions, constant Tri3 basis,
+equal-area Fibonacci sphere with nominal resolution (51, 100), constant Tri3 basis,
 and a relative solve tolerance of 1e-6. CPU uses surface-mass scaling
 and CUDA uses leaf-block Jacobi. GPU wall time includes backend setup,
 host assembly, upload, solve, certification and pressure download.
@@ -181,3 +180,50 @@ Raw report SHA-256 digests in table order are
 `de74e37f8a3391b56fd1d988b8c1859ee5fec133411401a2b6a9dd8f7d3e51ab`,
 `2391cdbfb6e5e446437a26da0fb0ba6b1b4ab8d63985bcb445afe34df06c98f5`,
 and `acdf6628514aaeb80222bc2f3f38d2512de0c24298a3e110fae8b3c0165b0ff4`.
+
+## 100,000-panel matched CPU and hybrid CUDA solve (2026-12-04)
+
+Clean revision `86d88e66` solved a 0.5 m rigid sphere at 600 Hz on the
+Threadripper PRO 3995WX and RTX PRO 6000. Both arms used the same 100,000
+physical Tri3 panels, incident field and full-precision MLFMM target
+of 1e-6. The CPU used surface-mass preconditioning with 16 Rayon workers.
+CUDA used leaf-block Jacobi, resident GMRES vectors, f32 coefficient
+storage and f64 arithmetic. It transferred pressure and RHS data to the
+host for f64 residual certification and applied one defect correction.
+The CUDA wall time includes these host actions and all transfers. Shared
+mesh generation took 28.716 s outside the timed arms.
+
+| Quantity | Matched result |
+|---|---:|
+| CPU wall | 117.911 s |
+| Hybrid CUDA wall | 190.781 s |
+| Hybrid CUDA / CPU wall | 1.618 |
+| CUDA init / assembly and upload / solve / final download | 0.341 / 162.552 / 27.872 / 0.016 s |
+| Total CUDA GMRES iterations | 49 |
+| Final device inner residual / independent host f64 residual | 7.968e-8 / 1.879e-7 |
+| CPU/GPU relative pressure L2 | 7.650e-7 |
+| H2D / D2H | 6,073,757,068 / 6,821,816 bytes |
+| Live device allocation / pool high water | 6,597,906,371 / 6,551,457,048 bytes |
+| CPU-only / cumulative process VmHWM | 55,231,828 / 120,343,916 KiB |
+
+The 100,000-panel preparation on `6c7a97ae` exhausted device memory.
+The measured revision reuses index lists for common clusters and stores
+row metadata in 32 bits when every value fits. Identical cluster
+displacements share the CPU computation of their translation diagonal.
+At 10,000 panels the new 600 Hz comparison used 598,886,159 live GPU
+bytes and 537,728,076 H2D bytes, with the same host residual to four
+significant digits. The 100,000-panel result is one end-to-end pair on
+a shared machine. The measured GPU arm was slower than the CPU arm.
+
+```sh
+PHASE_B_MLFMM_THETA=201 PHASE_B_MLFMM_PHI=250 PHASE_B_MLFMM_FREQUENCY_HZ=600 \
+PHASE_B_MLFMM_BATCHED=1 PHASE_B_MLFMM_COEFFICIENTS=f32 \
+PHASE_B_MLFMM_DEVICE_CAP_BYTES=7280000000 PHASE_B_MLFMM_CPU_MASS_PRECONDITIONER=1 \
+PHASE_B_MLFMM_OUTPUT=target/packed-100000.json RAYON_NUM_THREADS=16 \
+cargo run --release --locked --features cuda -p sonium-bem --example phase_b_cuda_mlfmm_sphere
+```
+
+SHA-256 of the 100,000-panel report is
+`12fd8594e5bc82e7538d0ef9a86dc7330ea5aae5f9db94b1b61afcefba540c36`.
+The 10,000-panel report has SHA-256
+`4340639ea163562b7218079f9cd264821e83314e62a070d58f1c196f656f9030`.
