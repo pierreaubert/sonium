@@ -3756,6 +3756,14 @@ fn assemble_dense_block_matrix_with_mode(
     entry_cache: &mut AcaEntryCache,
 ) -> DenseMatrix<Complex64> {
     let mut block_matrix = DenseMatrix::<Complex64>::zeros(src_dofs.len(), fld_dofs.len());
+    // Prepared sweeps need indices from low-rank factors only. Every dense
+    // tile receives its integrated values on the first frequency refresh.
+    if matches!(
+        entry_cache.mode,
+        MatrixEntryMode::VelocityCentroidTemplate { .. }
+    ) {
+        return block_matrix;
+    }
     let use_incidence_elements = src_element_indices.len() == src_dofs.len()
         && fld_element_indices.len() == fld_dofs.len()
         && src_element_indices.iter().all(|&index| {
@@ -4663,8 +4671,18 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             let mut entry_cache = AcaEntryCache::new(entry_mode);
             let near_field_start = Instant::now();
 
-            // Near-field: dense blocks
-            for &fld_idx in &src_cluster.near_clusters {
+            // At product-preview sizes ACA stored essentially the entire
+            // operator. Preserve the block partition and fill all of those
+            // tiles directly from integrated moments on each refresh.
+            let dense_template = num_dofs <= 3_500
+                && matches!(entry_mode, MatrixEntryMode::VelocityCentroidTemplate { .. });
+            let far = src_cluster.far_clusters.as_slice();
+            let (extra_dense, compressed) = if dense_template {
+                (far, &[][..])
+            } else {
+                (&[][..], far)
+            };
+            for &fld_idx in src_cluster.near_clusters.iter().chain(extra_dense) {
                 let src_dofs = &cluster_dof_indices[src_idx];
                 let fld_dofs = &cluster_dof_indices[fld_idx];
 
@@ -4706,7 +4724,7 @@ fn build_hmatrix_with_variant_precision_and_beta_mode(
             let mut aca_dense_fallback_blocks = 0_usize;
             let mut far_field_min_dimension_bins = [0_usize; 7];
             let mut aca_dense_fallback_min_dimension_bins = [0_usize; 7];
-            for &fld_idx in &src_cluster.far_clusters {
+            for &fld_idx in compressed {
                 let (src_indices, fld_indices, aca_elements): (Vec<usize>, Vec<usize>, &[Element]) =
                     if higher_order_mode {
                         let proxy_map = dof_to_proxy
