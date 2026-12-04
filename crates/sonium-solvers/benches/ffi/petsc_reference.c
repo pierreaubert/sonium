@@ -187,6 +187,9 @@ int main(int argc, char **argv) {
         PetscCall(PCFactorSetMatSolverType(pc, MATSOLVERSUPERLU));
         /* The packaged SuperLU omits the optional MC64 row matcher. */
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_rowperm", "NOROWPERM"));
+        /* Minimum degree on the A+A^T pattern retains the Poisson stencil
+           coupling under threshold dropping. Numerical pivoting stays enabled. */
+        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_colperm", "MMD_AT_PLUS_A"));
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_droptol", "1e-4"));
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_fillfactor", "10"));
     }
