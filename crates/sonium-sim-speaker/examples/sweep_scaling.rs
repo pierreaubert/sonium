@@ -71,6 +71,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let speaker_cuda_hmatrix = args
         .iter()
         .any(|argument| argument == "--speaker-cuda-hmatrix");
+    let frequency_moments = args.iter().any(|arg| arg == "--frequency-moments");
     let hierarchical_targets = args
         .iter()
         .any(|argument| argument == "--hierarchical-targets");
@@ -81,6 +82,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .iter()
         .any(|argument| argument == "--phase-b-operator-probe");
     if count == 0
+        || (frequency_moments && (speaker_cuda_hmatrix || !operator_probe))
         || (count < 2 && !operator_probe)
         || repeats == 0
         || thread_counts.is_empty()
@@ -132,6 +134,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             hmatrix_threshold: 1,
             hmatrix_aca_tolerance: aca_tolerance,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
+            speaker_hmatrix_frequency_moments: frequency_moments,
             speaker_hmatrix_hierarchical_targets: hierarchical_targets,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
@@ -154,6 +157,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "mesh_seconds": mesh_seconds,
             "hmatrix_aca_tolerance": aca_tolerance,
             "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
+            "frequency_moments_requested": frequency_moments,
+            "frequency_moments_applied": timings.hmatrix_moment_frequencies,
             "hierarchical_targets": hierarchical_targets,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,

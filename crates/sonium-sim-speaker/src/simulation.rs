@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 use sonium_bem::core::assembly::hmatrix::{
-    HMatrix, HMatrixBlockJacobi, apply_tbem_stabilized_exact,
+    HMatrix, HMatrixBlockJacobi, PreparedExteriorVelocitySweep, apply_tbem_stabilized_exact,
     apply_tbem_stabilized_exact_hermitian, build_hmatrix_stabilized,
 };
 #[cfg(feature = "cuda")]
@@ -401,6 +401,9 @@ pub struct SimulationTimings {
     pub operator_build_seconds: f64,
     /// CPU block factorization or CUDA block inverse construction and upload.
     pub hmatrix_preconditioner_build_seconds: f64,
+    /// Number of frequencies assembled from prepared quadrature moments.
+    #[serde(default)]
+    pub hmatrix_moment_frequencies: usize,
     /// Largest compressed operator payload held by one frequency.
     #[serde(default)]
     pub hmatrix_peak_bytes: Option<usize>,
@@ -1246,6 +1249,9 @@ pub struct SolverConfig {
     pub hmatrix_aca_tolerance: f64,
     /// Group well-separated target octree branches in speaker H-matrix blocks.
     pub speaker_hmatrix_hierarchical_targets: bool,
+    /// Reuse integrated panel moments on serial CPU sweeps with fixed real wall admittance.
+    /// Unsupported meshes and frequencies use the ordinary integrated operator.
+    pub speaker_hmatrix_frequency_moments: bool,
     /// Solve the serial speaker H-matrix on CUDA with a resident operator.
     ///
     /// CPU assembly and field evaluation remain host work. Each physical RHS
@@ -1296,6 +1302,7 @@ impl Default for SolverConfig {
             hmatrix_threshold: 5_000,
             hmatrix_aca_tolerance: 1e-8,
             speaker_hmatrix_hierarchical_targets: false,
+            speaker_hmatrix_frequency_moments: false,
             speaker_hmatrix_cuda: false,
             verify_exact_hmatrix_residual: false,
             exact_residual_sentinel: SentinelPolicy::default(),
@@ -5878,6 +5885,7 @@ fn try_run_simulation_with_config_inner(
     let mut exact_residual_evaluations = 0usize;
     let mut operator_build_seconds = 0.0;
     let mut hmatrix_preconditioner_build_seconds = 0.0;
+    let mut hmatrix_moment_frequencies = 0;
     let mut hmatrix_peak_bytes = None::<usize>;
     let mut hmatrix_peak_dense_bytes = None::<usize>;
     let mut hmatrix_min_compression_ratio = None::<f64>;
@@ -5911,6 +5919,46 @@ fn try_run_simulation_with_config_inner(
     let total_start = Instant::now();
 
     if !solver_config.parallel_frequency_sweep {
+        let prepare_start = Instant::now();
+        let mut prepared_velocity = if solver_config.speaker_hmatrix_frequency_moments
+            && !solver_config.speaker_hmatrix_cuda
+            && n_freqs > 1
+            && solver_config.tolerance >= 1e-6
+            && matches!(
+                model.materials.cabinet,
+                crate::model::SpeakerMaterial::ConstantImpedance { .. }
+            )
+            && (!speaker_mesh.region.contains(&MeshRegion::Waveguide)
+                || matches!(
+                    model.materials.waveguide,
+                    crate::model::SpeakerMaterial::ConstantImpedance { .. }
+                ))
+            && !speaker_mesh.region.contains(&MeshRegion::PortAperture)
+        {
+            hmatrix_clusters.as_deref().and_then(|clusters| {
+                let maximum = frequencies.iter().copied().reduce(f64::max)?;
+                let budget =
+                    host_memory_bytes()? as f64 * solver_config.frequency_sweep_memory_fraction;
+                PreparedExteriorVelocitySweep::try_new(
+                    &elements,
+                    &nodes,
+                    clusters,
+                    &PhysicsParams::new(maximum, c, rho, false),
+                    solver_config.hmatrix_aca_tolerance,
+                    solver_config.beta_scale,
+                    budget as usize,
+                )
+            })
+        } else {
+            None
+        };
+        if let Some(session) = &prepared_velocity {
+            eprintln!(
+                "  prepared exterior frequency moments ({} bytes budgeted)",
+                session.storage_bytes()
+            );
+        }
+        operator_build_seconds += prepare_start.elapsed().as_secs_f64();
         for (fi, &freq) in frequencies.iter().enumerate() {
             if let Some(control) = control {
                 control.check()?;
@@ -5949,7 +5997,11 @@ fn try_run_simulation_with_config_inner(
                 )
             };
             exact_residual_evaluations += sentinel.exact_checks() - exact_residuals_before;
-            let hmatrix = if use_hmatrix {
+            let refreshed = prepared_velocity
+                .as_mut()
+                .and_then(|session| session.matrix_at(&physics));
+            hmatrix_moment_frequencies += usize::from(refreshed.is_some());
+            let assembled = if use_hmatrix && refreshed.is_none() {
                 let clusters = hmatrix_clusters.as_ref().ok_or_else(|| {
                     SimulationError::new("H-matrix solver selected without geometry clusters")
                 })?;
@@ -5963,7 +6015,8 @@ fn try_run_simulation_with_config_inner(
             } else {
                 None
             };
-            if let Some(hmatrix) = &hmatrix {
+            let hmatrix = refreshed.or(assembled.as_ref());
+            if let Some(hmatrix) = hmatrix {
                 let dense_bytes = hmatrix
                     .dense_blocks
                     .iter()
@@ -6015,13 +6068,10 @@ fn try_run_simulation_with_config_inner(
             let hmatrix_preconditioner = if solver_config.speaker_hmatrix_cuda {
                 None
             } else {
-                hmatrix.as_ref().map(HMatrixBlockJacobi::from_hmatrix)
+                hmatrix.map(HMatrixBlockJacobi::from_hmatrix)
             };
             #[cfg(feature = "cuda")]
-            if let Some(hmatrix) = hmatrix
-                .as_ref()
-                .filter(|_| solver_config.speaker_hmatrix_cuda)
-            {
+            if let Some(hmatrix) = hmatrix.filter(|_| solver_config.speaker_hmatrix_cuda) {
                 if let Some(session) = gpu_session.as_mut() {
                     session.refresh_hmatrix(hmatrix)?;
                 } else {
@@ -6139,7 +6189,7 @@ fn try_run_simulation_with_config_inner(
                         &nodes,
                         &physics,
                         dense_matrix.as_ref(),
-                        hmatrix.as_ref(),
+                        hmatrix,
                         hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
@@ -6164,7 +6214,7 @@ fn try_run_simulation_with_config_inner(
                         &nodes,
                         &physics,
                         dense_matrix.as_ref(),
-                        hmatrix.as_ref(),
+                        hmatrix,
                         hmatrix_preconditioner.as_ref(),
                         solver_config,
                         &mut gcro_dr_subspace,
@@ -6506,6 +6556,7 @@ fn try_run_simulation_with_config_inner(
         n_eval,
     );
     provenance.timings = Some(SimulationTimings {
+        hmatrix_moment_frequencies,
         operator_build_seconds,
         hmatrix_preconditioner_build_seconds,
         hmatrix_peak_bytes,
@@ -10546,6 +10597,68 @@ pub(crate) mod tests {
                 .is_err(),
             "zeroed solution must fail the exact residual gate"
         );
+    }
+
+    #[test]
+    fn prepared_velocity_operator_matches_integrated_action_across_frequencies() {
+        let mut model = tiny_model();
+        model.simulation.max_mesh_frequency = Some(1000.0);
+        let mesh = crate::mesh_gen::generate_loudspeaker_mesh(&model);
+        let (nodes, elements) = speaker_mesh_to_bem(&mesh, &model).unwrap();
+        let physics = |frequency| PhysicsParams::new(frequency, 343.0, 1.21, false);
+        let centers: Vec<_> = elements.iter().map(|e| e.center).collect();
+        let tree = Octree::build(&centers, 16, 8);
+        let clusters = clusters_from_octree_hierarchical_targets(&elements, &tree);
+        let prepare = |elements: &[Element], budget| {
+            PreparedExteriorVelocitySweep::try_new(
+                elements,
+                &nodes,
+                &clusters,
+                &physics(200.0),
+                1e-8,
+                2.0,
+                budget,
+            )
+        };
+        assert!(prepare(&elements, 0).is_none());
+        let mut unsupported = elements.clone();
+        unsupported[0].boundary_condition = BoundaryCondition::VelocityWithAdmittance {
+            velocity: vec![Complex64::default()],
+            admittance: Complex64::new(0.0, 1.0),
+        };
+        assert!(prepare(&unsupported, usize::MAX).is_none());
+        let mut session = prepare(&elements, usize::MAX).expect("valid velocity sweep");
+        assert!(session.matrix_at(&physics(201.0)).is_none());
+        let excitation: Vec<_> = (0..elements.len())
+            .map(|i| Complex64::new((i as f64 * 0.7).cos(), (i as f64 * 0.3).sin()))
+            .collect();
+        for f in [100.0, 200.0, 155.0] {
+            let medium = physics(f);
+            let actual = session
+                .matrix_at(&medium)
+                .expect("prepared frequency")
+                .apply(&excitation);
+            let reference = apply_tbem_stabilized_exact(
+                &elements,
+                &nodes,
+                &medium,
+                EXTERIOR_TBEM_SIGN,
+                2.0,
+                &excitation,
+            )
+            .unwrap();
+            let delta: f64 = actual
+                .iter()
+                .zip(&reference)
+                .map(|(a, b)| (*a - *b).norm_sqr())
+                .sum();
+            let scale: f64 = reference.iter().map(|z| z.norm_sqr()).sum();
+            assert!(
+                (delta / scale).sqrt() < 1e-6,
+                "operator error at {f} Hz: {}",
+                (delta / scale).sqrt()
+            );
+        }
     }
 
     #[test]

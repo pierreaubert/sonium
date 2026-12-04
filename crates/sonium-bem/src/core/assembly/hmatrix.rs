@@ -19,6 +19,10 @@ use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::time::Instant;
 
+#[path = "hmatrix_velocity_sweep.rs"]
+mod velocity_sweep;
+pub use velocity_sweep::PreparedExteriorVelocitySweep;
+
 #[path = "hmatrix_recompress.rs"]
 mod recompress;
 #[doc(inline)]
@@ -250,6 +254,10 @@ impl std::error::Error for HMatrixAccuracyError {}
 /// value path.
 #[derive(Debug, Clone, Copy)]
 enum MatrixEntryMode {
+    VelocityCentroidTemplate {
+        beta_scale: f64,
+        sign: f64,
+    },
     Value {
         gamma: Complex64,
         tau: Complex64,
@@ -276,7 +284,7 @@ enum MatrixEntryMode {
 impl MatrixEntryMode {
     fn validate(self) -> Result<(), MatrixDerivativeError> {
         match self {
-            Self::Value { .. } => Ok(()),
+            Self::Value { .. } | Self::VelocityCentroidTemplate { .. } => Ok(()),
             Self::WavenumberDerivative {
                 sign,
                 beta_derivative,
@@ -322,6 +330,36 @@ impl MatrixEntryMode {
         #[cfg(test)]
         let started = std::time::Instant::now();
         let result = match self {
+            Self::VelocityCentroidTemplate { beta_scale, sign } => {
+                if source_index == field_index {
+                    return Complex64::new(1.0, 0.0);
+                }
+                let d: [f64; 3] =
+                    std::array::from_fn(|i| field_elem.center[i] - source_elem.center[i]);
+                let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+                let distance = dot(d, d).sqrt();
+                let inv_r = distance.recip();
+                let nx = -dot(d, source_elem.normal) * inv_r;
+                let ny = dot(d, field_elem.normal) * inv_r;
+                let w = physics.harmonic_factor * physics.wave_number;
+                let green = sonium_fastmath::exp_i(w * distance)
+                    * (field_elem.area * inv_r / (4.0 * std::f64::consts::PI));
+                let derivative = Complex64::new(-inv_r, w);
+                let normal_dot = dot(source_elem.normal, field_elem.normal);
+                let mixed = 3.0 * nx * ny + normal_dot;
+                let hypersingular =
+                    Complex64::new(mixed * inv_r * inv_r - w * w * nx * ny, -w * inv_r * mixed);
+                let beta = physics.burton_miller_beta_scaled(beta_scale);
+                let admittance = field_elem
+                    .boundary_condition
+                    .admittance()
+                    .unwrap_or_default();
+                sign * green
+                    * (derivative * ny + beta * hypersingular
+                        - admittance
+                            * Complex64::new(0.0, physics.pressure_factor)
+                            * (1.0 + beta * derivative * nx))
+            }
             Self::Value {
                 gamma,
                 tau,
@@ -433,6 +471,9 @@ impl MatrixEntryMode {
         }
 
         match self {
+            Self::VelocityCentroidTemplate { .. } => {
+                unreachable!("velocity template requires one DOF per panel")
+            }
             Self::Value {
                 gamma,
                 tau,
@@ -4238,6 +4279,33 @@ pub fn build_hmatrix_stabilized(
         LowRankPrecision::default(),
         sign,
         beta,
+    )
+}
+
+/// Build a point-kernel ACA template for selecting spatial cross indices.
+///
+/// Its coefficient values must be replaced by integrated panel interactions
+/// before the operator is used for a solve.
+fn build_velocity_cross_template(
+    elements: &[Element],
+    nodes: &[[f64; 3]],
+    clusters: &[Cluster],
+    physics: &PhysicsParams,
+    tolerance: f64,
+    max_rank: usize,
+    sign: f64,
+    beta_scale: f64,
+) -> HMatrix {
+    build_hmatrix_with_variant_precision_and_beta_mode(
+        elements,
+        nodes,
+        clusters,
+        physics,
+        tolerance,
+        max_rank,
+        AcaVariant::default(),
+        LowRankPrecision::F64,
+        MatrixEntryMode::VelocityCentroidTemplate { beta_scale, sign },
     )
 }
 
