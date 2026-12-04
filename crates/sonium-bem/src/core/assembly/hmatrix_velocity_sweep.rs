@@ -1,6 +1,8 @@
 //! Frequency-independent quadrature moments for constant-panel exterior velocity operators.
-use super::{HMatrix, LowRankFactors, build_velocity_cross_template};
-use crate::core::assembly::tbem::{build_tbem_system_stabilized, eval_tbem_rows_stabilized};
+use super::{
+    HMatrix, LowRankFactors, build_velocity_cross_template, compute_matrix_entry,
+    decode_dof_proxy_group,
+};
 use crate::core::types::{BoundaryCondition, Cluster, Element, ElementType, PhysicsParams};
 use num_complex::Complex64;
 use rayon::prelude::*;
@@ -56,8 +58,7 @@ fn panel_moments(
 struct SampledTile {
     samples: Vec<[f64; MOMENTS]>,
     distances: Vec<f64>,
-    near_rows: Vec<(usize, Vec<usize>, Vec<usize>)>,
-    diagonal: Vec<(usize, usize)>,
+    near_entries: Vec<(usize, usize, usize)>,
 }
 
 impl SampledTile {
@@ -70,12 +71,9 @@ impl SampledTile {
         beta_scale: f64,
     ) -> Self {
         let mut distances = Vec::with_capacity(rows.len() * columns.len());
-        let mut near_rows = Vec::new();
-        let mut diagonal = Vec::new();
+        let mut near_entries = Vec::new();
         let mut samples = Vec::with_capacity(rows.len() * columns.len());
         for &row in rows {
-            let mut near_offsets = Vec::new();
-            let mut near_columns = Vec::new();
             for &col in columns {
                 let distance = elements[row]
                     .center
@@ -86,11 +84,8 @@ impl SampledTile {
                     .sqrt();
                 let offset = distances.len();
                 let near = distance < rules[col].near_distance;
-                if row == col {
-                    diagonal.push((offset, row));
-                } else if near {
-                    near_offsets.push(offset);
-                    near_columns.push(col);
+                if near {
+                    near_entries.push((offset, row, col));
                 }
                 distances.push(distance);
                 samples.push(if near {
@@ -106,26 +101,19 @@ impl SampledTile {
                     )
                 });
             }
-            if !near_columns.is_empty() {
-                near_rows.push((row, near_offsets, near_columns));
-            }
         }
         Self {
             samples,
             distances,
-            near_rows,
-            diagonal,
+            near_entries,
         }
     }
 
     fn evaluate(
         &self,
         out: &mut [Complex64],
-        elements: &[Element],
-        nodes: &[[f64; 3]],
         physics: &PhysicsParams,
-        diagonal: &[Complex64],
-        beta_scale: f64,
+        exact_entry: &impl Fn(usize, usize) -> Complex64,
     ) {
         let w = physics.harmonic_factor * physics.wave_number;
         let x = -w * w;
@@ -135,22 +123,8 @@ impl SampledTile {
             let odd = ((h * x + f) * x + d) * x + b;
             *out = Complex64::from_polar(1.0, w * distance) * Complex64::new(odd, -even / w);
         }
-        for (row, offsets, columns) in &self.near_rows {
-            let evaluated = eval_tbem_rows_stabilized(
-                elements,
-                nodes,
-                physics,
-                EXTERIOR_TBEM_SIGN,
-                beta_scale,
-                &[*row],
-                Some(columns),
-            );
-            for (&offset, &(_, value)) in offsets.iter().zip(&evaluated[0].entries) {
-                out[offset] = value;
-            }
-        }
-        for &(offset, global) in &self.diagonal {
-            out[offset] = diagonal[global];
+        for &(offset, row, column) in &self.near_entries {
+            out[offset] = exact_entry(row, column);
         }
     }
 }
@@ -233,6 +207,7 @@ impl PreparedExteriorVelocitySweep {
         }
         for (i, e) in elements.iter().enumerate() {
             if e.property.is_evaluation()
+                || decode_dof_proxy_group(e.group).is_some()
                 || e.element_type != ElementType::Tri3
                 || e.dof_addresses.as_slice() != [i]
                 || e.connectivity.len() != 3
@@ -285,18 +260,6 @@ impl PreparedExteriorVelocitySweep {
         if storage_bytes > budget_bytes {
             return None;
         }
-        // Velocity amplitudes contribute only to the RHS. Store a zero-load copy
-        // so repeated near-block integration evaluates only the operator.
-        let mut elements = elements.to_vec();
-        for e in &mut elements {
-            match &mut e.boundary_condition {
-                BoundaryCondition::Velocity(v)
-                | BoundaryCondition::VelocityWithAdmittance { velocity: v, .. } => {
-                    v.fill(Complex64::default())
-                }
-                _ => return None,
-            }
-        }
         let rule = crate::core::integration::gauss::triangle_quadrature(4);
         let panel_rules: Vec<PanelRule> = elements
             .iter()
@@ -332,7 +295,7 @@ impl PreparedExteriorVelocitySweep {
             .collect();
         let ids = &operator.cluster_dof_indices;
         let sample = |rows: &[usize], cols: &[usize]| {
-            SampledTile::new(rows, cols, &elements, &panel_rules, maximum, beta_scale)
+            SampledTile::new(rows, cols, elements, &panel_rules, maximum, beta_scale)
         };
         let dense: Vec<_> = operator
             .dense_blocks
@@ -361,7 +324,7 @@ impl PreparedExteriorVelocitySweep {
 
         operator.build_stats = None;
         Some(Self {
-            elements,
+            elements: elements.to_vec(),
             nodes: nodes.to_vec(),
             maximum: maximum.clone(),
             beta_scale,
@@ -392,30 +355,25 @@ impl PreparedExteriorVelocitySweep {
         let elements = &self.elements;
         let nodes = &self.nodes;
         let operator = &mut self.operator;
-        let diagonal: Vec<_> = elements
-            .par_iter()
-            .map(|e| {
-                let mut isolated = e.clone();
-                isolated.dof_addresses = vec![0];
-                build_tbem_system_stabilized(
-                    &[isolated],
-                    nodes,
-                    physics,
-                    EXTERIOR_TBEM_SIGN,
-                    self.beta_scale,
-                )
-                .matrix[[0, 0]]
-            })
-            .collect();
-        let fill = |tile: &SampledTile, entries: &mut [Complex64]| {
-            tile.evaluate(
-                entries,
-                elements,
+        let gamma = Complex64::from(physics.gamma());
+        let tau = Complex64::from(physics.tau);
+        let beta = physics.burton_miller_beta_scaled(self.beta_scale);
+        let exact_entry = |row: usize, column: usize| {
+            compute_matrix_entry(
+                row,
+                column,
+                &elements[row],
+                &elements[column],
                 nodes,
                 physics,
-                &diagonal,
-                self.beta_scale,
+                gamma,
+                tau,
+                beta,
+                EXTERIOR_TBEM_SIGN,
             )
+        };
+        let fill = |tile: &SampledTile, entries: &mut [Complex64]| {
+            tile.evaluate(entries, physics, &exact_entry)
         };
         operator
             .dense_blocks

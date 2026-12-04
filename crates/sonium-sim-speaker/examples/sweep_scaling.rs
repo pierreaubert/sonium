@@ -4,6 +4,8 @@
 //! and records setup share without the dense comparison or scaling repeats.
 //! `--speaker-cuda-hmatrix` selects the resident CUDA H-matrix for Phase B
 //! probes, including the driver unit loads and final coupled surface solve.
+//! With the CPU operator probe, `--frequency-moments` reuses integrated panel
+//! moments and records the number of frequencies served by the prepared operator.
 
 // Rust guideline compliant 2026-02-21
 use serde_json::json;
@@ -178,6 +180,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             "hmatrix_aca_dense_fallback_min_dimension_bins": timings.hmatrix_aca_dense_fallback_min_dimension_bins,
             "setup_build_share_lower_bound": (timings.operator_build_seconds
                 + timings.hmatrix_preconditioner_build_seconds) / sweep_seconds,
+            // Charge all time outside the measured core sweep to setup. This
+            // includes mesh conversion, cluster construction, and provenance.
+            "setup_build_share_upper_bound": (timings.operator_build_seconds
+                + timings.hmatrix_preconditioner_build_seconds
+                + (sweep_seconds - timings.core_sweep_seconds).max(0.0)) / sweep_seconds,
             "process_peak_rss_kib": process_peak_rss_kib(),
             "provenance": result.provenance,
             "cuda_transfers": result.provenance.transfers,
