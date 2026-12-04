@@ -185,6 +185,8 @@ int main(int argc, char **argv) {
            controls total fill, whereas Sonium limits entries per row. */
         PetscCall(PCSetType(pc, PCILU));
         PetscCall(PCFactorSetMatSolverType(pc, MATSOLVERSUPERLU));
+        /* The packaged SuperLU omits the optional MC64 row matcher. */
+        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_rowperm", "NOROWPERM"));
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_droptol", "1e-4"));
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_fillfactor", "10"));
     }
