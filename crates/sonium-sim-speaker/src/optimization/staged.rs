@@ -1810,16 +1810,7 @@ fn optimize_with_evaluator(
     let initial = context.bounds.initial_normalized().to_vec();
     let parameter_count = initial.len();
     let run_adjoint = use_adjoint && plan.design_space == DesignSpace::WaveguideFive;
-    let coarse_solver = SolverConfig {
-        execution_profile: ExecutionProfile::Preview,
-        parallel_frequency_sweep: true,
-        direct_threshold: if plan.design_space == DesignSpace::Product {
-            PRODUCT_STAGED_DIRECT_THRESHOLD
-        } else {
-            SolverConfig::default().direct_threshold
-        },
-        ..Default::default()
-    };
+    let coarse_solver = product_coarse_solver(model, plan);
     let mut coarse_points = vec![initial.clone()];
     // Seed enough of the bounded space to retain four distinct candidates
     // even when the local adjoint path converges immediately.
@@ -2795,6 +2786,43 @@ fn evaluation_key(
 /// This is intentionally explicit instead of relying on a `Debug` dump of
 /// the whole configuration: adding a field to `SolverConfig` must trigger a
 /// deliberate cache-schema review rather than silently changing identity.
+fn product_coarse_solver(model: &LoudspeakerModel, plan: &OptimizationPlanV1) -> SolverConfig {
+    let mut solver = SolverConfig {
+        execution_profile: ExecutionProfile::Preview,
+        ..SolverConfig::default()
+    };
+    if plan.design_space == DesignSpace::Product {
+        solver.direct_threshold = PRODUCT_STAGED_DIRECT_THRESHOLD;
+        // The measured product-resolution sweep uses 16 elements per wavelength.
+        // Coarser previews retain the direct/parallel policy. The prepared
+        // operator checks the actual panel sizes, admittances and memory budget.
+        let resolution = &plan.coarse.resolution;
+        if resolution.elements_per_wavelength >= 16
+            && resolution.frequency_points > 1
+            && model
+                .product_design
+                .as_ref()
+                .is_some_and(|p| p.cabinet.port.is_none())
+            && matches!(
+                model.materials.cabinet,
+                crate::model::SpeakerMaterial::ConstantImpedance { .. }
+            )
+            && (model.waveguide.is_none()
+                || matches!(
+                    model.materials.waveguide,
+                    crate::model::SpeakerMaterial::ConstantImpedance { .. }
+                ))
+        {
+            solver.parallel_frequency_sweep = false;
+            solver.speaker_hmatrix_hierarchical_targets = true;
+            solver.speaker_hmatrix_frequency_moments = true;
+            solver.hmatrix_threshold = 1;
+            solver.direct_threshold = 0;
+        }
+    }
+    solver
+}
+
 fn solver_cache_identity(config: &SolverConfig) -> String {
     let mut identity = format!(
         "solver-schema-v1;backend=cpu-bem-v1;profile={:?};beta={:.17e};direct={};tol={:.17e};max_iter={};restart={};ilu_shift={:.17e};recycle_octaves={:.17e};recycle_size={};hmatrix_threshold={};aca_tol={:.17e};verify_exact={};sentinel={:?};parallel={};max_lanes={:?};memory_fraction={:.17e}",
