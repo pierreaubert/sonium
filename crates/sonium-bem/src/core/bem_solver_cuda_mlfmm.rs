@@ -11,12 +11,14 @@ use sonium_solvers::iterative::{BackendKrylovConfig, DeviceInitialGuess};
 /// Residual certificates for a retained MLFMM scattering solve.
 #[derive(Debug, Clone, Copy)]
 pub struct CudaMlfmmBemSolveReport {
-    /// Iterations against the uploaded MLFMM approximation.
+    /// Total CUDA iterations, including any defect corrections.
     pub iterations: usize,
-    /// Unpreconditioned relative MLFMM residual; absolute for zero RHS.
+    /// Unpreconditioned residual against the final device RHS, relative for nonzero RHS.
     pub mlfmm_relative_residual: f64,
     /// Independent host f64 MLFMM residual for a rounded coefficient table.
     pub host_mlfmm_relative_residual: Option<f64>,
+    /// Number of host f64 defect corrections applied on CUDA.
+    pub host_mlfmm_corrections: usize,
     /// Optional independent uncompressed TBEM residual, computed on the host.
     pub exact_relative_residual: Option<f64>,
 }
@@ -130,8 +132,8 @@ impl BemSolver {
 
     /// Prepare a batched session with explicit coefficient storage precision.
     /// F32 storage retains an independent host f64 operator. Each solve
-    /// downloads the pressure and RHS for certification at the requested
-    /// tolerance before publishing its resident solution.
+    /// certifies pressure at the requested tolerance, using up to two host f64
+    /// defects and device correction solves within the total iteration budget.
     ///
     /// # Errors
     /// Returns the preparation errors of [`Self::prepare_cuda_mlfmm_batched`]
@@ -218,7 +220,11 @@ impl BemSolver {
         let controls = BackendKrylovConfig {
             restart: self.gmres_restart,
             max_iterations: self.max_iterations,
-            tolerance: self.tolerance,
+            tolerance: if precision == Some(CudaMlfmmCoefficientPrecision::F32) {
+                (self.tolerance * 0.1).max(f64::MIN_POSITIVE.min(self.tolerance))
+            } else {
+                self.tolerance
+            },
             require_native: true,
             exact_residual_check_interval: 0,
         };
@@ -325,48 +331,62 @@ impl CudaMlfmmBemSession<'_> {
                 self.rhs.raw_mut(),
             )
             .map_err(failed)?;
-        let status = self.linear.solve_device(self.rhs.raw(), initial)?;
+        let mut status = self.linear.solve_device(self.rhs.raw(), initial)?;
+        let mut iterations = status.iterations;
+        let mut host_mlfmm_corrections = 0;
         let mut host_mlfmm_relative_residual = None;
         let mut exact_relative_residual = None;
         if self.exact_tolerance.is_some() || self.host_reference.is_some() {
             let mut x = vec![Complex64::default(); self.rhs.len()];
             let mut b = x.clone();
-            backend
-                .try_copy_d2h(
-                    self.linear
-                        .solution_device()
-                        .ok_or_else(|| failed("missing certified MLFMM solution"))?,
-                    &mut x,
-                )
-                .map_err(failed)?;
+            let download = |linear: &CudaMlfmmSolveSession<'_>, x: &mut [Complex64]| {
+                backend
+                    .try_copy_d2h(
+                        linear
+                            .solution_device()
+                            .ok_or_else(|| failed("missing certified MLFMM solution"))?,
+                        x,
+                    )
+                    .map_err(failed)
+            };
+            download(&self.linear, &mut x)?;
             backend
                 .try_copy_d2h(self.rhs.raw(), &mut b)
                 .map_err(failed)?;
             let norm = b.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
-            let certify = |ax: &[Complex64], label: &str, tolerance: f64| {
-                let residual = ax
-                    .iter()
-                    .zip(&b)
-                    .map(|(a, b)| (*a - *b).norm_sqr())
-                    .sum::<f64>()
-                    .sqrt()
-                    / if norm > 0.0 { norm } else { 1.0 };
-                if !residual.is_finite() || residual > tolerance {
-                    return Err(BemError::ResidualCheckFailed {
-                        label: label.into(),
-                        residual,
-                        tolerance,
-                    });
-                }
-                Ok(residual)
+            let relative_norm = |v: &[Complex64]| {
+                v.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt()
+                    / if norm > 0.0 { norm } else { 1.0 }
             };
             if let Some((operator, tolerance)) = &self.host_reference {
-                let ax = operator.matvec_checked(&x).map_err(failed)?;
-                host_mlfmm_relative_residual =
-                    Some(certify(&ax, "cuda-mlfmm-host-f64", *tolerance)?);
+                loop {
+                    let mut defect = operator.matvec_checked(&x).map_err(failed)?;
+                    for (ax, rhs) in defect.iter_mut().zip(&b) {
+                        *ax = *rhs - *ax;
+                    }
+                    let residual = relative_norm(&defect);
+                    if residual.is_finite() && residual <= *tolerance {
+                        host_mlfmm_relative_residual = Some(residual);
+                        break;
+                    }
+                    if !residual.is_finite() || host_mlfmm_corrections == 2 {
+                        return Err(BemError::ResidualCheckFailed {
+                            label: "cuda-mlfmm-host-f64".into(),
+                            residual,
+                            tolerance: *tolerance,
+                        });
+                    }
+                    backend
+                        .try_copy_h2d(&defect, self.rhs.raw_mut())
+                        .map_err(failed)?;
+                    status = self.linear.correct_defect(self.rhs.raw(), iterations)?;
+                    iterations += status.iterations;
+                    host_mlfmm_corrections += 1;
+                    download(&self.linear, &mut x)?;
+                }
             }
             if let Some(tolerance) = self.exact_tolerance {
-                let ax = apply_tbem_stabilized_exact(
+                let mut defect = apply_tbem_stabilized_exact(
                     &self.metadata.elements,
                     &self.metadata.nodes,
                     physics,
@@ -375,14 +395,25 @@ impl CudaMlfmmBemSession<'_> {
                     &x,
                 )
                 .map_err(failed)?;
-                exact_relative_residual =
-                    Some(certify(&ax, "cuda-mlfmm-independent-exact", tolerance)?);
+                for (ax, rhs) in defect.iter_mut().zip(&b) {
+                    *ax = *rhs - *ax;
+                }
+                let residual = relative_norm(&defect);
+                if !residual.is_finite() || residual > tolerance {
+                    return Err(BemError::ResidualCheckFailed {
+                        label: "cuda-mlfmm-independent-exact".into(),
+                        residual,
+                        tolerance,
+                    });
+                }
+                exact_relative_residual = Some(residual);
             }
         }
         self.metadata.incident_field = incident.clone();
         self.published = true;
         Ok(CudaMlfmmBemSolveReport {
-            iterations: status.iterations,
+            iterations,
+            host_mlfmm_corrections,
             mlfmm_relative_residual: status.true_residual,
             host_mlfmm_relative_residual,
             exact_relative_residual,

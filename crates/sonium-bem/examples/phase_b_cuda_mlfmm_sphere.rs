@@ -198,7 +198,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     eprintln!("CUDA MLFMM solve: {panels} Tri3 panels at {frequency_hz} Hz");
     let gpu_started = Instant::now();
-    let pool = MemoryPool::new(CudaBackend::new_default()?, MemoryPoolConfig::default())?;
+    let pool_cap = std::env::var("PHASE_B_MLFMM_DEVICE_CAP_BYTES")
+        .ok()
+        .map(|s| s.parse::<usize>())
+        .transpose()?;
+    let pool = MemoryPool::new(
+        CudaBackend::new_default()?,
+        pool_cap.map(MemoryPoolConfig::with_cap).unwrap_or_default(),
+    )?;
     let backend_init_seconds = gpu_started.elapsed().as_secs_f64();
     let stats_before = pool.backend().begin_runtime_stats();
     let setup_started = Instant::now();
@@ -247,6 +254,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "gpu_preconditioner": "leaf_block_jacobi",
         "gpu_batched_execution": session.batched_execution_enabled(),
         "gpu_coefficient_precision": format!("{precision:?}"),
+        "device_pool_cap_bytes": pool_cap,
+        "host_f64_mlfmm_corrections": solve.host_mlfmm_corrections,
         "host_f64_mlfmm_relative_residual": solve.host_mlfmm_relative_residual,
         "gpu_total_seconds_including_backend_init": gpu_total_seconds,
         "gpu_backend_init_seconds": backend_init_seconds,

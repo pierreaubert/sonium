@@ -174,6 +174,43 @@ impl CudaMlfmmSolveSession<'_> {
         rhs: &CudaBuffer<Complex64>,
         initial: DeviceInitialGuess,
     ) -> Result<BackendKrylovStatus<f64>, BemError> {
+        self.solve_with_controls(rhs, initial, self.controls.clone())
+    }
+
+    // Solve A_low x_new = A_low x_old + (b - A_full x_old). Starting at
+    // x_old applies the correction while retaining the new pressure on-device.
+    pub(crate) fn correct_defect(
+        &mut self,
+        defect: &CudaBuffer<Complex64>,
+        iterations_used: usize,
+    ) -> Result<BackendKrylovStatus<f64>, BemError> {
+        let mut controls = self.controls.clone();
+        controls.max_iterations = controls.max_iterations.saturating_sub(iterations_used);
+        if controls.max_iterations == 0 {
+            return Err(failed(
+                "MLFMM defect correction exhausted the iteration budget",
+            ));
+        }
+        let mut rhs = self.pool.try_alloc(defect.len()).map_err(failed)?;
+        let x = self
+            .solution_device()
+            .ok_or_else(|| failed("missing correction iterate"))?;
+        self.operator
+            .try_apply_raw(x, rhs.raw_mut(), self.action)
+            .map_err(failed)?;
+        self.pool
+            .backend()
+            .try_axpy(Complex64::new(1.0, 0.0), defect, rhs.raw_mut())
+            .map_err(failed)?;
+        self.solve_with_controls(rhs.raw(), DeviceInitialGuess::PreviousSolution, controls)
+    }
+
+    fn solve_with_controls(
+        &mut self,
+        rhs: &CudaBuffer<Complex64>,
+        initial: DeviceInitialGuess,
+        controls: BackendKrylovConfig<f64>,
+    ) -> Result<BackendKrylovStatus<f64>, BemError> {
         let previous = std::mem::replace(&mut self.published, false);
         if initial == DeviceInitialGuess::PreviousSolution && !previous {
             return Err(failed("no certified previous MLFMM solution"));
@@ -200,7 +237,7 @@ impl CudaMlfmmSolveSession<'_> {
         };
         let status = self
             .krylov
-            .solve(&operator, &self.inverse, rhs, initial, &self.controls, None)
+            .solve(&operator, &self.inverse, rhs, initial, &controls, None)
             .map_err(failed)?;
         if !status.converged {
             return Err(failed(format!("MLFMM GMRES did not converge: {status:?}")));
