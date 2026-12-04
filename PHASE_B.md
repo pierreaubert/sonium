@@ -16,14 +16,14 @@ on, not re-done. This record began on branch `phase-b` at base
 | B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. An opt-in hierarchical target partition passed a clean two-frequency 20,102-panel probe in 101.49 s with receiver parity, but setup still took 82.72% of wall. A clean full 24-frequency spin CPU probe measured a 75.54% setup-share lower bound. An isolated MLFMM 800 Hz speaker probe reached 3.073e-9 independent exact-TBEM residual after one defect correction; production speaker integration, receiver parity, and the broad <15% setup target remain open. |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Clean 100,000-panel physical Tri3 CPU MLFMM solves at 400 Hz completed in 179.243 s with 30,938,612 KiB process VmHWM on the Threadripper PRO 3995WX (16 workers) and 383.864 s with 30,473,724 KiB on the i9-9900K (8 workers), after compacting redundant interlevel transfers. A 10,000-panel packed CUDA solve passed at 400 Hz with 966,726,951 live device bytes. At 600 Hz a mixed-storage solve passed the independent host f64 residual at 4.062e-8 after one host defect correction. The matched 100,000-panel 600 Hz sphere passed with 7.650e-7 CPU/GPU relative pressure error and 1.879e-7 independent host f64 residual. CPU wall was 117.911 s and hybrid CUDA wall was 190.781 s, a single-pair GPU/CPU ratio of 1.618 including setup, transfers and host defect correction. See the [physical BEM comparison](perf/phase-b-gpu-bem-2026-11-14.md#100000-panel-matched-cpu-and-hybrid-cuda-solve-2026-12-04). |
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. A seven-repeat 99,856-unknown GMRES Poisson deck passed the same true-residual gate on both engines for ILU and ILUT. PETSc ILUT used SuperLU threshold factorization. See the [ILU/ILUT measurements](perf/phase-b-petsc-2026-11-14.md#ilu-and-ilut-on-the-99856-unknown-poisson-system-2026-12-04). |
-| B6 | The 20-iteration product preview evaluated 25 candidates in 6.907–11.013 s each. The broadband reference now uses the saved candidate’s exterior baffle, cone profiles and wall impedances. The eight- and sixteen-kilohertz cavity-boundary results below are historical diagnostics. Candidate promotion still requires passing the seven-frequency gate. |
+| B6 | The 20-iteration product preview evaluated 25 candidates in 6.907–11.013 s each. All seven reference frequencies were solved on the saved candidate's exterior. Four bands met both 2% limits. Far-field changes at 4, 8 and 16 kHz were 3.90%, 14.98% and 5.42%. The gate rejected the candidate. |
 
 The B6 ladders recorded before the independent candidate exterior was added
 are cavity-boundary diagnostics. Their exterior omits the saved candidate's
 wider baffle and cone profiles. Original measurements remain below for
-reproduction; the seven-frequency product gate requires fresh runs.
+reproduction. The candidate-exterior results appear in the [December measurement](#reference-on-the-saved-candidate-exterior).
 
-The frequency-adaptive follow-up below has clean physical ladder results at
+The historical cavity-boundary follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved. Their
 final far-field changes were 28.23% on the initial ladder, 7.64% on a finer
 three-level ladder, 33.46% on a four-level ladder, and 1.842% after adding a
@@ -2596,6 +2596,44 @@ require new evidence for the candidate exterior.
 
 The 4 kHz case exceeds both 2% limits on this ladder. Promotion still requires the complete seven-frequency product gate.
 
+### Reference on the saved candidate exterior
+
+Revision `4552aaaa` uses the separate triangulated radiation surface of the
+saved speaker, including its baffle, cone profiles and wall admittances.
+The P2 tetrahedra represent the enclosed air. Structural cabinet modes are
+coupled on the cavity walls. Each retained mesh level records a digest of
+the exterior geometry, driver membership and boundary conditions.
+
+| Frequency | Requested edges (mm) | Final-pair far-field change | Maximum adjacent retained-observable change |
+|---:|---|---:|---:|
+| 200 Hz | 30, 25, 20 | 1.0423% | 0.3599% |
+| 500 Hz | 30, 25, 20 | 0.3069% | 0.5903% |
+| 1,000 Hz | 30, 25, 20 | 0.4266% | 0.8732% |
+| 2,000 Hz | 30, 25, 20 | 1.3464% | 0.4968% |
+| 4,000 Hz | 30, 25, 20 | 7.8434% | 56.2703% |
+| 4,000 Hz | 15, 12, 10 | 3.6014% | 1.0190% |
+| 4,000 Hz | 15, 12, 10, 8 | 3.9037% | 1.0190% |
+| 8,000 Hz | 30, 25, 20 | 14.9754% | 65.7733% |
+| 16,000 Hz | 30, 25, 20 | 5.4186% | 74.6020% |
+
+The 30–20 mm ladder has 1,588, 2,272 and 3,354 exterior panels. The
+15–10 mm ladder has 6,170, 9,368 and 13,328. On its final pair at 4 kHz,
+on-axis SPL changed from 107.469 to 107.499 dB and 60° SPL changed from
+81.753 to 82.060 dB. The off-axis change exceeds the 2% pressure limit.
+A fourth, 20,688-panel exterior raised the 60° SPL to 82.393 dB while
+on-axis SPL reached 107.526 dB. The four-level ladder is retained at
+`tmp/sonium-phase-b-ladder-extension/target/verified-4000-extended/`.
+Raw single-frequency sweeps and reports are under
+`tmp/sonium-phase-b-product-exterior/target/{band-*,refined-4000}/`
+in the enclosing checkout.
+
+The seven-frequency combined verdict uses the four-level 4 kHz ladder and
+the 30–20 mm ladder at the other six frequencies. It rejected the candidate.
+The report and retained reference are in
+`tmp/sonium-phase-b-ladder-extension/target/seven-candidate-exterior/`.
+Their SHA-256 digests are respectively
+`64eccce9723f24fd2b4cbe9a603c101b6fb0d4a1e65ec704c0654654b49a78ab`
+and `9da36dae8d7d374f5c2ce065b5fe7c605038ac1a473ed562a2d6d8c922bbf889`.
 
 ### Frozen-operator experiment on the speaker sweep
 
