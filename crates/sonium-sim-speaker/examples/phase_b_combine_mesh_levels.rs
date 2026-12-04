@@ -30,6 +30,21 @@ fn git_output(arguments: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
+fn single_mesh_fem_degree(
+    reported: Option<&Value>,
+    nodes: usize,
+    pressure_dofs: Option<usize>,
+    sweep_dofs: usize,
+) -> Option<&'static str> {
+    // Legacy reports predate the degree field and used linear tetrahedra.
+    let degree = reported.map_or(Some("P1"), Value::as_str)?;
+    match (degree, pressure_dofs) {
+        ("P1", None) if sweep_dofs == nodes => Some("P1"),
+        ("P2", Some(dofs)) if dofs > nodes && sweep_dofs == dofs => Some("P2"),
+        _ => None,
+    }
+}
+
 fn read_input(
     directory: &Path,
     model_sha256: &str,
@@ -48,13 +63,13 @@ fn read_input(
         .monolithic_evidence
         .as_ref()
         .ok_or("single-mesh reference has no monolithic evidence")?;
-    // Legacy reports predate the degree field and used linear tetrahedra.
-    let fem_degree = report.get("fem_degree").map_or(Some("P1"), Value::as_str);
-    let expected_degree = if evidence.interior_pressure_dofs.is_some() {
-        "P2"
-    } else {
-        "P1"
-    };
+    let fem_degree = single_mesh_fem_degree(
+        report.get("fem_degree"),
+        evidence.mesh_node_count,
+        evidence.interior_pressure_dofs,
+        sweep.interior_dofs,
+    )
+    .ok_or("FEM degree or pressure DOFs differ from retained mesh evidence")?;
     let label = format!("mesh-{expected_index}");
     let revision = report["worktree_revision"]
         .as_str()
@@ -83,11 +98,6 @@ fn read_input(
         || mesh["diagnostics"]["tetrahedron_count"].as_u64()
             != Some(evidence.mesh_tetrahedron_count as u64)
         || mesh["maximum_tetrahedron_edge_m"].as_f64() != evidence.maximum_tetrahedron_edge_m
-        || fem_degree != Some(expected_degree)
-        || sweep.interior_dofs
-            != evidence
-                .interior_pressure_dofs
-                .unwrap_or(evidence.mesh_node_count)
     {
         return Err(format!(
             "{}: input is not a clean matching single-mesh diagnostic",
@@ -99,7 +109,7 @@ fn read_input(
     let input = json!({
         "directory": directory,
         "mesh_label": label,
-        "fem_degree": expected_degree,
+        "fem_degree": fem_degree,
         "frequency_hz": point.frequency_hz,
         "source_revision": revision,
         "report_sha256": format!("{:x}", Sha256::digest(&report_bytes)),
@@ -258,4 +268,22 @@ fn main() -> Result<(), Box<dyn Error>> {
     )?;
     println!("{}", serde_json::to_string_pretty(&report)?);
     Err("single-frequency diagnostic cannot pass the broadband gate; see gate_report.json".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn single_mesh_degree_matches_pressure_space() {
+        let p2 = json!("P2");
+        assert_eq!(single_mesh_fem_degree(None, 4, None, 4), Some("P1"));
+        assert_eq!(
+            single_mesh_fem_degree(Some(&p2), 4, Some(10), 10),
+            Some("P2")
+        );
+        assert_eq!(single_mesh_fem_degree(Some(&p2), 4, Some(10), 4), None);
+        assert_eq!(single_mesh_fem_degree(None, 4, Some(10), 10), None);
+        assert_eq!(single_mesh_fem_degree(Some(&p2), 4, None, 4), None);
+    }
 }

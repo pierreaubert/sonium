@@ -180,6 +180,47 @@ for the 100k deck and
 `a5596dc6a8aca2f55ca15774e2d2bc954251cf299129725bfb7b0e11790c8472`
 for the one-million-unknown FGMRES run. These are local external baselines;
 the canonical two-machine deck is documented separately in
-`phase-b-spin-decks-2026-11-14.md`. ILU/ILUT arms remain excluded because
-they have not passed matched convergence; the failed arm is recorded in
+`phase-b-spin-decks-2026-11-14.md`. At this checkpoint the ILU/ILUT arms were excluded at the original iteration cap; the failed arm is recorded in
 `INVALID_ARMS.md`.
+
+
+## ILU and ILUT on the 99,856-unknown Poisson system (2026-12-04)
+
+The clean revision `643325d0` completed seven independent release-mode
+setups and solves per arm on the shared Threadripper PRO 3995WX. Each used
+one Rayon worker or one PETSc 3.19.6 rank, one BLAS/OpenMP thread, GMRES
+restart 30, 498,016 nonzeros, and a 2,500-iteration ceiling. The interval is
+the seven-sample range (98.44% nominal coverage for the median under
+independent sampling). Times include preconditioner setup and solve.
+Both operators met the independently recomputed relative residual limit of
+1e-6 on every sample. The validator flagged the 28 versus 6 iteration counts
+on the ILUT comparison.
+
+| Preconditioner | Engine | Median ms (interval) | Iterations | Maximum true relative residual | Process peak KiB |
+|---|---|---:|---:|---:|---:|
+| ILU | Sonium | 6154.25 (5666.87–6548.06) | 917 | 9.943e-7 | 66,196 |
+| ILU | PETSc | 2104.76 (2061.45–2146.24) | 916 | 9.868e-7 | 99,972 |
+| ILUT | Sonium | 839.29 (824.26–856.51) | 28 | 4.839e-7 | 140,852 |
+| ILUT | PETSc/SuperLU | 457.03 (432.97–488.04) | 6 | 5.527e-7 | 159,296 |
+
+Sonium's memory figure is the cumulative parent process high-water mark.
+PETSc's figure is the largest child process high-water mark for each arm.
+Sonium and SuperLU use drop tolerance 1e-4 and fill factor 10. Sonium caps
+entries per row and SuperLU controls overall fill. SuperLU uses minimum
+degree ordering on the symmetrized sparsity pattern with MC64 row matching
+disabled. The earlier default-column-order trial at `500482f0` reached
+the cap with a 0.909 relative residual. Its ILUT times are excluded.
+
+To reproduce from a clean checkout with PETSc and sequential SuperLU installed:
+
+```bash
+bash scripts/build_petsc_reference.sh
+RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  ITERATIVE_PERF_PETSC="$PWD/target/petsc_reference" \
+  ITERATIVE_PERF_FILTER=gmres/ilu/poisson_2d ITERATIVE_PERF_SIZES=100000 \
+  ITERATIVE_PERF_REPEATS=7 bash scripts/iterative_solver_perf.sh \
+  target/phase-b5-ilu-ilut.json --max-iterations 2500
+```
+
+The filter matches both `ilu` and `ilut`. The original JSON has SHA-256
+`91f4dcb20a7716472986aa26f128ccf11d1be96788965721c0951382b98f69e9`.
