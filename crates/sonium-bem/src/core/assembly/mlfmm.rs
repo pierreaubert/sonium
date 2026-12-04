@@ -8081,8 +8081,13 @@ fn build_d_matrices_level(
     };
     // Each displacement at this level has one Hankel–Legendre diagonal.
     // Key on exact coordinate bits to preserve the existing numerical action.
+    struct DisplacementGroup {
+        displacement: [f64; 3],
+        // Original traversal ordinal, field cluster, source cluster.
+        pairs: Vec<(usize, usize, usize)>,
+    }
     let mut by_displacement = std::collections::HashMap::new();
-    let mut groups: Vec<([f64; 3], Vec<(usize, usize, usize)>)> = Vec::new();
+    let mut groups = Vec::new();
     let mut ordinal = 0;
     for (field, cluster) in clusters.iter().enumerate() {
         for &source in &cluster.far_clusters {
@@ -8091,10 +8096,13 @@ fn build_d_matrices_level(
             let group = *by_displacement
                 .entry(diff.map(f64::to_bits))
                 .or_insert_with(|| {
-                    groups.push((diff, Vec::new()));
+                    groups.push(DisplacementGroup {
+                        displacement: diff,
+                        pairs: Vec::new(),
+                    });
                     groups.len() - 1
                 });
-            groups[group].1.push((ordinal, field, source));
+            groups[group].pairs.push((ordinal, field, source));
             ordinal += 1;
         }
     }
@@ -8103,7 +8111,9 @@ fn build_d_matrices_level(
         &groups,
         groups.len(),
         BEM_BLOCKS_PER_THREAD,
-        |(diff, pairs)| {
+        |group| {
+            let diff = group.displacement;
+            let pairs = &group.pairs;
             let r = (diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]).sqrt();
             if r < 1e-15 {
                 return Vec::new();

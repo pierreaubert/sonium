@@ -2581,5 +2581,6 @@ all use this candidate and those same three meshes.
 | 500 Hz | 0.1613% | 0.0762% |
 | 1,000 Hz | 0.1911% | 0.0609% |
 | 2,000 Hz | 0.3981% | 0.3229% |
+| 4,000 Hz | 14.7741% | 57.1871% |
 
-Promotion still requires the complete seven-frequency product gate.
+The 4 kHz case exceeds both 2% limits on this ladder. Promotion still requires the complete seven-frequency product gate.
