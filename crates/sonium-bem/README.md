@@ -310,22 +310,24 @@ discretization level.
 
 ### External cross-checks beyond the sphere
 
-`qualification/bempp_rigid_cases.py` (identical meshes, combined
-field): cube at both eigenfrequencies — far-QoI Δ 7.5e-3 /
+`qualification/bempp_rigid_cases.py` compares the solvers on identical
+meshes. For the single cube the combined-field solve gives far-QoI Δ 7.5e-3 /
 1.6e-2, surface-trace Δ 1.0e-1 / 1.9e-1 (edge singularities on a
 320-panel faceted cube dominate the centroid traces);
 rectangular enclosure at 1 kHz — QoI Δ 9.4e-3; thin-gap sphere
 pairs — QoI Δ 2.4e-3 (`gap/h = 0.25`) and 1.8e-2 (`0.05`, with
 composite subdivided potential evaluation on the Bempp side;
 without it Bempp has the same whole-panel near-evaluation failure
-sonium fixed). For flat thin gaps the refined sonium references
-(probe `thin-gap-geometries`) confirm the sonium gap midpoints to
-0.04–0.05 under mesh refinement (two cubes 1.63 → 1.59,
-sphere–slab midpoint vector change 0.05), while Bempp's
-coarse/refined P1 gap traces differ from sonium by up to 0.70 at
-the cube-pair midpoint: that QoI on those meshes is
-discretization-dominated in the P1 solve and is reported, not
-hidden. `qualification/bempp_transmission.py`: interface-trace
+sonium fixed). For the two cubes the original 640-panel comparison gave a
+27.94% five-receiver relative L2 difference. On the same faceted geometry,
+analytic integration of the static inter-body double layer in a nonresonant
+Bempp P1 direct solve gives 2.92% against the archived Sonium field.
+With uniform refinement to 2,560 panels in both solvers the five-receiver
+difference is 1.02%, and the gap-midpoint difference is 1.70%. The
+regression compares the complex pressures at a fixed 5.224 mm gap. For the
+sphere–slab pair the Sonium midpoint changes by 0.05 under mesh refinement.
+
+`qualification/bempp_transmission.py` gives interface-trace
 Δ 1.9e-2/2.5e-2 (pressure/velocity) at `ka = 0.75` and
 1.0e-1/8.5e-2 at `ka = 2`; exterior QoI Δ 1.5e-3 / 1.2e-2, with
 both codes at 5.5e-4–8.7e-3 against Mie on the exterior QoIs.

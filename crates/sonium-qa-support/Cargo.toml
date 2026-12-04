@@ -7,11 +7,12 @@ license.workspace = true
 publish = false
 
 [features]
-numerics = ["dep:sonium-solvers-core"]
+numerics = ["dep:sonium-solvers-core", "dep:libm"]
 sim-wolfram = ["dep:tempfile"]
 cuda = ["dep:sonium-compute", "sonium-compute/cuda"]
 
 [dependencies]
+libm = { workspace = true, optional = true }
 sonium-solvers-core = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
 sonium-compute = { workspace = true, optional = true }

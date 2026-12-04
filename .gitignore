@@ -13,7 +13,9 @@ mutants.out
 /appimage-builder-*
 /dist
 /.docker-target
-/tools
+/tools/*
+!/tools/visualize.py
+!/tools/test_visualize.py
 /tmp
 
 # signing certificates (NEVER commit private keys)

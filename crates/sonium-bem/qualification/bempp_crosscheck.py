@@ -110,6 +110,7 @@ def subdivided_potential_evaluation(
     eval_points,
     wavenumber,
     direction,
+    separation_ratio=3.0,
 ):
     """Evaluate rigid-scattering potentials on an adaptively split mesh.
 
@@ -118,7 +119,7 @@ def subdivided_potential_evaluation(
     size (the same failure mode sonium fixed in its evaluator).
     For such points this builds a DP0 mesh in which panels near an
     evaluation point are recursively split until
-    distance/subpanel-size >= 3 (depth cap 8), samples the P1
+    distance/subpanel-size >= separation_ratio (depth cap 8), samples the P1
     scattered Dirichlet trace and the analytic incident Neumann
     trace at subpanel centroids, and evaluates
     ``D[u_scat] + S[q_inc]`` on that composite mesh. Returns
@@ -136,7 +137,7 @@ def subdivided_potential_evaluation(
         centroids[:, None, :] - eval_points[None, :, :], axis=2
     )
     min_distance = float(np.min(distances))
-    if min_distance >= 3.0 * mean_h:
+    if min_distance >= separation_ratio * mean_h:
         return None
 
     direction = np.asarray(direction, dtype=float)
@@ -153,7 +154,7 @@ def subdivided_potential_evaluation(
             np.linalg.norm(points[0] - points[2]),
         )
         nearest = np.min(np.linalg.norm(eval_points - centroid, axis=1))
-        if depth < 8 and nearest < 3.0 * size:
+        if depth < 8 and nearest < separation_ratio * size:
             mid01 = 0.5 * (points[0] + points[1])
             mid12 = 0.5 * (points[1] + points[2])
             mid20 = 0.5 * (points[2] + points[0])

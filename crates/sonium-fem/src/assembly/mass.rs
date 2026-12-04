@@ -361,110 +361,16 @@ pub fn assemble_lumped_mass(mesh: &Mesh, degree: PolynomialDegree) -> Vec<f64> {
 ///
 /// Assembles M_gamma = ∫_Γ φ_i φ_j dΓ for boundaries with the given marker
 pub fn assemble_boundary_mass(mesh: &Mesh, _degree: PolynomialDegree, marker: i32) -> MassMatrix {
-    let n_dofs = mesh.num_nodes();
-    let mut matrix = MassMatrix::new(n_dofs);
-
+    let mut matrix = MassMatrix::new(mesh.num_nodes());
     for boundary in &mesh.boundaries {
-        if boundary.marker != marker {
-            continue;
-        }
-
-        let nodes = &boundary.nodes;
-
-        if nodes.len() == 3 {
-            // Triangle face
-            let p0 = &mesh.nodes[nodes[0]];
-            let p1 = &mesh.nodes[nodes[1]];
-            let p2 = &mesh.nodes[nodes[2]];
-
-            // Compute area
-            let v1 = [p1.x - p0.x, p1.y - p0.y, p1.z - p0.z];
-            let v2 = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
-
-            // Cross product
-            let cx = v1[1] * v2[2] - v1[2] * v2[1];
-            let cy = v1[2] * v2[0] - v1[0] * v2[2];
-            let cz = v1[0] * v2[1] - v1[1] * v2[0];
-
-            let area = 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
-
-            // P1 triangle mass matrix
-            // M_loc = (Area / 12) * [2 1 1; 1 2 1; 1 1 2]
-            let factor = area / 12.0;
-
-            for i in 0..3 {
-                for j in 0..3 {
-                    let val = if i == j { 2.0 * factor } else { factor };
-                    matrix.add(nodes[i], nodes[j], val);
-                }
-            }
-        } else if nodes.len() == 2 {
-            // Edge (2D mesh)
-            let p0 = &mesh.nodes[nodes[0]];
-            let p1 = &mesh.nodes[nodes[1]];
-
-            let dx = p1.x - p0.x;
-            let dy = p1.y - p0.y;
-            let dz = p1.z - p0.z;
-            let len = (dx * dx + dy * dy + dz * dz).sqrt();
-
-            // P1 edge mass matrix
-            // M_loc = (Length / 6) * [2 1; 1 2]
-            let factor = len / 6.0;
-
-            for i in 0..2 {
-                for j in 0..2 {
-                    let val = if i == j { 2.0 * factor } else { factor };
-                    matrix.add(nodes[i], nodes[j], val);
-                }
-            }
-        } else if nodes.len() == 4 {
-            // Quad face - split into two triangles
-            let p0 = &mesh.nodes[nodes[0]];
-            let p1 = &mesh.nodes[nodes[1]];
-            let p2 = &mesh.nodes[nodes[2]];
-            let p3 = &mesh.nodes[nodes[3]];
-
-            // Triangle 1: 0-1-2
-            let v1 = [p1.x - p0.x, p1.y - p0.y, p1.z - p0.z];
-            let v2 = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
-            let cx1 = v1[1] * v2[2] - v1[2] * v2[1];
-            let cy1 = v1[2] * v2[0] - v1[0] * v2[2];
-            let cz1 = v1[0] * v2[1] - v1[1] * v2[0];
-            let area1 = 0.5 * (cx1 * cx1 + cy1 * cy1 + cz1 * cz1).sqrt();
-            let factor1 = area1 / 12.0;
-
-            let t1 = [nodes[0], nodes[1], nodes[2]];
-            for i in 0..3 {
-                for j in 0..3 {
-                    let val = if i == j { 2.0 * factor1 } else { factor1 };
-                    matrix.add(t1[i], t1[j], val);
-                }
-            }
-
-            // Triangle 2: 0-2-3
-            let v3 = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
-            let v4 = [p3.x - p0.x, p3.y - p0.y, p3.z - p0.z];
-            let cx2 = v3[1] * v4[2] - v3[2] * v4[1];
-            let cy2 = v3[2] * v4[0] - v3[0] * v4[2];
-            let cz2 = v3[0] * v4[1] - v3[1] * v4[0];
-            let area2 = 0.5 * (cx2 * cx2 + cy2 * cy2 + cz2 * cz2).sqrt();
-            let factor2 = area2 / 12.0;
-
-            let t2 = [nodes[0], nodes[2], nodes[3]];
-            for i in 0..3 {
-                for j in 0..3 {
-                    let val = if i == j { 2.0 * factor2 } else { factor2 };
-                    matrix.add(t2[i], t2[j], val);
-                }
-            }
+        if boundary.marker == marker {
+            add_face_mass(mesh, &boundary.nodes, &mut matrix);
         }
     }
-
     matrix
 }
 
-/// Assemble a P1 face mass matrix over an explicit set of mesh faces.
+/// Assemble the P1 edge/triangle or Q1 quadrilateral mass over explicit mesh faces.
 ///
 /// Unlike [`assemble_boundary_mass`], this does not require the faces to be
 /// stored in `mesh.boundaries`. It is used for artificial subdomain interfaces
@@ -497,10 +403,7 @@ fn add_face_mass(mesh: &Mesh, nodes: &[usize], matrix: &mut MassMatrix) {
     match nodes.len() {
         2 => add_edge_mass(mesh, [nodes[0], nodes[1]], matrix),
         3 => add_triangle_face_mass(mesh, [nodes[0], nodes[1], nodes[2]], matrix),
-        4 => {
-            add_triangle_face_mass(mesh, [nodes[0], nodes[1], nodes[2]], matrix);
-            add_triangle_face_mass(mesh, [nodes[0], nodes[2], nodes[3]], matrix);
-        }
+        4 => add_quad_face_mass(mesh, [nodes[0], nodes[1], nodes[2], nodes[3]], matrix),
         _ => {}
     }
 }
@@ -531,6 +434,41 @@ fn add_triangle_face_mass(mesh: &Mesh, nodes: [usize; 3], matrix: &mut MassMatri
         for j in 0..3 {
             let val = if i == j { 2.0 * factor } else { factor };
             matrix.add(nodes[i], nodes[j], val);
+        }
+    }
+}
+
+fn add_quad_face_mass(mesh: &Mesh, nodes: [usize; 4], matrix: &mut MassMatrix) {
+    use crate::basis::{q1_quadrilateral, q1_quadrilateral_grad};
+
+    // On a warped bilinear face the area Jacobian varies across the face.
+    let rule = super::generic::cached_quadrature_rule(ElementType::Quadrilateral, 4);
+    let mut local = [[0.0; 4]; 4];
+    let origin = &mesh.nodes[nodes[0]];
+    for point in rule.iter() {
+        let values = q1_quadrilateral(point.xi(), point.eta());
+        let gradients = q1_quadrilateral_grad(point.xi(), point.eta());
+        let mut du = [0.0; 3];
+        let mut dv = [0.0; 3];
+        for (&index, gradient) in nodes.iter().zip(gradients) {
+            let node = &mesh.nodes[index];
+            let offset = [node.x - origin.x, node.y - origin.y, node.z - origin.z];
+            for axis in 0..3 {
+                du[axis] += gradient[0] * offset[axis];
+                dv[axis] += gradient[1] * offset[axis];
+            }
+        }
+        let normal = cross(du, dv);
+        let weight = point.weight * dot(normal, normal).sqrt();
+        for i in 0..4 {
+            for j in 0..4 {
+                local[i][j] += weight * values[i] * values[j];
+            }
+        }
+    }
+    for (i, row) in local.iter().enumerate() {
+        for (j, &value) in row.iter().enumerate() {
+            matrix.add(nodes[i], nodes[j], value);
         }
     }
 }

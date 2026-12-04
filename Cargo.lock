@@ -2762,6 +2762,7 @@ name = "sonium-qa-support"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "libm",
  "num-complex 0.4.6",
  "num-traits",
  "serde",

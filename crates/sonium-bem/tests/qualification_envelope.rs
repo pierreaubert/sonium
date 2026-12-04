@@ -846,6 +846,112 @@ fn thin_gap_midpoint_pressure_is_not_evaluator_corrupted() {
     }
 }
 
+/// Compare the production Burton–Miller solve with the independent P1 Galerkin
+/// reference on the archived cube pair, holding every facet and receiver fixed.
+#[test]
+fn fixed_gap_cube_pair_matches_independent_field_under_refinement() {
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    struct Case {
+        nodes: Vec<[f64; 3]>,
+        connectivity: Vec<[usize; 3]>,
+        eval_points: Vec<[f64; 3]>,
+        frequency_hz: f64,
+        incident_direction: [f64; 3],
+    }
+    let qualification = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("qualification");
+    let read_case = |file: &str, key: &str| {
+        let mut data: serde_json::Value =
+            serde_json::from_reader(std::fs::File::open(qualification.join(file)).unwrap())
+                .unwrap();
+        let row = data[key]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|r| r["name"] == "two_cubes_gap_h_0.10")
+            .unwrap();
+        row.take()
+    };
+    let case: Case = serde_json::from_value(read_case("rigid_cases.json", "cases")).unwrap();
+    let row = read_case("bempp_rigid_cases_results.json", "rows");
+    let pairs: Vec<[f64; 2]> =
+        serde_json::from_value(row["bempp_refined_eval_total_pressure"].clone()).unwrap();
+    let reference: Vec<_> = pairs
+        .into_iter()
+        .map(|[re, im]| Complex64::new(re, im))
+        .collect();
+
+    assert_eq!(case.eval_points.len(), 5);
+    assert_eq!(reference.len(), case.eval_points.len());
+    assert_eq!(case.eval_points[0], [0.0; 3]);
+    let mut nodes = case.nodes;
+    let mut triangles = case.connectivity;
+    for level in 0..2 {
+        if level == 1 {
+            let mut midpoints = std::collections::HashMap::new();
+            let mut midpoint = |a: usize, b: usize| {
+                *midpoints.entry((a.min(b), a.max(b))).or_insert_with(|| {
+                    let point = std::array::from_fn(|i| (nodes[a][i] + nodes[b][i]) * 0.5);
+                    nodes.push(point);
+                    nodes.len() - 1
+                })
+            };
+            triangles = triangles
+                .iter()
+                .flat_map(|&[a, b, c]| {
+                    let (ab, bc, ca) = (midpoint(a, b), midpoint(b, c), midpoint(c, a));
+                    [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]
+                })
+                .collect();
+        }
+        let elements = triangles
+            .iter()
+            .enumerate()
+            .map(|(i, tri)| flat_triangle_element(&nodes, tri.to_vec(), i))
+            .collect();
+        let mesh = Mesh {
+            elements,
+            nodes: nodes.clone(),
+            num_boundary_elements: triangles.len(),
+            num_boundary_nodes: nodes.len(),
+            external_element_numbers: (0..triangles.len() as i32).collect(),
+            external_node_numbers: (0..nodes.len() as i32).collect(),
+            num_evaluation_nodes: 0,
+            num_evaluation_elements: 0,
+            symmetry_planes: [0; 3],
+            symmetry_coordinates: [0.0; 3],
+            num_reflections: 0,
+            node_to_elements: Vec::new(),
+        };
+        let problem = BemProblem {
+            mesh,
+            physics: PhysicsParams::new(case.frequency_hz, SPEED_M_PER_S, DENSITY_KG_PER_M3, false),
+            incident_field: IncidentField::plane_wave(case.incident_direction, 1.0),
+            bc_type: BoundaryConditionType::Rigid,
+            use_burton_miller: true,
+        };
+        let solution = solve(&problem);
+        let fields: Vec<_> = case
+            .eval_points
+            .iter()
+            .map(|p| solution.evaluate_pressure(p))
+            .collect();
+        let error = qoi_relative_error(&fields, &reference);
+        let midpoint_error = (fields[0] - reference[0]).norm() / reference[0].norm();
+        // Coarse/fine observed errors against refined Galerkin: 3.4% / 1.0%
+        // over all receivers, 5.8% / 1.7% at the midpoint alone.
+        assert!(
+            error < [0.045, 0.015][level],
+            "level {level}: receiver L2 {error}"
+        );
+        assert!(
+            midpoint_error < [0.07, 0.025][level],
+            "level {level}: midpoint {midpoint_error}"
+        );
+    }
+}
+
 /// Standalone interior cavity: centre point source in a rigid
 /// sphere. The analytic solution is radial,
 /// `p(r) = (i k / 4 pi) [h0(k r) - h0'(k a)/j0'(k a) j0(k r)]`

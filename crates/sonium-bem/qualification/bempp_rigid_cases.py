@@ -4,7 +4,8 @@
 Consumes ``rigid_cases.json`` exported by
 ``bem_qualification_probe export-rigid-cases`` (cube at two interior
 eigenfrequencies, thin-gap sphere pairs, rectangular enclosure).
-Each case is solved on the identical triangle mesh with the
+The nonresonant cube pair uses a P1 direct equation with analytic static
+inter-body integration. The other cases use the
 combined-field P1 formulation in ``bempp_crosscheck.py`` (whose
 signs are calibrated there against Mie on the sphere case) using
 the eta sign selected by that calibration, eta = -1/k. Reported
@@ -61,15 +62,19 @@ def main():
 
     rows = []
     for entry in payload["cases"]:
-        bempp_surface, bempp_eval, _k = solve_rigid_geometry(
-            entry["nodes"],
-            entry["connectivity"],
-            entry["frequency_hz"],
-            payload["speed_of_sound_m_per_s"],
-            entry["incident_direction"],
-            entry["eval_points"],
-            ETA_SIGN,
-        )
+        is_cube_pair = entry["name"] == "two_cubes_gap_h_0.10"
+        args = (entry["frequency_hz"], payload["speed_of_sound_m_per_s"],
+                entry["incident_direction"], entry["eval_points"])
+
+        def solve_mesh(nodes, elements):
+            if is_cube_pair:
+                from bempp_close_gap import solve_cube_pair
+
+                return solve_cube_pair(nodes, elements, *args)
+            surface, field, _ = solve_rigid_geometry(nodes, elements, *args, ETA_SIGN)
+            return surface, field, None
+
+        bempp_surface, bempp_eval, diagnostics = solve_mesh(entry["nodes"], entry["connectivity"])
         sonium_surface = np.array(
             [complex(re, im) for re, im in entry["sonium_surface_pressure"]]
         )
@@ -94,21 +99,14 @@ def main():
             ],
         }
         if "gap" in entry["name"]:
-            # Flat/thin gaps are discretization-dominated on the
-            # exported coarse mesh; a uniformly refined Bempp solve
-            # separates that from a formulation discrepancy.
+            # Preserve the facets, physical gap and receiver positions.
             fine_nodes, fine_connectivity = subdivide_mesh(
                 entry["nodes"], entry["connectivity"]
             )
-            _fine_surface, fine_eval, _k = solve_rigid_geometry(
-                fine_nodes,
-                fine_connectivity,
-                entry["frequency_hz"],
-                payload["speed_of_sound_m_per_s"],
-                entry["incident_direction"],
-                entry["eval_points"],
-                ETA_SIGN,
-            )
+            _fine_surface, fine_eval, fine_diagnostics = solve_mesh(fine_nodes, fine_connectivity)
+            if is_cube_pair:
+                row["reference_method"] = "P1 direct Galerkin, analytic inter-body Laplace double layer"
+                row["quadrature_convergence"] = [diagnostics, fine_diagnostics]
             row["eval_delta_sonium_vs_bempp_refined_rel_l2"] = relative_l2(
                 sonium_eval, fine_eval
             )

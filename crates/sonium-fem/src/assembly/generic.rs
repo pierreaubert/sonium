@@ -36,7 +36,10 @@ fn quad_cache() -> &'static QuadRuleCache {
 /// while bumping the refcount, so per-element assembly no longer pays a
 /// rule clone (points/weights vectors) under a mutex for every element
 /// (Phase B1).
-fn cached_quadrature_rule(elem_type: ElementType, quad_order: usize) -> Arc<QuadratureRule> {
+pub(super) fn cached_quadrature_rule(
+    elem_type: ElementType,
+    quad_order: usize,
+) -> Arc<QuadratureRule> {
     let cache = quad_cache();
     let mut guard = cache.lock().expect("quadrature rule cache poisoned");
     Arc::clone(
@@ -820,91 +823,17 @@ where
 ///
 /// This is the physics-agnostic replacement for the legacy
 /// `assemble_boundary_mass` (which returns a `MassMatrix`). It supports
-/// P1 edges (2D) and P1 triangle faces (3D).
+/// P1 edges, P1 triangular faces and Q1 quadrilateral faces.
 pub fn assemble_boundary_mass_generic(mesh: &Mesh, marker: i32) -> TripletMatrix<f64> {
-    let n_dofs = mesh.num_nodes();
-    let mut matrix = TripletMatrix::new(n_dofs, n_dofs);
-
-    for boundary in &mesh.boundaries {
-        if boundary.marker != marker {
-            continue;
-        }
-        let nodes = &boundary.nodes;
-
-        match nodes.len() {
-            2 => {
-                // P1 edge: M_loc = (L/6) [2 1; 1 2]
-                let p0 = &mesh.nodes[nodes[0]];
-                let p1 = &mesh.nodes[nodes[1]];
-                let dx = p1.x - p0.x;
-                let dy = p1.y - p0.y;
-                let dz = p1.z - p0.z;
-                let len = (dx * dx + dy * dy + dz * dz).sqrt();
-                let factor = len / 6.0;
-                for i in 0..2 {
-                    for j in 0..2 {
-                        let val = if i == j { 2.0 * factor } else { factor };
-                        matrix.push(nodes[i], nodes[j], val);
-                    }
-                }
-            }
-            3 => {
-                // P1 triangle face: M_loc = (Area/12) [2 1 1; 1 2 1; 1 1 2]
-                let p0 = &mesh.nodes[nodes[0]];
-                let p1 = &mesh.nodes[nodes[1]];
-                let p2 = &mesh.nodes[nodes[2]];
-                let v1 = [p1.x - p0.x, p1.y - p0.y, p1.z - p0.z];
-                let v2 = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
-                let cx = v1[1] * v2[2] - v1[2] * v2[1];
-                let cy = v1[2] * v2[0] - v1[0] * v2[2];
-                let cz = v1[0] * v2[1] - v1[1] * v2[0];
-                let area = 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
-                let factor = area / 12.0;
-                for i in 0..3 {
-                    for j in 0..3 {
-                        let val = if i == j { 2.0 * factor } else { factor };
-                        matrix.push(nodes[i], nodes[j], val);
-                    }
-                }
-            }
-            4 => {
-                // Quad face: split into triangles 0-1-2 and 0-2-3
-                for &tri_nodes in &[
-                    [nodes[0], nodes[1], nodes[2]],
-                    [nodes[0], nodes[2], nodes[3]],
-                ] {
-                    let tri_coords: Vec<[f64; 3]> = tri_nodes
-                        .iter()
-                        .map(|&n| [mesh.nodes[n].x, mesh.nodes[n].y, mesh.nodes[n].z])
-                        .collect();
-                    let v1 = [
-                        tri_coords[1][0] - tri_coords[0][0],
-                        tri_coords[1][1] - tri_coords[0][1],
-                        tri_coords[1][2] - tri_coords[0][2],
-                    ];
-                    let v2 = [
-                        tri_coords[2][0] - tri_coords[0][0],
-                        tri_coords[2][1] - tri_coords[0][1],
-                        tri_coords[2][2] - tri_coords[0][2],
-                    ];
-                    let cx = v1[1] * v2[2] - v1[2] * v2[1];
-                    let cy = v1[2] * v2[0] - v1[0] * v2[2];
-                    let cz = v1[0] * v2[1] - v1[1] * v2[0];
-                    let area = 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
-                    let factor = area / 12.0;
-                    for i in 0..3 {
-                        for j in 0..3 {
-                            let val = if i == j { 2.0 * factor } else { factor };
-                            matrix.push(tri_nodes[i], tri_nodes[j], val);
-                        }
-                    }
-                }
-            }
-            _ => {} // skip unsupported face types
-        }
+    let mass =
+        super::mass::assemble_boundary_mass(mesh, crate::basis::PolynomialDegree::P1, marker);
+    TripletMatrix {
+        rows: mass.rows,
+        cols: mass.cols,
+        values: mass.values,
+        num_rows: mass.dim,
+        num_cols: mass.dim,
     }
-
-    matrix
 }
 
 #[cfg(test)]

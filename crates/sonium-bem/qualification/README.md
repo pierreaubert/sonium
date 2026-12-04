@@ -36,12 +36,20 @@ BEM discretization, not to the reference series.
 - `bempp_crosscheck_results.json` — recorded output of the
   2026-10-31 run (Bempp-cl 0.4.2, Python 3.12).
 - `rigid_cases.json` + `bempp_rigid_cases.py` +
-  `bempp_rigid_cases_results.json` — same combined-field
-  formulation on non-spherical/thin-gap geometries exported by
+  `bempp_rigid_cases_results.json` — P1 Galerkin
+  comparisons on non-spherical/thin-gap geometries exported by
   `bem_qualification_probe export-rigid-cases`: cube at
   `kL/pi = sqrt(3), sqrt(6)`, two spheres at `gap/h = 0.25, 0.05`,
   two cubes and a sphere–slab pair at `gap/h = 0.1`, and a
-  rectangular enclosure at 1 kHz.
+  rectangular enclosure at 1 kHz. For the nonresonant cube pair,
+  `bempp_close_gap.py` uses the direct P1 Galerkin equation and replaces
+  the inter-body Laplace double-layer block by analytic source-panel
+  integrals. On each of the two meshes it compares target quadrature
+  orders 8 and 12, then doubles the subdivision distance used for receiver
+  evaluation. The cube row records the maximum complex pressure changes
+  over all five receivers. The Rust regression
+  `fixed_gap_cube_pair_matches_independent_field_under_refinement` runs both
+  Sonium mesh levels against the refined reference.
 - `transmission_case.json` + `bempp_transmission.py` +
   `bempp_transmission_results.json` — fluid-sphere transmission
   (exterior air-like medium, interior 240 m/s / 2.4 kg/m³) at
