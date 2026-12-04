@@ -13,7 +13,7 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | Room-FEM lagged reuse exists. Speaker sweeps reuse dense LU factors across right-hand sides and dense ILU across nearby frequencies. The clean 20-iteration product run measured factor/preconditioner setup at ≤3.11% of wall. ACA caching, allocation-free subdivision workspaces, and stack-backed shape values reduced a 5,120-panel H-matrix build from 239.3 to 112.94 s. A clean 20,102-panel two-frequency speaker CPU probe at ACA tolerance 1e-6 spent 67.7% of wall in setup; the matched CUDA path spent 91.9% including block inverse and uploads. A one-frequency CPU probe found that 91.9% of measured block-assembly worker time was far-field work and 162,183 ACA blocks fell back to dense storage. A matched two-frequency trial that skipped repeated ACA on those blocks did not improve setup and was discarded. Caching planar triangle geometry reduced a single 20,102-panel operator build from 53.067 to 50.782 s with unchanged receiver pressures; setup remained 62.92% of wall. A block-size diagnostic found 98.3% of ACA dense fallbacks in blocks with a smaller dimension ≤16; directly assembling those blocks as dense did not improve setup and was discarded. A larger octree leaf cut ACA dense fallbacks and peak memory; the clean 20,102-panel probe still spent 60.42% of wall in setup. An opt-in hierarchical target partition passed a clean two-frequency 20,102-panel probe in 101.49 s with receiver parity, but setup still took 82.72% of wall. A clean full 24-frequency spin CPU probe measured a 75.54% setup-share lower bound. An isolated MLFMM 800 Hz speaker probe reached 3.073e-9 independent exact-TBEM residual after one defect correction; production speaker integration, receiver parity, and the broad <15% setup target remain open. |
+| B3 | The 20-step product preview passed its factor/preconditioner setup target. For the 20,102-panel × 24-frequency CPU speaker sweep, prepared exterior panel moments reduced measured cold operator and preconditioner setup to 27.412 s in 329.652 s wall. Charging all time outside the core sweep to setup gives **8.326%**, below 15%. All 456 receiver pressures matched the independent integrated five-frequency interpolation run within 2.45e-7 relative error. This path is opt-in for serial CPU sweeps with fixed real wall admittances. [December measurement](#prepared-panel-moments-on-the-full-speaker-sweep) |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Clean 100,000-panel physical Tri3 CPU MLFMM solves at 400 Hz completed in 179.243 s with 30,938,612 KiB process VmHWM on the Threadripper PRO 3995WX (16 workers) and 383.864 s with 30,473,724 KiB on the i9-9900K (8 workers), after compacting redundant interlevel transfers. A 10,000-panel packed CUDA solve passed at 400 Hz with 966,726,951 live device bytes. At 600 Hz a mixed-storage solve passed the independent host f64 residual at 4.062e-8 after one host defect correction. The matched 100,000-panel 600 Hz sphere passed with 7.650e-7 CPU/GPU relative pressure error and 1.879e-7 independent host f64 residual. CPU wall was 117.911 s and hybrid CUDA wall was 190.781 s, a single-pair GPU/CPU ratio of 1.618 including setup, transfers and host defect correction. See the [physical BEM comparison](perf/phase-b-gpu-bem-2026-11-14.md#100000-panel-matched-cpu-and-hybrid-cuda-solve-2026-12-04). |
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. A seven-repeat 99,856-unknown GMRES Poisson deck passed the same true-residual gate on both engines for ILU and ILUT. PETSc ILUT used SuperLU threshold factorization. See the [ILU/ILUT measurements](perf/phase-b-petsc-2026-11-14.md#ilu-and-ilut-on-the-99856-unknown-poisson-system-2026-12-04). |
 | B6 | The 20-iteration product preview evaluated 25 candidates in 6.907–11.013 s each. All seven reference frequencies were solved on the saved candidate's exterior. Five bands met both 2% limits, including 4 kHz on five mesh levels. The refined 8 kHz far-field change was 3.49% and the 16 kHz change was 5.42%. The gate rejected the candidate. |
@@ -36,8 +36,7 @@ respectively, above the 2% limit.
 
 A clean 20,102-panel, 24-frequency CPU operator probe on `spin.local` measured
 75.538% of wall in operator and preconditioner setup, as a lower bound. All
-24 compressed true residuals passed. This completes the broad B3 diagnostic
-sweep but still fails its <15% setup target; the signed-source record is in
+24 compressed true residuals passed. This historical fresh-build path exceeds the B3 setup target; the signed-source record is in
 `perf/phase-b-spin-b3-2026-11-15.md`.
 
 The B5 equal-error PETSc deck now also passes on the i9-9900K second CPU
@@ -2655,7 +2654,50 @@ residual corrections against the exact TBEM operator took 66.67 s at
 212.43 Hz (four corrections, relative residual 6.51e-7). Building and
 solving a fresh H-matrix took 14.12 s. At 240 Hz the corresponding times
 were 130.29 s and 15.27 s. At 300 Hz ten corrections still left a 2.37e-6
-relative residual. The production sweep continues to build a fresh
-frequency operator. These are single shared-host diagnostics with eight
+relative residual. The baseline sweep builds a fresh frequency operator. These are single shared-host diagnostics with eight
 Rayon workers. The frozen-operator experiment is on the separate
 `phase-b-dec04-lagged-speaker` branch at `656350d2`.
+
+
+### Prepared panel moments on the full speaker sweep
+
+The serial CPU speaker solver can reuse integrated geometry moments across
+frequencies. It evaluates the singular and nearby interactions with its
+ordinary stabilized TBEM routine. Spatial cross indices are selected at the
+top of the band. Integrated coefficients replace the selection template at
+every frequency. The option requires fixed geometry, real constant wall
+admittances, and acoustically small linear triangular panels. The solver
+falls back to ordinary assembly if a mesh exceeds its memory allowance or
+the prepared representation cannot serve a frequency.
+
+The clean `011ea212` run used 32 Rayon workers, 20,102 panels, 24 frequencies
+from 200 to 800 Hz, and 19 receivers. All 24 operator updates used the
+prepared representation. Cold preparation and operator updates took
+27.052 s, block preconditioners took 0.360 s, and the complete simulation
+took 329.652 s. Setup was 8.315% of wall, or 8.326% when all time outside
+the core sweep is also charged to setup. Process peak RSS was 31,923,140 KiB.
+These are single-run measurements on a shared Threadripper host.
+
+An independent implementation integrates the operator at five frequencies
+and interpolates the dephased coefficients. Its uncompressed endpoint
+residuals were 1.528e-10 and 1.594e-10. Across 456 complex receiver values
+the production solver differed by 6.33e-8 relative L2 and 2.45e-7 maximum
+pointwise relative error. A separate tighter-tolerance panel-moment probe
+applied the exact TBEM operator to both endpoint solutions, obtaining
+relative residuals of 6.927e-8 and 6.674e-8. The production regression
+compares the prepared matvec with the exact integrated action at three
+frequencies, including a decrease in frequency.
+
+Reproduce from the Sonium checkout with
+
+```sh
+RAYON_NUM_THREADS=32 OPENBLAS_NUM_THREADS=1 cargo run --release \
+  -p sonium-sim-speaker --example sweep_scaling -- \
+  --phase-b-operator-probe --hierarchical-targets --frequency-moments \
+  --frequencies 24 --max-frequency 800 --mesh-frequency 5800 \
+  --aca-tolerance 1e-6 --output target/prepared-24-final.json
+```
+
+The measured report is in
+`tmp/sonium-phase-b-prepared-velocity/target/prepared-24-final.json` in the
+enclosing checkout (SHA-256 `949eab15a04423c2ba746c72d0e0235a9daa38d8f72a6954a54766a0125acef6`).
