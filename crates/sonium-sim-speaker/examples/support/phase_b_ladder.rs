@@ -38,7 +38,11 @@ pub(super) fn verify_input(
             .monolithic_evidence
             .as_ref()
             .ok_or("input ladder has no monolithic mesh evidence")?;
-        if mesh.exterior_surface_sha256.is_none()
+        if (report["fem_degree"] == "P3"
+            && (mesh.interior_pressure_dofs.is_none()
+                || reported["cubic_pressure_dofs"].as_u64()
+                    != mesh.interior_pressure_dofs.map(|n| n as u64)))
+            || mesh.exterior_surface_sha256.is_none()
             || reported["exterior_surface_sha256"].as_str()
                 != mesh.exterior_surface_sha256.as_deref()
             || reported["label"].as_str() != Some(level.label.as_str())

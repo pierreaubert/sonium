@@ -1858,7 +1858,7 @@ fn volume_weighted_pressure_means(
     nodal_pressure: &[Complex64],
 ) -> Result<(Complex64, f64), ProductDesignError> {
     if mesh.nodes.len() != nodal_pressure.len() {
-        return volume_weighted_quadratic_pressure_means(mesh, nodal_pressure);
+        return volume_weighted_high_order_pressure_means(mesh, nodal_pressure);
     }
     if mesh.elements.is_empty() {
         return Err(ProductDesignError::InvalidReferenceEvidence(
@@ -1927,14 +1927,14 @@ fn volume_weighted_pressure_means(
     Ok((mean, mean_magnitude))
 }
 
-/// Integrate the represented quadratic pressure field over tetrahedral volume.
-fn volume_weighted_quadratic_pressure_means(
+/// Integrate the represented high-order pressure field over tetrahedral volume.
+fn volume_weighted_high_order_pressure_means(
     mesh: &FemMesh,
     pressure: &[Complex64],
 ) -> Result<(Complex64, f64), ProductDesignError> {
     let invalid = || {
         ProductDesignError::InvalidReferenceEvidence(
-            "quadratic pressure must match a nonempty tetrahedral mesh".into(),
+            "higher-order pressure must match a nonempty tetrahedral mesh".into(),
         )
     };
     if mesh.elements.is_empty()
@@ -1944,17 +1944,19 @@ fn volume_weighted_quadratic_pressure_means(
     {
         return Err(invalid());
     }
-    let space = H1Space::new(PolynomialDegree::P2);
-    if space.num_global_dofs(mesh) != pressure.len() {
-        return Err(invalid());
-    }
+    let (degree, space) = [PolynomialDegree::P2, PolynomialDegree::P3]
+        .into_iter()
+        .map(|degree| (degree, H1Space::new(degree)))
+        .find(|(_, space)| space.num_global_dofs(mesh) == pressure.len())
+        .ok_or_else(invalid)?;
     let element_dofs = space.local_to_global_all(mesh);
-    let quadrature = gauss_tetrahedron(2)
+    // Use positive weights for the magnitude integral on the cubic field.
+    let quadrature = gauss_tetrahedron(if degree == PolynomialDegree::P2 { 2 } else { 5 })
         .into_iter()
         .map(|point| {
             let shape = evaluate_shape(
                 ElementType::Tetrahedron,
-                PolynomialDegree::P2,
+                degree,
                 point.xi(),
                 point.eta(),
                 point.zeta(),

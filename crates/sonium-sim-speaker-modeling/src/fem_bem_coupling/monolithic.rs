@@ -23,7 +23,7 @@ use sonium_bem::core::assembly::tbem::{
 use sonium_bem::core::postprocess::{FarFieldError, compute_constant_panel_far_field_checked};
 use sonium_bem::core::solver::frequency_sweep::validate_frequency_grid;
 use sonium_fem::basis::PolynomialDegree;
-use sonium_fem::mesh::MeshTopology;
+use sonium_fem::mesh::{FaceKey, MeshTopology};
 use sonium_fem::physics::acoustics::pressure::{
     AcousticsAssemblerExt, build_acoustics_assembler_with_boundaries,
 };
@@ -187,7 +187,7 @@ pub struct CompressedMonolithicProductOperator {
     port_faces: Vec<([usize; 3], f64)>,
     port_bem_elements: Vec<usize>,
     port_velocity_slots: Vec<usize>,
-    driver_faces: Vec<Vec<([usize; 3], f64)>>,
+    driver_faces: Vec<Vec<(PressureTrace, f64)>>,
     driver_bem_elements: Vec<Vec<usize>>,
     driver_velocity_slots: Vec<Vec<(usize, f64)>>,
     driver_mechanical_impedances: Vec<Complex64>,
@@ -574,10 +574,10 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
             let velocity = x[velocity_offset + driver_index];
             let current = x[current_offset + driver_index];
             let row = velocity_offset + driver_index;
-            for &(nodes, area) in faces {
-                for node in nodes {
-                    y[node] -= self.omega_density * (area / 3.0) * velocity;
-                    y[row] -= Complex64::new(area / 3.0, 0.0) * x[node];
+            for &(trace, area) in faces {
+                for (node, weight) in trace.weights(area) {
+                    y[node] -= self.omega_density * weight * velocity;
+                    y[row] -= Complex64::new(weight, 0.0) * x[node];
                 }
             }
             for &element in &self.driver_bem_elements[driver_index] {
@@ -650,11 +650,10 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
         for (driver_index, faces) in self.driver_faces.iter().enumerate() {
             let velocity_row = velocity_offset + driver_index;
             let electrical_row = current_offset + driver_index;
-            for &(nodes, area) in faces {
-                for node in nodes {
-                    y[velocity_offset + driver_index] -=
-                        self.omega_density * (area / 3.0) * x[node];
-                    y[node] -= Complex64::new(area / 3.0, 0.0) * x[velocity_row];
+            for &(trace, area) in faces {
+                for (node, weight) in trace.weights(area) {
+                    y[velocity_offset + driver_index] -= self.omega_density * weight * x[node];
+                    y[node] -= Complex64::new(weight, 0.0) * x[velocity_row];
                 }
             }
             for &element in &self.driver_bem_elements[driver_index] {
@@ -729,11 +728,11 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
         for (driver_index, faces) in self.driver_faces.iter().enumerate() {
             let velocity_row = velocity_offset + driver_index;
             let electrical_row = current_offset + driver_index;
-            for &(nodes, area) in faces {
-                for node in nodes {
+            for &(trace, area) in faces {
+                for (node, weight) in trace.weights(area) {
                     y[velocity_offset + driver_index] -=
-                        self.omega_density.conj() * (area / 3.0) * x[node];
-                    y[node] -= Complex64::new(area / 3.0, 0.0) * x[velocity_row];
+                        self.omega_density.conj() * weight * x[node];
+                    y[node] -= Complex64::new(weight, 0.0) * x[velocity_row];
                 }
             }
             for &element in &self.driver_bem_elements[driver_index] {
@@ -908,6 +907,42 @@ impl ProductExteriorSurface {
     }
 }
 
+/// Nonzero integrals of nodal pressure basis functions on an affine triangle.
+#[derive(Clone, Copy)]
+enum PressureTrace {
+    Equal([usize; 3]),
+    Cubic([usize; 10]),
+}
+
+impl PressureTrace {
+    fn weights(&self, area: f64) -> impl Iterator<Item = (usize, f64)> + '_ {
+        // A P2 triangle integrates to one third at each edge midpoint;
+        // P1 uses the same weights on vertices. For P3 these are the
+        // integrals of the ten nodal Lagrange polynomials in barycentric coordinates.
+        const EQUAL: [f64; 3] = [1.0 / 3.0; 3];
+        const CUBIC: [f64; 10] = [
+            1.0 / 30.0,
+            1.0 / 30.0,
+            1.0 / 30.0,
+            3.0 / 40.0,
+            3.0 / 40.0,
+            3.0 / 40.0,
+            3.0 / 40.0,
+            3.0 / 40.0,
+            3.0 / 40.0,
+            9.0 / 20.0,
+        ];
+        let (nodes, weights): (&[usize], &[f64]) = match self {
+            Self::Equal(nodes) => (nodes, &EQUAL),
+            Self::Cubic(nodes) => (nodes, &CUBIC),
+        };
+        nodes
+            .iter()
+            .zip(weights)
+            .map(move |(&node, &w)| (node, w * area))
+    }
+}
+
 /// Dense sealed-product reference with acoustic, mechanical, and electrical
 /// driver unknowns. The default exterior uses the cavity boundary and planar
 /// driver patches. An independent exterior supplies its own driver panel mapping.
@@ -915,7 +950,7 @@ impl ProductExteriorSurface {
 /// this sealed path must not be used for vented products.
 pub struct MonolithicSealedProductCoupling {
     interior_mesh: ProductInteriorMesh,
-    p2_face_dofs: Option<Vec<[usize; 3]>>,
+    higher_order_face_traces: Option<Vec<PressureTrace>>,
     exterior_mesh: sonium_bem::core::types::Mesh,
     driver_normal_projection: Vec<f64>,
     independent_exterior: bool,
@@ -935,7 +970,9 @@ pub enum MonolithicProductCouplingError {
         "canonical chamber/indexed-port topology requires its dedicated product coupling adapter"
     )]
     UnsupportedCanonicalInterior,
-    #[error("quadratic product acoustics requires affine tetrahedra and triangular boundary faces")]
+    #[error(
+        "higher-order product acoustics requires affine tetrahedra and triangular boundary faces"
+    )]
     UnsupportedQuadraticInterior,
     #[error(
         "compressed product operator has no active velocity slot for exterior element {element}"
@@ -1494,7 +1531,7 @@ impl MonolithicSealedProductCoupling {
                 .boundary_faces
                 .iter()
                 .map(|&face| {
-                    self.pressure_face(face)
+                    self.pressure_trace(face)
                         .ok_or(MonolithicProductCouplingError::MissingDriverPatch { driver_index })
                 })
                 .collect::<Result<Vec<_>, _>>()?;
@@ -1578,16 +1615,16 @@ impl MonolithicSealedProductCoupling {
                     })
                 {
                     for &face_index in &patch.boundary_faces {
-                        let (nodes, area) = self.pressure_face(face_index).ok_or_else(|| {
+                        let (trace, area) = self.pressure_trace(face_index).ok_or_else(|| {
                             MonolithicProductCouplingError::StructuralFeedback(
                                 "compressed structural block requires triangular rigid-wall faces"
                                     .to_owned(),
                             )
                         })?;
-                        let pressure_weight = -pressure_force * (area / (3.0 * structural_area));
-                        let velocity_weight =
-                            -omega_density * velocity_per_displacement * (area / 3.0);
-                        for node in nodes {
+                        for (node, weight) in trace.weights(area) {
+                            let pressure_weight = -pressure_force * (weight / structural_area);
+                            let velocity_weight =
+                                -omega_density * velocity_per_displacement * weight;
                             pressure_weights.push((node, pressure_weight));
                             velocity_weights.push((node, velocity_weight));
                         }
@@ -2033,7 +2070,7 @@ impl MonolithicSealedProductCoupling {
 
         Ok(Self {
             interior_mesh: interior,
-            p2_face_dofs: None,
+            higher_order_face_traces: None,
             driver_normal_projection: vec![1.0; exterior.mesh.elements.len()],
             independent_exterior: false,
             exterior_mesh: exterior.mesh,
@@ -2065,7 +2102,8 @@ impl MonolithicSealedProductCoupling {
 
     /// Build a sealed product reference with the requested interior order.
     ///
-    /// Quadratic order requires affine tetrahedra and triangular boundary faces.
+    /// Higher orders require affine tetrahedra and triangular boundary faces.
+    /// Cubic order supports sealed products.
     ///
     /// # Errors
     /// Returns an error if the product mesh or its quadratic trace is invalid.
@@ -2077,7 +2115,13 @@ impl MonolithicSealedProductCoupling {
         degree: PolynomialDegree,
     ) -> Result<Self, MonolithicProductCouplingError> {
         design.validate()?;
-        if !matches!(degree, PolynomialDegree::P1 | PolynomialDegree::P2) {
+        if degree == PolynomialDegree::P3 && design.cabinet.port.is_some() {
+            return Err(MonolithicProductCouplingError::PortUnsupported);
+        }
+        if !matches!(
+            degree,
+            PolynomialDegree::P1 | PolynomialDegree::P2 | PolynomialDegree::P3
+        ) {
             return Err(MonolithicProductCouplingError::UnsupportedQuadraticInterior);
         }
         if interior_mesh.requires_canonical_product_adapter() {
@@ -2162,7 +2206,7 @@ impl MonolithicSealedProductCoupling {
             return Err(MonolithicProductCouplingError::MissingPortExterior);
         }
         let boundary_tags = structural_boundary_tags(&interior_mesh);
-        let p2_face_dofs = if degree == PolynomialDegree::P2 {
+        let higher_order_face_traces = if degree != PolynomialDegree::P1 {
             if interior_mesh.mesh.elements.is_empty()
                 || interior_mesh.mesh.elements.iter().any(|element| {
                     element.element_type != sonium_fem::mesh::ElementType::Tetrahedron
@@ -2178,19 +2222,42 @@ impl MonolithicSealedProductCoupling {
                 .boundaries
                 .iter()
                 .map(
-                    |face| -> Result<[usize; 3], MonolithicProductCouplingError> {
+                    |face| -> Result<PressureTrace, MonolithicProductCouplingError> {
                         let [a, b, c] =
                             <[usize; 3]>::try_from(face.nodes.as_slice()).map_err(|_| {
                                 MonolithicProductCouplingError::UnsupportedQuadraticInterior
                             })?;
-                        let edge_dof = |left: usize, right: usize| {
+                        let edge_index = |left: usize, right: usize| {
                             topology
                                 .edge_map
                                 .get(&(left.min(right), left.max(right)))
-                                .map(|&edge| vertex_count + edge)
+                                .copied()
                                 .ok_or(MonolithicProductCouplingError::UnsupportedQuadraticInterior)
                         };
-                        Ok([edge_dof(a, b)?, edge_dof(b, c)?, edge_dof(c, a)?])
+                        let edges = [edge_index(a, b)?, edge_index(b, c)?, edge_index(c, a)?];
+                        if degree == PolynomialDegree::P2 {
+                            return Ok(PressureTrace::Equal(edges.map(|i| vertex_count + i)));
+                        }
+                        let [ab, bc, ca] = edges.map(|i| vertex_count + 2 * i);
+                        let mut corners = [a, b, c];
+                        corners.sort_unstable();
+                        let face_id = topology
+                            .face_map
+                            .get(&FaceKey::Triangle(corners))
+                            .ok_or(MonolithicProductCouplingError::UnsupportedQuadraticInterior)?;
+                        let centre = vertex_count + 2 * topology.num_edges() + face_id;
+                        Ok(PressureTrace::Cubic([
+                            a,
+                            b,
+                            c,
+                            ab,
+                            ab + 1,
+                            bc,
+                            bc + 1,
+                            ca,
+                            ca + 1,
+                            centre,
+                        ]))
                     },
                 )
                 .collect::<Result<Vec<_>, _>>()?;
@@ -2202,7 +2269,7 @@ impl MonolithicSealedProductCoupling {
             build_acoustics_assembler_with_boundaries(&interior_mesh.mesh, degree, &boundary_tags);
         Ok(Self {
             interior_mesh,
-            p2_face_dofs,
+            higher_order_face_traces,
             driver_normal_projection: vec![1.0; bridge.mesh.elements.len()],
             independent_exterior: false,
             exterior_mesh: bridge.mesh,
@@ -2236,13 +2303,21 @@ impl MonolithicSealedProductCoupling {
         Ok(self)
     }
 
-    fn pressure_face(&self, face_index: usize) -> Option<([usize; 3], f64)> {
+    fn pressure_trace(&self, face_index: usize) -> Option<(PressureTrace, f64)> {
         let (vertices, area) = triangular_face(&self.interior_mesh.mesh, face_index)?;
-        let dofs = self
-            .p2_face_dofs
+        let trace = self
+            .higher_order_face_traces
             .as_ref()
-            .map_or(vertices, |faces| faces[face_index]);
-        Some((dofs, area))
+            .map_or(PressureTrace::Equal(vertices), |faces| faces[face_index]);
+        Some((trace, area))
+    }
+
+    fn pressure_face(&self, face_index: usize) -> Option<([usize; 3], f64)> {
+        let (trace, area) = self.pressure_trace(face_index)?;
+        match trace {
+            PressureTrace::Equal(nodes) => Some((nodes, area)),
+            PressureTrace::Cubic(_) => None,
+        }
     }
 
     /// Override the dense golden-system size policy.
@@ -2425,12 +2500,12 @@ impl MonolithicSealedProductCoupling {
             // Interior kinematic lifting and its work-conjugate rear pressure
             // force. The same face integration weights supply both operators.
             for &face_index in &patch.boundary_faces {
-                let (nodes, area) = self
-                    .pressure_face(face_index)
+                let (trace, area) = self
+                    .pressure_trace(face_index)
                     .ok_or(MonolithicProductCouplingError::MissingDriverPatch { driver_index })?;
-                for node in nodes {
-                    matrix[[node, velocity_column]] -= i_omega_rho * (area / 3.0);
-                    matrix[[mechanical_row, node]] -= Complex64::new(area / 3.0, 0.0);
+                for (node, weight) in trace.weights(area) {
+                    matrix[[node, velocity_column]] -= i_omega_rho * weight;
+                    matrix[[mechanical_row, node]] -= Complex64::new(weight, 0.0);
                 }
             }
 
@@ -2489,16 +2564,16 @@ impl MonolithicSealedProductCoupling {
                     })
                 {
                     for &face_index in &patch.boundary_faces {
-                        let (nodes, area) = self.pressure_face(face_index).ok_or_else(|| {
+                        let (trace, area) = self.pressure_trace(face_index).ok_or_else(|| {
                             MonolithicProductCouplingError::StructuralFeedback(
                                 "explicit structural block requires triangular rigid-wall faces"
                                     .to_owned(),
                             )
                         })?;
-                        let face_weight = area / (3.0 * structural_area);
-                        for node in nodes {
+                        for (node, weight) in trace.weights(area) {
+                            let face_weight = weight / structural_area;
                             matrix[[node, structural_column]] -=
-                                i_omega_rho * velocity_per_displacement * (area / 3.0);
+                                i_omega_rho * velocity_per_displacement * weight;
                             matrix[[structural_column, node]] -= pressure_force * face_weight;
                         }
                     }
@@ -2753,13 +2828,13 @@ impl MonolithicSealedProductCoupling {
                 .boundary_faces
                 .iter()
                 .map(|&face_index| {
-                    let (nodes, area) = self
-                        .pressure_face(face_index)
+                    let (trace, area) = self
+                        .pressure_trace(face_index)
                         .expect("validated product patch contains triangular faces");
-                    (interior_pressure[nodes[0]]
-                        + interior_pressure[nodes[1]]
-                        + interior_pressure[nodes[2]])
-                        * (area / 3.0)
+                    trace
+                        .weights(area)
+                        .map(|(node, weight)| interior_pressure[node] * weight)
+                        .sum::<Complex64>()
                 })
                 .sum();
             let front: Complex64 = self.driver_bem_elements[driver_index]
@@ -4985,6 +5060,64 @@ mod tests {
         assert!(solution.electrical_relative_residual < 1.0e-10);
         assert_eq!(solution.driver_current_a.len(), 1);
         assert_eq!(solution.driver_velocity_m_per_s.len(), 1);
+    }
+
+    #[test]
+    fn cubic_sealed_product_integrates_driver_trace_and_full_pressure() {
+        use sonium_fem::spaces::{FunctionSpace, H1Space};
+        let design = sealed_product();
+        let mesh = build_sealed_product_interior_mesh(
+            &design,
+            ProductInteriorMeshConfig {
+                max_element_size_m: 0.10,
+                ..ProductInteriorMeshConfig::default()
+            },
+        )
+        .unwrap();
+        let space = H1Space::new(PolynomialDegree::P3);
+        let coupling = MonolithicSealedProductCoupling::new_with_degree(
+            &design,
+            mesh,
+            343.0,
+            1.204,
+            PolynomialDegree::P3,
+        )
+        .unwrap();
+        let face = coupling
+            .interior_mesh
+            .patch(ProductInteriorPatchKind::DriverRear { driver_index: 0 })
+            .unwrap()
+            .boundary_faces[0];
+        let (trace, area) = coupling.pressure_trace(face).unwrap();
+        let grid = &coupling.interior_mesh.mesh;
+        let field = |p: [f64; 3]| p[0] + 2.0 * p[1] + 3.0 * p[2];
+        let vertices: Vec<_> = grid.boundaries[face]
+            .nodes
+            .iter()
+            .map(|&i| {
+                let p = grid.nodes[i];
+                field([p.x, p.y, p.z])
+            })
+            .collect();
+        // Exact face average of a cubed linear function on a triangle.
+        let mut exact = 0.0;
+        for i in 0..3 {
+            for j in i..3 {
+                for k in j..3 {
+                    exact += vertices[i] * vertices[j] * vertices[k] / 10.0;
+                }
+            }
+        }
+        let approximate: f64 = trace
+            .weights(area)
+            .map(|(dof, w)| w * field(space.dof_coordinate(grid, dof).unwrap()).powi(3))
+            .sum();
+        assert!((approximate - area * exact).abs() < 1e-13 * area);
+        let result = coupling
+            .solve_frequency(&design, 120.0, Complex64::from(2.0))
+            .unwrap();
+        assert!(result.relative_residual < 1e-9);
+        assert_eq!(result.interior_pressure.len(), space.num_global_dofs(grid));
     }
 
     #[test]

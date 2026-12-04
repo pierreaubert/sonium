@@ -46,6 +46,7 @@ fn single_mesh_fem_degree(
     match (degree, pressure_dofs) {
         ("P1", None) if sweep_dofs == nodes => Some("P1"),
         ("P2", Some(dofs)) if dofs > nodes && sweep_dofs == dofs => Some("P2"),
+        ("P3", Some(dofs)) if dofs > nodes && sweep_dofs == dofs => Some("P3"),
         _ => None,
     }
 }
@@ -160,6 +161,8 @@ fn read_input(
         || sweep.points.len() != 1
         || !sweep.mesh_convergence.is_empty()
         || sweep.rom_promotion.is_some()
+        || (fem_degree == "P3"
+            && report["mesh"]["cubic_pressure_dofs"].as_u64() != Some(sweep.interior_dofs as u64))
         || evidence.exterior_surface_sha256.is_none()
         || mesh["exterior_surface_sha256"].as_str() != evidence.exterior_surface_sha256.as_deref()
         || mesh["label"].as_str() != Some(label.as_str())

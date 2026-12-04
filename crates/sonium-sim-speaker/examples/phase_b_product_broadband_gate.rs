@@ -4,7 +4,7 @@
 //! phase_b_product_broadband_gate -- MODEL.json OUTPUT_DIR [coarse,medium,fine]
 //! [--volume-targets coarse,medium,fine] [--diagnostic-frequency HZ]
 //! [--gmsh-meshes coarse.msh,medium.msh,fine.msh] [--diagnostic-mesh INDEX]
-//! [--fem-degree p1|p2]`.
+//! [--fem-degree p1|p2|p3]`.
 //! The default mesh sizes are 0.030,0.025,0.020 metres with 0,1,2 volume
 //! refinement passes. This probe records a
 //! gate verdict; it does not promote an optimization candidate. The optional
@@ -151,7 +151,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 fem_degree = Some(match arguments.next().as_deref() {
                     Some("p1") => PolynomialDegree::P1,
                     Some("p2") => PolynomialDegree::P2,
-                    _ => return Err("expected p1 or p2 after --fem-degree".into()),
+                    Some("p3") => PolynomialDegree::P3,
+                    _ => return Err("expected p1, p2 or p3 after --fem-degree".into()),
                 });
             }
             _ => return Err(format!("unexpected or duplicate argument: {flag}").into()),
@@ -171,8 +172,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("--volume-targets cannot be combined with --gmsh-meshes".into());
     }
     let fem_degree = fem_degree.unwrap_or(PolynomialDegree::P1);
-    if fem_degree == PolynomialDegree::P2 && gmsh_meshes.is_none() {
-        return Err("quadratic interior order requires supplied Gmsh meshes".into());
+    if fem_degree != PolynomialDegree::P1 && gmsh_meshes.is_none() {
+        return Err("higher-order interior requires supplied Gmsh meshes".into());
     }
     let mut levels = mesh_levels(&sizes, volume_targets.as_deref())?;
     if gmsh_meshes.is_some() {
@@ -266,7 +267,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         .zip(&resolved_meshes)
         .zip(&exteriors)
         .map(|((level, mesh), exterior)| {
+            use sonium_fem::spaces::{FunctionSpace, H1Space};
+            let cubic_dofs = (fem_degree == PolynomialDegree::P3)
+                .then(|| H1Space::new(fem_degree).num_global_dofs(&mesh.mesh));
             json!({
+                "cubic_pressure_dofs": cubic_dofs,
                 "label": level.label,
                 "requested_max_element_size_m": level.mesh_config.max_element_size_m,
                 "requested_volume_target_edge_m": level.mesh_config.volume_target_edge_m,
