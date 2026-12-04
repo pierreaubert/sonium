@@ -2818,6 +2818,9 @@ fn solver_cache_identity(config: &SolverConfig) -> String {
     if config.speaker_hmatrix_hierarchical_targets {
         identity.push_str(";hierarchical_targets=true");
     }
+    if config.speaker_hmatrix_frequency_moments {
+        identity.push_str(";frequency_moments=true");
+    }
     identity
 }
 
@@ -3817,6 +3820,14 @@ mod tests {
         assert_ne!(
             solver_cache_identity(&SolverConfig::default()),
             solver_cache_identity(&hierarchical_solver)
+        );
+        let prepared_solver = SolverConfig {
+            speaker_hmatrix_frequency_moments: true,
+            ..hierarchical_solver.clone()
+        };
+        assert_ne!(
+            solver_cache_identity(&hierarchical_solver),
+            solver_cache_identity(&prepared_solver)
         );
     }
 
