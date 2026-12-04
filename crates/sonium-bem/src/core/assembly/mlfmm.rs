@@ -8079,101 +8079,121 @@ fn build_d_matrices_level(
             fibonacci_sphere_directions(config.num_cones.max(1))
         }
     };
-    // Translation-operator build (rayon above the machine-adaptive gate,
-    // serial for few clusters). Each entry sums Hankel-Legendre series, so
-    // the grain is coarse blocks per thread.
-    let d_entries_by_cluster: Vec<Vec<DMatrixEntry>> = gated_enumerate_map(
-        clusters,
-        clusters.len(),
-        BEM_BLOCKS_PER_THREAD,
-        |i, cluster_i| {
-            let mut entries = Vec::with_capacity(cluster_i.far_clusters.len());
-            for &j in &cluster_i.far_clusters {
-                let cluster_j = &clusters[j];
-                let diff = [
-                    cluster_i.center[0] - cluster_j.center[0],
-                    cluster_i.center[1] - cluster_j.center[1],
-                    cluster_i.center[2] - cluster_j.center[2],
-                ];
-                let r = (diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]).sqrt();
-                if r < 1e-15 {
-                    continue;
-                }
-                let kr = k * r;
-                // Per-pair adaptive expansion (a minimal piece of the
-                // Cheng-Crutchfield-Gimbutas-Greengard 2006 wideband M2L).
-                //
-                // The diagonal-form transfer Σ_n (2n+1) i^n h_n(kr) P_n(cos θ)
-                // truncates at exp(-c·N) for `N ≳ kr` but the high-n tail
-                // adds floating-point noise when `n_terms ≫ kr` because
-                // h_n(kr)·P_n(cos θ) for n > kr is the difference of two
-                // large nearly-equal contributions. Capping the sum per-pair
-                // at `ceil(kr) + buffer` removes that noise without
-                // sacrificing accuracy. `buffer = 8` gives ≤ 1e-6 truncation
-                // error at this expansion-vs-frequency relationship.
-                //
-                // Full Cheng et al. wideband additionally swaps to a
-                // low-frequency multipole form when `kr ≪ 1`; that path is
-                // not yet active because our cluster trees + near/far
-                // criterion already route low-kr pairs to the near field
-                // (see `compute_near_far_lists`: the `k·dist > 2` clause).
-                let pair_n_terms = n_terms.min((kr.ceil() as usize).saturating_add(8));
-                let r_hat = [diff[0] / r, diff[1] / r, diff[2] / r];
-                let h_funcs = spherical_hankel_first_kind((pair_n_terms + 1).max(2), kr, 1.0);
-                let i_unit = Complex64::new(0.0, 1.0);
-                let ik = Complex64::new(0.0, k);
-                let mut diagonal = vec![Complex64::new(0.0, 0.0); num_sphere_points];
-                for (p, coord) in sphere_coords.iter().enumerate() {
-                    let cos_theta = coord[0] * r_hat[0] + coord[1] * r_hat[1] + coord[2] * r_hat[2];
-                    let p_leg = legendre_polynomials(pair_n_terms + 1, cos_theta);
-                    // Kahan compensated summation on Complex64 (per-component).
-                    // The diagonal-form transfer
-                    //   Σ_n (2n+1) iⁿ hₙ(kr) Pₙ(cos θ)
-                    // builds up partial sums of magnitude `O(10⁵)` at moderate
-                    // kr that cancel down to a final value `O(10⁻³)`. Naive f64
-                    // accumulation loses ~3-4 digits to that cancellation.
-                    // Kahan recovers most of it at ≈4× the per-add cost — well
-                    // worth it for the diagonal we're storing for repeated reuse.
-                    let mut transfer_re = 0.0_f64;
-                    let mut transfer_im = 0.0_f64;
-                    let mut comp_re = 0.0_f64;
-                    let mut comp_im = 0.0_f64;
-                    let mut i_power = Complex64::new(1.0, 0.0);
-                    for n in 0..=pair_n_terms {
-                        let term = (2.0 * n as f64 + 1.0) * i_power * h_funcs[n] * p_leg[n];
-                        let y_re = term.re - comp_re;
-                        let t_re = transfer_re + y_re;
-                        comp_re = (t_re - transfer_re) - y_re;
-                        transfer_re = t_re;
-                        let y_im = term.im - comp_im;
-                        let t_im = transfer_im + y_im;
-                        comp_im = (t_im - transfer_im) - y_im;
-                        transfer_im = t_im;
-                        i_power *= i_unit;
-                    }
-                    let transfer = Complex64::new(transfer_re, transfer_im);
-                    diagonal[p] = transfer * ik * green_normalization;
-                }
-                let active_directions = directional_active_direction_indices(
-                    translation_mode,
-                    sphere_coords,
-                    &cone_centers,
-                    &r_hat,
-                    kr,
-                    num_sphere_points,
-                );
-                entries.push(DMatrixEntry {
-                    source_cluster: j,
-                    field_cluster: i,
-                    level: level_idx,
-                    diagonal,
-                    active_directions,
+    // Each displacement at this level has one Hankel–Legendre diagonal.
+    // Key on exact coordinate bits to preserve the existing numerical action.
+    let mut by_displacement = std::collections::HashMap::new();
+    let mut groups: Vec<([f64; 3], Vec<(usize, usize, usize)>)> = Vec::new();
+    let mut ordinal = 0;
+    for (field, cluster) in clusters.iter().enumerate() {
+        for &source in &cluster.far_clusters {
+            let diff =
+                std::array::from_fn(|axis| cluster.center[axis] - clusters[source].center[axis]);
+            let group = *by_displacement
+                .entry(diff.map(f64::to_bits))
+                .or_insert_with(|| {
+                    groups.push((diff, Vec::new()));
+                    groups.len() - 1
                 });
+            groups[group].1.push((ordinal, field, source));
+            ordinal += 1;
+        }
+    }
+    drop(by_displacement);
+    let entries = gated_map(
+        &groups,
+        groups.len(),
+        BEM_BLOCKS_PER_THREAD,
+        |(diff, pairs)| {
+            let r = (diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]).sqrt();
+            if r < 1e-15 {
+                return Vec::new();
+            }
+            let kr = k * r;
+            // Per-pair adaptive expansion (a minimal piece of the
+            // Cheng-Crutchfield-Gimbutas-Greengard 2006 wideband M2L).
+            //
+            // The diagonal-form transfer Σ_n (2n+1) i^n h_n(kr) P_n(cos θ)
+            // truncates at exp(-c·N) for `N ≳ kr` but the high-n tail
+            // adds floating-point noise when `n_terms ≫ kr` because
+            // h_n(kr)·P_n(cos θ) for n > kr is the difference of two
+            // large nearly-equal contributions. Capping the sum per-pair
+            // at `ceil(kr) + buffer` removes that noise without
+            // sacrificing accuracy. `buffer = 8` gives ≤ 1e-6 truncation
+            // error at this expansion-vs-frequency relationship.
+            //
+            // Full Cheng et al. wideband additionally swaps to a
+            // low-frequency multipole form when `kr ≪ 1`; that path is
+            // not yet active because our cluster trees + near/far
+            // criterion already route low-kr pairs to the near field
+            // (see `compute_near_far_lists`: the `k·dist > 2` clause).
+            let pair_n_terms = n_terms.min((kr.ceil() as usize).saturating_add(8));
+            let r_hat = [diff[0] / r, diff[1] / r, diff[2] / r];
+            let h_funcs = spherical_hankel_first_kind((pair_n_terms + 1).max(2), kr, 1.0);
+            let i_unit = Complex64::new(0.0, 1.0);
+            let ik = Complex64::new(0.0, k);
+            let mut diagonal = vec![Complex64::new(0.0, 0.0); num_sphere_points];
+            for (p, coord) in sphere_coords.iter().enumerate() {
+                let cos_theta = coord[0] * r_hat[0] + coord[1] * r_hat[1] + coord[2] * r_hat[2];
+                let p_leg = legendre_polynomials(pair_n_terms + 1, cos_theta);
+                // Kahan compensated summation on Complex64 (per-component).
+                // The diagonal-form transfer
+                //   Σ_n (2n+1) iⁿ hₙ(kr) Pₙ(cos θ)
+                // builds up partial sums of magnitude `O(10⁵)` at moderate
+                // kr that cancel down to a final value `O(10⁻³)`. Naive f64
+                // accumulation loses ~3-4 digits to that cancellation.
+                // Kahan recovers most of it at ≈4× the per-add cost — well
+                // worth it for the diagonal we're storing for repeated reuse.
+                let mut transfer_re = 0.0_f64;
+                let mut transfer_im = 0.0_f64;
+                let mut comp_re = 0.0_f64;
+                let mut comp_im = 0.0_f64;
+                let mut i_power = Complex64::new(1.0, 0.0);
+                for n in 0..=pair_n_terms {
+                    let term = (2.0 * n as f64 + 1.0) * i_power * h_funcs[n] * p_leg[n];
+                    let y_re = term.re - comp_re;
+                    let t_re = transfer_re + y_re;
+                    comp_re = (t_re - transfer_re) - y_re;
+                    transfer_re = t_re;
+                    let y_im = term.im - comp_im;
+                    let t_im = transfer_im + y_im;
+                    comp_im = (t_im - transfer_im) - y_im;
+                    transfer_im = t_im;
+                    i_power *= i_unit;
+                }
+                let transfer = Complex64::new(transfer_re, transfer_im);
+                diagonal[p] = transfer * ik * green_normalization;
+            }
+            let active_directions = directional_active_direction_indices(
+                translation_mode,
+                sphere_coords,
+                &cone_centers,
+                &r_hat,
+                kr,
+                num_sphere_points,
+            );
+            // Move one copy of the table into its last pair. Each public entry
+            // continues to own its coefficients.
+            let prototype = DMatrixEntry {
+                source_cluster: 0,
+                field_cluster: 0,
+                level: level_idx,
+                diagonal,
+                active_directions,
+            };
+            let mut entries = vec![(0, prototype); pairs.len()];
+            for ((slot, entry), &(ordinal, field, source)) in entries.iter_mut().zip(pairs) {
+                *slot = ordinal;
+                entry.field_cluster = field;
+                entry.source_cluster = source;
             }
             entries
         },
     );
-    d_entries_by_cluster.into_iter().flatten().collect()
+    // Matvecs traverse pairs in field and far-list order. Restore that order
+    // so summation is bit-identical even when several fields share a diagonal.
+    let mut ordered: Vec<_> = entries.into_iter().flatten().collect();
+    ordered.sort_unstable_by_key(|(ordinal, _)| *ordinal);
+    ordered.into_iter().map(|(_, entry)| entry).collect()
 }
 
 fn directional_active_direction_indices(
