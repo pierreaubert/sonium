@@ -4621,10 +4621,22 @@ impl ProductDesign {
             previous_size_m = Some(size_m);
         }
 
+        let mut previous_exterior_panels = None;
         let level_sweeps = mesh_levels
             .iter()
             .map(|level| {
                 let (mesh, exterior) = mesh_source(level)?;
+                if let Some(surface) = &exterior {
+                    if previous_exterior_panels
+                        .is_some_and(|previous| surface.panel_count() <= previous)
+                    {
+                        return Err(ProductDesignError::InvalidReferenceEvidence(format!(
+                            "mesh level {} did not increase the exterior panel count",
+                            level.label
+                        )));
+                    }
+                    previous_exterior_panels = Some(surface.panel_count());
+                }
                 self.solve_body_fitted_monolithic_reference_sweep_on_surfaces(
                     mesh,
                     exterior,

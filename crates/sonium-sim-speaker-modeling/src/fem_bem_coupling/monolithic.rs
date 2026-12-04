@@ -909,8 +909,8 @@ impl ProductExteriorSurface {
 }
 
 /// Dense sealed-product reference with acoustic, mechanical, and electrical
-/// driver unknowns. It uses the canonical interior mesh's rear driver patches
-/// as matching front BEM patches for a zero-thickness planar diaphragm.
+/// driver unknowns. The default exterior uses the cavity boundary and planar
+/// driver patches. An independent exterior supplies its own driver panel mapping.
 /// Explicit port/interface unknowns are added by the resolved duct lowering;
 /// this sealed path must not be used for vented products.
 pub struct MonolithicSealedProductCoupling {
@@ -2340,26 +2340,18 @@ impl MonolithicSealedProductCoupling {
             self.density,
             false,
         );
-        let exterior = StabilizedTbemVelocityOperator::new(
+        let assemble_exterior = if self.independent_exterior {
+            StabilizedTbemVelocityOperator::with_surface_admittances
+        } else {
+            StabilizedTbemVelocityOperator::new
+        };
+        let exterior = assemble_exterior(
             &self.exterior_mesh.elements,
             &self.exterior_mesh.nodes,
             &physics,
             1.0,
             physics.burton_miller_beta_scaled(0.2),
         )?;
-        let robin_pressure = self.independent_exterior.then(|| {
-            sonium_bem::core::assembly::tbem::build_tbem_system_stabilized_with_beta(
-                &self.exterior_mesh.elements,
-                &self.exterior_mesh.nodes,
-                &physics,
-                1.0,
-                physics.burton_miller_beta_scaled(0.2),
-            )
-            .matrix
-        });
-        let pressure_matrix = robin_pressure
-            .as_ref()
-            .unwrap_or(exterior.pressure_matrix());
         let mut matrix = DenseMatrix::zeros(total, total);
         let mut rhs = vec![Complex64::default(); total];
 
@@ -2372,7 +2364,7 @@ impl MonolithicSealedProductCoupling {
         for row in 0..n_exterior {
             for column in 0..n_exterior {
                 matrix[[exterior_offset + row, exterior_offset + column]] +=
-                    pressure_matrix[[row, column]];
+                    exterior.pressure_matrix()[[row, column]];
             }
         }
 
@@ -3749,6 +3741,117 @@ mod tests {
             },
             waveguide: None,
             structural_acoustic: None,
+        }
+    }
+
+    #[test]
+    fn independent_exterior_preserves_projected_work_and_robin_pressure_block() {
+        use sonium_bem::core::types::{BoundaryCondition, Cluster};
+        let design = sealed_product();
+        let mesh = build_sealed_product_interior_mesh(
+            &design,
+            ProductInteriorMeshConfig {
+                max_element_size_m: 0.08,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let original = MonolithicSealedProductCoupling::new(&design, mesh, 343.0, 1.204).unwrap();
+        let interior_dofs = original.interior_pressure_dofs();
+        // A rigid rotation keeps triangle areas and makes the exact ratio
+        // between normal and axial driver motion uniformly 4/5.
+        let rotate = |[x, y, z]: [f64; 3]| [0.8 * x + 0.6 * z, y, -0.6 * x + 0.8 * z];
+        let nodes = original
+            .exterior_mesh
+            .nodes
+            .iter()
+            .copied()
+            .map(rotate)
+            .collect();
+        let mut panels = original.exterior_mesh.elements.clone();
+        let groups = original.driver_bem_elements.clone();
+        let wall_admittance = Complex64::new(-0.0003, 0.0);
+        for (index, panel) in panels.iter_mut().enumerate() {
+            panel.center = rotate(panel.center);
+            panel.normal = rotate(panel.normal);
+            for normal in &mut panel.node_normals {
+                *normal = rotate(*normal);
+            }
+            panel.boundary_condition = if groups[0].contains(&index) {
+                BoundaryCondition::Velocity(vec![Complex64::default()])
+            } else {
+                BoundaryCondition::VelocityWithAdmittance {
+                    velocity: vec![Complex64::default()],
+                    admittance: wall_admittance,
+                }
+            };
+        }
+        let exterior = ProductExteriorSurface::new(nodes, panels, groups.clone(), &design).unwrap();
+        let count = exterior.panel_count();
+        let coupling = original.with_exterior_surface(exterior).unwrap();
+        assert_eq!(coupling.interior_pressure_dofs(), interior_dofs);
+        let frequency = 4000.0;
+        let voltage = Complex64::new(1.0, 0.0);
+        let reference = coupling
+            .solve_frequency(&design, frequency, voltage)
+            .unwrap();
+        let axial_force: Complex64 = groups[0]
+            .iter()
+            .map(|&i| {
+                reference.exterior_pressure[i] * coupling.exterior_mesh.elements[i].area * 0.8
+            })
+            .sum();
+        assert!(axial_force.norm() > 1.0e-8);
+        assert!((reference.driver_front_pressure_force_n[0] - axial_force).norm() < 1.0e-12);
+        let mut state = reference.interior_pressure.clone();
+        state.extend(&reference.exterior_pressure);
+        state.extend(&reference.driver_velocity_m_per_s);
+        state.extend(&reference.driver_current_a);
+        let last = state.len() - 1;
+        let mut cluster = Cluster::new([0.0; 3]);
+        cluster.element_indices = (0..count).collect();
+        cluster.num_elements = count;
+        cluster.radius = 1.0;
+        cluster.near_clusters = vec![0];
+        let clusters = [cluster];
+        let probe: Vec<_> = (0..state.len())
+            .map(|i| Complex64::new((i as f64).sin(), (i as f64 * 0.7).cos()))
+            .collect();
+        for driver_basis in [false, true] {
+            let operator = coupling
+                .build_product_operator_with_mode(
+                    &design,
+                    frequency,
+                    &clusters,
+                    1.0e-10,
+                    count,
+                    driver_basis,
+                )
+                .unwrap();
+            let mut rhs = operator.apply(&state);
+            rhs[last] -= voltage * design.crossover.transfers_at(1, frequency).unwrap()[0];
+            let residual = rhs.iter().map(Complex64::norm_sqr).sum::<f64>().sqrt();
+            assert!(
+                residual < 1.0e-7,
+                "dense state under compressed operator: {residual:e}"
+            );
+            for (adjoint, conjugate) in [
+                (operator.apply_transpose(&probe), false),
+                (operator.apply_hermitian(&probe), true),
+            ] {
+                let lhs: Complex64 = adjoint
+                    .iter()
+                    .zip(&state)
+                    .map(|(a, x)| if conjugate { a.conj() * x } else { a * x })
+                    .sum();
+                let expected = if conjugate {
+                    probe[last].conj()
+                } else {
+                    probe[last]
+                } * voltage
+                    * design.crossover.transfers_at(1, frequency).unwrap()[0];
+                assert!((lhs - expected).norm() < 1.0e-7);
+            }
         }
     }
 

@@ -377,13 +377,52 @@ impl StabilizedTbemVelocityOperator {
         sign: f64,
         beta: Complex64,
     ) -> Result<Self, TbemVelocityOperatorError> {
+        Self::assemble(elements, nodes, physics, sign, beta, false)
+    }
+
+    /// Assemble a pressure block with the panels' local surface admittances.
+    /// Independent velocity loads are supplied through the same raw RHS operator.
+    pub fn with_surface_admittances(
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        physics: &PhysicsParams,
+        sign: f64,
+        beta: Complex64,
+    ) -> Result<Self, TbemVelocityOperatorError> {
+        Self::assemble(elements, nodes, physics, sign, beta, true)
+    }
+
+    fn assemble(
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        physics: &PhysicsParams,
+        sign: f64,
+        beta: Complex64,
+        retain_admittance: bool,
+    ) -> Result<Self, TbemVelocityOperatorError> {
         let mut normalized = elements.to_vec();
         let mut velocity_element_indices = Vec::new();
         for (index, element) in normalized.iter_mut().enumerate() {
             if element.property.is_evaluation() {
                 continue;
             }
-            element.boundary_condition = BoundaryCondition::Velocity(vec![Complex64::default()]);
+            let admittance = element
+                .boundary_condition
+                .admittance()
+                .filter(|_| retain_admittance);
+            let zero = vec![Complex64::default()];
+            element.boundary_condition = match admittance {
+                Some(value) if !value.is_finite() => {
+                    return Err(TbemVelocityOperatorError::InvalidParameter {
+                        name: "surface admittance",
+                    });
+                }
+                Some(admittance) => BoundaryCondition::VelocityWithAdmittance {
+                    velocity: zero,
+                    admittance,
+                },
+                None => BoundaryCondition::Velocity(zero),
+            };
             velocity_element_indices.push(index);
         }
         let system =
