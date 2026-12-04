@@ -124,6 +124,44 @@ fn native_public_mlfmm_small_surface_and_fields() {
 }
 
 #[test]
+fn rounded_mlfmm_certifies_the_corrected_pressure_for_repeated_loads() {
+    let Some(pool) = pool() else {
+        return;
+    };
+    let mut problem = problem(1, BoundaryConditionType::Rigid, true);
+    let solver = solver();
+    let mut session = solver
+        .prepare_cuda_mlfmm_batched_with_precision(
+            &problem,
+            &pool,
+            CudaMlfmmPreconditioner::LeafBlockJacobi,
+            4,
+            CudaMlfmmCoefficientPrecision::F32,
+        )
+        .unwrap();
+    for (incident, initial) in [
+        (IncidentField::plane_wave_z(), DeviceInitialGuess::Zero),
+        (
+            IncidentField::PointSource {
+                position: [0.0, 0.0, 3.0],
+                strength: Complex64::new(1.0, 0.3),
+            },
+            DeviceInitialGuess::PreviousSolution,
+        ),
+    ] {
+        problem.incident_field = incident;
+        let report = session
+            .solve_incident(&problem.incident_field, initial)
+            .unwrap();
+        assert!(report.host_mlfmm_corrections > 0);
+        assert!(report.iterations <= solver.max_iterations);
+        assert!(report.host_mlfmm_relative_residual.unwrap() <= solver.tolerance);
+        assert!(report.exact_relative_residual.unwrap() < 1e-6);
+        check(&session, &problem, 1e-6);
+    }
+}
+
+#[test]
 fn native_public_mlfmm_far_incident_reuse() {
     let Some(pool) = pool() else {
         return;
