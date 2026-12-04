@@ -13,10 +13,10 @@ on, not re-done. This record began on branch `phase-b` at base
 |---|---|
 | B1 | 105,456-tet H(curl) assembly slope 1.04 over the acceptance sizes; Maxwell cavity MMS passes in release (L2 0.592208 → 0.314509 under refinement). |
 | B2 | A clean-commit 20,102-panel × 24-frequency speaker sweep completed with the residual gate passed; 1,984-panel dense/compressed receiver parity passed at 1.953e-7 relative error. It took 9,449.36 s and reached 6,450,736 KiB process VmHWM; host-sharing limits its timing claim. |
-| B3 | The 20-step product search measured 7.85% of wall in operator and preconditioner setup over 25 candidates. For the 20,102-panel × 24-frequency CPU speaker sweep, prepared exterior panel moments reduced measured cold operator and preconditioner setup to 27.412 s in 329.652 s wall. Charging all time outside the core sweep to setup gives **8.326%**, below 15%. All 456 receiver pressures matched the independent integrated five-frequency interpolation run within 2.45e-7 relative error. This path is opt-in for serial CPU sweeps with fixed real wall admittances. [December measurement](#prepared-panel-moments-on-the-full-speaker-sweep) |
+| B3 | On integrated revision `24d16116`, cold operator and preconditioner setup took 7.884% of wall time on the 20-step product search and at most 8.262% on the 20,102-panel × 24-frequency sweep. Both met the 15% target. All 456 complex receiver pressures matched the independent integrated reference within 2.45e-7 relative error. [Integrated acceptance rerun](#integrated-acceptance-rerun) |
 | B4 | Clean seven-sample assembled FEM CPU/GPU comparisons at 110,592 and 1,000,000 DOFs publish end-to-end ratios of 1.223 and 0.939 with conservative intervals, transfers, true residuals, and typed host setup. The compressed BEM CUDA session refreshes frequency-dependent factors while retaining Krylov storage. Seven matched two-frequency 20,102-panel speaker CPU/CUDA pairs passed receiver parity at 2.639e-8 maximum error and host residuals below 1e-7; the paired median CUDA/CPU wall ratio was 0.804 (range 0.796–0.828), with 5.83 GB peak CUDA allocation and 11.46 GB host-to-device traffic per CUDA arm. A clean 2,582-panel typed-driver test passed pressure, radiation-matrix, and impedance parity. Two clean 20,102-panel × 24-frequency CUDA sweeps passed; the telemetry rerun took 1,850.803 s, used 15,832,332 KiB process VmHWM and 5.925 GB peak CUDA allocation, and transferred 137.635 GB host-to-device. Its setup share was 82.82%. Clean 100,000-panel physical Tri3 CPU MLFMM solves at 400 Hz completed in 179.243 s with 30,938,612 KiB process VmHWM on the Threadripper PRO 3995WX (16 workers) and 383.864 s with 30,473,724 KiB on the i9-9900K (8 workers), after compacting redundant interlevel transfers. A 10,000-panel packed CUDA solve passed at 400 Hz with 966,726,951 live device bytes. At 600 Hz a mixed-storage solve passed the independent host f64 residual at 4.062e-8 after one host defect correction. The matched 100,000-panel 600 Hz sphere passed with 7.650e-7 CPU/GPU relative pressure error and 1.879e-7 independent host f64 residual. CPU wall was 117.911 s and hybrid CUDA wall was 190.781 s, a single-pair GPU/CPU ratio of 1.618 including setup, transfers and host defect correction. See the [physical BEM comparison](perf/phase-b-gpu-bem-2026-11-14.md#100000-panel-matched-cpu-and-hybrid-cuda-solve-2026-12-04). |
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. A seven-repeat 99,856-unknown GMRES Poisson deck passed the same true-residual gate on both engines for ILU and ILUT. PETSc ILUT used SuperLU threshold factorization. See the [ILU/ILUT measurements](perf/phase-b-petsc-2026-11-14.md#ilu-and-ilut-on-the-99856-unknown-poisson-system-2026-12-04). |
-| B6 | The prepared 20-iteration product preview evaluated 25 candidates in 4.14–7.48 s each and selected the same saved model as the direct run. All seven reference frequencies were solved on its exterior. Six bands met the far-field limit and five met both 2% limits. At 8 kHz the final far-field change was 3.49%. At 16 kHz it was 1.66%, with 85.14% maximum adjacent product-observable change. The broadband gate rejected the candidate. |
+| B6 | On the integrated revision the 20-iteration product preview evaluated 25 candidates in 4.88–7.62 s each and selected the same saved model as the direct run. All seven reference frequencies were solved on its exterior. Six bands met the far-field limit and five met both 2% limits. At 8 kHz the final far-field change was 3.49%. At 16 kHz it was 1.66%, with 85.14% maximum adjacent product-observable change. The broadband gate rejected the candidate. |
 
 The B6 ladders recorded before the independent candidate exterior was added
 are cavity-boundary diagnostics. Their exterior omits the saved candidate's
@@ -2739,3 +2739,41 @@ the saved model SHA-256 matched exactly. Its broadband verdict is recorded
 above. The product report is in
 `tmp/sonium-phase-b-shared-panel-moments/target/dense-moment-product/phase_b_probe.json`
 (SHA-256 `adbe4a522a82bdd17ec56ca9a860a63bcb8d0036509b7b0787434fe613f5e9cf`).
+
+### Integrated acceptance rerun
+
+The clean integrated revision `24d16116` reproduced both B3 measurements.
+The 20,102-panel, 24-frequency sweep took 325.043 s with 32 Rayon workers.
+Operator and preconditioner construction took 26.512 s and 0.301 s.
+Charging all time outside the core sweep to setup raises its share from
+8.249% to 8.262%. Across the 456 complex receiver pressures, relative L2
+error against the independently integrated five-frequency reference was
+6.326e-8 and maximum relative error was 2.446e-7. Peak RSS was 31,928,944 KiB.
+
+The 20-iteration product search took 146.797 s with 16 workers. Its 25
+candidate evaluations ranged from 4.880 to 7.621 s, with a median of
+5.830 s. Operator and preconditioner setup accounted for 7.884% of wall
+time. Peak RSS was 982,140 KiB. The saved model was byte-identical to the
+direct-solver selection. Its seven-frequency gate rejected promotion:
+at 8 kHz both the far-field and interior criteria failed, and at 16 kHz
+the interior criterion failed.
+
+A sixth 4 kHz mesh at 6 mm added a solve with 520,908 tetrahedra,
+36,978 exterior panels and a relative residual of 9.562e-11 in 3,429.918 s.
+With this level the final far-field change was 1.800% and the maximum
+adjacent interior change was 1.019%. Both stayed within 2%. The updated
+seven-band report retained the rejections at 8 and 16 kHz.
+
+Artifacts under `tmp/sonium-phase-b-acceptance-final/target/` in the enclosing checkout:
+
+| Artifact | SHA-256 |
+|---|---|
+| `prepared-24.json` | `9a2d1c428ff67829bb1441566d9f8f956de6e087d29116bc90306ee53f52ad5d` |
+| `candidate-20/phase_b_probe.json` | `5c7e08a788a472ef190c5517f389e505ad458aed54c3508a92487ab398131917` |
+| `candidate-20/broadband-validation/gate_report.json` | `4158060ec42917f9dd04e5b7c0091726cf2295e29e0b2e44c2e995fb5e2db7c8` |
+| `candidate-20/broadband-validation-4k6/gate_report.json` | `b571a557697c047885a63a9a6dcd9656cfa067f8ff27678c11a5a64f032f29b4` |
+
+The full native workspace run (`just ntest 16`, eight Rayon workers)
+passed all 13,931 executed tests across 1,034 binaries in 340.293 s.
+Nextest skipped 88 tests. The batched-versus-serial finite-difference
+gradient regression passed in 136.837 s.
