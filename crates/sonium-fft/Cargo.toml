@@ -69,10 +69,8 @@ path = "src/bin/fft_x86_evidence.rs"
 name = "qa-fft-family-contracts"
 path = "tests/qa/fft_contracts.rs"
 test = true
-harness = false
 
 [[example]]
 name = "qa-fft-checked-execution"
 path = "tests/qa/fft_checked_execution.rs"
 test = true
-harness = false

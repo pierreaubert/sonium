@@ -103,3 +103,8 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn actuator_loading_matches_shaft_power_reference() -> Result<(), String> {
+    run().map(|_| ())
+}

@@ -106,7 +106,6 @@ harness = false
 name = "qa-pcfan-actuator-loading-reference"
 path = "tests/qa/pcfan_actuator_loading_reference.rs"
 test = true
-harness = false
 
 [[example]]
 name = "qa-pcfan-structural-fatigue-reference"

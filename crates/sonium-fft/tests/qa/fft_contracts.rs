@@ -165,3 +165,8 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn fft_family_matches_reference() -> Result<(), String> {
+    run().map(|_| ())
+}

@@ -89,3 +89,8 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn checked_fft_validates_buffers_and_scratch() -> Result<(), String> {
+    run().map(|_| ())
+}
