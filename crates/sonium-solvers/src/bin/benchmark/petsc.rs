@@ -2,18 +2,6 @@ use crate::results::RunResult;
 use std::path::Path;
 use std::process::Command;
 
-/// Map a sonium preconditioner name to the corresponding PETSc name.
-fn petsc_precond_name(precond: &str) -> &str {
-    match precond {
-        "none" => "none",
-        "jacobi" => "jacobi",
-        "ilu" => "ilu",
-        "ilut" => "ilu",
-        "amg" => "amg",
-        other => panic!("Unknown preconditioner for PETSc mapping: {other}"),
-    }
-}
-
 /// Run a PETSc benchmark binary and parse its JSON output into a `RunResult`.
 ///
 /// The PETSc binary is expected to:
@@ -37,12 +25,10 @@ pub fn run_petsc(
     matrix: &str,
     scalar: &str,
 ) -> Option<RunResult> {
-    let petsc_precond = petsc_precond_name(precond);
-
     let output = Command::new(petsc_bin)
         .arg(mtx_path.as_os_str())
         .arg(solver)
-        .arg(petsc_precond)
+        .arg(precond)
         .arg(format!("{:.e}", tolerance))
         .arg(max_iter.to_string())
         .output();
@@ -110,21 +96,6 @@ pub fn run_petsc(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_petsc_precond_mapping() {
-        assert_eq!(petsc_precond_name("none"), "none");
-        assert_eq!(petsc_precond_name("jacobi"), "jacobi");
-        assert_eq!(petsc_precond_name("ilu"), "ilu");
-        assert_eq!(petsc_precond_name("ilut"), "ilu");
-        assert_eq!(petsc_precond_name("amg"), "amg");
-    }
-
-    #[test]
-    #[should_panic(expected = "Unknown preconditioner")]
-    fn test_petsc_precond_unknown() {
-        petsc_precond_name("bogus");
-    }
 
     #[test]
     fn test_run_petsc_missing_binary() {

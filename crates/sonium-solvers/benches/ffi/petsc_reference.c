@@ -5,7 +5,7 @@
  *   ./petsc_reference <matrix.mtx> [solver] [precond] [tol] [max_iter]
  *
  * solver:  gmres (default), fgmres, bicgstab, cg
- * precond: none (default), jacobi, ilu, amg
+ * precond: none (default), jacobi, ilu, ilut (requires SuperLU), amg
  * tol:     1e-6 (default)
  * max_iter: 500 (default)
  *
@@ -180,6 +180,14 @@ int main(int argc, char **argv) {
     if      (strcmp(precond_name, "none")   == 0) PetscCall(PCSetType(pc, PCNONE));
     else if (strcmp(precond_name, "jacobi") == 0) PetscCall(PCSetType(pc, PCJACOBI));
     else if (strcmp(precond_name, "ilu")    == 0) PetscCall(PCSetType(pc, PCILU));
+    else if (strcmp(precond_name, "ilut") == 0) {
+        /* Match Sonium's configured drop tolerance and fill factor. SuperLU
+           controls total fill, whereas Sonium limits entries per row. */
+        PetscCall(PCSetType(pc, PCILU));
+        PetscCall(PCFactorSetMatSolverType(pc, MATSOLVERSUPERLU));
+        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_droptol", "1e-4"));
+        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_fillfactor", "10"));
+    }
     else if (strcmp(precond_name, "amg")    == 0) {
         PetscCall(PCSetType(pc, PCGAMG));
     }
