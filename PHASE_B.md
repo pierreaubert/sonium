@@ -18,6 +18,11 @@ on, not re-done. This record began on branch `phase-b` at base
 | B5 | Clean seven-repeat direct/iterative decks cover two CPU classes: Threadripper PRO 3995WX (16 Rayon workers) and i9-9900K (8 workers), with intervals, residuals, and memory. A 10,000-panel H-matrix matvec probe gained 2.79× throughput at 64 workers; the full production-`Auto` MLFMM solve gained 1.66× at 32 workers with ≤3.511e-13 pressure difference. A clean local seven-repeat PETSc deck passed five equal-error AMG comparisons at 97,336–99,856 unknowns across GMRES, FGMRES, CG, and three matrix families, with peak memory per arm; clean 1,000,000-unknown CG+AMG and FGMRES+AMG comparisons also passed. A seven-repeat 99,856-unknown GMRES Poisson deck passed the same true-residual gate on both engines for ILU and ILUT. PETSc ILUT used SuperLU threshold factorization. See the [ILU/ILUT measurements](perf/phase-b-petsc-2026-11-14.md#ilu-and-ilut-on-the-99856-unknown-poisson-system-2026-12-04). |
 | B6 | The 20-iteration product preview finishes every candidate in <60 s at the measured 2.5k–3.1k-DOF mesh. An exterior self-cluster block inverse recovered the 4,478-DOF 1 kHz compressed solve. Opt-in cavity volume meshing produces strictly refined ladders for the saved candidate. Clean 500 Hz and 1 kHz diagnostics on the 0.08/0.06/0.04 m ladder show last-step far-field changes of 0.917% and 84.8%; maximum adjacent observable errors are 68.8% and 142.9%. A 0.04/0.03/0.025 m 1 kHz diagnostic passed the compressed solve after bounded ILU pivot retries. Volume-weighted cavity-pressure reporting corrected mesh-node averaging bias; on a clean rerun of that ladder, the final far-field pressure change was 0.470%, the final-step maximum product-observable change was 7.10%, and the full-ladder maximum was 25.38%. Its solve sweep took 598 s. Checked Gmsh meshes now import into the same gate; a clean 0.04/0.03/0.02 m 1 kHz diagnostic changed retained interior observables by 18.05% and 12.27%, while its last-step far-field change was 0.971% and met the named 2% criterion at 1 kHz. The 160-vector reference solve completed the same ladder at 2 kHz in 546 s, but its final-step far-field change was 252.44%. A finer 0.02/0.015/0.0125 m 2 kHz ladder then met the exterior limit at 1.514% on its final step. A clean five-level 4 kHz ladder brought the final far-field change to 1.842%, with a 6.283% adjacent product-observable change. An isolated MUMPS sixth-level solve reached 274,465 nodes and a 9.290e-11 true residual, but its final far-field and product-observable changes rose to 12.123% and 12.573%. A same-host isolated driver-basis trial reduced 91,774-node solve time by 1.813× and peak memory by 42.7% with far-field parity. A further clean 91,774-node 8 kHz point reached an 8.838e-11 true residual, but its adjacent far-field change was 43.848%. An isolated 91,774-node 16 kHz point reached a 9.472e-11 residual and 7.353% adjacent far-field change. An opt-in out-of-core MUMPS cavity factor is now on main and passed a clean 24,186-node physical parity check. An isolated 400,343-node seventh 4 kHz mesh reached an 8.445e-11 residual, but its adjacent far-field change was 2.477% and retained-observable change 19.037%. An isolated 148,590-node 16 kHz point reached a 7.910e-11 residual, but its adjacent far-field change rose to 24.991%. A clean opt-in P2 interior solve at 8 kHz reached 324,121 pressure DOFs and a 7.613e-11 coupled residual on the 0.008 m mesh; spatial convergence is being measured. The seven-frequency gate remains unpassed, and no optimum was promoted. |
 
+The B6 ladders recorded before the independent candidate exterior was added
+are cavity-boundary diagnostics. Their exterior omits the saved candidate's
+wider baffle and cone profiles. Original measurements remain below for
+reproduction; the seven-frequency product gate requires fresh runs.
+
 The frequency-adaptive follow-up below has clean physical ladder results at
 200, 500, 1,000, and 2,000 Hz. Clean 4 kHz sparse-LU ladders solved. Their
 final far-field changes were 28.23% on the initial ladder, 7.64% on a finer
@@ -2573,7 +2578,11 @@ Only bands measured on this candidate can be combined for its gate.
 
 The physical P2 Gmsh ladder with requested edge sizes 0.030, 0.025 and
 0.020 m reached 45,054 pressure DOFs on its finest mesh. The figures below
-all use this candidate and those same three meshes.
+measure the cavity-boundary exterior used by the original reference. That
+exterior used the 250 × 400 mm internal cavity and flat disks. The saved
+candidate has a 350.4 × 436 mm outer baffle and 8 mm and 3 mm cone depths.
+These measurements diagnose the old reference only. All seven frequencies
+require new evidence for the candidate exterior.
 
 | Frequency | Final-pair far-field change | Maximum adjacent retained-observable change |
 |---:|---:|---:|
@@ -2582,5 +2591,7 @@ all use this candidate and those same three meshes.
 | 1,000 Hz | 0.1911% | 0.0609% |
 | 2,000 Hz | 0.3981% | 0.3229% |
 | 4,000 Hz | 14.7741% | 57.1871% |
+| 8,000 Hz | 35.7372% | 66.4424% |
+| 16,000 Hz | 24.5765% | 73.0684% |
 
 The 4 kHz case exceeds both 2% limits on this ladder. Promotion still requires the complete seven-frequency product gate.

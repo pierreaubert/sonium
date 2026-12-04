@@ -36,6 +36,7 @@ fn verify_input(
     model_sha256: &str,
 ) -> Result<(), Box<dyn Error>> {
     if report["kind"] != "phase_b_product_broadband_gate_probe"
+        || report["schema_version"] != 2
         || report["diagnostic_only"] != true
         || report["worktree_clean"] != true
         || report["source_model_sha256"].as_str() != Some(model_sha256)
@@ -64,7 +65,10 @@ fn verify_input(
             .monolithic_evidence
             .as_ref()
             .ok_or("input ladder has no monolithic mesh evidence")?;
-        if reported["label"].as_str() != Some(level.label.as_str())
+        if mesh.exterior_surface_sha256.is_none()
+            || reported["exterior_surface_sha256"].as_str()
+                != mesh.exterior_surface_sha256.as_deref()
+            || reported["label"].as_str() != Some(level.label.as_str())
             || reported["requested_max_element_size_m"].as_f64()
                 != Some(level.characteristic_size_m)
             || reported["geometry_fingerprint"].as_str()
@@ -151,7 +155,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>();
     let report = json!({
         "kind": "phase_b_frequency_adaptive_broadband_gate",
-        "schema_version": 1,
+        "schema_version": 2,
         "source_model": model_path,
         "source_model_sha256": model_sha256,
         "inputs": inputs,

@@ -13,7 +13,9 @@
 //! supplies distinct front/rear interfaces.
 use num_complex::Complex64;
 use sonium_bem::core::ConservativeTraceTransfer;
-use sonium_bem::core::assembly::hmatrix::HMatrix;
+use sonium_bem::core::assembly::hmatrix::{
+    AcaVariant, HMatrix, LowRankPrecision, build_hmatrix_with_variant_precision_and_beta,
+};
 use sonium_bem::core::assembly::tbem::{
     HMatrixVelocityOperator, StabilizedTbemVelocityOperator, TbemVelocityOperatorError,
     build_tbem_rhs_stabilized_with_beta,
@@ -181,13 +183,13 @@ pub struct CompressedMonolithicProductOperator {
     exterior: HMatrix,
     velocity: Option<HMatrixVelocityOperator>,
     driver_velocity_basis: Option<Vec<Vec<Complex64>>>,
-    exterior_element_areas: Vec<f64>,
+    driver_projected_areas: Vec<f64>,
     port_faces: Vec<([usize; 3], f64)>,
     port_bem_elements: Vec<usize>,
     port_velocity_slots: Vec<usize>,
     driver_faces: Vec<Vec<([usize; 3], f64)>>,
     driver_bem_elements: Vec<Vec<usize>>,
-    driver_velocity_slots: Vec<Vec<usize>>,
+    driver_velocity_slots: Vec<Vec<(usize, f64)>>,
     driver_mechanical_impedances: Vec<Complex64>,
     driver_force_factors: Vec<Complex64>,
     driver_coil_impedances: Vec<Complex64>,
@@ -546,8 +548,8 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
                 full_velocity[slot] += x[port_offset + index];
             }
             for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-                for &slot in slots {
-                    full_velocity[slot] += x[velocity_offset + driver_index];
+                for &(slot, projection) in slots {
+                    full_velocity[slot] += x[velocity_offset + driver_index] * projection;
                 }
             }
             let exterior_velocity = velocity
@@ -579,7 +581,7 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
                 }
             }
             for &element in &self.driver_bem_elements[driver_index] {
-                y[row] += Complex64::new(self.exterior_element_areas[element], 0.0)
+                y[row] += Complex64::new(self.driver_projected_areas[element], 0.0)
                     * x[n_interior + element];
             }
             y[row] += self.driver_mechanical_impedances[driver_index] * velocity
@@ -630,8 +632,8 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
                 y[port_offset + index] -= exterior_velocity[slot];
             }
             for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-                for &slot in slots {
-                    y[velocity_offset + driver_index] -= exterior_velocity[slot];
+                for &(slot, projection) in slots {
+                    y[velocity_offset + driver_index] -= exterior_velocity[slot] * projection;
                 }
             }
         }
@@ -657,7 +659,7 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
             }
             for &element in &self.driver_bem_elements[driver_index] {
                 y[n_interior + element] +=
-                    Complex64::new(self.exterior_element_areas[element], 0.0) * x[velocity_row];
+                    Complex64::new(self.driver_projected_areas[element], 0.0) * x[velocity_row];
             }
             y[velocity_offset + driver_index] += self.driver_mechanical_impedances[driver_index]
                 * x[velocity_row]
@@ -709,8 +711,8 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
                 y[port_offset + index] -= exterior_velocity[slot];
             }
             for (driver_index, slots) in self.driver_velocity_slots.iter().enumerate() {
-                for &slot in slots {
-                    y[velocity_offset + driver_index] -= exterior_velocity[slot];
+                for &(slot, projection) in slots {
+                    y[velocity_offset + driver_index] -= exterior_velocity[slot] * projection;
                 }
             }
         }
@@ -736,7 +738,7 @@ impl LinearOperator<Complex64> for CompressedMonolithicProductOperator {
             }
             for &element in &self.driver_bem_elements[driver_index] {
                 y[n_interior + element] +=
-                    Complex64::new(self.exterior_element_areas[element], 0.0) * x[velocity_row];
+                    Complex64::new(self.driver_projected_areas[element], 0.0) * x[velocity_row];
             }
             y[velocity_offset + driver_index] +=
                 self.driver_mechanical_impedances[driver_index].conj() * x[velocity_row]
@@ -778,6 +780,134 @@ pub struct MonolithicFemBemCoupling {
     max_dofs: usize,
 }
 
+/// Independent exterior for a sealed product. Panel groups follow the product driver order.
+#[derive(Clone, Debug)]
+pub struct ProductExteriorSurface {
+    mesh: sonium_bem::core::types::Mesh,
+    driver_panels: Vec<Vec<usize>>,
+    projections: Vec<f64>,
+    fingerprint: String,
+}
+
+impl ProductExteriorSurface {
+    /// Construct a constant-panel exterior in the product baffle coordinate frame.
+    /// Each moving panel contributes its axial velocity projected onto its normal.
+    pub fn new(
+        nodes: Vec<[f64; 3]>,
+        elements: Vec<sonium_bem::core::types::Element>,
+        driver_panels: Vec<Vec<usize>>,
+        design: &ProductDesign,
+    ) -> Result<Self, MonolithicProductCouplingError> {
+        use sha2::{Digest, Sha256};
+        use sonium_bem::core::types::{BoundaryCondition, ElementType, Mesh};
+        let invalid =
+            |message: &str| MonolithicProductCouplingError::InvalidExterior(message.into());
+        let mut digest = Sha256::new();
+        digest.update(b"sonium-product-exterior-v1");
+        if nodes.is_empty() || elements.is_empty() || nodes.iter().flatten().any(|v| !v.is_finite())
+        {
+            return Err(invalid("empty or nonfinite geometry"));
+        }
+        digest.update((nodes.len() as u64).to_le_bytes());
+        for value in nodes.iter().flatten() {
+            digest.update(value.to_le_bytes());
+        }
+        for (index, panel) in elements.iter().enumerate() {
+            if panel.element_type != ElementType::Tri3
+                || panel.property.is_evaluation()
+                || panel.connectivity.len() != 3
+                || panel.connectivity.iter().any(|&node| node >= nodes.len())
+                || panel.dof_addresses != [index]
+                || !panel.area.is_finite()
+                || panel.area <= 0.0
+                || panel
+                    .center
+                    .iter()
+                    .chain(panel.normal.iter())
+                    .any(|v| !v.is_finite())
+                || panel.node_normals.len() != 3
+                || panel.node_normals.iter().flatten().any(|v| !v.is_finite())
+                || !matches!(&panel.boundary_condition, BoundaryCondition::Velocity(v) | BoundaryCondition::VelocityWithAdmittance { velocity: v, .. } if v.as_slice() == [Complex64::default()])
+            {
+                return Err(invalid("invalid constant triangular panel"));
+            }
+            for &node in &panel.connectivity {
+                digest.update((node as u64).to_le_bytes());
+            }
+            for v in panel.node_normals.iter().flatten() {
+                digest.update(v.to_le_bytes());
+            }
+            let y = panel.boundary_condition.admittance().unwrap_or_default();
+            if !y.is_finite() {
+                return Err(invalid("nonfinite panel admittance"));
+            }
+            digest.update(y.re.to_le_bytes());
+            digest.update(y.im.to_le_bytes());
+        }
+        if driver_panels.len() != design.drivers.len() {
+            return Err(invalid("driver count differs from the design"));
+        }
+        let mut projections = vec![0.0; elements.len()];
+        for (driver, panels) in design.drivers.iter().zip(&driver_panels) {
+            if panels.is_empty() {
+                return Err(invalid("empty driver surface"));
+            }
+            digest.update((panels.len() as u64).to_le_bytes());
+            for &index in panels {
+                let panel = elements
+                    .get(index)
+                    .ok_or_else(|| invalid("invalid driver panel index"))?;
+                let projection: f64 = panel
+                    .normal
+                    .iter()
+                    .zip(driver.normal)
+                    .map(|(n, a)| n * a)
+                    .sum();
+                if projections[index] != 0.0
+                    || !projection.is_finite()
+                    || projection <= 0.0
+                    || projection > 1.0 + 1.0e-10
+                    || panel.boundary_condition.has_admittance()
+                {
+                    return Err(invalid("overlapping or incorrectly oriented driver panels"));
+                }
+                projections[index] = projection;
+                digest.update((index as u64).to_le_bytes());
+                digest.update(projection.to_le_bytes());
+            }
+        }
+        let mesh = Mesh {
+            num_boundary_nodes: nodes.len(),
+            num_boundary_elements: elements.len(),
+            external_node_numbers: (0..nodes.len() as i32).collect(),
+            external_element_numbers: (0..elements.len() as i32).collect(),
+            num_evaluation_nodes: 0,
+            num_evaluation_elements: 0,
+            symmetry_planes: [0; 3],
+            symmetry_coordinates: [0.0; 3],
+            num_reflections: 0,
+            node_to_elements: Vec::new(),
+            nodes,
+            elements,
+        };
+        Ok(Self {
+            mesh,
+            driver_panels,
+            projections,
+            fingerprint: format!("{:x}", digest.finalize()),
+        })
+    }
+
+    /// SHA-256 of the exterior geometry, material admittances and driver map.
+    pub fn fingerprint(&self) -> &str {
+        &self.fingerprint
+    }
+    /// Number of exterior constant pressure panels.
+    pub fn panel_count(&self) -> usize {
+        self.mesh.elements.len()
+    }
+}
+
 /// Dense sealed-product reference with acoustic, mechanical, and electrical
 /// driver unknowns. It uses the canonical interior mesh's rear driver patches
 /// as matching front BEM patches for a zero-thickness planar diaphragm.
@@ -787,6 +917,8 @@ pub struct MonolithicSealedProductCoupling {
     interior_mesh: ProductInteriorMesh,
     p2_face_dofs: Option<Vec<[usize; 3]>>,
     exterior_mesh: sonium_bem::core::types::Mesh,
+    driver_normal_projection: Vec<f64>,
+    independent_exterior: bool,
     driver_bem_elements: Vec<Vec<usize>>,
     port_bem_elements: Vec<usize>,
     port_fem_faces: Vec<usize>,
@@ -819,6 +951,8 @@ pub enum MonolithicProductCouplingError {
     FarField(#[from] FarFieldError),
     #[error("monolithic product far-field state does not match the exterior trace")]
     InvalidFarFieldState,
+    #[error("invalid independent sealed-product exterior: {0}")]
+    InvalidExterior(String),
     #[error("the sealed product monolithic reference does not accept a port")]
     PortUnsupported,
     #[error("the sealed product monolithic reference does not accept braces")]
@@ -1373,8 +1507,8 @@ impl MonolithicSealedProductCoupling {
                 elements
                     .iter()
                     .copied()
-                    .map(&slot_for)
-                    .collect::<Result<Vec<_>, _>>()
+                    .map(|element| Ok((slot_for(element)?, self.driver_normal_projection[element])))
+                    .collect::<Result<Vec<_>, MonolithicProductCouplingError>>()
             })
             .collect::<Result<Vec<_>, _>>()?;
         let driver_velocity_basis = if use_driver_basis {
@@ -1392,7 +1526,8 @@ impl MonolithicSealedProductCoupling {
                 for &element_index in group {
                     prescribed[element_index].boundary_condition =
                         sonium_bem::core::types::BoundaryCondition::Velocity(vec![Complex64::new(
-                            1.0, 0.0,
+                            self.driver_normal_projection[element_index],
+                            0.0,
                         )]);
                 }
                 columns.push(build_tbem_rhs_stabilized_with_beta(
@@ -1464,16 +1599,31 @@ impl MonolithicSealedProductCoupling {
             }
         }
 
-        let exterior = build_velocity_mode_hmatrix(
-            &self.exterior_mesh.elements,
-            &self.exterior_mesh.nodes,
-            clusters,
-            &physics,
-            aca_tolerance,
-            max_rank,
-            1.0,
-            beta,
-        );
+        let exterior = if self.independent_exterior {
+            build_hmatrix_with_variant_precision_and_beta(
+                &self.exterior_mesh.elements,
+                &self.exterior_mesh.nodes,
+                clusters,
+                &physics,
+                aca_tolerance,
+                max_rank,
+                AcaVariant::default(),
+                LowRankPrecision::default(),
+                1.0,
+                beta,
+            )
+        } else {
+            build_velocity_mode_hmatrix(
+                &self.exterior_mesh.elements,
+                &self.exterior_mesh.nodes,
+                clusters,
+                &physics,
+                aca_tolerance,
+                max_rank,
+                1.0,
+                beta,
+            )
+        };
 
         Ok(CompressedMonolithicProductOperator {
             frequency_hz,
@@ -1481,11 +1631,12 @@ impl MonolithicSealedProductCoupling {
             exterior,
             velocity,
             driver_velocity_basis,
-            exterior_element_areas: self
+            driver_projected_areas: self
                 .exterior_mesh
                 .elements
                 .iter()
-                .map(|element| element.area)
+                .zip(&self.driver_normal_projection)
+                .map(|(element, projection)| element.area * projection)
                 .collect(),
             port_faces,
             port_bem_elements,
@@ -1748,7 +1899,19 @@ impl MonolithicSealedProductCoupling {
             for &panel in panels {
                 *velocity
                     .get_mut(panel)
-                    .ok_or(MonolithicProductCouplingError::InvalidFarFieldState)? += value;
+                    .ok_or(MonolithicProductCouplingError::InvalidFarFieldState)? +=
+                    value * self.driver_normal_projection[panel];
+            }
+        }
+        if self.independent_exterior {
+            for ((value, panel), pressure) in velocity
+                .iter_mut()
+                .zip(&self.exterior_mesh.elements)
+                .zip(&solution.exterior_pressure)
+            {
+                if let Some(admittance) = panel.boundary_condition.admittance() {
+                    *value += admittance * pressure;
+                }
             }
         }
         let physics = sonium_bem::core::types::PhysicsParams::new(
@@ -1871,6 +2034,8 @@ impl MonolithicSealedProductCoupling {
         Ok(Self {
             interior_mesh: interior,
             p2_face_dofs: None,
+            driver_normal_projection: vec![1.0; exterior.mesh.elements.len()],
+            independent_exterior: false,
             exterior_mesh: exterior.mesh,
             driver_bem_elements,
             port_bem_elements,
@@ -2038,6 +2203,8 @@ impl MonolithicSealedProductCoupling {
         Ok(Self {
             interior_mesh,
             p2_face_dofs,
+            driver_normal_projection: vec![1.0; bridge.mesh.elements.len()],
+            independent_exterior: false,
             exterior_mesh: bridge.mesh,
             driver_bem_elements,
             port_bem_elements,
@@ -2047,6 +2214,26 @@ impl MonolithicSealedProductCoupling {
             density,
             max_dofs: DEFAULT_MONOLITHIC_MAX_DOFS,
         })
+    }
+
+    /// Attach a separately meshed sealed exterior while keeping the cavity pressure space.
+    pub(crate) fn with_exterior_surface(
+        mut self,
+        surface: ProductExteriorSurface,
+    ) -> Result<Self, MonolithicProductCouplingError> {
+        if !self.port_fem_faces.is_empty() {
+            return Err(MonolithicProductCouplingError::PortUnsupported);
+        }
+        if surface.driver_panels.len() != self.driver_bem_elements.len() {
+            return Err(MonolithicProductCouplingError::InvalidExterior(
+                "driver count mismatch".into(),
+            ));
+        }
+        self.exterior_mesh = surface.mesh;
+        self.driver_bem_elements = surface.driver_panels;
+        self.driver_normal_projection = surface.projections;
+        self.independent_exterior = true;
+        Ok(self)
     }
 
     fn pressure_face(&self, face_index: usize) -> Option<([usize; 3], f64)> {
@@ -2160,6 +2347,19 @@ impl MonolithicSealedProductCoupling {
             1.0,
             physics.burton_miller_beta_scaled(0.2),
         )?;
+        let robin_pressure = self.independent_exterior.then(|| {
+            sonium_bem::core::assembly::tbem::build_tbem_system_stabilized_with_beta(
+                &self.exterior_mesh.elements,
+                &self.exterior_mesh.nodes,
+                &physics,
+                1.0,
+                physics.burton_miller_beta_scaled(0.2),
+            )
+            .matrix
+        });
+        let pressure_matrix = robin_pressure
+            .as_ref()
+            .unwrap_or(exterior.pressure_matrix());
         let mut matrix = DenseMatrix::zeros(total, total);
         let mut rhs = vec![Complex64::default(); total];
 
@@ -2172,7 +2372,7 @@ impl MonolithicSealedProductCoupling {
         for row in 0..n_exterior {
             for column in 0..n_exterior {
                 matrix[[exterior_offset + row, exterior_offset + column]] +=
-                    exterior.pressure_matrix()[[row, column]];
+                    pressure_matrix[[row, column]];
             }
         }
 
@@ -2188,7 +2388,8 @@ impl MonolithicSealedProductCoupling {
         for (driver_index, driver_elements) in self.driver_bem_elements.iter().enumerate() {
             let column = n_port + driver_index;
             for &element in driver_elements {
-                velocity_rhs_inputs[[element, column]] = Complex64::new(1.0, 0.0);
+                velocity_rhs_inputs[[element, column]] =
+                    self.driver_normal_projection[element].into();
             }
         }
         let exterior_velocity_rhs = exterior.velocity_rhs_block(&velocity_rhs_inputs)?;
@@ -2245,8 +2446,11 @@ impl MonolithicSealedProductCoupling {
             // pressure force.  Every driver patch element has one constant
             // BEM velocity/pressure DOF.
             for &element in &self.driver_bem_elements[driver_index] {
-                matrix[[mechanical_row, exterior_offset + element]] +=
-                    Complex64::new(self.exterior_mesh.elements[element].area, 0.0);
+                matrix[[mechanical_row, exterior_offset + element]] += Complex64::new(
+                    self.exterior_mesh.elements[element].area
+                        * self.driver_normal_projection[element],
+                    0.0,
+                );
             }
             for row in 0..n_exterior {
                 matrix[[exterior_offset + row, velocity_column]] -=
@@ -2569,7 +2773,9 @@ impl MonolithicSealedProductCoupling {
             let front: Complex64 = self.driver_bem_elements[driver_index]
                 .iter()
                 .map(|&element| {
-                    exterior_pressure[element] * self.exterior_mesh.elements[element].area
+                    exterior_pressure[element]
+                        * self.exterior_mesh.elements[element].area
+                        * self.driver_normal_projection[element]
                 })
                 .sum();
             driver_rear_pressure_force_n.push(rear);
@@ -3849,8 +4055,8 @@ mod tests {
             .expect("H-matrix velocity operator");
         for (driver_index, slots) in operator.driver_velocity_slots.iter().enumerate() {
             let mut velocity = vec![Complex64::default(); compressed_velocity.len()];
-            for &slot in slots {
-                velocity[slot] = Complex64::new(1.0, 0.0);
+            for &(slot, projection) in slots {
+                velocity[slot] = Complex64::new(projection, 0.0);
             }
             let compressed_rhs = compressed_velocity
                 .apply(&velocity)

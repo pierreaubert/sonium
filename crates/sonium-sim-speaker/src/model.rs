@@ -1189,6 +1189,38 @@ mod tests {
     }
 
     #[test]
+    fn reference_exterior_tracks_baffle_and_cone_with_fixed_cavity() {
+        use crate::simulation::sealed_product_exterior;
+        let mut model = sample_model();
+        let mut product = sample_product_design();
+        product.cabinet.port = None;
+        model.product_design = Some(product);
+        let first = sealed_product_exterior(&model, 0.035).unwrap();
+        assert_eq!(
+            first.fingerprint(),
+            sealed_product_exterior(&model, 0.035)
+                .unwrap()
+                .fingerprint()
+        );
+        model
+            .product_design
+            .as_mut()
+            .unwrap()
+            .cabinet
+            .baffle_width_m += 0.04;
+        let wider = sealed_product_exterior(&model, 0.035).unwrap();
+        assert_ne!(first.fingerprint(), wider.fingerprint());
+        model.woofer.cone = Some(ConeConfig {
+            cone_depth: 0.008,
+            dustcap_radius: 0.015,
+        });
+        let conical = sealed_product_exterior(&model, 0.035).unwrap();
+        assert_ne!(wider.fingerprint(), conical.fingerprint());
+        let refined = sealed_product_exterior(&model, 0.02).unwrap();
+        assert!(refined.panel_count() > conical.panel_count());
+    }
+
+    #[test]
     fn product_waveguide_lowering_is_owned_and_identity_bound() {
         let mut model = sample_model();
         let mut product = sample_product_design();

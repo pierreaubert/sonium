@@ -6774,6 +6774,70 @@ fn reset_recycling_for_frequency_step<T: sonium_solvers::traits::ComplexField>(
 // Mesh conversion: SpeakerMesh → BEM Element/Node arrays
 // ---------------------------------------------------------------------------
 
+/// Mesh the candidate's exterior in the product's front-baffle coordinate frame.
+///
+/// The sealed reference accepts frequency-independent wall impedances. Its cavity
+/// mesh and diaphragm back faces are supplied separately by the product solver.
+pub fn sealed_product_exterior(
+    model: &LoudspeakerModel,
+    edge_m: f64,
+) -> Result<sonium_sim_speaker_modeling::fem_bem_coupling::ProductExteriorSurface, SimulationError>
+{
+    use crate::model::SpeakerMaterial;
+    let mut refined = model
+        .with_product_design_geometry()
+        .map_err(SimulationError::new)?;
+    let product = refined
+        .product_design
+        .as_ref()
+        .ok_or_else(|| SimulationError::new("missing product design"))?;
+    if !edge_m.is_finite() || edge_m <= 0.0 || product.cabinet.port.is_some() {
+        return Err(SimulationError::new(
+            "candidate exterior requires a sealed product and a positive edge size",
+        ));
+    }
+    if !matches!(
+        refined.materials.cabinet,
+        SpeakerMaterial::ConstantImpedance { .. }
+    ) || (refined.waveguide.is_some()
+        && !matches!(
+            refined.materials.waveguide,
+            SpeakerMaterial::ConstantImpedance { .. }
+        ))
+    {
+        return Err(SimulationError::new(
+            "sealed reference exterior requires frequency-independent surface impedance",
+        ));
+    }
+    refined.simulation.max_mesh_frequency = Some(model.simulation.speed_of_sound / (8.0 * edge_m));
+    let mut surface =
+        crate::mesh_gen::try_generate_loudspeaker_mesh(&refined).map_err(SimulationError::new)?;
+    for point in &mut surface.nodes {
+        point[2] -= refined.cabinet.depth * 0.5;
+    }
+    let (nodes, elements) = speaker_mesh_to_bem(&surface, &refined)?;
+    let mut groups = vec![Vec::new(); product.drivers.len()];
+    for (panel, region) in surface.region.iter().enumerate() {
+        let index = match *region {
+            MeshRegion::WooferAperture => 0,
+            MeshRegion::TweeterAperture => 1,
+            MeshRegion::DriverAperture(index) => index,
+            MeshRegion::CabinetWall | MeshRegion::Waveguide => continue,
+            MeshRegion::PortAperture => {
+                return Err(SimulationError::new("unexpected port on sealed exterior"));
+            }
+        };
+        groups
+            .get_mut(index)
+            .ok_or_else(|| SimulationError::new("exterior driver count mismatch"))?
+            .push(panel);
+    }
+    sonium_sim_speaker_modeling::fem_bem_coupling::ProductExteriorSurface::new(
+        nodes, elements, groups, product,
+    )
+    .map_err(|error| SimulationError::new(error.to_string()))
+}
+
 /// Convert a `SpeakerMesh` to the BEM solver's `Element` + `nodes` representation.
 pub(crate) fn speaker_mesh_to_bem(
     mesh: &SpeakerMesh,

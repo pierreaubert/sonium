@@ -2612,12 +2612,30 @@ fn evaluate_broadband_product_gate(
             ),
         });
     };
-    let sweep = match product.solve_body_fitted_monolithic_mesh_convergence_sweep(
+    let sweep = match product.solve_body_fitted_monolithic_mesh_convergence_with_source(
         mesh_levels,
         candidate.simulation.speed_of_sound,
         candidate.simulation.air_density,
         &BROADBAND_GATE_FREQUENCIES_HZ,
         Complex64::new(1.0, 0.0),
+        sonium_fem::basis::PolynomialDegree::P1,
+        |level| {
+            use sonium_sim_speaker_modeling::{
+                ProductDesignError, build_body_fitted_sealed_product_interior_mesh_refined,
+            };
+            let exterior = crate::simulation::sealed_product_exterior(
+                candidate,
+                level.mesh_config.max_element_size_m,
+            )
+            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+            let mesh = build_body_fitted_sealed_product_interior_mesh_refined(
+                product,
+                level.mesh_config,
+                level.volume_refinement_passes,
+            )
+            .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+            Ok((mesh, Some(exterior)))
+        },
     ) {
         Ok(sweep) => sweep,
         Err(error) => {

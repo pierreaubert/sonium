@@ -73,7 +73,7 @@ pub use monolithic::{
     CompressedMonolithicProductSweepPoint, CompressedMonolithicSolution,
     DEFAULT_MONOLITHIC_MAX_DOFS, MonolithicCoupledSolution, MonolithicCouplingError,
     MonolithicFemBemCoupling, MonolithicProductCouplingError, MonolithicSealedProductCoupling,
-    MonolithicSealedProductSolution,
+    MonolithicSealedProductSolution, ProductExteriorSurface,
 };
 pub use rom::{
     FemBemCouplingRom, RomAdaptiveSolution, RomCoupledSolution, RomCouplingError, RomFidelity,

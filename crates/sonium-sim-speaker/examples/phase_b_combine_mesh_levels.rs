@@ -76,7 +76,7 @@ fn read_input(
         .filter(|revision| !revision.is_empty())
         .ok_or("single-mesh report has no source revision")?;
     if report["kind"] != "phase_b_product_single_mesh_diagnostic"
-        || report["schema_version"] != 1
+        || report["schema_version"] != 2
         || report["diagnostic_only"] != true
         || report["passed"] != false
         || report["worktree_clean"] != true
@@ -88,6 +88,8 @@ fn read_input(
         || sweep.points.len() != 1
         || !sweep.mesh_convergence.is_empty()
         || sweep.rom_promotion.is_some()
+        || evidence.exterior_surface_sha256.is_none()
+        || mesh["exterior_surface_sha256"].as_str() != evidence.exterior_surface_sha256.as_deref()
         || mesh["label"].as_str() != Some(label.as_str())
         || mesh["requested_max_element_size_m"]
             .as_f64()
@@ -238,7 +240,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .ok_or("input has no source revision")?;
     let report = json!({
         "kind": "phase_b_product_broadband_gate_probe",
-        "schema_version": 1,
+        "schema_version": 2,
         "source_model": model_path,
         "source_model_sha256": model_sha256,
         "inputs": inputs.iter().map(|(_, _, input)| input).collect::<Vec<_>>(),

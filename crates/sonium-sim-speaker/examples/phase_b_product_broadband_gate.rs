@@ -259,10 +259,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             })
             .collect::<Result<Vec<_>, _>>()?
     };
+    let exteriors = levels
+        .iter()
+        .map(|level| {
+            sonium_sim_speaker::simulation::sealed_product_exterior(
+                &model,
+                level.mesh_config.max_element_size_m,
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let resolved_mesh_levels = levels
         .iter()
         .zip(&resolved_meshes)
-        .map(|(level, mesh)| {
+        .zip(&exteriors)
+        .map(|((level, mesh), exterior)| {
             json!({
                 "label": level.label,
                 "requested_max_element_size_m": level.mesh_config.max_element_size_m,
@@ -270,11 +280,16 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "volume_refinement_passes": level.volume_refinement_passes,
                 "maximum_tetrahedron_edge_m": mesh.maximum_tetrahedron_edge_m(),
                 "geometry_fingerprint": mesh.geometry_fingerprint,
+                "exterior_surface_sha256": exterior.fingerprint(),
+                "exterior_panel_count": exterior.panel_count(),
                 "diagnostics": mesh.diagnostics,
             })
         })
         .collect::<Vec<_>>();
-    let strictly_refined = resolved_meshes.windows(2).all(|pair| {
+    let strictly_refined = exteriors.windows(2).all(|pair| {
+        pair[0].panel_count() < pair[1].panel_count()
+            && pair[0].fingerprint() != pair[1].fingerprint()
+    }) && resolved_meshes.windows(2).all(|pair| {
         pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
             && pair[0].diagnostics.node_count < pair[1].diagnostics.node_count
             && pair[0].diagnostics.tetrahedron_count < pair[1].diagnostics.tetrahedron_count
@@ -290,8 +305,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             .filter(|&index| index < resolved_meshes.len())
             .ok_or("diagnostic mesh index is outside the resolved ladder")?;
         let started = Instant::now();
-        let sweep = product.solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
+        let sweep = product.solve_body_fitted_monolithic_reference_sweep_on_surfaces(
             resolved_meshes[selected].clone(),
+            Some(exteriors[selected].clone()),
             model.simulation.speed_of_sound,
             model.simulation.air_density,
             &frequencies_hz,
@@ -299,7 +315,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             fem_degree,
         )?;
         let report = json!({
-            "schema_version": 1,
+            "schema_version": 2,
             "kind": "phase_b_product_single_mesh_diagnostic",
             "diagnostic_only": true,
             "passed": false,
@@ -326,25 +342,16 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let started = Instant::now();
     let sweep = if strictly_refined {
-        if gmsh_meshes.is_some() {
-            product.solve_body_fitted_monolithic_mesh_convergence_sweep_on_meshes_with_degree(
-                &levels,
-                &resolved_meshes,
-                model.simulation.speed_of_sound,
-                model.simulation.air_density,
-                &frequencies_hz,
-                Complex64::new(1.0, 0.0),
-                fem_degree,
-            )
-        } else {
-            product.solve_body_fitted_monolithic_mesh_convergence_sweep(
-                &levels,
-                model.simulation.speed_of_sound,
-                model.simulation.air_density,
-                &frequencies_hz,
-                Complex64::new(1.0, 0.0),
-            )
-        }
+        product.solve_body_fitted_monolithic_mesh_convergence_on_surfaces(
+            &levels,
+            &resolved_meshes,
+            Some(&exteriors),
+            model.simulation.speed_of_sound,
+            model.simulation.air_density,
+            &frequencies_hz,
+            Complex64::new(1.0, 0.0),
+            fem_degree,
+        )
     } else {
         Err(ProductDesignError::InvalidReferenceEvidence(
             "resolved body-fitted meshes are not strictly refined".to_owned(),
@@ -402,7 +409,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let report = json!({
         "kind": "phase_b_product_broadband_gate_probe",
-        "schema_version": 1,
+        "schema_version": 2,
         "source_model": model_path,
         "source_model_sha256": model_sha256,
         "mesh_levels": levels,

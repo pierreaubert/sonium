@@ -17,6 +17,7 @@ use super::fem_bem_coupling::fixtures::CylinderFixtureDiscretization;
 use super::fem_bem_coupling::rom::{RomPromotionPolicy, RomPromotionReport};
 use super::fem_bem_coupling::{
     MonolithicProductCouplingError, MonolithicSealedProductCoupling, ProductCouplingMesh,
+    ProductExteriorSurface,
 };
 use super::port_flow::{
     PortFlowPromotionEvidence, PortFlowPromotionGate, PortFlowRuntimePromotionArtifact,
@@ -1463,6 +1464,9 @@ pub struct MonolithicProductReferenceEvidence {
     pub interior_pressure_dofs: Option<usize>,
     pub mesh_tetrahedron_count: usize,
     pub mesh_geometry_fingerprint: String,
+    /// SHA-256 over independently meshed candidate exterior geometry, driver lifting and walls.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exterior_surface_sha256: Option<String>,
     /// Longest tetrahedral edge; absent in legacy reference artifacts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub maximum_tetrahedron_edge_m: Option<f64>,
@@ -1804,6 +1808,7 @@ impl MonolithicProductReferenceEvidence {
                 .then_some(solution.interior_pressure.len()),
             mesh_tetrahedron_count: mesh.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.geometry_fingerprint.clone(),
+            exterior_surface_sha256: None,
             maximum_tetrahedron_edge_m: Some(mesh.maximum_tetrahedron_edge_m()),
             independent_validation: None,
         })
@@ -2583,6 +2588,23 @@ impl ProductMeshConvergenceEvidence {
                     "broadband mesh-convergence gate requires two final mesh levels".into(),
                 )
             })?;
+        let mut surfaces = BTreeSet::new();
+        for level in &self.levels {
+            let digest = level
+                .point
+                .monolithic_evidence
+                .as_ref()
+                .and_then(|m| m.exterior_surface_sha256.as_deref());
+            if !digest.is_some_and(|value| {
+                value.len() == 64
+                    && value.bytes().all(|b| b.is_ascii_hexdigit())
+                    && surfaces.insert(value)
+            }) {
+                return Err(ProductDesignError::InvalidReferenceEvidence(
+                    "broadband product gate requires distinct candidate exterior surfaces at each mesh level".into(),
+                ));
+            }
+        }
         let edge_length = |level: &ProductMeshConvergenceLevel| {
             level
                 .point
@@ -3198,6 +3220,7 @@ impl ProductReferenceSweep {
                 })?;
                 if point_mesh.mesh_node_count != finest_mesh.mesh_node_count
                     || point_mesh.mesh_tetrahedron_count != finest_mesh.mesh_tetrahedron_count
+                    || point_mesh.exterior_surface_sha256 != finest_mesh.exterior_surface_sha256
                     || point_mesh.mesh_geometry_fingerprint != finest_mesh.mesh_geometry_fingerprint
                     || ladder.maximum_adjacent_observable_error > gate.max_mesh_convergence_error
                 {
@@ -3955,6 +3978,28 @@ impl ProductDesign {
         input_voltage_rms: Complex64,
         degree: PolynomialDegree,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_reference_sweep_on_surfaces(
+            mesh,
+            None,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            degree,
+        )
+    }
+
+    /// Solve one cavity mesh with an optional independently meshed sealed exterior.
+    pub fn solve_body_fitted_monolithic_reference_sweep_on_surfaces(
+        &self,
+        mesh: ProductInteriorMesh,
+        exterior: Option<ProductExteriorSurface>,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        degree: PolynomialDegree,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if frequencies_hz.is_empty() {
             return Err(ProductDesignError::ReferenceSweepEmpty);
         }
@@ -3986,6 +4031,15 @@ impl ProductDesign {
             degree,
         )
         .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?;
+        let exterior_fingerprint = exterior
+            .as_ref()
+            .map(|surface| surface.fingerprint().to_owned());
+        let coupling = match exterior {
+            Some(surface) => coupling
+                .with_exterior_surface(surface)
+                .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))?,
+            None => coupling,
+        };
         let mesh = coupling.interior_mesh();
         let aperture_elements = mesh
             .patches
@@ -4033,6 +4087,9 @@ impl ProductDesign {
                     0.0,
                     self.structural_acoustic.as_ref(),
                 )?;
+            if let Some(evidence) = point.monolithic_evidence.as_mut() {
+                evidence.exterior_surface_sha256 = exterior_fingerprint.clone();
+            }
             point.far_field_qoi = Some(ProductFarFieldQoi::from_solution(
                 &coupling, &solution, axis,
             )?);
@@ -4388,6 +4445,7 @@ impl ProductDesign {
                     level.mesh_config,
                     level.volume_refinement_passes,
                 )
+                .map(|mesh| (mesh, None))
                 .map_err(|error| ProductDesignError::ReferenceCoupling(error.to_string()))
             },
         )
@@ -4436,7 +4494,32 @@ impl ProductDesign {
         input_voltage_rms: Complex64,
         degree: PolynomialDegree,
     ) -> Result<ProductReferenceSweep, ProductDesignError> {
+        self.solve_body_fitted_monolithic_mesh_convergence_on_surfaces(
+            mesh_levels,
+            meshes,
+            None,
+            speed_of_sound,
+            density,
+            frequencies_hz,
+            input_voltage_rms,
+            degree,
+        )
+    }
+
+    /// Solve each interior and matching candidate exterior once per level of a refinement ladder.
+    pub fn solve_body_fitted_monolithic_mesh_convergence_on_surfaces(
+        &self,
+        mesh_levels: &[ProductBodyFittedMeshLevel],
+        meshes: &[ProductInteriorMesh],
+        exteriors: Option<&[ProductExteriorSurface]>,
+        speed_of_sound: f64,
+        density: f64,
+        frequencies_hz: &[f64],
+        input_voltage_rms: Complex64,
+        degree: PolynomialDegree,
+    ) -> Result<ProductReferenceSweep, ProductDesignError> {
         if mesh_levels.len() != meshes.len()
+            || exteriors.is_some_and(|surfaces| surfaces.len() != meshes.len())
             || !meshes.windows(2).all(|pair| {
                 pair[0].geometry_fingerprint != pair[1].geometry_fingerprint
                     && pair[0].diagnostics.node_count < pair[1].diagnostics.node_count
@@ -4448,7 +4531,7 @@ impl ProductDesign {
                 "supplied body-fitted meshes are not strictly refined".into(),
             ));
         }
-        let mut supplied = meshes.iter();
+        let mut supplied = meshes.iter().enumerate();
         self.solve_body_fitted_monolithic_mesh_convergence_with_source(
             mesh_levels,
             speed_of_sound,
@@ -4457,16 +4540,25 @@ impl ProductDesign {
             input_voltage_rms,
             degree,
             |_| {
-                supplied.next().cloned().ok_or_else(|| {
-                    ProductDesignError::InvalidReferenceEvidence(
-                        "supplied mesh ladder ended before its levels".into(),
-                    )
-                })
+                supplied
+                    .next()
+                    .map(|(index, mesh)| {
+                        (
+                            mesh.clone(),
+                            exteriors.map(|surfaces| surfaces[index].clone()),
+                        )
+                    })
+                    .ok_or_else(|| {
+                        ProductDesignError::InvalidReferenceEvidence(
+                            "supplied mesh ladder ended before its levels".into(),
+                        )
+                    })
             },
         )
     }
 
-    fn solve_body_fitted_monolithic_mesh_convergence_with_source<F>(
+    /// Solve a refinement ladder with a caller-supplied cavity and optional radiation surface per level.
+    pub fn solve_body_fitted_monolithic_mesh_convergence_with_source<F>(
         &self,
         mesh_levels: &[ProductBodyFittedMeshLevel],
         speed_of_sound: f64,
@@ -4477,7 +4569,12 @@ impl ProductDesign {
         mut mesh_source: F,
     ) -> Result<ProductReferenceSweep, ProductDesignError>
     where
-        F: FnMut(&ProductBodyFittedMeshLevel) -> Result<ProductInteriorMesh, ProductDesignError>,
+        F: FnMut(
+            &ProductBodyFittedMeshLevel,
+        ) -> Result<
+            (ProductInteriorMesh, Option<ProductExteriorSurface>),
+            ProductDesignError,
+        >,
     {
         if mesh_levels.len() < 3 {
             return Err(ProductDesignError::InvalidReferenceEvidence(
@@ -4527,9 +4624,10 @@ impl ProductDesign {
         let level_sweeps = mesh_levels
             .iter()
             .map(|level| {
-                let mesh = mesh_source(level)?;
-                self.solve_body_fitted_monolithic_reference_sweep_on_mesh_with_degree(
+                let (mesh, exterior) = mesh_source(level)?;
+                self.solve_body_fitted_monolithic_reference_sweep_on_surfaces(
                     mesh,
+                    exterior,
                     speed_of_sound,
                     density,
                     frequencies_hz,
@@ -6544,6 +6642,7 @@ mod tests {
                 interior_pressure_dofs: None,
                 mesh_tetrahedron_count,
                 mesh_geometry_fingerprint: mesh_geometry_fingerprint.into(),
+                exterior_surface_sha256: None,
                 maximum_tetrahedron_edge_m: Some(1.0 / mesh_tetrahedron_count as f64),
                 independent_validation: None,
             }),
@@ -6856,6 +6955,7 @@ mod tests {
             interior_pressure_dofs: None,
             mesh_tetrahedron_count: mesh.interior.diagnostics.tetrahedron_count,
             mesh_geometry_fingerprint: mesh.interior.geometry_fingerprint.clone(),
+            exterior_surface_sha256: None,
             maximum_tetrahedron_edge_m: Some(mesh.interior.maximum_tetrahedron_edge_m()),
             independent_validation: None,
         };
@@ -7302,6 +7402,14 @@ mod tests {
             },
         ];
         for (level, scale) in levels.iter_mut().zip(scales) {
+            use sha2::{Digest, Sha256};
+            level
+                .point
+                .monolithic_evidence
+                .as_mut()
+                .unwrap()
+                .exterior_surface_sha256 =
+                Some(format!("{:x}", Sha256::digest(level.label.as_bytes())));
             let spl_change_db = 20.0 * scale.log10();
             level.point.far_field_qoi = Some(ProductFarFieldQoi {
                 on_axis_spl_db: 80.0 + spl_change_db,
@@ -7333,6 +7441,31 @@ mod tests {
             rom_promotion: None,
             mesh_convergence: ladders,
         }
+    }
+
+    #[test]
+    fn broadband_gate_rejects_cavity_only_and_repeated_exteriors() {
+        let mut ladder = broadband_ladder_at(200.0, [1.0; 3]);
+        ladder.levels[0]
+            .point
+            .monolithic_evidence
+            .as_mut()
+            .unwrap()
+            .exterior_surface_sha256 = None;
+        assert!(ladder.validate_broadband_final_step().is_err());
+        ladder.levels[0]
+            .point
+            .monolithic_evidence
+            .as_mut()
+            .unwrap()
+            .exterior_surface_sha256 = ladder.levels[1]
+            .point
+            .monolithic_evidence
+            .as_ref()
+            .unwrap()
+            .exterior_surface_sha256
+            .clone();
+        assert!(ladder.validate_broadband_final_step().is_err());
     }
 
     #[test]
@@ -8022,6 +8155,7 @@ mod tests {
             interior_pressure_dofs: None,
             mesh_tetrahedron_count: 1,
             mesh_geometry_fingerprint: "product-interior-v1-test".into(),
+            exterior_surface_sha256: None,
             maximum_tetrahedron_edge_m: Some(0.1),
             independent_validation: None,
         });
@@ -8264,6 +8398,7 @@ mod tests {
                 interior_pressure_dofs: None,
                 mesh_tetrahedron_count: 1,
                 mesh_geometry_fingerprint: "mesh-v1".into(),
+                exterior_surface_sha256: None,
                 maximum_tetrahedron_edge_m: Some(0.1),
                 independent_validation: None,
             }),
@@ -8349,6 +8484,7 @@ mod tests {
                             interior_pressure_dofs: None,
                             mesh_tetrahedron_count: 48,
                             mesh_geometry_fingerprint: "ported-product-fixture-v1".into(),
+                            exterior_surface_sha256: None,
                             maximum_tetrahedron_edge_m: Some(0.1),
                             independent_validation: None,
                         }),
