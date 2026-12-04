@@ -62,9 +62,49 @@ fn task(target: &mut Vec<Task>, value: Task) -> BackendResult<()> {
     Ok(())
 }
 
-struct RowPlan {
-    offsets: Buffer<usize, CudaBackend>,
-    tasks: Buffer<usize, CudaBackend>,
+enum RowPlan {
+    Narrow {
+        offsets: Buffer<u32, CudaBackend>,
+        tasks: Buffer<u32, CudaBackend>,
+    },
+    Wide {
+        offsets: Buffer<usize, CudaBackend>,
+        tasks: Buffer<usize, CudaBackend>,
+    },
+}
+
+impl RowPlan {
+    fn upload(
+        pool: &MemoryPool<CudaBackend>,
+        offsets: &[usize],
+        tasks: &[usize],
+    ) -> BackendResult<Self> {
+        if offsets.last().copied().unwrap_or(0) > u32::MAX as usize
+            || tasks.iter().any(|&word| word > u32::MAX as usize)
+        {
+            return Ok(Self::Wide {
+                offsets: upload(pool, offsets)?,
+                tasks: upload(pool, tasks)?,
+            });
+        }
+        let narrow = |words: &[usize]| {
+            let mut packed = Vec::new();
+            packed.try_reserve_exact(words.len()).map_err(failed)?;
+            packed.extend(words.iter().map(|&word| word as u32));
+            upload(pool, &packed)
+        };
+        Ok(Self::Narrow {
+            offsets: narrow(offsets)?,
+            tasks: narrow(tasks)?,
+        })
+    }
+
+    fn kernel_args(&self) -> BackendResult<(&CudaSlice<u8>, &CudaSlice<u8>, u32)> {
+        match self {
+            Self::Narrow { offsets, tasks } => Ok((raw(offsets)?, raw(tasks)?, 1)),
+            Self::Wide { offsets, tasks } => Ok((raw(offsets)?, raw(tasks)?, 0)),
+        }
+    }
 }
 enum DeviceCoefficients {
     Full(Buffer<Complex64, CudaBackend>),
@@ -131,57 +171,58 @@ fn rows(pool: &MemoryPool<CudaBackend>, table: Vec<Vec<Task>>) -> BackendResult<
     if tasks.is_empty() {
         tasks.push(0);
     }
-    Ok(RowPlan {
-        offsets: upload(pool, &offsets)?,
-        tasks: upload(pool, &tasks)?,
-    })
+    RowPlan::upload(pool, &offsets, &tasks)
 }
 impl DenseBatch {
-    fn new(
+    fn new<'a>(
         pool: &MemoryPool<CudaBackend>,
         input_rows: usize,
         output_rows: usize,
-        transfers: &[CudaMlfmmTransferC64Input],
+        transfers: impl IntoIterator<Item = (&'a [Complex64], &'a [i32], &'a [i32])>,
         precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         let mut forward = host_rows::<Task>(output_rows)?;
         let mut reverse = host_rows::<Task>(input_rows)?;
         let mut coefficients = Vec::new();
         let mut indices = Vec::<u32>::new();
-        for transfer in transfers {
-            let nr = transfer.dst_indices.len();
-            let nc = transfer.src_indices.len();
-            if nr.checked_mul(nc) != Some(transfer.matrix.len()) {
+        // The near blocks that meet the same cluster reuse its row/column map.
+        let mut index_offsets = HashMap::new();
+        let mut pack_indices = |map: &'a [i32]| -> BackendResult<usize> {
+            if let Some(&offset) = index_offsets.get(map) {
+                return Ok(offset);
+            }
+            let offset = indices.len();
+            indices.try_reserve(map.len()).map_err(failed)?;
+            indices.extend(map.iter().map(|&index| index as u32));
+            index_offsets.try_reserve(1).map_err(failed)?;
+            index_offsets.insert(map, offset);
+            Ok(offset)
+        };
+        for (matrix, src_indices, dst_indices) in transfers {
+            let nr = dst_indices.len();
+            let nc = src_indices.len();
+            if nr.checked_mul(nc) != Some(matrix.len()) {
                 return Err(invalid(OP, "dense task shape mismatch"));
             }
-            validate_indices(&transfer.src_indices, input_rows, OP)?;
-            validate_indices(&transfer.dst_indices, output_rows, OP)?;
-            if transfer
-                .matrix
+            validate_indices(src_indices, input_rows, OP)?;
+            validate_indices(dst_indices, output_rows, OP)?;
+            if matrix
                 .iter()
                 .any(|z| !z.re.is_finite() || !z.im.is_finite())
             {
                 return Err(invalid(OP, "nonfinite dense coefficient"));
             }
             let coefficient_offset = coefficients.len();
-            append(&mut coefficients, &transfer.matrix)?;
-            let src_offset = indices.len();
-            indices
-                .try_reserve(transfer.src_indices.len())
-                .map_err(failed)?;
-            indices.extend(transfer.src_indices.iter().map(|&x| x as u32));
-            let dst_offset = indices.len();
-            indices
-                .try_reserve(transfer.dst_indices.len())
-                .map_err(failed)?;
-            indices.extend(transfer.dst_indices.iter().map(|&x| x as u32));
-            for (r, &dst) in transfer.dst_indices.iter().enumerate() {
+            append(&mut coefficients, matrix)?;
+            let src_offset = pack_indices(src_indices)?;
+            let dst_offset = pack_indices(dst_indices)?;
+            for (r, &dst) in dst_indices.iter().enumerate() {
                 task(
                     &mut forward[dst as usize],
                     [coefficient_offset + r * nc, src_offset, nc, 1],
                 )?;
             }
-            for (c, &src) in transfer.src_indices.iter().enumerate() {
+            for (c, &src) in src_indices.iter().enumerate() {
                 task(
                     &mut reverse[src as usize],
                     [coefficient_offset + c, dst_offset, nr, nc],
@@ -224,6 +265,7 @@ impl DenseBatch {
         };
         let config = configuration(output_rows, rhs)?;
         let conjugate = u32::from(matches!(action, Action::Hermitian));
+        let (offsets, tasks, narrow) = plan.kernel_args()?;
         let input = input
             .raw()
             .ok_or_else(|| invalid(OP, "missing input storage"))?;
@@ -239,8 +281,9 @@ impl DenseBatch {
             backend
                 .stream()
                 .launch_builder(kernel)
-                .arg(raw(&plan.offsets)?)
-                .arg(raw(&plan.tasks)?)
+                .arg(offsets)
+                .arg(tasks)
+                .arg(&narrow)
                 .arg(raw(&self.indices)?)
                 .arg(self.coefficients.raw()?)
                 .arg(input)
@@ -366,10 +409,7 @@ impl DiagonalBatch {
             if edges.is_empty() {
                 edges.push(0);
             }
-            Ok(RowPlan {
-                offsets: upload(pool, &offsets)?,
-                tasks: upload(pool, &edges)?,
-            })
+            RowPlan::upload(pool, &offsets, &edges)
         }
         if coefficients.is_empty() {
             coefficients.push(Complex64::new(0., 0.));
@@ -402,6 +442,7 @@ impl DiagonalBatch {
         };
         let config = configuration(destination.rows, rhs)?;
         let conjugate = u32::from(matches!(action, Action::Hermitian));
+        let (offsets, tasks, narrow) = plan.kernel_args()?;
         backend.record_custom_kernel_launch();
         // SAFETY: checked cluster ranges and coefficient lengths define disjoint
         // target rows. Caller holds the workspace lock and validates RHS extents.
@@ -409,8 +450,9 @@ impl DiagonalBatch {
             backend
                 .stream()
                 .launch_builder(kernel)
-                .arg(raw(&plan.offsets)?)
-                .arg(raw(&plan.tasks)?)
+                .arg(offsets)
+                .arg(tasks)
+                .arg(&narrow)
                 .arg(self.coefficients.raw()?)
                 .arg(
                     input
@@ -468,7 +510,14 @@ impl TransferBatch {
         precision: CudaMlfmmCoefficientPrecision,
     ) -> BackendResult<Self> {
         if phases.is_empty() {
-            return DenseBatch::new(pool, source.rows, destination.rows, dense, precision)
+            let transfers = dense.iter().map(|t| {
+                (
+                    t.matrix.as_slice(),
+                    t.src_indices.as_slice(),
+                    t.dst_indices.as_slice(),
+                )
+            });
+            return DenseBatch::new(pool, source.rows, destination.rows, transfers, precision)
                 .map(Self::Dense);
         }
         let edges = phases
@@ -683,15 +732,14 @@ impl BatchedHierarchy {
                 .map(|t| (t.source_cluster, t.field_cluster, t.diagonal.as_slice()));
             translations.push(DiagonalBatch::new(pool, grid, grid, edges, precision)?);
         }
-        let near = near
-            .iter()
-            .map(|b| CudaMlfmmTransferC64Input {
-                matrix: b.matrix.clone(),
-                src_indices: b.col_indices.clone(),
-                dst_indices: b.row_indices.clone(),
-            })
-            .collect::<Vec<_>>();
-        let near = DenseBatch::new(pool, n, n, &near, precision)?;
+        let blocks = near.iter().map(|b| {
+            (
+                b.matrix.as_slice(),
+                b.col_indices.as_slice(),
+                b.row_indices.as_slice(),
+            )
+        });
+        let near = DenseBatch::new(pool, n, n, blocks, precision)?;
         let workspace = Mutex::new(Self::workspace(pool, n, &level_rows, 1)?);
         Ok(Self {
             dense_kernel,
