@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn forces_and_radius_weighted_impulse_match_original_i3for2() {
         let reference:serde_json::Value=serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_force_reference.json")).unwrap();
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_force_reference.json")).unwrap();
         for record in reference["records"].as_array().unwrap() {
             let input: Input = serde_json::from_value(record.clone()).unwrap();
             let actual = evaluate(&input).unwrap();

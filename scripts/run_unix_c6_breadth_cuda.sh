@@ -39,8 +39,8 @@ export SONIUM_QA_TARGET_FEATURES="${SONIUM_QA_TARGET_FEATURES:-cuda}"
 export SONIUM_QA_RUNTIME_DISPATCH="${SONIUM_QA_RUNTIME_DISPATCH:-cuda-native}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-compute-c6-breadth-cuda 2>&1 | tee "$log"
+cargo run --release -p sonium-compute --features 'qa-binaries cuda' \
+    --example qa-compute-c6-breadth-cuda 2>&1 | tee "$log"
 python3 "$checker" "$artifact" | tee "$summary"
 sha256sum "$artifact" > "${artifact}.sha256"
 sha256sum "$artifact" "${artifact}.sha256" "$log" "$summary" > "$manifest"

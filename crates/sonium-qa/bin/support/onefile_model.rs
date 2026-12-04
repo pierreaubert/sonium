@@ -313,7 +313,7 @@ mod tests {
     #[test]
     fn every_original_shell_uses_compiled_source_npt3_weights() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/onefile_rad/shell_quadrature_source_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/onefile_rad/shell_quadrature_source_reference.json"
         ))
         .unwrap();
         let expected: Vec<[f64; 3]> =

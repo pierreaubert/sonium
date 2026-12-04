@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 pub const END: f64 = 100.1;
 const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_starter.rad");
 const DENSITY: f64 = 1.265e-6;
 const THICKNESS: f64 = 0.3;
 

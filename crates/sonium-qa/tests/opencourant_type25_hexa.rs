@@ -33,13 +33,13 @@ fn shared_edge_full_impact_and_global_selection_match_compiled_source_exactly() 
         type25_selection::{NewImpactCandidate, NewImpactSelection},
     };
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../decks/type25_original/hexa8/ha8_first_shared_edge_impact_reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_first_shared_edge_impact_reference.json"
     ))
     .unwrap();
     let mut records = fixture["records"].as_array().unwrap().clone();
     assert_eq!(records.len(), 20);
     let finer: serde_json::Value = serde_json::from_str(include_str!(
-        "../decks/type25_original/hexa8/ha8_finer_first_shared_edge_impact_reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_finer_first_shared_edge_impact_reference.json"
     ))
     .unwrap();
     assert_eq!(finer["records"].as_array().unwrap().len(), 6);
@@ -83,13 +83,13 @@ fn shared_edge_full_impact_and_global_selection_match_compiled_source_exactly() 
         );
     }
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../decks/type25_original/hexa8/ha8_first_shared_edge_selection_reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_first_shared_edge_selection_reference.json"
     ))
     .unwrap();
     let mut cases = fixture["records"].as_array().unwrap().clone();
     assert_eq!(cases.len(), 10);
     let finer: serde_json::Value = serde_json::from_str(include_str!(
-        "../decks/type25_original/hexa8/ha8_finer_first_shared_edge_selection_reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_finer_first_shared_edge_selection_reference.json"
     ))
     .unwrap();
     assert_eq!(finer["records"].as_array().unwrap().len(), 3);
@@ -139,7 +139,7 @@ fn first_shared_edge_projections_preserve_compiled_source_distance_ties() {
     use sonium_fem::physics::solid::contact::type25_quad_projection::project_quadrilateral;
     use std::collections::BTreeMap;
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../decks/type25_original/hexa8/ha8_first_shared_edge_projection_reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_first_shared_edge_projection_reference.json"
     ))
     .unwrap();
     let records = fixture["records"].as_array().unwrap();
@@ -234,7 +234,7 @@ fn original_brick_faces_reproduce_extracted_boundary() {
         .filter(|(_, key)| counts[key] == 1)
         .collect();
     let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../decks/type25_original/hexa8/model.json")).unwrap();
+        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json")).unwrap();
     let expected: BTreeSet<(usize, [usize; 4])> = fixture["initial_solid_boundary"]
         .as_array()
         .unwrap()

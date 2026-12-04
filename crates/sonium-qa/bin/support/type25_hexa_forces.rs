@@ -397,7 +397,7 @@ mod tests {
     #[test]
     fn source_sorted_component_addition_matches_compiled_parith_controls_exactly() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_force_reduction_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_force_reduction_reference.json"
         ))
         .unwrap();
         let mut aggregate_differences = 0;
@@ -478,7 +478,7 @@ mod tests {
     #[test]
     fn original_selected_solid_shell_and_exposed_quad_forces_match_combined_source() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_selected_forces_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_selected_forces_reference.json"
         ))
         .unwrap();
         let model = super::super::model::original().unwrap();
@@ -638,7 +638,7 @@ mod tests {
     #[test]
     fn invalid_late_pair_duplicate_and_deletion_exclusion_preserve_all_history() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_selected_forces_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_selected_forces_reference.json"
         ))
         .unwrap();
         let row = &fixture["records"][0];

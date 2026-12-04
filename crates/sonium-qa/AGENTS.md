@@ -1,18 +1,13 @@
-# sonium-qa (lib: `sonium_qa`, version: 0.1.5)
+# sonium-qa
 
-QA harness for sonium: 214+ standalone validation binaries plus shared library helpers.
+The QA crate owns the shared reference corpus, release manifest, cross-crate validation and external comparison drivers. Crate-specific checks belong to the crate they exercise. The [ownership map](test-ownership.md) lists their locations.
 
 ## Layout
 
-```
-src/
-  lib.rs            Norms (relative_error, residual_norm, relative_residual_norm),
-                    matrix helpers (spd_tridiagonal, check_symmetry, check_spd),
-                    mesh point generators, analytical Laplacian eigenvalues
-  fixtures/         Shared test fixtures (room geometries, speaker rigs, wavenumbers)
-  validation/       Reusable validation routines (convergence_rate, MMS helpers)
-bin/                214+ standalone validation binaries
-```
+- Product integration tests live in `<owner>/tests/`.
+- Executable checks live in `<owner>/tests/qa/` and register as Cargo examples in the owner’s manifest.
+- Shared release drivers live in `sonium-qa/bin/`.
+- Reporting, numerical comparison and subprocess helpers live in `sonium-qa-support`.
 
 ## Binary Naming Convention
 
@@ -68,7 +63,7 @@ Binaries that need looser tolerances (e.g. coarse-mesh BEM) document them inline
 
 ```bash
 cargo test -p sonium-qa --release
-cargo run -p sonium-qa --release --bin <qa-binary>
+python3 scripts/qa_targets.py run <qa-command> --release
 cargo check -p sonium-qa && cargo clippy -p sonium-qa
 ```
 

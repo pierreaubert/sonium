@@ -59,23 +59,23 @@ run_phase() {
 # Independent CPU references.  These are intentionally reported as CPU
 # evidence; none is substituted for the required device execution below.
 run_phase acoustics_cpu \
-    cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-analytical-validation
+    cargo run --release -p sonium-fem --features qa-binaries --example qa-fem-analytical-validation
 run_phase structural_cpu \
-    cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-elasticity-validation
+    cargo run --release -p sonium-fem --features qa-binaries --example qa-fem-elasticity-validation
 run_phase cfd_mms_cpu \
     cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-ns-mms
 run_phase em_cpu \
-    cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-maxwell-validation
+    cargo run --release -p sonium-fem --features qa-binaries --example qa-fem-maxwell-validation
 run_phase coupled_assembly_cpu \
-    cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-physics-assembly-integration
+    cargo run --release -p sonium-fem --features qa-binaries --example qa-fem-physics-assembly-integration
 run_phase gradient_taylor_cpu \
-    cargo run --release -p sonium-qa --features qa-binaries --bin qa-solvers-differentiable-taylor-replay
+    cargo run --release -p sonium-solvers --features qa-binaries --example qa-solvers-differentiable-taylor-replay
 
 # Required native CUDA evidence.  required_cuda_backend() makes an absent or
 # unusable device an environment failure; it is never recorded as parity.
 run_phase acoustics_cuda_adjoint \
     env SONIUM_REQUIRE_CUDA=1 SONIUM_REQUIRE_BACKEND=cuda \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-compute-fem-adjoint
+    cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-compute-fem-adjoint
 
 # Bounded structural parity: production 3-D vector-H1/P1 tetrahedral
 # ElasticityForm assembly plus resident CUDA forward/transpose/Hermitian CSR
@@ -83,7 +83,7 @@ run_phase acoustics_cuda_adjoint \
 # solve is inferred from it.
 run_phase structural_cuda_action \
     env SONIUM_REQUIRE_CUDA=1 SONIUM_REQUIRE_BACKEND=cuda \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-compute-fem-structural-cuda
+    cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-compute-fem-structural-cuda
 
 # Bounded Maxwell parity: production 2-D H(curl)/Tri3/P1 MaxwellForm mass
 # assembly plus resident CUDA Complex64 forward/transpose/Hermitian CSR
@@ -91,7 +91,7 @@ run_phase structural_cuda_action \
 # general Maxwell assembly, and device gradients remain unimplemented.
 run_phase maxwell_cuda_action \
     env SONIUM_REQUIRE_CUDA=1 SONIUM_REQUIRE_BACKEND=cuda \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-compute-fem-maxwell-cuda
+    cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-compute-fem-maxwell-cuda
 
 structural_artifact="$output_dir/compute_fem_structural_cuda.json"
 test -s "$structural_artifact" || {

@@ -10,9 +10,9 @@ use sonium_fem::physics::solid::{joints::FiniteRigidBody, nonlinear_solid::HexEx
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/LOIS/LOI13/solide/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/original_starter.rad");
 pub const ENGINE: &str =
-    include_str!("../../goldens/miniqa-refined/LOIS/LOI13/solide/original_engine.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/original_engine.rad");
 pub const END: f64 = 8.01;
 pub const DENSITY: f64 = 0.78;
 const STARTER_SHA: &str = "b0c6e648276beec388b5e939b0db0173b76d59d447df083000b9c64c135837b3";

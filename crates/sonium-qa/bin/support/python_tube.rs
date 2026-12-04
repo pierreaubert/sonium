@@ -38,9 +38,9 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/original_starter.rad");
 const ENGINE: &str =
-    include_str!("../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/original_engine.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/original_engine.rad");
 pub const END: f64 = 0.0015;
 type Point = [f64; 3];
 

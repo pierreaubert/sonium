@@ -12,7 +12,7 @@ use sonium_fem::physics::solid::fracture::ductile::{bridgman_correction, hollomo
 #[path = "support/reference_result.rs"]
 mod reference_result;
 
-#[path = "support/necking_bar.rs"]
+#[path = "../../sonium-fem/tests/qa/support/necking_bar.rs"]
 mod necking_bar;
 
 fn main() {

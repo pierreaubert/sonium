@@ -802,7 +802,7 @@ qa-opencourant: (qa-deps "opencourant")
         local bin="$1"
         local features="${2:-qa-binaries}"
         local out rc
-        out=$({{cargo}} run -q --release -p sonium-qa --features "$features" --bin "$bin" 2>&1); rc=$?
+        out=$(python3 scripts/qa_targets.py run "$bin" --cargo {{cargo}} --release --features "$features" --quiet 2>&1); rc=$?
         printf '%s\n' "$out" > "$qa_log_dir/$bin.log"
         if [ $rc -ne 0 ]; then
             echo "FAIL  $bin (exit $rc; log: $qa_log_dir/$bin.log)"; echo "$out" | tail -5
@@ -862,16 +862,18 @@ qa-rust-wolfram: (qa-deps "wolfram")
     #!/usr/bin/env bash
     set -euo pipefail
     wolfram="${WOLFRAMSCRIPT:-wolframscript}"
-    for test_file in crates/sonium-qa/tests/wolfram_*.rs; do
+    for test_file in crates/*/tests/wolfram_*.rs; do
+        package_dir="${test_file%/tests/*}"
+        package="${package_dir##*/}"
         test_name="${test_file##*/}"
         test_name="${test_name%.rs}"
         [[ "$test_name" == "wolfram_sonium_qa" ]] && continue
         echo "== $test_name =="
-        if [[ "$test_name" == "wolfram_sim_crates" ]]; then
-            WOLFRAMSCRIPT="$wolfram" {{cargo}} test -p sonium-qa --release \
+        if [[ "$test_name" == wolfram_sim_* ]]; then
+            WOLFRAMSCRIPT="$wolfram" {{cargo}} test -p "$package" --release \
                 --features sim-wolfram --test "$test_name" -- --nocapture
         else
-            WOLFRAMSCRIPT="$wolfram" {{cargo}} test -p sonium-qa --release \
+            WOLFRAMSCRIPT="$wolfram" {{cargo}} test -p "$package" --release \
                 --test "$test_name" -- --nocapture
         fi
     done
@@ -887,14 +889,13 @@ qa-wolfram: qa-wolfram-manifest qa-rust-wolfram
 qa-goldens-audio: (qa-deps "wolfram")
     #!/usr/bin/env bash
     set -euo pipefail
-    mkdir -p crates/sonium-qa/wolfram/goldens
     engine="${WOLFRAMSCRIPT:-wolframscript}"
     kernel_default="/Applications/Wolfram Engine.app/Contents/Resources/Wolfram Player.app/Contents/MacOS/WolframKernel"
     if [ -z "${WolframKernel:-}" ] && [ -f "$kernel_default" ]; then export WolframKernel="$kernel_default"; fi
-    for script in biquad_response capture_array capture_tdoa comb_first_dip fft_peak kautz_correction morlet_spots schroeder_t60 svf_response test_functions third_octave_spl waterfall_spots; do
-        echo "--- $script"
-        "$engine" -file "crates/sonium-qa/wolfram/$script.wls" | tail -n 1 > "crates/sonium-qa/wolfram/goldens/$script.json"
-    done
+    while read -r package script golden; do
+        echo "== $package/$script =="
+        "$engine" -file "crates/$package/wolfram/$script" | tail -n 1 > "crates/$package/wolfram/goldens/$golden"
+    done < <(python3 -c 'import tomllib; cases = tomllib.load(open("crates/sonium-qa/validation-manifest-audio.toml", "rb"))["case"]; [print(c["package"], c["script"], c["golden"]) for c in cases]')
     {{cargo}} test -p sonium-qa --release --test qa_audio_contract
 
 [group('qa')]
@@ -904,14 +905,16 @@ qa-manifest:
     root = pathlib.Path("{{justfile_directory()}}")
     subprocess.run(["python3", str(root / "scripts/generate_qa_inventory.py")], cwd=root, check=True)
     manifest = tomllib.loads((root / "crates/sonium-qa/validation-manifest.toml").read_text())
-    cargo = tomllib.loads((root / "crates/sonium-qa/Cargo.toml").read_text())
-    bins = {target["name"] for target in cargo["bin"]}
+    import sys
+    sys.path.insert(0, str(root / "scripts"))
+    import qa_targets
+    bins = qa_targets.targets()
     required = {"id", "owner", "crate", "bin", "entry_point", "method", "scalar", "dimension", "reference", "reference_checksum", "norm", "tolerance", "tier", "timeout_seconds", "required_hardware", "artifacts"}
     seen = set()
     for case in manifest.get("case", []):
         assert not (missing := required - case.keys()), f"{case.get('id', '<missing id>')}: missing {sorted(missing)}"
         assert case["id"] not in seen, f"duplicate case id {case['id']}"
-        assert case["bin"] in bins, f"{case['id']}: unknown Cargo binary {case['bin']}"
+        assert case["bin"] in bins and bins[case["bin"]]["package"] == case["crate"], f"{case['id']}: unknown Cargo binary {case['bin']}"
         if case.get("tier") == "accelerator-gate" or case.get("strict_result_contract"):
             strict = {"evidence_class", "thresholds_required", "runtime_required", "hardware_provenance_required", "artifact_provenance_required"}
             assert not (missing := strict - case.keys()), f"{case['id']}: missing strict accelerator metadata {sorted(missing)}"
@@ -1477,7 +1480,7 @@ qa-release-evidence:
 # 10% and the empirical intervals are disjoint.
 [group('qa')]
 qa-compute-evidence-compare baseline current:
-    python3 {{justfile_directory()}}/crates/sonium-qa/compare_compute_evidence.py {{baseline}} {{current}}
+    python3 {{justfile_directory()}}/crates/sonium-compute/benchmarks/compare_compute_evidence.py {{baseline}} {{current}}
 
 # Cross-target compile gate for the portable CPU backend.  This is compile-only
 # and never launches a simulator or browser workload.
@@ -1514,7 +1517,7 @@ qa-solvers-facade-support-matrix:
     set -euo pipefail
     output="${SONIUM_OUTPUT_DIR:-target/sonium-unix-s1}"
     target="${CARGO_TARGET_DIR:-.target-unix-s1}"
-    CARGO_TARGET_DIR="$target" SONIUM_OUTPUT_DIR="$output" SONIUM_REQUIRE_CUDA=1 {{cargo}} run -p sonium-qa --features 'qa-binaries cuda' --bin qa-solvers-facade-support-matrix
+    CARGO_TARGET_DIR="$target" SONIUM_OUTPUT_DIR="$output" SONIUM_REQUIRE_CUDA=1 {{cargo}} run -p sonium-solvers --features 'qa-binaries cuda' --example qa-solvers-facade-support-matrix
 
 # Stable native-CUDA validation for FFT2. The required unit suite covers both
 # cuFFT complex precisions, regular/strided/batched views, identity laws,
@@ -1565,7 +1568,7 @@ qa-pcfan-forward-cuda:
             "SONIUM_QA_CUDA_TOOLKIT_VERSION=${CUDA_VERSION:-not-reported}"
         )
     fi
-    env "${env_args[@]}" {{cargo}} run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-pcfan-forward-cuda-contract
+    env "${env_args[@]}" {{cargo}} run --release -p sonium-sim-pcfan --features 'qa-binaries cuda' --example qa-pcfan-forward-cuda-contract
 
 # Stable PC-fan CUDA adjoint/parity capability evidence.  The producer runs
 # the production CPU/CUDA parity collector/evaluator on identical bounded
@@ -1593,7 +1596,7 @@ qa-pcfan-adjoint-cuda:
             "SONIUM_QA_CUDA_TOOLKIT_VERSION=${CUDA_VERSION:-not-reported}"
         )
     fi
-    env "${env_args[@]}" {{cargo}} run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-pcfan-adjoint-cuda-contract
+    env "${env_args[@]}" {{cargo}} run --release -p sonium-sim-pcfan --features 'qa-binaries cuda' --example qa-pcfan-adjoint-cuda-contract
 
 # Produce and validate the deterministic native Linux/x86 PC-fan PF3 product
 # reference. The producer owns CPU steady/transient fields, conservation
@@ -1622,12 +1625,12 @@ qa-solvers-facade-native-x86:
     env -u SONIUM_SPARSE_FORCE_SCALAR -u SONIUM_COMPUTE_FORCE_SCALAR \
         SONIUM_S3_DISPATCH_MODE=native-avx2-fma \
         SONIUM_OUTPUT_DIR="$native" CARGO_TARGET_DIR="$repo_root/.target-unix-s3" \
-        {{cargo}} run --release -p sonium-qa --features qa-binaries --bin qa-solvers-facade-native-x86
+        {{cargo}} run --release -p sonium-solvers --features qa-binaries --example qa-solvers-facade-native-x86
     SONIUM_S3_DISPATCH_MODE=scalar SONIUM_SPARSE_FORCE_SCALAR=1 SONIUM_COMPUTE_FORCE_SCALAR=1 \
         SONIUM_OUTPUT_DIR="$scalar" CARGO_TARGET_DIR="$repo_root/.target-unix-s3" \
-        {{cargo}} run --release -p sonium-qa --features qa-binaries --bin qa-solvers-facade-native-x86
+        {{cargo}} run --release -p sonium-solvers --features qa-binaries --example qa-solvers-facade-native-x86
     comparison="$repo_root/target/sonium-unix-s3/native-vs-scalar-comparison-v1.json"
-    python3 "$repo_root/crates/sonium-qa/benchmarks/check_solver_native_x86.py" \
+    python3 "$repo_root/crates/sonium-solvers/benchmarks/check_solver_native_x86.py" \
         "$native/solvers_facade_native_x86.json" "$scalar/solvers_facade_native_x86.json" \
         | tee "$comparison"
     (cd "$repo_root/target/sonium-unix-s3" && \
@@ -1713,13 +1716,22 @@ qa-smoke:
     # across all cores, and _qa-run then execs the prebuilt binaries
     # directly (SONIUM_QA_USE_PREBUILT) instead of each case paying a
     # serial `cargo run` freshness check / build-lock wait.
-    build_cmd = [cargo, "build", "--release", "-p", "sonium-qa", "--features", "qa-binaries"]
-    for name, _timeout in cases:
-        build_cmd += ["--bin", name]
-    print(f"qa-smoke: building {len(cases)} binaries with one cargo invocation...", flush=True)
-    if subprocess.run(build_cmd, cwd=root).returncode:
-        print("qa-smoke: binary build failed", file=sys.stderr)
-        sys.exit(1)
+    import sys
+    sys.path.insert(0, str(root / "scripts"))
+    import qa_targets
+    registry = qa_targets.targets()
+    build_cmd = [cargo, "build", "--release"]
+    packages = sorted({registry[name]["package"] for name, _ in cases})
+    for package in packages:
+        build_cmd += ["-p", package]
+    features = set()
+    for name, _ in cases:
+        target = registry[name]
+        build_cmd += ["--" + target["kind"], name]
+        features.update(target["package"] + "/" + feature for feature in target.get("required-features", ()))
+    if features:
+        build_cmd += ["--features", ",".join(sorted(features))]
+    subprocess.run(build_cmd, cwd=root, check=True)
     test_build = [cargo, "test", "-p", "sonium-fem", "--lib", "--no-run"]
     if subprocess.run(test_build, cwd=root).returncode:
         print("qa-smoke: sonium-fem test build failed", file=sys.stderr)
@@ -1745,7 +1757,7 @@ qa-smoke:
         env.setdefault("OPENBLAS_NUM_THREADS", str(inner_threads))
         env.setdefault("OMP_NUM_THREADS", str(inner_threads))
         result = subprocess.run(
-            [cargo, "test", "-p", "sonium-fem", filter_name, "--", "--nocapture"],
+            [cargo, "test", "-p", "sonium-fem", "--lib", filter_name, "--", "--nocapture"],
             cwd=root, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
         )
@@ -1782,14 +1794,14 @@ qa-smoke:
         sys.exit(1)
 
 # Unit tests embedded in QA executables. These are opt-in so source-contract
-# tests do not compile the 279-binary QA inventory.
+# tests do not compile every validation executable.
 [group('qa')]
 qa-bin-tests:
-    {{cargo}} test -p sonium-qa --features qa-bin-tests --bins
+    python3 scripts/qa_targets.py unit-tests --cargo {{cargo}}
 
 [group('qa')]
 qa-bin-tests-legacy:
-    {{cargo}} test -p sonium-qa --features qa-bin-tests,legacy-sims --bins
+    python3 scripts/qa_targets.py unit-tests --cargo {{cargo}} --legacy
 
 # Full-production regressions intentionally excluded from ordinary `cargo
 # test`. These preserve the original validation assertions while keeping the
@@ -1797,8 +1809,8 @@ qa-bin-tests-legacy:
 [group('qa')]
 qa-nightly-regressions:
     {{cargo}} test -p sonium-fem pressure_driven_channel_reaches_poiseuille -- --ignored
-    {{cargo}} test -p sonium-qa --test wolfram_bem_spheres burton_miller_stabilizes_rigid_sphere_at_second_irregular_frequency -- --ignored
-    {{cargo}} test -p sonium-qa --test wolfram_bem_spheres burton_miller_resonance_brackets_track_mie_reference -- --ignored
+    {{cargo}} test -p sonium-bem --test wolfram_bem_spheres burton_miller_stabilizes_rigid_sphere_at_second_irregular_frequency -- --ignored
+    {{cargo}} test -p sonium-bem --test wolfram_bem_spheres burton_miller_resonance_brackets_track_mie_reference -- --ignored
     {{cargo}} test -p sonium-sim-speaker production_reference_path_retains_rom_evidence_for_supported_fixture -- --ignored
     {{cargo}} test -p sonium-sim-speaker test_simulation_hmatrix_matches_dense_stabilized_operator -- --ignored
     {{cargo}} test -p sonium-sim-speaker product_structural_feedback_is_exchanged_and_retained -- --ignored
@@ -1915,13 +1927,13 @@ test-speaker-native-x86-sk3:
     mkdir -p "$output"
     SONIUM_OUTPUT_DIR="$output" \
         CARGO_TARGET_DIR="$repo_root/.target-unix-sk3" \
-        {{cargo}} run --release -p sonium-qa --features qa-binaries \
-        --bin qa-speaker-native-x86-golden
+        {{cargo}} run --release -p sonium-sim-speaker --features qa-binaries \
+        --example qa-speaker-native-x86-golden
     artifact="$output/speaker_native_x86_golden.json"
     checksum="$artifact.sha256"
     test -s "$artifact" && test -s "$checksum"
     (cd "$output" && sha256sum -c "$(basename "$checksum")")
-    python3 "$repo_root/crates/sonium-qa/benchmarks/check_speaker_native_x86_sk3.py" "$artifact"
+    python3 "$repo_root/crates/sonium-solvers/benchmarks/check_speaker_native_x86_sk3.py" "$artifact"
     test "$(jq -r .schema_version "$artifact")" = 3
     test "$(jq -r .target_arch "$artifact")" = x86_64
     test "$(jq -r '.directivity | length' "$artifact")" = 2
@@ -2017,7 +2029,10 @@ _qa-run-all:
 
     root = pathlib.Path("{{justfile_directory()}}")
     qa_justfile = root / "Justfile"
-    manifest = tomllib.loads((root / "crates/sonium-qa/Cargo.toml").read_text())
+    import sys
+    sys.path.insert(0, str(root / "scripts"))
+    import qa_targets
+    commands = qa_targets.targets()
     failures = []
     passes = []
     base_env = os.environ.copy()
@@ -2025,7 +2040,7 @@ _qa-run-all:
     base_env.setdefault("SONIUM_QA_AFFINITY_POLICY", "unbound")
     base_env.setdefault("SONIUM_QA_NUMA_POLICY", "default")
     base_env.setdefault("SONIUM_QA_DETERMINISTIC_MODE", "enabled")
-    targets = sorted(manifest["bin"], key=lambda target: target["name"])
+    targets = sorted(commands.values(), key=lambda target: target["name"])
     for target in targets:
         name = target["name"]
         if name == "qa-solvers-facade-native-x86":
@@ -2085,8 +2100,8 @@ qa-solvers:
     set -uo pipefail
     failures=()
     passes=()
-    for t in {{justfile_directory()}}/crates/sonium-qa/bin/solvers_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/scripts/qa_targets.py" list solvers)" || exit 1
+    for tname in $targets; do
         if just _qa-run "${tname}" 300; then
             passes+=("${tname}")
         else
@@ -2106,8 +2121,8 @@ qa-fem:
     set -uo pipefail
     failures=()
     passes=()
-    for t in {{justfile_directory()}}/crates/sonium-qa/bin/fem_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/scripts/qa_targets.py" list fem)" || exit 1
+    for tname in $targets; do
         if just _qa-run "${tname}" 300; then
             passes+=("${tname}")
         else
@@ -2130,8 +2145,8 @@ qa-bem:
     # 900s per-binary budget: mesh-convergence / mesh-refinement /
     # optimal-beta sweep across many subdivision×ka combinations and
     # genuinely need more than the qa-deep tier's 300s.
-    for t in {{justfile_directory()}}/crates/sonium-qa/bin/bem_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/scripts/qa_targets.py" list bem)" || exit 1
+    for tname in $targets; do
         if [ "${tname}" = "qa-bem-freq-sweep-recycling" ]; then
             run_cmd=(just _qa-run-features "${tname}" 900 legacy-sims)
         else
@@ -2164,7 +2179,11 @@ _qa-run bin timeout_seconds="180" expected_case_id="":
     import platform
     import time
 
+    import sys
+    sys.path.insert(0, str(pathlib.Path("{{justfile_directory()}}") / "scripts"))
+    import qa_targets
     bin_name = "{{bin}}"
+    target = qa_targets.targets()[bin_name]
     timeout_seconds = int("{{timeout_seconds}}")
     expected_case_id = "{{expected_case_id}}"
     env = os.environ.copy()
@@ -2173,13 +2192,10 @@ _qa-run bin timeout_seconds="180" expected_case_id="":
         # one cargo invocation). Exec it directly: concurrent `cargo run`
         # calls otherwise serialise on the package-cache lock and each pay
         # a multi-second freshness check before the binary even starts.
-        exe = pathlib.Path(env.get("CARGO_TARGET_DIR", "target")) / "release" / bin_name
+        exe = qa_targets.executable(target, pathlib.Path(env.get("CARGO_TARGET_DIR", "target")) / "release")
         cmd = [str(exe)]
     else:
-        cmd = [
-            "{{cargo}}", "run", "-p", "sonium-qa", "--release",
-            "--features", "qa-binaries", "--bin", bin_name,
-        ]
+        cmd = ["{{cargo}}", "run", "--release", *qa_targets.cargo_args(target)]
     env.setdefault("SONIUM_OUTPUT_DIR", os.path.join(tempfile.gettempdir(), "sonium-qa"))
     result_dir = pathlib.Path(env.get("SONIUM_QA_RESULT_DIR", os.path.join("target", "sonium-qa-results")))
     result_dir.mkdir(parents=True, exist_ok=True)
@@ -2500,7 +2516,11 @@ _qa-run-features bin timeout_seconds features expected_case_id="":
     import platform
     import time
 
+    import sys
+    sys.path.insert(0, str(pathlib.Path("{{justfile_directory()}}") / "scripts"))
+    import qa_targets
     bin_name = "{{bin}}"
+    target = qa_targets.targets()[bin_name]
     timeout_seconds = int("{{timeout_seconds}}")
     feature_values = list(dict.fromkeys(
         [value.strip() for value in "{{features}}".split(",") if value.strip()]
@@ -2508,11 +2528,7 @@ _qa-run-features bin timeout_seconds features expected_case_id="":
     ))
     features = ",".join(feature_values)
     expected_case_id = "{{expected_case_id}}"
-    cmd = [
-        "{{cargo}}", "run", "-p", "sonium-qa", "--release",
-        "--features", features,
-        "--bin", bin_name,
-    ]
+    cmd = ["{{cargo}}", "run", "--release", *qa_targets.cargo_args(target, features.split(","))]
     env = os.environ.copy()
     env.setdefault("SONIUM_OUTPUT_DIR", os.path.join(tempfile.gettempdir(), "sonium-qa"))
     if "cuda" in feature_values:

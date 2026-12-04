@@ -88,7 +88,7 @@ pub struct Model {
 /// # Errors
 /// Returns an error for malformed connectivity, geometry, or constraints.
 pub fn original() -> Result<Model, String> {
-    load(include_str!("../../decks/type25_original/hexa8/model.json"))
+    load(include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"))
 }
 
 fn load(json: &str) -> Result<Model, String> {
@@ -234,7 +234,7 @@ mod tests {
     #[test]
     fn original_free_fixed_and_rigid_masses_match_observed_starter_values_exactly() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_initial_mass_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_initial_mass_reference.json"
         ))
         .unwrap();
         assert_eq!(fixture["normal_termination"], true);
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn invalid_connectivity_and_constraints_are_rejected() {
         let original: serde_json::Value =
-            serde_json::from_str(include_str!("../../decks/type25_original/hexa8/model.json"))
+            serde_json::from_str(include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"))
                 .unwrap();
         let mut missing = original.clone();
         missing["elements"][0]["nodes"][0] = serde_json::json!(999999);

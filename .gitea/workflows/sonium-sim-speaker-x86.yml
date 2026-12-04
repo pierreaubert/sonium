@@ -38,7 +38,7 @@ jobs:
           cargo -V
           sysctl -n hw.model || true
       - name: Run native aarch64 speaker reference producer
-        run: cargo run -p sonium-qa --release --features qa-binaries --bin qa-speaker-native-x86-golden
+        run: cargo run -p sonium-sim-speaker --release --features qa-binaries --example qa-speaker-native-x86-golden
         env:
           SONIUM_AARCH64_REFERENCE_ONLY: "1"
           SONIUM_OUTPUT_DIR: target/sonium-speaker-aarch64-reference
@@ -94,7 +94,7 @@ jobs:
             shasum -a 256 -c speaker_native_x86_golden.json.sha256
           fi
       - name: Run native x86 speaker golden
-        run: cargo run -p sonium-qa --release --features qa-binaries --bin qa-speaker-native-x86-golden
+        run: cargo run -p sonium-sim-speaker --release --features qa-binaries --example qa-speaker-native-x86-golden
         env:
           SONIUM_OUTPUT_DIR: target/sonium-speaker-x86-golden
           SONIUM_AARCH64_GOLDEN: target/sonium-speaker-aarch64-reference/speaker_native_x86_golden.json

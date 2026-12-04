@@ -41,8 +41,8 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-compute-cuda-vendor-comparison
+cargo run --release -p sonium-compute --features 'qa-binaries cuda' \
+    --example qa-compute-cuda-vendor-comparison
 python3 "$checker" "$output_dir/cuda_vendor_comparison.json" \
     | tee "$output_dir/c6_vendor_comparison_checker_summary.json"
 sha256sum \

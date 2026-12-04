@@ -25,7 +25,7 @@ fn validate() -> Result<usize, String> {
     }
     let mut text = String::new();
     flate2::read::GzDecoder::new(
-        include_bytes!("../goldens/miniqa-refined/LOIS/LEAK_MAT/monitored_timestep_source.json.gz")
+        include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/monitored_timestep_source.json.gz")
             .as_slice(),
     )
     .read_to_string(&mut text)

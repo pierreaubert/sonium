@@ -29,36 +29,36 @@ fn artifacts(case: Case) -> [(&'static [u8], &'static str); 2] {
         Case::Brick => [
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/coarse_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/coarse_reference.json.gz"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/coarse_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/coarse_engine.rad"
                 ),
             ),
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/fine_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/fine_reference.json.gz"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/fine_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/fine_engine.rad"
                 ),
             ),
         ],
         Case::Shell => [
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/coarse_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/coarse_reference.json.gz"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/coarse_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/coarse_engine.rad"
                 ),
             ),
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/fine_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/fine_reference.json.gz"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/fine_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/fine_engine.rad"
                 ),
             ),
         ],

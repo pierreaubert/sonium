@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn base_operators_match_original_fortran_component_probes() {
         let data: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_base_operator_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_base_operator_reference.json"
         ))
         .unwrap();
         let cases = data["cases"].as_array().unwrap();

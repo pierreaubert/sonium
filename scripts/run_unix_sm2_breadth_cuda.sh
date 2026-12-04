@@ -47,8 +47,8 @@ check="$output_dir/sm2_breadth_cuda-check.txt"
 manifest="$output_dir/sm2_breadth_cuda-manifest.sha256"
 rm -f "$artifact" "$artifact.sha256" "$log" "$check" "$manifest"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-speaker-modeling-sm2-breadth-cuda >"$log" 2>&1
+cargo run --release -p sonium-sim-speaker-modeling --features 'qa-binaries cuda' \
+    --example qa-speaker-modeling-sm2-breadth-cuda >"$log" 2>&1
 test -s "$artifact" || {
     echo "SM2 breadth producer did not publish $artifact" >&2
     exit 1

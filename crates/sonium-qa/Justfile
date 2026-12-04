@@ -39,14 +39,16 @@ qa-manifest:
     import json, pathlib, tomllib
     root = pathlib.Path("{{justfile_directory()}}").parent.parent
     manifest = tomllib.loads((root / "crates/sonium-qa/validation-manifest.toml").read_text())
-    cargo = tomllib.loads((root / "crates/sonium-qa/Cargo.toml").read_text())
-    bins = {target["name"] for target in cargo["bin"]}
+    import sys
+    sys.path.insert(0, str(root / "scripts"))
+    import qa_targets
+    bins = qa_targets.targets()
     required = {"id", "owner", "crate", "bin", "entry_point", "method", "scalar", "dimension", "reference", "reference_checksum", "norm", "tolerance", "tier", "timeout_seconds", "required_hardware", "artifacts"}
     seen = set()
     for case in manifest.get("case", []):
         assert not (missing := required - case.keys()), f"{case.get('id', '<missing id>')}: missing {sorted(missing)}"
         assert case["id"] not in seen, f"duplicate case id {case['id']}"
-        assert case["bin"] in bins, f"{case['id']}: unknown Cargo binary {case['bin']}"
+        assert case["bin"] in bins and bins[case["bin"]]["package"] == case["crate"], f"{case['id']}: unknown Cargo binary {case['bin']}"
         if case["bin"] in {"qa-wave-1d-analytical-consistency", "qa-wave-cylinder-2d-analytical-consistency"}:
             assert case["tier"] == "reference-only", f"{case['id']}: analytical-only wave case cannot claim solver validation"
         seen.add(case["id"])
@@ -69,7 +71,11 @@ qa-release-critical:
     for case in manifest["case"]:
         if case["tier"] in {"reference-only", "accelerator-gate"}:
             continue
-        command = ["just", "_qa-run", case["bin"], str(case["timeout_seconds"])]
+        features = case.get("features", [])
+        if features:
+            command = ["just", "_qa-run-features", case["bin"], str(case["timeout_seconds"]), ",".join(features), case["id"]]
+        else:
+            command = ["just", "_qa-run", case["bin"], str(case["timeout_seconds"]), case["id"]]
         print(f"== {case['id']} ==")
         if subprocess.run(command, cwd=root).returncode:
             failures.append(case["id"])
@@ -191,9 +197,9 @@ qa-smoke:
 # Hermetic subset of Wolfram-derived contracts. This never invokes
 # WOLFRAMSCRIPT and is suitable for the ordinary numerical-code PR gate.
 qa-wolfram-confidence-fast:
-    {{cargo}} test -p sonium-qa --test wolfram_fluid_dynamics
-    {{cargo}} test -p sonium-qa --test wolfram_rotating_machine
-    {{cargo}} test -p sonium-qa --test wolfram_solid_mechanics
+    {{cargo}} test -p sonium-fem --test wolfram_fluid_dynamics
+    {{cargo}} test -p sonium-fem --test wolfram_rotating_machine
+    {{cargo}} test -p sonium-fem --test wolfram_solid_mechanics
     {{cargo}} test -p sonium-solvers-direct dense_qr
     {{cargo}} test -p sonium-solvers-direct dense_indefinite_auto_dispatches_to_ldlt
     {{cargo}} test -p sonium-solvers-direct dense_ldlt_reports_singular_and_dimension_errors
@@ -202,42 +208,42 @@ qa-wolfram-confidence-fast:
     {{cargo}} test -p sonium-mesher fitted_
     {{cargo}} test -p sonium-fem p2_traction_trace_preserves_edge_and_face_resultants
     {{cargo}} test -p sonium-fem tetrahedron_degree_four_rule_integrates_quartics
-    {{cargo}} test -p sonium-qa --test wolfram_ndeigensystem_option_contracts
+    {{cargo}} test -p sonium-fem --test wolfram_ndeigensystem_option_contracts
 
 # Require a licensed engine. Configured launch/license/script errors fail the gate.
 qa-wolfram-fem-extensions-live:
-    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_fluid_dynamics
-    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_rotating_machine
-    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-qa --test wolfram_solid_mechanics
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-fem --test wolfram_fluid_dynamics
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-fem --test wolfram_rotating_machine
+    WOLFRAMSCRIPT="${WOLFRAMSCRIPT:-wolframscript}" {{cargo}} test -p sonium-fem --test wolfram_solid_mechanics
 
 # Full scalar/structural eigensystem confidence sweep. Live Wolfram checks are
 # additive when WOLFRAMSCRIPT is configured; hermetic references remain the
 # authoritative CI path.
 qa-wolfram-confidence: qa-wolfram-confidence-fast
-    {{cargo}} test -p sonium-qa --test wolfram_scalar_eigenproblems
-    {{cargo}} test -p sonium-qa --test wolfram_disk_membrane
-    {{cargo}} test -p sonium-qa --test wolfram_structural_eigenproblems
-    {{cargo}} test -p sonium-qa --test wolfram_solid_2d_eigenmode
-    {{cargo}} test -p sonium-qa --test wolfram_solid_3d_eigenmode
-    {{cargo}} test -p sonium-qa --test wolfram_solid_3d_bending
-    {{cargo}} test -p sonium-qa --test wolfram_solid_3d_distributed_load
-    {{cargo}} test -p sonium-qa --test wolfram_hyperelastic_cube
-    {{cargo}} test -p sonium-qa --test wolfram_acoustic_horn
-    {{cargo}} test -p sonium-qa --test wolfram_anemometer
-    {{cargo}} test -p sonium-qa --test wolfram_bem_impedance_sphere
-    {{cargo}} test -p sonium-qa --test wolfram_bem_muffler_port_diagnostic
-    {{cargo}} test -p sonium-qa --test wolfram_bem_rectangular_room
-    {{cargo}} test -p sonium-qa --test wolfram_bem_spheres rigid_sphere_far_field_and_public_rcs_match_receiver_definition
-    {{cargo}} test -p sonium-qa --test wolfram_helmholtz_resonator_axisymmetric
-    {{cargo}} test -p sonium-qa --test wolfram_catalytic_converter
-    {{cargo}} test -p sonium-qa --test wolfram_mass_transport_flux_outflow
-    {{cargo}} test -p sonium-qa --test wolfram_mass_transport_localized_reaction
-    {{cargo}} test -p sonium-qa --test wolfram_mass_transport_parallel_plate_reactor
-    {{cargo}} test -p sonium-qa --test wolfram_mass_transport_surrounding_transfer
-    {{cargo}} test -p sonium-qa --test wolfram_multilayer_sphere_radial_average
-    {{cargo}} test -p sonium-qa --test wolfram_multilayer_sphere_3d
-    {{cargo}} test -p sonium-qa --test wolfram_multiphysics
-    {{cargo}} test -p sonium-qa --test wolfram_spherical_capacitor
+    {{cargo}} test -p sonium-fem --test wolfram_scalar_eigenproblems
+    {{cargo}} test -p sonium-fem --test wolfram_disk_membrane
+    {{cargo}} test -p sonium-fem -p sonium-sim-structural-mechanics --test wolfram_structural_eigenproblems
+    {{cargo}} test -p sonium-fem -p sonium-sim-structural-mechanics --test wolfram_solid_2d_eigenmode
+    {{cargo}} test -p sonium-fem --test wolfram_solid_3d_eigenmode
+    {{cargo}} test -p sonium-fem --test wolfram_solid_3d_bending
+    {{cargo}} test -p sonium-fem --test wolfram_solid_3d_distributed_load
+    {{cargo}} test -p sonium-fem --test wolfram_hyperelastic_cube
+    {{cargo}} test -p sonium-fem --test wolfram_acoustic_horn
+    {{cargo}} test -p sonium-fem --test wolfram_anemometer
+    {{cargo}} test -p sonium-bem --test wolfram_bem_impedance_sphere
+    {{cargo}} test -p sonium-bem --test wolfram_bem_muffler_port_diagnostic
+    {{cargo}} test -p sonium-bem --test wolfram_bem_rectangular_room
+    {{cargo}} test -p sonium-bem --test wolfram_bem_spheres rigid_sphere_far_field_and_public_rcs_match_receiver_definition
+    {{cargo}} test -p sonium-fem --test wolfram_helmholtz_resonator_axisymmetric
+    {{cargo}} test -p sonium-fem --test wolfram_catalytic_converter
+    {{cargo}} test -p sonium-fem --test wolfram_mass_transport_flux_outflow
+    {{cargo}} test -p sonium-fem --test wolfram_mass_transport_localized_reaction
+    {{cargo}} test -p sonium-fem --test wolfram_mass_transport_parallel_plate_reactor
+    {{cargo}} test -p sonium-fem --test wolfram_mass_transport_surrounding_transfer
+    {{cargo}} test -p sonium-fem --test wolfram_multilayer_sphere_radial_average
+    {{cargo}} test -p sonium-fem --test wolfram_multilayer_sphere_3d
+    {{cargo}} test -p sonium-fem --test wolfram_multiphysics
+    {{cargo}} test -p sonium-fem --test wolfram_spherical_capacitor
 
 # Mandatory physics regression gate for pull requests touching numerical code.
 # Covers analytical observables, dense/hierarchical/FMM parity, FEM convergence,
@@ -298,10 +304,13 @@ _qa-run-all:
     import tomllib
 
     root = pathlib.Path("{{justfile_directory()}}").parent.parent
-    manifest = tomllib.loads((root / "crates/sonium-qa/Cargo.toml").read_text())
+    import sys
+    sys.path.insert(0, str(root / "scripts"))
+    import qa_targets
+    commands = qa_targets.targets()
     failures = []
     passes = []
-    targets = sorted(manifest["bin"], key=lambda target: target["name"])
+    targets = sorted(commands.values(), key=lambda target: target["name"])
     for target in targets:
         name = target["name"]
         timeout = "900" if name.startswith("qa-bem-") else "300"
@@ -326,8 +335,8 @@ qa-solvers:
     set -uo pipefail
     failures=()
     passes=()
-    for t in {{justfile_directory()}}/bin/solvers_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/../../scripts/qa_targets.py" list solvers)" || exit 1
+    for tname in $targets; do
         if just _qa-run "${tname}" 300; then
             passes+=("${tname}")
         else
@@ -346,8 +355,8 @@ qa-fem:
     set -uo pipefail
     failures=()
     passes=()
-    for t in {{justfile_directory()}}/bin/fem_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/../../scripts/qa_targets.py" list fem)" || exit 1
+    for tname in $targets; do
         if just _qa-run "${tname}" 300; then
             passes+=("${tname}")
         else
@@ -369,8 +378,8 @@ qa-bem:
     # 900s per-binary budget: mesh-convergence / mesh-refinement /
     # optimal-beta sweep across many subdivision×ka combinations and
     # genuinely need more than the qa-deep tier's 300s.
-    for t in {{justfile_directory()}}/bin/bem_*.rs; do
-        tname="qa-$(basename "${t}" .rs | tr '_' '-')"
+    targets="$(python3 "{{justfile_directory()}}/../../scripts/qa_targets.py" list bem)" || exit 1
+    for tname in $targets; do
         if [ "${tname}" = "qa-bem-freq-sweep-recycling" ]; then
             run_cmd=(just _qa-run-features "${tname}" 900 legacy-sims)
         else
@@ -399,9 +408,13 @@ _qa-run bin timeout_seconds="180":
     import sys
     import tempfile
 
+    import sys
+    sys.path.insert(0, str(pathlib.Path("{{justfile_directory()}}").parent.parent / "scripts"))
+    import qa_targets
     bin_name = "{{bin}}"
+    target = qa_targets.targets()[bin_name]
     timeout_seconds = int("{{timeout_seconds}}")
-    cmd = ["{{cargo}}", "run", "-p", "sonium-qa", "--release", "--bin", bin_name]
+    cmd = ["{{cargo}}", "run", "--release", *qa_targets.cargo_args(target)]
     env = os.environ.copy()
     env.setdefault("SONIUM_OUTPUT_DIR", os.path.join(tempfile.gettempdir(), "sonium-qa"))
 
@@ -455,11 +468,11 @@ _qa-run bin timeout_seconds="180":
 
 # Compile the bounded transient structural reference without running its QA main.
 qa-structural-transient-fem-compile:
-    {{cargo}} check -p sonium-qa --offline --features qa-binaries --bin qa-structural-transient-fem-reference
+    {{cargo}} check -p sonium-sim-structural-mechanics --offline --features qa-binaries --example qa-structural-transient-fem-reference
 
 # Compile the bounded force-controlled structural contact reference without running its QA main.
 qa-structural-hyperelastic-3d-force-contact-compile:
-    {{cargo}} check -p sonium-qa --offline --features qa-binaries --bin qa-structural-hyperelastic-3d-force-contact
+    {{cargo}} check -p sonium-sim-structural-mechanics --offline --features qa-binaries --example qa-structural-hyperelastic-3d-force-contact
 
 _qa-run-features bin timeout_seconds features:
     #!/usr/bin/env python3
@@ -469,14 +482,14 @@ _qa-run-features bin timeout_seconds features:
     import sys
     import tempfile
 
+    import sys
+    sys.path.insert(0, str(pathlib.Path("{{justfile_directory()}}").parent.parent / "scripts"))
+    import qa_targets
     bin_name = "{{bin}}"
+    target = qa_targets.targets()[bin_name]
     timeout_seconds = int("{{timeout_seconds}}")
     features = "{{features}}"
-    cmd = [
-        "{{cargo}}", "run", "-p", "sonium-qa", "--release",
-        "--features", features,
-        "--bin", bin_name,
-    ]
+    cmd = ["{{cargo}}", "run", "--release", *qa_targets.cargo_args(target, features.split(","))]
     env = os.environ.copy()
     env.setdefault("SONIUM_OUTPUT_DIR", os.path.join(tempfile.gettempdir(), "sonium-qa"))
 

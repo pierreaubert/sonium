@@ -100,7 +100,7 @@ fn identities(c: &Control, load: &native::Loads) -> Result<[f64; 5], String> {
 fn fixture() -> Result<Fixture, String> {
     serde_json::from_reader(flate2::read::GzDecoder::new(
         include_bytes!(
-            "../goldens/miniqa-refined/AMS/auto_element_selection/spring_load_source.json.gz"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_load_source.json.gz"
         )
         .as_slice(),
     ))

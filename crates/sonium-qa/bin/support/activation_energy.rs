@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn energy_split_matches_original_meint() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/energy_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/energy_reference.json"
         ))
         .unwrap();
         for record in reference["records"].as_array().unwrap() {

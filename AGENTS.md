@@ -104,10 +104,11 @@ Layer 3 - Applications
                        (GEO_30MM operating points, gamma sweep/MTPA,
                        thermal and rotor-stress checks; `motor-sim` CLI)
 
-Layer 4 - Quality Assurance (sibling `sonium-accuracy` workspace)
-  sonium-qa            Standalone validation binaries (qa-bem-*, qa-fem-*, qa-solvers-*).
-                       Run them from ../sonium-accuracy.
-                       `qa-speaker-port-nonlinear` owns the normal 2D
+Layer 4 - Quality Assurance (Sonium workspace)
+  sonium-qa            Shared reference corpus, cross-crate comparisons and release gates.
+                       Crate-owned checks live under the owner’s tests/ directory.
+                       Run from the workspace root using scripts/qa_targets.py or just.
+                       The speaker-modeling crate’s `qa-speaker-port-nonlinear` owns the normal 2D
                        pressure-traction Poiseuille, tiny-drive lumped-limit,
                        compression/energy, and THD gates; `SPEAKER_PORT_3D=1`
                        additionally enables the nightly 3D pipe-flow and exact

@@ -346,7 +346,7 @@ mod tests {
             nodal_stiffness: (1..=4).map(|n| (n, 1.)).collect(),
         };
         let reference:serde_json::Value=serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_runtime_search_reference.json")).unwrap();
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_runtime_search_reference.json")).unwrap();
         for record in reference["records"].as_array().unwrap() {
             let positions: Vec<[f64; 2]> =
                 serde_json::from_value(record["positions"].clone()).unwrap();
@@ -408,7 +408,7 @@ mod tests {
         let interfaces = super::super::contact::original(&model).unwrap();
         let passes = initial(&model, &interfaces, 0.001).unwrap();
         let reference:serde_json::Value=serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_search_reference.json")).unwrap();
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_search_reference.json")).unwrap();
         assert_eq!(passes.iter().map(|p| p.selection.len()).sum::<usize>(), 389);
         for record in reference["records"].as_array().unwrap() {
             let p = passes

@@ -12,7 +12,7 @@ typed="$output_dir/typed"
 failure="$output_dir/failure"
 tmp_dir="$output_dir/.tmp"
 runtime_dir="$output_dir/.runtime"
-checker="$repo_root/crates/sonium-qa/benchmarks/check_speaker_cuda_sk2.py"
+checker="$repo_root/crates/sonium-solvers/benchmarks/check_speaker_cuda_sk2.py"
 
 test "$(uname -s)" = Linux || {
     echo "SK2 CUDA evidence requires Linux" >&2
@@ -57,7 +57,7 @@ run_producer() {
     local binary="$3"
     echo "== SK2 producer: $name =="
     SONIUM_OUTPUT_DIR="$out" \
-        cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin "$binary" \
+        cargo run --release -p sonium-sim-speaker --features 'qa-binaries cuda' --example "$binary" \
         2>&1 | tee "$out/qa_result.log"
 }
 
@@ -72,7 +72,7 @@ fallback_dir="$whole/fallback"
 mkdir -p "$fallback_dir"
 set +e
 SONIUM_OUTPUT_DIR="$fallback_dir" SONIUM_CUDA_FORCE_FALLBACK=1 \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-speaker-cuda-workload \
+    cargo run --release -p sonium-sim-speaker --features 'qa-binaries cuda' --example qa-speaker-cuda-workload \
     > "$whole/fallback_probe.log" 2>&1
 fallback_status=$?
 set -e

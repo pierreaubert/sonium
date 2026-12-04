@@ -170,7 +170,7 @@ mod tests {
     #[test]
     fn deformed_original_mesh_stiffness_matches_engine_with_evolving_thickness() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/source_stiffness_state.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/source_stiffness_state.json"
         ))
         .unwrap();
         let model = Model::original().unwrap();

@@ -14,17 +14,17 @@ const END: f64 = 0.0025;
 const ABS: f64 = 1e-8;
 const REFERENCES: [&[u8]; 2] = [
     include_bytes!(
-        "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_coarse.json.gz"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_coarse.json.gz"
     ),
     include_bytes!(
-        "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_fine.json.gz"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_fine.json.gz"
     ),
 ];
 const MANIFEST: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_gate_references.json"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_gate_references.json"
 );
 const PROOF: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_refinement_validation.json"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/event_source_refinement_validation.json"
 );
 
 #[derive(Deserialize, Serialize)]

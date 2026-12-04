@@ -14,11 +14,11 @@ use std::process::ExitCode;
 const ID: &str = "fem.opencourant.orthotropic-brick.native-parity.v1";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/PROP/PROPSOL_ORTH_Istrain.json");
 const HALF: &str =
-    include_str!("../goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/reference.json");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/reference.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/original_engine.rad");
 const HALF_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/refined_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PROP/PROPSOL_ORTH_Istrain/refined_engine.rad");
 const STARTER_SHA: &str = "d53cda756cffcfd26fd4d67b2c8724872fe1e76db98934621e36094cd7524c18";
 const ENGINE_SHA: &str = "75b2023c1bc8a54a78f09c3a8c80d51ce9b78ebe8ddf3aca4321cde76c557214";
 const DT: f64 = 5e-5;

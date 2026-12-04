@@ -9,13 +9,13 @@ use std::collections::BTreeMap;
 
 const ROOT: &str = "INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM";
 pub const STARTER: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_starter.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_starter.rad"
 );
 pub const ENGINE: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_engine.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_engine.rad"
 );
 pub const MATERIALS: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/materials.inc"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/materials.inc"
 );
 
 #[derive(Debug, serde::Serialize)]

@@ -955,7 +955,7 @@ mod tests {
     #[test]
     fn cached_bounds_match_every_original_axis_control() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_search_bounds_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_search_bounds_reference.json"
         ))
         .unwrap();
         let rows = reference["records"].as_array().unwrap();
@@ -985,7 +985,7 @@ mod tests {
     #[test]
     fn hierarchy_preserves_every_exhaustive_hit_and_original_face_order() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_search_bounds_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_search_bounds_reference.json"
         ))
         .unwrap();
         let rows = reference["records"].as_array().unwrap();
@@ -1039,7 +1039,7 @@ mod tests {
     #[test]
     fn original_face_neighborhood_owners_agree_with_exhaustive_oracle() {
         let source: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_selected_forces_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_selected_forces_reference.json"
         ))
         .unwrap();
         let model = model::original().unwrap();
@@ -1298,7 +1298,7 @@ mod tests {
     fn cycle_release_reimpact_deletion_and_late_force_failure_preserve_source_schedule() {
         use super::super::forces::Step;
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_selected_forces_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_selected_forces_reference.json"
         ))
         .unwrap();
         let model = model::original().unwrap();

@@ -7,9 +7,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-sm1-breadth-fresh}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-sm1-breadth-fresh/artifact}"
-producer="${SONIUM_SM1_PRODUCER:-${target_dir}/release/qa-speaker-driver-cuda-reference}"
-failure_producer="${SONIUM_SM1_FAILURE_PRODUCER:-${target_dir}/release/qa-speaker-modeling-cuda-failure-contract}"
-production_producer="${SONIUM_SM1_PRODUCTION_PRODUCER:-${target_dir}/release/qa-speaker-modeling-cuda-production-frequency}"
+producer="${SONIUM_SM1_PRODUCER:-${target_dir}/release/examples/qa-speaker-driver-cuda-reference}"
+failure_producer="${SONIUM_SM1_FAILURE_PRODUCER:-${target_dir}/release/examples/qa-speaker-modeling-cuda-failure-contract}"
+production_producer="${SONIUM_SM1_PRODUCTION_PRODUCER:-${target_dir}/release/examples/qa-speaker-modeling-cuda-production-frequency}"
 checker="${repo_root}/crates/sonium-sim-speaker-modeling/benchmarks/check_sm1_cuda.py"
 failure_checker="${repo_root}/crates/sonium-sim-speaker-modeling/benchmarks/check_sm1_cuda_failure.py"
 production_checker="${repo_root}/crates/sonium-sim-speaker-modeling/benchmarks/check_sm1_cuda_production_frequency.py"
@@ -75,10 +75,10 @@ status_file="$output_dir/phase-status.tsv"
 
 # Build both production producers in the declared repo-local target tree.
 run_phase build_cuda_producers \
-    cargo build --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-speaker-driver-cuda-reference \
-    --bin qa-speaker-modeling-cuda-failure-contract \
-    --bin qa-speaker-modeling-cuda-production-frequency
+    cargo build --release -p sonium-sim-speaker-modeling --features 'qa-binaries cuda' \
+    --example qa-speaker-driver-cuda-reference \
+    --example qa-speaker-modeling-cuda-failure-contract \
+    --example qa-speaker-modeling-cuda-production-frequency
 
 test -x "$producer" && test -x "$failure_producer" && test -x "$production_producer" || {
     echo "SM1 CUDA producers were not built under $target_dir" >&2

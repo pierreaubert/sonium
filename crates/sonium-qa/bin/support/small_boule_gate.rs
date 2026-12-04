@@ -53,27 +53,27 @@ fn artifacts(case: Case) -> ([&'static [u8]; 2], &'static str) {
         Case::Original => (
             [
                 include_bytes!(
-                    "../../goldens/miniqa-refined/INTERF/INT_7/small_boule/deep_fine_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/deep_fine_reference.json.gz"
                 ),
                 include_bytes!(
-                    "../../goldens/miniqa-refined/INTERF/INT_7/small_boule/next_fine_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/next_fine_reference.json.gz"
                 ),
             ],
             include_str!(
-                "../../goldens/miniqa-refined/INTERF/INT_7/small_boule/gate_reference_pair.json"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/gate_reference_pair.json"
             ),
         ),
         Case::Igsti => (
             [
                 include_bytes!(
-                    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/further_coarse_reference.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/further_coarse_reference.json.gz"
                 ),
                 include_bytes!(
-                    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/further_fine_source.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/further_fine_source.json.gz"
                 ),
             ],
             include_str!(
-                "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/gate_reference_pair.json"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/gate_reference_pair.json"
             ),
         ),
     }
@@ -523,7 +523,7 @@ mod tests {
     #[test]
     fn source_checked_discrete_work_detects_corrupted_internal_energy() {
         let bytes = include_bytes!(
-            "../../goldens/miniqa-refined/INTERF/INT_7/small_boule/native_search_bounds_regression.jsonl.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/native_search_bounds_regression.jsonl.gz"
         );
         let mut text = String::new();
         flate2::read::GzDecoder::new(bytes.as_slice())

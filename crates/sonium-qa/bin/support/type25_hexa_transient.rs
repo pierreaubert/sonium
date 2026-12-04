@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn coupled_original_startup_matches_source_both_time_levels() {
         let source: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_assembly_startup_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_assembly_startup_reference.json"
         ))
         .unwrap();
         for level in ["coarse", "fine"] {
@@ -629,7 +629,7 @@ mod tests {
     #[test]
     fn default_interface_rigid_and_work_startup_match_original_engine() {
         let source: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_history_startup_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_history_startup_reference.json"
         ))
         .unwrap();
         for level in ["coarse", "fine"] {

@@ -58,8 +58,8 @@ jobs:
         run: cargo test -p sonium-mesher cad_import --lib
       - name: Exercise room reference-comparison pipeline
         run: >-
-          cargo run -p sonium-qa --release --features qa-binaries,legacy-sims
-          --bin compare-freefem-room --
+          cargo run -p sonium-sim-room --release --features qa-binaries
+          --example compare-freefem-room --
           --emit-only
           --mesh-source sonium
           --min-freq 80

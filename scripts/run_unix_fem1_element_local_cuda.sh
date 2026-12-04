@@ -24,9 +24,9 @@ export SONIUM_QA_RUNTIME_DISPATCH="${SONIUM_QA_RUNTIME_DISPATCH:-cuda-native}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 
-cargo check -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem1-element-local-cuda
-cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem1-element-local-cuda
-producer="$target_dir/release/qa-fem1-element-local-cuda"
+cargo check -p sonium-compute --features 'qa-binaries cuda' --example qa-fem1-element-local-cuda
+cargo build --release -p sonium-compute --features 'qa-binaries cuda' --example qa-fem1-element-local-cuda
+producer="$target_dir/release/examples/qa-fem1-element-local-cuda"
 test -x "$producer"
 "$producer"
 

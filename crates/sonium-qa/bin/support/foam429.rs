@@ -11,14 +11,14 @@ use sonium_fem::physics::solid::nonlinear_solid::HexExplicitGeom;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const STARTER: &str = include_str!(
-    "../../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_starter.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_starter.rad"
 );
 pub const ENGINE: &str = include_str!(
-    "../../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_engine.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_engine.rad"
 );
 pub const END: f64 = 0.61;
 const DIAGNOSTICS: &str =
-    include_str!("../../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/qadiags.inc");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/qadiags.inc");
 const RHO: f64 = 4.33e-7;
 type Cards<'a> = BTreeMap<&'a str, Vec<&'a str>>;
 

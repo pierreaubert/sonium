@@ -30,14 +30,14 @@ const REFERENCE_HASHES: [&str; 2] = [
 ];
 const ORIGINAL_HASH: &str = "854f2b0d78437e39fe0e3601f9c1b2eddf92bec2bf0ecbe6c1b840801ed5f7c0";
 const ORIGINAL_REFERENCE: &[u8] = include_bytes!(
-    "../../goldens/miniqa-refined/INTERF/INT_7/idel7=2/original_dense_reference.json.gz"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/original_dense_reference.json.gz"
 );
 const REFERENCES: [&[u8]; 2] = [
     include_bytes!(
-        "../../goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_dense_v1_coarse_reference.json.gz"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_dense_v1_coarse_reference.json.gz"
     ),
     include_bytes!(
-        "../../goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_dense_v1_fine_reference.json.gz"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/idel7=2/source_dense_v1_fine_reference.json.gz"
     ),
 ];
 

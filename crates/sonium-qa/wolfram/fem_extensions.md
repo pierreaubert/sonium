@@ -23,14 +23,14 @@ Run from the Sonium workspace:
 
 ```sh
 # Analytical regression path; also included in qa-wolfram-confidence-fast.
-cargo test -p sonium-qa --test wolfram_fluid_dynamics
-cargo test -p sonium-qa --test wolfram_rotating_machine
-cargo test -p sonium-qa --test wolfram_solid_mechanics
+cargo test -p sonium-fem --test wolfram_fluid_dynamics
+cargo test -p sonium-fem --test wolfram_rotating_machine
+cargo test -p sonium-fem --test wolfram_solid_mechanics
 
 # Require live Wolfram comparisons for the same production computations.
-WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-qa --test wolfram_fluid_dynamics
-WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-qa --test wolfram_rotating_machine
-WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-qa --test wolfram_solid_mechanics
+WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-fem --test wolfram_fluid_dynamics
+WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-fem --test wolfram_rotating_machine
+WOLFRAMSCRIPT=/usr/bin/wolframscript cargo test -p sonium-fem --test wolfram_solid_mechanics
 
 # Equivalent strict Just recipe, using the configured executable or PATH.
 just --justfile crates/sonium-qa/Justfile qa-wolfram-fem-extensions-live

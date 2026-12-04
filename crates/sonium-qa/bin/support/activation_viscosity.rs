@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn material_sound_speed_matches_original_m4law_constant() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/material_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/material_reference.json"
         ))
         .unwrap();
         let model = Model::original().unwrap();
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn pressure_and_local_stability_match_unmodified_mqviscb() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/viscosity_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/viscosity_reference.json"
         ))
         .unwrap();
         let model = Model::original().unwrap();

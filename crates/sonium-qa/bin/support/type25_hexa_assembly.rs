@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn original_mesh_startup_matches_original_engine_material_and_nodal_motion() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_assembly_startup_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_assembly_startup_reference.json"
         ))
         .unwrap();
         for level in ["coarse", "fine"] {
@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn original_imposed_master_feedback_and_incremental_slave_motion_are_bit_exact() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_imposed_motion_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_imposed_motion_reference.json"
         ))
         .unwrap();
         let rows = reference["records"].as_array().unwrap();

@@ -25,23 +25,23 @@ const CONTROLS: [(f64, f64, f64); 3] = [
 // The finer solve needs48million drifts; allow rounding at its final clipped step.
 const MAX_CYCLES: usize = 64_000_000;
 const ORIGINAL: &[u8] = include_bytes!(
-    "../../goldens/miniqa-refined/AMS/auto_element_selection/original_reference.json.gz"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_reference.json.gz"
 );
 const ORIGINAL_SHA: &str = "7c646e748a6b3a4b719091fd90c68c81f8919117374430b5dce12785e9a221d2";
 const OBSERVER: &[u8] = include_bytes!(
-    "../../goldens/miniqa-refined/AMS/auto_element_selection/initial_runtime_source.json.gz"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/initial_runtime_source.json.gz"
 );
 const OBSERVER_SHA: &str = "d94fa9620fff60fe90325fe3de69ffe4c8d70954e000d8e2b284926ceb7acdbd";
 const REFINED: [(&[u8], &str); 2] = [
     (
         include_bytes!(
-            "../../goldens/miniqa-refined/AMS/auto_element_selection/source_dense_v2_fine_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/source_dense_v2_fine_reference.json.gz"
         ),
         "4b31358090cf2e222fde66b8b698a997edb30f8e38eabce5de1f39722adfddf0",
     ),
     (
         include_bytes!(
-            "../../goldens/miniqa-refined/AMS/auto_element_selection/source_dense_v3_fine_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/source_dense_v3_fine_reference.json.gz"
         ),
         "52c5c245b876e063ad33c2400ddac2e929b1ffea6b51333ff862830f507a74bf",
     ),

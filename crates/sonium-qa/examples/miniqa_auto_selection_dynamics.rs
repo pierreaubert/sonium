@@ -221,7 +221,7 @@ mod tests {
             native::history::observe(&s, &step, &native::history::Ledger::original(&s)).unwrap();
         let source: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/AMS/auto_element_selection/source_v4_fine_reference.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/source_v4_fine_reference.json.gz"
             )
             .as_slice(),
         ))
@@ -264,7 +264,7 @@ mod tests {
         }
         let fixture: Fixture = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/AMS/auto_element_selection/shell_runtime_source.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/shell_runtime_source.json.gz"
             )
             .as_slice(),
         ))

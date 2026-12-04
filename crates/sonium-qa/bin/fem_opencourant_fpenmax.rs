@@ -12,11 +12,11 @@ const CASE: &str = "INTERF/INT_7/fpenmax";
 const STARTER_SHA: &str = "92126abd359bcd2ac507978e1009b1dbd375dd9a9e5c5f9f878726169134e93b";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/INTERF/INT_7/fpenmax.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_engine.rad");
 const COARSE_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_engine.rad");
 const FINE_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_engine.rad");
 
 fn checksum(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -93,7 +93,7 @@ fn compare(model: &native::Model, refs: &[Golden; 2]) -> Result<QaResult, String
     let end = model.sample(native::END)?;
     let mut result=QaResult::passed(ID).requested_backend("cpu").actual_backend("cpu")
         .reference("original FPENMAX physical problem, two independent timestep refinements with dense history output")
-        .reference_checksum(format!("coarse-sha256:{};fine-sha256:{}",checksum(include_bytes!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz")),checksum(include_bytes!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"))))
+        .reference_checksum(format!("coarse-sha256:{};fine-sha256:{}",checksum(include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz")),checksum(include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"))))
         .input_checksum(format!("starter-sha256:{STARTER_SHA}"))
         .dimension("40 nodes, 26 shells, 240 original constrained coordinates; full duration 100.1")
         .formulation("native initial-penetration exclusion and exact elimination of all prescribed shell DOFs, original assembled mass and inertial work")
@@ -190,13 +190,13 @@ fn run() -> Result<QaResult, String> {
     let refs = [
         read_reference(
             include_bytes!(
-                "../goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
             ),
             COARSE_ENGINE,
             "0.050000",
         )?,
         read_reference(
-            include_bytes!("../goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"),
+            include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"),
             FINE_ENGINE,
             "0.025000",
         )?,
@@ -230,7 +230,7 @@ mod tests {
         let mut refs = [
             read_reference(
                 include_bytes!(
-                    "../goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
+                    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_reference.json.gz"
                 ),
                 COARSE_ENGINE,
                 "0.050000",
@@ -238,7 +238,7 @@ mod tests {
             .unwrap(),
             read_reference(
                 include_bytes!(
-                    "../goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"
+                    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"
                 ),
                 FINE_ENGINE,
                 "0.025000",

@@ -8,10 +8,10 @@ use sonium_fem::physics::solid::nonlinear_solid::HexExplicitGeom;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const STARTER: &str = include_str!(
-    "../../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_starter.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_starter.rad"
 );
 pub const ENGINE: &str = include_str!(
-    "../../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_engine.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_engine.rad"
 );
 pub const END: f64 = 1.01;
 const STARTER_SHA: &str = "2c43a69c0d9bee640bdf13474cb58431593088bea966ab9f18eb45880d10b7da";

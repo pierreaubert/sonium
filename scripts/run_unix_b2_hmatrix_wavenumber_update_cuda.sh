@@ -38,9 +38,9 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo build --release -p sonium-qa --features "qa-binaries,cuda" \
-    --bin qa-bem-cuda-hmatrix-wavenumber-update
-producer="$target_dir/release/qa-bem-cuda-hmatrix-wavenumber-update"
+cargo build --release -p sonium-bem --features "qa-binaries,cuda" \
+    --example qa-bem-cuda-hmatrix-wavenumber-update
+producer="$target_dir/release/examples/qa-bem-cuda-hmatrix-wavenumber-update"
 test -x "$producer" || {
     echo "B2 H-matrix update producer is missing: $producer" >&2
     exit 2
@@ -52,10 +52,10 @@ checker_log="$output_dir/checker.log"
 "$producer" | tee "$log"
 test -s "$artifact"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b2_hmatrix_wavenumber_update_cuda.py" \
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b2_hmatrix_wavenumber_update_cuda.py" \
     "$artifact" "$log" | tee "$checker_log"
 python3 -m py_compile \
-    "$repo_root/crates/sonium-qa/benchmarks/check_b2_hmatrix_wavenumber_update_cuda.py"
+    "$repo_root/crates/sonium-bem/benchmarks/check_b2_hmatrix_wavenumber_update_cuda.py"
 
 # The manifest is deliberately the final write.  Replay it immediately after
 # generation so the published bundle cannot contain a stale QA log digest.

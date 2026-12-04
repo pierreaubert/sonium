@@ -29,7 +29,7 @@ struct Fixture {
 }
 fn validate() -> Result<serde_json::Value, String> {
     let f:Fixture=serde_json::from_reader(flate2::read::GzDecoder::new(include_bytes!(
-        "../goldens/miniqa-refined/AMS/auto_element_selection/contact_initial_runtime_source.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/contact_initial_runtime_source.json.gz"
     ).as_slice())).map_err(|e|e.to_string())?;
     if f.commit != "33e685176cccf0c539a3ce07aa2096985a284e2a"
         || f.full_case_qualified

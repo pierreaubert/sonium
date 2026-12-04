@@ -1,3 +1,6 @@
+#[path = "support/targets.rs"]
+mod targets;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
@@ -26,17 +29,6 @@ fn validation_manifest_is_structurally_valid_and_points_at_registered_bins() {
         .as_array()
         .expect("manifest must contain [[case]] entries");
     assert!(!cases.is_empty(), "manifest must not be empty");
-
-    let cargo: toml::Value = fs::read_to_string(root.join("Cargo.toml"))
-        .expect("read Cargo.toml")
-        .parse()
-        .expect("parse Cargo.toml");
-    let registered = cargo["bin"]
-        .as_array()
-        .expect("Cargo.toml must contain [[bin]] entries")
-        .iter()
-        .filter_map(|entry| entry["name"].as_str())
-        .collect::<BTreeSet<_>>();
 
     let mut ids = BTreeSet::new();
     let allowed_tiers = [
@@ -79,7 +71,12 @@ fn validation_manifest_is_structurally_valid_and_points_at_registered_bins() {
         }
         let bin = table["bin"].as_str().expect("manifest case binary");
         assert!(
-            registered.contains(bin),
+            targets::registered()
+                .get(bin)
+                .is_some_and(
+                    |(package, path)| Some(package.as_str()) == table["crate"].as_str()
+                        && path.is_file()
+                ),
             "{id} references unregistered {bin}"
         );
         let tier = table["tier"].as_str().expect("manifest case tier");

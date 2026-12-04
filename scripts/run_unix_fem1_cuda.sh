@@ -49,7 +49,7 @@ cargo test --release -p sonium-fem --test h1_curved_p2_transfer -- --nocapture
 # native CUDA CSR, with forward/Hermitian actions and f64/Complex64 parity and
 # residency counters. Execute the already-built release producer so the
 # evidence command is stable and cannot be confused with a partial rebuild.
-producer="${SONIUM_FEM1_PRODUCER:-$repo_root/.target-unix-fem1/release/qa-compute-fem-adjoint}"
+producer="${SONIUM_FEM1_PRODUCER:-$repo_root/.target-unix-fem1/release/examples/qa-compute-fem-adjoint}"
 test -x "$producer" || {
     echo "FEM1 release producer is missing or not executable: $producer" >&2
     exit 2

@@ -48,17 +48,8 @@ fn run_qa_binary(name: &str, timeout: Duration) {
         .and_then(Path::parent)
         .expect("sonium-qa must live below the workspace root")
         .to_owned();
-    let mut child = Command::new("cargo")
-        .args([
-            "run",
-            "--quiet",
-            "-p",
-            "sonium-qa",
-            "--features",
-            "qa-binaries",
-            "--bin",
-            name,
-        ])
+    let mut child = Command::new("python3")
+        .args(["scripts/qa_targets.py", "run", name, "--quiet"])
         .current_dir(workspace)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

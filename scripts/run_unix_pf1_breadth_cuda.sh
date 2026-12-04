@@ -6,14 +6,14 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-pf1-breadth-fresh}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-pf1-breadth-fresh/evidence}"
-producer="${SONIUM_PF1_BREADTH_PRODUCER:-${target_dir}/release/qa-pcfan-bdf-cuda-breadth}"
+producer="${SONIUM_PF1_BREADTH_PRODUCER:-${target_dir}/release/examples/qa-pcfan-bdf-cuda-breadth}"
 checker="${repo_root}/crates/sonium-sim-pcfan/benchmarks/check_pf1_breadth_cuda.py"
 
 test "$(uname -s)" = Linux || { echo "PF1 breadth requires Linux" >&2; exit 2; }
 test "$(uname -m)" = x86_64 || { echo "PF1 breadth requires x86_64" >&2; exit 2; }
 test -x "$producer" || {
     echo "PF1 breadth producer is missing or not executable: $producer" >&2
-    echo "Build with CARGO_TARGET_DIR=.target-pf1-breadth-fresh cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-pcfan-bdf-cuda-breadth" >&2
+    echo "Build with CARGO_TARGET_DIR=.target-pf1-breadth-fresh cargo build --release -p sonium-sim-pcfan --features 'qa-binaries cuda' --example qa-pcfan-bdf-cuda-breadth" >&2
     exit 2
 }
 test -f "$checker" || { echo "PF1 breadth checker is missing: $checker" >&2; exit 2; }

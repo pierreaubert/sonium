@@ -178,11 +178,11 @@ mod tests {
     #[test]
     fn damage_resolution_matches_compiled_source_on_every_original_visit() {
         let original: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_failure_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_failure_reference.json"
         ))
         .unwrap();
         let controls: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/damage_resolution_controller_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/damage_resolution_controller_reference.json"
         ))
         .unwrap();
         assert_eq!(
@@ -230,10 +230,10 @@ mod tests {
     #[test]
     fn next_interval_matches_compiled_source_collector_on_all_original_visits() {
         let original =
-            include_bytes!("../../decks/type25_original/hexa8/ha8_failure_reference.json");
+            include_bytes!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_failure_reference.json");
         let source: serde_json::Value = serde_json::from_slice(original).unwrap();
         let controls: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/failure_timestep_controller_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/failure_timestep_controller_reference.json"
         ))
         .unwrap();
         use sha2::{Digest, Sha256};
@@ -301,7 +301,7 @@ mod tests {
     #[test]
     fn localized_rupture_matches_compiled_failure_and_shared_minimum() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_failure_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_failure_reference.json"
         ))
         .unwrap();
         for case in fixture["cases"].as_array().unwrap() {

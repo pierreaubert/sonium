@@ -9,7 +9,7 @@
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad");
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub enum Status {
     Pending,
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn states_match_unmodified_original_fortran_sensor_routines() {
         let source = include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/sensor_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/sensor_reference.json"
         );
         let reference: serde_json::Value = serde_json::from_str(source).unwrap();
         let mut controller = Controller::original().unwrap();

@@ -36,9 +36,172 @@ path = "src/bin/pcfan_opt.rs"
 # Forward GPU backend features to sonium-compute and sonium-fem so the
 # CUDA/Metal arms inside the Picard linear-solve dispatch are compiled in.
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = []
-cuda = ["sonium-compute/cuda", "sonium-fem/cuda"]
+cuda = ["sonium-qa-support/cuda", "sonium-compute/cuda", "sonium-fem/cuda"]
 metal = ["sonium-compute/metal", "sonium-fem/metal"]
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 tempfile = { workspace = true }
+
+[[example]]
+name = "qa-pcfan-adjoint-cuda-contract"
+path = "tests/qa/pcfan_adjoint_cuda_contract.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-structural-calibration-reference"
+path = "tests/qa/pcfan_structural_calibration_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-reduced-adjoint-reference"
+path = "tests/qa/pcfan_reduced_adjoint_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-measured-product-validation-reference"
+path = "tests/qa/pcfan_measured_product_validation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-annular-fwh-empirical"
+path = "tests/qa/fem_annular_fwh_empirical.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-operating-envelope-optimization-reference"
+path = "tests/qa/pcfan_operating_envelope_optimization_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-fidelity-promotion-reference"
+path = "tests/qa/pcfan_fidelity_promotion_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-mesh-convergence-reference"
+path = "tests/qa/pcfan_mesh_convergence_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-actuator-loading-reference"
+path = "tests/qa/pcfan_actuator_loading_reference.rs"
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-structural-fatigue-reference"
+path = "tests/qa/pcfan_structural_fatigue_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-measured-product-evidence-reference"
+path = "tests/qa/pcfan_measured_product_evidence_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-measured-correlation-reference"
+path = "tests/qa/pcfan_measured_correlation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-resolved-adjoint-reference"
+path = "tests/qa/pcfan_resolved_adjoint_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-topology-chain-transfer-reference"
+path = "tests/qa/pcfan_topology_chain_transfer_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-forward-cuda-contract"
+path = "tests/qa/pcfan_forward_cuda_contract.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-predicted-correlation-pipeline-reference"
+path = "tests/qa/pcfan_predicted_correlation_pipeline_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-accelerator-parity-reference"
+path = "tests/qa/pcfan_accelerator_parity_reference.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-operating-envelope-reference"
+path = "tests/qa/pcfan_operating_envelope_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-cfd-independence-reference"
+path = "tests/qa/pcfan_cfd_independence_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-turbulent-transient-adjoint-reference"
+path = "tests/qa/pcfan_turbulent_transient_adjoint_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-bdf-cuda-breadth"
+path = "tests/qa/pcfan_bdf_cuda_breadth.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-cfd-invariants"
+path = "tests/qa/pcfan_cfd_invariants.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-pcfan-mass-balance-reference"
+path = "tests/qa/pcfan_mass_balance_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

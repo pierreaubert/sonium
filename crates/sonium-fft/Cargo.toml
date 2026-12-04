@@ -23,6 +23,7 @@ num-complex = { workspace = true }
 num-traits = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 approx = { workspace = true }
 libloading = { workspace = true }
 realfft = "3"
@@ -41,7 +42,7 @@ getrandom = { version = "0.3", features = ["wasm_js"] }
 default = ["cpu"]
 cpu = []
 metal = ["sonium-compute/metal"]
-cuda = ["sonium-compute/cuda", "dep:cudarc", "dep:libloading"]
+cuda = ["sonium-qa-support/cuda", "sonium-compute/cuda", "dep:cudarc", "dep:libloading"]
 
 [[bench]]
 name = "fft_vs_rustfft"
@@ -63,3 +64,15 @@ required-features = ["cuda"]
 [[bin]]
 name = "fft_x86_evidence"
 path = "src/bin/fft_x86_evidence.rs"
+
+[[example]]
+name = "qa-fft-family-contracts"
+path = "tests/qa/fft_contracts.rs"
+test = true
+harness = false
+
+[[example]]
+name = "qa-fft-checked-execution"
+path = "tests/qa/fft_checked_execution.rs"
+test = true
+harness = false

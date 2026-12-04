@@ -124,7 +124,7 @@ case names. Implementing a case does not remove it from this scope.
 `RESSORT/couple` now has a complete native case gate:
 
 ```bash
-cargo run -p sonium-qa --features qa-binaries --bin qa-fem-opencourant-spring-couple
+cargo run -p sonium-fem --features qa-binaries --example qa-fem-opencourant-spring-couple
 ```
 
 This original model prescribes all twelve nodal coordinates: node 1 is fixed,
@@ -144,7 +144,7 @@ verification. The three generated C3 cases remain separate from these 49.
 `RESSORT/prop_type8/ecrouissage` also has a complete native gate:
 
 ```bash
-cargo run -p sonium-qa --features qa-binaries --bin qa-fem-opencourant-spring-hardening
+cargo run -p sonium-fem --features qa-binaries --example qa-fem-opencourant-spring-hardening
 ```
 
 It integrates the original cyclic velocity function through ten seconds,
@@ -8362,10 +8362,10 @@ are linked from
 [reference_adoption.json](goldens/miniqa-refined/SMOKE_TEST/reference_adoption.json).
 
 ```bash
-cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-opencourant-dmafnlin
-cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-opencourant-twisted-beams
+cargo run -p sonium-qa --release --features qa-binaries --bin qa-fem-opencourant-dmafnlin
+cargo run -p sonium-qa --release --features qa-binaries --bin qa-fem-opencourant-twisted-beams
 # Expected failure: original source regression control.
-cargo run --release -p sonium-qa --features qa-binaries --bin qa-fem-opencourant-twisted-beams -- --original-reference
+cargo run -p sonium-qa --release --features qa-binaries --bin qa-fem-opencourant-twisted-beams -- --original-reference
 ```
 
 Both gates are registered in `validation-manifest.toml`. All 10 focused Rust tests,

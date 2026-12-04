@@ -47,10 +47,10 @@ run_phase iterative-check \
 run_phase facade-check \
     cargo check -p sonium-solvers
 run_phase producer-check \
-    cargo check -p sonium-qa --features 'qa-binaries cuda' --bin qa-solvers-iterative-cuda-failure-matrix
+    cargo check -p sonium-solvers --features 'qa-binaries cuda' --example qa-solvers-iterative-cuda-failure-matrix
 run_phase required-cuda-matrix \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-        --bin qa-solvers-iterative-cuda-failure-matrix
+    cargo run --release -p sonium-solvers --features 'qa-binaries cuda' \
+        --example qa-solvers-iterative-cuda-failure-matrix
 
 if [ -f "$output_dir/solvers_iterative_cuda_failure_matrix.json" ]; then
     sha256sum "$output_dir/solvers_iterative_cuda_failure_matrix.json" \

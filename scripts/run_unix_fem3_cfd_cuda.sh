@@ -7,7 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-fem3-cfd-fresh}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-fem3-cfd-fresh/artifact}"
-producer="${SONIUM_FEM3_STOKES_PRODUCER:-${target_dir}/release/qa-fem3-stokes-cuda}"
+producer="${SONIUM_FEM3_STOKES_PRODUCER:-${target_dir}/release/examples/qa-fem3-stokes-cuda}"
 checker="${repo_root}/crates/sonium-fem/benchmarks/check_fem3_stokes_cuda.py"
 
 test "$(uname -s)" = Linux || { echo "FEM3 Stokes requires Linux" >&2; exit 2; }
@@ -59,7 +59,7 @@ run_phase() {
 run_phase focused_fem_tests \
     cargo test --release -p sonium-fem --lib backend -- --nocapture
 run_phase build_stokes_producer \
-    cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem3-stokes-cuda
+    cargo build --release -p sonium-fem --features 'qa-binaries cuda' --example qa-fem3-stokes-cuda
 test -x "$producer" || { echo "FEM3 Stokes producer missing: $producer" >&2; exit 2; }
 run_phase native_stokes_cuda \
     "$producer"

@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import pathlib
 import sys
+
+from qa_targets import targets
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10 and earlier
@@ -15,7 +17,6 @@ except ModuleNotFoundError:  # Python 3.10 and earlier
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 QA_ROOT = ROOT / "crates" / "sonium-qa"
 MANIFEST = QA_ROOT / "validation-manifest.toml"
-CARGO = QA_ROOT / "Cargo.toml"
 OUTPUT = QA_ROOT / "manifest-inventory.md"
 
 
@@ -26,8 +27,7 @@ def cell(value: object) -> str:
 def render() -> str:
     with MANIFEST.open("rb") as file:
         cases = tomllib.load(file)["case"]
-    with CARGO.open("rb") as file:
-        binaries = tomllib.load(file)["bin"]
+    binaries = targets()
 
     tiers: dict[str, int] = {}
     for case in cases:
@@ -43,7 +43,7 @@ def render() -> str:
         "",
         "## Summary",
         "",
-        f"- Registered Cargo QA binaries: {len(binaries)}",
+        f"- Registered QA commands: {len(binaries)} ({sum(t['kind'] == 'example' for t in binaries.values())} crate-owned examples, {sum(t['kind'] == 'bin' for t in binaries.values())} QA binaries)",
         f"- Manifest-backed validation cases: {len(cases)}",
         "",
         "| Tier | Cases |",

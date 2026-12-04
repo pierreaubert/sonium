@@ -38,6 +38,7 @@ sofa-reader = { workspace = true, optional = true }
 hdf5 = { workspace = true, optional = true }
 
 [features]
+qa-binaries = []
 default = []
 io-sofa = ["dep:hdf5", "dep:sofa-reader"]
 
@@ -46,10 +47,46 @@ name = "generate_external_formats"
 required-features = ["io-sofa"]
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
 tempfile = { workspace = true }
 
 [[bench]]
 name = "field_catalog"
+harness = false
+
+[[example]]
+name = "qa-pcfan-gallery-image-contract"
+path = "tests/qa/pcfan_gallery_image_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-xem-schema-compatibility"
+path = "tests/qa/xem_schema_compatibility.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-xem-consumer-provenance"
+path = "tests/qa/xem_consumer_provenance.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-xem-duplicate-key-rejection"
+path = "tests/qa/xem_duplicate_key_rejection.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-xem-artifact-bundle"
+path = "tests/qa/xem_artifact_bundle.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

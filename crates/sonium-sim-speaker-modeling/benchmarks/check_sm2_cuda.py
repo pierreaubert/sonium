@@ -361,12 +361,16 @@ def check_result(path: Path, artifact_paths: list[Path]) -> None:
     provenance = evidence.get("artifact_provenance")
     if not isinstance(checksums, dict) or not isinstance(provenance, dict):
         fail("QA_RESULT artifact checksums/provenance are missing")
+    producer_sources = (
+        "crates/sonium-sim-speaker-modeling/tests/qa/speaker_driver_sm2_cuda_reference.rs",
+        "crates/sonium-qa/bin/speaker_driver_sm2_cuda_reference.rs",
+    )
     for artifact_path in artifact_paths:
         digest = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
         if checksums.get(artifact_path.name) != f"sha256:{digest}":
             fail(f"QA_RESULT checksum does not match {artifact_path.name}")
         record = provenance.get(artifact_path.name)
-        if not isinstance(record, dict) or record.get("source") != "crates/sonium-qa/bin/speaker_driver_sm2_cuda_reference.rs" or record.get("version") != "v1" or record.get("checksum") != f"sha256:{digest}":
+        if not isinstance(record, dict) or record.get("source") not in producer_sources or record.get("version") != "v1" or record.get("checksum") != f"sha256:{digest}":
             fail(f"QA_RESULT provenance does not bind {artifact_path.name}")
 
     environment = result.get("environment")

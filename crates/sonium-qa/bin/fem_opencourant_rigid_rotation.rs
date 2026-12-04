@@ -26,13 +26,13 @@ const ENGINE_SHA: &str = "6d49836a587fde5e46f520b860b3982261c1ea8de213fa7509a978
 const REFINED_ENGINE_SHA: &str = "9a393d455ee0bb88ca0aab27c817678550e2fb9ae45f5d9df6099a1a90d23c65";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/KIN_CONSTRAINTS/RBODY/ROTA.json");
 const REFINED: &str =
-    include_str!("../goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference.json");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/original_engine.rad");
 const REFINED_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/reference_engine.rad");
 const STARTER: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/original_starter.rad");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/KIN_CONSTRAINTS/RBODY/ROTA/original_starter.rad");
 
 fn checksum(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))

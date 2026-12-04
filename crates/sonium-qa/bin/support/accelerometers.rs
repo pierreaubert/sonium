@@ -10,9 +10,9 @@ use sonium_fem::physics::solid::shell::crash::Q4CrashGeom;
 use std::collections::BTreeMap;
 
 pub const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/ACCELEROMETRES/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_starter.rad");
 pub const ENGINE: &str =
-    include_str!("../../goldens/miniqa-refined/ACCELEROMETRES/original_engine.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_engine.rad");
 
 #[derive(Debug, serde::Serialize)]
 pub struct Shell {

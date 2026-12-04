@@ -20,23 +20,23 @@ use std::{io::Read, process::ExitCode};
 const ID: &str = "fem.opencourant.crasurv-shell.native-parity.v1";
 const DT: f64 = 5e-7;
 const STARTER: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/original_starter.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/original_starter.rad"
 );
 const STARTER_SHA: &str = "952f9dccaf0c7a873a77fd28b830a0aefa4c9ccbed670b6fa72f079e29bd2e3a";
 const ORIGINAL_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/original_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/original_engine.rad"
 );
 const COARSE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_coarse_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_coarse_engine.rad"
 );
 const FINE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_fine_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_fine_engine.rad"
 );
 const COARSE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_coarse_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_coarse_reference.json.gz"
 );
 const FINE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_fine_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI25/test_crasurv_bloc/input_44/v5_fine_reference.json.gz"
 );
 
 fn checksum(bytes: &[u8]) -> String {

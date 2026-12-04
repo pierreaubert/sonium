@@ -17,3 +17,16 @@ sonium-fft = { workspace = true }
 [[bin]]
 name = "bench-compute-macos-evidence"
 path = "bin/compute_macos_evidence.rs"
+
+[dev-dependencies]
+sonium-qa-support.workspace = true
+
+[features]
+qa-binaries = []
+
+[[example]]
+name = "qa-compute-performance-contract"
+path = "tests/qa/compute_performance_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

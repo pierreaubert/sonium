@@ -21,10 +21,10 @@ const ENGINE_SHA: &str = "c111520b1598095fc21457114657b6aa7ec18d5525f9cdb44ff367
 const ORIGINAL: &str =
     include_str!("../goldens/miniqa/LOIS/FOAM/FOAM429/input_100/isolid_101.json");
 const ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_engine.rad"
 );
 const STARTER: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_starter.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_starter.rad"
 );
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 2e-5;
@@ -281,16 +281,16 @@ fn compare(
 }
 
 const COARSE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/sixteenth_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/sixteenth_reference.json.gz"
 );
 const FINE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/thirtysecond_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/thirtysecond_reference.json.gz"
 );
 const COARSE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/sixteenth_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/sixteenth_engine.rad"
 );
 const FINE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/thirtysecond_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/thirtysecond_engine.rad"
 );
 
 fn run() -> Result<QaResult, String> {

@@ -58,12 +58,14 @@ tempfile = { workspace = true }
 libc = { workspace = true }
 
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = []
 gmsh = ["sonium-mesher/mshio"]
 # The CUDA path is intentionally opt-in: loading the CUDA driver is a runtime
 # operation and the portable CPU/f64 golden path must remain available on
 # machines without NVIDIA libraries.
-cuda = [
+cuda = ["sonium-qa-support/cuda",
     "sonium-compute/cuda",
     "sonium-fem/cuda",
     "sonium-bem/cuda",
@@ -71,5 +73,153 @@ cuda = [
 ]
 
 [dev-dependencies]
+anyhow.workspace = true
+half.workspace = true
+sonium-qa.workspace = true
+sonium-qa-support.workspace = true
 sonium-wave = { workspace = true }
 flate2 = { workspace = true }
+
+[[example]]
+name = "qa-speaker-driver-cuda-reference"
+path = "tests/qa/speaker_driver_cuda_reference.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-modeling-cuda-production-frequency"
+path = "tests/qa/speaker_modeling_cuda_production_frequency.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-fem-iterative"
+path = "tests/qa/speaker_fem_iterative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-port-flow-promotion"
+path = "tests/qa/speaker_port_flow_promotion.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-speaker-modeling-sm2-breadth-cuda"
+path = "tests/qa/speaker_modeling_sm2_breadth_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-port-noise"
+path = "tests/qa/speaker_port_noise.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-body-fitted-ported-monolithic"
+path = "tests/qa/body_fitted_ported_monolithic.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-driver-sm2-cuda-reference"
+path = "tests/qa/speaker_driver_sm2_cuda_reference.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-independent-references"
+path = "tests/qa/speaker_independent_references.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-speaker-fem-bem-coupling"
+path = "tests/qa/speaker_fem_bem_coupling.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-aeroacoustics-port-contour"
+path = "tests/qa/fem_aeroacoustics_port_contour.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-body-fitted-monolithic"
+path = "tests/qa/body_fitted_monolithic.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-product-plc"
+path = "tests/qa/product_plc.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-frequency-quantities"
+path = "tests/qa/speaker_frequency_quantities.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-resolved-coupling-reference"
+path = "tests/qa/structural_resolved_coupling_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-port-optim"
+path = "tests/qa/speaker_port_optim.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-speaker-modeling-cuda-failure-contract"
+path = "tests/qa/speaker_modeling_cuda_failure_contract.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-projected-reanalysis"
+path = "tests/qa/speaker_projected_reanalysis.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-modeling-validation"
+path = "tests/qa/speaker_modeling_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-port-nonlinear"
+path = "tests/qa/speaker_port_nonlinear.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[package.metadata.qa-unit-tests]
+core = [
+    "qa-speaker-independent-references",
+    "qa-speaker-port-flow-promotion",
+    "qa-speaker-port-optim",
+]

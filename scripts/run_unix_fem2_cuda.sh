@@ -46,7 +46,7 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem-device-solver \
+cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-fem-device-solver \
     2>&1 | tee "$output_dir/qa_result.log"
 
 # The producer writes its own artifact checksum for the strict checker.  A
@@ -55,7 +55,7 @@ cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem-devi
 (cd "$output_dir" && sha256sum fem_device_solver.json > fem_device_solver.json.sha256)
 set +e
 SONIUM_CUDA_FORCE_FALLBACK=1 \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem-device-solver \
+    cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-fem-device-solver \
     > "$output_dir/fallback_probe.log" 2>&1
 fallback_status=$?
 set -e
@@ -66,7 +66,7 @@ test "$fallback_status" -ne 0 || {
 grep -q "CUDA fallback fault injection is active" "$output_dir/fallback_probe.log"
 grep -q "FAILED" "$output_dir/fallback_probe.log"
 
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_fem2_cuda.py" \
+python3 "$repo_root/crates/sonium-fem/benchmarks/check_fem2_cuda.py" \
     "$output_dir/fem_device_solver.json" "$output_dir/fallback_probe.log" \
     > "$output_dir/fem2_checker_summary.json"
 

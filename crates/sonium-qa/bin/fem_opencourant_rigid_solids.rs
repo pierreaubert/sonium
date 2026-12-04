@@ -18,9 +18,9 @@ const STARTER_SHA: &str = "b0c6e648276beec388b5e939b0db0173b76d59d447df083000b9c
 const ENGINE_SHA: &str = "329dbf11cc7c1b3db183321927ad9fb4baf27b68972563a5361192a3df05749e";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/LOIS/LOI13/solide.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI13/solide/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/original_engine.rad");
 const STARTER: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/LOIS/LOI13/solide/original_starter.rad");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/original_starter.rad");
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 0.001;
 const OUTPUT: f64 = 1e-3;
@@ -315,13 +315,13 @@ fn compare(
 }
 
 const COARSE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/LOIS/LOI13/solide/coarse_reference.json.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/coarse_reference.json.gz");
 const FINE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/LOIS/LOI13/solide/fine_reference.json.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/fine_reference.json.gz");
 const COARSE_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI13/solide/coarse_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/coarse_engine.rad");
 const FINE_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI13/solide/fine_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI13/solide/fine_engine.rad");
 
 fn run() -> Result<QaResult, String> {
     let model = native::Model::original()?;

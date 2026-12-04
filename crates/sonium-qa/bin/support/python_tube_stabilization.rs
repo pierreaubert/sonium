@@ -260,7 +260,7 @@ mod tests {
     #[test]
     fn state_energy_and_forces_match_original_fortran() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_stabilization_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_stabilization_reference.json"
         ))
         .unwrap();
         for case in fixture["cases"].as_array().unwrap() {

@@ -17,19 +17,19 @@ fn artifacts() -> [(&'static [u8], &'static str, f64); 2] {
     [
         (
             include_bytes!(
-                "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/ultrafine_fine_reference.json.gz"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/ultrafine_fine_reference.json.gz"
             ),
             include_str!(
-                "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/ultrafine_fine_engine.rad"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/ultrafine_fine_engine.rad"
             ),
             5e-10,
         ),
         (
             include_bytes!(
-                "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/energy_refined_fine_reference.json.gz"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/energy_refined_fine_reference.json.gz"
             ),
             include_str!(
-                "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/energy_refined_fine_engine.rad"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/energy_refined_fine_engine.rad"
             ),
             2.5e-10,
         ),

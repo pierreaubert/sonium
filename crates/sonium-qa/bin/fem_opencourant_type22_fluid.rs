@@ -20,10 +20,10 @@ const ORIGINAL: &str = include_str!(
     "../goldens/miniqa/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM.json"
 );
 const ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_engine.rad"
 );
 const STARTER: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_starter.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/original_starter.rad"
 );
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 0.01;
@@ -319,16 +319,16 @@ fn compare(
 }
 
 const COARSE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/onehundredtwentyeighth_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/onehundredtwentyeighth_reference.json.gz"
 );
 const FINE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/256_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/256_reference.json.gz"
 );
 const COARSE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/onehundredtwentyeighth_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/onehundredtwentyeighth_engine.rad"
 );
 const FINE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/256_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_22/1D_U-SURF_9ELEMS_LAW6_Linear_EOS_EULER_0.FVM/256_engine.rad"
 );
 
 fn run() -> Result<QaResult, String> {

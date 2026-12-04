@@ -32,9 +32,12 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 tempfile = { workspace = true }
 
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = []
 # Compile parameterized structural CAD sources with MeshLang. Meshing the
 # generated .geo additionally requires Gmsh on PATH (or GMSH_PATH/MESHLANG_GMSH).
@@ -43,4 +46,158 @@ meshlang = ["dep:meshlang-compiler", "dep:sonium-mesher", "sonium-mesher/meshlan
 # backend. CPU FEM assembly remains the trusted host reference; constrained
 # sparse operators, forward/adjoint solves, and residual certification execute
 # through sonium-compute's checked CUDA path.
-cuda = ["dep:sonium-compute", "sonium-compute/cuda"]
+cuda = ["sonium-qa-support/cuda", "dep:sonium-compute", "sonium-compute/cuda"]
+
+[[example]]
+name = "qa-structural-external-deck-provenance"
+path = "tests/qa/structural_external_deck_provenance.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-hyperelastic-3d-force"
+path = "tests/qa/structural_hyperelastic_3d_force.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-external-execution-contract"
+path = "tests/qa/structural_external_execution_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-solid-topology-convergence"
+path = "tests/qa/structural_solid_topology_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-fem-topology-2d-robust"
+path = "tests/qa/structural_fem_topology_2d_robust.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-bounded-references"
+path = "tests/qa/structural_bounded_references.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-transient-fem-reference"
+path = "tests/qa/structural_transient_fem_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-constrained-topology-reference"
+path = "tests/qa/structural_constrained_topology_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-topology-gallery"
+path = "tests/qa/structural_topology_gallery.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-linear-euler-buckling-reference"
+path = "tests/qa/structural_buckling_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-beam-balance"
+path = "tests/qa/structural_beam_balance.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-hyperelastic-3d-contact"
+path = "tests/qa/structural_hyperelastic_3d_contact.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-solid-topology-gallery"
+path = "tests/qa/structural_solid_topology_gallery.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-hyperelastic-3d-force-contact"
+path = "tests/qa/structural_hyperelastic_3d_force_contact.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-beam-convergence"
+path = "tests/qa/structural_beam_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-solid-topology-3d"
+path = "tests/qa/structural_solid_topology_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-nafems-reference"
+path = "tests/qa/structural_nafems_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-beam-modal"
+path = "tests/qa/structural_beam_modal.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-fem-topology-2d"
+path = "tests/qa/structural_fem_topology_2d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-solid-topology-3d-robust"
+path = "tests/qa/structural_solid_topology_3d_robust.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-backend-capabilities"
+path = "tests/qa/structural_backend_capabilities.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-structural-family-references"
+path = "tests/qa/structural_family_references.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

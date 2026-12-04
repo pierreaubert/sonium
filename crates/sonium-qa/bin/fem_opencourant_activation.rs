@@ -27,10 +27,10 @@ use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.activation.discrete-parity.v1";
 const COARSE_REFERENCE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/gate_precise_coarse_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/gate_precise_coarse_reference.json.gz"
 );
 const FINE_REFERENCE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/gate_precise_fine_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/gate_precise_fine_reference.json.gz"
 );
 /// SHA-256 of the compacted gate references (compaction provenance in
 /// `gate_precise_provenance.json`: full-density sources retained next

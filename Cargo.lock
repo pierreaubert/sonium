@@ -1325,6 +1325,7 @@ dependencies = [
  "meshlang-parser",
  "serde",
  "serde_json",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -1338,6 +1339,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sonium-qa-support",
  "tempfile",
  "thiserror 2.0.21",
  "ureq",
@@ -1353,6 +1355,7 @@ dependencies = [
  "meshlang-ast",
  "serde",
  "serde_json",
+ "sonium-qa-support",
  "thiserror 2.0.21",
  "wasm-bindgen",
  "wasm-bindgen-test",
@@ -2486,6 +2489,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sonium-fft",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-direct",
  "sonium-solvers-eigen",
@@ -2514,10 +2518,13 @@ dependencies = [
  "sonium-compute",
  "sonium-fastmath",
  "sonium-mesher",
+ "sonium-qa",
+ "sonium-qa-support",
  "sonium-roomeq",
  "sonium-solvers",
  "sonium-wave",
  "sonium-xem",
+ "tempfile",
  "thiserror 2.0.21",
  "toml",
 ]
@@ -2532,6 +2539,7 @@ dependencies = [
  "serde_json",
  "sonium-compute",
  "sonium-fft",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -2560,8 +2568,12 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sonium-bem",
  "sonium-fastmath",
+ "sonium-qa-support",
+ "sonium-solvers",
  "sonium-topology",
+ "sonium-wave",
  "tempfile",
  "thiserror 2.0.21",
 ]
@@ -2612,6 +2624,7 @@ dependencies = [
  "rand",
  "serde",
  "serde_json",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -2619,9 +2632,11 @@ name = "sonium-fem"
 version = "0.7.4"
 dependencies = [
  "anyhow",
+ "approx",
  "clap",
  "criterion",
  "env_logger",
+ "half",
  "log",
  "meshlang-ast",
  "num-complex 0.4.6",
@@ -2632,11 +2647,15 @@ dependencies = [
  "sha2",
  "sonium-compute",
  "sonium-mesher",
+ "sonium-qa",
+ "sonium-qa-support",
+ "sonium-sim-structural-mechanics",
  "sonium-solvers",
  "sonium-wave",
  "sonium-xem",
  "spec_math",
  "thiserror 2.0.21",
+ "toml",
 ]
 
 [[package]]
@@ -2657,6 +2676,7 @@ dependencies = [
  "serde_json",
  "sonium-compute",
  "sonium-fastmath",
+ "sonium-qa-support",
  "sonium-topology",
 ]
 
@@ -2690,6 +2710,7 @@ dependencies = [
  "robust",
  "serde",
  "serde_json",
+ "sonium-qa-support",
  "sonium-xem",
  "tempfile",
  "thiserror 2.0.21",
@@ -2700,20 +2721,12 @@ name = "sonium-qa"
 version = "0.2.1"
 dependencies = [
  "anyhow",
- "approx",
  "chrono",
  "clap",
- "directories",
- "ed25519-zebra",
- "env_logger",
  "flate2",
  "half",
  "libc",
- "libloading 0.9.0",
  "log",
- "meshlang-ast",
- "meshlang-compiler",
- "meshlang-parser",
  "num-complex 0.4.6",
  "num-traits",
  "pyo3",
@@ -2722,17 +2735,12 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sonium-audio",
  "sonium-bem",
  "sonium-bench",
  "sonium-compute",
  "sonium-coupling",
- "sonium-fastmath",
  "sonium-fem",
- "sonium-fft",
- "sonium-mesher",
- "sonium-roomsim",
- "sonium-sim-jlr",
+ "sonium-qa-support",
  "sonium-sim-motor",
  "sonium-sim-pcfan",
  "sonium-sim-propellers",
@@ -2742,16 +2750,26 @@ dependencies = [
  "sonium-sim-structural-mechanics",
  "sonium-solvers",
  "sonium-solvers-core",
- "sonium-solvers-direct",
- "sonium-solvers-optimization",
- "sonium-solvers-preconditioners",
- "sonium-solvers-sparse",
  "sonium-wave",
  "sonium-xem",
  "spec_math",
  "tempfile",
- "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "sonium-qa-support"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "num-complex 0.4.6",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sonium-compute",
+ "sonium-solvers-core",
+ "tempfile",
 ]
 
 [[package]]
@@ -2770,6 +2788,7 @@ dependencies = [
  "clap",
  "console_error_panic_hook",
  "csv",
+ "ed25519-zebra",
  "js-sys",
  "meshlang-ast",
  "meshlang-compiler",
@@ -2782,6 +2801,7 @@ dependencies = [
  "sonium-compute",
  "sonium-fft",
  "sonium-mesher",
+ "sonium-qa-support",
  "sonium-sim-room",
  "sonium-xem",
  "wasm-bindgen",
@@ -2800,6 +2820,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sonium-qa-support",
 ]
 
 [[package]]
@@ -2825,6 +2846,7 @@ dependencies = [
  "sha2",
  "sonium-compute",
  "sonium-fem",
+ "sonium-qa-support",
  "sonium-solvers",
  "sonium-solvers-optimization",
  "sonium-solvers-time-integration",
@@ -2845,6 +2867,7 @@ dependencies = [
  "sha2",
  "sonium-compute",
  "sonium-fem",
+ "sonium-qa-support",
  "sonium-solvers",
  "sonium-xem",
  "tempfile",
@@ -2872,6 +2895,7 @@ dependencies = [
  "sonium-fastmath",
  "sonium-fem",
  "sonium-mesher",
+ "sonium-qa-support",
  "sonium-roomeq",
  "sonium-solvers",
  "sonium-wave",
@@ -2900,6 +2924,7 @@ dependencies = [
  "sonium-fem",
  "sonium-fft",
  "sonium-mesher",
+ "sonium-qa-support",
  "sonium-roomeq",
  "sonium-sim-speaker-modeling",
  "sonium-solvers",
@@ -2912,10 +2937,12 @@ dependencies = [
 name = "sonium-sim-speaker-modeling"
 version = "0.7.1"
 dependencies = [
+ "anyhow",
  "base64",
  "clap",
  "env_logger",
  "flate2",
+ "half",
  "libc",
  "num-complex 0.4.6",
  "rayon",
@@ -2927,6 +2954,8 @@ dependencies = [
  "sonium-coupling",
  "sonium-fem",
  "sonium-mesher",
+ "sonium-qa",
+ "sonium-qa-support",
  "sonium-solvers",
  "sonium-solvers-optimization",
  "sonium-speaker-contract",
@@ -2951,6 +2980,7 @@ dependencies = [
  "sonium-compute",
  "sonium-fem",
  "sonium-mesher",
+ "sonium-qa-support",
  "sonium-solvers",
  "sonium-xem",
  "tempfile",
@@ -2975,7 +3005,11 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
+ "sonium-bem",
  "sonium-compute",
+ "sonium-fem",
+ "sonium-qa-support",
  "sonium-solvers-core",
  "sonium-solvers-direct",
  "sonium-solvers-eigen",
@@ -2986,7 +3020,9 @@ dependencies = [
  "sonium-solvers-sparse",
  "sonium-solvers-sys",
  "sonium-solvers-time-integration",
+ "tempfile",
  "thiserror 2.0.21",
+ "toml",
  "ureq",
 ]
 
@@ -3193,15 +3229,19 @@ version = "0.6.1"
 dependencies = [
  "approx",
  "criterion",
+ "half",
  "num-complex 0.4.6",
  "num-traits",
  "rayon",
  "serde",
  "serde_json",
+ "sonium-bem",
  "sonium-compute",
  "sonium-fft",
+ "sonium-qa-support",
  "sonium-xem",
  "spec_math",
+ "toml",
 ]
 
 [[package]]
@@ -3220,6 +3260,7 @@ dependencies = [
  "serde_json",
  "sofa-reader",
  "sonium-compute",
+ "sonium-qa-support",
  "tempfile",
  "vtkio",
 ]

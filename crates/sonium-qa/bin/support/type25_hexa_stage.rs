@@ -160,7 +160,7 @@ mod tests {
     fn complete_original_support_tags_match_compiled_source() {
         let model = model::original().unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_nodal_tags_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_nodal_tags_reference.json"
         ))
         .unwrap();
         for row in fixture["records"].as_array().unwrap() {

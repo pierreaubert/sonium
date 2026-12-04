@@ -2,14 +2,16 @@
 
 ## Large validation corpus
 
-The refined OpenCourant goldens and original type 25 replay decks are external
-data. They are excluded from Git; the smaller `goldens/miniqa/` set remains
-checked in for baseline QA. A clean clone can run tests that use checked-in
-fixtures immediately. Tests requiring the external corpus need the matching
-dataset restored under this crate before they run.
+The checked-in fixtures, including `goldens/miniqa/`, support baseline QA
+in a standalone Sonium checkout. Two optional directories link to the
+matching paths under `../sonium-reference/crates/sonium-qa/` (relative to
+the Sonium repository root): `goldens/miniqa-refined/` and
+`decks/type25_original/`. Dedicated generators live in that sibling's
+`scripts/` directory and are also accessible through `sonium/scripts/`.
 
-The checked-in `qa-data.sha256` records the exact bytes of the external corpus.
-From the Sonium repository root, restore and verify it with:
+The `qa-data.sha256` manifest records the exact bytes of the optional corpus.
+Run these commands from the Sonium repository root to populate the sibling
+directory and verify the files.
 
 ```bash
 python3 scripts/qa_data.py hydrate --source /path/to/qa-data
@@ -25,13 +27,7 @@ Quality assurance suite for Sonium. Its checked-in
 [manifest inventory](manifest-inventory.md) is generated from the release
 manifest, so validated-case and binary counts cannot drift from the source.
 
-Each binary prints `SUCCESS` on a passing run and `FAILED` (with details) otherwise. The crate lives in the independent `sonium-accuracy` workspace and is wired into its root `Justfile` as deterministic QA tiers.
-
-## Installation
-
-This crate is internal — it is not published. It consumes the sibling Sonium
-numerical crates through path dependencies and `math-dsp` through the accuracy
-workspace dependency table.
+Crate-specific checks live under the owning crate’s `tests/`. QA retains shared reference data, cross-crate comparisons and release reporting. The [test ownership map](test-ownership.md) lists each target and its source. Run the commands below from the Sonium workspace root.
 
 ## QA Tiers
 
@@ -65,8 +61,8 @@ versioned JSON, Markdown, and SVG artifacts; it does not claim Metal/MPS or
 energy measurements when those were not collected.
 
 ```bash
-RAYON_NUM_THREADS=1 cargo run -p sonium-qa --release --bin bench-compute-macos-evidence
-RAYON_NUM_THREADS=<production-thread-count> cargo run -p sonium-qa --release --bin bench-compute-macos-evidence
+RAYON_NUM_THREADS=1 cargo run -p sonium-bench --release --bin bench-compute-macos-evidence
+RAYON_NUM_THREADS=<production-thread-count> cargo run -p sonium-bench --release --bin bench-compute-macos-evidence
 ```
 
 Set `SONIUM_COMPUTE_EVIDENCE_DIR` to archive the bundle outside `target/`.
@@ -80,17 +76,17 @@ Each Just recipe enforces:
 ## Running a Single Binary
 
 ```bash
-cargo run -p sonium-qa --release --bin qa-bem-basic
-cargo run -p sonium-qa --release --bin qa-fem-analytical-validation
-cargo run -p sonium-qa --release --bin qa-solvers-iterative
-cargo run -p sonium-qa --release --bin qa-pipeline-physics-validation
+cargo run -p sonium-bem --release --features qa-binaries --example qa-bem-basic
+cargo run -p sonium-fem --release --features qa-binaries --example qa-fem-analytical-validation
+cargo run -p sonium-solvers --release --features qa-binaries --example qa-solvers-iterative
+cargo run -p sonium-qa --release --features legacy-sims,qa-binaries --bin qa-pipeline-physics-validation
 ```
 
 ## Cargo Test Harness
 
 Post-October-11 FEM features have an additional
 [Wolfram reference suite and coverage map](wolfram/fem_extensions.md).
-Run `cargo test -p sonium-qa --test wolfram_fluid_dynamics`,
+Run `cargo test -p sonium-fem --test wolfram_fluid_dynamics`,
 `--test wolfram_rotating_machine` and `--test wolfram_solid_mechanics`
 (each named after its `wolfram/*.wls` oracle) for the analytical path, or
 set `WOLFRAMSCRIPT` to require the live engine comparisons.
@@ -99,7 +95,7 @@ set `WOLFRAMSCRIPT` to require the live engine comparisons.
 cargo test -p sonium-qa --release
 ```
 
-Runs a fast smoke harness that executes representative BEM, FEM, and solver QA binaries with timeout + `SUCCESS`/`FAILED` output checks.
+This runs the shared QA contracts. Use `just qa-smoke` for the executable smoke suite.
 
 ## Library Helpers
 

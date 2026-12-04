@@ -10,9 +10,55 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 criterion = { workspace = true }
 meshlang-parser = { workspace = true }
 
 [[bench]]
 name = "ast_bench"
+harness = false
+
+[features]
+qa-binaries = []
+
+[[example]]
+name = "qa-meshlang-spatial-interpolation-reference"
+path = "tests/qa/meshlang_spatial_interpolation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-state-transfer-apply-reference"
+path = "tests/qa/meshlang_state_transfer_apply_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-tooling-contract-reference"
+path = "tests/qa/meshlang_tooling_contract_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-state-transfer-chain-reference"
+path = "tests/qa/meshlang_state_transfer_chain_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-state-transfer-reference"
+path = "tests/qa/meshlang_state_transfer_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-visitor-reference"
+path = "tests/qa/meshlang_visitor_reference.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

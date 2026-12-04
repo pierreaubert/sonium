@@ -6,6 +6,7 @@ license = { workspace = true }
 description = "Recursive-descent parser for MeshLang"
 
 [features]
+qa-binaries = []
 default = ["wasm-exports"]
 wasm-exports = []
 
@@ -22,8 +23,42 @@ wasm-bindgen = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 criterion = { workspace = true }
 
 [[bench]]
 name = "parser_bench"
+harness = false
+
+[[example]]
+name = "qa-meshlang-grammar-contract-reference"
+path = "tests/qa/meshlang_grammar_contract_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-parser-contract-reference"
+path = "tests/qa/meshlang_parser_contract_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-parser-mutation-reference"
+path = "tests/qa/meshlang_mutation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-recovery-fuzz-reference"
+path = "tests/qa/meshlang_recovery_fuzz_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-parser-subtree-reference"
+path = "tests/qa/meshlang_parser_subtree_reference.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

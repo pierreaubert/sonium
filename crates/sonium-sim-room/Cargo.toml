@@ -76,12 +76,14 @@ rand = { workspace = true }
 ed25519-zebra = { workspace = true }
 
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = []
 
 # Enable the optional CUDA GPU paths for `generate-roomeq-data --backend cuda`
 # and dense BLR TBEM assembly (`--dense --dense-backend cuda`). Requires the
 # CUDA toolkit + NVIDIA driver at build/run time.
-cuda = ["sonium-fem/cuda", "sonium-bem/cuda", "sonium-compute/cuda", "sonium-solvers/cuda"]
+cuda = ["sonium-qa-support/cuda", "sonium-fem/cuda", "sonium-bem/cuda", "sonium-compute/cuda", "sonium-solvers/cuda"]
 
 # Enable the optional Apple Silicon Metal GPU path for the dense BLR TBEM
 # assembly (`generate-roomeq-data --dense --dense-backend metal`). macOS only;
@@ -89,4 +91,196 @@ cuda = ["sonium-fem/cuda", "sonium-bem/cuda", "sonium-compute/cuda", "sonium-sol
 metal = ["sonium-bem/metal", "sonium-compute/metal", "sonium-solvers/metal"]
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 tempfile = { workspace = true }
+
+[[example]]
+name = "qa-room-modal-convergence"
+path = "tests/qa/room_modal_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-reciprocity-contract"
+path = "tests/qa/room_reciprocity_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-fem-nodal-gallery"
+path = "tests/qa/room_fem_nodal_gallery.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-spatial-field-reference"
+path = "tests/qa/room_spatial_field_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-multi-listener-reference-correlation"
+path = "tests/qa/room_multi_listener_reference_correlation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-fast-modal-reference"
+path = "tests/qa/room_fast_modal_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-source-power-calibration"
+path = "tests/qa/room_source_power_calibration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-source-calibration"
+path = "tests/qa/room_source_calibration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-gallery-artifacts"
+path = "tests/qa/room_gallery_artifacts.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-source-calibration-fit"
+path = "tests/qa/room_source_calibration_fit.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-fem-spatial-field-reference"
+path = "tests/qa/room_fem_spatial_field_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-room-reference-correlation"
+path = "tests/qa/room_reference_correlation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-treatment-projection"
+path = "tests/qa/room_treatment_projection.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-source-signal-ownership"
+path = "tests/qa/room_source_signal_ownership.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-measured-response-correlation"
+path = "tests/qa/room_measured_response_correlation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-treatment-optimization"
+path = "tests/qa/room_treatment_optimization.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-energy-balance-contract"
+path = "tests/qa/room_energy_balance_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-fem-mesh-convergence"
+path = "tests/qa/room_fem_mesh_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-treatment-spatial-constraint"
+path = "tests/qa/room_treatment_spatial_constraint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "compare-freefem-room"
+path = "tests/qa/compare_freefem_room.rs"
+required-features = ["qa-binaries"]
+test = false
+harness = false
+
+[[example]]
+name = "qa-room-frequency-segment-merge"
+path = "tests/qa/room_frequency_segment_merge.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-spatial-metrics-reference"
+path = "tests/qa/room_spatial_metrics_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-room-treatment-decay-constraint"
+path = "tests/qa/room_treatment_decay_constraint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-treatment-density-filter"
+path = "tests/qa/room_treatment_density_filter.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-backend-parity-contract"
+path = "tests/qa/room_backend_parity_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-mesh-convergence-contract"
+path = "tests/qa/room_mesh_convergence_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-cross-backend-correlation"
+path = "tests/qa/room_cross_backend_correlation.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[package.metadata.qa-unit-tests]
+legacy = [
+    "qa-room-fem-spatial-field-reference",
+]

@@ -318,7 +318,7 @@ mod tests {
     #[test]
     fn prepared_tables_match_retained_starter() {
         let foam = Model::original(Case::Brick).unwrap().foam().unwrap();
-        let expected:Vec<Vec<[f64;2]>>=serde_json::from_str(include_str!("../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/processed_loading_tables.json")).unwrap();
+        let expected:Vec<Vec<[f64;2]>>=serde_json::from_str(include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/processed_loading_tables.json")).unwrap();
         assert_eq!(foam.rates, vec![0., 0.01, 0.1, 1.]);
         assert_eq!(foam.densification_strain, 0.98);
         for (actual, expected) in foam.curves.iter().zip(&expected) {

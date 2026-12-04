@@ -70,6 +70,7 @@ objc2-metal-performance-shaders = { version = "0.3", optional = true, features =
 cc = "1"
 
 [features]
+qa-binaries = []
 default = ["cpu"]
 # CPU host backend. Always-on in practice: every GPU backend reuses the
 # in-house CPU BLAS-2/3 kernels (in `src/cpu/blas2/`, `src/cpu/blas3/`)
@@ -82,7 +83,7 @@ wasm = ["cpu"]
 # NVIDIA CUDA backend via the mature cudarc bindings (cuBLAS + cuSPARSE).
 # Dynamic-loaded so the crate compiles on any host; libcuda.so / cublas /
 # cusparse are resolved at runtime. Supports f32, f64, Complex32, Complex64.
-cuda = ["cpu", "dep:cudarc", "dep:libloading"]
+cuda = ["sonium-qa-support/cuda", "cpu", "dep:cudarc", "dep:libloading"]
 
 # Apple Metal backend via the objc2-metal bindings. Native f32 MSL kernels
 # for SpMV-CSR and BLAS-1/2 (axpy/dot/nrm2/scale, gemv NoTrans); f64 ops are
@@ -103,6 +104,10 @@ metal = [
 bench-openblas = []
 
 [dev-dependencies]
+sonium-bem.workspace = true
+sonium-qa-support.workspace = true
+sonium-solvers.workspace = true
+sonium-wave.workspace = true
 approx = { workspace = true }
 rand = { workspace = true, features = ["small_rng"] }
 tempfile = { workspace = true }
@@ -183,3 +188,266 @@ required-features = ["cuda"]
 [[example]]
 name = "spmvdiag_tmp"
 required-features = ["cuda"]
+
+[[example]]
+name = "qa-compute-compatibility-contract"
+path = "tests/qa/compute_compatibility_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-bem-adjoint"
+path = "tests/qa/compute_bem_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-bem-kernel"
+path = "tests/qa/compute_bem_kernel.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-perf-contract"
+path = "tests/qa/compute_perf_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-scheduler-contract"
+path = "tests/qa/compute_scheduler_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-cold-warm-contract"
+path = "tests/qa/compute_cold_warm_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-block-krylov-workspace"
+path = "tests/qa/compute_block_krylov_workspace.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-specialized-cuda-matrix"
+path = "tests/qa/compute_specialized_cuda_matrix.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-c6-breadth-cuda"
+path = "tests/qa/compute_c6_breadth_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-cfd-backend-parity"
+path = "tests/qa/fem_cfd_backend_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-hmatrix-view"
+path = "tests/qa/bem_cuda_hmatrix_view.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-operation-matrix"
+path = "tests/qa/compute_operation_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-gmres-workspace"
+path = "tests/qa/compute_gmres_workspace.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-csr-spmm-contract"
+path = "tests/qa/compute_csr_spmm_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-nd-view-copy-contract"
+path = "tests/qa/compute_nd_view_copy_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-batched-dense"
+path = "tests/qa/compute_batched_dense_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-transfer-stats"
+path = "tests/qa/compute_transfer_stats.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-properties"
+path = "tests/qa/compute_properties.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-blas"
+path = "tests/qa/compute_blas.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-fft-view-contract"
+path = "tests/qa/compute_fft_view_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-complex-gemv-parity"
+path = "tests/qa/compute_complex_gemv_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-cuda-vendor-comparison"
+path = "tests/qa/compute_cuda_vendor_comparison.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-csr-prebake-contract"
+path = "tests/qa/compute_csr_prebake_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-csr-spmv-contract"
+path = "tests/qa/compute_csr_spmv_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-memory-pool-contract"
+path = "tests/qa/compute_memory_pool_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-operator-tape"
+path = "tests/qa/compute_operator_tape.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-capability-modes"
+path = "tests/qa/compute_capability_modes.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-view-copy-contract"
+path = "tests/qa/compute_view_copy_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-capability-contract"
+path = "tests/qa/compute_capability_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-compute-gmres-residual-contract"
+path = "tests/qa/compute_gmres_residual_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-workloads"
+path = "tests/qa/compute_workloads.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-c2-breadth"
+path = "tests/qa/compute_c2_breadth_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-block-workspace"
+path = "tests/qa/compute_block_workspace.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-fmm-contract"
+path = "tests/qa/compute_fmm_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-strided-contract"
+path = "tests/qa/compute_strided_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-backend-parity"
+path = "tests/qa/compute_backend_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem1-element-local-cuda"
+path = "tests/qa/fem1_element_local_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[package.metadata.qa-unit-tests]
+core = [
+    "qa-compute-capability-contract",
+]

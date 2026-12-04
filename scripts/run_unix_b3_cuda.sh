@@ -45,7 +45,7 @@ case "$producer_root" in
     /*) ;;
     *) producer_root="$repo_root/${producer_root#./}" ;;
 esac
-producer="${SONIUM_B3_PRODUCER:-$producer_root/debug/qa-bem-cuda-matrix}"
+producer="${SONIUM_B3_PRODUCER:-$producer_root/debug/examples/qa-bem-cuda-matrix}"
 test -x "$producer" || {
     echo "B3 prebuilt producer is missing or not executable: $producer" >&2
     exit 2
@@ -55,6 +55,6 @@ test -x "$producer" || {
 artifact="$output_dir/bem_cuda_matrix_report.json"
 (cd "$output_dir" && \
     sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b3_cuda.py" "$artifact"
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b3_cuda.py" "$artifact"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" "$(basename "$artifact").sha256" > checksums.sha256 && sha256sum -c checksums.sha256)
 echo "SUCCESS: B3 CUDA artifact, strict check, and checksums written to $output_dir"

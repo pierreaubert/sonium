@@ -47,20 +47,20 @@ export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 # dense layouts, casts, gather, reductions, CSR SpMV/SpMM/transpose, local
 # contractions, strided views, malformed inputs, overflow, and reference
 # comparisons.  Keep its output as the C2 evidence record.
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-compute-operation-matrix \
+cargo run --release -p sonium-compute --features 'qa-binaries cuda' \
+    --example qa-compute-operation-matrix \
     | tee "$output_dir/compute-operation-matrix.log"
 
 # The ABI-specific BEM/FMM producer publishes per-cell residency counters for
 # the specialised descriptor paths exercised below.
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-compute-specialized-cuda-matrix \
+cargo run --release -p sonium-compute --features 'qa-binaries cuda' \
+    --example qa-compute-specialized-cuda-matrix \
     | tee "$output_dir/compute-specialized-cuda-matrix.log"
 
 # Check the specialized producer before running the longer focused parity
 # suite.  The checker requires a content sidecar so a copied/stale artifact
 # cannot masquerade as the result of this invocation.
-checker="$repo_root/crates/sonium-qa/benchmarks/check_c2_cuda.py"
+checker="$repo_root/crates/sonium-compute/benchmarks/check_c2_cuda.py"
 test -f "$checker" || {
     echo "C2 specialized strict checker is missing: $checker" >&2
     exit 2

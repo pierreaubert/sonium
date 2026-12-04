@@ -7,7 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-fem1-breadth-fresh}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-fem1-breadth-fresh/artifact}"
-producer="${SONIUM_FEM1_P2_PRODUCER:-${target_dir}/release/qa-fem1-p2-cuda}"
+producer="${SONIUM_FEM1_P2_PRODUCER:-${target_dir}/release/examples/qa-fem1-p2-cuda}"
 checker="${repo_root}/crates/sonium-fem/benchmarks/check_fem1_p2_cuda.py"
 
 test "$(uname -s)" = Linux || { echo "FEM1 P2 requires Linux" >&2; exit 2; }
@@ -59,7 +59,7 @@ status_file="$output_dir/phase-status.tsv"
 run_phase admission_tests \
     cargo test --release -p sonium-fem --test fem_cuda_admission -- --nocapture
 run_phase build_p2_producer \
-    cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem1-p2-cuda
+    cargo build --release -p sonium-fem --features 'qa-binaries cuda' --example qa-fem1-p2-cuda
 test -x "$producer" || { echo "FEM1 P2 producer missing: $producer" >&2; exit 2; }
 run_phase native_p2_cuda \
     "$producer"

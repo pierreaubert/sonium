@@ -19,10 +19,10 @@ const ENGINE_SHA: &str = "8c7c472b4527f008f81e86d13cb462de30e3cb079d6e86247325d0
 const ORIGINAL: &str =
     include_str!("../goldens/miniqa/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42.json");
 const ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_engine.rad"
 );
 const STARTER: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_starter.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/original_starter.rad"
 );
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 0.000015625;
@@ -272,16 +272,16 @@ fn compare(
 }
 
 const COARSE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/1024_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/1024_reference.json.gz"
 );
 const FINE: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/2048_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/2048_reference.json.gz"
 );
 const COARSE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/1024_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/1024_engine.rad"
 );
 const FINE_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/2048_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/REFERENCE_STATE_FILES/REFSTA/SOLIDES/law42/2048_engine.rad"
 );
 
 fn run() -> Result<QaResult, String> {

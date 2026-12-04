@@ -161,7 +161,7 @@ pub const SOURCE_NORMAL_CONTROL_SHA256: &str =
 #[cfg(any(test, feature = "qa-binaries"))]
 pub fn source_normal_control_errors() -> Result<Vec<(String, f64)>, String> {
     let bytes = include_bytes!(
-        "../../goldens/miniqa-refined/onefile_rad/type7_damping_source_reference.json"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/onefile_rad/type7_damping_source_reference.json"
     );
     if format!("{:x}", Sha256::digest(bytes)) != SOURCE_NORMAL_CONTROL_SHA256 {
         return Err("compiled TYPE7 source-control hash changed".into());

@@ -68,16 +68,61 @@ env_logger = { workspace = true }
 clap = { workspace = true, optional = true }
 
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = ["cli"]
 
 cli = ["dep:clap"]
 gmsh = ["sonium-sim-speaker-modeling/gmsh"]
-cuda = ["sonium-bem/cuda", "sonium-compute/cuda"]
+cuda = ["sonium-qa-support/cuda", "sonium-bem/cuda", "sonium-compute/cuda"]
 metal = ["sonium-bem/metal", "sonium-compute/metal"]
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 criterion = { workspace = true }
 
 [[bench]]
 name = "frequency_lane_scaling"
+harness = false
+
+[[example]]
+name = "qa-speaker-native-x86-golden"
+path = "tests/qa/speaker_x86_golden.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-cuda-workload"
+path = "tests/qa/speaker_cuda_workload.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-rank-preservation"
+path = "tests/qa/speaker_rank_preservation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-typed-cuda-workload"
+path = "tests/qa/speaker_typed_cuda_workload.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-freq-sweep-recycling"
+path = "tests/qa/bem_freq_sweep_recycling.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-cuda-failure-contract"
+path = "tests/qa/speaker_cuda_failure_contract.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
 harness = false

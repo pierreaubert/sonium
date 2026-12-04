@@ -28,6 +28,7 @@ sonium-solvers-eigen = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
 libc = { workspace = true }

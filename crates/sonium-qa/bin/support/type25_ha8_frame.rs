@@ -130,11 +130,11 @@ mod tests {
     fn frames_match_compiled_pinned_source() {
         for (text, count) in [
             (
-                include_str!("../../decks/type25_original/hexa8/ha8_frame_reference.json"),
+                include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_frame_reference.json"),
                 123,
             ),
             (
-                include_str!("../../decks/type25_original/hexa8/ha8_deformed_frame_reference.json"),
+                include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_deformed_frame_reference.json"),
                 1083,
             ),
         ] {

@@ -19,19 +19,20 @@ fn audio_manifest_cases_are_complete() {
     let mut missing_goldens = Vec::new();
     for case in cases {
         let id = case["id"].as_str().unwrap();
-        let script = manifest_dir()
-            .join("wolfram")
-            .join(case["script"].as_str().unwrap());
+        let owner = manifest_dir().with_file_name(case["package"].as_str().unwrap());
+        let script = owner.join("wolfram").join(case["script"].as_str().unwrap());
         assert!(
             script.is_file(),
             "{id}: missing oracle {}",
             script.display()
         );
         let test = manifest_dir()
+            .join("..")
+            .join(case["package"].as_str().unwrap())
             .join("tests")
             .join(format!("{}.rs", case["test"].as_str().unwrap()));
         assert!(test.is_file(), "{id}: missing test {}", test.display());
-        let golden = manifest_dir()
+        let golden = owner
             .join("wolfram/goldens")
             .join(case["golden"].as_str().unwrap());
         if !golden.is_file() {

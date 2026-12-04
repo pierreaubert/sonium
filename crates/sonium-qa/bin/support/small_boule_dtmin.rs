@@ -6,7 +6,7 @@ use super::{Case, Interface, Model, Shell, checksum, numbers};
 use std::collections::BTreeMap;
 
 const STARTER: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/original_starter.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/original_starter.rad"
 );
 const SHA: &str = "fc0c7bfcaa911c523e5d50f6c4f60e9afb9575cc6fc8b01eb74cc2de7ee927a4";
 
@@ -193,7 +193,7 @@ mod tests {
             gap_penalty::GapContactDamping, quad_gap::quad_gap_response,
         };
         let fixture:serde_json::Value=serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/type7_timestep_reference.json")).unwrap();
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/type7_timestep_reference.json")).unwrap();
         let controls = fixture["controls"].as_array().unwrap();
         assert_eq!(controls.len(), 75);
         for control in controls {
@@ -290,7 +290,7 @@ mod tests {
         let model = model().unwrap();
         let samples = super::super::solve_case(Case::Dtmin, 1e-6, 1e-6).unwrap();
         let compressed = include_bytes!(
-            "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/coarse_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/dtmin_02/coarse_reference.json.gz"
         );
         let reference: serde_json::Value =
             serde_json::from_reader(flate2::read::GzDecoder::new(&compressed[..])).unwrap();

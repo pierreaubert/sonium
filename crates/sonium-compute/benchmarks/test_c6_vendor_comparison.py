@@ -110,7 +110,7 @@ def artifact() -> dict:
             "publication_d2h_operations": basis_count + 1,
         },
         "provenance": {
-            "producer": "crates/sonium-qa/bin/compute_cuda_vendor_comparison.rs",
+            "producer": "crates/sonium-compute/tests/qa/compute_cuda_vendor_comparison.rs",
             "artifact": "cuda_vendor_comparison.json",
             "measurement": "resident CUDA submissions plus one synchronization",
         },

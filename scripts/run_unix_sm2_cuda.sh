@@ -7,7 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-sm2-fresh/cargo}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-sm2-fresh/artifact}"
-producer="${SONIUM_SM2_PRODUCER:-${repo_root}/.target-sm2-fresh/cargo/release/qa-speaker-driver-sm2-cuda-reference}"
+producer="${SONIUM_SM2_PRODUCER:-${repo_root}/.target-sm2-fresh/cargo/release/examples/qa-speaker-driver-sm2-cuda-reference}"
 checker="${repo_root}/crates/sonium-sim-speaker-modeling/benchmarks/check_sm2_cuda.py"
 
 test "$(uname -s)" = Linux || {
@@ -77,8 +77,8 @@ run_phase() {
 # Build the production producer in the fresh repo-local target. This keeps
 # the proof independent from any stale default target artifacts.
 run_phase build_sm2_producer \
-    cargo build --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-speaker-driver-sm2-cuda-reference
+    cargo build --release -p sonium-sim-speaker-modeling --features 'qa-binaries cuda' \
+    --example qa-speaker-driver-sm2-cuda-reference
 test -x "$producer" || {
     echo "SM2 producer build did not create executable: $producer" >&2
     exit 1

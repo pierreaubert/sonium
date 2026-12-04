@@ -2743,7 +2743,7 @@ impl TetraMaterialAssembly {
 
     pub fn original() -> Result<Self, String> {
         let mut model: Model = serde_json::from_str(include_str!(
-            "../../decks/type25_original/tetra4/model.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
         ))
         .map_err(|e| e.to_string())?;
         let fixed_shells = FixedShellObstacles::original(&model)?;

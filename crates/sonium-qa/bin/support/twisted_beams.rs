@@ -22,7 +22,7 @@ const YOUNG: f64 = 29_000_000.;
 const NU: f64 = 0.22000001;
 const RHO: f64 = 7.34e-4;
 const THICKNESS: f64 = 0.32;
-const MESH: &str = include_str!("../../goldens/miniqa-refined/SMOKE_TEST/TWISBEAMD0B");
+const MESH: &str = include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/TWISBEAMD0B");
 
 pub struct Model {
     pub ids: Vec<usize>,

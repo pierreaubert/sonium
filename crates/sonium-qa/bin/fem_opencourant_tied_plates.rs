@@ -16,9 +16,9 @@ const STARTER_SHA: &str = "8f7fb77ce259af3211360235e085d912e7ddf58bc158769b2a740
 const ENGINE_SHA: &str = "a66412ecac1cec7c85d6126879a27d04126e489d9e7e879982351c080e1fe6bd";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/INTERF/INT_2/pl_dam_ilev.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_engine.rad");
 const STARTER: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_starter.rad");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_starter.rad");
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 1e-7;
 const OUTPUT: f64 = 1e-4;
@@ -407,10 +407,10 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     const COARSE: &[u8] = include_bytes!(
-        "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_coarse_reference.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_coarse_reference.json.gz"
     );
     const COARSE_ENGINE: &str = include_str!(
-        "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_coarse_engine.rad"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_coarse_engine.rad"
     );
     #[test]
     fn original_identity_and_physical_changes_are_checked() {
@@ -491,10 +491,10 @@ mod tests {
     #[test]
     fn noise_floor_path_rejects_real_native_signal() {
         const FINE: &[u8] = include_bytes!(
-            "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_reference.json.gz"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_reference.json.gz"
         );
         const FINE_ENGINE: &str = include_str!(
-            "../goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_engine.rad"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/balance_fine_engine.rad"
         );
         let refs = [
             read_reference(COARSE, COARSE_ENGINE, ".00028125").unwrap(),

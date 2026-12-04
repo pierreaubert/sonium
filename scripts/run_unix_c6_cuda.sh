@@ -47,8 +47,8 @@ export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
 # Both binaries require a native CUDA context themselves.  A missing device,
 # an execution error, or an artifact-write error exits non-zero here.
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-bem-cuda-matrix
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-compute-fem-adjoint
+cargo run --release -p sonium-bem --features 'qa-binaries cuda' --example qa-bem-cuda-matrix
+cargo run --release -p sonium-fem --features 'qa-binaries cuda' --example qa-compute-fem-adjoint
 
 python3 "$repo_root/crates/sonium-compute/benchmarks/summarize_cuda_evidence.py" \
     "$output_dir/bem_cuda_matrix_report.json" \

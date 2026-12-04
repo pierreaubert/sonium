@@ -437,7 +437,7 @@ mod tests {
     fn pressure_matches_actual_original_material_caller_exactly() {
         use std::io::Read;
         let compressed = include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_pressure_caller_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_pressure_caller_reference.json.gz"
         );
         let mut text = String::new();
         flate2::read::GzDecoder::new(&compressed[..])
@@ -465,7 +465,7 @@ mod tests {
     fn rate_material_update_matches_compiled_original_m2law_exactly() {
         use std::io::Read;
         let compressed =
-            include_bytes!("../../decks/type25_original/hexa8/ha8_law2_rates_reference.json.gz");
+            include_bytes!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_law2_rates_reference.json.gz");
         let mut text = String::new();
         flate2::read::GzDecoder::new(&compressed[..])
             .read_to_string(&mut text)
@@ -510,7 +510,7 @@ mod tests {
     #[test]
     fn local_coordinates_match_original_absolute_rotation_exactly() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_local_coordinates_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_local_coordinates_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -540,7 +540,7 @@ mod tests {
     #[test]
     fn bulk_pressure_matches_source_and_rejects_timestep_length_substitution() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_viscosity_pressure_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_viscosity_pressure_reference.json"
         ))
         .unwrap();
         let mut old_failures = 0;
@@ -569,7 +569,7 @@ mod tests {
     #[test]
     fn fully_faded_material_visits_match_compiled_original_return_mapping() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_faded_material_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_faded_material_reference.json"
         ))
         .unwrap();
         assert_eq!(fixture["shear"], 0.);
@@ -776,11 +776,11 @@ mod tests {
     #[test]
     fn point_forces_and_feedback_match_complete_compiled_s8zfint3() {
         let operators: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_operator_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_operator_reference.json"
         ))
         .unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_force_bulk_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_force_bulk_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();

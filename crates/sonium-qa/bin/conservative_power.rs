@@ -6,10 +6,12 @@
 //! contract, not a claim that every coupled FEM/BEM scheduler or
 //! preconditioner is release-complete.
 
-use num_complex::Complex64;
-use sonium_bem::core::coupling::ConservativeTraceTransfer;
+#[path = "../../sonium-sim-speaker-modeling/tests/conservative_power_ledger.rs"]
+mod ledger;
+#[path = "../../sonium-bem/tests/conservative_power_transfer.rs"]
+mod transfer;
+
 use sonium_qa::QaResult;
-use sonium_sim_speaker_modeling::{PowerLedger, PowerLedgerTolerance};
 use std::time::Instant;
 
 const CASE_ID: &str = "coupling.conservative-power-contracts.v1";
@@ -25,49 +27,16 @@ struct Metrics {
 
 fn run() -> Result<Metrics, String> {
     let started = Instant::now();
-    let transfer = ConservativeTraceTransfer::try_new(
-        vec![vec![(0, 0.5), (1, 0.5)]],
-        vec![1.0, 1.0],
-        vec![2.0],
-    )
-    .map_err(|error| format!("valid conservative transfer rejected: {error:?}"))?;
-    let source = [Complex64::new(2.0, -1.0), Complex64::new(2.0, -1.0)];
-    let target = transfer
-        .apply(&source)
-        .map_err(|error| format!("trace transfer failed: {error:?}"))?;
-    let transfer_constant_error = (target[0] - source[0]).norm();
-    let weighted_adjoint_error = transfer
-        .check_adjoint(
-            &[Complex64::new(1.0, 2.0), Complex64::new(-3.0, 1.0)],
-            &[Complex64::new(2.0, -1.0)],
-        )
-        .map_err(|error| format!("weighted adjoint check failed: {error:?}"))?;
-
-    let ledger = PowerLedger::from_components(10.0, 2.0, 1.0, 0.5, 0.2, 0.3, 4.0, 2.0)
-        .map_err(|error| format!("valid power ledger rejected: {error:?}"))?;
-    let closure = ledger
-        .close(PowerLedgerTolerance {
-            absolute_w: 1.0e-12,
-            relative: 1.0e-12,
-        })
-        .map_err(|error| format!("power ledger did not close: {error:?}"))?;
-
-    let mut typed_rejections = 0;
-    if ConservativeTraceTransfer::try_new(vec![vec![(0, 1.0), (0, 0.0)]], vec![1.0], vec![1.0])
-        .is_err()
-    {
-        typed_rejections += 1;
-    }
-    if PowerLedger::from_components(f64::NAN, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).is_err() {
-        typed_rejections += 1;
-    }
+    let (transfer_constant_error, weighted_adjoint_error, transfer_rejections) = transfer::check()?;
+    let (power_relative_residual, ledger_rejections) = ledger::check()?;
+    let typed_rejections = transfer_rejections + ledger_rejections;
     if typed_rejections != 2 {
         return Err("invalid coupling/power inputs were not rejected".into());
     }
     Ok(Metrics {
         transfer_constant_error,
         weighted_adjoint_error,
-        power_relative_residual: closure.relative_residual,
+        power_relative_residual,
         typed_rejections,
         elapsed_ms: started.elapsed().as_millis() as u64,
     })

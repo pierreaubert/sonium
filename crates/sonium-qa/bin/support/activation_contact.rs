@@ -280,7 +280,7 @@ mod tests {
     fn all_contact_geometry_matches_original_orientation_and_area_routines() {
         let interfaces = original(&Model::original().unwrap()).unwrap();
         let reference:serde_json::Value=serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_geometry_reference.json")).unwrap();
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/contact_geometry_reference.json")).unwrap();
         for record in reference["records"].as_array().unwrap() {
             let sid = record["surface"].as_u64().unwrap() as usize;
             let surface = interfaces

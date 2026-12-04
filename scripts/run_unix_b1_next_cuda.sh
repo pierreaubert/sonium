@@ -48,15 +48,15 @@ lscpu > "$output_dir/lscpu.txt"
 artifact="$output_dir/bem_cuda_pair_field_report.json"
 log="$output_dir/b1-next-cuda-run.log"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-  --bin qa-bem-cuda-pair-field > "$log" 2>&1
+cargo run --release -p sonium-bem --features 'qa-binaries cuda' \
+  --example qa-bem-cuda-pair-field > "$log" 2>&1
 
 (
     cd "$output_dir"
     sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256"
     sha256sum -c "$(basename "$artifact").sha256"
 )
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b1_cuda.py" "$artifact"
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b1_cuda.py" "$artifact"
 (
     cd "$output_dir"
     sha256sum \

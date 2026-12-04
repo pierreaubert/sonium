@@ -34,5 +34,28 @@ name = "jlr-bench"
 path = "src/bin/jlr_bench.rs"
 
 [features]
+qa-binaries = []
 default = []
-cuda = ["dep:cudarc"]
+cuda = ["sonium-qa-support/cuda", "dep:cudarc"]
+
+[dev-dependencies]
+sonium-qa-support.workspace = true
+
+[[example]]
+name = "qa-jlr-lbm"
+path = "tests/qa/jlr_lbm_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-jlr-paper-tau-regularized"
+path = "tests/qa/jlr_paper_tau_regularized.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-jlr-paper-tau-parabolic-inlet"
+path = "tests/qa/jlr_paper_tau_parabolic_inlet.rs"
+required-features = ["qa-binaries"]
+test = true

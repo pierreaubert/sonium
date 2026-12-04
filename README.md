@@ -91,7 +91,7 @@ All solvers are generic over f32/f64/Complex32/Complex64 via `ComplexField`.
 
 | Crate | What it is |
 |---|---|
-| `sonium-qa` | Standalone accuracy-validation binaries (`qa-bem-*`, `qa-fem-*`, `qa-solvers-*`, …) with Wolfram-derived goldens |
+| `sonium-qa` | Shared reference data, cross-crate validation and release reporting. [Test ownership](crates/sonium-qa/test-ownership.md) lists crate-local checks. |
 | `sonium-bench` | Vendor-comparison and performance harnesses |
 
 ## Requirements
@@ -146,6 +146,11 @@ compilation — use `cargo check` for iteration); `release`/`bench` use
 release + line tables without LTO for perf work.
 
 ## Testing and QA
+
+Baseline tests use the fixtures in this repository. The optional refined
+OpenCourant goldens, type 25 replay decks and their dedicated generators
+live in the sibling `sonium-reference/` directory. See the
+[QA corpus instructions](crates/sonium-qa/README.md#large-validation-corpus).
 
 - Unit/integration tests live per crate and validate against analytical
   references from `sonium-wave` (BEM scattering, FEM physics modules,

@@ -45,8 +45,8 @@ lscpu > "$output_dir/lscpu.txt"
 artifact="$output_dir/bem_cuda_quad4_real_report.json"
 log="$output_dir/b1-quad4-real-cuda-run.log"
 
-cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-bem-cuda-quad4-real
-producer="$target_dir/release/qa-bem-cuda-quad4-real"
+cargo build --release -p sonium-bem --features 'qa-binaries cuda' --example qa-bem-cuda-quad4-real
+producer="$target_dir/release/examples/qa-bem-cuda-quad4-real"
 test -x "$producer"
 "$producer" > "$log" 2>&1
 test -s "$artifact"
@@ -56,8 +56,8 @@ test -s "$artifact"
     sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256"
     sha256sum -c "$(basename "$artifact").sha256"
 )
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b1_quad4_real_cuda.py" "$artifact"
-python3 -m py_compile "$repo_root/crates/sonium-qa/benchmarks/check_b1_quad4_real_cuda.py"
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b1_quad4_real_cuda.py" "$artifact"
+python3 -m py_compile "$repo_root/crates/sonium-bem/benchmarks/check_b1_quad4_real_cuda.py"
 
 # Write the final manifest only after the producer and checker have stopped
 # changing evidence, then replay it immediately.

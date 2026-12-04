@@ -92,10 +92,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "prescribed-kinematics-replay",
-      "reviewed_entry": "bin/fem_airbag.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_airbag.rs",
       "scope": "Native monitored-volume updates with prescribed bag kinematics; no coupled spatial bag evolution.",
       "source_mentions": [
-        "bin/fem_airbag.rs"
+        "../sonium-fem/tests/qa/fem_airbag.rs"
       ],
       "deck_sha256": {
         "JETV41B_0000.rad": "280721dc495dbf5722e6802e33d3ec7ab433a6d1171da791d1349cdfe155ddd3",
@@ -486,10 +486,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/support/crash_box_golden.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/support/crash_box_golden.rs",
       "scope": "Original Q4 crash box impact history; execution status must be checked separately.",
       "source_mentions": [
-        "bin/support/crash_box_golden.rs"
+        "../sonium-fem/tests/qa/support/crash_box_golden.rs"
       ],
       "deck_sha256": {
         "BOX1BL_0000.rad": "58ff657f3ce81dc0499f7054cc1847ca5f90a4bf100f0b01bbac3fd7f79dd8a4",
@@ -2912,11 +2912,11 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/fem_foam_native.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_foam_native.rs",
       "scope": "Native constitutive evolution; separate generated foam spatial fixtures are not original miniqa parity.",
       "source_mentions": [
-        "bin/fem_foam_laws.rs",
-        "bin/fem_foam_native.rs"
+        "../sonium-fem/tests/qa/fem_foam_native.rs",
+        "bin/fem_foam_laws.rs"
       ],
       "deck_sha256": {
         "M50B_0000.rad": "02615d6c297ab00c60078beb11d70df89fe4c2ab55fd3dd22fc4b6f15bb9b753",
@@ -2983,7 +2983,7 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/support/foam_material_golden.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/support/foam_material_golden.rs",
       "scope": "Native material-point replay from independently imposed volume; no spatial solve.",
       "source_mentions": [
         "bin/fem_foam_laws.rs"
@@ -3041,7 +3041,7 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/support/foam_material_golden.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/support/foam_material_golden.rs",
       "scope": "Native material-point replay from independently imposed volume; no spatial solve.",
       "source_mentions": [],
       "deck_sha256": {
@@ -3228,8 +3228,8 @@
       "reviewed_entry": "bin/fem_crash_laws.rs",
       "scope": "Constitutive replay driven by harvested kinematics; not independent full spatial evolution.",
       "source_mentions": [
-        "bin/fem_crash_laws.rs",
-        "bin/fem_foam_native.rs"
+        "../sonium-fem/tests/qa/fem_foam_native.rs",
+        "bin/fem_crash_laws.rs"
       ],
       "deck_sha256": {
         "CISA12_0000.rad": "ede981891a6dbae48c9847510e3873ba986cd2caf80127fac41ec7e2d196a6ad",
@@ -3309,11 +3309,11 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/fem_foam_native.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_foam_native.rs",
       "scope": "Native constitutive evolution; separate generated foam spatial fixtures are not original miniqa parity.",
       "source_mentions": [
-        "bin/fem_foam_laws.rs",
-        "bin/fem_foam_native.rs"
+        "../sonium-fem/tests/qa/fem_foam_native.rs",
+        "bin/fem_foam_laws.rs"
       ],
       "deck_sha256": {
         "COMP_0000.rad": "5ff1f14c3407ce691844a15d6f08717cf56fced1eacc3c1767952831a543a1db",
@@ -3534,10 +3534,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_damping_all_nodes.rs",
+      "reviewed_entry": "../sonium-solvers/tests/qa/fem_opencourant_damping_all_nodes.rs",
       "scope": "Both original ten-spring chains with assembled stiffness, lumped mass and alpha=40 damping on all nodes; all 472 physical histories, dissipated work and native half-step checked.",
       "source_mentions": [
-        "bin/fem_opencourant_damping_all_nodes.rs"
+        "../sonium-solvers/tests/qa/fem_opencourant_damping_all_nodes.rs"
       ],
       "deck_sha256": {
         "DAMPC_0000.rad": "7fe53accfd277eb0effe73a5acc85006bacf371685e4339c314d92d07adae574",
@@ -3774,10 +3774,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_moving_frame.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_moving_frame.rs",
       "scope": "Full native finite rigid-body and independent ballistic motion; moving skew projection of all 70 physical histories. Validated timestep-only reference refinement resolves zero local acceleration; original reference retained.",
       "source_mentions": [
-        "bin/fem_opencourant_moving_frame.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_moving_frame.rs"
       ],
       "deck_sha256": {
         "THFRAME_0000.rad": "93f5875d421c9ef72e5abad72b7eb3fb896b728514853d4eee29877c4e7d9197",
@@ -3889,10 +3889,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_type13_hardening7.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_type13_hardening7.rs",
       "scope": "Complete original beam-spring with axial hysteresis, nonlinear shear, shear couples, free transverse and angular dynamics; all physical histories, independent native work balance and half-step study.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_type13_hardening7.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_type13_hardening7.rs"
       ],
       "deck_sha256": {
         "R01CV3_0000.rad": "9683f911bcfc86f09103f8416d94185ae0ad211cb6b20f5be1aa4cbb69726f01",
@@ -3940,10 +3940,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_type4_hardening7.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_type4_hardening7.rs",
       "scope": "Complete original free transverse trajectory with finite-rotation axial H=7 hysteresis, original imposed X velocity, all physical histories, half-step and independent native work balance.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_type4_hardening7.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_type4_hardening7.rs"
       ],
       "deck_sha256": {
         "R01CV3_0000.rad": "cd0b8b292373bf92fce40d6be2b0cda78dde21d12e46e1dbe5f62ecf3f66fbaa",
@@ -3999,10 +3999,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "original-constrained-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_hardening6.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_hardening6.rs",
       "scope": "Original full H=6 cyclic trajectory; native nonlinear unloading, original velocity input, all physical channels with explicit staggered velocity sampling, half-step and energy-residual checks.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_hardening6.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_hardening6.rs"
       ],
       "deck_sha256": {
         "R01CV3_0000.rad": "4c578fcdf8b3d969097015c7b227b4376f3d6cd8f5aa69c42094fc11cc8d11b2",
@@ -4171,10 +4171,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "original-constrained-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_couple.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_couple.rs",
       "scope": "Complete original two-node spring with all prescribed velocities, native coupled rupture and energy evolution; all physical history channels and half-step study. Standard 1% numerical parity, not vendor self-replay tolerance.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_couple.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_couple.rs"
       ],
       "deck_sha256": {
         "TYPE8M_0000.rad": "174a0c0e07509d422bcae0fffd43eadfef9c6c39f933aee3b60fc34a1379ae0b",
@@ -4294,10 +4294,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_type25.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_type25.rs",
       "scope": "Complete native spatial trajectory with radial shear hardening and bending; all histories and native half-step pass against independently refined external timestep. Original coarse reference retained; runtime proves only timestep/print controls changed.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_type25.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_type25.rs"
       ],
       "deck_sha256": {
         "SPR250_0000.rad": "a491ba35124c782e7178b28663d63f899f789b05c0e22d47f55b99e03c74cb46",
@@ -4352,10 +4352,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "spatial-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_type32.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_type32.rs",
       "scope": "Complete pretension/locking and free-vibration trajectory; all histories pass against two independently refined external timesteps. Runtime engine-diff checks allow only timestep/print changes; original coarse golden retained as diagnostic.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_type32.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_type32.rs"
       ],
       "deck_sha256": {
         "SPR_PRE_2FLAG_0000.rad": "41ef9e762331b5d746ab793a776bc34c4c1d92953d95b32d5ace21ee16bbc16f",
@@ -4413,10 +4413,10 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "original-constrained-parity-implemented",
-      "reviewed_entry": "bin/fem_opencourant_spring_hardening.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_opencourant_spring_hardening.rs",
       "scope": "Complete original cyclic spring with five native H=0/1/2/4/5 modes, original prescribed velocities, all physical channels, energy-residual consistency and half-step study. Standard 1% numerical parity, not vendor replay tolerance.",
       "source_mentions": [
-        "bin/fem_opencourant_spring_hardening.rs"
+        "../sonium-fem/tests/qa/fem_opencourant_spring_hardening.rs"
       ],
       "deck_sha256": {
         "TYPE8H1_0000.rad": "ec93a463ac001f16d00e0cc4733faecd15a71c3136cba2ed3fee7e225898ba61",
@@ -4610,11 +4610,11 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/fem_rupture_native.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_rupture_native.rs",
       "scope": "Native coupled fracture along prescribed strain paths; no full original spatial fracture solve.",
       "source_mentions": [
-        "bin/fem_rupture.rs",
-        "bin/fem_rupture_native.rs"
+        "../sonium-fem/tests/qa/fem_rupture.rs",
+        "../sonium-fem/tests/qa/fem_rupture_native.rs"
       ],
       "deck_sha256": {
         "1ELEM_SAMP_0000.rad": "b1d41680ae9584f28fc826c50ae2023d5e23023490040ca95a0452ea73c0b937",
@@ -4698,11 +4698,11 @@
       "golden_case_matches": true,
       "golden_normal_termination": true,
       "native_coverage": "material-replay",
-      "reviewed_entry": "bin/fem_rupture_native.rs",
+      "reviewed_entry": "../sonium-fem/tests/qa/fem_rupture_native.rs",
       "scope": "Native coupled fracture along prescribed strain paths; no full original spatial fracture solve.",
       "source_mentions": [
-        "bin/fem_rupture.rs",
-        "bin/fem_rupture_native.rs"
+        "../sonium-fem/tests/qa/fem_rupture.rs",
+        "../sonium-fem/tests/qa/fem_rupture_native.rs"
       ],
       "deck_sha256": {
         "1SHELL_0000.rad": "39f2a6b5554dcf40118dc414383c0e47932e7baf29ad1136de52718685347288",

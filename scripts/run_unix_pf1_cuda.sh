@@ -10,7 +10,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-unix-pf1}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/target/sonium-unix-pf1}"
-producer="${SONIUM_PF1_PRODUCER:-${target_dir}/release/qa-pcfan-forward-cuda-contract}"
+producer="${SONIUM_PF1_PRODUCER:-${target_dir}/release/examples/qa-pcfan-forward-cuda-contract}"
 checker="${repo_root}/crates/sonium-sim-pcfan/benchmarks/check_pf1_cuda.py"
 
 test "$(uname -s)" = Linux || {
@@ -23,7 +23,7 @@ test "$(uname -m)" = x86_64 || {
 }
 test -x "$producer" || {
     echo "PF1 prebuilt producer is missing or not executable: $producer" >&2
-    echo "Build with CARGO_TARGET_DIR=.target-unix-pf1 cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-pcfan-forward-cuda-contract" >&2
+    echo "Build with CARGO_TARGET_DIR=.target-unix-pf1 cargo build --release -p sonium-sim-pcfan --features 'qa-binaries cuda' --example qa-pcfan-forward-cuda-contract" >&2
     exit 2
 }
 test -f "$checker" || {

@@ -27,7 +27,7 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-#[path = "support/axisymmetric_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/axisymmetric_golden.rs"]
 mod axisymmetric_golden;
 
 /// Golden schema accepted by this leg (see `goldens/SCHEMA.md`).

@@ -55,9 +55,9 @@ use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.int357.type35-parity.v1";
 const COARSE_REFERENCE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/INTERF/int357/quarter_dense_reference.json.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/quarter_dense_reference.json.gz");
 const FINE_REFERENCE: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/INTERF/int357/eighth_dense_reference.json.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/eighth_dense_reference.json.gz");
 /// SHA-256 of the retained vendor harvests (provenance alongside them).
 const COARSE_REFERENCE_SHA: &str =
     "ce71c8508bd841697ab91bf82a38d4f404e5fd9d064aee63732e9d7b010fa2ae";

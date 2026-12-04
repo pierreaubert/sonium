@@ -119,7 +119,7 @@ input = Import[inputPath, "RawJSON"];
 If[Lookup[input, "schema_version", 0] =!= 1, Exit[3]];
 cases = input["cases"];
 
-roomReport = Module[{c, actualFree, actualFirstOrder, freeReference,
+roomReport := Module[{c, actualFree, actualFirstOrder, freeReference,
     firstOrderReference, images, distances, spreading, phaseRatios,
     phaseReference, frequencies},
   c = cases["sonium-sim-room"];
@@ -159,7 +159,7 @@ roomReport = Module[{c, actualFree, actualFirstOrder, freeReference,
 ];
 traceProgress["room"];
 
-pcFanReport = Module[{c, diskArea, velocity, bpf, mach, cfmPerM3s,
+pcFanReport := Module[{c, diskArea, velocity, bpf, mach, cfmPerM3s,
     indices, frequencies, pressures, harmonicSpl, overallSpl,
     weightedOverallSpl, swlOffset, harmonicSwl},
   c = cases["sonium-sim-pcfan"]; cfmPerM3s = 2118.8800032893;
@@ -202,7 +202,7 @@ pcFanReport = Module[{c, diskArea, velocity, bpf, mach, cfmPerM3s,
 ];
 traceProgress["PC fan"];
 
-propellerReport = Module[{c, blades, omega, tipMach, loadingForce, base,
+propellerReport := Module[{c, blades, omega, tipMach, loadingForce, base,
     count, indices, frequencies, pressures, weightedPower, band},
   c = cases["sonium-sim-propellers"]; blades = c["blade_count"];
   omega = 2. Pi c["rpm"]/60.;
@@ -244,7 +244,7 @@ propellerReport = Module[{c, blades, omega, tipMach, loadingForce, base,
 ];
 traceProgress["propeller"];
 
-speakerReport = Module[{c, spline, values, derivatives, slope, intercept,
+speakerReport := Module[{c, spline, values, derivatives, slope, intercept,
     affineValues, affineDerivatives},
   c = cases["sonium-sim-speaker"];
   spline = naturalSplineData[c["control_points"]];
@@ -273,7 +273,7 @@ speakerReport = Module[{c, spline, values, derivatives, slope, intercept,
 ];
 traceProgress["speaker spline"];
 
-speakerModelingReport = Module[{c, ka, directivity, k, area, velocity,
+speakerModelingReport := Module[{c, ka, directivity, k, area, velocity,
     farDirectivity, pressures, impedances, impedanceScale, lowKa,
     normalizedLowImpedance, spreadingRatios, spreadingReference},
   c = cases["sonium-sim-speaker-modeling"];
@@ -320,7 +320,7 @@ speakerModelingReport = Module[{c, ka, directivity, k, area, velocity,
 ];
 traceProgress["speaker modeling"];
 
-structuralReport = Module[{c, secondMoment, reference, xs, nodalReference,
+structuralReport := Module[{c, secondMoment, reference, xs, nodalReference,
     reactionForce, reactionMoment, strainEnergy},
   c = cases["sonium-sim-structural-mechanics"];
   secondMoment = c["width_m"] c["height_m"]^3/12.;
@@ -363,14 +363,15 @@ structuralReport = Module[{c, secondMoment, reference, xs, nodalReference,
 ];
 traceProgress["structural mechanics"];
 
-reports = <|
-  "sonium-sim-pcfan" -> pcFanReport,
-  "sonium-sim-propellers" -> propellerReport,
-  "sonium-sim-room" -> roomReport,
-  "sonium-sim-speaker" -> speakerReport,
-  "sonium-sim-speaker-modeling" -> speakerModelingReport,
-  "sonium-sim-structural-mechanics" -> structuralReport
+availableReports = <|
+  "sonium-sim-pcfan" :> pcFanReport,
+  "sonium-sim-propellers" :> propellerReport,
+  "sonium-sim-room" :> roomReport,
+  "sonium-sim-speaker" :> speakerReport,
+  "sonium-sim-speaker-modeling" :> speakerModelingReport,
+  "sonium-sim-structural-mechanics" :> structuralReport
 |>;
+reports = AssociationMap[availableReports[#] &, Keys[cases]];
 payload = <|
   "schema_version" -> 1,
   "passed" -> And @@ Lookup[Values[reports], "passed"],

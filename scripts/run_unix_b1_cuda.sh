@@ -57,16 +57,16 @@ cargo test -p sonium-bem --features cuda --lib \
   -- --nocapture --test-threads=1
 
 SONIUM_OUTPUT_DIR="$output_dir" \
-  cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-bem-cuda-matrix
+  cargo run --release -p sonium-bem --features 'qa-binaries cuda' --example qa-bem-cuda-matrix
 
 # The dedicated B1 producer records the scalar, pair-channel, quadrature,
 # field-residency, admission, and transactional-failure rows.  It is separate
 # from the B3 physical producer so adding B1 coverage cannot weaken or relabel
 # the formulation-wide physical matrix.
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-bem-cuda-pair-field
+cargo run --release -p sonium-bem --features 'qa-binaries cuda' --example qa-bem-cuda-pair-field
 
 artifact="$output_dir/bem_cuda_pair_field_report.json"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b1_cuda.py" "$artifact"
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b1_cuda.py" "$artifact"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" "$(basename "$artifact").sha256" > checksums.sha256 && sha256sum -c checksums.sha256)
 echo "SUCCESS: B1 CUDA pair/field artifact, strict check, and checksums written to $output_dir"

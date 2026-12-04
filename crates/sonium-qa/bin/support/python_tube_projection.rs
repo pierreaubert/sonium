@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn matches_original_fortran_projection() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_projection_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/qeph_projection_reference.json"
         ))
         .unwrap();
         for case in fixture["cases"].as_array().unwrap() {

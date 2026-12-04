@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn solid_temperature_matches_original_eosmain_block() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/temperature_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/temperature_reference.json"
         )).unwrap();
         let model = Model::original().unwrap();
         for record in reference["records"].as_array().unwrap() {
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn predictions_and_corrections_match_original_eospolyno() {
         let source = include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/eos_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/eos_reference.json"
         );
         let reference: serde_json::Value = serde_json::from_str(source).unwrap();
         let model = Model::original().unwrap();

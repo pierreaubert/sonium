@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn forces_and_all_energy_destinations_match_original_qhvis2() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/hourglass_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/hourglass_reference.json"
         ))
         .unwrap();
         let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-14 + 2e-12 * b.abs(), "{a} != {b}");

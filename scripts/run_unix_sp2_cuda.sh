@@ -27,14 +27,14 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-solvers-preconditioner-cuda \
+cargo run --release -p sonium-solvers --features 'qa-binaries cuda' \
+    --example qa-solvers-preconditioner-cuda \
     | tee "$output_dir/sp2-native-run.log"
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-solvers-preconditioner-failure-cuda \
+cargo run --release -p sonium-solvers --features 'qa-binaries cuda' \
+    --example qa-solvers-preconditioner-failure-cuda \
     | tee "$output_dir/sp2-failure-run.log"
 
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_sp2_cuda.py" \
+python3 "$repo_root/crates/sonium-solvers/benchmarks/check_sp2_cuda.py" \
     "$output_dir/solvers_preconditioner_cuda.json" \
     "$output_dir/solvers_preconditioner_failure_cuda.json" \
     --output "$output_dir/sp2-diagnostics-check-v1.json"

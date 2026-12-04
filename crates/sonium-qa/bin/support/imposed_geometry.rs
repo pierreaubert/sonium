@@ -9,9 +9,9 @@ use sonium_fem::physics::solid::shell::crash::Q4CrashGeom;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_starter.rad");
 pub const ENGINE: &str =
-    include_str!("../../goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_engine.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_engine.rad");
 pub const END: f64 = 25.;
 pub const DENSITY: f64 = 7.8e-6;
 pub const YOUNG: f64 = 210.;

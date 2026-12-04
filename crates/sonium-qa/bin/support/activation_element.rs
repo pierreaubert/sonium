@@ -412,7 +412,7 @@ mod tests {
     #[test]
     fn original_geometry_rates_rotation_and_force_terms_match() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/element_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/element_reference.json"
         ))
         .unwrap();
         let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-12 + 3e-11 * b.abs(), "{a} != {b}");

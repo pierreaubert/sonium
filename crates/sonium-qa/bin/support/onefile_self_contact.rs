@@ -309,7 +309,7 @@ mod tests {
     #[test]
     fn original_contact_caller_matches_compiled_source_damping_controls() {
         let reference: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/onefile_rad/type7_damping_source_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/onefile_rad/type7_damping_source_reference.json"
         ))
         .unwrap();
         assert_eq!(

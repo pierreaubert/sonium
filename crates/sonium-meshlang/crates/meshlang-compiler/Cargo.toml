@@ -6,6 +6,7 @@ license = "MIT OR Apache-2.0"
 description = "MeshLang compiler: AST → Gmsh .geo / Python API"
 
 [features]
+qa-binaries = []
 default = ["wasm-exports"]
 wasm-exports = []
 
@@ -32,9 +33,220 @@ ureq = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 criterion = { workspace = true }
 tempfile = { workspace = true }
 
 [[bench]]
 name = "compiler_bench"
+harness = false
+
+[[example]]
+name = "qa-meshlang-registry-filesystem-transport-reference"
+path = "tests/qa/meshlang_registry_filesystem_transport_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-nested-control-flow-reference"
+path = "tests/qa/meshlang_nested_control_flow_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-imported-provenance-reference"
+path = "tests/qa/meshlang_imported_provenance_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-transformed-parent-topology-reference"
+path = "tests/qa/meshlang_transformed_parent_topology_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-registry-reference"
+path = "tests/qa/meshlang_registry_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-compound-reference"
+path = "tests/qa/meshlang_compound_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-nested-ported-template-reference"
+path = "tests/qa/meshlang_nested_ported_template_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-ported-template-reference"
+path = "tests/qa/meshlang_ported_template_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-projection-native-volume-reference"
+path = "tests/qa/meshlang_projection_volume_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-import-policy-reference"
+path = "tests/qa/meshlang_import_policy_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-capability-contract-reference"
+path = "tests/qa/meshlang_capability_contract_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-inline-control-flow-reference"
+path = "tests/qa/meshlang_inline_control_flow_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-expression-emission-reference"
+path = "tests/qa/meshlang_expression_emission_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-mesh-controls-reference"
+path = "tests/qa/meshlang_mesh_controls_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-mixed-control-flow-reference"
+path = "tests/qa/meshlang_mixed_control_flow_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-hessian-provider-reference"
+path = "tests/qa/meshlang_hessian_provider_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-registry-package-reference"
+path = "tests/qa/meshlang_registry_package_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-static-dynamic-binding-reference"
+path = "tests/qa/meshlang_static_dynamic_binding_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-dynamic-binding-reference"
+path = "tests/qa/meshlang_dynamic_binding_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-meshlang-source-provenance-reference"
+path = "tests/qa/meshlang_source_provenance_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-projection-native-reference"
+path = "tests/qa/meshlang_projection_native_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-materialized-span-reference"
+path = "tests/qa/meshlang_materialized_span_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-template-reference"
+path = "tests/qa/meshlang_template_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-dynamic-loop-reference"
+path = "tests/qa/meshlang_dynamic_loop_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-shipping-corpus-reference"
+path = "tests/qa/meshlang_shipping_corpus_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-topology-diff-reference"
+path = "tests/qa/meshlang_topology_diff_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-registry-key-transport-reference"
+path = "tests/qa/meshlang_registry_key_transport_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-multi-statement-function-reference"
+path = "tests/qa/meshlang_multi_statement_function_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-provenance-admission-reference"
+path = "tests/qa/meshlang_provenance_admission_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-registry-signature-reference"
+path = "tests/qa/meshlang_registry_signature_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-projection-reference"
+path = "tests/qa/meshlang_projection_reference.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

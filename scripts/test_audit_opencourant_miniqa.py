@@ -1,5 +1,8 @@
 """Coverage inventory must not promote harvested data to solver evidence."""
+import os
 import json
+
+from qa_targets import targets
 from pathlib import Path
 import tempfile
 import tomllib
@@ -51,8 +54,8 @@ class MiniqaAuditTests(unittest.TestCase):
         qa = Path(__file__).resolve().parents[1] / 'crates/sonium-qa'
         original = set(json.loads((qa/'miniqa-native-scope.json').read_text())['cases'])
         inventory = json.loads((qa/'miniqa-coverage.json').read_text())['cases']
-        binaries = {target['path']: target['name']
-                    for target in tomllib.loads((qa/'Cargo.toml').read_text())['bin']}
+        binaries = {os.path.relpath(t['directory'] / t['path'], qa): t
+                    for t in targets().values()}
         manifest = tomllib.loads((qa/'validation-manifest.toml').read_text())['case']
         for row in inventory:
             if (row['case'] not in original or row['native_coverage'] not in {
@@ -60,9 +63,10 @@ class MiniqaAuditTests(unittest.TestCase):
                 continue
             with self.subTest(case=row['case']):
                 self.assertIn(row['reviewed_entry'], binaries)
-                binary = binaries[row['reviewed_entry']]
+                target = binaries[row['reviewed_entry']]
+                binary = target['name']
                 entries = [case for case in manifest
-                           if case.get('crate') == 'sonium-qa' and case.get('bin') == binary]
+                           if case.get('crate') == target['package'] and case.get('bin') == binary]
                 self.assertEqual(len(entries), 1, f'{binary} needs one runnable manifest entry')
                 self.assertIn('qa-binaries', entries[0]['features'])
                 self.assertTrue(entries[0]['reference_checksum'])

@@ -28,7 +28,7 @@ struct Fixture {
 }
 fn fixture() -> Result<Fixture, String> {
     serde_json::from_reader(flate2::read::GzDecoder::new(include_bytes!(
-        "../goldens/miniqa-refined/AMS/auto_element_selection/tie_transfer_runtime_source.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/tie_transfer_runtime_source.json.gz"
     ).as_slice())).map_err(|e| e.to_string())
 }
 fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {

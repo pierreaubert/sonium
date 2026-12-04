@@ -315,7 +315,7 @@ mod tests {
     use super::*;
     fn reference() -> Reference {
         serde_json::from_reader(GzDecoder::new(
-            &include_bytes!("../goldens/miniqa-refined/LOIS/LEAK_MAT/qbat_velocity_source.json.gz")
+            &include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/qbat_velocity_source.json.gz")
                 [..],
         ))
         .unwrap()

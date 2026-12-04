@@ -25,14 +25,14 @@ use sonium_qa::{QaResult, QaStatus};
 use std::{io::BufRead, process::ExitCode};
 
 const ID: &str = "fem.opencourant.type25-tetra.discrete-parity.v1";
-const STARTER: &str = include_str!("../decks/type25_original/tetra4/transient_starter.rad");
+const STARTER: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/transient_starter.rad");
 const COARSE_ENGINE: &str =
-    include_str!("../decks/type25_original/tetra4/transient_coarse_engine.rad");
-const FINE_ENGINE: &str = include_str!("../decks/type25_original/tetra4/transient_fine_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/transient_coarse_engine.rad");
+const FINE_ENGINE: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/transient_fine_engine.rad");
 const COARSE_REFERENCE: &[u8] =
-    include_bytes!("../decks/type25_original/tetra4/transient_coarse_reference.jsonl.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/transient_coarse_reference.jsonl.gz");
 const FINE_REFERENCE: &[u8] =
-    include_bytes!("../decks/type25_original/tetra4/transient_fine_reference.jsonl.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/transient_fine_reference.jsonl.gz");
 const ORIGINAL_STARTER_SHA: &str =
     "d2483e05ab18c3be1010f116967c126338258ddd9e8212a09ddd76d785aa65e0";
 const STARTER_SHA: &str = "8ac51966c19ccac952defcdaf2070eae28951078adfa3385d1e01a591fefef02";

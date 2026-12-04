@@ -49,7 +49,8 @@ def main():
             if not candidate.is_file() or digest(candidate) != expected:
                 failures.append(str(relative))
                 continue
-            target.parent.mkdir(parents=True, exist_ok=True)
+            # The corpus directory link may point into a fresh sibling checkout.
+            target.parent.resolve().mkdir(parents=True, exist_ok=True)
             shutil.copyfile(candidate, target)
         if not target.is_file() or digest(target) != expected:
             failures.append(str(relative))

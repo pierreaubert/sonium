@@ -195,7 +195,7 @@ mod tests {
 
     fn reference() -> Reference {
         serde_json::from_reader(GzDecoder::new(
-            &include_bytes!("../goldens/miniqa-refined/SMOKE_TEST/qbat_operator_reference.json.gz")
+            &include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/SMOKE_TEST/qbat_operator_reference.json.gz")
                 [..],
         ))
         .unwrap()

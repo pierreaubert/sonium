@@ -19,6 +19,7 @@ num-complex = { workspace = true }
 num-traits = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 approx = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true }
@@ -37,3 +38,13 @@ harness = false
 [[bin]]
 name = "fastmath_benchmark"
 path = "src/bin/fastmath_benchmark.rs"
+
+[features]
+qa-binaries = []
+
+[[example]]
+name = "qa-fastmath-accuracy"
+path = "tests/qa/fastmath_accuracy.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

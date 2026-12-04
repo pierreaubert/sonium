@@ -41,7 +41,7 @@ export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 # focused source tests remain available through the normal Cargo test command,
 # while this release evidence path avoids rebuilding the workspace under a
 # shared Cargo lock.
-producer="${SONIUM_B2_PRODUCER:-$repo_root/target/release/qa-bem-cuda-hmatrix-fmm}"
+producer="${SONIUM_B2_PRODUCER:-$repo_root/target/release/examples/qa-bem-cuda-hmatrix-fmm}"
 test -x "$producer" || {
     echo "B2 prebuilt producer is missing or not executable: $producer" >&2
     exit 2
@@ -52,6 +52,6 @@ test -x "$producer" || {
 artifact="$output_dir/bem_cuda_hmatrix_fmm_report.json"
 (cd "$output_dir" && \
     sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b2_cuda.py" "$artifact" "$output_dir/qa_result.log"
+python3 "$repo_root/crates/sonium-bem/benchmarks/check_b2_cuda.py" "$artifact" "$output_dir/qa_result.log"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" "$(basename "$artifact").sha256" qa_result.log > checksums.sha256 && sha256sum -c checksums.sha256)
 echo "SUCCESS: B2 CUDA artifact, strict check, and checksums written to $output_dir"

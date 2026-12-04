@@ -56,7 +56,7 @@ fn validate(input: Option<&str>) -> Result<serde_json::Value, String> {
         }
     } else {
         serde_json::from_reader(flate2::read::GzDecoder::new(
-            include_bytes!("../goldens/miniqa-refined/LOIS/LEAK_MAT/type7_assembly_source.json.gz")
+            include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/type7_assembly_source.json.gz")
                 .as_slice(),
         ))
         .map_err(|e| e.to_string())?
@@ -249,7 +249,7 @@ mod tests {
     fn first_three_original_force_epochs_are_exact_without_source_feedback() {
         let source: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
             )
             .as_slice(),
         ))
@@ -308,7 +308,7 @@ mod tests {
         )
         .unwrap();
         let source: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
-            include_bytes!("../goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz")
+            include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz")
                 .as_slice(),
         ))
         .unwrap();

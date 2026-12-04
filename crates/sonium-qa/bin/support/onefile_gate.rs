@@ -328,7 +328,7 @@ fn references() -> Result<[Series; 2], String> {
         ),
     ];
     let jobs: Value = serde_json::from_str(include_str!(
-        "../../goldens/miniqa-refined/onefile_rad/deep_reference_jobs.json"
+        "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/onefile_rad/deep_reference_jobs.json"
     ))
     .map_err(|e| e.to_string())?;
     let mut out = Vec::new();

@@ -37,9 +37,142 @@ name = "wavesim_helmholtz_3d_interface"
 path = "examples/wavesim_helmholtz_3d_interface.rs"
 
 [dev-dependencies]
+toml.workspace = true
+half.workspace = true
+sonium-bem.workspace = true
+sonium-qa-support.workspace = true
 approx = "0.5"
 criterion = { workspace = true }
 
 [[bench]]
 name = "observation"
+harness = false
+
+[features]
+qa-binaries = []
+
+[[example]]
+name = "qa-wave-maxwell-manufactured"
+path = "tests/qa/wave_maxwell_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-elasticity-manufactured"
+path = "tests/qa/wave_elasticity_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-helmholtz-manufactured-3d"
+path = "tests/qa/wave_helmholtz_manufactured_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-incompressible-flow-manufactured"
+path = "tests/qa/wave_incompressible_flow_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-helmholtz-manufactured"
+path = "tests/qa/wave_helmholtz_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-rigid-duct-mode"
+path = "tests/qa/wave_rigid_duct_mode.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-diffusion-manufactured-3d"
+path = "tests/qa/wave_diffusion_manufactured_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-transport-manufactured"
+path = "tests/qa/wave_transport_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-diffusion-manufactured"
+path = "tests/qa/wave_diffusion_manufactured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-acoustic-interface"
+path = "tests/qa/wave_acoustic_interface.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-cylinder-2d-analytical-consistency"
+path = "tests/qa/wave_cylinder_2d_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-diffusion-manufactured-2d"
+path = "tests/qa/wave_diffusion_manufactured_2d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-helmholtz-manufactured-2d"
+path = "tests/qa/wave_helmholtz_manufactured_2d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-azimuthal-rigid-cavity"
+path = "tests/qa/wave_azimuthal_rigid_cavity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-special-golden"
+path = "tests/qa/wave_special_golden.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-1d-analytical-consistency"
+path = "tests/qa/wave_1d_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-axisymmetric-rigid-cavity"
+path = "tests/qa/wave_axisymmetric_rigid_cavity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-wave-acoustic-duct"
+path = "tests/qa/wave_acoustic_duct.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

@@ -146,7 +146,7 @@ Use `compare-freefem-room` to run the same rectangular-room Helmholtz problem
 through Sonium FEM and a generated FreeFEM script:
 
 ```bash
-cargo run --release -p sonium-qa --features qa-binaries,legacy-sims --bin compare-freefem-room -- \
+cargo run -p sonium-sim-room --release --features qa-binaries --example compare-freefem-room -- \
   --scenario medium_multi_seat --max-freq 150 --num-freqs 25 \
   --mesh-source sonium \
   --freefem-bin FreeFem++ \

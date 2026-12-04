@@ -15,16 +15,16 @@ use sonium_qa::{QaResult, QaStatus, rad::oc_golden::Golden};
 use std::process::ExitCode;
 const ID: &str = "fem.opencourant.viscoelastic-shell.native-parity.v1";
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/original_engine.rad");
 const REFINED_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/reference_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/reference_engine.rad");
 const HALF_ENGINE: &str = include_str!(
-    "../goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/half_reference_engine.rad"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/half_reference_engine.rad"
 );
 const REFINED: &[u8] =
-    include_bytes!("../goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/reference.json.gz");
+    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/reference.json.gz");
 const HALF: &[u8] = include_bytes!(
-    "../goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/half_reference.json.gz"
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI35/NewTests/Coques/test2/half_reference.json.gz"
 );
 const REFINED_SHA: &str = "d3c15159b558fbc9f13404ab3dfc20635d9b14050cb6e54bed61864c33df997f";
 const HALF_SHA: &str = "56569b79b3a58ecbe119bce98ef83c8a92f10b1676ab402c47c05e8e5eb2ad6d";

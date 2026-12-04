@@ -34,8 +34,8 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo build --release -p sonium-qa --features "qa-binaries,cuda" --bin qa-bem-cuda-hmatrix-view
-producer="$target_dir/release/qa-bem-cuda-hmatrix-view"
+cargo build --release -p sonium-compute --features "qa-binaries,cuda" --example qa-bem-cuda-hmatrix-view
+producer="$target_dir/release/examples/qa-bem-cuda-hmatrix-view"
 test -x "$producer" || {
     echo "B2 H-matrix view producer is missing: $producer" >&2
     exit 2
@@ -44,6 +44,6 @@ test -x "$producer" || {
 "$producer" | tee "$output_dir/qa_result.log"
 artifact="$output_dir/bem_cuda_hmatrix_view_report.json"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_b2_hmatrix_view_cuda.py" "$artifact" "$output_dir/qa_result.log"
+python3 "$repo_root/crates/sonium-compute/benchmarks/check_b2_hmatrix_view_cuda.py" "$artifact" "$output_dir/qa_result.log"
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" "$(basename "$artifact").sha256" qa_result.log > checksums.sha256 && sha256sum -c checksums.sha256)
 echo "SUCCESS: B2 H-matrix view artifact, strict check, and checksums written to $output_dir"

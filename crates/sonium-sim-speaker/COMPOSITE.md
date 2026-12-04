@@ -97,9 +97,9 @@ cargo test -p sonium-fem --test composite_shell
 cargo test -p sonium-sim-speaker-modeling --test composite_diaphragm
 cargo test -p sonium-sim-speaker --test composite
 cargo test -p sonium-sim-speaker --bin speaker-sim composite_
-cargo test -p sonium-qa --test wolfram_composite_diaphragm
+cargo test -p sonium-sim-speaker-modeling --test wolfram_composite_diaphragm
 WOLFRAMSCRIPT=/usr/bin/wolframscript \
-  cargo test -p sonium-qa --test wolfram_composite_diaphragm
+  cargo test -p sonium-sim-speaker-modeling --test wolfram_composite_diaphragm
 ```
 
 QA always compares against the checked-in Wolfram golden. Setting

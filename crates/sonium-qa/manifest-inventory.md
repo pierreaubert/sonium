@@ -7,7 +7,7 @@ validated cases, not every runnable QA binary.
 
 ## Summary
 
-- Registered Cargo QA binaries: 1040
+- Registered QA commands: 1040 (912 crate-owned examples, 128 QA binaries)
 - Manifest-backed validation cases: 859
 
 | Tier | Cases |

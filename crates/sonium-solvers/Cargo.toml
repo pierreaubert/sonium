@@ -60,6 +60,12 @@ ureq = { version = "2", optional = true }
 flate2 = { version = "1", optional = true }
 
 [dev-dependencies]
+toml.workspace = true
+sha2.workspace = true
+sonium-bem.workspace = true
+sonium-fem.workspace = true
+sonium-qa-support = { workspace = true, features = ["numerics"] }
+tempfile.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
 rand = { workspace = true, features = ["small_rng"] }
@@ -67,6 +73,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [features]
+qa-binaries = []
 # Library by default: `cli` (binaries + their clap/ureq/flate2/serde stack)
 # is opt-in so FEM/BEM library consumers don't pay for binaries.
 # Bins declare `required-features = ["cli"]`, so
@@ -87,7 +94,7 @@ cli = [
 
 # CUDA enables the backends exposed by the compatibility facade, including
 # direct and eigen APIs; consumers need not enable split-crate features separately.
-cuda = [
+cuda = ["sonium-qa-support/cuda",
     "sonium-compute/cuda",
     "sonium-solvers-iterative/cuda",
     "sonium-solvers-preconditioners/cuda",
@@ -210,3 +217,1199 @@ harness = false
 [[bench]]
 name = "sparse_lu_bench"
 harness = false
+
+[[example]]
+name = "qa-solvers-hpd-certificate"
+path = "tests/qa/solvers_hpd_certificate.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-recycled-checkpoint"
+path = "tests/qa/solvers_recycled_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-fem-bem-workload"
+path = "tests/qa/solvers_fem_bem_workload.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-recycled-deflated"
+path = "tests/qa/solvers_mixed_precision_recycled_deflated.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-block-checkpoint-portable"
+path = "tests/qa/solvers_mixed_precision_block_checkpoint_portable.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-line-search-generated"
+path = "tests/qa/solvers_optimization_line_search_generated.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-continuation"
+path = "tests/qa/solvers_eigen_continuation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-lifecycle"
+path = "tests/qa/solvers_differentiable_lifecycle.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-conformance-matrix"
+path = "tests/qa/solvers_conformance_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-submatrix-checked"
+path = "tests/qa/solvers_sparse_submatrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-nonlinear"
+path = "tests/qa/solvers_nonlinear.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-preconditioner-scalar"
+path = "tests/qa/solvers_sparse_lu_preconditioner_scalar.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative"
+path = "tests/qa/solvers_iterative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-operator-adjoint-randomized"
+path = "tests/qa/solvers_operator_adjoint_randomized.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-nonlinear-generated-residual"
+path = "tests/qa/solvers_nonlinear_generated_residual.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-native-eigen"
+path = "tests/qa/solvers_differentiable_native_eigen.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-lobpcg"
+path = "tests/qa/test_lobpcg.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-external-differential-reference"
+path = "tests/qa/solvers_external_differential_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-epsilon-kkt"
+path = "tests/qa/solvers_optimization_epsilon_kkt.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-contracts"
+path = "tests/qa/solvers_preconditioner_contracts.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-block-checkpoint"
+path = "tests/qa/solvers_mixed_precision_block_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-block"
+path = "tests/qa/solvers_differentiable_block.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-hilu-checkpoint"
+path = "tests/qa/solvers_hilu_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-basis-checkpoint"
+path = "tests/qa/solvers_gmres_basis_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-status"
+path = "tests/qa/solvers_optimization_status.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-configured-diagnostics"
+path = "tests/qa/solvers_direct_configured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-checkpoint-replay"
+path = "tests/qa/solvers_differentiable_checkpoint_replay.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-complex-permutation"
+path = "tests/qa/solvers_factor_solve_complex_permutation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-checked-boundary"
+path = "tests/qa/solvers_eigen_checked_boundary.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-parallel"
+path = "tests/qa/solvers_sparse_lu_parallel.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-damping-all-nodes"
+path = "tests/qa/fem_opencourant_damping_all_nodes.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-gcro-dr-transactional"
+path = "tests/qa/solvers_gcro_dr_transactional.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization"
+path = "tests/qa/solvers_optimization.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-kkt-matrix"
+path = "tests/qa/solvers_optimization_kkt_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-deflated-checkpoint"
+path = "tests/qa/solvers_deflated_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-near-singular"
+path = "tests/qa/solvers_factor_solve_near_singular.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-preprocessing"
+path = "tests/qa/solvers_sparse_lu_preprocessing.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-scalar-execution"
+path = "tests/qa/solvers_direct_scalar_execution.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-basis-operator-boundary"
+path = "tests/qa/solvers_gmres_basis_operator_boundary.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-mixed-block-adjoint"
+path = "tests/qa/solvers_preconditioner_mixed_block_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-blr-bem-sphere-scattering"
+path = "tests/qa/blr_bem_sphere_scattering.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-time-integration"
+path = "tests/qa/solvers_time_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-scalar-contract"
+path = "tests/qa/solvers_iterative_scalar_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differential-reference"
+path = "tests/qa/solvers_differential_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-block-fgmres-checkpoint-scalars"
+path = "tests/qa/solvers_block_fgmres_checkpoint_scalars.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-failure-exit-matrix"
+path = "tests/qa/solvers_failure_exit_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-blr-fem-elasticity"
+path = "tests/qa/blr_fem_elasticity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-cholesky-adjoint"
+path = "tests/qa/solvers_sparse_cholesky_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-checkpoint"
+path = "tests/qa/solvers_gmres_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-boundary-fuzz"
+path = "tests/qa/solvers_boundary_fuzz.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-operator-boundaries"
+path = "tests/qa/solvers_operator_boundaries.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-checkpoint-portable"
+path = "tests/qa/solvers_mixed_precision_checkpoint_portable.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-blr-fem-helmholtz"
+path = "tests/qa/blr_fem_helmholtz.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-failure-diagnostics"
+path = "tests/qa/solvers_mixed_precision_failure_diagnostics.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-breakdown-matrix"
+path = "tests/qa/solvers_breakdown_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-adjoint"
+path = "tests/qa/solvers_sparse_lu_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-adjoint-randomized"
+path = "tests/qa/solvers_preconditioner_adjoint_randomized.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-reference"
+path = "tests/qa/solvers_factor_solve_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-checkpoint"
+path = "tests/qa/solvers_sparse_lu_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-kkt-gate-family"
+path = "tests/qa/solvers_optimization_kkt_gate_family.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gcro-dr-checkpoint-scalars"
+path = "tests/qa/solvers_gcro_dr_checkpoint_scalars.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-convergence-spectrum"
+path = "tests/qa/solvers_convergence_spectrum.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-block-workload-reference"
+path = "tests/qa/solvers_iterative_block_workload_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-csr-spmv-transactional"
+path = "tests/qa/solvers_csr_spmv_transactional.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-chebyshev-checkpoint"
+path = "tests/qa/solvers_chebyshev_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-compatibility-method-matrix"
+path = "tests/qa/solvers_compatibility_method_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-iterative-breakdown-matrix"
+path = "tests/qa/solvers_iterative_breakdown_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-validation-corpus-workloads"
+path = "tests/qa/solvers_validation_corpus_workloads.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-runtime-diagnostics"
+path = "tests/qa/solvers_preconditioner_runtime_diagnostics.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-breakdown-matrix"
+path = "tests/qa/solvers_direct_breakdown_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-cuda-throughput"
+path = "tests/qa/solvers_iterative_cuda_throughput.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-promoted-residual"
+path = "tests/qa/solvers_mixed_precision_promoted_residual.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-ilu-checkpoint"
+path = "tests/qa/solvers_ilu_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-validation-corpus-reference"
+path = "tests/qa/solvers_validation_corpus_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-cholesky-transactional"
+path = "tests/qa/solvers_cholesky_transactional.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-extended-result-contract"
+path = "tests/qa/solvers_extended_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-pseudo-arclength"
+path = "tests/qa/solvers_eigen_pseudo_arclength.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-configured-diagnostics"
+path = "tests/qa/solvers_sparse_configured.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-amg-checkpoint"
+path = "tests/qa/solvers_amg_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-continuation"
+path = "tests/qa/solvers_differentiable_continuation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-partition-boundary-matrix"
+path = "tests/qa/solvers_preconditioner_partition_boundary_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-result-contract"
+path = "tests/qa/solvers_direct_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-cholesky-checkpoint"
+path = "tests/qa/solvers_sparse_cholesky_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-reference"
+path = "tests/qa/solvers_eigen_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-spd-certificate"
+path = "tests/qa/solvers_spd_certificate.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-properties"
+path = "tests/qa/solvers_factor_solve_properties.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-saddle-point-contract"
+path = "tests/qa/solvers_saddle_point_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-reference"
+path = "tests/qa/solvers_iterative_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-cuda-failure-matrix"
+path = "tests/qa/solvers_iterative_cuda_failure_matrix.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-seeded-matrix"
+path = "tests/qa/solvers_factor_solve_seeded_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-scalar-method-reference"
+path = "tests/qa/solvers_direct_scalar_extended.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-multifrontal-blr-config"
+path = "tests/qa/solvers_multifrontal_blr_config.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-kkt-reference"
+path = "tests/qa/solvers_optimization_kkt_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct"
+path = "tests/qa/solvers_direct.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-family-reference"
+path = "tests/qa/solvers_iterative_family_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-multifrontal-ldlt-reference"
+path = "tests/qa/solvers_multifrontal_ldlt_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-risk"
+path = "tests/qa/solvers_optimization_risk.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-block-jacobi-checkpoint"
+path = "tests/qa/solvers_block_jacobi_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-result-contract"
+path = "tests/qa/solvers_iterative_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-cuda"
+path = "tests/qa/solvers_preconditioner_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-robustness"
+path = "tests/qa/solvers_robustness.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-lu-transpose-transactional"
+path = "tests/qa/solvers_lu_transpose_transactional.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-adaptive-failure-matrix"
+path = "tests/qa/solvers_adaptive_failure_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-deflated-operator-boundary"
+path = "tests/qa/solvers_gmres_deflated_operator_boundary.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-block-gmres-rank-deficiency"
+path = "tests/qa/solvers_block_gmres_rank_deficiency.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-risk-bfgs"
+path = "tests/qa/solvers_optimization_risk_bfgs.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-failure-contract"
+path = "tests/qa/solvers_preconditioner_failure_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-parallel-ilu-checkpoint"
+path = "tests/qa/solvers_parallel_ilu_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-direct-compatibility-normalization"
+path = "tests/qa/solvers_direct_normalization.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-csr-index-width"
+path = "tests/qa/solvers_csr_index_width.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-failure-matrix"
+path = "tests/qa/solvers_failure_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-facade-support-matrix"
+path = "tests/qa/solvers_facade_support_matrix.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-scipy-reference"
+path = "tests/qa/solvers_optimization_scipy_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-bobyqa"
+path = "tests/qa/solvers_optimization_bobyqa.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-adjoint-capability-matrix"
+path = "tests/qa/solvers_preconditioner_adjoint_capability_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioners"
+path = "tests/qa/solvers_preconditioners.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-mixed-hilu-adjoint"
+path = "tests/qa/solvers_preconditioner_mixed_hilu_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-bsr-generated-nonfinite"
+path = "tests/qa/solvers_bsr_generated_nonfinite.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-block-result-contract"
+path = "tests/qa/solvers_iterative_block_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-numa-partitioning-report"
+path = "tests/qa/solvers_numa_partitioning_report.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-differential-reference"
+path = "tests/qa/solvers_optimization_differential_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-adjoint-block"
+path = "tests/qa/solvers_sparse_lu_adjoint_block.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-differentiable-taylor-replay"
+path = "tests/qa/solvers_differentiable_taylor_replay.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-refinement-many"
+path = "tests/qa/solvers_sparse_lu_refinement_many.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-saddle-point-checkpoint"
+path = "tests/qa/solvers_saddle_point_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-complex-reference"
+path = "tests/qa/solvers_eigen_complex_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-result-contract"
+path = "tests/qa/solvers_optimization_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-checkpoint"
+path = "tests/qa/solvers_mixed_precision_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-saddle-point-adjoint"
+path = "tests/qa/solvers_saddle_point_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-compatibility-failure-matrix"
+path = "tests/qa/solvers_compatibility_failure_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-iterative-extended-reference"
+path = "tests/qa/solvers_iterative_extended_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-iterative-scalar-execution"
+path = "tests/qa/solvers_iterative_scalar_execution.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-line-search-boundary"
+path = "tests/qa/solvers_optimization_line_search_boundary.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-pivot-reuse"
+path = "tests/qa/solvers_sparse_lu_pivot_reuse.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-amg-diagonal-adjoint"
+path = "tests/qa/solvers_amg_diagonal_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-block-failure-diagnostics"
+path = "tests/qa/solvers_mixed_precision_block_failure_diagnostics.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-hilu-coupled-adjoint"
+path = "tests/qa/solvers_preconditioner_hilu_coupled_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-adjoint-matrix"
+path = "tests/qa/solvers_preconditioner_adjoint_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-schwarz-checkpoint"
+path = "tests/qa/solvers_schwarz_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-gcmma"
+path = "tests/qa/solvers_optimization_gcmma.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-csr-generated-nonfinite"
+path = "tests/qa/solvers_csr_generated_nonfinite.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-checked-dense-constructor"
+path = "tests/qa/solvers_checked_dense_constructor.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-adjoint-continuation"
+path = "tests/qa/solvers_mixed_precision_adjoint_continuation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-facade-result-contract"
+path = "tests/qa/solvers_facade_result_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-facade-native-x86"
+path = "tests/qa/solvers_facade_native_x86.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-spd-duplicate-csr"
+path = "tests/qa/solvers_spd_duplicate_csr.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-recycled-resume"
+path = "tests/qa/solvers_recycled_resume.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-permutation-parallel"
+path = "tests/qa/solvers_sparse_lu_permutation_parallel.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-coarse-adjoint"
+path = "tests/qa/solvers_preconditioner_coarse_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-ilut-checkpoint"
+path = "tests/qa/solvers_ilut_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gcro-dr-checkpoint"
+path = "tests/qa/solvers_gcro_dr_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-compatibility-cg-execution"
+path = "tests/qa/solvers_compatibility_cg_execution.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-solvers-preconditioner-setup-diagnostics"
+path = "tests/qa/solvers_preconditioner_setup_diagnostics.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-matrix-market-parser"
+path = "tests/qa/solvers_matrix_market_parser.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-mixed-precision-adjoint-capability"
+path = "tests/qa/solvers_mixed_precision_adjoint_capability.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-factor-solve-complex-cholesky"
+path = "tests/qa/solvers_factor_solve_complex_cholesky.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-preconditioner-failure-cuda"
+path = "tests/qa/solvers_preconditioner_failure_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-parilut-checkpoint"
+path = "tests/qa/solvers_parilut_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-breakdown-matrix"
+path = "tests/qa/solvers_eigen_breakdown_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-compatibility-scalar-execution"
+path = "tests/qa/solvers_compatibility_scalar_execution.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-distributed-checkpoint-manifest"
+path = "tests/qa/solvers_distributed_checkpoint_manifest.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-csr-mutation-generated-nonfinite"
+path = "tests/qa/solvers_csr_mutation_generated_nonfinite.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-scaled-kkt"
+path = "tests/qa/solvers_optimization_scaled_kkt.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-optimization-ipm-state"
+path = "tests/qa/solvers_optimization_ipm_state.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-transient-checkpoint"
+path = "tests/qa/solvers_transient_checkpoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-sparse-lu-refinement-variants"
+path = "tests/qa/solvers_sparse_lu_refinement_variants.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-chebyshev-finite-setup"
+path = "tests/qa/solvers_chebyshev_finite_setup.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-basis-checkpoint-scalars"
+path = "tests/qa/solvers_gmres_basis_checkpoint_scalars.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-eigen-generalized-reference"
+path = "tests/qa/solvers_eigen_generalized_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-validation-corpus"
+path = "tests/qa/solvers_validation_corpus.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-solvers-gmres-basis-checkpoint-adaptive"
+path = "tests/qa/solvers_gmres_basis_checkpoint_adaptive.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[package.metadata.qa-unit-tests]
+core = [
+    "qa-fem-opencourant-damping-all-nodes",
+]

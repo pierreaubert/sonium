@@ -360,7 +360,7 @@ mod observation_tests {
             serde_json::json!({"SX":0.,"SY":0.,"SZ":0.,"SXY":0.,"SYZ":0.,"SXZ":0.,"DENS":0.,"BULK":0.,"VOL":125.})
         );
         let source: serde_json::Value = serde_json::from_str(include_str!(
-            "../decks/type25_original/hexa8/ha8_deleted_observer_reference.json"
+            "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_deleted_observer_reference.json"
         ))
         .unwrap();
         let mut controls = 0;

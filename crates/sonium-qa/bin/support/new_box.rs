@@ -37,18 +37,18 @@ impl Case {
         match self {
             Self::Brick => (
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/original_starter.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/original_starter.rad"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/original_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRBRICK/original_engine.rad"
                 ),
             ),
             Self::Shell => (
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/original_starter.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/original_starter.rad"
                 ),
                 include_str!(
-                    "../../goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/original_engine.rad"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/NEW_BOX_V11/BOX_GRSHEL/original_engine.rad"
                 ),
             ),
         }

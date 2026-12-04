@@ -31,7 +31,7 @@ fn flatten(frame: &native::Frame) -> Vec<f64> {
 }
 fn validate() -> Result<serde_json::Value, String> {
     let fixture:Fixture=serde_json::from_reader(flate2::read::GzDecoder::new(
-        include_bytes!("../goldens/miniqa-refined/AMS/auto_element_selection/spring_frame_runtime_source.json.gz").as_slice()
+        include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_frame_runtime_source.json.gz").as_slice()
     )).map_err(|e|e.to_string())?;
     if fixture.commit != "33e685176cccf0c539a3ce07aa2096985a284e2a"
         || fixture.full_case_qualified

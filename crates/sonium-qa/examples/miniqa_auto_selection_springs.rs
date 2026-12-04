@@ -68,13 +68,13 @@ fn flatten(s: &spring::State) -> Vec<f64> {
 }
 fn validate() -> Result<serde_json::Value, String> {
     let frames: Fixture<FrameControl> = read(include_bytes!(
-        "../goldens/miniqa-refined/AMS/auto_element_selection/spring_frame_runtime_source.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_frame_runtime_source.json.gz"
     ))?;
     let laws: Fixture<LawControl> = read(include_bytes!(
-        "../goldens/miniqa-refined/AMS/auto_element_selection/spring_runtime_source.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_runtime_source.json.gz"
     ))?;
     let load: Fixture<LoadControl> = read(include_bytes!(
-        "../goldens/miniqa-refined/AMS/auto_element_selection/spring_load_source.json.gz"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/spring_load_source.json.gz"
     ))?;
     if frames.controls.len() != 371 || laws.controls.len() != 371 || load.controls.len() != 1484 {
         return Err("incomplete original spring-composition fixture".into());

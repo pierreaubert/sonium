@@ -57,7 +57,7 @@ or exceeded tolerance fails the test.
 
 ## Add a case
 
-1. Add a deterministic producer function to `tests/wolfram_sim_crates.rs`.
+1. Add the deterministic producer to the simulation crate’s `tests/support/` module. Call it from that crate’s Wolfram integration test and the combined `sonium-qa/tests/wolfram_sim_crates.rs` gate.
 2. Put every physical input needed by the independent equation in its JSON;
    do not pass a Sonium-computed reference value.
 3. Add the Wolfram equation and an `accuracyCheck` entry.

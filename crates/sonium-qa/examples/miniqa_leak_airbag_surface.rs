@@ -190,14 +190,14 @@ mod tests {
     fn active_pressure_normals_match_all_original_runtime_faces() {
         let pressure: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/LOIS/LEAK_MAT/pressure_runtime_source_v1.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/pressure_runtime_source_v1.json.gz"
             )
             .as_slice(),
         ))
         .unwrap();
         let nodes: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
             )
             .as_slice(),
         ))

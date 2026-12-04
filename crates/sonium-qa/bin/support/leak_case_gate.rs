@@ -56,13 +56,13 @@ fn source_bytes(law: &str) -> Result<[(&'static [u8], &'static str); 2], String>
         "law19" => Ok([
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_subcycle_v1_coarse.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_subcycle_v1_coarse.json.gz"
                 ),
                 "8101502829830ea90de249c637624b6699c6f7e45f2270ce018c7911d2515f0a",
             ),
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_subcycle_v1_fine.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW19_quads/source_subcycle_v1_fine.json.gz"
                 ),
                 "acfd5ddf47c253060f27cb06a2d8ee2a4f069ca1214915c822cdb232b05e2a0a",
             ),
@@ -70,13 +70,13 @@ fn source_bytes(law: &str) -> Result<[(&'static [u8], &'static str); 2], String>
         "law58" => Ok([
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_subcycle_v1_coarse.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_subcycle_v1_coarse.json.gz"
                 ),
                 "e40f84255866b6910f807ef06ff4f4a7c53745e404072e857f7195e4e4b78030",
             ),
             (
                 include_bytes!(
-                    "../../goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_subcycle_v1_fine.json.gz"
+                    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/run2_LAW58_quads/source_subcycle_v1_fine.json.gz"
                 ),
                 "3092fb5b96da0584e9d64e23f3ff505dfb7c09de512199f2c34431461e0a48e9",
             ),

@@ -485,7 +485,7 @@ mod tests {
         let model = super::super::model::original().unwrap();
         let topology = Topology::new(&model).unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_contact_vertices_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_contact_vertices_reference.json"
         ))
         .unwrap();
         let row = &fixture["records"][0];
@@ -502,7 +502,7 @@ mod tests {
         assert_eq!(topology.vertices.segments, vertices);
         assert_eq!(topology.vertex_alternatives, alternatives);
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_contact_neighbors_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_contact_neighbors_reference.json"
         ))
         .unwrap();
         let selected: Vec<_> = topology
@@ -528,11 +528,11 @@ mod tests {
         let model = super::super::model::original().unwrap();
         let mut topology = Topology::new(&model).unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_contact_final_edges_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_contact_final_edges_reference.json"
         ))
         .unwrap();
         let normals: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_contact_normals_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_contact_normals_reference.json"
         ))
         .unwrap();
         let normal_map: BTreeMap<_, _> = normals["records"]
@@ -605,7 +605,7 @@ mod tests {
         let model = super::super::model::original().unwrap();
         let topology = Topology::new(&model).unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_starter_segments_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_starter_segments_reference.json"
         ))
         .unwrap();
         let expected = fixture["interfaces"]["1"].as_array().unwrap();

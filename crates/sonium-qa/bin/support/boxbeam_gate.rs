@@ -26,13 +26,13 @@ const SOURCE_DECKS: [&str; 2] = [
 const SOURCE: [(&[u8], &str); 2] = [
     (
         include_bytes!(
-            "../../goldens/miniqa-refined/AMS/boxbeam/scale_0p00000146484375_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/scale_0p00000146484375_reference.json.gz"
         ),
         "24493588f5576f3067ce79d1e273ee4f070324fe131568399653e9c03ae9afc1",
     ),
     (
         include_bytes!(
-            "../../goldens/miniqa-refined/AMS/boxbeam/scale_0p000000732421875_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/boxbeam/scale_0p000000732421875_reference.json.gz"
         ),
         "f157493a5ff0341bb868ef996c03091197a3a3a9828c4e56f8774f83e4ae31b6",
     ),

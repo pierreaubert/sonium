@@ -26,6 +26,7 @@ members = [
     "crates/sonium-mesher",
     "crates/sonium-roomeq",
     "crates/sonium-qa",
+    "crates/sonium-qa-support",
     "crates/sonium-demo-workers",
     "crates/sonium-sim-room",
     "crates/sonium-sim-motor",
@@ -69,6 +70,7 @@ default-members = [
     "crates/sonium-mesher",
     "crates/sonium-roomeq",
     "crates/sonium-qa",
+    "crates/sonium-qa-support",
     "crates/sonium-sim-room",
     "crates/sonium-sim-motor",
     "crates/sonium-sim-pcfan",
@@ -116,6 +118,7 @@ sonium-coupling = { path = "crates/sonium-coupling" }
 sonium-fem = { path = "crates/sonium-fem" }
 sonium-mesher = { path = "crates/sonium-mesher" }
 sonium-roomeq = { path = "crates/sonium-roomeq" }
+sonium-qa-support = { path = "crates/sonium-qa-support" }
 sonium-qa = { path = "crates/sonium-qa" }
 sonium-sim-room = { path = "crates/sonium-sim-room" }
 sonium-sim-motor = { path = "crates/sonium-sim-motor" }

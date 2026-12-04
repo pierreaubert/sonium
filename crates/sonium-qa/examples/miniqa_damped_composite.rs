@@ -95,7 +95,7 @@ fn export_histories(samples: &[native::Sample], source: Option<&str>) -> Result<
 
 fn compare(samples: &[native::Sample]) -> Result<(), String> {
     let golden: Golden = serde_json::from_str(include_str!(
-        "../goldens/miniqa-refined/OPTIONS/damp/new_test_v11/reference.json"
+        "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/reference.json"
     ))
     .map_err(|e| e.to_string())?;
     let mut unsupported = Vec::new();

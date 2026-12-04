@@ -134,11 +134,11 @@ def main():
     environment = dict(os.environ, TMPDIR=str(work))
     if not args.skip_build:
         with (work / 'build.log').open('w') as log:
-            subprocess.run(['cargo', 'build', '--release', '-p', 'sonium-qa', '--bin',
-                            'compare-freefem-room', '--features', 'qa-binaries,legacy-sims',
+            subprocess.run(['cargo', 'build', '--release', '-p', 'sonium-sim-room', '--features', 'qa-binaries', '--example',
+                            'compare-freefem-room',
                             '-j', str(min(4, len(available)))], cwd=ROOT, env=environment,
                            stdout=log, stderr=subprocess.STDOUT, check=True)
-    binary = ROOT / 'target/release/compare-freefem-room'
+    binary = ROOT / 'target/release/examples/compare-freefem-room'
     cpu_model = platform.processor()
     if Path('/proc/cpuinfo').exists():
         cpu_model = next((line.split(':', 1)[1].strip() for line in
@@ -153,7 +153,7 @@ def main():
                       freefem=next((line.strip() for line in freefem_version if 'FreeFem++' in line), 'FreeFem++'),
                       os=platform.platform(), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                       host_load_average=list(os.getloadavg()) if hasattr(os, 'getloadavg') else None,
-                      driver_sha256=hashlib.sha256((ROOT / 'crates/sonium-qa/bin/compare_freefem_room.rs').read_bytes()).hexdigest(),
+                      driver_sha256=hashlib.sha256((ROOT / 'crates/sonium-sim-room/tests/qa/compare_freefem_room.rs').read_bytes()).hexdigest(),
                       timing='median end-to-end wall seconds; Sonium first, then a fresh FreeFEM process',
                       sonium_solver='CPU recycled GMRES (GCRO-DR), block Jacobi / shifted Laplacian',
                       freefem_solver='P1 complex sparse direct (sparsesolver)',

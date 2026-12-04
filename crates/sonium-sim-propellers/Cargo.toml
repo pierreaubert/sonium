@@ -33,10 +33,216 @@ ed25519-zebra = { workspace = true }
 tempfile = { workspace = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 
 [features]
+sim-wolfram = ["sonium-qa-support/sim-wolfram"]
+qa-binaries = []
 default = []
 
 # The bounded native adapter uses the owning sonium-compute CUDA BEM kernel
 # over the propeller-owned panel mesh. No Metal adapter is claimed here.
-cuda = ["dep:sonium-compute", "sonium-compute/cuda"]
+cuda = ["sonium-qa-support/cuda", "dep:sonium-compute", "sonium-compute/cuda"]
+
+[[example]]
+name = "qa-propeller-measured-calibration"
+path = "tests/qa/propeller_measured_calibration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-axisymmetric-flow"
+path = "tests/qa/propeller_axisymmetric_flow.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-measured-dataset"
+path = "tests/qa/propeller_measured_dataset.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-viscous-core"
+path = "tests/qa/propeller_viscous_core.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-fwh"
+path = "tests/qa/propeller_fwh.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-body-fitted-swirl"
+path = "tests/qa/propeller_body_fitted_swirl.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-vortex-lattice"
+path = "tests/qa/propeller_vortex_lattice.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-body-fitted-turbulence"
+path = "tests/qa/propeller_body_fitted_turbulence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-body-fitted-coupled-swirl"
+path = "tests/qa/propeller_body_fitted_coupled_swirl.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-load-power"
+path = "tests/qa/propeller_load_power.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-mesh-state-transfer"
+path = "tests/qa/propeller_mesh_state_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-fidelity-promotion"
+path = "tests/qa/propeller_fidelity_promotion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-rotating-dipole"
+path = "tests/qa/propeller_rotating_dipole.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-capability-matrix"
+path = "tests/qa/propeller_capability_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-body-fitted-rotating-wall"
+path = "tests/qa/propeller_body_fitted_rotating_wall.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-panel-refinement"
+path = "tests/qa/propeller_panel_refinement.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-multipoint-envelope"
+path = "tests/qa/propeller_multipoint_envelope.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-duct-shroud"
+path = "tests/qa/propeller_duct_shroud.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-gallery"
+path = "tests/qa/propeller_gallery.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-axisymmetric-meridional-flow"
+path = "tests/qa/propeller_axisymmetric_meridional_flow.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-measured-attestation"
+path = "tests/qa/propeller_measured_attestation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-moving-fwh"
+path = "tests/qa/propeller_moving_fwh.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-mean-flow-fwh"
+path = "tests/qa/propeller_mean_flow_fwh.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-body-fitted-flow"
+path = "tests/qa/propeller_body_fitted_flow.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-farassat-fwh"
+path = "tests/qa/propeller_farassat_fwh.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-dynamic-stall"
+path = "tests/qa/propeller_dynamic_stall.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-measured-uncertainty"
+path = "tests/qa/propeller_measured_uncertainty.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-reference-correlation"
+path = "tests/qa/propeller_reference_correlation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-propeller-operating-envelope"
+path = "tests/qa/propeller_operating_envelope.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

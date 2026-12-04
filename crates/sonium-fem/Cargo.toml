@@ -54,6 +54,14 @@ env_logger = { workspace = true }
 clap = { workspace = true, optional = true }
 
 [dev-dependencies]
+approx.workspace = true
+clap.workspace = true
+half.workspace = true
+meshlang-ast.workspace = true
+sonium-qa.workspace = true
+sonium-qa-support.workspace = true
+sonium-sim-structural-mechanics.workspace = true
+toml.workspace = true
 criterion = { workspace = true }
 sha2 = { workspace = true }
 
@@ -194,6 +202,7 @@ name = "meshlang_partitioned_adaptive_h1_transfer"
 required-features = ["meshlang"]
 
 [features]
+qa-binaries = []
 default = ["cli"]
 
 # CLI requires mesh I/O
@@ -207,7 +216,7 @@ meshlang = ["sonium-mesher/meshlang", "dep:meshlang-ast"]
 
 # GPU backends — forwarded to sonium-compute. Activates the
 # CUDA/Metal arms in `physics::stokes::navier_stokes::solve_iterative_via_backend`.
-cuda = ["sonium-compute/cuda", "sonium-solvers/cuda"]
+cuda = ["sonium-qa-support/cuda", "sonium-compute/cuda", "sonium-solvers/cuda"]
 metal = ["sonium-compute/metal"]
 
 [[example]]
@@ -221,3 +230,2097 @@ required-features = ["cuda"]
 [[example]]
 name = "cuda2_public_sessions"
 required-features = ["cuda"]
+
+[[example]]
+name = "qa-fem-elasticity-integration"
+path = "tests/qa/fem_elasticity_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hanging-node-contract"
+path = "tests/qa/fem_hanging_node_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-order2-lineage-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_order2_lineage_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-torsion"
+path = "tests/qa/fem_beam_torsion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-helmholtz-plane-wave-pollution"
+path = "tests/qa/fem_helmholtz_plane_wave_pollution.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-beam-45-bend"
+path = "tests/qa/fem_beam_45_bend.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem1-p2-cuda"
+path = "tests/qa/fem1_p2_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-joints-mpc"
+path = "tests/qa/fem_joints_mpc.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-tetra-adaptive-reference"
+path = "tests/qa/meshlang_fem_h1_p3_tetra_adaptive_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-mixed-adaptive-reference"
+path = "tests/qa/meshlang_fem_h1_mixed_adaptive_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+
+[[example]]
+name = "qa-fem-eddy-current-validation"
+path = "tests/qa/fem_eddy_current_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt0-reference"
+path = "tests/qa/fem_hdiv_rt0_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-scordelis-lo"
+path = "tests/qa/fem_shell_scordelis_lo.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-fsi-mortar-3d"
+path = "tests/qa/fem_fsi_mortar_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-hardening6"
+path = "tests/qa/fem_opencourant_spring_hardening6.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-beam-cantilever-uniform"
+path = "tests/qa/fem_beam_cantilever_uniform.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-tensor-curved-reference"
+path = "tests/qa/fem_hcurl_tensor_curved_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-lumped-circuit-filter-bode"
+path = "tests/qa/fem_lumped_circuit_filter_bode.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrostatics-sphere-uniform-field"
+path = "tests/qa/fem_electrostatics_sphere_uniform_field.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-conjugate-heat-transfer-3d"
+path = "tests/qa/fem_conjugate_heat_transfer_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-operator-invariants"
+path = "tests/qa/fem_operator_invariants.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-mixed-hdiv-conservation"
+path = "tests/qa/fem_mixed_hdiv_conservation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-curved-p2-assembly-reference"
+path = "tests/qa/fem_curved_p2_assembly_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-magnetostatics-air-gap"
+path = "tests/qa/fem_magnetostatics_air_gap.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-validation"
+path = "tests/qa/fem_plasticity_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-pml-directional-contract"
+path = "tests/qa/fem_pml_directional_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-element-contracts"
+path = "tests/qa/fem_element_contracts.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-mhd-3d"
+path = "tests/qa/fem_mhd_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-pml-open-boundary-reference"
+path = "tests/qa/fem_pml_open_boundary_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-hcurl-order1-curved-transfer-contract"
+path = "tests/qa/fem_hcurl_order1_curved_transfer_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-hardening"
+path = "tests/qa/fem_opencourant_spring_hardening.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-aeroacoustics-validation"
+path = "tests/qa/fem_aeroacoustics_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-crash-materials"
+path = "tests/qa/fem_crash_materials.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-thick-cylinder"
+path = "tests/qa/fem_elasticity_thick_cylinder.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-flow-past-cylinder"
+path = "tests/qa/fem_ns_flow_past_cylinder.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-magnetostatics-mms"
+path = "tests/qa/fem_magnetostatics_mms.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-physics-assembly-integration"
+path = "tests/qa/fem_physics_assembly_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-magnetostatics-cylinder-dc"
+path = "tests/qa/fem_magnetostatics_cylinder_dc.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-aeroacoustics-analogies-drp"
+path = "tests/qa/fem_aeroacoustics_analogies_drp.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-magnetostatics-solenoid"
+path = "tests/qa/fem_magnetostatics_solenoid.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-warping-torsion"
+path = "tests/qa/fem_beam_warping_torsion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-explicit-bar"
+path = "tests/qa/fem_explicit_bar.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-eigenphysics-wrappers"
+path = "tests/qa/fem_eigenphysics_wrappers.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-adaptive-history-reference"
+path = "tests/qa/meshlang_fem_h1_p3_adaptive_history_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-3d-cantilever"
+path = "tests/qa/fem_beam_3d_cantilever.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-vector-laplacian-convergence"
+path = "tests/qa/fem_vector_laplacian_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-prebaked-checked-contract"
+path = "tests/qa/fem_prebaked_checked_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-hcurl-commuting-reference"
+path = "tests/qa/fem_h1_hcurl_commuting_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-mindlin-plate-ss-sinusoidal"
+path = "tests/qa/fem_mindlin_plate_ss_sinusoidal.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-airfoil-naca0012"
+path = "tests/qa/fem_compressible_airfoil_naca0012.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-aeroacoustics-zero-flow"
+path = "tests/qa/fem_aeroacoustics_zero_flow.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-mpc-system-contract"
+path = "tests/qa/fem_mpc_system_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-ss-central-load"
+path = "tests/qa/fem_beam_ss_central_load.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-cross-source-vector-transfer"
+path = "tests/qa/fem_cross_source_vector_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-curved-p2-reference"
+path = "tests/qa/fem_hcurl_curved_p2_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-beam-integration"
+path = "tests/qa/fem_beam_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-hcurl-curved-p2-commuting-reference"
+path = "tests/qa/fem_h1_hcurl_curved_p2_commuting_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-shell-axisymmetric-vessel"
+path = "tests/qa/fem_shell_axisymmetric_vessel.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-periodic-face-contract"
+path = "tests/qa/fem_hdiv_rt1_periodic_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-curl-cross-space-assembly"
+path = "tests/qa/fem_hcurl_curl_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-1d-isotropic-hardening"
+path = "tests/qa/fem_plasticity_1d_isotropic_hardening.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-piola-consumer-contract"
+path = "tests/qa/fem_piola_consumer_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-validation-matrix"
+path = "tests/qa/fem_validation_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-maxwell-plane-wave"
+path = "tests/qa/fem_maxwell_plane_wave.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity"
+path = "tests/qa/fem_elasticity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p2-transfer-reference"
+path = "tests/qa/meshlang_fem_h1_p2_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-taylor-couette"
+path = "tests/qa/fem_stokes_taylor_couette.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-hanging-edge-contract"
+path = "tests/qa/fem_hcurl_hanging_edge_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-room-shoebox-fem-benchmark"
+path = "tests/qa/room_shoebox_fem_benchmark.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-ns-3d"
+path = "tests/qa/fem_compressible_ns_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-3d-hanging-face-contract"
+path = "tests/qa/fem_hcurl_order2_3d_hanging_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-topology-cantilever"
+path = "tests/qa/fem_topology_cantilever.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrostatics-point-charge-image"
+path = "tests/qa/fem_electrostatics_point_charge_image.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-composites-tension"
+path = "tests/qa/fem_composites_tension.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-porous-flow-terzaghi-consolidation"
+path = "tests/qa/fem_porous_flow_terzaghi_consolidation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-type4-hardening7"
+path = "tests/qa/fem_opencourant_spring_type4_hardening7.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-waveholtz-validation"
+path = "tests/qa/fem_waveholtz_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-poiseuille"
+path = "tests/qa/fem_ns_poiseuille.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-mixed-order-transfer"
+path = "tests/qa/fem_h1_mixed_order_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-twisted-beam"
+path = "tests/qa/fem_shell_twisted_beam.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-biharmonic-3d"
+path = "tests/qa/fem_biharmonic_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-validation"
+path = "tests/qa/fem_elasticity_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-fem-adjoint"
+path = "tests/qa/compute_fem_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-2d-rectangle-fourier"
+path = "tests/qa/fem_thermal_2d_rectangle_fourier.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-1d-heat-generation"
+path = "tests/qa/fem_thermal_1d_heat_generation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-integration"
+path = "tests/qa/fem_acoustics_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-validation"
+path = "tests/qa/fem_stokes_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-nonlinear-solid-validation"
+path = "tests/qa/fem_nonlinear_solid_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-curved-p2-geometry-reference"
+path = "tests/qa/fem_curved_p2_geometry_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-h1-p3-curved-geometry-reference"
+path = "tests/qa/fem_h1_p3_curved_geometry_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-transport-3d"
+path = "tests/qa/fem_transport_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt1-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt1_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-fatigue-sn"
+path = "tests/qa/fem_fatigue_sn.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-curved-p2-reference"
+path = "tests/qa/fem_hdiv_curved_p2_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-beam-validation"
+path = "tests/qa/fem_beam_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-tetra-reference"
+path = "tests/qa/fem_hdiv_rt1_tetra_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-hdiv-curved-divergence-cross-space-assembly"
+path = "tests/qa/fem_hdiv_curved_divergence_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-cylinder-scattering"
+path = "tests/qa/fem_acoustics_cylinder_scattering.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-compute-fem-structural-cuda"
+path = "tests/qa/compute_fem_structural_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-lumped-circuit-bridge-balance"
+path = "tests/qa/fem_lumped_circuit_bridge_balance.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt0-3d-reference"
+path = "tests/qa/fem_hdiv_rt0_3d_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-1d-duct"
+path = "tests/qa/fem_acoustics_1d_duct.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt0-complex-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt0_complex_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt1-3d-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt1_3d_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-adaptive-lineage-chain"
+path = "tests/qa/fem_adaptive_lineage_chain.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-vector-h1-hanging-node-contract"
+path = "tests/qa/fem_vector_h1_hanging_node_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-pinched-hemisphere"
+path = "tests/qa/fem_shell_pinched_hemisphere.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-complex-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_complex_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-moving-frame"
+path = "tests/qa/fem_opencourant_moving_frame.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-beam-tapered"
+path = "tests/qa/fem_beam_tapered.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-curved-transfer-reference"
+path = "tests/qa/meshlang_fem_h1_curved_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+
+[[example]]
+name = "qa-meshlang-fem-partitioned-adaptive-h1-transfer-reference"
+path = "tests/qa/meshlang_fem_partitioned_adaptive_h1_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-validation"
+path = "tests/qa/fem_ns_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-higher-order-hexa-hanging-node-contract"
+path = "tests/qa/fem_higher_order_hexa_hanging_node_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-curved-p2-transfer"
+path = "tests/qa/fem_hdiv_rt1_curved_p2_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-2d-standing-wave"
+path = "tests/qa/fem_acoustics_2d_standing_wave.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrostatic-validation"
+path = "tests/qa/fem_electrostatic_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-maxwell-validation"
+path = "tests/qa/fem_maxwell_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermoelasticity-bar"
+path = "tests/qa/fem_thermoelasticity_bar.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-curved-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_curved_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+
+[[example]]
+name = "qa-fem-hdiv-rt0-hanging-tri-face-contract"
+path = "tests/qa/fem_hdiv_rt0_hanging_tri_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-cyclic-bauschinger"
+path = "tests/qa/fem_plasticity_cyclic_bauschinger.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-battery-3d"
+path = "tests/qa/fem_battery_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-phase-field-flow-3d"
+path = "tests/qa/fem_phase_field_flow_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-composites-progressive-failure"
+path = "tests/qa/fem_composites_progressive_failure.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-eddy-current-thin-sheet"
+path = "tests/qa/fem_eddy_current_thin_sheet.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal"
+path = "tests/qa/fem_thermal.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-1d-bar"
+path = "tests/qa/fem_elasticity_1d_bar.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-curved-curl-cross-space-assembly"
+path = "tests/qa/fem_hcurl_curved_curl_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-timoshenko-cantilever"
+path = "tests/qa/fem_beam_timoshenko_cantilever.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-transfer-reference"
+path = "tests/qa/meshlang_fem_h1_p3_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-cyclic-uniaxial"
+path = "tests/qa/fem_plasticity_cyclic_uniaxial.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-adaptive-chain-reference"
+path = "tests/qa/meshlang_fem_h1_p3_adaptive_chain_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-foam-native"
+path = "tests/qa/fem_foam_native.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-validation"
+path = "tests/qa/fem_shell_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-q3-adaptive-reference"
+path = "tests/qa/meshlang_fem_h1_p3_q3_adaptive_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mfem-poisson-action"
+path = "tests/qa/mfem_poisson_action.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-complex-dirichlet-elimination"
+path = "tests/qa/fem_complex_dirichlet_elimination.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-fsi-mortar-modes-3d"
+path = "tests/qa/fem_fsi_mortar_modes_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt0-periodic-face-contract"
+path = "tests/qa/fem_hdiv_rt0_periodic_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-curved-p2-hexa-reference"
+path = "tests/qa/meshlang_fem_h1_curved_p2_hexa_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shallow-water-standing-wave"
+path = "tests/qa/fem_shallow_water_standing_wave.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-2d-disk"
+path = "tests/qa/fem_thermal_2d_disk.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrothermal-3d"
+path = "tests/qa/fem_electrothermal_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-schwarz-pml-validation"
+path = "tests/qa/fem_schwarz_pml_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-lid-driven-cavity"
+path = "tests/qa/fem_ns_lid_driven_cavity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-p3-tetra-trace-orientation"
+path = "tests/qa/fem_p3_tetra_trace_orientation.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-hdiv-rt1-refinement-transfer"
+path = "tests/qa/fem_hdiv_rt1_refinement_transfer_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-1d-transient"
+path = "tests/qa/fem_thermal_1d_transient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-transport-1d-adr-steady"
+path = "tests/qa/fem_transport_1d_adr_steady.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-quadrilateral-reference"
+path = "tests/qa/fem_hdiv_rt1_quadrilateral_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-p2-poisson-convergence-3d"
+path = "tests/qa/fem_p2_poisson_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-implicit-dynamics-beam-modal"
+path = "tests/qa/fem_implicit_dynamics_beam_modal.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-cross-space-assembly"
+path = "tests/qa/fem_hcurl_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-thick-cylinder-autofrettage"
+path = "tests/qa/fem_plasticity_thick_cylinder_autofrettage.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-waveholtz-convergence"
+path = "tests/qa/fem_waveholtz_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-couette"
+path = "tests/qa/fem_stokes_couette.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-torsion-rectangle"
+path = "tests/qa/fem_elasticity_torsion_rectangle.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-porous-flow-1d-pressure-driven"
+path = "tests/qa/fem_porous_flow_1d_pressure_driven.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-3d-hanging-face-interior-contract"
+path = "tests/qa/fem_hcurl_order2_3d_hanging_face_interior_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-type13-hardening7"
+path = "tests/qa/fem_opencourant_spring_type13_hardening7.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-fwh-mie-scattering"
+path = "tests/qa/fem_fwh_mie_scattering.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrochemistry-diffusion-layer"
+path = "tests/qa/fem_electrochemistry_diffusion_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-eddy-current-1d-skin-effect"
+path = "tests/qa/fem_eddy_current_1d_skin_effect.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-conservation-3d"
+path = "tests/qa/fem_compressible_conservation_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrochemistry-3d"
+path = "tests/qa/fem_electrochemistry_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-order2-curved-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_order2_curved_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-nonlinear-solid-simple-shear"
+path = "tests/qa/fem_nonlinear_solid_simple_shear.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-validation"
+path = "tests/qa/fem_thermal_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-locking-cures"
+path = "tests/qa/fem_locking_cures.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt1-curved-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt1_curved_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+
+[[example]]
+name = "qa-compute-fem-maxwell-cuda"
+path = "tests/qa/compute_fem_maxwell_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-fracture-3d"
+path = "tests/qa/fem_fracture_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-periodic-contract"
+path = "tests/qa/fem_hcurl_order2_periodic_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-lumped-circuit-rlc-resonance"
+path = "tests/qa/fem_lumped_circuit_rlc_resonance.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-nonlinear-tangent"
+path = "tests/qa/fem_nonlinear_tangent.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order1-3d-hanging-face-contract"
+path = "tests/qa/fem_hcurl_order1_3d_hanging_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermoelasticity-3d"
+path = "tests/qa/fem_thermoelasticity_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-fiber-plastic-hinge"
+path = "tests/qa/fem_beam_fiber_plastic_hinge.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-semiconductor-3d"
+path = "tests/qa/fem_semiconductor_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-mixed-conservation"
+path = "tests/qa/fem_hdiv_rt1_mixed_conservation.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-cohesive-patch"
+path = "tests/qa/fem_cohesive_patch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-hanging-edge-contract"
+path = "tests/qa/fem_hdiv_rt1_hanging_edge_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-cylinder-mach1"
+path = "tests/qa/fem_compressible_cylinder_mach1.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-poiseuille-couette"
+path = "tests/qa/fem_stokes_poiseuille_couette.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-p3-h1-triangle-quad-reproduction"
+path = "tests/qa/fem_p3_h1_triangle_quad_reproduction.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermoelectric-3d"
+path = "tests/qa/fem_thermoelectric_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-turbulence-3d"
+path = "tests/qa/fem_turbulence_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-beam-modal"
+path = "tests/qa/fem_elasticity_beam_modal.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-flow-sod-shock-tube"
+path = "tests/qa/fem_compressible_flow_sod_shock_tube.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-solver-failure-contract"
+path = "tests/qa/fem_solver_failure_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-propped-cantilever"
+path = "tests/qa/fem_beam_propped_cantilever.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-hexa-reference"
+path = "tests/qa/fem_hdiv_rt1_hexa_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-hdiv-curved-rt1-mixed-physical-reference"
+path = "tests/qa/fem_hdiv_curved_rt1_mixed_physical_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-mixed-full-assembly"
+path = "tests/qa/fem_mixed_full_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-1d-perfect"
+path = "tests/qa/fem_plasticity_1d_perfect.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-lid-driven-cavity"
+path = "tests/qa/fem_stokes_lid_driven_cavity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-periodic-mixed-face-contract"
+path = "tests/qa/fem_hdiv_rt1_periodic_mixed_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-hanging-tri-face-contract"
+path = "tests/qa/fem_hdiv_rt1_hanging_tri_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-p3-tetra-reproduction"
+path = "tests/qa/fem_p3_tetra_reproduction.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-magnetostatics-validation"
+path = "tests/qa/fem_magnetostatics_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-turbulence-scalar-transport"
+path = "tests/qa/fem_turbulence_scalar_transport.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem1-matrix-free-cuda"
+path = "tests/qa/fem1_matrix_free_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-higher-order-natural-boundary-contract"
+path = "tests/qa/fem_higher_order_natural_boundary_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-biharmonic-mms-3d"
+path = "tests/qa/fem_biharmonic_mms_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-sphere-scattering"
+path = "tests/qa/fem_acoustics_sphere_scattering.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt0-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt0_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-couple"
+path = "tests/qa/fem_opencourant_spring_couple.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-shallow-water-lake-at-rest"
+path = "tests/qa/fem_shallow_water_lake_at_rest.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hdiv-rt1-chain-transfer-reference"
+path = "tests/qa/meshlang_fem_hdiv_rt1_chain_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-curved-p2-transfer"
+path = "tests/qa/fem_hcurl_order2_curved_p2_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-von-mises-truss"
+path = "tests/qa/fem_von_mises_truss.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-periodic-quad-face-contract"
+path = "tests/qa/fem_hdiv_rt1_periodic_quad_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt0-refinement-transfer"
+path = "tests/qa/fem_hdiv_rt0_refinement_transfer_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-acoustics-impedance-tube"
+path = "tests/qa/fem_acoustics_impedance_tube.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-high-order-orientation-patch"
+path = "tests/qa/fem_high_order_orientation_patch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt0-hanging-edge-contract"
+path = "tests/qa/fem_hdiv_rt0_hanging_edge_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-layered-patch"
+path = "tests/qa/fem_shell_layered_patch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p3-hexa-adaptive-reference"
+path = "tests/qa/meshlang_fem_h1_p3_hexa_adaptive_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-contact-mms-penalty"
+path = "tests/qa/fem_contact_mms_penalty.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-adaptive-h1-transfer-reference"
+path = "tests/qa/meshlang_fem_adaptive_h1_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-piston-directivity-benchmark"
+path = "tests/qa/speaker_piston_directivity_benchmark.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-order1-lineage-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_order1_lineage_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-curved-cross-space-assembly"
+path = "tests/qa/fem_hcurl_curved_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electroacoustics-validation"
+path = "tests/qa/fem_electroacoustics_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-plasticity-shear-rotation-objectivity"
+path = "tests/qa/fem_plasticity_shear_rotation_objectivity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-curved-cross-space-assembly"
+path = "tests/qa/fem_hdiv_curved_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-divergence-cross-space-assembly"
+path = "tests/qa/fem_hdiv_divergence_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-semiconductor-carrier-diffusion"
+path = "tests/qa/fem_semiconductor_carrier_diffusion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermoelasticity-constrained-stress"
+path = "tests/qa/fem_thermoelasticity_constrained_stress.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-dg-p3-contract"
+path = "tests/qa/fem_dg_p3_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-piezoelectric-1d-thickness-mode"
+path = "tests/qa/fem_piezoelectric_1d_thickness_mode.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-convection-diffusion-1d"
+path = "tests/qa/fem_convection_diffusion_1d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-lumped-circuit-validation"
+path = "tests/qa/fem_lumped_circuit_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-hcurl-p2-commuting-reference"
+path = "tests/qa/fem_h1_hcurl_p2_commuting_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-rupture"
+path = "tests/qa/fem_rupture.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-curved-p3-transfer"
+path = "tests/qa/fem_h1_curved_p3_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-compressible-flow-euler"
+path = "tests/qa/fem_compressible_flow_euler.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-hagen-poiseuille"
+path = "tests/qa/fem_stokes_hagen_poiseuille.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-state-transfer-reference"
+path = "tests/qa/meshlang_fem_state_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-airbag"
+path = "tests/qa/fem_airbag.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-state-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_state_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-curved-arch"
+path = "tests/qa/fem_beam_curved_arch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-triangle-reference"
+path = "tests/qa/fem_hdiv_rt1_triangle_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-analytical-validation"
+path = "tests/qa/fem_analytical_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-maxwell-coefficient-reference"
+path = "tests/qa/fem_maxwell_coefficient_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p2-adaptive-history-reference"
+path = "tests/qa/meshlang_fem_h1_p2_adaptive_history_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-type32"
+path = "tests/qa/fem_opencourant_spring_type32.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-mfem-helmholtz"
+path = "tests/qa/mfem_helmholtz.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-magnetostatics-dipole"
+path = "tests/qa/fem_magnetostatics_dipole.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-aeroacoustics-drp"
+path = "tests/qa/fem_aeroacoustics_drp.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-transport-gaussian-diffusion"
+path = "tests/qa/fem_transport_gaussian_diffusion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-h1-curved-p2-transfer"
+path = "tests/qa/fem_h1_curved_p2_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-potential-flow-cylinder"
+path = "tests/qa/fem_potential_flow_cylinder.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-order2-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_order2_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-cantilever"
+path = "tests/qa/fem_elasticity_cantilever.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hdiv-rt1-multielement-ownership"
+path = "tests/qa/fem_hdiv_rt1_multielement_ownership.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-hcurl-mixed-transfer-reference"
+path = "tests/qa/meshlang_fem_hcurl_mixed_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-beam-ss-uniform-load"
+path = "tests/qa/fem_beam_ss_uniform_load.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-biharmonic-validation"
+path = "tests/qa/fem_biharmonic_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-euler-column-postbuckling"
+path = "tests/qa/fem_euler_column_postbuckling.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-cross-space-assembly"
+path = "tests/qa/fem_cross_space_assembly.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-explicit"
+path = "tests/qa/fem_shell_explicit.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-adaptive-lineage-transfer"
+path = "tests/qa/fem_adaptive_lineage_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-fracture-damage-profile"
+path = "tests/qa/fem_fracture_damage_profile.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem3-stokes-cuda"
+path = "tests/qa/compute_fem_stokes_cuda.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-rupture-native"
+path = "tests/qa/fem_rupture_native.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order1-refinement-transfer"
+path = "tests/qa/fem_hcurl_order1_refinement_transfer_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-porous-flow-3d"
+path = "tests/qa/fem_porous_flow_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-curved-p2-tetra-refinement-reference"
+path = "tests/qa/meshlang_fem_h1_curved_p2_tetra_refinement_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-explicit-taylor-elastic"
+path = "tests/qa/fem_explicit_taylor_elastic.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-elasticity-plate-hole"
+path = "tests/qa/fem_elasticity_plate_hole.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-nvh-modal-frf"
+path = "tests/qa/fem_nvh_modal_frf.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-vector-natural-boundary-contract"
+path = "tests/qa/fem_vector_natural_boundary_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-device-solver"
+path = "tests/qa/fem_device_solver.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-nonlinear-solid-neo-hookean-tension"
+path = "tests/qa/fem_nonlinear_solid_neo_hookean_tension.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-periodic-face-contract"
+path = "tests/qa/fem_hcurl_order2_periodic_face_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-spatial-source-locator"
+path = "tests/qa/fem_spatial_source_locator.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-thermal-integration"
+path = "tests/qa/fem_thermal_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-piezoelectric-1d-axial-load"
+path = "tests/qa/fem_piezoelectric_1d_axial_load.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-reacting-flow-3d"
+path = "tests/qa/fem_reacting_flow_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrostatics-coaxial"
+path = "tests/qa/fem_electrostatics_coaxial.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-implicit-dynamics-sdof"
+path = "tests/qa/fem_implicit_dynamics_sdof.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-electrostatics-two-cylinder"
+path = "tests/qa/fem_electrostatics_two_cylinder.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-adaptive-h1-chain-transfer-reference"
+path = "tests/qa/meshlang_fem_adaptive_h1_chain_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order2-hanging-edge-contract"
+path = "tests/qa/fem_hcurl_order2_hanging_edge_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-mesh-transfer"
+path = "tests/qa/fem_mesh_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-higher-order-hanging-node-contract"
+path = "tests/qa/fem_higher_order_hanging_node_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-adaptive-mpc-transfer"
+path = "tests/qa/fem_adaptive_mpc_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-mixed-transfer-reference"
+path = "tests/qa/meshlang_fem_h1_mixed_transfer_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-radiation-transport-3d"
+path = "tests/qa/fem_radiation_transport_3d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-shell-clamped-plate-solution"
+path = "tests/qa/fem_shell_clamped_plate_solution.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-opencourant-spring-type25"
+path = "tests/qa/fem_opencourant_spring_type25.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-fem-nonlinear-solid-compression"
+path = "tests/qa/fem_nonlinear_solid_compression.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-cavity-obstacle"
+path = "tests/qa/fem_ns_cavity_obstacle.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-natural-boundary-contract"
+path = "tests/qa/fem_natural_boundary_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-transport-supg-1d"
+path = "tests/qa/fem_transport_supg_1d.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-stokes-poiseuille"
+path = "tests/qa/fem_stokes_poiseuille.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-speaker-vibroacoustic-validation"
+path = "tests/qa/speaker_vibroacoustic_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-ns-3d-channel"
+path = "tests/qa/fem_ns_3d_channel.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-fem-hcurl-order1-3d-hanging-edge-contract"
+path = "tests/qa/fem_hcurl_order1_3d_hanging_edge_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-fem-h1-p2-adaptive-chain-reference"
+path = "tests/qa/meshlang_fem_h1_p2_adaptive_chain_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[package.metadata.qa-unit-tests]
+core = [
+    "qa-fem-opencourant-moving-frame",
+    "qa-fem-opencourant-spring-couple",
+    "qa-fem-opencourant-spring-hardening",
+    "qa-fem-opencourant-spring-hardening6",
+    "qa-fem-opencourant-spring-type13-hardening7",
+    "qa-fem-opencourant-spring-type25",
+    "qa-fem-opencourant-spring-type32",
+    "qa-fem-opencourant-spring-type4-hardening7",
+]

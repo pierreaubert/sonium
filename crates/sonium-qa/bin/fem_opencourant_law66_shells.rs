@@ -12,15 +12,15 @@ use sonium_qa::{QaResult, QaStatus, rad::oc_golden::Golden};
 use std::process::ExitCode;
 const ID: &str = "fem.opencourant.law66-shells.native-parity.v1";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/LOIS/LOI66/test_shell.json");
-const HALF: &str = include_str!("../goldens/miniqa-refined/LOIS/LOI66/test_shell/reference.json");
+const HALF: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI66/test_shell/reference.json");
 const ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI66/test_shell/original_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI66/test_shell/original_engine.rad");
 const HALF_ENGINE: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI66/test_shell/refined_engine.rad");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI66/test_shell/refined_engine.rad");
 const STARTER_SHA: &str = "68a525582c41c5ea020009cd620b7df5f50ee8a9d2637a3a78c21c308be0f8c8";
 const ENGINE_SHA: &str = "2a32b22e1db5e0373953096c772981d6c8beffb2794f386baafaeb20a7898f92";
 const MESH: &str =
-    include_str!("../goldens/miniqa-refined/LOIS/LOI66/test_shell/original_mesh.inc");
+    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI66/test_shell/original_mesh.inc");
 const MESH_SHA: &str = "a8fb02b5ed54f770c0f7b78636cbc129bf837d893adad46327a35d4ce1e66de4";
 const DT: f64 = 1e-5;
 fn sha(s: &str) -> String {

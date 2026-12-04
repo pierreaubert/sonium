@@ -77,11 +77,11 @@ run_phase cuda-source-contract \
     bash -c 'cargo test --release -p sonium-compute --features cuda --test parity cuda_failure_contract -- --nocapture --test-threads=1 && cargo test --release -p sonium-compute --features cuda --lib cuda_ -- --nocapture --test-threads=1'
 
 run_phase producer-check \
-    cargo check -p sonium-qa --features 'qa-binaries cuda' --bin qa-solvers-iterative-cuda-failure-matrix
+    cargo check -p sonium-solvers --features 'qa-binaries cuda' --example qa-solvers-iterative-cuda-failure-matrix
 
 run_phase native-failure-matrix \
-    cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-        --bin qa-solvers-iterative-cuda-failure-matrix
+    cargo run --release -p sonium-solvers --features 'qa-binaries cuda' \
+        --example qa-solvers-iterative-cuda-failure-matrix
 
 if [ -f "$artifact" ]; then
     (cd "$output_dir" && sha256sum "$(basename "$artifact")" > "$(basename "$artifact").sha256")

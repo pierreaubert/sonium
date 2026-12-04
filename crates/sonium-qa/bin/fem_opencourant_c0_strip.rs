@@ -201,14 +201,14 @@ mod tests {
     use super::*;
     fn reference() -> Golden {
         serde_json::from_str(include_str!(
-            "../goldens/miniqa-refined/COQUES3N/ct3a/converged/reference.json"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/COQUES3N/ct3a/converged/reference.json"
         ))
         .unwrap()
     }
     #[test]
     fn reference_validation_rejects_incomplete_or_changed_fixtures() {
         let engine = sha(include_bytes!(
-            "../goldens/miniqa-refined/COQUES3N/ct3a/converged/reference_engine.rad"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/COQUES3N/ct3a/converged/reference_engine.rad"
         ));
         validate(&reference(), &engine).unwrap();
         let mut g = reference();

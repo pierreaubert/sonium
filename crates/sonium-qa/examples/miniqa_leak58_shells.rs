@@ -70,7 +70,7 @@ mod tests {
         // Position checks independently establish the common nodal geometry.
         let fixture: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/nodal_startup_source_v1.json.gz"
             )
             .as_slice(),
         ))

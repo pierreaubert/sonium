@@ -40,8 +40,8 @@ export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
 log="$output_dir/c2-c32-resident.log"
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-compute-c2-breadth >"$log" 2>&1
+cargo run --release -p sonium-compute --features 'qa-binaries cuda' \
+    --example qa-compute-c2-breadth >"$log" 2>&1
 
 artifact="$output_dir/c2-c32-resident.json"
 test -s "$artifact" || {
@@ -49,7 +49,7 @@ test -s "$artifact" || {
     exit 1
 }
 (cd "$output_dir" && sha256sum "$(basename "$artifact")" >"$(basename "$artifact").sha256")
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_c2_breadth_cuda.py" \
+python3 "$repo_root/crates/sonium-compute/benchmarks/check_c2_breadth_cuda.py" \
     "$artifact" "$log" >"$output_dir/c2-c32-resident-check.txt"
 
 # Keep a content-addressed release record for every output of this focused

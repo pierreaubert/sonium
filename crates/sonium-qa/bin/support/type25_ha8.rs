@@ -650,10 +650,10 @@ mod tests {
             serde_json::from_str::<serde_json::Value>(&text).unwrap()
         };
         let operators = decode(include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
         ));
         let fixture = decode(include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_prepared_force_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_prepared_force_reference.json.gz"
         ));
         let records = fixture["records"].as_array().unwrap();
         assert_eq!(records.len(), 24960);
@@ -691,7 +691,7 @@ mod tests {
     fn source_prepared_assumed_strain_coefficients_match_exactly() {
         use std::{collections::BTreeMap, io::Read};
         let compressed = include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
         );
         let mut text = String::new();
         flate2::read::GzDecoder::new(&compressed[..])
@@ -745,7 +745,7 @@ mod tests {
     #[test]
     fn original_gauss_volume_and_inverse_match_compiled_source_exactly() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_gauss_geometry_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_gauss_geometry_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -776,7 +776,7 @@ mod tests {
     #[test]
     fn centroid_volume_and_gradients_match_compiled_source_exactly() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_centroid_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_centroid_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -797,7 +797,7 @@ mod tests {
     #[test]
     fn original_timestep_lengths_match_compiled_source_geometry_and_visit_order() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_lengths_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_lengths_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -827,7 +827,7 @@ mod tests {
     #[test]
     fn density_stage_matches_compiled_source() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_density_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_density_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -886,10 +886,10 @@ mod tests {
             serde_json::from_str::<serde_json::Value>(&text).unwrap()
         };
         let operators = decode(include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_prepared_strain_reference.json.gz"
         ));
         let fixture = decode(include_bytes!(
-            "../../decks/type25_original/hexa8/ha8_prepared_kinematics_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_prepared_kinematics_reference.json.gz"
         ));
         let records = fixture["records"].as_array().unwrap();
         assert_eq!(records.len(), 12480);
@@ -942,11 +942,11 @@ mod tests {
     #[test]
     fn kinematics_match_compiled_source_and_preserve_volume_energy_product() {
         let operators: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_operator_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_operator_reference.json"
         ))
         .unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../decks/type25_original/hexa8/ha8_kinematics_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_kinematics_reference.json"
         ))
         .unwrap();
         let records = fixture["records"].as_array().unwrap();
@@ -1097,8 +1097,8 @@ mod tests {
     #[test]
     fn derivative_coefficients_match_compiled_pinned_source() {
         for text in [
-            include_str!("../../decks/type25_original/hexa8/ha8_operator_reference.json"),
-            include_str!("../../decks/type25_original/hexa8/ha8_original_gauss_reference.json"),
+            include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_operator_reference.json"),
+            include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_original_gauss_reference.json"),
         ] {
             let fixture: serde_json::Value = serde_json::from_str(text).unwrap();
             if let Some(caller) = fixture.get("original_caller") {

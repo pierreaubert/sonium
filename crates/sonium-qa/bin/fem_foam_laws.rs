@@ -77,13 +77,13 @@
 
 // Rust guideline compliant 2026-02-21
 
-#[path = "support/foam33_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/foam33_golden.rs"]
 mod foam33_golden;
-#[path = "support/foam76_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/foam76_golden.rs"]
 mod foam76_golden;
-#[path = "support/foam_material_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/foam_material_golden.rs"]
 mod foam_material_golden;
-#[path = "support/foam_spatial.rs"]
+#[path = "../../sonium-fem/tests/qa/support/foam_spatial.rs"]
 mod foam_spatial;
 
 use serde_json::Value;

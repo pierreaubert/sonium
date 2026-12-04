@@ -289,7 +289,7 @@ mod tests {
         // Its matched-timestep external check covers all111 physical histories;
         // neither that check nor this regression proves temporal convergence.
         let bytes = include_bytes!(
-            "../../goldens/miniqa-refined/onefile_rad/native_source_calibrated_endpoint_coarse.jsonl.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/onefile_rad/native_source_calibrated_endpoint_coarse.jsonl.gz"
         );
         let mut reference = BufReader::new(flate2::read::GzDecoder::new(bytes.as_slice())).lines();
         let metadata: serde_json::Value =

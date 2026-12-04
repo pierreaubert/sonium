@@ -473,7 +473,7 @@ mod tests {
     #[test]
     fn axial_link_matches_original_rlink1() {
         let probes: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/velocity_link_reference.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/velocity_link_reference.json"
         )).unwrap();
         for record in probes["records"].as_array().unwrap() {
             let mass = BTreeMap::from([

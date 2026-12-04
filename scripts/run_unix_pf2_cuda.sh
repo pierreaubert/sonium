@@ -10,14 +10,14 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-${repo_root}/.target-pf2-breadth-fresh}"
 output_dir="${SONIUM_OUTPUT_DIR:-${repo_root}/.target-pf2-breadth-fresh/artifact}"
-producer="${SONIUM_PF2_PRODUCER:-${target_dir}/release/qa-pcfan-adjoint-cuda-contract}"
+producer="${SONIUM_PF2_PRODUCER:-${target_dir}/release/examples/qa-pcfan-adjoint-cuda-contract}"
 checker="${repo_root}/crates/sonium-sim-pcfan/benchmarks/check_pf2_cuda.py"
 
 test "$(uname -s)" = Linux || { echo "PF2 CUDA evidence requires Linux" >&2; exit 2; }
 test "$(uname -m)" = x86_64 || { echo "PF2 CUDA evidence requires x86_64" >&2; exit 2; }
 test -x "$producer" || {
     echo "PF2 prebuilt producer is missing or not executable: $producer" >&2
-    echo "Build with CARGO_TARGET_DIR=.target-unix-pf2 cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-pcfan-adjoint-cuda-contract" >&2
+    echo "Build with CARGO_TARGET_DIR=.target-unix-pf2 cargo build --release -p sonium-sim-pcfan --features 'qa-binaries cuda' --example qa-pcfan-adjoint-cuda-contract" >&2
     exit 2
 }
 test -f "$checker" || { echo "PF2 strict checker is missing: $checker" >&2; exit 2; }

@@ -24,12 +24,13 @@ path = "src/bin/output2sofa.rs"
 required-features = ["cli", "sofa"]
 
 [features]
+qa-binaries = []
 default = []
 cli = ["dep:clap"]
 sofa = ["dep:hdf5", "sonium-xem/io-sofa"]
 meshlang = ["sonium-mesher/meshlang"]
 metal = ["sonium-compute/metal"]
-cuda = ["sonium-compute/cuda", "sonium-solvers/cuda"]
+cuda = ["sonium-qa-support/cuda", "sonium-compute/cuda", "sonium-solvers/cuda"]
 
 [dependencies]
 # Common types shared with FEM
@@ -76,6 +77,9 @@ clap = { workspace = true, optional = true }
 hdf5 = { workspace = true, optional = true }
 
 [dev-dependencies]
+sonium-qa.workspace = true
+sonium-qa-support = { workspace = true, features = ["numerics"] }
+tempfile.workspace = true
 criterion = { workspace = true }
 directories = { workspace = true }
 sha2 = { workspace = true }
@@ -111,3 +115,1349 @@ harness = false
 [[example]]
 name = "cuda2_b2_pivots"
 required-features = ["cuda"]
+
+[[example]]
+name = "qa-bem-linear-basis-execution"
+path = "tests/qa/bem_linear_basis_execution.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-tbem-quadrature-policy-reference"
+path = "tests/qa/bem_tbem_quadrature_policy_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-mlfmm-curved-quad4-normals"
+path = "tests/qa/bem_mlfmm_curved_quad4_normals.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mie-validation"
+path = "tests/qa/bem_mie_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-distributed-rows"
+path = "tests/qa/bem_transmission_distributed_rows.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fem-bem-trace-solve"
+path = "tests/qa/bem_fem_bem_trace_solve.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-mlfmm-quad4"
+path = "tests/qa/bem_higher_order_mlfmm_quad4.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-dual-basis-field"
+path = "tests/qa/bem_dual_basis_field.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-adjoint-frequency-batch"
+path = "tests/qa/bem_adjoint_frequency_batch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-conforming-linear-single-layer"
+path = "tests/qa/bem_galerkin_conforming_linear_single_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-pair-material-derivative"
+path = "tests/qa/bem_galerkin_quad4_pair_material_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quadratic-double-layer"
+path = "tests/qa/bem_galerkin_quadratic_double_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-quad4-real"
+path = "tests/qa/bem_cuda_quad4_real.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-material-impedance-validation"
+path = "tests/qa/bem_material_impedance_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-distributed-block-rows"
+path = "tests/qa/bem_transmission_distributed_block_rows.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-material-derivative"
+path = "tests/qa/bem_galerkin_quad4_material_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quadratic-hypersingular"
+path = "tests/qa/bem_galerkin_quadratic_hypersingular.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-operator-cache-soft-dirichlet"
+path = "tests/qa/bem_operator_cache_soft_dirichlet.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sphere-integration"
+path = "tests/qa/bem_sphere_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sphere-field-pattern"
+path = "tests/qa/bem_sphere_field_pattern.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-forward-frequency-batch-compressed"
+path = "tests/qa/bem_forward_frequency_batch_compressed.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-driver-loads-compressed"
+path = "tests/qa/bem_driver_loads_compressed.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-slow-validation"
+path = "tests/qa/bem_fmm_slow_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-numcalc-parity"
+path = "tests/qa/bem_numcalc_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-hypersingular"
+path = "tests/qa/bem_hypersingular.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-hmatrix-wavenumber-objective-gradient"
+path = "tests/qa/bem_hmatrix_wavenumber_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-source-position-objective-gradient"
+path = "tests/qa/bem_higher_order_source_position_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-gmres-ir-failure-matrix"
+path = "tests/qa/bem_gmres_ir_failure_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-node-scaling"
+path = "tests/qa/bem_node_scaling.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-field-parity"
+path = "tests/qa/bem_compressed_field_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-eaa-validation"
+path = "tests/qa/bem_eaa_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-operator-checked-admission"
+path = "tests/qa/bem_operator_checked_admission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sphere-hmatrix"
+path = "tests/qa/bem_sphere_hmatrix.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-typed-raw-transmission-reference"
+path = "tests/qa/bem_typed_raw_transmission_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-hmatrix-material-objective-gradients"
+path = "tests/qa/bem_hmatrix_material_objective_gradients.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-quadratic-quad4-mie-convergence"
+path = "tests/qa/bem_continuous_quadratic_quad4_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-distributed-ownership"
+path = "tests/qa/bem_distributed_ownership.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-curved-quad4-compressed-field"
+path = "tests/qa/bem_galerkin_curved_quad4_compressed_field.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-continuous-quadratic"
+path = "tests/qa/bem_transmission_continuous_quadratic.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-audio-frequency-sweep"
+path = "tests/qa/bem_audio_frequency_sweep.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-slfmm-nearfield-ilu"
+path = "tests/qa/bem_slfmm_nearfield_ilu.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-linear-hmatrix-quad4"
+path = "tests/qa/bem_continuous_linear_hmatrix_quad4.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mie-convergence"
+path = "tests/qa/bem_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mesh-comparison"
+path = "tests/qa/bem_mesh_comparison.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-source-position-objective-gradient"
+path = "tests/qa/bem_source_position_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-impedance-speed-derivative"
+path = "tests/qa/bem_impedance_speed_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mlfmm-nearfield-ilu"
+path = "tests/qa/bem_mlfmm_nearfield_ilu.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-transmission-adjoint"
+path = "tests/qa/bem_2d_transmission_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-transmission-quadrature-policy"
+path = "tests/qa/bem_transmission_quadrature_policy.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-impedance-material-objective-gradient"
+path = "tests/qa/bem_compressed_impedance_material_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-hmatrix-quad4"
+path = "tests/qa/bem_higher_order_hmatrix_quad4.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-fluid-cylinder-reference"
+path = "tests/qa/bem_2d_fluid_cylinder_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-quad4-higher-order-kernel-reference"
+path = "tests/qa/bem_quad4_higher_order_kernel_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-global-wavenumber-derivative"
+path = "tests/qa/bem_galerkin_quad4_global_wavenumber_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-higher-order"
+path = "tests/qa/bem_transmission_higher_order.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-rigid-cylinder-batch"
+path = "tests/qa/bem_2d_rigid_cylinder_batch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-slfmm-transpose-block"
+path = "tests/qa/bem_slfmm_transpose_block.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mlfmm-transpose-block"
+path = "tests/qa/bem_mlfmm_transpose_block.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-hierarchical-preconditioner"
+path = "tests/qa/bem_fmm_hierarchical_preconditioner.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-matrix"
+path = "tests/qa/bem_cuda_matrix.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-penetrable-sphere-mie-convergence"
+path = "tests/qa/bem_penetrable_sphere_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-fem-bem-preconditioner"
+path = "tests/qa/bem_fem_bem_preconditioner.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-quadratic-vtu-export"
+path = "tests/qa/bem_quadratic_vtu_export.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-row-sum-correction"
+path = "tests/qa/bem_row_sum_correction.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-adjoint-compressed-backends"
+path = "tests/qa/bem_adjoint_compressed_backends.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-transmission-operator-contract"
+path = "tests/qa/bem_transmission_operator_contract.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-kernel-native-shared-higher-order-parity"
+path = "tests/qa/bem_transmission_kernel_native_shared_higher_order.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-hmatrix-operator-accuracy"
+path = "tests/qa/bem_hmatrix_operator_accuracy.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sota-validation"
+path = "tests/qa/bem_sota_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-kernel-native-parity"
+path = "tests/qa/bem_transmission_kernel_native_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-layered-porous-validation"
+path = "tests/qa/bem_layered_porous_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-validation-batch3"
+path = "tests/qa/bem_validation_batch3.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mlfmm-audit"
+path = "tests/qa/bem_mlfmm_audit.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-higher-order-material-objective-gradients"
+path = "tests/qa/bem_higher_order_material_objective_gradients.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-quadratic-mie-convergence"
+path = "tests/qa/bem_continuous_quadratic_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-fem-bem-trace-transfer"
+path = "tests/qa/bem_fem_bem_trace_transfer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fastbem-validation"
+path = "tests/qa/bem_fastbem_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-source-position-objective-gradient"
+path = "tests/qa/bem_compressed_source_position_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-quadratic-quad4"
+path = "tests/qa/bem_continuous_quadratic_quad4.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-objective-gradients"
+path = "tests/qa/bem_higher_order_objective_gradients.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-simple-sphere"
+path = "tests/qa/bem_simple_sphere.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-formulation-reference"
+path = "tests/qa/bem_higher_order_formulation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-convergence-test"
+path = "tests/qa/bem_convergence_test.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-operator-accuracy"
+path = "tests/qa/bem_fmm_operator_accuracy.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-field-gradient"
+path = "tests/qa/bem_field_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-axisymmetric-penetrable-sphere-mie-convergence"
+path = "tests/qa/bem_axisymmetric_penetrable_sphere_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-transmission-distributed-hermitian-block-rows"
+path = "tests/qa/bem_transmission_distributed_hermitian_block_rows.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-material-derivatives"
+path = "tests/qa/bem_transmission_material_derivatives.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sphere-reciprocity"
+path = "tests/qa/bem_sphere_reciprocity.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-formulation-equivalence-reference"
+path = "tests/qa/bem_formulation_equivalence_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-mesh-refinement"
+path = "tests/qa/bem_mesh_refinement.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-solver-validation"
+path = "tests/qa/bem_fmm_solver_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-pair-field"
+path = "tests/qa/bem_cuda_pair_field.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-wavenumber-objective-gradient-batch"
+path = "tests/qa/bem_wavenumber_objective_gradient_batch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-incident-field-admission"
+path = "tests/qa/bem_incident_field_admission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-higher-order-geometry-translation-objective-gradient"
+path = "tests/qa/bem_compressed_higher_order_geometry_translation_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-optimal-beta"
+path = "tests/qa/bem_optimal_beta.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-slfmm-checked-admission"
+path = "tests/qa/bem_slfmm_checked_admission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-exact-residual"
+path = "tests/qa/bem_higher_order_exact_residual.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-quadrature-integration"
+path = "tests/qa/bem_quadrature_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-adjoint-many"
+path = "tests/qa/bem_adjoint_many.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-fluid-cylinder-batch"
+path = "tests/qa/bem_2d_fluid_cylinder_batch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-assembly-metal-bench"
+path = "tests/qa/bem_assembly_metal_bench.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-distributed-krylov"
+path = "tests/qa/bem_distributed_krylov.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fem-bem-trace-operator"
+path = "tests/qa/bem_fem_bem_trace_operator.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-operator-cache-hmatrix-reuse"
+path = "tests/qa/bem_operator_cache_hmatrix_reuse.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-distributed-higher-order-rows"
+path = "tests/qa/bem_transmission_distributed_higher_order_rows.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-block-rows"
+path = "tests/qa/bem_fmm_block_rows.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-near-singular-quadrature-reference"
+path = "tests/qa/bem_near_singular_quadrature_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mlfmm-adjoint-preconditioners"
+path = "tests/qa/bem_mlfmm_adjoint_preconditioners.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-hmatrix"
+path = "tests/qa/bem_higher_order_hmatrix.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-muller-mie-convergence"
+path = "tests/qa/bem_galerkin_muller_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-driver-loads"
+path = "tests/qa/bem_driver_loads.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-continuous-quadratic-quad4-mie-convergence"
+path = "tests/qa/bem_transmission_continuous_quadratic_quad4_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-galerkin-linear-single-layer"
+path = "tests/qa/bem_galerkin_linear_single_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-transmission-material-derivatives"
+path = "tests/qa/bem_galerkin_transmission_material_derivatives.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-compressed-field-parity"
+path = "tests/qa/bem_transmission_compressed_field_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-neighbor-integration"
+path = "tests/qa/bem_neighbor_integration.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-axisymmetric-ring-mie-convergence"
+path = "tests/qa/bem_axisymmetric_ring_mie_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-high-order-quad"
+path = "tests/qa/bem_high_order_quad.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-transmission-material-derivative"
+path = "tests/qa/bem_compressed_transmission_material_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-hypersingular"
+path = "tests/qa/bem_galerkin_hypersingular.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-compressed-block-action"
+path = "tests/qa/bem_transmission_compressed_block_action.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-hypersingular-open"
+path = "tests/qa/bem_galerkin_hypersingular_open.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-sphere-formulation-matrix"
+path = "tests/qa/bem_sphere_formulation_matrix.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-transmission-reciprocity"
+path = "tests/qa/bem_transmission_reciprocity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-3d-sphere"
+path = "tests/qa/bem_3d_sphere.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-high-level-hilu-dispatch"
+path = "tests/qa/bem_high_level_hilu_dispatch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mlfmm-checked-admission"
+path = "tests/qa/bem_mlfmm_checked_admission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-angular-validation"
+path = "tests/qa/bem_angular_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-frequency-sweep-backends"
+path = "tests/qa/bem_frequency_sweep_backends.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-mlfmm-wavenumber-derivative"
+path = "tests/qa/bem_higher_order_mlfmm_wavenumber_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-bounded-beta"
+path = "tests/qa/bem_bounded_beta.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-axisymmetric-profile-forward-batch"
+path = "tests/qa/bem_axisymmetric_profile_forward_batch.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-convergence-study"
+path = "tests/qa/bem_convergence_study.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-transparent-limit"
+path = "tests/qa/bem_transmission_transparent_limit.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-operator-cache-reuse"
+path = "tests/qa/bem_operator_cache_reuse.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quadratic-single-layer"
+path = "tests/qa/bem_galerkin_quadratic_single_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-operator"
+path = "tests/qa/bem_transmission_operator.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-field-evaluation-reference"
+path = "tests/qa/bem_higher_order_field_evaluation_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-test"
+path = "tests/qa/bem_fmm_test.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-batch-schedule"
+path = "tests/qa/bem_batch_schedule.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-hypersingular-open-compressed"
+path = "tests/qa/bem_galerkin_hypersingular_open_compressed.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-kernel-native-exact-residual"
+path = "tests/qa/bem_transmission_kernel_native_exact_residual.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fmm-validation"
+path = "tests/qa/bem_fmm_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mie-ci"
+path = "tests/qa/bem_mie_ci.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-higher-order-source-position-objective-gradient"
+path = "tests/qa/bem_compressed_higher_order_source_position_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-fluid-cylinder-convergence"
+path = "tests/qa/bem_2d_fluid_cylinder_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-geometry-translation-objective-gradient"
+path = "tests/qa/bem_geometry_translation_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mesh-topology"
+path = "tests/qa/bem_mesh_topology.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-nested-trace-operator"
+path = "tests/qa/bem_nested_trace_operator.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-transmission-self"
+path = "tests/qa/bem_galerkin_quad4_transmission_self.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-double-layer"
+path = "tests/qa/bem_galerkin_double_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-quadratic-topology"
+path = "tests/qa/bem_continuous_quadratic_topology.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-geometry-translation-objective-gradient"
+path = "tests/qa/bem_compressed_geometry_translation_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mesh-convergence"
+path = "tests/qa/bem_mesh_convergence.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-hmatrix-transpose-block"
+path = "tests/qa/bem_hmatrix_transpose_block.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-checked-field-evaluation"
+path = "tests/qa/bem_checked_field_evaluation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-2d-rigid-cylinder-reference"
+path = "tests/qa/bem_2d_rigid_cylinder_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+
+[[example]]
+name = "qa-bem-transmission-adjoint"
+path = "tests/qa/bem_transmission_adjoint.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-compressed-native"
+path = "tests/qa/bem_galerkin_quad4_compressed_native.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-beta-comparison"
+path = "tests/qa/bem_beta_comparison.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-thin-shell-validation"
+path = "tests/qa/bem_thin_shell_validation.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-directional-mlfmm"
+path = "tests/qa/bem_directional_mlfmm.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-residual-check"
+path = "tests/qa/bem_residual_check.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-compressed-adjoint-block-action"
+path = "tests/qa/bem_transmission_compressed_adjoint_block_action.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-density-objective-gradient"
+path = "tests/qa/bem_density_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-higher-order-soft-dirichlet"
+path = "tests/qa/bem_higher_order_soft_dirichlet.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-fmm-wavenumber-derivative"
+path = "tests/qa/bem_compressed_fmm_wavenumber_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-accuracy-parity"
+path = "tests/qa/bem_accuracy_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-compressed-transmission-material-derivative"
+path = "tests/qa/bem_galerkin_compressed_transmission_material_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-transmission"
+path = "tests/qa/bem_galerkin_quad4_transmission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-pair"
+path = "tests/qa/bem_galerkin_quad4_pair.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-fluid-interface-transmission"
+path = "tests/qa/bem_fluid_interface_transmission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-axisymmetric-profile-transmission"
+path = "tests/qa/bem_axisymmetric_profile_transmission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-hmatrix-wavenumber-update"
+path = "tests/qa/bem_cuda_hmatrix_wavenumber_update.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-nested-trace-preconditioner"
+path = "tests/qa/bem_nested_trace_preconditioner.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-muller-transmission"
+path = "tests/qa/bem_galerkin_muller_transmission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-validation-batch2"
+path = "tests/qa/bem_validation_batch2.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-slfmm-adjoint-preconditioners"
+path = "tests/qa/bem_slfmm_adjoint_preconditioners.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-single-layer"
+path = "tests/qa/bem_galerkin_single_layer.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-cuda-hmatrix-fmm"
+path = "tests/qa/bem_cuda_hmatrix_fmm.rs"
+required-features = ["qa-binaries", "cuda"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-mesh2hrtf-parity"
+path = "tests/qa/bem_mesh2hrtf_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-nested-trace-solve"
+path = "tests/qa/bem_nested_trace_solve.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-continuous-higher-order-hmatrix-quad4"
+path = "tests/qa/bem_continuous_higher_order_hmatrix_quad4.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-assembly-crossover"
+path = "tests/qa/bem_assembly_crossover.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-rigid-sphere-mie-accuracy"
+path = "tests/qa/bem_rigid_sphere_mie_accuracy.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-higher-order-wavenumber-objective-gradient"
+path = "tests/qa/bem_compressed_higher_order_wavenumber_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-adaptive-beta"
+path = "tests/qa/bem_adaptive_beta.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-basic"
+path = "tests/qa/bem_basic.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-dense-operator-checked-admission"
+path = "tests/qa/bem_dense_operator_checked_admission.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-compressed-wavenumber-derivative"
+path = "tests/qa/bem_compressed_wavenumber_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-transmission-compressed-parity"
+path = "tests/qa/bem_transmission_compressed_parity.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-galerkin-quad4-self-wavenumber-derivative"
+path = "tests/qa/bem_galerkin_quad4_self_wavenumber_derivative.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-bem-wavenumber-objective-gradient"
+path = "tests/qa/bem_wavenumber_objective_gradient.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false

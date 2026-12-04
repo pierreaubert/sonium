@@ -26,7 +26,9 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use serde::Deserialize;
-use sonium_fem::physics::fluid::sph::{CompressionRun, Series, WAVES_END_TIME};
+#[path = "../../sonium-fem/tests/sph_native_invariants.rs"]
+mod native;
+use sonium_fem::physics::fluid::sph::Series;
 use sonium_qa::rad::oc_golden::{
     CompareOptions, Golden as OcGolden, compare_history, parse_th_csv,
 };
@@ -107,75 +109,9 @@ struct Args {
     replay: Option<Option<PathBuf>>,
 }
 
-/// Native series stamp count (nominal golden cadence for overlays).
-const NATIVE_STAMPS: usize = 45;
-
-/// Native total-energy drift band (wall work plus clipping plus
-/// leapfrog error over the full run; measured 0.067).
-const NATIVE_ENERGY_BAND: f64 = 0.10;
-
 /// Golden channels replayed: globals plus the central-cell probes.
 fn is_replay_target(key: &str) -> bool {
     key == "INTERNAL ENERGY" || key == "Z-MOMENTUM" || key.starts_with("central cells")
-}
-
-/// Runs the native impact column over the deck run length.
-fn run_native() -> Result<Series, String> {
-    let mut run = CompressionRun::waves_compression().map_err(|err| err.to_string())?;
-    run.run(WAVES_END_TIME, NATIVE_STAMPS)
-        .map_err(|err| err.to_string())
-}
-
-/// Probes native-series invariants (qualitative bands, not vendor).
-fn probe_native(report: &mut Report, series: &Series) {
-    let mass = series.channel("MASS").unwrap_or(&[]);
-    report.probe(
-        "native-mass",
-        !mass.is_empty() && mass.iter().all(|m| *m == mass[0]),
-        &format!("MASS constant at {}", mass.first().unwrap_or(&f64::NAN)),
-    );
-    let total = series.channel("TOTAL ENERGY").unwrap_or(&[]);
-    let drift = if total.is_empty() {
-        f64::NAN
-    } else {
-        total
-            .iter()
-            .map(|e| ((e - total[0]) / total[0]).abs())
-            .fold(0.0f64, f64::max)
-    };
-    report.probe(
-        "native-energy-drift",
-        drift.is_finite() && drift < NATIVE_ENERGY_BAND,
-        &format!("worst drift {drift:.3e} vs band {NATIVE_ENERGY_BAND}"),
-    );
-    let zmomentum = series.channel("Z-MOMENTUM").unwrap_or(&[]);
-    report.probe(
-        "native-rebound",
-        zmomentum.first().is_some_and(|first| *first < 0.0)
-            && zmomentum.last().is_some_and(|last| *last > 0.0),
-        &format!(
-            "zm {} -> {}",
-            zmomentum.first().unwrap_or(&f64::NAN),
-            zmomentum.last().unwrap_or(&f64::NAN)
-        ),
-    );
-    let internal = series.channel("INTERNAL ENERGY").unwrap_or(&[]);
-    let kinetic = series.channel("KINETIC ENERGY").unwrap_or(&[]);
-    report.probe(
-        "native-conversion",
-        !internal.is_empty() && internal.last().unwrap() > kinetic.last().unwrap(),
-        &format!(
-            "final ie={} ke={}",
-            internal.last().unwrap_or(&f64::NAN),
-            kinetic.last().unwrap_or(&f64::NAN)
-        ),
-    );
-    let quiet = ["X-MOMENTUM", "Y-MOMENTUM"].iter().all(|name| {
-        series
-            .channel(name)
-            .is_some_and(|channel| channel.iter().all(|v| *v == 0.0))
-    });
-    report.probe("native-transverse", quiet, "no lateral motion bit-exact");
 }
 
 /// Replays a provided series (or the golden roundtrip) at vendor tolerance.
@@ -421,9 +357,11 @@ fn main() -> ExitCode {
 
     // Native impact column over the deck run length, then its
     // invariant probes (qualitative bands, not vendor tolerance).
-    match run_native() {
+    match native::run_native() {
         Ok(series) => {
-            probe_native(&mut report, &series);
+            native::probe_native(&series, |name, passed, detail| {
+                report.probe(name, passed, detail)
+            });
             if let Some(path) = &args.series {
                 match series.write_csv(path) {
                     Ok(()) => report.probe(

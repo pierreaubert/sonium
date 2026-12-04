@@ -13,7 +13,7 @@ fn validate() -> Result<serde_json::Value, String> {
     let total: f64 = m.nodes.values().map(|n| n.mass).sum();
     let source: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
         include_bytes!(
-            "../goldens/miniqa-refined/AMS/auto_element_selection/original_reference.json.gz"
+            "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_reference.json.gz"
         )
         .as_slice(),
     ))

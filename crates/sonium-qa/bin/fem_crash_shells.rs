@@ -46,9 +46,9 @@
 
 #[path = "support/crash_box.rs"]
 mod crash_box;
-#[path = "support/crash_box_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/crash_box_golden.rs"]
 mod crash_box_golden;
-#[path = "support/shell_plate_golden.rs"]
+#[path = "../../sonium-fem/tests/qa/support/shell_plate_golden.rs"]
 mod shell_plate_golden;
 
 use serde_json::Value;

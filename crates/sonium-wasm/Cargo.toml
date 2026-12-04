@@ -18,6 +18,7 @@ path = "bin/room_simulator_bem.rs"
 required-features = ["cli"]
 
 [features]
+qa-binaries = []
 cli = ["dep:chrono", "dep:clap"]
 ## Enable the filesystem-free MeshLang editor/frontend API.
 meshlang = ["dep:meshlang-ast", "dep:meshlang-parser", "dep:meshlang-compiler"]
@@ -48,6 +49,10 @@ meshlang-compiler = { workspace = true, optional = true }
 meshlang-ast = { workspace = true, optional = true }
 
 [dev-dependencies]
+ed25519-zebra.workspace = true
+meshlang-compiler.workspace = true
+meshlang-parser.workspace = true
+sonium-qa-support.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
@@ -57,3 +62,17 @@ sonium-sim-room = { workspace = true }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = true
+
+[[example]]
+name = "qa-meshlang-wasm-package-reference"
+path = "tests/qa/meshlang_wasm_package_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-meshlang-wasm-boundary-reference"
+path = "tests/qa/meshlang_wasm_boundary_reference.rs"
+required-features = ["qa-binaries", "meshlang"]
+test = true
+harness = false

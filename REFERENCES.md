@@ -227,7 +227,7 @@ underlying algorithm.
   *J. Comput. Phys.* 216. (Wideband M2L kernel.)
   `crates/sonium-bem/src/core/assembly/mlfmm.rs`
 - **FastBEM Verification Cases.** https://fastbem.com/VerificationCases.html
-  `../sonium-accuracy/crates/sonium-qa/bin/bem_fastbem_validation.rs`
+  `../sonium-accuracy/crates/sonium-bem/tests/qa/bem_fastbem_validation.rs`
 
 ## FFT (sonium-fft)
 
@@ -523,10 +523,10 @@ underlying algorithm.
 - **Ghia, U., Ghia, K. N., & Shin, C. T.** (1982).
   "High-Re solutions for incompressible flow using the Navier–Stokes equations and
   a multigrid method." *J. Comput. Phys.* 48, 387–411.
-  `../sonium-accuracy/crates/sonium-qa/bin/fem_ns_lid_driven_cavity.rs`
+  `../sonium-accuracy/crates/sonium-fem/tests/qa/fem_ns_lid_driven_cavity.rs`
 - **Schäfer, M., & Turek, S.** (1996).
   DFG flow-past-cylinder benchmark.
-  `../sonium-accuracy/crates/sonium-qa/bin/fem_ns_flow_past_cylinder.rs`,
+  `../sonium-accuracy/crates/sonium-fem/tests/qa/fem_ns_flow_past_cylinder.rs`,
   `crates/sonium-mesher/src/mesh/generators.rs`
 - **Pironneau, O.** (1973).
   "On optimum profiles in Stokes flow." *J. Fluid Mech.* 59(1). (Ogival drag-optimal

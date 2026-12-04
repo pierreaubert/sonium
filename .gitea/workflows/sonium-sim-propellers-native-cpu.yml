@@ -87,7 +87,7 @@ jobs:
           jq -e '.aarch64_comparison_max_abs_error != null and .aarch64_comparison_max_abs_error <= 1e-8' "$artifact"
           jq -e '.execution.actual_backend == "cpu" and .execution.precision == "f64" and .execution.scalar_or_simd == "scalar"' "$artifact"
       - name: Run the headless gallery QA gate
-        run: cargo run -p sonium-qa --release --features qa-binaries,sim-propellers --bin qa-propeller-gallery
+        run: cargo run -p sonium-sim-propellers --release --features qa-binaries --example qa-propeller-gallery
       - name: Upload native x86 propeller artifact
         uses: actions/upload-artifact@v4
         with:

@@ -48,7 +48,7 @@ cargo run --release -p sonium-sim-jlr --features cuda --bin jlr-run -- \
   --cuda --point 1 --out jlr_phi4.json
 
 # re-check a bundle against the paper fixtures
-cargo run --release -p sonium-qa --features qa-binaries --bin qa-jlr-lbm -- jlr_phi4.json
+cargo run -p sonium-sim-jlr --release --features qa-binaries --example qa-jlr-lbm -- jlr_phi4.json
 ```
 
 ## Measured performance (this workspace's RTX PRO 6000 Blackwell)

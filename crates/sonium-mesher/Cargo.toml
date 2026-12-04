@@ -47,10 +47,12 @@ meshlang-compiler = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
 
 [dev-dependencies]
+sonium-qa-support.workspace = true
 criterion = { workspace = true }
 directories = { workspace = true }
 
 [features]
+qa-binaries = []
 default = []
 mshio = ["dep:mshio"]
 meshlang = ["dep:meshlang-compiler", "dep:tempfile", "mshio"]
@@ -61,4 +63,46 @@ required-features = ["meshlang"]
 
 [[bench]]
 name = "tetrahedralize_bench"
+harness = false
+
+[[example]]
+name = "qa-mesher-high-order-refinement-reference"
+path = "tests/qa/mesher_high_order_refinement_reference.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mesher-adaptive-refinement"
+path = "tests/qa/mesher_adaptive_refinement.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mesher-pathological"
+path = "tests/qa/mesher_pathological.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mesher-box-quality"
+path = "tests/qa/mesher_box_quality.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mesher-motion"
+path = "tests/qa/mesher_motion.rs"
+required-features = ["qa-binaries"]
+test = true
+harness = false
+
+[[example]]
+name = "qa-mesher-coarsening"
+path = "tests/qa/mesher_coarsening.rs"
+required-features = ["qa-binaries"]
+test = true
 harness = false

@@ -32,9 +32,9 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo check -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem1-matrix-free-cuda
-cargo build --release -p sonium-qa --features 'qa-binaries cuda' --bin qa-fem1-matrix-free-cuda
-producer="$target_dir/release/qa-fem1-matrix-free-cuda"
+cargo check -p sonium-fem --features 'qa-binaries cuda' --example qa-fem1-matrix-free-cuda
+cargo build --release -p sonium-fem --features 'qa-binaries cuda' --example qa-fem1-matrix-free-cuda
+producer="$target_dir/release/examples/qa-fem1-matrix-free-cuda"
 test -x "$producer"
 "$producer"
 

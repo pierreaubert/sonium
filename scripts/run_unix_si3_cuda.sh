@@ -40,11 +40,11 @@ export SONIUM_QA_AFFINITY_POLICY="${SONIUM_QA_AFFINITY_POLICY:-runner-default}"
 export SONIUM_QA_NUMA_POLICY="${SONIUM_QA_NUMA_POLICY:-runner-default}"
 export SONIUM_QA_DETERMINISTIC_MODE="${SONIUM_QA_DETERMINISTIC_MODE:-enabled}"
 
-cargo run --release -p sonium-qa --features 'qa-binaries cuda' \
-    --bin qa-solvers-iterative-cuda-throughput \
+cargo run --release -p sonium-solvers --features 'qa-binaries cuda' \
+    --example qa-solvers-iterative-cuda-throughput \
     | tee "$output_dir/si3-run.log"
 
-python3 "$repo_root/crates/sonium-qa/benchmarks/check_si3_cuda.py" \
+python3 "$repo_root/crates/sonium-solvers/benchmarks/check_si3_cuda.py" \
     "$output_dir/solvers_iterative_cuda_throughput.json" \
     --output "$output_dir/si3-throughput-check-v1.json"
 

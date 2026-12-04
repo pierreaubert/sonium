@@ -15,10 +15,10 @@ use std::collections::BTreeMap;
 pub mod events;
 
 const STARTER: &str =
-    include_str!("../../goldens/miniqa-refined/INTERF/INT_7/small_boule/original_starter.rad");
+    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/original_starter.rad");
 const STARTER_SHA: &str = "f80552da087d5e20c266a0f7b621cb9c81a4be58b58531947ab0d4fc3aada6ee";
 const IGSTI_STARTER: &str = include_str!(
-    "../../goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/original_starter.rad"
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/original_starter.rad"
 );
 const IGSTI_STARTER_SHA: &str = "61ede4f4de8896d75dbfba2314c250ca2bf7aaa3846519812032067a314e66e6";
 

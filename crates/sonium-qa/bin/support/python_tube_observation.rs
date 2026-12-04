@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn physical_channel_set_exactly_matches_original_reference() {
         let bytes = include_bytes!(
-            "../../goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/fine_reference.json.gz"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/PYTHON/FUNCT_PYTHON/fine_reference.json.gz"
         );
         let mut source = String::new();
         flate2::read::GzDecoder::new(&bytes[..])

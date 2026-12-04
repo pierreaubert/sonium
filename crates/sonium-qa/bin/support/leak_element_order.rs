@@ -171,7 +171,7 @@ mod tests {
     fn computed_original_quad_order_matches_all_observed_source_positions() {
         let fixture: serde_json::Value = serde_json::from_reader(flate2::read::GzDecoder::new(
             include_bytes!(
-                "../../goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz"
+                "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/quad_startup/controls.json.gz"
             )
             .as_slice(),
         ))
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn computed_triangle_order_matches_all_original_source_positions() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/flags_and_directions.json"
+            "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LEAK_MAT/triangle_startup/flags_and_directions.json"
         ))
         .unwrap();
         let expected: Vec<_> = fixture["records"]
