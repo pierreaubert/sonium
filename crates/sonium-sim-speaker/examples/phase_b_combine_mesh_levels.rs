@@ -48,6 +48,13 @@ fn read_input(
         .monolithic_evidence
         .as_ref()
         .ok_or("single-mesh reference has no monolithic evidence")?;
+    // Legacy reports predate the degree field and used linear tetrahedra.
+    let fem_degree = report.get("fem_degree").map_or(Some("P1"), Value::as_str);
+    let expected_degree = if evidence.interior_pressure_dofs.is_some() {
+        "P2"
+    } else {
+        "P1"
+    };
     let label = format!("mesh-{expected_index}");
     let revision = report["worktree_revision"]
         .as_str()
@@ -76,7 +83,11 @@ fn read_input(
         || mesh["diagnostics"]["tetrahedron_count"].as_u64()
             != Some(evidence.mesh_tetrahedron_count as u64)
         || mesh["maximum_tetrahedron_edge_m"].as_f64() != evidence.maximum_tetrahedron_edge_m
-        || sweep.interior_dofs != evidence.mesh_node_count
+        || fem_degree != Some(expected_degree)
+        || sweep.interior_dofs
+            != evidence
+                .interior_pressure_dofs
+                .unwrap_or(evidence.mesh_node_count)
     {
         return Err(format!(
             "{}: input is not a clean matching single-mesh diagnostic",
@@ -88,6 +99,7 @@ fn read_input(
     let input = json!({
         "directory": directory,
         "mesh_label": label,
+        "fem_degree": expected_degree,
         "frequency_hz": point.frequency_hz,
         "source_revision": revision,
         "report_sha256": format!("{:x}", Sha256::digest(&report_bytes)),
@@ -119,9 +131,10 @@ fn combine_inputs(
             || sweep.density_kg_per_m3 != first.density_kg_per_m3
             || sweep.driver_count.max(1) != first.driver_count.max(1)
             || sweep.provenance != first.provenance
+            || input["fem_degree"] != first_input["fem_degree"]
             || input["source_revision"].as_str() != Some(revision)
         {
-            return Err("mesh diagnostics differ in frequency, medium, drivers, provenance, or source revision".into());
+            return Err("mesh diagnostics differ in frequency, medium, drivers, FEM degree, provenance, or source revision".into());
         }
         let evidence = sweep.points[0]
             .monolithic_evidence
@@ -230,6 +243,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "standalone_gate_only": true,
         "candidate_promoted": false,
         "source_revision": source_revision,
+        "fem_degree": inputs[0].2["fem_degree"],
         "worktree_revision": git_output(&["rev-parse", "HEAD"]),
         "worktree_clean": git_output(&["status", "--porcelain"]).as_deref() == Some(""),
     });
