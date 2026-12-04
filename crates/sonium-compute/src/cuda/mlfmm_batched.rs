@@ -3,6 +3,8 @@
 // Rust guideline compliant 2026-02-21
 use super::*;
 use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 const OP: &str = "cuda_mlfmm_batched";
@@ -217,6 +219,33 @@ impl DenseBatch {
     }
 }
 
+/// Exact coefficient identity keeps all orientations and signed zeros intact.
+#[derive(Clone, Copy)]
+struct DiagonalKey<'a>(&'a [Complex64]);
+
+impl Hash for DiagonalKey<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.0.len().hash(state);
+        for value in self.0 {
+            value.re.to_bits().hash(state);
+            value.im.to_bits().hash(state);
+        }
+    }
+}
+
+impl PartialEq for DiagonalKey<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.len() == other.0.len()
+            && self
+                .0
+                .iter()
+                .zip(other.0)
+                .all(|(a, b)| a.re.to_bits() == b.re.to_bits() && a.im.to_bits() == b.im.to_bits())
+    }
+}
+
+impl Eq for DiagonalKey<'_> {}
+
 struct TranslationBatch {
     clusters: usize,
     points: usize,
@@ -235,7 +264,8 @@ impl TranslationBatch {
         let mut forward = host_rows::<Task>(clusters)?;
         let mut reverse = host_rows::<Task>(clusters)?;
         let mut coefficients = Vec::new();
-        for (i, t) in input.iter().enumerate() {
+        let mut diagonals = HashMap::new();
+        for t in input {
             if t.source_cluster >= clusters
                 || t.field_cluster >= clusters
                 || t.diagonal.len() != points
@@ -245,9 +275,26 @@ impl TranslationBatch {
             {
                 return Err(invalid(OP, "invalid translation task"));
             }
-            task(&mut forward[t.field_cluster], [t.source_cluster, i, 0, 0])?;
-            task(&mut reverse[t.source_cluster], [t.field_cluster, i, 0, 0])?;
-            append(&mut coefficients, &t.diagonal)?;
+            // Each edge still accumulates separately. Equal displacements on
+            // a regular octree can share one resident coefficient vector.
+            let key = DiagonalKey(&t.diagonal);
+            let slot = if let Some(&slot) = diagonals.get(&key) {
+                slot
+            } else {
+                let slot = diagonals.len();
+                diagonals.try_reserve(1).map_err(failed)?;
+                append(&mut coefficients, &t.diagonal)?;
+                diagonals.insert(key, slot);
+                slot
+            };
+            task(
+                &mut forward[t.field_cluster],
+                [t.source_cluster, slot, 0, 0],
+            )?;
+            task(
+                &mut reverse[t.source_cluster],
+                [t.field_cluster, slot, 0, 0],
+            )?;
         }
         // The translation kernel uses two words per edge; RowPlan carries four
         // words for dense tasks, so compact the already grouped host edge lists.

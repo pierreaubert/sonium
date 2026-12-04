@@ -49,7 +49,7 @@ fn fixture() -> (Vec<Level>, Vec<Near>) {
                 diagonal: vec![C::new(0.3, 0.2), C::new(-0.2, 0.1)],
             }]
         } else {
-            vec![(0, 1, 0.2), (1, 0, 0.3), (0, 1, -0.1)]
+            vec![(0, 1, 0.2), (1, 0, 0.3), (0, 1, -0.1), (1, 0, 0.2)]
                 .into_iter()
                 .map(|(source_cluster, field_cluster, v)| Translation {
                     source_cluster,

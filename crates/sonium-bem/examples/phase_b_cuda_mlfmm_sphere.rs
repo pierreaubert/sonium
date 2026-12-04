@@ -2,7 +2,8 @@
 //!
 //! Set `PHASE_B_MLFMM_THETA=201` and `PHASE_B_MLFMM_PHI=250` for exactly
 //! 100,000 Tri3 panels. `PHASE_B_MLFMM_CPU_ONLY=1` records a bounded CPU
-//! preflight while the GPU is unavailable. Build with `--features cuda`.
+//! preflight. Set `PHASE_B_MLFMM_BATCHED=1` to measure packed device actions
+//! with shared translation diagonals. Build with `--features cuda`.
 
 // Rust guideline compliant 2026-10-09
 
@@ -38,6 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cpu_only = std::env::var("PHASE_B_MLFMM_CPU_ONLY").is_ok_and(|value| value == "1");
     let cpu_mass_preconditioner =
         std::env::var("PHASE_B_MLFMM_CPU_MASS_PRECONDITIONER").is_ok_and(|value| value == "1");
+    let batched = std::env::var("PHASE_B_MLFMM_BATCHED").is_ok_and(|value| value == "1");
     let tree_only = std::env::var("PHASE_B_MLFMM_TREE_ONLY").is_ok_and(|value| value == "1");
     let output = std::env::var("PHASE_B_MLFMM_OUTPUT")
         .unwrap_or_else(|_| "target/phase-b-cuda-mlfmm-sphere.json".into());
@@ -68,7 +70,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let tree_started = Instant::now();
         let levels = build_cluster_tree(&problem.mesh.elements, 32, &problem.physics);
         let tree_seconds = tree_started.elapsed().as_secs_f64();
-        let leaves = &levels.last().ok_or("MLFMM tree has no levels")?.clusters;
+        let leaf_level = levels.last().ok_or("MLFMM tree has no levels")?;
+        let leaves = &leaf_level.clusters;
         let near_entries: u64 = leaves
             .iter()
             .map(|cluster| {
@@ -92,6 +95,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .sum::<u64>()
             })
             .sum();
+        // A fixed displacement at the same level produces an identical M2L
+        // diagonal. Other displacements may also round to the same values.
+        let mut shared_far_bytes = 0_u64;
+        for level in &levels {
+            let mut displacements = std::collections::HashSet::new();
+            for c in &level.clusters {
+                for &neighbor in &c.far_clusters {
+                    let other = &level.clusters[neighbor];
+                    let delta: [u64; 3] =
+                        std::array::from_fn(|axis| (c.center[axis] - other.center[axis]).to_bits());
+                    displacements.insert(delta);
+                }
+            }
+            shared_far_bytes +=
+                (displacements.len() * level.theta_points * level.phi_points) as u64 * 16;
+        }
+        let leaf_transfer_bytes =
+            2 * panels as u64 * (leaf_level.theta_points * leaf_level.phi_points) as u64 * 16;
         let revision = std::process::Command::new("git")
             .args(["rev-parse", "HEAD"])
             .output()?;
@@ -117,6 +138,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "near_coefficient_bytes_lower_bound": near_entries * 16,
             "far_diagonal_complex_entries": far_diagonal_entries,
             "far_diagonal_bytes_lower_bound": far_diagonal_entries * 16,
+            "far_diagonal_bytes_lower_bound_scope": "unpacked CPU diagonals",
+            "batched_far_diagonal_bytes_upper_bound": shared_far_bytes,
+            "batched_leaf_transfer_bytes": leaf_transfer_bytes,
             "estimate_excludes": "indices, workspaces, preconditioner, temporary copies, and allocation overhead",
             "revision": String::from_utf8_lossy(&revision.stdout).trim(),
             "worktree_clean": clean.status.success() && clean.stdout.is_empty(),
@@ -171,8 +195,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let backend_init_seconds = gpu_started.elapsed().as_secs_f64();
     let stats_before = pool.backend().begin_runtime_stats();
     let setup_started = Instant::now();
-    let mut session =
-        solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)?;
+    let mut session = if batched {
+        solver.prepare_cuda_mlfmm_batched(
+            &problem,
+            &pool,
+            CudaMlfmmPreconditioner::LeafBlockJacobi,
+            32,
+        )?
+    } else {
+        solver.prepare_cuda_mlfmm(&problem, &pool, CudaMlfmmPreconditioner::LeafBlockJacobi)?
+    };
     let setup_seconds = setup_started.elapsed().as_secs_f64();
     let solve_started = Instant::now();
     let solve = session.solve_incident(&problem.incident_field, DeviceInitialGuess::Zero)?;
@@ -205,6 +237,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "cpu_total_seconds": cpu_total_seconds,
         "cpu_preconditioner": if cpu_mass_preconditioner { "surface_mass_lumped" } else { "default_nearfield_ilu" },
         "gpu_preconditioner": "leaf_block_jacobi",
+        "gpu_batched_execution": session.batched_execution_enabled(),
         "gpu_total_seconds_including_backend_init": gpu_total_seconds,
         "gpu_backend_init_seconds": backend_init_seconds,
         "gpu_host_build_and_upload_seconds": setup_seconds,
