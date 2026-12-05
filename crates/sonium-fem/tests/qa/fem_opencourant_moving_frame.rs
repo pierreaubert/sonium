@@ -14,13 +14,17 @@ use sonium_qa::{QaResult, QaStatus};
 use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.moving-frame.native-parity.v1";
-const GOLDEN: &str = include_str!("../../../sonium-qa/goldens/miniqa/OPTIONS/frame_or_skew/MOV/frame.json");
-const REFINED_GOLDEN: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/reference.json");
-const ORIGINAL_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/original_engine.rad");
-const REFINED_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/refined_engine.rad");
+const GOLDEN: &str =
+    include_str!("../../../sonium-qa/goldens/miniqa/OPTIONS/frame_or_skew/MOV/frame.json");
+const REFINED_GOLDEN: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/reference.json"
+);
+const ORIGINAL_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/original_engine.rad"
+);
+const REFINED_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/frame_or_skew/MOV/frame/refined_engine.rad"
+);
 const STARTER_SHA: &str = "93f5875d421c9ef72e5abad72b7eb3fb896b728514853d4eee29877c4e7d9197";
 const ENGINE_SHA: &str = "5ecfbf9ae9ff8d4a0cd90c0b41b4e5ab4fa2014dd747e6547eba52acf73a3ff9";
 const END: f64 = 6.29;

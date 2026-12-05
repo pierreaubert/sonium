@@ -39,14 +39,14 @@ jobs:
         run: rustup target add wasm32-unknown-unknown --toolchain nightly
 
       - name: Compile WASM test target
+        working-directory: crates/sonium-wasm
         run: cargo check -p sonium-roomsim --features meshlang --target wasm32-unknown-unknown --tests
         env:
           RUSTUP_TOOLCHAIN: nightly
-          RUSTFLAGS: -C target-feature=+atomics,+bulk-memory,+mutable-globals
 
       - name: Build release artifact and enforce API/bundle gates
         run: |
-          cargo build --release -p sonium-roomsim --features meshlang --target wasm32-unknown-unknown
+          (cd crates/sonium-wasm && cargo build --release -p sonium-roomsim --features meshlang --target wasm32-unknown-unknown)
           wasm_bytes=$(stat -f%z target/wasm32-unknown-unknown/release/sonium_roomsim.wasm)
           test "$wasm_bytes" -le 10485760
           for symbol in \
@@ -74,7 +74,6 @@ jobs:
           echo "roomsim WASM artifact: $wasm_bytes bytes"
         env:
           RUSTUP_TOOLCHAIN: nightly
-          RUSTFLAGS: -C target-feature=+atomics,+bulk-memory,+mutable-globals
 
       - name: Install wasm-pack
         run: cargo install wasm-pack --version 0.13.1 --locked
@@ -84,7 +83,7 @@ jobs:
         run: sudo safaridriver --enable
 
       - name: Run browser boundary tests
-        run: wasm-pack test --release --headless --${{ matrix.browser }} --features meshlang crates/sonium-wasm
+        working-directory: crates/sonium-wasm
+        run: wasm-pack test --release --headless --${{ matrix.browser }} --features meshlang .
         env:
           RUSTUP_TOOLCHAIN: nightly
-          RUSTFLAGS: -C target-feature=+atomics,+bulk-memory,+mutable-globals

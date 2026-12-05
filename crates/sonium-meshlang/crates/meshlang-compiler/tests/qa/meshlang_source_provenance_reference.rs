@@ -1,7 +1,7 @@
 //! Release-backed MeshLang source-map and provenance sidecar round trip.
 
-use meshlang_ast::{CommentKind, PROVENANCE_CONTRACT_VERSION, ProvenanceOperation, SourceMap};
-use meshlang_compiler::{CompileResult, compile_to_geo_full, compile_to_python_full};
+use meshlang_ast::{CommentKind, ProvenanceOperation, SourceMap, PROVENANCE_CONTRACT_VERSION};
+use meshlang_compiler::{compile_to_geo_full, compile_to_python_full, CompileResult};
 use serde_json::Value;
 use sonium_qa_support::QaResult;
 use std::fs;

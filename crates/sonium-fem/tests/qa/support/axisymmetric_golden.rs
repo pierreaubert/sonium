@@ -24,7 +24,8 @@ fn scalar(doc: &Value, key: &str) -> Result<f64, String> {
 }
 
 pub(super) fn run() -> Result<QaResult, String> {
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/axisym_cylinder");
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("decks/axisym_cylinder");
     let golden: Value = serde_json::from_str(
         &std::fs::read_to_string(root.join("golden.json")).map_err(|e| e.to_string())?,
     )

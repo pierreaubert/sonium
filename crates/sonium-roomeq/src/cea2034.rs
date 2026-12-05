@@ -186,39 +186,105 @@ pub fn nbd(intervals: &[(usize, usize)], spl: &[f64]) -> f64 {
     if cnt == 0.0 { f64::NAN } else { sum / cnt }
 }
 
-/// Compute the Low Frequency Extension (LFX) metric.
+/// Bass extension and the evidence supporting the selected frequency.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct LowFrequencyExtension {
+    /// Frequency selected by the sampled score.
+    pub frequency_hz: f64,
+    /// Adjacent frequency samples enclosing the threshold crossing.
+    pub bracket_hz: Option<[f64; 2]>,
+    /// Reason for choosing a frequency without a crossing bracket.
+    pub fallback: Option<LfxFallback>,
+}
+
+/// Reason the bass crossing could not be bracketed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LfxFallback {
+    /// The listening-window reference band has no samples.
+    MissingReferenceBand,
+    /// The grid begins above the low-frequency search limit.
+    MissingBassBand,
+    /// All sampled bass bins already exceed the threshold.
+    BelowMeasuredBand,
+    /// The first below-threshold run has no sampled upper bracket.
+    NoUpperBracket,
+}
+
+/// Compute low-frequency extension on the log-frequency scale.
+///
+/// Invalid inputs return NaN. Use [`try_lfx`] for typed input errors and
+/// crossing evidence.
 pub fn lfx(freq: &[f64], lw: &[f64], sp: &[f64]) -> f64 {
-    let lw_min = freq.iter().position(|&f| f >= 300.0).unwrap_or(freq.len());
-    let lw_max = freq.iter().position(|&f| f > 10000.0).unwrap_or(freq.len());
+    try_lfx(freq, lw, sp).map_or(f64::NAN, |value| value.frequency_hz.log10())
+}
+
+/// Evaluate low-frequency extension with crossing and fallback evidence.
+///
+/// # Errors
+///
+/// Returns an error for an invalid grid, misaligned or non-finite curves,
+/// or a non-finite listening-window reference level.
+pub fn try_lfx(
+    freq: &[f64],
+    lw: &[f64],
+    sp: &[f64],
+) -> Result<LowFrequencyExtension, Cea2034InputError> {
+    validate_frequency_grid(freq)?;
+    if [lw, sp]
+        .iter()
+        .any(|curve| curve.len() != freq.len() || curve.iter().any(|value| !value.is_finite()))
+    {
+        return Err(Cea2034InputError(
+            "CEA-2034 LFX curves must be finite and match the frequency grid".into(),
+        ));
+    }
+    lfx_validated(freq, lw, sp)
+}
+
+fn lfx_validated(
+    freq: &[f64],
+    lw: &[f64],
+    sp: &[f64],
+) -> Result<LowFrequencyExtension, Cea2034InputError> {
+    let fallback = |frequency_hz, reason| {
+        Ok(LowFrequencyExtension {
+            frequency_hz,
+            bracket_hz: None,
+            fallback: Some(reason),
+        })
+    };
+    let lw_min = freq.partition_point(|&f| f < 300.0);
+    let lw_max = freq.partition_point(|&f| f <= 10000.0);
     if lw_min >= lw_max {
-        return 300.0_f64.log10();
+        return fallback(300.0, LfxFallback::MissingReferenceBand);
     }
     let lw_ref = lw[lw_min..lw_max].iter().sum::<f64>() / (lw_max - lw_min) as f64 - 6.0;
-
-    let mut indices: Vec<usize> = Vec::new();
-    for (i, (&f, &spv)) in freq.iter().zip(sp.iter()).enumerate() {
-        if f <= 300.0 && spv <= lw_ref {
-            indices.push(i);
-        }
+    if !lw_ref.is_finite() {
+        return Err(Cea2034InputError(
+            "CEA-2034 LFX reference level must be finite".into(),
+        ));
     }
-    if indices.is_empty() {
-        return freq.first().copied().unwrap_or(50.0).log10();
+    let bass_count = freq.partition_point(|&f| f <= 300.0);
+    if bass_count == 0 {
+        return fallback(freq[0], LfxFallback::MissingBassBand);
     }
-
-    let mut last_idx = indices[0];
-    for &idx in indices.iter().skip(1) {
-        if idx == last_idx + 1 {
-            last_idx = idx;
-        } else {
-            break;
-        }
-    }
-
-    let next_idx = last_idx + 1;
-    if next_idx < freq.len() {
-        freq[next_idx].log10()
-    } else {
-        300.0_f64.log10()
+    let Some(first) = sp[..bass_count].iter().position(|&level| level <= lw_ref) else {
+        return fallback(freq[0], LfxFallback::BelowMeasuredBand);
+    };
+    let next = first
+        + sp[first..bass_count]
+            .iter()
+            .take_while(|&&level| level <= lw_ref)
+            .count();
+    match freq.get(next).copied() {
+        Some(upper) if sp[next] > lw_ref => Ok(LowFrequencyExtension {
+            frequency_hz: upper,
+            bracket_hz: Some([freq[next - 1], upper]),
+            fallback: None,
+        }),
+        Some(upper) => fallback(upper, LfxFallback::NoUpperBracket),
+        None => fallback(300.0, LfxFallback::NoUpperBracket),
     }
 }
 
@@ -319,6 +385,9 @@ pub struct ProvenancedScoreMetrics {
     pub metrics: ScoreMetrics,
     /// Per-frequency origin in the same order as the scored frequency grid.
     pub frequency_provenance: Vec<ScoreSampleProvenance>,
+    /// Scored grid and bass crossing evidence, if available in the artifact.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension_evidence: Option<ExtensionEvidence>,
     /// Whether the scalar metrics include any synthetic sample.
     pub contains_synthetic: bool,
     /// Whether the scalar metrics include any reduced, interpolated,
@@ -326,10 +395,21 @@ pub struct ProvenancedScoreMetrics {
     pub contains_non_authoritative: bool,
 }
 
+/// Sampled frequency grid and low-frequency extension evidence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionEvidence {
+    /// Increasing frequency samples aligned with the provenance labels.
+    pub frequency_grid_hz: Vec<f64>,
+    /// Bass extension from those samples.
+    pub extension: LowFrequencyExtension,
+}
+
 #[derive(Deserialize)]
 struct ProvenancedScoreMetricsWire {
     metrics: ScoreMetricsWire,
     frequency_provenance: Vec<ScoreSampleProvenance>,
+    #[serde(default)]
+    extension_evidence: Option<ExtensionEvidence>,
     contains_synthetic: bool,
     contains_non_authoritative: bool,
 }
@@ -354,6 +434,25 @@ impl ProvenancedScoreMetrics {
             return Err(Cea2034InputError(
                 "CEA-2034 provenance score must retain at least one frequency label".into(),
             ));
+        }
+        if let Some(evidence) = &self.extension_evidence {
+            let grid = &evidence.frequency_grid_hz;
+            let extension = evidence.extension;
+            validate_frequency_grid(grid)?;
+            let bracket_valid = extension.bracket_hz.is_none_or(|bracket| {
+                bracket[1] == extension.frequency_hz && grid.windows(2).any(|bins| bins == bracket)
+            });
+            if grid.len() != self.frequency_provenance.len()
+                || (extension.frequency_hz.log10() - self.metrics.lfx).abs() > 1.0e-12
+                || !extension.frequency_hz.is_finite()
+                || extension.frequency_hz <= 0.0
+                || extension.bracket_hz.is_some() == extension.fallback.is_some()
+                || !bracket_valid
+            {
+                return Err(Cea2034InputError(
+                    "CEA-2034 LFX evidence does not match the scored frequency grid".into(),
+                ));
+            }
         }
         if [
             self.metrics.nbd_on,
@@ -402,6 +501,7 @@ impl<'de> Deserialize<'de> for ProvenancedScoreMetrics {
                 pref_score: wire.metrics.pref_score,
             },
             frequency_provenance: wire.frequency_provenance,
+            extension_evidence: wire.extension_evidence,
             contains_synthetic: wire.contains_synthetic,
             contains_non_authoritative: wire.contains_non_authoritative,
         };
@@ -792,19 +892,32 @@ impl<'a> ValidatedSpinorama<'a> {
     }
 }
 
+fn validate_frequency_grid(freq: &[f64]) -> Result<(), Cea2034InputError> {
+    if freq.len() < 2
+        || freq
+            .iter()
+            .any(|frequency| !frequency.is_finite() || *frequency <= 0.0)
+        || freq.windows(2).any(|pair| pair[1] <= pair[0])
+    {
+        return Err(Cea2034InputError(
+            "CEA-2034 score frequency grid must contain at least two finite, positive, strictly increasing samples"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Compute all CEA2034 metrics and preference score without input checks.
 fn score_unchecked(
     freq: &[f64],
     intervals: &[(usize, usize)],
     on: &[f64],
-    lw: &[f64],
-    sp: &[f64],
+    lfx_val: f64,
     pir: &[f64],
 ) -> ScoreMetrics {
     let nbd_on = nbd(intervals, on);
     let nbd_pir = nbd(intervals, pir);
     let sm_pir = sm(freq, pir);
-    let lfx_val = lfx(freq, lw, sp);
     let pref = 12.69 - 2.49 * nbd_on - 2.99 * nbd_pir - 4.31 * lfx_val + 2.32 * sm_pir;
     ScoreMetrics {
         nbd_on,
@@ -830,17 +943,18 @@ pub fn try_score(
     sp: &[f64],
     pir: &[f64],
 ) -> Result<ScoreMetrics, Cea2034InputError> {
-    if freq.len() < 2
-        || freq
-            .iter()
-            .any(|frequency| !frequency.is_finite() || *frequency <= 0.0)
-        || freq.windows(2).any(|pair| pair[1] <= pair[0])
-    {
-        return Err(Cea2034InputError(
-            "CEA-2034 score frequency grid must contain at least two finite, positive, strictly increasing samples"
-                .into(),
-        ));
-    }
+    try_score_and_extension(freq, intervals, on, lw, sp, pir).map(|(metrics, _)| metrics)
+}
+
+fn try_score_and_extension(
+    freq: &[f64],
+    intervals: &[(usize, usize)],
+    on: &[f64],
+    lw: &[f64],
+    sp: &[f64],
+    pir: &[f64],
+) -> Result<(ScoreMetrics, LowFrequencyExtension), Cea2034InputError> {
+    validate_frequency_grid(freq)?;
     let curves = [on, lw, sp, pir];
     if curves
         .iter()
@@ -860,7 +974,8 @@ pub fn try_score(
         ));
     }
 
-    let metrics = score_unchecked(freq, intervals, on, lw, sp, pir);
+    let extension = lfx_validated(freq, lw, sp)?;
+    let metrics = score_unchecked(freq, intervals, on, extension.frequency_hz.log10(), pir);
     if [
         metrics.nbd_on,
         metrics.nbd_pir,
@@ -875,7 +990,7 @@ pub fn try_score(
             "CEA-2034 score metrics are undefined for the supplied curves".into(),
         ));
     }
-    Ok(metrics)
+    Ok((metrics, extension))
 }
 
 /// Borrowed CEA-2034 curves used for one preference-score evaluation.
@@ -938,7 +1053,7 @@ pub fn try_score_with_provenance(
         _ => {}
     }
 
-    let metrics = try_score(
+    let (metrics, extension) = try_score_and_extension(
         input.freq,
         input.intervals,
         input.on,
@@ -949,6 +1064,10 @@ pub fn try_score_with_provenance(
     let result = ProvenancedScoreMetrics {
         metrics,
         frequency_provenance: provenance.to_vec(),
+        extension_evidence: Some(ExtensionEvidence {
+            frequency_grid_hz: input.freq.to_vec(),
+            extension,
+        }),
         contains_synthetic,
         contains_non_authoritative,
     };
@@ -969,7 +1088,7 @@ pub fn score(
     sp: &[f64],
     pir: &[f64],
 ) -> ScoreMetrics {
-    score_unchecked(freq, intervals, on, lw, sp, pir)
+    score_unchecked(freq, intervals, on, lfx(freq, lw, sp), pir)
 }
 
 /// Compute CEA2034 metrics and preference score for a PEQ filter.

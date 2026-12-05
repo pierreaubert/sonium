@@ -9,19 +9,17 @@
 
 use num_complex::Complex64;
 use sonium_audio::iir::KautzCorrection;
-use sonium_qa_support::wolfram_audio::{QaResult, complex_rel_error, emit_result, provenance, reference_in};
+use sonium_qa_support::wolfram_audio::{NormalizedErrors, complex_rel_error, reference_in};
 
 const CASE: &str = "kautz_correction";
 const CASE_ID: &str = "audio.kautz-correction.v1";
 
 #[test]
 fn wolfram_kautz_correction() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "kautz_correction.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "kautz_correction.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
-    let mut max_err = 0.0f64;
-    let mut max_tol = 0.0f64;
+    let mut errors = NormalizedErrors::new(CASE_ID);
 
     let blocks: Vec<serde_json::Value> =
         serde_json::from_value(ref_json["blocks"].clone()).unwrap();
@@ -38,7 +36,6 @@ fn wolfram_kautz_correction() {
         for point in &points {
             let freq: f64 = serde_json::from_value(point["freq_hz"].clone()).unwrap();
             let tol: f64 = serde_json::from_value(point["tolerance"].clone()).unwrap();
-            max_tol = max_tol.max(tol);
             let re: f64 = serde_json::from_value(point["re"].clone()).unwrap();
             let im: f64 = serde_json::from_value(point["im"].clone()).unwrap();
             let expected = Complex64::new(re, im);
@@ -49,7 +46,7 @@ fn wolfram_kautz_correction() {
                 err <= tol,
                 "H({freq} Hz) at {sr} Hz: rust={got64:?} expected={expected:?} rel_err={err:.3e}"
             );
-            max_err = max_err.max(err);
+            errors.record("response", err);
         }
     }
 
@@ -87,14 +84,8 @@ fn wolfram_kautz_correction() {
             err <= tol * 1000.0,
             "impulse DTFT at {freq} Hz: rel_err={err:.3e}"
         );
-        max_err = max_err.max(err / 1000.0);
+        errors.record("impulse", err);
     }
 
-    emit_result(&QaResult {
-        case: CASE_ID.to_string(),
-        pass: true,
-        max_rel_error: max_err,
-        tolerance: max_tol,
-        provenance: provenance(),
-    });
+    errors.emit(CASE_ID, &ref_json);
 }

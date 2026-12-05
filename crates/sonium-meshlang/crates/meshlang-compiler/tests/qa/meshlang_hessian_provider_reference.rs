@@ -2,12 +2,12 @@
 
 use meshlang_ast::Expr;
 use meshlang_compiler::{
-    CompileOptions, HessianMetricProvider, HessianMetricRequest, compile_to_geo_full_with_options,
-    compile_to_python_full_with_options,
+    compile_to_geo_full_with_options, compile_to_python_full_with_options, CompileOptions,
+    HessianMetricProvider, HessianMetricRequest,
 };
 use sonium_qa_support::QaResult;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 const CASE_ID: &str = "meshlang.hessian-provider-reference.v1";
 

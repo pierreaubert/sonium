@@ -216,8 +216,7 @@ fn test_ns_3d_channel() {
     writer.add_point_vector("velocity", &ux, &uy, &uz);
     writer.add_point_scalar("pressure", &result.pressure);
 
-    let output_path =
-        binary_output_dir("sonium-qa", "qa-fem-ns-3d-channel").join("channel_3d.vtu");
+    let output_path = binary_output_dir("sonium-qa", "qa-fem-ns-3d-channel").join("channel_3d.vtu");
     writer.write(&output_path).expect("write 3D channel VTU");
     println!("\nWrote {}", output_path.display());
 

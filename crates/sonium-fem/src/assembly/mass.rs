@@ -438,28 +438,39 @@ fn add_triangle_face_mass(mesh: &Mesh, nodes: [usize; 3], matrix: &mut MassMatri
     }
 }
 
-fn add_quad_face_mass(mesh: &Mesh, nodes: [usize; 4], matrix: &mut MassMatrix) {
+/// Evaluate the Q1 trace functions, mapped point and area measure on a bilinear face.
+pub(crate) fn q1_face_samples(
+    points: [[f64; 3]; 4],
+    rule: &QuadratureRule,
+) -> impl Iterator<Item = ([f64; 4], [f64; 3], f64)> + '_ {
     use crate::basis::{q1_quadrilateral, q1_quadrilateral_grad};
-
-    // On a warped bilinear face the area Jacobian varies across the face.
-    let rule = super::generic::cached_quadrature_rule(ElementType::Quadrilateral, 4);
-    let mut local = [[0.0; 4]; 4];
-    let origin = &mesh.nodes[nodes[0]];
-    for point in rule.iter() {
+    rule.iter().map(move |point| {
         let values = q1_quadrilateral(point.xi(), point.eta());
         let gradients = q1_quadrilateral_grad(point.xi(), point.eta());
-        let mut du = [0.0; 3];
-        let mut dv = [0.0; 3];
-        for (&index, gradient) in nodes.iter().zip(gradients) {
-            let node = &mesh.nodes[index];
-            let offset = [node.x - origin.x, node.y - origin.y, node.z - origin.z];
+        let mut position = points[0];
+        let mut du = [0.; 3];
+        let mut dv = [0.; 3];
+        for i in 1..4 {
             for axis in 0..3 {
-                du[axis] += gradient[0] * offset[axis];
-                dv[axis] += gradient[1] * offset[axis];
+                let offset = points[i][axis] - points[0][axis];
+                position[axis] += values[i] * offset;
+                du[axis] += gradients[i][0] * offset;
+                dv[axis] += gradients[i][1] * offset;
             }
         }
         let normal = cross(du, dv);
-        let weight = point.weight * dot(normal, normal).sqrt();
+        (values, position, point.weight * dot(normal, normal).sqrt())
+    })
+}
+
+fn add_quad_face_mass(mesh: &Mesh, nodes: [usize; 4], matrix: &mut MassMatrix) {
+    let rule = super::generic::cached_quadrature_rule(ElementType::Quadrilateral, 4);
+    let mut local = [[0.0; 4]; 4];
+    let points = nodes.map(|i| {
+        let p = &mesh.nodes[i];
+        [p.x, p.y, p.z]
+    });
+    for (values, _, weight) in q1_face_samples(points, &rule) {
         for i in 0..4 {
             for j in 0..4 {
                 local[i][j] += weight * values[i] * values[j];

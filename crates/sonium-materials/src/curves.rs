@@ -24,16 +24,44 @@ pub struct ComplexModulusPoint {
     pub loss_pa: f64,
 }
 
+/// Interpolation across measured temperatures, within the closed tabulated domain.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TemperatureInterpolation {
+    /// Select the nearest slice. Ties select the lower temperature.
+    #[default]
+    Nearest,
+    /// Blend the two bracketing slices linearly in kelvin.
+    Linear,
+}
+
+impl TemperatureInterpolation {
+    fn is_nearest(&self) -> bool {
+        *self == Self::Nearest
+    }
+}
+
 /// Frequency/temperature tabulated complex modulus.
 ///
-/// Points must be sorted by `(temperature_k, frequency_hz)` with strictly
-/// increasing frequency inside each temperature slice. Interpolation is
-/// linear in log₁₀(frequency) within the nearest temperature slice and
-/// **fails closed** outside the tabulated domain — no extrapolation.
+/// Points are sorted by temperature, then frequency. Both interpolators
+/// reject extrapolation. Within a temperature slice interpolation is linear
+/// in log frequency.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComplexModulusCurve {
     /// Tabulated points, sorted as documented.
     pub points: Vec<ComplexModulusPoint>,
+    /// Temperature interpolation rule. Legacy packs use nearest slice.
+    #[serde(default, skip_serializing_if = "TemperatureInterpolation::is_nearest")]
+    pub temperature_interpolation: TemperatureInterpolation,
+}
+
+/// Owned, validated lookup table for assembly and frequency sweeps.
+#[derive(Debug, Clone)]
+pub struct PreparedComplexModulus {
+    material_id: String,
+    curve: ComplexModulusCurve,
+    starts: Vec<usize>,
+    log_frequencies: Vec<f64>,
 }
 
 impl ComplexModulusCurve {
@@ -92,92 +120,162 @@ impl ComplexModulusCurve {
         out
     }
 
-    /// Interpolate `E*` at `(frequency_hz, temperature_k)`.
-    ///
-    /// Picks the nearest temperature slice, then log-frequency linear
-    /// interpolation. There is deliberately no interpolation across
-    /// temperature and no Kramers–Kronig/causal reconstruction:
-    /// temperature dependence is stepwise between tabulated slices,
-    /// so dense temperature sampling is the caller's responsibility
-    /// when `E*` varies rapidly with temperature. Allocation-free.
-    /// Returns [`MaterialError::OutOfDomain`] outside the tabulated
-    /// range.
+    /// Validate and index a curve once before an assembly or frequency sweep.
+    pub fn prepare(&self, material_id: &str) -> Result<PreparedComplexModulus, MaterialError> {
+        self.validate(material_id)?;
+        let starts = self
+            .points
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| *i == 0 || self.points[i - 1].temperature_k != p.temperature_k)
+            .map(|(i, _)| i)
+            .collect();
+        Ok(PreparedComplexModulus {
+            material_id: material_id.into(),
+            curve: self.clone(),
+            starts,
+            log_frequencies: self.points.iter().map(|p| p.frequency_hz.ln()).collect(),
+        })
+    }
+
+    /// Evaluate the measured modulus using the curve's temperature policy.
     pub fn interpolate(
         &self,
         material_id: &str,
         frequency_hz: f64,
         temperature_k: f64,
     ) -> Result<Complex64, MaterialError> {
-        let ood = |detail: String| MaterialError::OutOfDomain {
-            material_id: material_id.to_owned(),
-            detail,
-        };
-        if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
-            return Err(ood(format!(
-                "frequency {frequency_hz} must be finite and > 0"
-            )));
-        }
-        if !temperature_k.is_finite() || temperature_k <= 0.0 {
-            return Err(ood(format!(
-                "temperature {temperature_k} must be finite and > 0 K"
-            )));
-        }
-        // Nearest temperature slice (linear scan over distinct temps — small).
-        let temps = self.temperatures();
-        let mut best = temps[0];
-        let mut best_d = (temperature_k - best).abs();
-        for &t in &temps[1..] {
-            let d = (temperature_k - t).abs();
-            if d < best_d {
-                best = t;
-                best_d = d;
-            }
-        }
-        // Slice bounds without allocation.
-        let start = self
-            .points
-            .iter()
-            .position(|p| p.temperature_k == best)
-            .unwrap_or(0);
-        let end = self
-            .points
-            .iter()
-            .rposition(|p| p.temperature_k == best)
-            .map_or(start, |i| i + 1);
-        let slice = &self.points[start..end];
-        if slice.len() < 2 {
-            return Err(ood(format!(
-                "temperature slice at {best} K has fewer than 2 points"
-            )));
-        }
-        let f_lo = slice[0].frequency_hz;
-        let f_hi = slice[slice.len() - 1].frequency_hz;
-        if frequency_hz < f_lo || frequency_hz > f_hi {
-            return Err(ood(format!(
-                "frequency {frequency_hz} Hz outside tabulated [{f_lo}, {f_hi}] Hz at {best} K (no extrapolation)"
-            )));
-        }
-        // Binary search for bracketing pair (hot path, no alloc).
-        let idx = slice.partition_point(|p| p.frequency_hz <= frequency_hz);
-        if idx == 0 {
-            let p = slice[0];
-            return Ok(Complex64::new(p.storage_pa, p.loss_pa));
-        }
-        if idx >= slice.len() {
-            let p = slice[slice.len() - 1];
-            return Ok(Complex64::new(p.storage_pa, p.loss_pa));
-        }
-        let (a, b) = (slice[idx - 1], slice[idx]);
-        if (frequency_hz - a.frequency_hz).abs() < f64::EPSILON {
-            return Ok(Complex64::new(a.storage_pa, a.loss_pa));
-        }
-        let t = (frequency_hz.log10() - a.frequency_hz.log10())
-            / (b.frequency_hz.log10() - a.frequency_hz.log10());
-        Ok(Complex64::new(
-            a.storage_pa + t * (b.storage_pa - a.storage_pa),
-            a.loss_pa + t * (b.loss_pa - a.loss_pa),
-        ))
+        evaluate(
+            material_id,
+            frequency_hz,
+            temperature_k,
+            self.temperature_interpolation,
+            &self.points,
+            |p| p.temperature_k,
+            |index| {
+                let temp = self.points[index].temperature_k;
+                let start = self.points.partition_point(|p| p.temperature_k < temp);
+                let end = self.points.partition_point(|p| p.temperature_k <= temp);
+                sample_slice(material_id, frequency_hz, &self.points[start..end], None)
+            },
+        )
     }
+}
+
+impl PreparedComplexModulus {
+    /// Evaluate with cached slice boundaries and log-frequency knots.
+    pub fn interpolate(
+        &self,
+        frequency_hz: f64,
+        temperature_k: f64,
+    ) -> Result<Complex64, MaterialError> {
+        let points = &self.curve.points;
+        evaluate(
+            &self.material_id,
+            frequency_hz,
+            temperature_k,
+            self.curve.temperature_interpolation,
+            &self.starts,
+            |&start| points[start].temperature_k,
+            |index| {
+                let start = self.starts[index];
+                let end = self.starts.get(index + 1).copied().unwrap_or(points.len());
+                sample_slice(
+                    &self.material_id,
+                    frequency_hz,
+                    &points[start..end],
+                    Some(&self.log_frequencies[start..end]),
+                )
+            },
+        )
+    }
+}
+
+fn evaluate<K>(
+    id: &str,
+    frequency: f64,
+    temperature: f64,
+    policy: TemperatureInterpolation,
+    keys: &[K],
+    temp_of: impl Fn(&K) -> f64,
+    sample: impl Fn(usize) -> Result<Complex64, MaterialError>,
+) -> Result<Complex64, MaterialError> {
+    let invalid = |detail: String| MaterialError::OutOfDomain {
+        material_id: id.into(),
+        detail,
+    };
+    if !frequency.is_finite() || frequency <= 0.0 {
+        return Err(invalid(format!(
+            "frequency {frequency} Hz must be finite and positive"
+        )));
+    }
+    let Some((first, last)) = keys.first().zip(keys.last()) else {
+        return Err(invalid("empty complex modulus table".into()));
+    };
+    let (min, max) = (temp_of(first), temp_of(last));
+    if !temperature.is_finite() || temperature <= 0.0 || !(min..=max).contains(&temperature) {
+        return Err(invalid(format!(
+            "temperature {temperature} K outside measured [{min}, {max}] K"
+        )));
+    }
+    let upper = keys.partition_point(|key| temp_of(key) < temperature);
+    let hi = keys
+        .get(upper)
+        .map(&temp_of)
+        .ok_or_else(|| invalid("unordered temperature slices".into()))?;
+    if hi == temperature {
+        return sample(upper);
+    }
+    let lower = upper
+        .checked_sub(1)
+        .ok_or_else(|| invalid("unordered temperature slices".into()))?;
+    let lo = temp_of(&keys[lower]);
+    match policy {
+        TemperatureInterpolation::Nearest => sample(if temperature - lo <= hi - temperature {
+            lower
+        } else {
+            upper
+        }),
+        TemperatureInterpolation::Linear => {
+            let weight = (temperature - lo) / (hi - lo);
+            Ok(sample(lower)? * (1.0 - weight) + sample(upper)? * weight)
+        }
+    }
+}
+
+fn sample_slice(
+    id: &str,
+    f: f64,
+    points: &[ComplexModulusPoint],
+    logs: Option<&[f64]>,
+) -> Result<Complex64, MaterialError> {
+    let upper = points.partition_point(|p| p.frequency_hz < f);
+    let at = |p: &ComplexModulusPoint| Complex64::new(p.storage_pa, p.loss_pa);
+    if let Some(p) = points.get(upper)
+        && p.frequency_hz == f
+    {
+        return Ok(at(p));
+    }
+    if upper == 0 || upper >= points.len() {
+        return Err(MaterialError::OutOfDomain {
+            material_id: id.into(),
+            detail: format!("frequency {f} Hz outside the selected temperature slice"),
+        });
+    }
+    let (a, b) = (&points[upper - 1], &points[upper]);
+    // Close knots can have identical rounded logarithms. Log1p retains
+    // their relative spacing; subtraction of logs handles very wide bands.
+    let t = if b.frequency_hz - a.frequency_hz < a.frequency_hz {
+        ((f - a.frequency_hz) / a.frequency_hz).ln_1p()
+            / ((b.frequency_hz - a.frequency_hz) / a.frequency_hz).ln_1p()
+    } else {
+        let (lo, hi) = logs.map_or_else(
+            || (a.frequency_hz.ln(), b.frequency_hz.ln()),
+            |log| (log[upper - 1], log[upper]),
+        );
+        (f.ln() - lo) / (hi - lo)
+    };
+    Ok(at(a) * (1.0 - t) + at(b) * t)
 }
 
 /// One `(B, H)` point of a magnetic B–H curve.

@@ -717,6 +717,7 @@ mod tests {
         node_count: usize,
     ) -> AxisymmetricLinearSolution {
         AxisymmetricLinearSolution {
+            modulus_sources: Vec::new(),
             recovery: None,
             frequency_hz,
             voltage_rms_v: Complex64::new(1.0, 0.0),

@@ -1,6 +1,7 @@
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use meshlang_parser::{
-    DEFAULT_MAX_NESTING, ParseCache, ParseOptions, lex, parse, parse_recovering, parse_with_options,
+    DEFAULT_MAX_NESTING, MAX_CACHED_FILES, ParseCache, ParseOptions, lex, parse, parse_recovering,
+    parse_report_json, parse_with_options,
 };
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -176,6 +177,55 @@ fn benchmark_editor_trace(criterion: &mut Criterion) {
     group.finish();
 }
 
+fn benchmark_multifile_diagnostics(criterion: &mut Criterion) {
+    use meshlang_ast::span::LineIndex;
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    let files = MAX_CACHED_FILES + 4;
+    let names: Vec<_> = (0..files)
+        .map(|index| format!("editor-{index}.mlg"))
+        .collect();
+    let base = generated_program(20);
+    let valid =
+        format!("{base}// pièce 東京\ngeometry modèle {{ let corps = Box(1.0, 1.0, 1.0) }}");
+    let broken = valid.replace(") }", " }");
+    let repaired = valid.replace("1.0, 1.0, 1.0", "1.25, 1.0, 1.0");
+    let replay = |cache: &mut ParseCache, mut track: Option<&mut Vec<u128>>| {
+        for source in [&valid, &broken, &repaired] {
+            for name in &names {
+                let start = Instant::now();
+                let report = cache.parse(source, name, ParseOptions::default());
+                let index = LineIndex::new(source);
+                for diagnostic in &report.diagnostics {
+                    black_box(index.line_col(diagnostic.span.start));
+                }
+                black_box(parse_report_json(report).expect("editor JSON envelope"));
+                if let Some(samples) = &mut track {
+                    samples.push(start.elapsed().as_nanos());
+                }
+            }
+        }
+    };
+
+    let mut cache = ParseCache::default();
+    let mut samples = Vec::with_capacity(3 * files);
+    replay(&mut cache, Some(&mut samples));
+    samples.sort_unstable();
+    let percentile = |p| samples[(samples.len() - 1) * p / 100];
+    eprintln!(
+        "EDITLATENCY files={files} edits={} p50_ns={} p95_ns={} p99_ns={} evictions={}",
+        samples.len(),
+        percentile(50),
+        percentile(95),
+        percentile(99),
+        cache.stats().evictions
+    );
+    criterion.bench_function("parser_editor_multifile_diagnostics", |bencher| {
+        bencher.iter(|| replay(&mut cache, None));
+    });
+}
+
 fn benchmark_nesting_depth_sweep(criterion: &mut Criterion) {
     // Depths past DEFAULT_MAX_NESTING take the typed depth-error path, not
     // the success path: the sweep documents the cliff honestly instead of
@@ -303,6 +353,7 @@ criterion_group!(
     benches,
     benchmark_large_programs,
     benchmark_editor_trace,
+    benchmark_multifile_diagnostics,
     benchmark_nesting_depth_sweep,
     benchmark_unicode_sweep,
     benchmark_recovery_sweep,

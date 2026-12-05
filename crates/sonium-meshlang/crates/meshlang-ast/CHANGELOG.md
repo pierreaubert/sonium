@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — 2026-12-05
+
+- Added a structural-hashing benchmark that measures time and memory for a full document
+  and for a single edited subtree.
+
 ## 0.3.0
 
 ### Changed

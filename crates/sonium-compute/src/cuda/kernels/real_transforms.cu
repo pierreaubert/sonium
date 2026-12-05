@@ -55,29 +55,25 @@ extern "C" __global__ void sonium_real_transform_pack_f32(
         return;
     }
 
-    // DST-III has frequency q=1..N.  The Nyquist term is self-conjugate and
-    // is placed on the imaginary axis so the extraction pass obtains its
-    // alternating real sequence.  DST-II adjoint preweights the rows by the
-    // inverse of the DST-III normalization.
-    if (q == 0u) {
+    // For DST-II adjoint, the imaginary part of the unnormalized inverse FFT
+    // already sums x[q-1] * sin(pi*q*(k+0.5)/n) using just bins 1..n.
+    // DST-III includes the mirror bins and divides the extracted sum by n.
+    if (q == 0u || (kind == 6u && q > n)) {
         work[index] = make_float2(0.0f, 0.0f);
     } else if (q < n) {
-        float scale = kind == 6u ? 0.5f * (float)n : 1.0f;
         float theta = pi * (float)q / (2.0f * (float)n);
         float s, c;
         sincosf(theta, &s, &c);
-        float value = input[input_base + q - 1u] * scale;
+        float value = input[input_base + q - 1u];
         work[index] = make_float2(value * c, value * s);
     } else if (q == n) {
-        float scale = kind == 6u ? (float)n : 1.0f;
-        work[index] = make_float2(0.0f, input[input_base + n - 1u] * scale);
+        work[index] = make_float2(0.0f, input[input_base + n - 1u]);
     } else {
         unsigned mirror = width - q;
-        float scale = kind == 6u ? 0.5f * (float)n : 1.0f;
         float theta = pi * (float)mirror / (2.0f * (float)n);
         float s, c;
         sincosf(theta, &s, &c);
-        float value = input[input_base + mirror - 1u] * scale;
+        float value = input[input_base + mirror - 1u];
         work[index] = make_float2(-value * c, value * s);
     }
 }
@@ -110,7 +106,7 @@ extern "C" __global__ void sonium_real_transform_extract_f32(
     } else if (kind == 1u || kind == 2u) {
         result = value.x / (kind == 1u ? (float)n : 1.0f);
     } else {
-        result = value.y / (float)n;
+        result = kind == 6u ? value.y : value.y / (float)n;
     }
     output[index] = result;
 }
@@ -158,25 +154,22 @@ extern "C" __global__ void sonium_real_transform_pack_f64(
         return;
     }
 
-    if (q == 0u) {
+    if (q == 0u || (kind == 6u && q > n)) {
         work[index] = make_double2(0.0, 0.0);
     } else if (q < n) {
-        double scale = kind == 6u ? 0.5 * (double)n : 1.0;
         double theta = pi * (double)q / (2.0 * (double)n);
         double s, c;
         sincos(theta, &s, &c);
-        double value = input[input_base + q - 1u] * scale;
+        double value = input[input_base + q - 1u];
         work[index] = make_double2(value * c, value * s);
     } else if (q == n) {
-        double scale = kind == 6u ? (double)n : 1.0;
-        work[index] = make_double2(0.0, input[input_base + n - 1u] * scale);
+        work[index] = make_double2(0.0, input[input_base + n - 1u]);
     } else {
         unsigned mirror = width - q;
-        double scale = kind == 6u ? 0.5 * (double)n : 1.0;
         double theta = pi * (double)mirror / (2.0 * (double)n);
         double s, c;
         sincos(theta, &s, &c);
-        double value = input[input_base + mirror - 1u] * scale;
+        double value = input[input_base + mirror - 1u];
         work[index] = make_double2(-value * c, value * s);
     }
 }
@@ -209,7 +202,7 @@ extern "C" __global__ void sonium_real_transform_extract_f64(
     } else if (kind == 1u || kind == 2u) {
         result = value.x / (kind == 1u ? (double)n : 1.0);
     } else {
-        result = value.y / (double)n;
+        result = kind == 6u ? value.y : value.y / (double)n;
     }
     output[index] = result;
 }

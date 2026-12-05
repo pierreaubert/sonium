@@ -21,6 +21,22 @@
   artifacts (energy availability, runtime feature string, external reference
   names); that block is informational only and never fails the gate.
 
+## First exceptional phase
+
+Build the release binary once and start a fresh process for each lane probe:
+
+```bash
+cargo build --release -p sonium-fastmath --bin fastmath_benchmark
+target/release/fastmath_benchmark --fallback-probe 0
+```
+
+Pass lanes zero through the reported vector width minus one. Pass the width
+itself to put the same exceptional phase in the scalar tail. Each process
+warms dispatch with ordinary values, measures one call that initializes the
+Payne–Hanek constants, then measures warm calls with the same inputs. Report
+the median across fresh processes for each lane. Use the existing dispatch
+overrides to measure scalar and AVX2 separately on supported hosts.
+
 ## Current producer provenance
 
 Each artifact records architecture, compiler, compile-time and runtime

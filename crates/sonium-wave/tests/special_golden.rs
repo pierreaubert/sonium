@@ -68,6 +68,105 @@ fn assert_close(actual: &[f64], expected: &[String], label: &str) {
     }
 }
 
+// References computed with mpmath at 100 decimal digits using
+// sqrt(pi/(2*x)) * besselj(n + 1/2, x) and its derivative.
+// Each order has its own relative scale, plus an absolute floor of eight
+// subnormal steps for rounding near underflow. Root checks use a separate
+// absolute envelope because relative error is ill-conditioned there.
+fn assert_bessel_mode(actual: f64, expected: f64, x: f64, n: usize) {
+    let tolerance = RELATIVE_TOLERANCE * expected.abs() + f64::from_bits(8);
+    assert!(
+        (actual - expected).abs() <= tolerance,
+        "x={x:e}, n={n}: {actual:.17e}, expected {expected:.17e}"
+    );
+}
+
+#[test]
+fn tiny_spherical_bessel_modes_and_derivatives_remain_resolved() {
+    let order = 36;
+    let arguments = [5e-11, 1e-16, 1.01e-8];
+    let mut output = vec![0.0; arguments.len() * order];
+    try_spherical_bessel_j_batch_into(order, &arguments, &mut output, &mut Vec::new())
+        .expect("tiny-argument Bessel rows");
+    let references: &[&[(usize, f64, f64)]] = &[
+        &[
+            (2, 1.666_666_666_666_666_6e-22, 6.666_666_666_666_666e-12),
+            (8, 1.133_579_564_952_114e-90, 1.813_727_303_923_382_4e-79),
+            (27, 8.576_341_77e-316, 4.631_224_559_773_993e-304),
+        ],
+        &[
+            (1, 3.333_333_333_333_333_5e-17, 0.333_333_333_333_333_3),
+            (8, 2.901_963_686_277_412e-136, 2.321_570_949_021_929_4e-119),
+        ],
+        &[
+            (2, 6.800_666_666_666_667e-18, 1.346_666_666_666_666_6e-9),
+            (34, 4.15e-322, 1.399_463_940_977e-312),
+        ],
+    ];
+    for ((&x, row), modes) in arguments
+        .iter()
+        .zip(output.chunks_exact(order))
+        .zip(references)
+    {
+        let derivatives = try_spherical_bessel_j_derivative(order, x).expect("tiny derivatives");
+        for &(n, value, derivative) in *modes {
+            assert_bessel_mode(row[n], value, x, n);
+            assert_bessel_mode(derivatives[n], derivative, x, n);
+        }
+    }
+}
+
+#[test]
+fn scaled_miller_recurrence_preserves_prefix_and_tail() {
+    let x = 1.0;
+    let prefix = try_spherical_bessel_j(24, x).expect("short series");
+    let long = try_spherical_bessel_j(200, x).expect("scaled series");
+    for (n, (&short, &extended)) in prefix.iter().zip(&long).enumerate() {
+        assert_bessel_mode(extended, short, x, n);
+    }
+    let derivatives = try_spherical_bessel_j_derivative(200, x).expect("scaled derivatives");
+    for (n, value, derivative) in [
+        (0, 0.841_470_984_807_896_5, -0.301_168_678_939_756_8),
+        (20, 7.537_795_722_236_873e-26, 1.505_805_261_869_805_5e-24),
+        (100, 7.444_727_741_661_077e-190, 7.444_360_997_491_35e-188),
+        (
+            145,
+            2.041_577_494_439_708_8e-297,
+            2.960_217_687_718_643_3e-295,
+        ),
+        (150, 8.837_034_687_699_1e-310, 1.325_526_037_708_286e-307),
+    ] {
+        assert_bessel_mode(long[n], value, x, n);
+        assert_bessel_mode(derivatives[n], derivative, x, n);
+    }
+    assert_eq!(long[199], 0.0);
+}
+
+#[test]
+fn spherical_bessel_recurrences_agree_at_the_turning_point() {
+    let x = 50.0;
+    let upward = try_spherical_bessel_j(51, x).expect("upward through the turning point");
+    let miller = try_spherical_bessel_j(53, x).expect("Miller across the turning point");
+    let derivatives = try_spherical_bessel_j_derivative(53, x).expect("turning-point derivatives");
+    for (n, value, derivative) in [
+        (48, 0.029_118_846_654_971_445, 0.003_737_954_392_684_677),
+        (50, 0.018_829_107_369_282_616, 0.005_010_448_879_419_64),
+        (52, 0.009_637_329_119_835_116, 0.003_603_089_622_837_754_8),
+    ] {
+        if let Some(&actual) = upward.get(n) {
+            assert_bessel_mode(actual, value, x, n);
+        }
+        assert_bessel_mode(miller[n], value, x, n);
+        assert_bessel_mode(derivatives[n], derivative, x, n);
+    }
+
+    // At the first j_0 root, use an absolute envelope for that order.
+    let x = std::f64::consts::PI;
+    let root = try_spherical_bessel_j(200, x).expect("scaled Miller near a root");
+    assert!(root[0].abs() <= 1e-15);
+    assert_bessel_mode(root[1], x.recip(), x, 1);
+}
+
 fn parse_decimal_fixture() -> Fixture {
     let fixture: Fixture =
         serde_json::from_str(DECIMAL_FIXTURE).expect("valid special-function fixture");

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Room-response output records solved and synthetic frequency bands, conditioning and
+  crossover provenance. Added independent rigid-floor checks for complex amplitude and
+  phase.
+
 ### Changed
 
 - FEM sweep preconditioner rebuild decisions now go through

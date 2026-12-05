@@ -11,23 +11,23 @@ mod cublas;
 #[doc(inline)]
 pub use cublas::{CudaFp64MathInfo, CudaFp64MathPolicy, CudaGpuMathProfile};
 #[cfg(feature = "cuda")]
-pub mod dg;
-#[cfg(feature = "cuda")]
-pub mod explicit;
-#[cfg(feature = "cuda")]
-pub mod shell;
-#[cfg(feature = "cuda")]
 pub mod bar;
 #[cfg(feature = "cuda")]
 pub mod crash;
 #[cfg(feature = "cuda")]
-mod hmatrix;
+pub mod dg;
 #[cfg(feature = "cuda")]
-pub mod fem_tet;
+pub mod explicit;
 #[cfg(feature = "cuda")]
 pub mod fem_hex;
 #[cfg(feature = "cuda")]
+pub mod fem_tet;
+#[cfg(feature = "cuda")]
+mod hmatrix;
+#[cfg(feature = "cuda")]
 pub mod quadrature_assembly;
+#[cfg(feature = "cuda")]
+pub mod shell;
 #[cfg(feature = "cuda")]
 #[doc(inline)]
 pub use quadrature_assembly::CudaBemFusedAssemblyC64;
@@ -47,8 +47,9 @@ pub use hmatrix::{
 };
 #[cfg(feature = "cuda")]
 pub use mlfmm::{
-    CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
-    CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input, CudaMlfmmTranslationC64Input,
+    CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input,
+    CudaMlfmmNearBlockC64Input, CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input,
+    CudaMlfmmTranslationC64Input,
 };
 
 use crate::error::OomError;

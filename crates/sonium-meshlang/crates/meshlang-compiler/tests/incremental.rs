@@ -591,3 +591,132 @@ fn trusted_package_json_preview_is_registry_only_and_authenticated() {
             >= 2
     );
 }
+
+const BOUNDARY_ASSEMBLY: &str = r#"
+    geometry model {
+        let loaded = Rectangle(1.0, 1.0)
+        let unloaded = Rectangle(1.0, 1.0) |> translate(0.0, 0.0, 1.0)
+    }
+    boundary surface pressure {
+        entities: model.loaded
+        kind: neumann
+        value: 2.0
+    }
+"#;
+
+fn assert_pressure_binding(ir: &meshlang_ast::CanonicalGeometryIr, name: &str) {
+    let [boundary] = ir.boundaries.as_slice() else {
+        panic!("expected one boundary");
+    };
+    let [entity] = boundary.entities.as_slice() else {
+        panic!("pressure must bind one surface");
+    };
+    assert_eq!(boundary.name, name);
+    assert!(matches!(
+        boundary.kind,
+        meshlang_ast::IrBoundaryKind::Neumann
+    ));
+    assert_eq!(
+        ir.entities
+            .iter()
+            .find(|node| node.id == *entity)
+            .unwrap()
+            .name,
+        "model.loaded"
+    );
+    assert!(ir.entities.iter().any(|node| node.name == "model.unloaded"));
+}
+
+#[test]
+fn legacy_root_identity_migration_preserves_actual_pressure_binding() {
+    use meshlang_ast::{VersionedAst, VersionedCanonicalIr};
+    use meshlang_compiler::{lower_to_canonical_ir, GeoCodegen};
+
+    let source = meshlang_parser::parse(BOUNDARY_ASSEMBLY, "binding.mlg").unwrap();
+    let legacy_ast = serde_json::to_vec(&source).unwrap();
+    let (ast, report) = VersionedAst::from_json_slice(&legacy_ast).unwrap();
+    assert!(report.was_migrated());
+
+    let canonical = lower_to_canonical_ir(&ast.source_file).unwrap();
+    assert_pressure_binding(&canonical, "pressure");
+
+    let mut legacy = serde_json::to_value(VersionedCanonicalIr::current(canonical)).unwrap();
+    legacy["ir"]
+        .as_object_mut()
+        .unwrap()
+        .remove("source_identities");
+    let (migrated, _) =
+        VersionedCanonicalIr::from_json_slice(&serde_json::to_vec(&legacy).unwrap()).unwrap();
+    assert_eq!(
+        migrated.ir.source_identities,
+        vec![migrated.ir.source.identity.clone()]
+    );
+    assert_pressure_binding(&migrated.ir, "pressure");
+
+    let mut codegen = GeoCodegen::new();
+    codegen.apply_canonical_plan(&migrated.ir).unwrap();
+    codegen.emit_source_file(&ast.source_file).unwrap();
+    codegen.emit_canonical_controls(&migrated.ir).unwrap();
+    codegen.validate_canonical_output(&migrated.ir).unwrap();
+    let current = meshlang_compiler::compile_to_geo(BOUNDARY_ASSEMBLY, "binding.mlg").unwrap();
+    let binding_line = |code: &str| {
+        code.lines()
+            .find(|line| line.contains("Physical Surface(\"pressure\")"))
+            .expect("emitted pressure binding")
+            .to_owned()
+    };
+    assert_eq!(binding_line(&codegen.output()), binding_line(&current));
+}
+
+#[test]
+fn boundary_motion_and_relabel_have_distinct_geometry_effects() {
+    use meshlang_ast::VersionedCanonicalIr;
+
+    let mut compiler = IncrementalCompiler::new(".");
+    let compile = |compiler: &mut IncrementalCompiler, source, revision| {
+        let start = std::time::Instant::now();
+        let result = compiler.compile_to_geo(source, "binding.mlg").unwrap();
+        let stats = compiler.stats();
+        println!(
+            "revision={revision} elapsed_us={} artifact_hits={} artifact_misses={}",
+            start.elapsed().as_micros(),
+            stats.backend_artifact_hits,
+            stats.backend_artifact_misses,
+        );
+        let (ir, _) =
+            VersionedCanonicalIr::from_json_slice(result.canonical_ir_json.as_bytes()).unwrap();
+        (result.code, ir.ir)
+    };
+    let (base_code, base) = compile(&mut compiler, BOUNDARY_ASSEMBLY, "initial");
+    let warmed_stats = compiler.stats();
+    assert_eq!(
+        compile(&mut compiler, BOUNDARY_ASSEMBLY, "unchanged").0,
+        base_code
+    );
+    assert_eq!(
+        compiler.stats().backend_artifact_hits,
+        warmed_stats.backend_artifact_hits + 1
+    );
+
+    let moved = BOUNDARY_ASSEMBLY.replacen("Rectangle(1.0, 1.0)", "Rectangle(1.25, 1.0)", 1);
+    let (moved_code, moved_ir) = compile(&mut compiler, moved.as_str(), "moved");
+    assert_pressure_binding(&moved_ir, "pressure");
+    assert_ne!(base_code, moved_code);
+    assert!(!base
+        .topology_diff(&moved_ir)
+        .changed_geometry_values
+        .is_empty());
+
+    let renamed = BOUNDARY_ASSEMBLY.replace("surface pressure", "surface load");
+    let (renamed_code, renamed_ir) = compile(&mut compiler, renamed.as_str(), "relabeled");
+    assert_pressure_binding(&renamed_ir, "load");
+    assert!(base
+        .topology_diff(&renamed_ir)
+        .changed_geometry_values
+        .is_empty());
+    assert!(renamed_code.contains("Physical Surface(\"load\")"));
+    assert_eq!(
+        compiler.stats().backend_artifact_misses,
+        warmed_stats.backend_artifact_misses + 2
+    );
+}

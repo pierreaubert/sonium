@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-05
+
+- Added trace verification and per-stage timings to the port validation run, along with
+  material-curve and quadratic field-export checks. The independent 3D linear reference
+  passed refinement. The first nonlinear step converged to a residual of 9.17 × 10⁻⁹.
+  Full nonlinear impedance, loss and harmonic convergence remain open.
+
 ### Added
 
 - Thiele–Small extraction (`ts_extraction`) from measured free-air

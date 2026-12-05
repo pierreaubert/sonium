@@ -13,14 +13,21 @@ use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.kinematic-joint.native-parity.v1";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/RESSORT/kjoint2.json");
-const REFERENCE: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/reference.json");
-const STARTER: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/original_starter.rad");
-const ENGINE: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/original_engine.rad");
-const REFINED_STARTER: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/refined_starter.rad");
-const REFINED_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/refined_engine.rad");
+const REFERENCE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/reference.json"
+);
+const STARTER: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/original_starter.rad"
+);
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/original_engine.rad"
+);
+const REFINED_STARTER: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/refined_starter.rad"
+);
+const REFINED_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/kjoint2/refined_engine.rad"
+);
 const STARTER_SHA: &str = "c198814041872b63d230641d5755d3d247e465cbd5c325512f671f59855b3291";
 const ENGINE_SHA: &str = "9f1e100fefb3b286a6781c3d63a8073a3ffe3625d62a52bc1f488de71855a88a";
 const DT: f64 = 1e-4;

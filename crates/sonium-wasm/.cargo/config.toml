@@ -1,6 +1,17 @@
 # Configuration for wasm32 target with threads support
 [target.wasm32-unknown-unknown]
-rustflags = ["-C", "target-feature=+atomics,+bulk-memory,+mutable-globals"]
+# Match the worker-enabled module built by build-wasm.sh. Atomics without
+# shared imported memory make JavaScript's Atomics.waitAsync reject the buffer.
+rustflags = [
+  "-C", "target-feature=+atomics,+bulk-memory,+mutable-globals",
+  "-C", "link-arg=--import-memory",
+  "-C", "link-arg=--shared-memory",
+  "-C", "link-arg=--max-memory=2147483648",
+  "-C", "link-arg=--export=__wasm_init_tls",
+  "-C", "link-arg=--export=__tls_size",
+  "-C", "link-arg=--export=__tls_align",
+  "-C", "link-arg=--export=__tls_base",
+]
 
 [unstable]
 build-std = ["panic_abort", "std"]

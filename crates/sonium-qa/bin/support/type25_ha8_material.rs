@@ -464,8 +464,9 @@ mod tests {
     #[test]
     fn rate_material_update_matches_compiled_original_m2law_exactly() {
         use std::io::Read;
-        let compressed =
-            include_bytes!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_law2_rates_reference.json.gz");
+        let compressed = include_bytes!(
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_law2_rates_reference.json.gz"
+        );
         let mut text = String::new();
         flate2::read::GzDecoder::new(&compressed[..])
             .read_to_string(&mut text)

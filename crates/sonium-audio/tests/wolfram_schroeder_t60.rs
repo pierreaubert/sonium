@@ -19,9 +19,8 @@ const TOL_CURVE_DB: f64 = 1e-6;
 
 #[test]
 fn wolfram_schroeder_t60() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "schroeder_t60.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "schroeder_t60.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let sr: f64 = serde_json::from_value(ref_json["sample_rate_hz"].clone()).unwrap();
     let expected_t60: f64 = serde_json::from_value(ref_json["t60_s"].clone()).unwrap();
@@ -60,8 +59,11 @@ fn wolfram_schroeder_t60() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: max_err,
+        metric: "t30_relative_error".to_string(),
+        unit: "ratio".to_string(),
+        error: max_err,
         tolerance: TOL_T60,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

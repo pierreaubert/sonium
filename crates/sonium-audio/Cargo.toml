@@ -1,6 +1,6 @@
 [package]
 name = "sonium-audio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Audio DSP: IIR/FIR filters, RIR analysis, analog coloration, differentiable DSP"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -28,6 +28,7 @@ sonium-solvers-eigen = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+tempfile.workspace = true
 sonium-qa-support.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
@@ -52,6 +53,18 @@ harness = false
 [[bench]]
 name = "audio_features"
 harness = false
+
+[[bench]]
+name = "dsp_audit_hot_paths"
+harness = false
+
+[[bench]]
+name = "iir_fir_audit_hot_paths"
+harness = false
+
+[[bin]]
+name = "generate-audio-tests"
+path = "bin/generate_audio_tests.rs"
 
 [[bin]]
 name = "filter_bench"

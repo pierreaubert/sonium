@@ -40,8 +40,8 @@ struct WolframReference {
 
 fn optional_wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/helmholtz_resonator_axisymmetric.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/helmholtz_resonator_axisymmetric.wls");
     let output = Command::new(executable)
         .arg("-file")
         .arg(script)

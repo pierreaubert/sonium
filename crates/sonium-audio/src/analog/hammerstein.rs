@@ -792,7 +792,7 @@ fn log_cosh(x: f64) -> f64 {
 fn tanh_ad2(x: f64) -> f64 {
     let sign = x.signum();
     let magnitude = x.abs();
-    sign * (0.5 * (magnitude * magnitude + dilog_neg((-2.0 * magnitude).exp()))
+    sign * (f64::midpoint(magnitude * magnitude, dilog_neg((-2.0 * magnitude).exp()))
         - std::f64::consts::LN_2 * magnitude
         + std::f64::consts::PI * std::f64::consts::PI / 24.0)
 }

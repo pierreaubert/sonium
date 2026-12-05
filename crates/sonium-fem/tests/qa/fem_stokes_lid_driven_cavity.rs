@@ -231,7 +231,8 @@ struct CavityMetrics {
 }
 
 const CASE_ID: &str = "fem.stokes-cavity-independent-centerlines.v1";
-const REFERENCE_BYTES: &[u8] = include_bytes!("../../../sonium-qa/src/fixtures/stokes/cavity_centerlines.json");
+const REFERENCE_BYTES: &[u8] =
+    include_bytes!("../../../sonium-qa/src/fixtures/stokes/cavity_centerlines.json");
 
 fn centerline_errors(actual: &[f64], reference: &[f64]) -> Result<(f64, f64), String> {
     if actual.len() != 14

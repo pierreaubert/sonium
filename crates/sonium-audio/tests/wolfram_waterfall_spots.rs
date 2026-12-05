@@ -7,7 +7,9 @@
 //! convention slips would read in whole dB).
 
 use sonium_audio::dsp::rir_waterfall::{WaterfallConfig, waterfall_grid_at};
-use sonium_qa_support::wolfram_audio::{QaResult, assert_close_abs, emit_result, provenance, reference_in};
+use sonium_qa_support::wolfram_audio::{
+    QaResult, assert_close_abs, emit_result, provenance, reference_in,
+};
 
 const CASE: &str = "waterfall_spots";
 const CASE_ID: &str = "audio.waterfall-spots.v1";
@@ -15,9 +17,8 @@ const TOL_DB: f64 = 1e-3;
 
 #[test]
 fn wolfram_waterfall_spots() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "waterfall_spots.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "waterfall_spots.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let sr: f64 = serde_json::from_value(ref_json["sample_rate_hz"].clone()).unwrap();
     let centers: Vec<usize> = serde_json::from_value(ref_json["frame_centres"].clone()).unwrap();
@@ -63,8 +64,11 @@ fn wolfram_waterfall_spots() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: worst,
+        metric: "spot_absolute_error".to_string(),
+        unit: "dB".to_string(),
+        error: worst,
         tolerance: TOL_DB,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

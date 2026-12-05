@@ -1622,3 +1622,18 @@ fn test_complex_mul_inplace_simd_mismatched_hrtf_len_panics() {
     let hrtf = vec![Complex::new(1.0, 0.0); 4];
     complex_mul_inplace_simd(&mut dst, &hrtf);
 }
+
+#[test]
+#[should_panic]
+fn window_mul_rejects_short_window() {
+    super::window_mul_simd(&mut [0.0; 16], &[1.0; 16], &[1.0; 15]);
+}
+
+#[cfg(all(target_arch = "x86_64", not(target_feature = "avx2")))]
+#[test]
+fn portable_complex_chunk_accumulates_one_element() {
+    let one = num_complex::Complex32::new(1.0, 0.0);
+    let mut dst = [one, one];
+    super::complex_mul_add_simd_chunk(&mut dst, &[one, one], &[one, one], 1);
+    assert_eq!(dst, [one, one + one]);
+}

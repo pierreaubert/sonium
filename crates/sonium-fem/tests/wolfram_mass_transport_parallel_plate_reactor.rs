@@ -253,8 +253,8 @@ fn wolfram_reference() -> Option<WolframReference> {
             .expect("parse checked-in Wolfram parallel-plate reference"),
         );
     };
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/mass_transport_parallel_plate_reactor.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/mass_transport_parallel_plate_reactor.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

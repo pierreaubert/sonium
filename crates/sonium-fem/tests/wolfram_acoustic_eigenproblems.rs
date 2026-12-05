@@ -193,8 +193,7 @@ struct WolframAcousticReference {
 
 fn wolfram_reference() -> Option<WolframAcousticReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/acoustic_eigenproblems.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/acoustic_eigenproblems.wls");
     let mut command = Command::new(&executable);
     command.arg("-file").arg(script);
     #[cfg(target_os = "macos")]

@@ -30,12 +30,12 @@ use sonium_bem::core::mesh::generators::generate_icosphere_mesh;
 use sonium_bem::core::types::{BoundaryCondition, PhysicsParams};
 #[path = "../../../sonium-bem/tests/support/qa_sphere.rs"]
 mod sphere;
-use sphere::rigid_sphere_surface_relative_l2_error;
 use sonium_solvers::dense::DenseMatrix;
 use sonium_solvers::direct::{
     BlrConfig, MultifrontalBlrFactorization, PanelKind, SparseLuFactorization,
 };
 use sonium_solvers::sparse::CsrMatrix;
+use sphere::rigid_sphere_surface_relative_l2_error;
 use std::f64::consts::PI;
 
 const SPEED_OF_SOUND: f64 = 343.0;

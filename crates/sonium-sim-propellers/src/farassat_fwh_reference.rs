@@ -1,8 +1,11 @@
 //! Bounded Farassat 1A Ffowcs Williams--Hawkings surface reference.
 //!
 //! The implementation evaluates the time-domain Farassat 1A thickness and
-//! loading integrands for caller-supplied, piecewise-linear moving surface
-//! histories in a quiescent homogeneous medium.  It keeps source-time
+//! loading integrands for caller-supplied moving surface histories in a
+//! quiescent homogeneous medium. Position uses cubic interpolation with
+//! shared knot velocities; integrated source strengths are piecewise linear.
+//! The integrands follow NASA/TM-2007-214853, equations (67) and (68).
+//! The implementation keeps source-time
 //! derivatives explicit, solves the retarded-time equation per element, and
 //! fails closed on supersonic/Doppler, far-field, history, and work-budget
 //! violations.
@@ -413,6 +416,105 @@ struct RetardedSegment {
     source_time_s: f64,
 }
 
+/// Position polynomial and its source-time derivatives for one interval.
+#[derive(Debug, Clone, Copy)]
+struct TrajectorySegment {
+    origin: Point3,
+    linear: Point3,
+    quadratic: Point3,
+    cubic: Point3,
+    duration: f64,
+    velocity_bounds: [Point3; 3],
+}
+
+impl TrajectorySegment {
+    fn new(samples: &[MovingFwhSample], index: usize) -> Self {
+        let left = samples[index];
+        let right = samples[index + 1];
+        let duration = right.time_s - left.time_s;
+        let delta = subtract(right.position, left.position);
+        let chord_velocity = scale(delta, 1.0 / duration);
+        let initial_velocity = if index == 0 {
+            chord_velocity
+        } else {
+            knot_velocity(samples[index - 1], left, right)
+        };
+        let final_velocity = if index + 2 == samples.len() {
+            chord_velocity
+        } else {
+            knot_velocity(left, right, samples[index + 2])
+        };
+        let initial_delta = scale(initial_velocity, duration);
+        let final_delta = scale(final_velocity, duration);
+        Self {
+            origin: left.position,
+            linear: initial_delta,
+            quadratic: subtract(
+                scale(delta, 3.0),
+                add(scale(initial_delta, 2.0), final_delta),
+            ),
+            cubic: subtract(add(initial_delta, final_delta), scale(delta, 2.0)),
+            duration,
+            velocity_bounds: [
+                initial_velocity,
+                subtract(
+                    scale(chord_velocity, 3.0),
+                    add(initial_velocity, final_velocity),
+                ),
+                final_velocity,
+            ],
+        }
+    }
+
+    fn position(self, alpha: f64) -> Point3 {
+        add(
+            self.origin,
+            scale(
+                add(
+                    self.linear,
+                    scale(add(self.quadratic, scale(self.cubic, alpha)), alpha),
+                ),
+                alpha,
+            ),
+        )
+    }
+
+    fn velocity(self, alpha: f64) -> Point3 {
+        scale(
+            add(
+                self.linear,
+                scale(
+                    add(scale(self.quadratic, 2.0), scale(self.cubic, 3.0 * alpha)),
+                    alpha,
+                ),
+            ),
+            1.0 / self.duration,
+        )
+    }
+
+    fn acceleration(self, alpha: f64) -> Point3 {
+        scale(
+            add(scale(self.quadratic, 2.0), scale(self.cubic, 6.0 * alpha)),
+            1.0 / self.duration.powi(2),
+        )
+    }
+}
+
+fn knot_velocity(before: MovingFwhSample, knot: MovingFwhSample, after: MovingFwhSample) -> Point3 {
+    let previous_step = knot.time_s - before.time_s;
+    let next_step = after.time_s - knot.time_s;
+    let before_velocity = scale(
+        subtract(knot.position, before.position),
+        1.0 / previous_step,
+    );
+    let after_velocity = scale(subtract(after.position, knot.position), 1.0 / next_step);
+    lerp_point(
+        before_velocity,
+        after_velocity,
+        previous_step / (previous_step + next_step),
+    )
+}
+
 fn validate_options(options: FarassatFwhOptions) -> Result<(), FarassatFwhError> {
     if !options.observer_time_s.is_finite() {
         return Err(invalid_option("observer_time_s", "finite"));
@@ -546,16 +648,19 @@ fn validate_history(
             });
         }
     }
-    for (left, right) in history.samples.iter().zip(history.samples.iter().skip(1)) {
-        let dt = right.time_s - left.time_s;
-        let velocity = scale(subtract(right.position, left.position), 1.0 / dt);
-        let source_mach = norm(velocity) / options.sound_speed_m_s;
-        if !source_mach.is_finite() || source_mach > options.maximum_source_mach {
-            return Err(FarassatFwhError::SourceMachLimit {
-                element_index,
-                source_mach,
-                maximum_mach: options.maximum_source_mach,
-            });
+    for index in 0..history.samples.len() - 1 {
+        let segment = TrajectorySegment::new(&history.samples, index);
+        // Velocity is a quadratic Bézier curve. Its control vectors bound
+        // the speed everywhere, ensuring monotone subsonic arrival times.
+        for velocity in segment.velocity_bounds {
+            let source_mach = norm(velocity) / options.sound_speed_m_s;
+            if !source_mach.is_finite() || source_mach > options.maximum_source_mach {
+                return Err(FarassatFwhError::SourceMachLimit {
+                    element_index,
+                    source_mach,
+                    maximum_mach: options.maximum_source_mach,
+                });
+            }
         }
     }
     Ok(())
@@ -580,12 +685,10 @@ fn locate_retarded_segment(
     history: &MovingFwhElementHistory,
     options: FarassatFwhOptions,
 ) -> Result<RetardedSegment, FarassatFwhError> {
-    let arrival = |index: usize, alpha: f64| {
-        let left = history.samples[index];
-        let right = history.samples[index + 1];
-        let position = lerp_point(left.position, right.position, alpha);
-        let source_time = left.time_s + alpha * (right.time_s - left.time_s);
-        source_time + norm(subtract(options.observer_position, position)) / options.sound_speed_m_s
+    let arrival = |index: usize| {
+        let sample = history.samples[index];
+        sample.time_s
+            + norm(subtract(options.observer_position, sample.position)) / options.sound_speed_m_s
     };
     let earliest_arrival_s = history.samples[0].time_s
         + norm(subtract(
@@ -610,20 +713,29 @@ fn locate_retarded_segment(
     }
 
     for index in 0..last {
-        let left_arrival = arrival(index, 0.0);
-        let right_arrival = arrival(index, 1.0);
+        let left_arrival = arrival(index);
+        let right_arrival = arrival(index + 1);
         if options.observer_time_s < left_arrival - options.retarded_time_tolerance_s
             || options.observer_time_s > right_arrival + options.retarded_time_tolerance_s
         {
             continue;
         }
+        let trajectory = TrajectorySegment::new(&history.samples, index);
+        let arrival_within_segment = |alpha: f64| {
+            history.samples[index].time_s
+                + alpha * trajectory.duration
+                + norm(subtract(
+                    options.observer_position,
+                    trajectory.position(alpha),
+                )) / options.sound_speed_m_s
+        };
         let mut low = 0.0;
         let mut high = 1.0;
         let mut best_alpha = 0.0;
         let mut best_residual = f64::INFINITY;
         for _ in 0..options.maximum_retarded_iterations {
             let alpha = 0.5 * (low + high);
-            let residual = arrival(index, alpha) - options.observer_time_s;
+            let residual = arrival_within_segment(alpha) - options.observer_time_s;
             if residual.abs() < best_residual {
                 best_alpha = alpha;
                 best_residual = residual.abs();
@@ -675,10 +787,14 @@ fn evaluate_element(
     let left = history.samples[segment.index];
     let right = history.samples[segment.index + 1];
     let dt = right.time_s - left.time_s;
-    let source = interpolate_sample(left, right, segment.alpha);
-    let velocity_m_s = scale(subtract(right.position, left.position), 1.0 / dt);
+    let trajectory = TrajectorySegment::new(&history.samples, segment.index);
+    let velocity_m_s = trajectory.velocity(segment.alpha);
+    let acceleration_m_s2 = trajectory.acceleration(segment.alpha);
     let source_mach = norm(velocity_m_s) / options.sound_speed_m_s;
-    let path = subtract(options.observer_position, source.position);
+    let path = subtract(
+        options.observer_position,
+        trajectory.position(segment.alpha),
+    );
     let distance_m = norm(path);
     if !distance_m.is_finite() {
         return Err(FarassatFwhError::NonFiniteResult {
@@ -706,37 +822,30 @@ fn evaluate_element(
         });
     }
 
-    let direction_rate = scale(
-        add(
-            scale(direction, dot(velocity_m_s, direction)),
-            scale(velocity_m_s, -1.0),
-        ),
-        1.0 / distance_m,
-    );
-    let radial_mach_rate = dot(mach, direction_rate);
-    let left_normal = normalize(left.normal);
-    let right_normal = normalize(right.normal);
-    let left_load = scale(left_normal, left.pressure_pa * left.area_m2);
-    let right_load = scale(right_normal, right.pressure_pa * right.area_m2);
+    let left_load = scale(normalize(left.normal), left.pressure_pa * left.area_m2);
+    let right_load = scale(normalize(right.normal), right.pressure_pa * right.area_m2);
     let load = lerp_point(left_load, right_load, segment.alpha);
     let load_rate = scale(subtract(right_load, left_load), 1.0 / dt);
-    let q = options.density_kg_m3 * source.normal_velocity_m_s * source.area_m2;
-    let q_rate = options.density_kg_m3
-        * (right.normal_velocity_m_s * right.area_m2 - left.normal_velocity_m_s * left.area_m2)
-        / dt;
+    let left_thickness = options.density_kg_m3 * left.normal_velocity_m_s * left.area_m2;
+    let right_thickness = options.density_kg_m3 * right.normal_velocity_m_s * right.area_m2;
+    let q = left_thickness + segment.alpha * (right_thickness - left_thickness);
+    let q_rate = (right_thickness - left_thickness) / dt;
     let l_r = dot(load, direction);
     let l_m = dot(load, mach);
-    let l_r_rate = dot(load_rate, direction) + dot(load, direction_rate);
-    let common_motion = distance_m * radial_mach_rate + options.sound_speed_m_s * (m_r - m_squared);
+    // Formulation 1A projects vector derivatives onto the radiation
+    // direction. The separate geometric terms account for its rotation.
+    let l_r_rate = dot(load_rate, direction);
+    let radial_mach_acceleration = dot(acceleration_m_s2, direction) / options.sound_speed_m_s;
+    let common_motion =
+        distance_m * radial_mach_acceleration + options.sound_speed_m_s * (m_r - m_squared);
     let doppler_squared = doppler_factor * doppler_factor;
-    let doppler_cubed = doppler_squared * doppler_factor;
-    let thickness_integrand = q_rate / (distance_m * doppler_squared)
-        + q * common_motion / (distance_m * distance_m * doppler_cubed);
-    let loading_integrand = l_r_rate / (distance_m * doppler_squared)
-        + (l_r - l_m) / (distance_m * distance_m * doppler_squared)
-        + l_r * common_motion / (distance_m * distance_m * doppler_cubed);
-    let thickness_pressure_pa = thickness_integrand / (FOUR_PI * options.sound_speed_m_s);
-    let loading_pressure_pa = loading_integrand / (FOUR_PI * options.sound_speed_m_s);
+    let far_field = 1.0 / (distance_m * doppler_squared);
+    let near_field = far_field / distance_m;
+    let motion = near_field * common_motion / doppler_factor;
+    let thickness_pressure_pa = (q_rate * far_field + q * motion) / FOUR_PI;
+    let loading_pressure_pa = ((l_r_rate * far_field + l_r * motion) / options.sound_speed_m_s
+        + (l_r - l_m) * near_field)
+        / FOUR_PI;
     let total_pressure_pa = thickness_pressure_pa + loading_pressure_pa;
     if !thickness_pressure_pa.is_finite()
         || !loading_pressure_pa.is_finite()
@@ -755,22 +864,6 @@ fn evaluate_element(
         loading_pressure_pa,
         total_pressure_pa,
     })
-}
-
-fn interpolate_sample(
-    left: MovingFwhSample,
-    right: MovingFwhSample,
-    alpha: f64,
-) -> MovingFwhSample {
-    MovingFwhSample {
-        time_s: left.time_s + alpha * (right.time_s - left.time_s),
-        position: lerp_point(left.position, right.position, alpha),
-        normal: lerp_point(left.normal, right.normal, alpha),
-        area_m2: left.area_m2 + alpha * (right.area_m2 - left.area_m2),
-        pressure_pa: left.pressure_pa + alpha * (right.pressure_pa - left.pressure_pa),
-        normal_velocity_m_s: left.normal_velocity_m_s
-            + alpha * (right.normal_velocity_m_s - left.normal_velocity_m_s),
-    }
 }
 
 fn point_is_finite(point: Point3) -> bool {

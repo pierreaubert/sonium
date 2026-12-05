@@ -27,12 +27,13 @@ use sonium_fem::spaces::{FunctionSpace, H1Space, VectorH1Space};
 use sonium_qa_support::QaResult;
 use sonium_sim_speaker_modeling::port_flow::analysis::{
     CoupledComplexObservables, LinearReferenceGateConfig, LinearReferenceGateInput,
-    LinearReferenceGateReport, coupled_complex_observables, dft_amplitude, thd_fraction,
-    validate_coupled_against_linear_reference,
+    LinearReferenceGateReport, coupled_complex_observables, dft_amplitude, dft_phasor,
+    thd_fraction, validate_coupled_against_linear_reference,
 };
 use sonium_sim_speaker_modeling::port_flow::box_driver::BoxDriverModel;
 use sonium_sim_speaker_modeling::port_flow::coupled::{
     CoupledEnergySummary, CoupledPortConfig, CoupledPortResult, run_coupled_port,
+    run_coupled_port_profiled,
 };
 use sonium_sim_speaker_modeling::port_flow::{
     ComplexPortTransfer, MARKER_BOX_CAP, MARKER_EXTERIOR_CAP, MARKER_WALL, RoundPortGeometry,
@@ -1845,9 +1846,31 @@ fn run_exact_nonlinear_point(
         exterior_pressure_pa: 0.0,
     };
     let started = std::time::Instant::now();
-    let result = run_coupled_port(mesh, &velocity_space, &pressure_space, &config)
+    let result =
+        run_coupled_port_profiled(mesh, &velocity_space, &pressure_space, &config, |step| {
+            if step.steps_completed <= 4 || step.steps_completed.is_multiple_of(samples_per_cycle) {
+                println!(
+                    "EXACT_PROGRESS dt_s={dt:.9e} mesh_size_m={:.6e} steps={}/{} time_s={:.9e} \
+                 box_pressure_pa={:.9e} port_flow_m3s={:.9e} accepted_residual={:.9e} \
+                 initialization_s={:.6} driver_predictor_s={:.6} fluid_response_s={:.6} \
+                 coupling_and_audit_s={:.6}",
+                    geometry.mesh_size_m,
+                    step.steps_completed,
+                    num_steps,
+                    step.time_s,
+                    step.box_pressure_pa,
+                    step.port_flow_m3s,
+                    step.accepted_linear_relative_residual,
+                    step.initialization.as_secs_f64(),
+                    step.driver_predictor.as_secs_f64(),
+                    step.fluid_response.as_secs_f64(),
+                    step.coupling_and_audit.as_secs_f64(),
+                );
+            }
+        })
         .map_err(|error| error.to_string())?;
     let elapsed_s = started.elapsed().as_secs_f64();
+    let extraction_started = Instant::now();
     let observables = coupled_complex_observables(
         &result,
         dt,
@@ -1908,6 +1931,35 @@ fn run_exact_nonlinear_point(
             observables.cap_continuity_relative_error
         ));
     }
+    let tail = &result.port_flow_m3s[start..];
+    let drive_reference_flow = observables.port_flow_m3s.norm();
+    let harmonic_ratios = [2, 3, 4, 5].map(|harmonic| {
+        dft_phasor(tail, dt, harmonic as f64 * frequency_hz).norm() / drive_reference_flow
+    });
+    if !harmonic_ratios.iter().all(|ratio| ratio.is_finite()) {
+        return Err("drive-referenced port harmonic is non-finite".into());
+    }
+    let reduction_s = extraction_started.elapsed().as_secs_f64();
+    let linear_iterations: usize = result
+        .linear_solves
+        .iter()
+        .map(|solve| solve.iterations)
+        .sum();
+    let reused_factorizations = result
+        .linear_solves
+        .iter()
+        .filter(|solve| solve.setup_reused)
+        .count();
+    println!(
+        "EXACT_LEVEL_DIAGNOSTICS mesh_size_m={:.6e} dt_s={dt:.9e} frequency_hz={frequency_hz:.9} \
+         voltage_peak_v={voltage_peak_v:.6e} wall_loss_j={:.12e} \
+         port_harmonics_over_fundamental={harmonic_ratios:?} solve_s={elapsed_s:.6} \
+         tail_reduction_s={reduction_s:.6} linear_solves={} linear_iterations={linear_iterations} \
+         reused_linear_setups={reused_factorizations}",
+        geometry.mesh_size_m,
+        energy.viscous_dissipation_j,
+        result.linear_solves.len(),
+    );
     let characteristic_velocity =
         observables.port_flow_m3s.norm() / (PI * geometry.duct_radius_m.powi(2));
     let reynolds = RHO * characteristic_velocity * 2.0 * geometry.duct_radius_m / MU;
@@ -2075,6 +2127,13 @@ fn validate_against_exact_resolved_fem() -> Result<ExactReferenceMetrics, String
         reference_h_delta,
     } = run_exact_reference_convergence()?;
 
+    let centre_coarse_dt = run_exact_nonlinear_point(
+        &fine_mesh,
+        &fine_geometry,
+        frequencies[1],
+        EXACT_VOLTAGE_PEAK_V,
+        EXACT_SAMPLES_PER_CYCLE / 2,
+    )?;
     let centre = run_exact_nonlinear_point(
         &fine_mesh,
         &fine_geometry,
@@ -2088,13 +2147,6 @@ fn validate_against_exact_resolved_fem() -> Result<ExactReferenceMetrics, String
         frequencies[1],
         EXACT_VOLTAGE_PEAK_V,
         EXACT_SAMPLES_PER_CYCLE,
-    )?;
-    let centre_coarse_dt = run_exact_nonlinear_point(
-        &fine_mesh,
-        &fine_geometry,
-        frequencies[1],
-        EXACT_VOLTAGE_PEAK_V,
-        EXACT_SAMPLES_PER_CYCLE / 2,
     )?;
     let half_drive = run_exact_nonlinear_point(
         &fine_mesh,

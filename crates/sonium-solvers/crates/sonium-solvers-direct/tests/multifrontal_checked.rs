@@ -202,6 +202,7 @@ fn public_front_apply_wrappers_report_bad_vector_dimensions() {
         nfs: 1,
         ncb: 1,
         fs_elim_indices: vec![0],
+        fs_col_elim_indices: Vec::new(),
         f11_lu: DenseMatrix::from_row_major_vec(1, 1, vec![1.0]),
         pivot_kinds: vec![PivotKind::OneByOne],
         pivots: vec![0],

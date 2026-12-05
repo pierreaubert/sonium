@@ -480,12 +480,11 @@ pub fn spread_cpus() -> Option<Vec<usize>> {
 }
 
 static SPREAD_CPUS: LazyLock<Option<Vec<usize>>> = LazyLock::new(|| {
+    let allowed = MASK_CPUS.as_ref()?;
     // Manual override first (diagnostic/A-B and odd topologies).
     if let Ok(text) = std::env::var("SONIUM_SPREAD_CPUS") {
         let mut cpus = parse_cpu_list(&text);
-        if let Some(list) = MASK_CPUS.as_ref() {
-            cpus.retain(|c| list.contains(c));
-        }
+        cpus.retain(|c| allowed.contains(c));
         if !cpus.is_empty() {
             return Some(cpus);
         }

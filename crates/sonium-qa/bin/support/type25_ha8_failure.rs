@@ -229,8 +229,9 @@ mod tests {
 
     #[test]
     fn next_interval_matches_compiled_source_collector_on_all_original_visits() {
-        let original =
-            include_bytes!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_failure_reference.json");
+        let original = include_bytes!(
+            "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_failure_reference.json"
+        );
         let source: serde_json::Value = serde_json::from_slice(original).unwrap();
         let controls: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/failure_timestep_controller_reference.json"

@@ -8,7 +8,9 @@
 //! clamp and no longer track the oracle.
 
 use sonium_audio::dsp::rir_wavelet::{WaveletConfig, wavelet_heatmap_at};
-use sonium_qa_support::wolfram_audio::{QaResult, assert_close_abs, emit_result, provenance, reference_in};
+use sonium_qa_support::wolfram_audio::{
+    QaResult, assert_close_abs, emit_result, provenance, reference_in,
+};
 
 const CASE: &str = "morlet_spots";
 const CASE_ID: &str = "audio.morlet-spots.v1";
@@ -16,9 +18,8 @@ const TOL_DB: f64 = 1e-3;
 
 #[test]
 fn wolfram_morlet_spots() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "morlet_spots.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "morlet_spots.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let rows: Vec<f64> = serde_json::from_value(ref_json["rows_hz"].clone()).unwrap();
     let centers: Vec<usize> = serde_json::from_value(ref_json["centers"].clone()).unwrap();
@@ -72,8 +73,11 @@ fn wolfram_morlet_spots() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: worst,
+        metric: "spot_absolute_error".to_string(),
+        unit: "dB".to_string(),
+        error: worst,
         tolerance: TOL_DB,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

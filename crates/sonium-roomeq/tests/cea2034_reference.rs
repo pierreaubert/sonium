@@ -1,7 +1,9 @@
 use serde::Deserialize;
 use sonium_roomeq::cea2034::{
-    ApproxPeqScoreInputRef, PeqScoreScratch, score_peq_approx, score_peq_approx_with_scratch,
-    try_cea2034, try_directivity_index, try_score,
+    ApproxPeqScoreInputRef, ContiguousCea2034InputRef, LfxFallback, PeqScoreScratch, ScoreInputRef,
+    ScoreProvenancePolicy, ScoreSampleProvenance, lfx, score_peq_approx,
+    score_peq_approx_with_scratch, try_cea2034, try_cea2034_contiguous, try_directivity_index,
+    try_lfx, try_score, try_score_with_provenance,
 };
 
 #[derive(Debug, Deserialize)]
@@ -42,6 +44,122 @@ fn score_boundary_rejects_ragged_curves_and_empty_intervals() {
     assert!(try_score(&frequency, &[], &curve, &curve, &curve, &curve,).is_err());
     assert!(try_score(&frequency, &[(1, 1)], &curve, &curve, &curve, &curve,).is_err());
     assert!(try_score(&frequency, &[(0, 3)], &curve, &curve, &curve, &curve,).is_err());
+}
+
+#[test]
+fn lfx_misalignment_returns_a_typed_error() {
+    let frequency = [300.0, 400.0];
+    let curve = [80.0, 81.0];
+    for (lw, sp) in [(&[][..], &curve[..]), (&curve[..], &curve[..1])] {
+        assert!(try_lfx(&frequency, lw, sp).is_err());
+        assert!(lfx(&frequency, lw, sp).is_nan());
+        assert!(try_score(&frequency, &[(0, 2)], &curve, lw, sp, &curve).is_err());
+    }
+}
+
+#[test]
+fn lfx_thinning_and_truncation_disclose_crossing_coverage() {
+    for (low, bracket, fallback) in [
+        (
+            &[20.0, 40.0, 60.0, 80.0, 120.0][..],
+            Some([60.0, 80.0]),
+            None,
+        ),
+        (&[20.0, 40.0, 80.0, 120.0][..], Some([40.0, 80.0]), None),
+        (
+            &[80.0, 120.0][..],
+            None,
+            Some(LfxFallback::BelowMeasuredBand),
+        ),
+        (&[][..], None, Some(LfxFallback::MissingBassBand)),
+    ] {
+        let freq = [low, &[400.0, 1000.0, 4000.0, 8000.0, 12000.0]].concat();
+        let lw = vec![80.0; freq.len()];
+        let sp: Vec<_> = freq
+            .iter()
+            .map(|&f| 74.0 + (f - 65.0_f64).clamp(-30.0, 30.0) / 5.0)
+            .collect();
+        let pir: Vec<_> = freq.iter().map(|&f| 80.0 - f.log10()).collect();
+        let raw = try_lfx(&freq, &lw, &sp).expect("valid LFX inputs");
+        assert_eq!(raw.bracket_hz, bracket);
+        assert_eq!(raw.fallback, fallback);
+        if let Some([lower, upper]) = raw.bracket_hz {
+            assert!(lower < 65.0 && upper > 65.0);
+        }
+        let input = ScoreInputRef {
+            freq: &freq,
+            intervals: &[(0, freq.len())],
+            on: &lw,
+            lw: &lw,
+            sp: &sp,
+            pir: &pir,
+        };
+        let mut provenance = vec![ScoreSampleProvenance::Measured; freq.len()];
+        provenance[freq.len() - 1] = ScoreSampleProvenance::Solved;
+        let score = try_score_with_provenance(
+            input,
+            &provenance,
+            ScoreProvenancePolicy::RequireMeasuredOrSolved,
+        )
+        .expect("valid provenance-aware score");
+        let round_trip = serde_json::to_string(&score).unwrap();
+        let score: sonium_roomeq::cea2034::ProvenancedScoreMetrics =
+            serde_json::from_str(&round_trip).unwrap();
+        assert_eq!(score.frequency_provenance, provenance);
+        let evidence = score
+            .extension_evidence
+            .expect("new score carries LFX evidence");
+        assert_eq!(evidence.extension, raw);
+        assert_eq!(evidence.frequency_grid_hz, freq);
+    }
+}
+
+#[test]
+fn shared_missing_reference_band_remains_visible_in_checked_scoring() {
+    let freq = [20.0, 80.0, 210.0, 12_000.0, 18_000.0];
+    let lw = [80.0; 5];
+    let sp = [63.0, 75.0, 80.0, 80.0, 80.0];
+    let pir = [65.0, 73.0, 79.0, 72.0, 70.0];
+    let direct = try_lfx(&freq, &lw, &sp).expect("aligned curves");
+    assert_eq!(direct.fallback, Some(LfxFallback::MissingReferenceBand));
+    let score = try_score_with_provenance(
+        ScoreInputRef {
+            freq: &freq,
+            intervals: &[(0, freq.len())],
+            on: &lw,
+            lw: &lw,
+            sp: &sp,
+            pir: &pir,
+        },
+        &[ScoreSampleProvenance::Solved; 5],
+        ScoreProvenancePolicy::RequireMeasuredOrSolved,
+    )
+    .expect("aligned curves can be scored by the fallback");
+    assert_eq!(score.extension_evidence.unwrap().extension, direct);
+}
+
+#[test]
+fn angular_row_permutation_preserves_weighted_power_for_both_layouts() {
+    let fixture: CeaFixture =
+        serde_json::from_str(include_str!("../fixtures/cea2034-reference-v1.json")).unwrap();
+    let rows = fixture.spl_db.len();
+    let reversed: Vec<_> = fixture.spl_db.iter().rev().cloned().collect();
+    let groups: Vec<Vec<_>> = fixture
+        .groups
+        .iter()
+        .map(|group| group.iter().map(|&row| rows - 1 - row).collect())
+        .collect();
+    let weights: Vec<_> = fixture.weights.iter().rev().copied().collect();
+    let row_major: Vec<_> = reversed.iter().flatten().copied().collect();
+    let contiguous = ContiguousCea2034InputRef::new(&row_major, rows, reversed[0].len()).unwrap();
+    let nested = try_cea2034(&reversed, &groups, &weights).unwrap();
+    let contiguous = try_cea2034_contiguous(contiguous, &groups, &weights).unwrap();
+    for (actual, expected) in nested.iter().zip(&fixture.expected_spinorama_db) {
+        for (&actual, &expected) in actual.iter().zip(expected) {
+            assert!((actual - expected).abs() < 2.0e-12);
+        }
+    }
+    assert_eq!(nested, contiguous);
 }
 
 #[test]

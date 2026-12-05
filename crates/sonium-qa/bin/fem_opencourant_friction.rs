@@ -29,10 +29,12 @@ use sonium_qa::{QaResult, QaStatus};
 use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.friction.type7-parity.v1";
-const COARSE_REFERENCE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/friction/quarter_reference.json.gz");
-const FINE_REFERENCE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/friction/eighth_reference.json.gz");
+const COARSE_REFERENCE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/friction/quarter_reference.json.gz"
+);
+const FINE_REFERENCE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/friction/eighth_reference.json.gz"
+);
 /// SHA-256 of the retained vendor harvests (provenance alongside them).
 const COARSE_REFERENCE_SHA: &str =
     "dc9a0c42f21146c8b871a1aa320c409bad110cf737e3e2c8bfe7f607cdba9949";

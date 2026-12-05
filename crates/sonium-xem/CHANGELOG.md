@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Corrected visualization of quadratic cells and exterior tetrahedral faces, preserving
+  nodal and cell field associations. Added independent VTK and browser readback checks
+  and a streaming-reader fuzz case for second-frame recovery.
+
 ## 0.5.0
 ### Fixed
 

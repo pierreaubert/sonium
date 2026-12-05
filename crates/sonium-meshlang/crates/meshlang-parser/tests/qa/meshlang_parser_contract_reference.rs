@@ -86,18 +86,16 @@ fn run() -> Result<QaResult, String> {
         "unterminated-string.mlg",
     ] {
         let source = match fixture {
-            "empty-kv-args.mlg" => include_str!(
-                "../../fuzz/corpus/parse_recovering/empty-kv-args.mlg"
-            ),
-            "nested-comment.mlg" => include_str!(
-                "../../fuzz/corpus/parse_recovering/nested-comment.mlg"
-            ),
-            "recovery.mlg" => include_str!(
-                "../../fuzz/corpus/parse_recovering/recovery.mlg"
-            ),
-            "unterminated-string.mlg" => include_str!(
-                "../../fuzz/corpus/parse_recovering/unterminated-string.mlg"
-            ),
+            "empty-kv-args.mlg" => {
+                include_str!("../../fuzz/corpus/parse_recovering/empty-kv-args.mlg")
+            }
+            "nested-comment.mlg" => {
+                include_str!("../../fuzz/corpus/parse_recovering/nested-comment.mlg")
+            }
+            "recovery.mlg" => include_str!("../../fuzz/corpus/parse_recovering/recovery.mlg"),
+            "unterminated-string.mlg" => {
+                include_str!("../../fuzz/corpus/parse_recovering/unterminated-string.mlg")
+            }
             _ => unreachable!(),
         };
         let report = parse_recovering(source, fixture, options);

@@ -9,6 +9,7 @@
 use num_complex::Complex64;
 use sonium_bem::core::{BemProblem, BemSolver};
 use sonium_fem::solver::{AccuracyStatus, LinearSolveBackendProvenance, Solution, SolverStatus};
+use sonium_solvers::AssumptionProvenance;
 use sonium_xem::{
     ComplexStorage, ConventionRegistry, Domain, DomainKind, FieldKind, FieldSpec,
     MultiphysicsProblem, ScalarType, StorageOrder, TensorLayout,
@@ -55,6 +56,7 @@ fn synthetic_fem_solution(values: &[Complex64]) -> Solution {
         status: SolverStatus::Converged,
         attainable_accuracy: AccuracyStatus::Attained,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     }
 }
 

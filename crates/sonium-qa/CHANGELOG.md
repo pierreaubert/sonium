@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Release bundles tie results to their invocation, source fingerprint, case, backend,
+  reference and thresholds. Publication rejects stale, duplicate or incomplete results
+  and recovers from an interrupted replacement.
+
 ### Added
 
 - `qa-jlr-paper-tau-regularized` and `qa-jlr-paper-tau-parabolic-inlet`

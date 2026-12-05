@@ -198,6 +198,10 @@ pub struct TransientAdjointReport {
 /// `A_n = ∂R_n/∂x_n` and `H_{m,n} = ∂R_m/∂x_n`; the backward equation is
 /// `A_nᵀ λ_n = φ_{x_n} - Σ_{m>n} H_{m,n}ᵀ λ_m`. The returned design gradient
 /// is `Σ(φ_d - R_dᵀ λ)`. This keeps BDF history coupling explicit.
+///
+/// Set `SONIUM_TRANSIENT_ADJOINT_PROGRESS=1` to log the wall time spent in
+/// transpose GMRES. The timing excludes validation, history contractions,
+/// and design-gradient contractions.
 pub fn solve_transient_adjoint(
     config: &TransientAdjointConfig,
     steps: &[TransientAdjointStep],
@@ -224,6 +228,8 @@ pub fn solve_transient_adjoint(
         });
     }
 
+    let report_timing = std::env::var("SONIUM_TRANSIENT_ADJOINT_PROGRESS").as_deref() == Ok("1");
+    let mut solve_time = std::time::Duration::ZERO;
     let mut adjoint_residual_norm: f64 = 0.0;
     let mut iterations = 0usize;
     for step_index in (0..steps.len()).rev() {
@@ -242,12 +248,16 @@ pub fn solve_transient_adjoint(
             }
         }
 
+        let solve_start = report_timing.then(std::time::Instant::now);
         let (adjoint, used_iterations, residual) = solve_transpose_gmres(
             &step.state_jacobian,
             &rhs,
             config.tolerance,
             config.max_iterations,
         )?;
+        if let Some(start) = solve_start {
+            solve_time += start.elapsed();
+        }
         adjoint_residual_norm = adjoint_residual_norm.max(residual);
         iterations = iterations.saturating_add(used_iterations);
         for design_index in 0..design_dimension {
@@ -267,6 +277,13 @@ pub fn solve_transient_adjoint(
         return Err(TransientAdjointError::NonFiniteInput(
             "transient design gradient",
         ));
+    }
+    if report_timing {
+        eprintln!(
+            "TRANSIENT_ADJOINT_LINEAR_DONE solves={} gmres_iterations={iterations} transpose_gmres_ms={:.3}",
+            steps.len(),
+            solve_time.as_secs_f64() * 1e3
+        );
     }
     Ok(TransientAdjointReport {
         adjoints,

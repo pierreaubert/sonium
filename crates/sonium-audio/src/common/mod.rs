@@ -1,5 +1,6 @@
 //! Shared numeric traits, error types, and filter helpers.
 
+pub(crate) mod cpu;
 pub mod denormals;
 pub mod error;
 pub mod traits;

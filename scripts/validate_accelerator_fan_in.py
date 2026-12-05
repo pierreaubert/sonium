@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import subprocess
 import sys
 import tomllib
 
@@ -33,20 +34,22 @@ def sha256(path: pathlib.Path) -> str:
 def load_json(path: pathlib.Path) -> dict:
     try:
         value = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, ValueError) as error:
         raise ValueError(f"cannot read {path}: {error}") from error
     if not isinstance(value, dict):
         raise ValueError(f"{path} is not a JSON object")
     return value
 
 
-def validate_checksum_inventory(root: pathlib.Path, lane: pathlib.Path) -> list[str]:
+def validate_checksum_inventory(manifest_path: pathlib.Path, lane: pathlib.Path) -> list[str]:
     """Verify every immutable shard file against its published checksum list."""
     checksum_path = lane / "checksums.sha256"
     errors: list[str] = []
     try:
+        if checksum_path.is_symlink():
+            return [f"{lane.name}: checksum inventory is a symbolic link"]
         lines = checksum_path.read_text().splitlines()
-    except OSError as error:
+    except (OSError, ValueError) as error:
         return [f"{lane.name}: cannot read checksum inventory: {error}"]
     declared: dict[str, str] = {}
     for line_number, line in enumerate(lines, 1):
@@ -74,9 +77,12 @@ def validate_checksum_inventory(root: pathlib.Path, lane: pathlib.Path) -> list[
         declared[name] = digest
 
     expected: dict[str, pathlib.Path] = {
-        "validation-manifest.toml": root / "crates" / "sonium-qa" / "validation-manifest.toml"
+        "validation-manifest.toml": manifest_path
     }
     for path in lane.rglob("*"):
+        if path.is_symlink():
+            errors.append(f"{lane.name}: symbolic link in shard: {path.relative_to(lane)}")
+            continue
         if path.is_file() and path.name != "checksums.sha256":
             expected[str(path.relative_to(lane).as_posix())] = path
     if set(declared) != set(expected):
@@ -133,10 +139,16 @@ def validate_shard_environment(shard: dict, hardware: str) -> list[str]:
     ]
 
 
-def validate_platform_evidence(root: pathlib.Path, label: str, path: str, hardware: str, target_arch: str) -> list[str]:
+def validate_platform_evidence(
+    root: pathlib.Path, label: str, path: str, hardware: str, target_arch: str,
+    *, expected_revision: str | None = None,
+) -> list[str]:
     try:
-        evidence = load_json(root / path)
-    except ValueError as error:
+        source = root / path
+        if source.is_symlink() or not source.resolve().is_relative_to(root.resolve()):
+            return [f"{label}: platform provenance escapes its evidence directory"]
+        evidence = load_json(source)
+    except (OSError, RuntimeError, ValueError) as error:
         return [f"{label}: {error}"]
     errors = []
     if evidence.get("schema") != "sonium-qa-platform-evidence/v1":
@@ -145,6 +157,8 @@ def validate_platform_evidence(root: pathlib.Path, label: str, path: str, hardwa
         errors.append(f"{label}: platform hardware identity mismatch")
     if evidence.get("target_arch") != target_arch:
         errors.append(f"{label}: platform target architecture mismatch")
+    if expected_revision is not None and evidence.get("git_sha") != expected_revision:
+        errors.append(f"{label}: platform revision mismatch")
     required = (
         "cpu_model",
         "microcode",
@@ -169,11 +183,22 @@ def validate_lane(
     manifest: dict,
     hardware: str,
     expected_backend: str,
+    *,
+    lane: pathlib.Path | None = None,
+    manifest_path: pathlib.Path | None = None,
+    expected_revision: str | None = None,
 ) -> list[str]:
-    lane = root / "target" / "sonium-qa-accelerators" / hardware
+    if lane is None:
+        lane = root / "target" / "sonium-qa-accelerators" / hardware
+        if not lane.resolve().is_relative_to(root.resolve()):
+            return [f"{hardware}: shard directory escapes checkout"]
+    manifest_path = manifest_path or root / "crates" / "sonium-qa" / "validation-manifest.toml"
     errors: list[str] = []
     try:
-        shard = load_json(lane / "accelerator-evidence.json")
+        source = lane / "accelerator-evidence.json"
+        if lane.is_symlink() or source.is_symlink():
+            return [f"{hardware}: shard evidence is a symbolic link"]
+        shard = load_json(source)
     except ValueError as error:
         return [str(error)]
     cases = [
@@ -183,6 +208,8 @@ def validate_lane(
         and case.get("required_hardware") == hardware
     ]
     expected_ids = [case["id"] for case in cases]
+    if not expected_ids:
+        errors.append(f"{hardware}: no required cases declared")
     if shard.get("schema") != "sonium-qa-accelerator-evidence/v1":
         errors.append(f"{hardware}: unsupported shard schema")
     if shard.get("hardware") != hardware:
@@ -191,16 +218,14 @@ def validate_lane(
         errors.append(f"{hardware}: shard backend identity mismatch")
     if shard.get("required_case_ids") != expected_ids:
         errors.append(f"{hardware}: shard case coverage does not match manifest")
-    if shard.get("manifest_sha256") != sha256(
-        root / "crates" / "sonium-qa" / "validation-manifest.toml"
-    ):
+    if shard.get("manifest_sha256") != sha256(manifest_path):
         errors.append(f"{hardware}: shard manifest checksum is stale")
     errors.extend(validate_shard_environment(shard, hardware))
     if not isinstance(shard.get("failures"), list):
         errors.append(f"{hardware}: shard failure list is missing")
     elif shard["failures"]:
         errors.append(f"{hardware}: shard reports failures")
-    errors.extend(validate_checksum_inventory(root, lane))
+    errors.extend(validate_checksum_inventory(manifest_path, lane))
 
     results = shard.get("cases")
     if not isinstance(results, list) or any(not isinstance(item, dict) for item in results) or [item.get("case_id") for item in results] != expected_ids:
@@ -223,7 +248,8 @@ def validate_lane(
 
     observed_counts = {name: 0 for name in ("executed", "passed", "failed", "unsupported")}
     for result in results:
-        runtime_counts = (result.get("runtime") or {}).get("counts", {})
+        runtime = result.get("runtime")
+        runtime_counts = runtime.get("counts") if isinstance(runtime, dict) else None
         if isinstance(runtime_counts, dict):
             for name in observed_counts:
                 if isinstance(runtime_counts.get(name), int):
@@ -232,6 +258,19 @@ def validate_lane(
         errors.append(f"{hardware}: shard coverage does not match result runtime counts")
 
     for case, result in zip(cases, results):
+        if expected_revision is not None and result.get("git_sha") != expected_revision:
+            errors.append(f"{hardware}/{case['id']}: shard result revision mismatch")
+        if hardware == "native-x86_64":
+            environment = result.get("environment")
+            machine = environment.get("runner_machine") if isinstance(environment, dict) else None
+            if not isinstance(machine, str) or machine.casefold() not in {"x86_64", "amd64"}:
+                errors.append(f"{hardware}/{case['id']}: shard result runner architecture mismatch")
+        case_file = lane / "cases" / f"{case['id']}.json"
+        try:
+            if case_file.is_symlink() or load_json(case_file) != result:
+                errors.append(f"{hardware}/{case['id']}: archived case differs from shard result")
+        except ValueError as error:
+            errors.append(str(error))
         errors.extend(
             f"{hardware}/{case['id']}: {message}"
             for message in validate_result(
@@ -250,11 +289,20 @@ def main(root: pathlib.Path) -> int:
     except (OSError, tomllib.TOMLDecodeError) as error:
         print(f"cannot read validation manifest: {error}", file=sys.stderr)
         return 1
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True,
+    )
+    if revision.returncode:
+        print("cannot resolve the release checkout revision", file=sys.stderr)
+        return 1
+    expected_revision = revision.stdout.strip()
     errors = []
     for hardware, backend in EXPECTED_LANES.items():
-        errors.extend(validate_lane(root, manifest, hardware, backend))
+        errors.extend(validate_lane(root, manifest, hardware, backend, expected_revision=expected_revision))
     for label, (path, hardware, target_arch) in PLATFORM_EVIDENCE.items():
-        errors.extend(validate_platform_evidence(root, label, path, hardware, target_arch))
+        errors.extend(validate_platform_evidence(
+            root, label, path, hardware, target_arch, expected_revision=expected_revision,
+        ))
     if errors:
         for error in errors:
             print(error, file=sys.stderr)

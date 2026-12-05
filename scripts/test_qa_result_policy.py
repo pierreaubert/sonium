@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qa_result_policy import validate_result
+from qa_result_policy import release_join_errors, select_run_record, validate_result
 
 
 CASE = {
@@ -65,6 +65,38 @@ def valid_result(artifact_checksum: str) -> dict:
             },
         },
     }
+
+
+class ReleaseJoinTest(unittest.TestCase):
+    def test_missing_duplicate_stale_and_absent_measurement(self):
+        cases = [{"id": "a", "tier": "solver-gate"}, {"id": "b", "tier": "physics-gate"}]
+        row = {"case_id": "a", "git_sha": "revision", "environment": {"runner_machine": "x86_64", "run_id": "run"},
+               "metrics": {"residual": 0.0}, "status": "passed"}
+        other = dict(row, case_id="b")
+        self.assertEqual(release_join_errors(cases, [row, other], "revision", "run"), [])
+        self.assertEqual(release_join_errors(cases, [row], "revision", "run")[0]["case_id"], "b")
+        errors = release_join_errors(cases, [row, row, dict(other, git_sha="old", metrics={})], "revision", "new")
+        self.assertEqual({e["field"] for e in errors}, {"case_id", "git_sha", "run_id", "metrics"})
+
+    def test_pinned_reference_must_come_from_the_producer(self):
+        checksum = "sha256:" + "1" * 64
+        case = {"id": "a", "tier": "physics-gate", "reference_checksum": checksum}
+        row = {"case_id": "a", "git_sha": "revision", "status": "passed", "metrics": {"error": 0},
+               "evidence": {"reference_checksum": checksum}, "environment": {"runner_machine": "x86_64", "run_id": "run"}}
+        row["environment"]["reference_checksum_source"] = "manifest"
+        self.assertEqual(release_join_errors([case], [row], "revision", "run")[0]["field"], "reference_checksum")
+        row["environment"]["reference_checksum_source"] = "producer"
+        self.assertEqual(release_join_errors([case], [row], "revision", "run"), [])
+        self.assertEqual(release_join_errors([case, case], [row], "revision", "run")[0]["actual"], "duplicate manifest declaration")
+
+    def test_runner_checks_records_after_a_pass(self):
+        import json
+        a = 'QA_RESULT: ' + json.dumps({"schema_version": 1, "case_id": "a", "status": "passed"})
+        b = a.replace('"a"', '"b"')
+        self.assertEqual(select_run_record(a + "\n" + b, "b", True)["case_id"], "b")
+        self.assertIsNone(select_run_record(a, "b", True))
+        self.assertEqual(select_run_record(a + "\n" + a, "a", True)["status"], "failed")
+        self.assertEqual(select_run_record(a + "\nQA_RESULT: {", "a", True)["status"], "failed")
 
 
 class QaResultPolicyTest(unittest.TestCase):

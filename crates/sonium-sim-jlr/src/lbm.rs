@@ -461,6 +461,120 @@ impl Lattice {
         self.steps += 1;
     }
 
+    /// Signed population transport through an interior x-face after the last step.
+    ///
+    /// Each crossing link contributes signed mass and momentum in lattice units.
+    /// Selects links by their source-cell y and z indices, including diagonal
+    /// links whose destination is outside the rectangle. Only fluid-to-fluid
+    /// streaming is included; wall reflection and imposed inlet/outlet
+    /// populations are not crossing links.
+    pub(crate) fn last_x_face_transport(
+        &self,
+        face: usize,
+        y_range: std::ops::Range<usize>,
+        z_range: std::ops::Range<usize>,
+    ) -> [f64; 4] {
+        let mut transport = [0.0; 4];
+        self.visit_x_face_links(face, y_range, z_range, |_, _, channel| {
+            for (total, value) in transport.iter_mut().zip(channel) {
+                *total += value;
+            }
+        });
+        transport
+    }
+
+    fn visit_x_face_links(
+        &self,
+        face: usize,
+        y_range: std::ops::Range<usize>,
+        z_range: std::ops::Range<usize>,
+        mut visit: impl FnMut([usize; 3], [usize; 3], [f64; 4]),
+    ) {
+        for z in z_range {
+            for y in y_range.clone() {
+                for i in 0..Q {
+                    let dx = CX[i];
+                    if dx == 0 {
+                        continue;
+                    }
+                    let (source_x, target_x) = if dx > 0 {
+                        (face - 1, face)
+                    } else {
+                        (face, face - 1)
+                    };
+                    let transverse_target =
+                        |coordinate: usize, delta: i32, width: usize, periodic: bool| {
+                            let next = coordinate as isize + delta as isize;
+                            if periodic {
+                                Some(next.rem_euclid(width as isize) as usize)
+                            } else {
+                                usize::try_from(next).ok().filter(|&next| next < width)
+                            }
+                        };
+                    let Some(target_y) =
+                        transverse_target(y, CY[i], self.cfg.ny, self.cfg.periodic[1])
+                    else {
+                        continue;
+                    };
+                    let Some(target_z) =
+                        transverse_target(z, CZ[i], self.cfg.nz, self.cfg.periodic[2])
+                    else {
+                        continue;
+                    };
+                    let from = self.index(source_x, y, z);
+                    let to = self.index(target_x, target_y, target_z);
+                    if self.cells[from] != Cell::Fluid || self.cells[to] != Cell::Fluid {
+                        continue;
+                    }
+                    let mass = self.f_col[from * Q + i] * f64::from(dx);
+                    visit(
+                        [source_x, y, z],
+                        [target_x, target_y, target_z],
+                        [
+                            mass,
+                            mass * f64::from(dx),
+                            mass * f64::from(CY[i]),
+                            mass * f64::from(CZ[i]),
+                        ],
+                    );
+                }
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn face_transport_by_outer_cell(
+        &self,
+        face: usize,
+        outer_x: usize,
+        refinement: usize,
+    ) -> Vec<[f64; 4]> {
+        let (ny, nz) = (self.cfg.ny, self.cfg.nz);
+        let coarse_ny = ny / refinement;
+        let mut values = vec![[0.0; 4]; coarse_ny * (nz / refinement)];
+        self.visit_x_face_links(face, 0..ny, 0..nz, |source, target, channel| {
+            let [_, y, z] = if source[0] == outer_x { source } else { target };
+            let coarse_cell = y / refinement + coarse_ny * (z / refinement);
+            for (sum, value) in values[coarse_cell].iter_mut().zip(channel) {
+                *sum += value;
+            }
+        });
+        values
+    }
+
+    #[cfg(test)]
+    pub(crate) fn apply_moment_correction(&mut self, index: usize, [mass, x, y, z]: [f64; 4]) {
+        assert_eq!(self.cells[index], Cell::Fluid);
+        // Add the first-order D3Q19 moment correction without replacing
+        // the neighboring cell with equilibrium populations.
+        for (i, weight) in W.into_iter().enumerate() {
+            let momentum = x * f64::from(CX[i]) + y * f64::from(CY[i]) + z * f64::from(CZ[i]);
+            let population = &mut self.f[index * Q + i];
+            *population += weight * (mass + momentum / CS2);
+            assert!(population.is_finite() && *population >= 0.0);
+        }
+    }
+
     fn collide(&mut self) {
         if self.cfg.central_moment {
             self.collide_central();
@@ -868,4 +982,112 @@ impl Lattice {
 
 fn bounced(f_col: &[f64], idx: usize, i: usize, _wall: &[[f64; 3]]) -> f64 {
     f_col[idx * Q + OPP[i]]
+}
+
+#[cfg(test)]
+mod transport_tests {
+    use super::{Cell, Lattice, LatticeConfig};
+
+    #[test]
+    fn partial_face_bins_diagonal_links_by_source_and_respects_grid_edges() {
+        use super::{CX, CY, CZ, Q};
+
+        let (nx, ny, nz) = (4, 4, 4);
+        let config = LatticeConfig::new(nx, ny, nz, 0.65);
+        let mut lattice = Lattice::new(config, vec![Cell::Fluid; nx * ny * nz]);
+        let direction = |velocity| (0..Q).find(|&i| [CX[i], CY[i], CZ[i]] == velocity).unwrap();
+        lattice.f_col.fill(0.0);
+        // Both diagonal links start at the corner of a 2×2 transverse bin.
+        // The second exits in z and the first in y.
+        let corner = lattice.index(1, 1, 1) * Q;
+        lattice.f_col[corner + direction([1, 1, 0])] = 0.25;
+        lattice.f_col[corner + direction([1, 0, 1])] = 0.5;
+        // This link enters the bin from outside and is accounted elsewhere.
+        let outside = lattice.index(1, 2, 1) * Q;
+        lattice.f_col[outside + direction([1, -1, 0])] = 1.0;
+        // At the physical edge the diagonal does not stream to a fluid
+        // destination until the transverse boundary is made periodic.
+        let edge = lattice.index(1, ny - 1, 1) * Q;
+        lattice.f_col[edge + direction([1, 1, 0])] = 2.0;
+
+        assert_eq!(
+            lattice.last_x_face_transport(2, 0..2, 0..2),
+            [0.75, 0.75, 0.25, 0.5]
+        );
+        assert_eq!(
+            lattice.last_x_face_transport(2, 2..ny, 0..2),
+            [1.0, 1.0, -1.0, 0.0]
+        );
+        lattice.cfg.periodic[1] = true;
+        assert_eq!(
+            lattice.last_x_face_transport(2, 0..2, 0..2),
+            [0.75, 0.75, 0.25, 0.5]
+        );
+        assert_eq!(
+            lattice.last_x_face_transport(2, 2..ny, 0..2),
+            [3.0, 3.0, 1.0, 0.0]
+        );
+    }
+
+    #[test]
+    fn signed_face_transport_balances_slab_mass_and_momentum() {
+        const SIZE: [usize; 3] = [11, 8, 7];
+        const LEFT: usize = 4;
+        const RIGHT: usize = 7;
+        let [nx, ny, nz] = SIZE;
+        let mut config = LatticeConfig::new(nx, ny, nz, 0.65);
+        config.periodic = [true; 3];
+        config.central_moment = true;
+        let mut lattice = Lattice::new(config, vec![Cell::Fluid; nx * ny * nz]);
+        for z in 0..nz {
+            for y in 0..ny {
+                for x in 0..nx {
+                    let dx = x as f64 - 6.1;
+                    let dy = y as f64 - 3.8;
+                    let dz = z as f64 - 2.75;
+                    let envelope = (-0.34 * (dx * dx + dy * dy + dz * dz)).exp();
+                    lattice.set_equilibrium(
+                        lattice.index(x, y, z),
+                        1.0 + 0.03 * envelope,
+                        [
+                            0.045 - 0.09 * dy * envelope,
+                            0.025 + 0.09 * dx * envelope,
+                            0.026 * envelope,
+                        ],
+                    );
+                }
+            }
+        }
+        let total = |lattice: &Lattice| {
+            let mut channels = [0.0; 4];
+            for z in 0..nz {
+                for y in 0..ny {
+                    for x in LEFT..RIGHT {
+                        let (density, velocity) = lattice.macroscopic(lattice.index(x, y, z));
+                        channels[0] += density;
+                        for (channel, speed) in channels[1..].iter_mut().zip(velocity) {
+                            *channel += density * speed;
+                        }
+                    }
+                }
+            }
+            channels
+        };
+        for _ in 0..4 {
+            let before = total(&lattice);
+            lattice.step(1.0);
+            let after = total(&lattice);
+            let entering = lattice.last_x_face_transport(LEFT, 0..ny, 0..nz);
+            let leaving = lattice.last_x_face_transport(RIGHT, 0..ny, 0..nz);
+            for channel in 0..4 {
+                let change = after[channel] - before[channel];
+                assert!(change.abs() > 1e-6);
+                let balance = change - entering[channel] + leaving[channel];
+                assert!(
+                    balance.abs() < 2e-12,
+                    "channel {channel}, balance {balance:e}"
+                );
+            }
+        }
+    }
 }

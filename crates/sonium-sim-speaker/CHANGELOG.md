@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Candidate promotion checks the scored frequency grid and both model hashes. Resuming a
+  study invalidates its previous release. The 8 kHz mesh ladder and the frozen speaker
+  reference still exceed their respective tolerances.
+
 ### Added
 
 - Held-out measured validation campaigns (`held_out_validation`):

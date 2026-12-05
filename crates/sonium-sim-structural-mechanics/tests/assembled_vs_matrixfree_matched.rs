@@ -42,6 +42,32 @@ fn assembled_amg_matches_matrix_free_at_matched_error() {
         reference_ms
     );
 
+    // Qualify the comparison target independently of the matrix-free
+    // action, using a separately assembled P2 solution on a finer mesh.
+    let mut finer_study = study.clone();
+    finer_study.geometry.nx *= 2;
+    finer_study.geometry.ny *= 2;
+    finer_study.geometry.nz *= 2;
+    let mesh_reference = run_solid3d_static_with_options(
+        &finer_study,
+        Solid3DStaticOptions {
+            polynomial_order: StructuralPolynomialOrder::Quadratic,
+            solver: Solid3DStaticSolver::AssembledCg,
+        },
+    )
+    .expect("independently refined assembled P2 reference");
+    assert!(mesh_reference.converged);
+    let displacement_uncertainty =
+        (mesh_reference.max_displacement_m - reference.max_displacement_m).abs()
+            / mesh_reference.max_displacement_m;
+    let energy_uncertainty = (mesh_reference.strain_energy_j - reference.strain_energy_j).abs()
+        / mesh_reference.strain_energy_j;
+    println!(
+        "P2 refinement: dofs={} displacement_change={displacement_uncertainty:.3e} energy_change={energy_uncertainty:.3e}",
+        mesh_reference.dofs,
+    );
+    assert!(displacement_uncertainty < 0.02 && energy_uncertainty < 0.02);
+
     let mut resolution = [study.geometry.nx, study.geometry.ny, study.geometry.nz];
     let matched = loop {
         let mut refined = study.clone();
@@ -91,6 +117,7 @@ fn assembled_amg_matches_matrix_free_at_matched_error() {
     // Both matched solutions must satisfy tight equilibrium gates.
     for (name, result) in [
         ("matrix-free P2", &reference),
+        ("refined assembled-AMG P2", &mesh_reference),
         ("assembled-AMG P1", &matched),
     ] {
         let applied = result
@@ -105,5 +132,41 @@ fn assembled_amg_matches_matrix_free_at_matched_error() {
             relative < 1.0e-6,
             "{name}: relative equilibrium residual = {relative}"
         );
+    }
+}
+
+#[test]
+fn uniform_axial_bar_matches_exact_displacement_energy_and_reaction() {
+    // With zero Poisson ratio a uniform axial strain obeys the clamped
+    // boundary exactly. Neither discretization supplies the reference.
+    let mut study = Solid3DStudy::introductory();
+    study.material.poisson_ratio = 0.0;
+    let force = study.loads.force_n[0];
+    let displacement = force * study.geometry.length_m
+        / (study.geometry.loaded_face_area_m2() * study.material.youngs_modulus_pa);
+    let energy = 0.5 * force * displacement;
+    for (order, solver) in [
+        (
+            StructuralPolynomialOrder::Linear,
+            Solid3DStaticSolver::AssembledAmgFgmres,
+        ),
+        (
+            StructuralPolynomialOrder::Quadratic,
+            Solid3DStaticSolver::MatrixFreeJacobiFgmres,
+        ),
+    ] {
+        let output = run_solid3d_static_with_options(
+            &study,
+            Solid3DStaticOptions {
+                polynomial_order: order,
+                solver,
+            },
+        )
+        .unwrap();
+        assert!(output.converged);
+        assert!((output.max_displacement_m / displacement - 1.0).abs() < 1e-6);
+        assert!((output.strain_energy_j / energy - 1.0).abs() < 1e-6);
+        assert!(output.free_equilibrium_residual_n / force < 1e-6);
+        assert!((output.reaction_force_n[0] / force + 1.0).abs() < 1e-6);
     }
 }

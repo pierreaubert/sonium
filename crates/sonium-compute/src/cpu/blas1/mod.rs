@@ -47,12 +47,14 @@ pub use neon::{axpy_c32, axpy_c64, dotc_c32, dotc_c64, nrm2_c32, nrm2_c64, scal_
 
 #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
 pub use scalar::{
-    apply_ab_c32_row, apply_ab_c64_row, axpy_c32, axpy_c64, axpy_f32, axpy_f64, axpy_many_c32,
-    axpy_many_c64, axpy_many_f32, axpy_many_f64, dlassq_row_update_f32, dlassq_row_update_f64,
-    dot_f32, dot_f64, dotc_c32, dotc_c64, find_non_finite_f32, find_non_finite_f64, ger_update_c32,
-    ger_update_c64, ger_update_f32, ger_update_f64, max_norm_checked_c32, max_norm_checked_c64,
-    max_norm_f32, max_norm_f64, nrm2_c32, nrm2_c64, nrm2_f32, nrm2_f64, pivot_scan_c32,
-    pivot_scan_c64, pivot_scan_f32, pivot_scan_f64, scal_c32, scal_c64, scal_f32, scal_f64,
+    apply_ab_c32_row, apply_ab_c64_row, apply_ab3_c32_row, apply_ab3_c64_row, axpy_c32, axpy_c64,
+    axpy_f32, axpy_f64, axpy_many_c32, axpy_many_c64, axpy_many_f32, axpy_many_f64,
+    dlassq_row_update_f32, dlassq_row_update_f64, dot_f32, dot_f64, dotc_c32, dotc_c64,
+    find_non_finite_f32, find_non_finite_f64, ger_update_c32, ger_update_c64, ger_update_f32,
+    ger_update_f64, max_norm_checked_c32, max_norm_checked_c64, max_norm_checked_f32,
+    max_norm_checked_f64, max_norm_f32, max_norm_f64, nrm2_c32, nrm2_c64, nrm2_f32, nrm2_f64,
+    pivot_scan_c32, pivot_scan_c64, pivot_scan_f32, pivot_scan_f64, scal_c32, scal_c64, scal_f32,
+    scal_f64,
 };
 
 // ---------- x86_64 AVX2/FMA-aware dispatch ----------

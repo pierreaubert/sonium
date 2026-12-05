@@ -233,8 +233,10 @@ fn original_brick_faces_reproduce_extracted_boundary() {
         .into_iter()
         .filter(|(_, key)| counts[key] == 1)
         .collect();
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"
+    ))
+    .unwrap();
     let expected: BTreeSet<(usize, [usize; 4])> = fixture["initial_solid_boundary"]
         .as_array()
         .unwrap()

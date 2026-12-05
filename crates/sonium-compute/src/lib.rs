@@ -30,9 +30,8 @@ pub mod explicit_hourglass;
 pub mod explicit_restart;
 pub mod explicit_scatter;
 pub mod explicit_state;
-pub mod fem_tet;
 pub mod fem_hex;
-pub mod quadrature_assembly;
+pub mod fem_tet;
 pub mod fmm_cpu;
 pub mod gmres;
 pub mod gmres_ir;
@@ -46,6 +45,7 @@ pub mod perf;
 pub mod pool;
 pub mod precision;
 pub mod preconditioner;
+pub mod quadrature_assembly;
 pub mod scalar;
 pub mod scaled_storage;
 pub mod scheduler;
@@ -102,8 +102,7 @@ pub use gmres::{
     BackendCsr, BackendOperator, BackendPreconditioner, GmresBackendConfig, GmresBackendError,
     GmresBackendStatus, GmresWorkspace, IdentityBackendPreconditioner,
     fgmres_backend_preconditioned_pooled_with_workspace, gmres_backend_preconditioned,
-    gmres_backend_preconditioned_pooled,
-    gmres_backend_preconditioned_pooled_with_workspace,
+    gmres_backend_preconditioned_pooled, gmres_backend_preconditioned_pooled_with_workspace,
 };
 pub use gmres_ir::{
     BackendCsrF32, BackendPreconditionerF32, GmresInnerConfig, GmresInnerError,
@@ -149,9 +148,10 @@ pub use transpose::{TransposeError, transpose_2d};
 
 #[cfg(feature = "cuda")]
 pub use cuda::{
-    CudaAllocationLedger, CudaBackend, CudaDenseJacobi, CudaBuffer, CudaMlfmmC64, CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input,
-    CudaMlfmmNearBlockC64Input, CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input,
-    CudaMlfmmTranslationC64Input, cuda_device_count, try_cuda_device_count,
+    CudaAllocationLedger, CudaBackend, CudaBuffer, CudaDenseJacobi, CudaMlfmmC64,
+    CudaMlfmmCoefficientPrecision, CudaMlfmmLevelC64Input, CudaMlfmmNearBlockC64Input,
+    CudaMlfmmPhaseTransferC64Input, CudaMlfmmTransferC64Input, CudaMlfmmTranslationC64Input,
+    cuda_device_count, try_cuda_device_count,
 };
 #[cfg(feature = "cuda")]
 pub use cuda::{

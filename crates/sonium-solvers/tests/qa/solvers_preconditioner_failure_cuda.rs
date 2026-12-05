@@ -17,7 +17,9 @@ use sonium_compute::{
     Backend, BackendCsr, BackendError, ChebyshevBackend, CudaBackend, DevicePreconditioner,
     HostCsrRef, PointJacobiBackend, PolynomialJacobiBackend, PreconditionerFailureInjectionPoint,
 };
-use sonium_qa_support::{QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact};
+use sonium_qa_support::{
+    QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact,
+};
 use sonium_solvers::preconditioners::{AmgConfig, AmgSmoother, BackendAmgPreconditioner};
 use sonium_solvers_sparse::CsrMatrix;
 use std::time::Instant;

@@ -88,7 +88,9 @@ pub struct Model {
 /// # Errors
 /// Returns an error for malformed connectivity, geometry, or constraints.
 pub fn original() -> Result<Model, String> {
-    load(include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"))
+    load(include_str!(
+        "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"
+    ))
 }
 
 fn load(json: &str) -> Result<Model, String> {

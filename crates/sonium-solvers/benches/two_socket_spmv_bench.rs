@@ -3,6 +3,10 @@
 //! This target is meant for Linux servers with at least two NUMA nodes. It
 //! still runs on laptops and single-socket hosts, but the perf JSON notes will
 //! say that local/remote counters are unavailable or not meaningful there.
+//!
+//! Set `SONIUM_NUMA_BENCH_WIDTHS=1,2,3,4,5,6` to compare fixed partition widths.
+//! Filter on `skewed_rows` for the irregular CSR fixture. Each width uses the
+//! same matrix and input ordering, with separate pinned and scheduler runs.
 
 #[path = "matrices/mod.rs"]
 mod matrices;
@@ -256,7 +260,18 @@ fn skewed_matrix(rows: usize) -> CsrMatrix<f64> {
     CsrMatrix::from_triplets(rows, rows, triplets)
 }
 
-fn partition_counts(topology: &MachineTopology, rows: usize) -> Vec<usize> {
+fn partition_counts(
+    topology: &MachineTopology,
+    rows: usize,
+    requested: Option<&[usize]>,
+) -> Vec<usize> {
+    if let Some(requested) = requested {
+        return requested
+            .iter()
+            .copied()
+            .filter(|&width| width <= rows)
+            .collect();
+    }
     let nodes = topology.numa_nodes.len().max(1);
     [1, nodes, nodes.saturating_mul(2)]
         .into_iter()
@@ -282,25 +297,33 @@ fn partition_evidence(
         contiguous &= stat.row_start == next_row;
         next_row = stat.row_start + stat.num_rows;
     }
-    let topology_matches_plan =
-        placement.workers.iter().all(|worker| {
-            topology.numa_nodes.iter().any(|node| {
-                node.id == worker.numa_node_id && node.logical_cpus == worker.logical_cpus
-            }) && topology.sockets.iter().any(|socket| {
-                socket.id == worker.socket_id
-                    && socket.numa_node_ids.contains(&worker.numa_node_id)
-                    && worker
-                        .logical_cpus
-                        .iter()
-                        .all(|cpu| socket.logical_cpus.contains(cpu))
-            })
-        });
+    let topology_matches_plan = placement.workers.iter().all(|worker| {
+        topology.numa_nodes.iter().any(|node| {
+            node.id == worker.numa_node_id
+                && worker
+                    .logical_cpus
+                    .iter()
+                    .all(|cpu| node.logical_cpus.contains(cpu))
+        }) && topology.sockets.iter().any(|socket| {
+            socket.id == worker.socket_id
+                && socket.numa_node_ids.contains(&worker.numa_node_id)
+                && worker
+                    .logical_cpus
+                    .iter()
+                    .all(|cpu| socket.logical_cpus.contains(cpu))
+        })
+    });
     let partitions_match_plan = stats.len() == placement.workers.len()
         && stats.iter().enumerate().all(|(index, stat)| {
             placement.worker_for_index(index).is_some_and(|worker| {
                 stat.numa_node_id == Some(worker.numa_node_id)
                     && stat.socket_id == Some(worker.socket_id)
                     && stat.logical_cpu_count == worker.logical_cpus.len()
+                    && matches!(
+                        &stat.first_touch_affinity,
+                        sonium_solvers::topology::AffinityStatus::Applied { cpus }
+                            if cpus == &worker.logical_cpus
+                    )
             })
         });
     let placement_complete = topology.sockets.len() > 1
@@ -331,7 +354,7 @@ fn partition_evidence(
                 stat.numa_node_id,
                 stat.socket_id,
                 stat.logical_cpu_count,
-                stat.first_touch_affinity_applied
+                stat.first_touch_affinity
             )
         })
         .collect::<Vec<_>>()
@@ -365,9 +388,31 @@ fn evidence_gate(topology: &MachineTopology) -> &'static str {
 
 fn bench_two_socket_spmv(c: &mut Criterion) {
     let topology = MachineTopology::detect();
+    let requested_widths = std::env::var("SONIUM_NUMA_BENCH_WIDTHS")
+        .ok()
+        .map(|widths| {
+            let mut parsed: Vec<usize> = widths
+                .split(',')
+                .map(|width| {
+                    width
+                        .trim()
+                        .parse()
+                        .expect("partition widths must be positive integers")
+                })
+                .collect();
+            assert!(
+                parsed.iter().all(|&width| width > 0),
+                "partition widths must be positive"
+            );
+            parsed.sort_unstable();
+            parsed.dedup();
+            parsed
+        });
     let mut group = c.benchmark_group("spmv/two_socket");
-    group.sample_size(20);
-    group.measurement_time(Duration::from_secs(5));
+    if requested_widths.is_none() {
+        group.sample_size(20);
+        group.measurement_time(Duration::from_secs(5));
+    }
 
     let fixtures = [
         (
@@ -390,7 +435,7 @@ fn bench_two_socket_spmv(c: &mut Criterion) {
         let rows = csr.num_rows;
         let base_bytes = spmv_bytes(rows, csr.num_cols, csr.nnz());
 
-        for partitions in partition_counts(&topology, rows) {
+        for partitions in partition_counts(&topology, rows, requested_widths.as_deref()) {
             let placement = topology.placement_plan(partitions);
             // This estimate is deliberately computed before construction. The
             // checked constructor repeats it before any first-touch worker is
@@ -414,6 +459,9 @@ fn bench_two_socket_spmv(c: &mut Criterion) {
                 .expect("exact NUMA placement budget should admit");
             let setup_ms = setup_start.elapsed().as_secs_f64() * 1.0e3;
             let placement_note = partition_evidence(&topology, &placement, &numa);
+            if requested_widths.is_some() {
+                eprintln!("{fixture_name}/p{partitions}: {placement_note}");
+            }
             let partitioning_report = numa.partitioning_report();
             let partition_stats = numa.partition_stats();
             let evidence_scope = if topology.sockets.len() >= 2 && topology.numa_nodes.len() >= 2 {

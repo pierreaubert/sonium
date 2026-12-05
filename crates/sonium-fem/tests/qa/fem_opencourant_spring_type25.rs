@@ -16,15 +16,19 @@ use sonium_qa::{QaResult, QaStatus};
 use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.spring-type25.native-parity.v1";
-const GOLDEN: &str = include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type25/input_51.json");
+const GOLDEN: &str =
+    include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type25/input_51.json");
 const STARTER_SHA: &str = "a491ba35124c782e7178b28663d63f899f789b05c0e22d47f55b99e03c74cb46";
 const ENGINE_SHA: &str = "f00b33a44d8c9968388082dc7b0207078932115286bc85d846a439ba193de032";
-const REFINED_GOLDEN: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/reference.json");
-const ORIGINAL_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/original_engine.rad");
-const REFINED_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/refined_engine.rad");
+const REFINED_GOLDEN: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/reference.json"
+);
+const ORIGINAL_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/original_engine.rad"
+);
+const REFINED_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type25/input_51/refined_engine.rad"
+);
 
 fn validate_refinement(original: &str, refined: &str) -> Result<String, String> {
     if format!("{:x}", Sha256::digest(original.as_bytes())) != ENGINE_SHA {

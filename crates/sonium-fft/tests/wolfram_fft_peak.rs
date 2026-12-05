@@ -17,9 +17,8 @@ const TOL_FLOOR_ABS: f64 = 0.05;
 
 #[test]
 fn wolfram_fft_peak() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "fft_peak.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "fft_peak.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let n: usize = serde_json::from_value(ref_json["n_samples"].clone()).unwrap();
     let expected_peak: f64 = serde_json::from_value(ref_json["peak_mag"].clone()).unwrap();
@@ -53,8 +52,11 @@ fn wolfram_fft_peak() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: (peak - expected_peak).abs() / expected_peak,
+        metric: "peak_relative_error".to_string(),
+        unit: "ratio".to_string(),
+        error: (peak - expected_peak).abs() / expected_peak,
         tolerance: TOL_PEAK,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

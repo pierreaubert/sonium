@@ -99,7 +99,9 @@ fn optimization_result_contract_rejects_inconsistent_ipm_metadata() {
             active_bounds: 0,
             active_inequality_rows: Vec::new(),
             active_bound_rows: Vec::new(),
+            line_search_trials: 0,
             line_search_backtracks: 0,
+            failed_objective_trials: 0,
             restoration_failures: 1,
         }),
     });
@@ -121,4 +123,12 @@ fn optimization_result_contract_rejects_inconsistent_ipm_metadata() {
         .validate_contract()
         .expect_err("impossible restoration accounting must be rejected");
     assert!(error.to_string().contains("restoration outcome"));
+
+    let ipm = result.kkt.as_mut().unwrap().ipm.as_mut().unwrap();
+    ipm.restoration_failures = 0;
+    ipm.failed_objective_trials = 1;
+    let error = result
+        .validate_contract()
+        .expect_err("failed objective trials must be counted as backtracks");
+    assert!(error.to_string().contains("line-search counts"));
 }

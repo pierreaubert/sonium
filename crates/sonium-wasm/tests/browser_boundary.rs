@@ -2,10 +2,10 @@
 
 use serde_json::Value;
 use sonium_roomsim::{
-    RoomSimulatorWasm, compute_webgpu_preview, create_default_config, get_wasm_info,
-    init_thread_pool_if_supported, interpolate_measurement, parse_measurement_bundle_json,
-    parse_measurement_csv, probe_webgpu_adapter, shared_wasm_memory_available, supports_threading,
-    validate_config,
+    RoomSimulatorWasm, compute_webgpu_preview, compute_webgpu_preview_with_signal,
+    create_default_config, get_wasm_info, init_thread_pool_if_supported, interpolate_measurement,
+    parse_measurement_bundle_json, parse_measurement_csv, probe_webgpu_adapter,
+    shared_wasm_memory_available, supports_threading, validate_config,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -62,17 +62,63 @@ async fn webgpu_probe_is_distinct_from_backend_selection() {
 #[wasm_bindgen_test]
 async fn webgpu_preview_executes_or_reports_the_documented_fallback() {
     let input = r#"{
-        "frequencies": [1000.0],
-        "distances": [0.0],
-        "amplitudes": [1.0],
+        "frequencies": [343.0, 171.5],
+        "distances": [1.0, 2.0],
+        "amplitudes": [1.0, 1.0],
         "speed_of_sound": 343.0
     }"#;
+    let controller = web_sys::AbortController::new().unwrap();
+    controller.abort();
+    let cancelled = compute_webgpu_preview_with_signal(input, Some(controller.signal()))
+        .await
+        .unwrap_err();
+    assert!(cancelled.as_string().unwrap().contains("cancelled"));
+    let oversized = serde_json::json!({
+        "frequencies": vec![100.; 1025], "distances": vec![1.; 1024], "amplitudes": vec![1.; 1024]
+    })
+    .to_string();
+    let error = compute_webgpu_preview(&oversized).await.unwrap_err();
+    assert!(error.as_string().unwrap().contains("path/frequency pairs"));
     let adapter_available = probe_webgpu_adapter().await.expect("WebGPU probe");
+    if adapter_available {
+        use std::{
+            future::{Future, poll_fn},
+            pin::pin,
+            task::Poll,
+        };
+        let controller = web_sys::AbortController::new().unwrap();
+        let mut in_flight = pin!(compute_webgpu_preview_with_signal(
+            input,
+            Some(controller.signal())
+        ));
+        // Poll through requestAdapter so cancellation occurs after the request
+        // starts. A JS Promise yields before its fulfillment handler runs.
+        poll_fn(|cx| {
+            assert!(in_flight.as_mut().poll(cx).is_pending());
+            Poll::Ready(())
+        })
+        .await;
+        controller.abort();
+        assert!(
+            in_flight
+                .await
+                .unwrap_err()
+                .as_string()
+                .unwrap()
+                .contains("cancelled")
+        );
+    }
     match compute_webgpu_preview(input).await {
         Ok(result) => {
             let result: Value = serde_json::from_str(&result).expect("WebGPU preview JSON");
             assert_eq!(result["backend"], "webgpu");
-            assert!((result["complex_response"][0][0].as_f64().unwrap() - 1.0).abs() < 1e-5);
+            assert_eq!(result["model"], "coherent_path_sum");
+            assert_eq!(result["frequency_unit"], "Hz");
+            assert_eq!(result["response_unit"], "input_amplitude");
+            for component in result["complex_response"][1].as_array().unwrap() {
+                assert!(component.as_f64().unwrap().abs() < 1e-5);
+            }
+            assert!((result["complex_response"][0][0].as_f64().unwrap() - 2.0).abs() < 1e-5);
             assert!(result["complex_response"][0][1].as_f64().unwrap().abs() < 1e-5);
         }
         Err(error) => {
@@ -81,6 +127,35 @@ async fn webgpu_preview_executes_or_reports_the_documented_fallback() {
                 "WebGPU preview failed despite an available adapter: {error:?}"
             );
         }
+    }
+}
+
+#[wasm_bindgen_test]
+async fn preview_accepts_both_shapes_at_the_work_limit() {
+    if !probe_webgpu_adapter().await.expect("browser adapter probe") {
+        return;
+    }
+    let clock = window().unwrap().performance().unwrap();
+    for (paths, frequencies) in [(256, 4096), (4096, 256)] {
+        let serialized = serde_json::json!({
+            "frequencies": vec![343.0; frequencies],
+            "distances": vec![0.0; paths],
+            "amplitudes": vec![1.0; paths],
+        })
+        .to_string();
+        let start = clock.now();
+        let output = compute_webgpu_preview(&serialized).await.unwrap();
+        let result: Value = serde_json::from_str(&output).unwrap();
+        let elapsed_ms = clock.now() - start;
+        let samples = result["complex_response"].as_array().unwrap();
+        assert_eq!(samples.len(), frequencies);
+        for sample in samples {
+            assert_eq!(sample[0].as_f64().unwrap(), paths as f64);
+            assert_eq!(sample[1].as_f64().unwrap(), 0.0);
+        }
+        wasm_bindgen_test::console_log!(
+            "coherent preview {paths} paths x {frequencies} frequencies, decode through readback and JSON decode {elapsed_ms:.3} ms"
+        );
     }
 }
 
@@ -197,6 +272,9 @@ fn frequency_result_exposes_validity_and_fallback_provenance() {
 #[wasm_bindgen_test]
 fn impulse_response_exposes_time_sample_sensitivity() {
     let mut config: Value = serde_json::from_str(&create_default_config()).expect("default JSON");
+    // The adjacent-order ISM comparison supplies a numerical sensitivity.
+    // The direct Green function has no order-refinement estimate.
+    config["solver"]["method"] = Value::from("image-source-2");
     config["frequencies"]["min_freq"] = Value::from(100.0);
     config["frequencies"]["max_freq"] = Value::from(2_000.0);
     config["frequencies"]["num_points"] = Value::from(8);

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Corrected the adjoint of the lagged BDF residual across restarts. Forward and reverse
+  runs now integrate the same partial interval at the start of the final-period
+  objective.
+
 ## 0.5.0
 ### Fixed — annular FW-H thrust scaling
 

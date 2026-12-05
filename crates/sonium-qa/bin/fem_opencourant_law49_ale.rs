@@ -28,10 +28,12 @@ const CASE: &str = "LOIS/LOI49/bar2_v44/loi_4_49";
 const STARTER_SHA: &str = "4d090b6c4c11d9a1246223f1ca391afef0eb03c90d0129c02b31516ccc49a39e";
 const ENGINE_SHA: &str = "b1c8de36479520263b5f86a1ea2ccc6f43b1706c1a1b8ec45f281a2bceec61d3";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/LOIS/LOI49/bar2_v44/loi_4_49.json");
-const ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_engine.rad");
-const STARTER: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_starter.rad");
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_engine.rad"
+);
+const STARTER: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_starter.rad"
+);
 const COARSE: &[u8] = include_bytes!(
     "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/refined_coarse_reference.json.gz"
 );
@@ -41,8 +43,9 @@ const FINE: &[u8] = include_bytes!(
 const COARSE_ENGINE: &str = include_str!(
     "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/refined_coarse_engine.rad"
 );
-const FINE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/refined_fine_engine.rad");
+const FINE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/refined_fine_engine.rad"
+);
 const END: f64 = 71.;
 const DT: f64 = 0.00025;
 const OUTPUT: f64 = 0.1;

@@ -28,7 +28,8 @@ fn displacement(time: f64) -> f64 {
 }
 
 pub(super) fn run() -> Result<QaResult, String> {
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/foam33_cube");
+    let root =
+        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/foam33_cube");
     let golden: Value = serde_json::from_str(
         &std::fs::read_to_string(root.join("golden.json")).map_err(|e| e.to_string())?,
     )

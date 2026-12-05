@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Bounded coherent-preview work by the product of paths and frequency points. Added
+  cancellation at asynchronous boundaries, explicit model and unit labels, and browser
+  tests for complex amplitude and delay.
+
 ## 0.5.0
 ### Fixed
 

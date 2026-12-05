@@ -2116,7 +2116,9 @@ impl ExponentialStressRelaxation {
     /// Returns a message when `tau` is not positive and finite.
     pub fn new(tau: f64) -> Result<Self, String> {
         if !tau.is_finite() || tau <= 0.0 {
-            return Err(format!("stress relaxation tau must be positive, found {tau}"));
+            return Err(format!(
+                "stress relaxation tau must be positive, found {tau}"
+            ));
         }
         Ok(Self { tau })
     }
@@ -3006,6 +3008,7 @@ pub fn drive_uniaxial_foam<M: PointStepper>(
 /// use sonium_fem::physics::solid::plasticity::law_foams::{
 ///     Honeycomb68, Honeycomb68State, StrainBasis,
 /// };
+/// use sonium_fem::physics::solid::plasticity::update::StressUpdateModel;
 ///
 /// let flat = Funct1D::new(vec![-1.0, 1.0], vec![1.0, 1.0]).unwrap();
 /// let curves = core::array::from_fn(|_| flat.clone());

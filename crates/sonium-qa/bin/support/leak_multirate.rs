@@ -6,10 +6,10 @@
 // Rust guideline compliant 2026-10-09
 use super::{Coupled, FabricContact, mechanics, outflow, surface, thermo};
 use std::collections::BTreeMap;
-#[path = "leak_multirate_work.rs"]
-pub(crate) mod work;
 #[path = "leak_profile.rs"]
 pub(crate) mod profile;
+#[path = "leak_multirate_work.rs"]
+pub(crate) mod work;
 use profile::stage;
 
 // Bound accidental workloads and reject nonconvergent coupling atomically.

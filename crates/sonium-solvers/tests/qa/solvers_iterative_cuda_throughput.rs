@@ -12,7 +12,9 @@ use sonium_compute::{
     CpuBackend, CudaBackend, CudaRuntimeStatsSnapshot, IdentityDevicePreconditioner, MemoryPool,
     MemoryPoolConfig, TransferStatsSnapshot,
 };
-use sonium_qa_support::{QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact};
+use sonium_qa_support::{
+    QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact,
+};
 use sonium_solvers::{
     BackendKrylovCapability, BackendKrylovConfig, BackendKrylovError,
     BackendKrylovFailureDiagnostic, BackendKrylovMethod, BackendKrylovScalar, BackendKrylovStatus,

@@ -344,12 +344,7 @@ impl Surface {
             }
             faces.insert(id, r);
         }
-        let forces: BTreeMap<_, _> = self
-            .node_order
-            .iter()
-            .copied()
-            .zip(flat_forces)
-            .collect();
+        let forces: BTreeMap<_, _> = self.node_order.iter().copied().zip(flat_forces).collect();
         let area = area.total();
         let volume = volume.total();
         if !area.is_finite()

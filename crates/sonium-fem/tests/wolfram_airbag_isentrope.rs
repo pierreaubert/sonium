@@ -33,7 +33,10 @@ struct ReferenceSet {
 }
 
 fn references() -> ReferenceSet {
-    serde_json::from_str(include_str!("../../sonium-qa/wolfram/goldens/airbag_isentrope.json")).unwrap()
+    serde_json::from_str(include_str!(
+        "../../sonium-qa/wolfram/goldens/airbag_isentrope.json"
+    ))
+    .unwrap()
 }
 
 fn close(actual: f64, expected: f64, tol: f64, what: &str) {

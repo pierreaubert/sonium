@@ -17,8 +17,9 @@ pub const ENGINE: &str = include_str!(
     "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/original_engine.rad"
 );
 pub const END: f64 = 0.61;
-const DIAGNOSTICS: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/qadiags.inc");
+const DIAGNOSTICS: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/FOAM/FOAM429/input_100/isolid_101/qadiags.inc"
+);
 const RHO: f64 = 4.33e-7;
 type Cards<'a> = BTreeMap<&'a str, Vec<&'a str>>;
 

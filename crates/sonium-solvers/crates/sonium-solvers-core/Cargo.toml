@@ -1,6 +1,6 @@
 [package]
 name = "sonium-solvers-core"
-version = "0.5.1"
+version = "0.6.0"
 description = "Core traits (ComplexField, LinearOperator, Preconditioner) and dense matrix for sonium solvers"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -20,3 +20,7 @@ approx = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[[bench]]
+name = "block_apply"
+harness = false

@@ -188,8 +188,8 @@ fn wolfram_reference() -> Option<WolframReference> {
             .expect("parse checked-in Wolfram multilayer-sphere reference"),
         );
     };
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/multilayer_sphere_radial_average.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/multilayer_sphere_radial_average.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

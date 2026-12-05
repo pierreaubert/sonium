@@ -176,8 +176,8 @@ fn wolfram_reference() -> Option<WolframReference> {
             .expect("parse checked-in Wolfram localized-reaction reference"),
         );
     };
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/mass_transport_localized_reaction.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/mass_transport_localized_reaction.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

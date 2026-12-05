@@ -15,6 +15,7 @@ use web_sys::window;
 const MAX_PREVIEW_JSON_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PREVIEW_PATHS: usize = 4_096;
 const MAX_PREVIEW_FREQUENCIES: usize = 4_096;
+const MAX_PATH_FREQUENCY_PAIRS: usize = 1 << 20;
 
 #[derive(Debug, Deserialize)]
 struct PreviewInput {
@@ -118,6 +119,11 @@ fn validate_input(input: &PreviewInput) -> Result<(), JsValue> {
             "preview paths must be non-empty, bounded, and aligned",
         ));
     }
+    if input.distances.len() * input.frequencies.len() > MAX_PATH_FREQUENCY_PAIRS {
+        return Err(JsValue::from_str(
+            "preview exceeds 1048576 path/frequency pairs",
+        ));
+    }
     if !input.speed_of_sound.is_finite() || input.speed_of_sound <= 0.0 {
         return Err(JsValue::from_str(
             "preview speed_of_sound must be finite and positive",
@@ -148,6 +154,24 @@ fn validate_input(input: &PreviewInput) -> Result<(), JsValue> {
 /// unavailable; callers should use the normal CPU/WASM path in that case.
 #[wasm_bindgen]
 pub async fn compute_webgpu_preview(input_json: &str) -> Result<String, JsValue> {
+    compute_webgpu_preview_with_signal(input_json, None).await
+}
+
+/// Compute a coherent path sum with optional browser cancellation. An abort
+/// suppresses submission or delivery at the next asynchronous boundary.
+#[wasm_bindgen]
+pub async fn compute_webgpu_preview_with_signal(
+    input_json: &str,
+    signal: Option<web_sys::AbortSignal>,
+) -> Result<String, JsValue> {
+    let check_abort = || {
+        if signal.as_ref().is_some_and(web_sys::AbortSignal::aborted) {
+            Err(JsValue::from_str("WebGPU preview cancelled"))
+        } else {
+            Ok(())
+        }
+    };
+    check_abort()?;
     if input_json.len() > MAX_PREVIEW_JSON_BYTES {
         return Err(JsValue::from_str(
             "WebGPU preview JSON exceeds the 4 MiB limit",
@@ -164,11 +188,13 @@ pub async fn compute_webgpu_preview(input_json: &str) -> Result<String, JsValue>
         return Err(JsValue::from_str("WebGPU is unavailable"));
     }
     let adapter = await_promise(call_method(&gpu, "requestAdapter", &[])?).await?;
+    check_abort()?;
     if adapter.is_null() || adapter.is_undefined() {
         return Err(JsValue::from_str("WebGPU adapter acquisition failed"));
     }
     let device = await_promise(call_method(&adapter, "requestDevice", &[])?).await?;
 
+    check_abort()?;
     let wavenumbers: Vec<f32> = input
         .frequencies
         .iter()
@@ -271,6 +297,10 @@ pub async fn compute_webgpu_preview(input_json: &str) -> Result<String, JsValue>
         ],
     )?)
     .await?;
+    if let Err(aborted) = check_abort() {
+        call_method(&readback_buffer, "unmap", &[])?;
+        return Err(aborted);
+    }
     let mapped = call_method(&readback_buffer, "getMappedRange", &[])?;
     let values = js_sys::Float32Array::new(&mapped).to_vec();
     call_method(&readback_buffer, "unmap", &[])?;
@@ -283,6 +313,9 @@ pub async fn compute_webgpu_preview(input_json: &str) -> Result<String, JsValue>
         .collect();
     serde_json::to_string(&serde_json::json!({
         "backend": "webgpu",
+        "model": "coherent_path_sum",
+        "frequency_unit": "Hz",
+        "response_unit": "input_amplitude",
         "frequencies": input.frequencies,
         "complex_response": complex_response,
     }))

@@ -6,14 +6,18 @@
 // Rust guideline compliant 2026-02-21
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-const ROOT_STARTER: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad");
-const GEOMETRY: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPED0B");
-const ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0001.rad");
-const DIAGNOSTICS: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/qadiags.inc");
+const ROOT_STARTER: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad"
+);
+const GEOMETRY: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPED0B"
+);
+const ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0001.rad"
+);
+const DIAGNOSTICS: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/qadiags.inc"
+);
 pub const END: f64 = 1.017;
 #[derive(Debug, serde::Serialize)]
 pub struct Quad {

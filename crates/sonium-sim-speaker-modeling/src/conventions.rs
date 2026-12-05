@@ -349,9 +349,21 @@ impl Default for ModelingConventions {
     }
 }
 
+/// Source and evaluation policy for a tabulated regional Young's modulus.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionModulusSource {
+    pub marker: i32,
+    pub material_id: String,
+    pub temperature_k: f64,
+    pub temperature_interpolation: sonium_materials::TemperatureInterpolation,
+    pub provenance: sonium_materials::Provenance,
+}
+
 /// Metadata stored with a solved field or frequency-sweep sample.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StudyMetadata {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub modulus_sources: Vec<RegionModulusSource>,
     pub study_name: String,
     pub conventions: ModelingConventions,
     pub frequency_hz: Option<f64>,
@@ -364,6 +376,7 @@ pub struct StudyMetadata {
 impl StudyMetadata {
     pub fn new(study_name: impl Into<String>) -> Self {
         Self {
+            modulus_sources: Vec::new(),
             study_name: study_name.into(),
             conventions: ModelingConventions::SONIUM,
             frequency_hz: None,

@@ -19,6 +19,11 @@ mod block_gmres;
 mod ca_cg;
 mod cg;
 mod cgs;
+#[cfg(feature = "krylov-profiling")]
+mod krylov_profiling;
+#[cfg(feature = "krylov-profiling")]
+pub use krylov_profiling::{KrylovProfile, profile_krylov};
+
 mod cgs_orth;
 mod checked_callbacks;
 mod checkpoint;

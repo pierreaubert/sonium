@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Corrected dimensional factors and time derivatives in the Farassat 1A surface sources.
+  Added independent harmonic amplitude and phase checks and a blade-loading refinement
+  study.
+
 ## 0.2.0
 ### Added — machine-adaptive parallel gates
 

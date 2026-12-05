@@ -7,3 +7,4 @@
 pub mod compute_regression;
 pub mod oc_compare;
 pub mod oc_floor;
+pub mod paired;

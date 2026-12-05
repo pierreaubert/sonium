@@ -207,8 +207,8 @@ struct ProbeExpectation {
 
 /// Reads the two C3 probe expectations from the checked-in deck file.
 fn read_probe_expectations() -> Result<Vec<ProbeExpectation>, String> {
-    let path: PathBuf =
-        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/taylor_bar/probes.json");
+    let path: PathBuf = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("decks/taylor_bar/probes.json");
     let text = std::fs::read_to_string(&path)
         .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
     let value: serde_json::Value = serde_json::from_str(&text)

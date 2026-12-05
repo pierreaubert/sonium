@@ -35,7 +35,8 @@ pub(super) fn run(compression: bool) -> Result<QaResult, String> {
         "tension"
     };
     let amplitude: f64 = if compression { -0.00004 } else { 0.00002 };
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join(format!("decks/foam76_{mode}"));
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join(format!("decks/foam76_{mode}"));
     let golden: Value = serde_json::from_str(
         &std::fs::read_to_string(root.join("golden.json")).map_err(|e| e.to_string())?,
     )

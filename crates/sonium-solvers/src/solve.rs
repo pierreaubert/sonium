@@ -2537,6 +2537,34 @@ mod finite_input_tests {
     use half::f16;
 
     #[test]
+    #[ignore = "opt-in dispatch timing experiment"]
+    fn spd_dispatch_validation_timing() {
+        use std::{hint::black_box, time::Instant};
+
+        const REPEATS: u32 = 50;
+        for rows in [
+            SPD_EXACT_VALIDATION_MAX_ROWS,
+            SPD_EXACT_VALIDATION_MAX_ROWS + 1,
+        ] {
+            let mut entries: Vec<_> = (0..rows).map(|i| (i, i, 2.0_f64)).collect();
+            entries.extend([(0, 1, -0.5), (1, 0, -0.5)]);
+            let matrix = CsrMatrix::from_triplets(rows, rows, entries);
+            let assumption = LinearSystemAssumption::PositiveDefiniteCertified;
+            let validate = || {
+                validate_spd_system(black_box(&matrix), LinearSolverType::Cg, assumption)
+                    .expect("valid SPD matrix");
+            };
+            validate();
+            let start = Instant::now();
+            for _ in 0..REPEATS {
+                validate();
+            }
+            let validation = start.elapsed() / REPEATS;
+            eprintln!("{rows} rows: {validation:?} mean SPD dispatch validation");
+        }
+    }
+
+    #[test]
     fn low_precision_tolerance_underflow_is_reported_without_panicking() {
         let config = LinearSolveConfig {
             tolerance: 1.0e-7,

@@ -242,8 +242,7 @@ fn wolfram_reference() -> Option<WolframReference> {
             .expect("parse checked-in Wolfram mass-flux reference"),
         );
     };
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/mass_transport_flux_outflow.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/mass_transport_flux_outflow.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

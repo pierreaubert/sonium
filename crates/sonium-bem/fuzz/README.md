@@ -6,5 +6,4 @@ Install `cargo-fuzz`, then run from this directory:
 cargo fuzz run config_parser -- -max_len=4096
 ```
 
-Arbitrary UTF-8-repaired JSON/TOML inputs must return a typed parse error or a
-valid configuration; they must never panic.
+The target tries each UTF-8 input as both JSON and TOML. For accepted configurations with valid physics, it checks the interior/exterior sign and compares the finite physical inputs after conversion to the other format. The corpus contains a native case in each format. The deterministic cross-format tests run with `cargo test -p sonium-bem --test native_format_physics`.

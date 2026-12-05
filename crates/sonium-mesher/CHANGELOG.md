@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Added STEP trim and unit checks against analytical geometry. An independent
+  volume-mesh refinement test measures shared-interface flux balance and outlet flux
+  error.
+
 ### Changed
 
 - `MeshTopology` canonical face normal is now defined by

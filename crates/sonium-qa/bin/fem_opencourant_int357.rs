@@ -54,15 +54,16 @@ use sonium_qa::{QaResult, QaStatus};
 use std::{collections::BTreeMap, io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.int357.type35-parity.v1";
-const COARSE_REFERENCE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/quarter_dense_reference.json.gz");
-const FINE_REFERENCE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/eighth_dense_reference.json.gz");
+const COARSE_REFERENCE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/quarter_dense_reference.json.gz"
+);
+const FINE_REFERENCE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/int357/eighth_dense_reference.json.gz"
+);
 /// SHA-256 of the retained vendor harvests (provenance alongside them).
 const COARSE_REFERENCE_SHA: &str =
     "ce71c8508bd841697ab91bf82a38d4f404e5fd9d064aee63732e9d7b010fa2ae";
-const FINE_REFERENCE_SHA: &str =
-    "909dd75ff8e102a20c8336c406a8052ec50d737a32d72ec9efcc0c6b67a1b5b3";
+const FINE_REFERENCE_SHA: &str = "909dd75ff8e102a20c8336c406a8052ec50d737a32d72ec9efcc0c6b67a1b5b3";
 /// Independent fixed native steps, refined for INT357 peak convergence.
 const FINE_DT: f64 = 1.953125e-11;
 const FINEST_DT: f64 = 9.765625e-12;
@@ -238,9 +239,8 @@ fn budget_parts(
         // their squared difference exactly instead of applying a trapezoid
         // to the square, which changes when redundant knots are inserted.
         let w = (grid[i] - grid[i - 1]) / 6.;
-        let square_integral = |left: f64, right: f64| {
-            w * ((left + right).powi(2) + left.powi(2) + right.powi(2))
-        };
+        let square_integral =
+            |left: f64, right: f64| w * ((left + right).powi(2) + left.powi(2) + right.powi(2));
         error += square_integral(prev.0 - prev.1, cur.0 - cur.1);
         norm += square_integral(prev.2, cur.2);
         prev = cur;
@@ -778,7 +778,11 @@ mod tests {
         ];
         let references = [
             make(scaled(1.0), scaled(0.010), ledger(steps().vendor[0])),
-            make(scaled(reference_spread), scaled(0.013), ledger(steps().vendor[1])),
+            make(
+                scaled(reference_spread),
+                scaled(0.013),
+                ledger(steps().vendor[1]),
+            ),
         ];
         (natives, references)
     }
@@ -799,11 +803,12 @@ mod tests {
         // collinear midpoint changes neither reconstructed trajectory.
         let expected = (1.0_f64 / 3.).sqrt() / (1. + 1e-8);
         let coarse = history_budget(&[0., 1.], &[0., 2.], &[0., 1.], &[1., 1.], 1.);
-        let refined = history_budget(
-            &[0., 0.5, 1.], &[0., 1., 2.], &[0., 1.], &[1., 1.], 1.,
-        );
+        let refined = history_budget(&[0., 0.5, 1.], &[0., 1., 2.], &[0., 1.], &[1., 1.], 1.);
         assert!((coarse - expected).abs() < 1e-13, "{coarse} != {expected}");
-        assert!((refined - expected).abs() < 1e-13, "{refined} != {expected}");
+        assert!(
+            (refined - expected).abs() < 1e-13,
+            "{refined} != {expected}"
+        );
     }
 
     #[test]
@@ -845,18 +850,12 @@ mod tests {
                         "FRICTD00_th_nodes 179 ~1",
                         1e6 * t * (t * t - dt * dt) / (6. * 0.0225),
                     ),
-                    (
-                        "FRICTD00_th_nodes 179 ~3",
-                        -1000. * t * t / (2. * 0.0225),
-                    ),
+                    ("FRICTD00_th_nodes 179 ~3", -1000. * t * t / (2. * 0.0225)),
                     (
                         "FRICTD00_th_nodes 179 ~4",
                         1e6 * t * (t - dt) / (2. * 0.0225),
                     ),
-                    (
-                        "FRICTD00_th_nodes 179 ~6",
-                        -1000. * (t - 0.5 * dt) / 0.0225,
-                    ),
+                    ("FRICTD00_th_nodes 179 ~6", -1000. * (t - 0.5 * dt) / 0.0225),
                 ] {
                     let actual = reference.channels[channel][i];
                     assert!(

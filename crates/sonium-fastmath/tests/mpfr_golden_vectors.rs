@@ -7,244 +7,9 @@
 
 use sonium_fastmath::{sincos_f32, sincos_scalar};
 
-#[derive(Clone, Copy)]
-struct Golden {
-    input: u64,
-    sin: u64,
-    cos: u64,
-    max_scaled_ulp: f64,
-}
-
-const GOLDEN: &[Golden] = &[
-    Golden {
-        input: 0x0000000000000000,
-        sin: 0x0000000000000000,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x8000000000000000,
-        sin: 0x8000000000000000,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x3ff0000000000000,
-        sin: 0x3feaed548f090cee,
-        cos: 0x3fe14a280fb5068c,
-        max_scaled_ulp: 2.0,
-    },
-    Golden {
-        input: 0xbff0000000000000,
-        sin: 0xbfeaed548f090cee,
-        cos: 0x3fe14a280fb5068c,
-        max_scaled_ulp: 2.0,
-    },
-    Golden {
-        input: 0x01a56e1fc2f8f359,
-        sin: 0x01a56e1fc2f8f359,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x81a56e1fc2f8f359,
-        sin: 0x81a56e1fc2f8f359,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x0010000000000000,
-        sin: 0x0010000000000000,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x8010000000000000,
-        sin: 0x8010000000000000,
-        cos: 0x3ff0000000000000,
-        max_scaled_ulp: 0.0,
-    },
-    Golden {
-        input: 0x408f400000000000,
-        sin: 0x3fea75cc150a206b,
-        cos: 0x3fe1ff026793f1bb,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc08f400000000000,
-        sin: 0xbfea75cc150a206b,
-        cos: 0x3fe1ff026793f1bb,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x426d1a94a2000000,
-        sin: 0xbfe38f4477984352,
-        cos: 0x3fe9538731dff223,
-        max_scaled_ulp: 8.0,
-    },
-    Golden {
-        input: 0xc26d1a94a2000000,
-        sin: 0x3fe38f4477984352,
-        cos: 0x3fe9538731dff223,
-        max_scaled_ulp: 8.0,
-    },
-    Golden {
-        input: 0x4415af1d78b58c40,
-        sin: 0xbfe4a5e605fd6450,
-        cos: 0x3fe872720fc60d3d,
-        max_scaled_ulp: 64.0,
-    },
-    Golden {
-        input: 0xc415af1d78b58c40,
-        sin: 0x3fe4a5e605fd6450,
-        cos: 0x3fe872720fc60d3d,
-        max_scaled_ulp: 64.0,
-    },
-    Golden {
-        input: 0x7fefffffffffffff,
-        sin: 0x3f7452fc98b34e97,
-        cos: 0xbfefffe62ecfab75,
-        max_scaled_ulp: 64.0,
-    },
-    Golden {
-        input: 0xffefffffffffffff,
-        sin: 0xbf7452fc98b34e97,
-        cos: 0xbfefffe62ecfab75,
-        max_scaled_ulp: 64.0,
-    },
-    Golden {
-        input: 0x3ff921fb54442d18,
-        sin: 0x3ff0000000000000,
-        cos: 0x3c91a62633145c07,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xbff921fb54442d18,
-        sin: 0xbff0000000000000,
-        cos: 0x3c91a62633145c07,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x400921fb54442d18,
-        sin: 0x3ca1a62633145c07,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc00921fb54442d18,
-        sin: 0xbca1a62633145c07,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x3ff921fb54442d17,
-        sin: 0x3ff0000000000000,
-        cos: 0x3cb469898cc51702,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x3ff921fb54442d18,
-        sin: 0x3ff0000000000000,
-        cos: 0x3c91a62633145c07,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x3ff921fb54442d19,
-        sin: 0x3ff0000000000000,
-        cos: 0xbca72cece675d1fd,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xbff921fb54442d19,
-        sin: 0xbff0000000000000,
-        cos: 0xbca72cece675d1fd,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xbff921fb54442d18,
-        sin: 0xbff0000000000000,
-        cos: 0x3c91a62633145c07,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xbff921fb54442d17,
-        sin: 0xbff0000000000000,
-        cos: 0x3cb469898cc51702,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x400921fb54442d17,
-        sin: 0x3cc469898cc51702,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x400921fb54442d18,
-        sin: 0x3ca1a62633145c07,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x400921fb54442d19,
-        sin: 0xbcb72cece675d1fd,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc00921fb54442d19,
-        sin: 0x3cb72cece675d1fd,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc00921fb54442d18,
-        sin: 0xbca1a62633145c07,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc00921fb54442d17,
-        sin: 0xbcc469898cc51702,
-        cos: 0xbff0000000000000,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x408f3fffffffffffu64,
-        sin: 0x3fea75cc150a1e2b,
-        cos: 0x3fe1ff026793f50a,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x408f400000000000,
-        sin: 0x3fea75cc150a206b,
-        cos: 0x3fe1ff026793f1bb,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0x408f400000000001,
-        sin: 0x3fea75cc150a22ab,
-        cos: 0x3fe1ff026793ee6d,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc08f400000000001,
-        sin: 0xbfea75cc150a22ab,
-        cos: 0x3fe1ff026793ee6d,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc08f400000000000,
-        sin: 0xbfea75cc150a206b,
-        cos: 0x3fe1ff026793f1bb,
-        max_scaled_ulp: 4.0,
-    },
-    Golden {
-        input: 0xc08f3fffffffffffu64,
-        sin: 0xbfea75cc150a1e2b,
-        cos: 0x3fe1ff026793f50a,
-        max_scaled_ulp: 4.0,
-    },
-];
+#[path = "fixtures/mpfr_sincos.rs"]
+mod mpfr_sincos;
+use mpfr_sincos::{GOLDEN, Golden};
 
 fn scaled_ulp_distance(actual: f64, expected: f64) -> f64 {
     if actual == expected {
@@ -427,5 +192,107 @@ fn avx512_matches_checked_in_mpfr_vectors_when_required_hardware_is_present() {
         for lane in 0..chunk.len() {
             assert_golden_output(base * 8 + lane, chunk[lane], sins[lane], coss[lane]);
         }
+    }
+}
+
+#[test]
+fn pressure_error_stays_bounded_at_a_two_path_null() {
+    use sonium_fastmath::sincos_f64_slice;
+
+    // Summed at 100 decimal digits with mpmath using the exact binary64
+    // inputs. The second pair cancels a Payne–Hanek lane against a fast lane.
+    let cases = [
+        (
+            [1024.0, 1027.141_592_654_589_9],
+            [-1.585_480_170_690_025_8e-10, -9.874_447_814_795_263e-10],
+        ),
+        (
+            [1e20, 2.440_240_495_875_448],
+            [-6.453_448_858_317_166e-13, -7.640_812_264_801_294e-13],
+        ),
+    ];
+    for (phase, expected) in cases {
+        // Fill eight lanes so the first pair is evaluated through SIMD on every
+        // supported native f64 backend.
+        let input = [phase[0], phase[1], 0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
+        let mut sin = [0.0; 8];
+        let mut cos = [0.0; 8];
+        sincos_f64_slice(&input, &mut sin, &mut cos);
+        let re_error = cos[0] + cos[1] - expected[0];
+        let im_error = sin[0] + sin[1] - expected[1];
+        assert!(
+            re_error.hypot(im_error) <= 8.0 * f64::EPSILON,
+            "absolute complex pressure error exceeds budget for {phase:?}: {re_error:e} + i{im_error:e}"
+        );
+    }
+}
+
+#[test]
+fn report_signed_ulp_by_phase_regime_and_quadrant() {
+    use sonium_fastmath::{CODY_WAITE_LIMIT, MID_RANGE_LIMIT, selected_backend, sincos_f64_slice};
+    use std::collections::BTreeMap;
+
+    // The sign of ordered_float_bits(actual) - ordered_float_bits(expected)
+    // identifies which side of the reference the implementation rounded to.
+    fn ordered_float_bits(value: f64) -> i128 {
+        let bits = value.to_bits();
+        let ordered = if value.is_sign_negative() {
+            !bits
+        } else {
+            bits | (1 << 63)
+        };
+        i128::from(ordered)
+    }
+
+    let input: Vec<_> = GOLDEN
+        .iter()
+        .map(|vector| f64::from_bits(vector.input))
+        .collect();
+    let mut sin = vec![0.0; input.len()];
+    let mut cos = vec![0.0; input.len()];
+    sincos_f64_slice(&input, &mut sin, &mut cos);
+
+    let mut bins = BTreeMap::new();
+    for (index, &vector) in GOLDEN.iter().enumerate() {
+        assert_golden_output(index, vector, sin[index], cos[index]);
+        let magnitude = input[index].abs();
+        let regime = if magnitude <= CODY_WAITE_LIMIT {
+            "fast"
+        } else if magnitude <= MID_RANGE_LIMIT {
+            "mid"
+        } else {
+            "payne_hanek"
+        };
+        let expected_sin = f64::from_bits(vector.sin);
+        let expected_cos = f64::from_bits(vector.cos);
+        let quadrant = match (
+            expected_sin.is_sign_negative(),
+            expected_cos.is_sign_negative(),
+        ) {
+            (false, false) => 1,
+            (false, true) => 2,
+            (true, true) => 3,
+            (true, false) => 4,
+        };
+        let (count, worst_sin, worst_cos) = bins
+            .entry((regime, quadrant))
+            .or_insert((0, 0_i128, 0_i128));
+        *count += 1;
+        for (actual, expected, worst) in [
+            (sin[index], expected_sin, worst_sin),
+            (cos[index], expected_cos, worst_cos),
+        ] {
+            let signed_error = ordered_float_bits(actual) - ordered_float_bits(expected);
+            if signed_error.abs() > worst.abs() {
+                *worst = signed_error;
+            }
+        }
+    }
+
+    for ((regime, quadrant), (count, sin_ulp, cos_ulp)) in bins {
+        println!(
+            "{} {regime} quadrant={quadrant} count={count} sine_ulp={sin_ulp:+} cosine_ulp={cos_ulp:+}",
+            selected_backend().as_str()
+        );
     }
 }

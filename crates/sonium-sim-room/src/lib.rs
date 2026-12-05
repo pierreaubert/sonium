@@ -54,8 +54,8 @@ pub enum FrequencyProvenance {
     /// Produced by a geometric-acoustics method such as image-source, ray, or
     /// diffusion tracing.
     Geometric,
-    /// Synthesized (high-frequency extension); no physical room or
-    /// loudspeaker solution exists at this frequency.
+    /// Synthesized by the high-frequency extension or modified by a
+    /// deterministic test-fixture transformation.
     Synthetic,
 }
 

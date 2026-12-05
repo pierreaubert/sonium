@@ -195,6 +195,7 @@ pub fn solve_neural_multigrid(
         status: SolverStatus::Converged,
         attainable_accuracy: AccuracyStatus::Attained,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: sonium_solvers::AssumptionProvenance::NotRequired,
     })
 }
 

@@ -151,8 +151,7 @@ struct WolframReference {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/cylinder_flow_verification.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/cylinder_flow_verification.wls");
     let mut command = Command::new(&executable);
     command.arg("-file").arg(script);
     #[cfg(target_os = "macos")]

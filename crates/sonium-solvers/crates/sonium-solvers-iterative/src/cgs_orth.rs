@@ -80,6 +80,11 @@ impl<T: ComplexField> FlatBasis<T> {
         }
     }
 
+    #[cfg(feature = "krylov-profiling")]
+    pub(super) fn allocated_bytes(&self) -> usize {
+        self.data.capacity() * size_of::<T>()
+    }
+
     pub(super) fn resize_vectors(&mut self, vectors: usize) {
         self.data.resize(vectors * self.len, T::zero());
         self.vectors = vectors;

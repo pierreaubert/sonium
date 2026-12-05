@@ -433,9 +433,16 @@ fn slot_triple(
     }
 }
 
-fn element_launch_config(num_elements: usize, operation: &'static str) -> BackendResult<LaunchConfig> {
+fn element_launch_config(
+    num_elements: usize,
+    operation: &'static str,
+) -> BackendResult<LaunchConfig> {
     Ok(LaunchConfig {
-        grid_dim: (check_u32(operation, "element warps", num_elements.div_ceil(4))?, 1, 1),
+        grid_dim: (
+            check_u32(operation, "element warps", num_elements.div_ceil(4))?,
+            1,
+            1,
+        ),
         block_dim: (BLOCK_THREADS, 1, 1),
         shared_mem_bytes: 0,
     })
@@ -477,12 +484,20 @@ impl CudaDgOperator {
         let nq = problem.nq_vol;
         let expect = [
             ("vol_basis", problem.vol_basis.len(), nq * n),
-            ("vol_grad", problem.vol_grad.len(), num_elements * nq * n * 3),
+            (
+                "vol_grad",
+                problem.vol_grad.len(),
+                num_elements * nq * n * 3,
+            ),
             ("vol_wdet", problem.vol_wdet.len(), num_elements * nq),
             ("cent_grad", problem.cent_grad.len(), num_elements * n * 3),
             ("mass_inv", problem.mass_inv.len(), num_elements * n * n),
             ("avg_weights", problem.avg_weights.len(), n),
-            ("elem_min_altitude", problem.elem_min_altitude.len(), num_elements),
+            (
+                "elem_min_altitude",
+                problem.elem_min_altitude.len(),
+                num_elements,
+            ),
             ("elem_volume", problem.elem_volume.len(), num_elements),
         ];
         for (what, got, want) in expect {
@@ -495,8 +510,20 @@ impl CudaDgOperator {
         }
         let facet_records = problem.facet_neighbor.len();
         let bnd_records = problem.bnd_kind.len();
-        check_csr(OPERATION, "facet", &problem.facet_elem_offsets, num_elements, facet_records)?;
-        check_csr(OPERATION, "boundary", &problem.bnd_elem_offsets, num_elements, bnd_records)?;
+        check_csr(
+            OPERATION,
+            "facet",
+            &problem.facet_elem_offsets,
+            num_elements,
+            facet_records,
+        )?;
+        check_csr(
+            OPERATION,
+            "boundary",
+            &problem.bnd_elem_offsets,
+            num_elements,
+            bnd_records,
+        )?;
         check_csr(
             OPERATION,
             "limiter",
@@ -507,7 +534,10 @@ impl CudaDgOperator {
         if problem.facet_quad_offsets.len() != facet_records + 1
             || problem.bnd_quad_offsets.len() != bnd_records + 1
         {
-            return Err(invalid(OPERATION, "quadrature offsets must have records + 1 entries"));
+            return Err(invalid(
+                OPERATION,
+                "quadrature offsets must have records + 1 entries",
+            ));
         }
         let facet_points = problem.facet_weights.len();
         let bnd_points = problem.bnd_weights.len();
@@ -522,7 +552,10 @@ impl CudaDgOperator {
             || problem.bnd_params.len() != bnd_records * 8
             || problem.lim_normal.len() != problem.lim_neighbor.len() * 3
         {
-            return Err(invalid(OPERATION, "facet/boundary/limiter array length mismatch"));
+            return Err(invalid(
+                OPERATION,
+                "facet/boundary/limiter array length mismatch",
+            ));
         }
         if params.sensor_mode == 0
             && (problem.persson_vinv.len() != n * n || problem.persson_gram.len() != n * n)
@@ -536,7 +569,7 @@ impl CudaDgOperator {
             .facet_neighbor
             .iter()
             .chain(problem.lim_neighbor.iter())
-            .any(|& idx| idx < 0 || idx as usize >= num_elements)
+            .any(|&idx| idx < 0 || idx as usize >= num_elements)
         {
             return Err(invalid(OPERATION, "neighbour index out of range"));
         }
@@ -664,7 +697,6 @@ impl CudaDgOperator {
         self.total_slots
     }
 
-
     /// Upload a full state into a slot (five values per nodal slot).
     ///
     /// # Errors
@@ -713,7 +745,9 @@ impl CudaDgOperator {
 
     fn read_flags(&self) -> BackendResult<i32> {
         let mut flag = [0i32; 1];
-        self.pool.backend().try_copy_d2h(self.flag.raw(), &mut flag)?;
+        self.pool
+            .backend()
+            .try_copy_d2h(self.flag.raw(), &mut flag)?;
         Ok(flag[0])
     }
 
@@ -840,7 +874,9 @@ impl CudaDgOperator {
         }
         self.pool.backend().synchronize()?;
         let mut dt = [0.0f64; 1];
-        self.pool.backend().try_copy_d2h(self.dt_out.raw(), &mut dt)?;
+        self.pool
+            .backend()
+            .try_copy_d2h(self.dt_out.raw(), &mut dt)?;
         Ok((dt[0], self.read_flags()? & 2 != 0))
     }
 
@@ -1064,7 +1100,14 @@ impl CudaDgOperator {
     /// # Errors
     ///
     /// Returns [`BackendError::OperationFailed`] when the launch fails.
-    pub fn convex(&mut self, out: DgSlot, a: f64, x: DgSlot, b: f64, y: DgSlot) -> BackendResult<()> {
+    pub fn convex(
+        &mut self,
+        out: DgSlot,
+        a: f64,
+        x: DgSlot,
+        b: f64,
+        y: DgSlot,
+    ) -> BackendResult<()> {
         const OPERATION: &str = "dg_convex";
         if out == x || out == y {
             return Err(invalid(OPERATION, "output slot must differ from inputs"));
@@ -1072,8 +1115,8 @@ impl CudaDgOperator {
         let dim_total = (self.params.dim, self.total_slots);
         let (out_raw, x_raw, y_raw) = slot_triple(&mut self.states, out, x, y)?;
         let (dim, total_slots) = dim_total;
-        let total = i32::try_from(total_slots)
-            .map_err(|_| invalid(OPERATION, "slot count exceeds i32"))?;
+        let total =
+            i32::try_from(total_slots).map_err(|_| invalid(OPERATION, "slot count exceeds i32"))?;
         let config = slot_launch_config(OPERATION, total_slots)?;
         // SAFETY: matches `sonium_dg_convex`; the output slot was just
         // checked distinct from both input slots.
@@ -1181,7 +1224,9 @@ impl CudaDgOperator {
         self.launch_totals(slot)?;
         self.pool.backend().synchronize()?;
         let mut out = [0.0f64; 5];
-        self.pool.backend().try_copy_d2h(self.totals.raw(), &mut out)?;
+        self.pool
+            .backend()
+            .try_copy_d2h(self.totals.raw(), &mut out)?;
         Ok(out)
     }
 

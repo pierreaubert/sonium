@@ -102,6 +102,16 @@ impl EbuR128 {
         })
     }
 
+    /// Reserve storage for at least `total_blocks` accepted program blocks.
+    ///
+    /// Reserve ten blocks per second of the maximum program length before
+    /// processing to prevent history growth from allocating in callbacks.
+    /// Reset retains the reserved capacity. This does not limit history.
+    pub fn reserve_gating_blocks(&mut self, total_blocks: usize) {
+        self.gating_blocks
+            .reserve(total_blocks.saturating_sub(self.gating_blocks.len()));
+    }
+
     /// Feed interleaved f32 audio frames.
     pub fn add_frames_f32(&mut self, samples: &[f32]) -> Result<(), String> {
         let nc = self.channels as usize;
@@ -171,14 +181,12 @@ impl EbuR128 {
             && self.momentary_ring.is_full()
             && let Some(mean_energy) = self.momentary_ring.mean()
         {
-            // Integrated loudness is a whole-program gated mean
-            // (BS.1770): every block must be retained, however long
-            // the program runs. Dropping the oldest blocks past a
-            // cap silently redefines the measurand to a trailing
-            // window (and can drop every above-gate block of an
-            // early loud passage). Storage is one f64 per 100 ms
-            // block (~288 KB/hour).
-            self.gating_blocks.push_back(mean_energy);
+            // Whole-program integration cannot evict accepted history. Below
+            // the absolute gate a block can never participate in either pass.
+            // Keep NaNs so contamination remains visible to the caller.
+            if mean_energy > loudness_to_energy(-70.0) || mean_energy.is_nan() {
+                self.gating_blocks.push_back(mean_energy);
+            }
         }
 
         // Reset accumulators
@@ -214,6 +222,11 @@ impl EbuR128 {
     }
 
     /// Integrated loudness (entire program) in LUFS, with EBU R128 two-pass gating.
+    ///
+    /// Above-absolute-gate blocks are retained until reset, using approximately
+    /// 80 bytes per second of accepted audio. Storage grows past the initially
+    /// reserved hour; use [`Self::reserve_gating_blocks`] before processing when
+    /// the maximum program duration is known and callback allocation matters.
     pub fn loudness_global(&self) -> Result<f64, String> {
         if self.gating_blocks.is_empty() {
             return Ok(f64::NEG_INFINITY);
@@ -253,7 +266,7 @@ impl EbuR128 {
         // Pass 2: Relative gate at mean - 10 LU.
         // Per BS.1770 / libebur128 the factor is 10^(-10/10) = 0.1 exactly;
         // the -0.691 absolute offset must not leak into the relative factor.
-        let rel_gate_energy = mean_above_abs * 0.1;
+        let rel_gate_energy = (mean_above_abs * 0.1).max(abs_gate_energy);
         let mut sum_rel = 0.0f64;
         let mut count_rel = 0usize;
         for &e in blocks {
@@ -365,7 +378,7 @@ impl EbuR128 {
 
         // Relative gate at mean - 10 LU (factor 10^(-10/10) = 0.1 exactly,
         // matching compute_gated_loudness and libebur128)
-        let rel_gate_energy = mean_above_abs * 0.1;
+        let rel_gate_energy = (mean_above_abs * 0.1).max(abs_gate_energy);
         let mut count: u64 = 0;
         let mut total_energy: f64 = 0.0;
         for &e in &self.gating_blocks {

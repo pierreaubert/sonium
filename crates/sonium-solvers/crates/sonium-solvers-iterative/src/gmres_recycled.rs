@@ -409,6 +409,11 @@ fn apply_coarse_correction<T, A, P>(
         })
         .collect();
     op_counts.preconditioner_count += nk;
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(
+        super::krylov_profiling::vector_capacity_bytes(&subspace.vectors)
+            + super::krylov_profiling::vector_capacity_bytes(&pau_cols),
+    );
 
     // Build E = U^H * M^{-1}A * U (nk x nk dense)
     let mut e = sonium_solvers_core::dense::DenseMatrix::from_elem(nk, nk, T::zero());
@@ -737,6 +742,10 @@ where
 
     // Pre-allocate Krylov basis (m+1 vectors of size n)
     let mut v = FlatBasis::new(m + 1, n);
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(
+        v.allocated_bytes() + super::krylov_profiling::vector_capacity_bytes(&subspace.vectors),
+    );
     // Hessenberg matrix, Givens data, RHS
     let mut h: sonium_solvers_core::dense::DenseMatrix<T> =
         sonium_solvers_core::dense::DenseMatrix::from_elem(m + 1, m, T::zero());
@@ -752,6 +761,8 @@ where
     'outer: for _outer in 0..config.max_iterations {
         // Apply coarse correction from recycled subspace before the first GMRES cycle
         if !coarse_correction_applied && subspace.is_populated() && k > 0 {
+            #[cfg(feature = "krylov-profiling")]
+            let _arnoldi_basis = super::krylov_profiling::resident_basis(v.allocated_bytes());
             apply_coarse_correction(
                 operator,
                 precond,
@@ -825,6 +836,8 @@ where
             precond.apply_into(&op_buf, &mut w);
             op_counts.preconditioner_count += 1;
 
+            #[cfg(feature = "krylov-profiling")]
+            let orthogonalization = super::krylov_profiling::orthogonalization_timer();
             // Classical Gram-Schmidt with DGKS reorthogonalisation, batched.
             // Both the projection-coefficient gather and the projection
             // application run in parallel (see `cgs_orth`).
@@ -863,6 +876,9 @@ where
                 }
                 op_counts.axpy_passes += 1;
             }
+
+            #[cfg(feature = "krylov-profiling")]
+            drop(orthogonalization);
 
             // Apply previous Givens rotations
             for i in 0..j {
@@ -925,6 +941,13 @@ where
                         let k_actual = (j + 1).min(k);
                         if k_actual > 0 {
                             let h_raw = unapply_givens(&h, &cs, &sn, j + 1);
+                            #[cfg(feature = "krylov-profiling")]
+                            let _existing_basis = super::krylov_profiling::resident_basis(
+                                v.allocated_bytes()
+                                    + super::krylov_profiling::vector_capacity_bytes(
+                                        &subspace.vectors,
+                                    ),
+                            );
                             subspace.vectors =
                                 extract_deflation_vectors_flat(&v, &h_raw, j + 1, k_actual, n);
                         } else {
@@ -979,6 +1002,11 @@ where
         // Extract harmonic Ritz vectors and update subspace after each cycle
         if k > 0 {
             let h_raw = unapply_givens(&h, &cs, &sn, m);
+            #[cfg(feature = "krylov-profiling")]
+            let _existing_basis = super::krylov_profiling::resident_basis(
+                v.allocated_bytes()
+                    + super::krylov_profiling::vector_capacity_bytes(&subspace.vectors),
+            );
             subspace.vectors = extract_deflation_vectors_flat(&v, &h_raw, m, k, n);
         }
 

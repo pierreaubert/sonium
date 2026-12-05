@@ -2,10 +2,10 @@
 
 use ed25519_zebra::{SigningKey, VerificationKeyBytes};
 use meshlang_compiler::{
-    FilesystemRegistryKeyTransport, HttpRegistryKeyTransport, REGISTRY_KEY_ROTATION_SCHEMA_VERSION,
-    RegistryKeyRotation, RegistryKeyRotationEnvelope, RegistryKeyTransport,
-    RegistryKeyTransportError, RegistryManifestSignature, RegistrySignaturePolicy,
-    RegistryTrustAnchor,
+    FilesystemRegistryKeyTransport, HttpRegistryKeyTransport, RegistryKeyRotation,
+    RegistryKeyRotationEnvelope, RegistryKeyTransport, RegistryKeyTransportError,
+    RegistryManifestSignature, RegistrySignaturePolicy, RegistryTrustAnchor,
+    REGISTRY_KEY_ROTATION_SCHEMA_VERSION,
 };
 use sonium_qa_support::QaResult;
 use std::time::{Duration, Instant};

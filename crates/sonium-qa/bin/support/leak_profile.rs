@@ -5,8 +5,8 @@
 //! so results stay bit-exact whether profiling is on or off.
 
 // Rust guideline compliant 2026-10-09
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 /// Stage indices; keep `NAMES` in the same order.
@@ -72,8 +72,7 @@ static CALLS: [AtomicU64; stage::COUNT] = [const { AtomicU64::new(0) }; stage::C
 pub(crate) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var_os("SONIUM_LEAK_PROFILE")
-            .is_some_and(|v| !v.is_empty() && v != "0")
+        std::env::var_os("SONIUM_LEAK_PROFILE").is_some_and(|v| !v.is_empty() && v != "0")
     })
 }
 

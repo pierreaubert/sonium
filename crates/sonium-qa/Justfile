@@ -87,30 +87,7 @@ qa-release-critical:
 # Archive a machine-readable release-gate result alongside the manifest. The
 # wrapped gate remains authoritative; this recipe only records its outcome.
 qa-release-evidence:
-    #!/usr/bin/env python3
-    import datetime, json, os, pathlib, platform, subprocess, sys, tomllib
-    root = pathlib.Path("{{justfile_directory()}}").parent.parent
-    output = pathlib.Path(os.environ.get("SONIUM_QA_EVIDENCE_DIR", root / "target" / "sonium-qa-evidence"))
-    output.mkdir(parents=True, exist_ok=True)
-    run = subprocess.run(["just", "qa-release-critical"], cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    manifest = tomllib.loads((root / "crates/sonium-qa/validation-manifest.toml").read_text())
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip() or "unavailable"
-    record = {
-        "schema": "sonium-qa-release-evidence/v1",
-        "timestamp_utc": datetime.datetime.now(datetime.UTC).isoformat(),
-        "git_sha": sha,
-        "status": "passed" if run.returncode == 0 else "failed",
-        "environment": {"platform": platform.platform(), "python": platform.python_version(), "rayon_threads": os.environ.get("RAYON_NUM_THREADS", "runtime-default")},
-        "cases": [{"id": case["id"], "bin": case["bin"], "tier": case["tier"], "required_hardware": case["required_hardware"]} for case in manifest.get("case", [])],
-        "gate_output": run.stdout,
-    }
-    (output / "release-evidence.json").write_text(json.dumps(record, indent=2) + "\n")
-    failure = "" if run.returncode == 0 else f"<failure message=\"qa-release-critical failed\"><![CDATA[{run.stdout}]]></failure>"
-    junit = f'<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="sonium-qa-release-critical" tests="1" failures="{int(run.returncode != 0)}"><testcase classname="sonium.qa" name="release-critical">{failure}</testcase></testsuite>\n'
-    (output / "release-evidence.junit.xml").write_text(junit)
-    print(f"release evidence written to {output / 'release-evidence.json'}")
-    print(run.stdout, end="")
-    sys.exit(run.returncode)
+    just --justfile "{{justfile_directory()}}/../../Justfile" qa-release-evidence
 
 # Compare two macOS evidence bundles. A regression fails only when it exceeds
 # 10% and the empirical intervals are disjoint.

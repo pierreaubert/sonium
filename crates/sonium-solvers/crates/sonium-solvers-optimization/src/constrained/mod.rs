@@ -207,7 +207,7 @@ pub(crate) fn finalize_identity_kkt<T: crate::types::RealScalar>(
 
 pub use augmented_lagrangian_impl::{AugmentedLagrangianConfig, InnerSolver, augmented_lagrangian};
 pub use epsilon_constraint_impl::{EpsilonConstraintConfig, ParetoResult, epsilon_constraint};
-pub use ipm_impl::{IpmConfig, ipm};
+pub use ipm_impl::{IpmConfig, ipm, ipm_with_constraint_scales};
 pub use lbfgsb_impl::{LbfgsbConfig, lbfgsb};
 pub use mma_impl::{MmaConfig, MmaVariant, mma};
 pub use penalty_impl::{PenaltyConfig, PenaltyType, penalty_method};

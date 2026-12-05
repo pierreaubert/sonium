@@ -28,6 +28,7 @@ pub use nonlinear::{
     fem_newton_solve_contact_with_load, fem_newton_solve_element, fem_newton_solve_element_contact,
     fem_newton_solve_with_bcs, fem_newton_solve_with_bcs_and_load,
 };
+use sonium_solvers::AssumptionProvenance;
 /// Backend provenance re-exported for application handoff builders so FEM
 /// callers report the same execution-origin type the solvers facade returns.
 pub use sonium_solvers::LinearSolveBackendProvenance;
@@ -341,6 +342,8 @@ pub struct Solution {
     pub attainable_accuracy: AccuracyStatus,
     /// Requested and actual execution backend for this solve.
     pub backend: LinearSolveBackendProvenance,
+    /// Evidence supporting any SPD/HPD assumption used for the system.
+    pub assumption_provenance: AssumptionProvenance,
 }
 
 impl Solution {
@@ -498,6 +501,7 @@ pub fn solve(problem: &HelmholtzProblem, config: &SolverConfig) -> Result<Soluti
             status: SolverStatus::Converged,
             attainable_accuracy: AccuracyStatus::Attained,
             backend: LinearSolveBackendProvenance::cpu(),
+            assumption_provenance: AssumptionProvenance::NotRequired,
         });
     }
 
@@ -573,6 +577,7 @@ fn solve_direct(
             status: SolverStatus::Converged,
             attainable_accuracy: AccuracyStatus::Attained,
             backend: LinearSolveBackendProvenance::cpu(),
+            assumption_provenance: AssumptionProvenance::NotRequired,
         });
     }
 
@@ -607,6 +612,7 @@ fn solve_direct(
         status: SolverStatus::Converged,
         attainable_accuracy: AccuracyStatus::Attained,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -748,6 +754,7 @@ fn solve_gmres_shifted_laplacian(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -841,6 +848,7 @@ fn solve_gmres_shifted_laplacian_mg(
             AccuracyStatus::NotAttained
         },
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -890,6 +898,7 @@ fn solve_gmres_shifted_laplacian_with_guess(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -933,6 +942,7 @@ fn solve_gmres_shifted_laplacian_mg_with_guess(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -1013,6 +1023,7 @@ fn solve_gmres_deflated_shifted_laplacian(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -1063,6 +1074,7 @@ pub fn solve_deflated_with_subspace(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -1107,6 +1119,7 @@ pub fn solve_csr_with_guess(
             status: SolverStatus::Converged,
             attainable_accuracy: AccuracyStatus::Attained,
             backend: LinearSolveBackendProvenance::cpu(),
+            assumption_provenance: AssumptionProvenance::NotRequired,
         });
     }
 
@@ -1191,6 +1204,7 @@ pub fn solve_csr_with_guess(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: result.backend,
+        assumption_provenance: result.assumption_provenance,
     })
 }
 
@@ -1241,6 +1255,7 @@ pub fn solve_csr_with_preconditioner_matrix(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -1295,6 +1310,7 @@ pub fn solve_csr_with_ilu_preconditioned_matrix(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     })
 }
 
@@ -1318,6 +1334,28 @@ mod tests {
         let invalid = SolverError::InvalidConfiguration("bad tolerance".into());
         assert_eq!(invalid.status(), SolverStatus::NumericalError);
         assert_eq!(invalid.accuracy_status(), AccuracyStatus::NotChecked);
+    }
+
+    #[test]
+    fn generic_fem_solver_preserves_facade_spd_provenance() {
+        let matrix = CsrMatrix::<Complex64>::identity(4);
+        let rhs = vec![Complex64::new(1.0, 0.0); 4];
+        let initial = vec![Complex64::new(0.0, 0.0); rhs.len()];
+        for (solver_type, expected) in [
+            (SolverType::Gmres, AssumptionProvenance::NotRequired),
+            (
+                SolverType::GmresAmg,
+                AssumptionProvenance::IndependentlyValidated,
+            ),
+        ] {
+            let config = SolverConfig {
+                solver_type,
+                ..Default::default()
+            };
+            let solution = solve_csr_with_guess(&matrix, &rhs, Some(&initial), &config)
+                .expect("FEM identity solve");
+            assert_eq!(solution.assumption_provenance, expected);
+        }
     }
 
     #[test]
@@ -1475,6 +1513,7 @@ mod tests {
             status: SolverStatus::Converged,
             attainable_accuracy: AccuracyStatus::Attained,
             backend: LinearSolveBackendProvenance::cpu(),
+            assumption_provenance: AssumptionProvenance::NotRequired,
         };
         let result = solution
             .to_xem_result(&exchange, "pressure")

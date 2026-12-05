@@ -22,6 +22,10 @@ pub enum TraceSchemaError {
     FaceElementMismatch { faces: usize, elements: usize },
     #[error("trace convention mismatch: {detail}")]
     ConventionMismatch { detail: String },
+    #[error("ordered trace count mismatch: expected {expected}, found {actual}")]
+    BindingLength { expected: usize, actual: usize },
+    #[error("ordered aperture binding differs on face {index}")]
+    BindingFace { index: usize },
 }
 
 /// One aperture triangle: interior vertex triple plus its area in m².
@@ -71,6 +75,39 @@ impl ApertureTrace {
             return Err(TraceSchemaError::ConventionMismatch {
                 detail: "velocity unknown must point out of the interior domain".into(),
             });
+        }
+        Ok(())
+    }
+
+    /// Compare paired face identities, normal convention, and areas.
+    ///
+    /// Node triples must have the same orientation and may start at any
+    /// vertex. The trace face order and paired BEM element IDs must agree.
+    ///
+    /// # Errors
+    ///
+    /// Returns a trace error if either side is invalid or their bindings
+    /// differ.
+    pub fn validate_ordered_binding(&self, candidate: &Self) -> Result<(), TraceSchemaError> {
+        self.validate()?;
+        candidate.validate()?;
+        if self.faces.len() != candidate.faces.len() {
+            return Err(TraceSchemaError::BindingLength {
+                expected: self.faces.len(),
+                actual: candidate.faces.len(),
+            });
+        }
+        for (index, (expected, actual)) in self.faces.iter().zip(&candidate.faces).enumerate() {
+            let same_orientation = (0..3).any(|shift| {
+                (0..3).all(|vertex| expected.nodes[vertex] == actual.nodes[(vertex + shift) % 3])
+            });
+            let area_scale = expected.area_m2.max(actual.area_m2);
+            if !same_orientation
+                || self.bem_elements[index] != candidate.bem_elements[index]
+                || (expected.area_m2 - actual.area_m2).abs() > 64.0 * f64::EPSILON * area_scale
+            {
+                return Err(TraceSchemaError::BindingFace { index });
+            }
         }
         Ok(())
     }

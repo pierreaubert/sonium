@@ -90,12 +90,12 @@ mod cufft;
 mod fp64_math;
 #[doc(inline)]
 pub use fp64_math::{CudaFp64MathInfo, CudaFp64MathPolicy, CudaGpuMathProfile};
-#[path = "dense_lu.rs"]
-mod dense_lu;
-#[path = "bem_incident.rs"]
-mod bem_incident;
 #[path = "bem_field_prepared.rs"]
 mod bem_field_prepared;
+#[path = "bem_incident.rs"]
+mod bem_incident;
+#[path = "dense_lu.rs"]
+mod dense_lu;
 use cufft::CudaFft;
 
 // ---------------------------------------------------------------------------
@@ -689,15 +689,22 @@ impl CudaGraphReplay {
         // SAFETY: graph owns its executable and both streams share its context.
         // The replay stream is retained for this handle's lifetime. Prepared
         // owners retain all captured buffers and serialize mutable use.
-        self.replay_stream.context().bind_to_thread().and_then(|()| unsafe {
-            cudarc::driver::result::graph::launch(self.graph.cu_graph_exec(), self.replay_stream.cu_stream())
-        }).map_err(|error| {
-            backend_driver_launch_error(
-                &self.pending_error,
-                "cuda_graph_launch",
-                format!("{error:?}"),
-            )
-        })
+        self.replay_stream
+            .context()
+            .bind_to_thread()
+            .and_then(|()| unsafe {
+                cudarc::driver::result::graph::launch(
+                    self.graph.cu_graph_exec(),
+                    self.replay_stream.cu_stream(),
+                )
+            })
+            .map_err(|error| {
+                backend_driver_launch_error(
+                    &self.pending_error,
+                    "cuda_graph_launch",
+                    format!("{error:?}"),
+                )
+            })
     }
 
     /// Checked graph resource upload.
@@ -705,15 +712,22 @@ impl CudaGraphReplay {
         check_pending_error_slot(&self.pending_error)?;
         self.runtime_stats.record_library_operation();
         // SAFETY: the live executable and retained replay stream share a context.
-        self.replay_stream.context().bind_to_thread().and_then(|()| unsafe {
-            cudarc::driver::result::graph::upload(self.graph.cu_graph_exec(), self.replay_stream.cu_stream())
-        }).map_err(|error| {
-            backend_driver_launch_error(
-                &self.pending_error,
-                "cuda_graph_upload",
-                format!("{error:?}"),
-            )
-        })
+        self.replay_stream
+            .context()
+            .bind_to_thread()
+            .and_then(|()| unsafe {
+                cudarc::driver::result::graph::upload(
+                    self.graph.cu_graph_exec(),
+                    self.replay_stream.cu_stream(),
+                )
+            })
+            .map_err(|error| {
+                backend_driver_launch_error(
+                    &self.pending_error,
+                    "cuda_graph_upload",
+                    format!("{error:?}"),
+                )
+            })
     }
 }
 
@@ -821,33 +835,33 @@ struct CudaFmmKernels {
 }
 
 #[cfg(test)]
-#[path = "residual_tests.rs"]
-mod residual_tests;
-#[cfg(test)]
 #[path = "private_capture_tests.rs"]
 mod private_capture_tests;
+#[cfg(test)]
+#[path = "residual_tests.rs"]
+mod residual_tests;
 
+#[path = "csr_residual_norm.rs"]
+mod csr_residual_norm;
 #[path = "dense_diagonal.rs"]
 mod dense_diagonal;
 #[path = "small_jacobi.rs"]
 mod small_jacobi;
-#[path = "csr_residual_norm.rs"]
-mod csr_residual_norm;
 pub use csr_residual_norm::CudaResidualNorm;
 
 #[path = "krylov_control.rs"]
 mod krylov_control;
 #[path = "pcg_fused.rs"]
 mod pcg_fused;
-pub use pcg_fused::{CudaPcgPrepared, CudaPcgOutcome};
 #[doc(inline)]
 pub use krylov_control::CudaKrylovKernels;
+pub use pcg_fused::{CudaPcgOutcome, CudaPcgPrepared};
 #[path = "csr_jacobi.rs"]
 mod csr_jacobi;
-#[path = "linear_combination.rs"]
-mod linear_combination;
 #[path = "csr_preprocess.rs"]
 mod csr_preprocess;
+#[path = "linear_combination.rs"]
+mod linear_combination;
 #[doc(inline)]
 pub use dense_diagonal::CudaDenseJacobi;
 
@@ -942,57 +956,101 @@ impl CudaLocalKernels {
             compile_native_ptx(arch, LOCAL_KERNELS_CU).map_err(|error| format!("{error:?}"))?;
         let module = ctx.load_module(ptx).map_err(|error| format!("{error:?}"))?;
         Ok(Self {
-            residual_f32: module.load_function("sonium_residual_update_f32")
+            residual_f32: module
+                .load_function("sonium_residual_update_f32")
                 .map_err(|error| format!("{error:?}"))?,
-            residual_f64: module.load_function("sonium_residual_update_f64")
+            residual_f64: module
+                .load_function("sonium_residual_update_f64")
                 .map_err(|error| format!("{error:?}"))?,
-            residual_c32: module.load_function("sonium_residual_update_c32")
+            residual_c32: module
+                .load_function("sonium_residual_update_c32")
                 .map_err(|error| format!("{error:?}"))?,
-            residual_c64: module.load_function("sonium_residual_update_c64")
+            residual_c64: module
+                .load_function("sonium_residual_update_c64")
                 .map_err(|error| format!("{error:?}"))?,
-            chebyshev_f32: module.load_function("sonium_chebyshev_update_f32")
+            chebyshev_f32: module
+                .load_function("sonium_chebyshev_update_f32")
                 .map_err(|error| format!("{error:?}"))?,
-            chebyshev_f64: module.load_function("sonium_chebyshev_update_f64")
+            chebyshev_f64: module
+                .load_function("sonium_chebyshev_update_f64")
                 .map_err(|error| format!("{error:?}"))?,
-            chebyshev_c32: module.load_function("sonium_chebyshev_update_c32")
+            chebyshev_c32: module
+                .load_function("sonium_chebyshev_update_c32")
                 .map_err(|error| format!("{error:?}"))?,
-            chebyshev_c64: module.load_function("sonium_chebyshev_update_c64")
+            chebyshev_c64: module
+                .load_function("sonium_chebyshev_update_c64")
                 .map_err(|error| format!("{error:?}"))?,
-            inverse_diagonal_f32: module.load_function("sonium_inverse_diagonal_f32")
+            inverse_diagonal_f32: module
+                .load_function("sonium_inverse_diagonal_f32")
                 .map_err(|error| format!("{error:?}"))?,
-            inverse_diagonal_f64: module.load_function("sonium_inverse_diagonal_f64")
+            inverse_diagonal_f64: module
+                .load_function("sonium_inverse_diagonal_f64")
                 .map_err(|error| format!("{error:?}"))?,
-            inverse_diagonal_c32: module.load_function("sonium_inverse_diagonal_c32")
+            inverse_diagonal_c32: module
+                .load_function("sonium_inverse_diagonal_c32")
                 .map_err(|error| format!("{error:?}"))?,
-            inverse_diagonal_c64: module.load_function("sonium_inverse_diagonal_c64")
+            inverse_diagonal_c64: module
+                .load_function("sonium_inverse_diagonal_c64")
                 .map_err(|error| format!("{error:?}"))?,
-            diagonal_f32: module.load_function("sonium_diagonal_scale_f32")
+            diagonal_f32: module
+                .load_function("sonium_diagonal_scale_f32")
                 .map_err(|error| format!("{error:?}"))?,
-            diagonal_f64: module.load_function("sonium_diagonal_scale_f64")
+            diagonal_f64: module
+                .load_function("sonium_diagonal_scale_f64")
                 .map_err(|error| format!("{error:?}"))?,
-            diagonal_c32: module.load_function("sonium_diagonal_scale_c32")
+            diagonal_c32: module
+                .load_function("sonium_diagonal_scale_c32")
                 .map_err(|error| format!("{error:?}"))?,
-            diagonal_c64: module.load_function("sonium_diagonal_scale_c64")
+            diagonal_c64: module
+                .load_function("sonium_diagonal_scale_c64")
                 .map_err(|error| format!("{error:?}"))?,
-            combination_f32: module.load_function("sonium_combination_f32").map_err(|error| format!("{error:?}"))?,
-            combination_f64: module.load_function("sonium_combination_f64").map_err(|error| format!("{error:?}"))?,
-            combination_c32: module.load_function("sonium_combination_c32").map_err(|error| format!("{error:?}"))?,
-            combination_c64: module.load_function("sonium_combination_c64").map_err(|error| format!("{error:?}"))?,
-            csr_jacobi_f32: module.load_function("sonium_csr_jacobi_f32").map_err(|error| format!("{error:?}"))?,
-            csr_jacobi_f64: module.load_function("sonium_csr_jacobi_f64").map_err(|error| format!("{error:?}"))?,
-            csr_jacobi_c32: module.load_function("sonium_csr_jacobi_c32").map_err(|error| format!("{error:?}"))?,
-            csr_jacobi_c64: module.load_function("sonium_csr_jacobi_c64").map_err(|error| format!("{error:?}"))?,
-            small_jacobi_f32: module.load_function("sonium_small_jacobi_f32").map_err(|error| format!("{error:?}"))?,
-            small_jacobi_f64: module.load_function("sonium_small_jacobi_f64").map_err(|error| format!("{error:?}"))?,
-            small_jacobi_c32: module.load_function("sonium_small_jacobi_c32").map_err(|error| format!("{error:?}"))?,
-            small_jacobi_c64: module.load_function("sonium_small_jacobi_c64").map_err(|error| format!("{error:?}"))?,
-            jacobi_f32: module.load_function("sonium_jacobi_update_f32")
+            combination_f32: module
+                .load_function("sonium_combination_f32")
                 .map_err(|error| format!("{error:?}"))?,
-            jacobi_f64: module.load_function("sonium_jacobi_update_f64")
+            combination_f64: module
+                .load_function("sonium_combination_f64")
                 .map_err(|error| format!("{error:?}"))?,
-            jacobi_c32: module.load_function("sonium_jacobi_update_c32")
+            combination_c32: module
+                .load_function("sonium_combination_c32")
                 .map_err(|error| format!("{error:?}"))?,
-            jacobi_c64: module.load_function("sonium_jacobi_update_c64")
+            combination_c64: module
+                .load_function("sonium_combination_c64")
+                .map_err(|error| format!("{error:?}"))?,
+            csr_jacobi_f32: module
+                .load_function("sonium_csr_jacobi_f32")
+                .map_err(|error| format!("{error:?}"))?,
+            csr_jacobi_f64: module
+                .load_function("sonium_csr_jacobi_f64")
+                .map_err(|error| format!("{error:?}"))?,
+            csr_jacobi_c32: module
+                .load_function("sonium_csr_jacobi_c32")
+                .map_err(|error| format!("{error:?}"))?,
+            csr_jacobi_c64: module
+                .load_function("sonium_csr_jacobi_c64")
+                .map_err(|error| format!("{error:?}"))?,
+            small_jacobi_f32: module
+                .load_function("sonium_small_jacobi_f32")
+                .map_err(|error| format!("{error:?}"))?,
+            small_jacobi_f64: module
+                .load_function("sonium_small_jacobi_f64")
+                .map_err(|error| format!("{error:?}"))?,
+            small_jacobi_c32: module
+                .load_function("sonium_small_jacobi_c32")
+                .map_err(|error| format!("{error:?}"))?,
+            small_jacobi_c64: module
+                .load_function("sonium_small_jacobi_c64")
+                .map_err(|error| format!("{error:?}"))?,
+            jacobi_f32: module
+                .load_function("sonium_jacobi_update_f32")
+                .map_err(|error| format!("{error:?}"))?,
+            jacobi_f64: module
+                .load_function("sonium_jacobi_update_f64")
+                .map_err(|error| format!("{error:?}"))?,
+            jacobi_c32: module
+                .load_function("sonium_jacobi_update_c32")
+                .map_err(|error| format!("{error:?}"))?,
+            jacobi_c64: module
+                .load_function("sonium_jacobi_update_c64")
                 .map_err(|error| format!("{error:?}"))?,
             segmented_f32: module
                 .load_function("sonium_segmented_sum_f32")
@@ -1039,11 +1097,14 @@ impl CudaBemKernels {
         let ptx = compile_native_ptx(arch, BEM_KERNELS_CU).map_err(|err| format!("{err:?}"))?;
         let module = ctx.load_module(ptx).map_err(|err| format!("{err:?}"))?;
         Ok(Self {
-            field_prepared_c64: module.load_function("sonium_bem_field_prepared_c64")
+            field_prepared_c64: module
+                .load_function("sonium_bem_field_prepared_c64")
                 .map_err(|e| format!("load prepared field: {e:?}"))?,
-            incident_rhs_c64: module.load_function("sonium_bem_incident_rhs_c64")
+            incident_rhs_c64: module
+                .load_function("sonium_bem_incident_rhs_c64")
                 .map_err(|e| format!("load incident RHS: {e:?}"))?,
-            dense_system_c64: module.load_function("sonium_bem_dense_system_c64")
+            dense_system_c64: module
+                .load_function("sonium_bem_dense_system_c64")
                 .map_err(|err| format!("{err:?}"))?,
             regular_pair_c32: module
                 .load_function("sonium_bem_regular_pair_c32")
@@ -1340,10 +1401,13 @@ impl CudaBackend {
     /// Propagates pending errors, failed driver queries and active capture.
     pub fn try_require_no_capture(&self, operation: &'static str) -> BackendResult<()> {
         self.check_pending_error()?;
-        let status = self.stream.capture_status().map_err(|error| BackendError::OperationFailed {
-            operation,
-            reason: format!("capture status query failed: {error:?}"),
-        })?;
+        let status =
+            self.stream
+                .capture_status()
+                .map_err(|error| BackendError::OperationFailed {
+                    operation,
+                    reason: format!("capture status query failed: {error:?}"),
+                })?;
         if status != cuda_driver_sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE {
             return Err(BackendError::InvalidArgument {
                 operation,
@@ -1361,13 +1425,16 @@ impl CudaBackend {
         self.check_pending_error()?;
         let scalar = TypeId::of::<T>();
         if self.local_kernels.is_some()
-            && (scalar == TypeId::of::<f32>() || scalar == TypeId::of::<f64>()
-                || scalar == TypeId::of::<Complex32>() || scalar == TypeId::of::<Complex64>())
+            && (scalar == TypeId::of::<f32>()
+                || scalar == TypeId::of::<f64>()
+                || scalar == TypeId::of::<Complex32>()
+                || scalar == TypeId::of::<Complex64>())
         {
             Ok(())
         } else {
             Err(BackendError::Unsupported {
-                backend: "cuda", operation: "native_gs_color_sweep",
+                backend: "cuda",
+                operation: "native_gs_color_sweep",
                 scalar: std::any::type_name::<T>(),
             })
         }
@@ -2087,7 +2154,10 @@ impl CudaBackend {
         let failure = |operation, error: DriverError| {
             backend_driver_launch_error(&self.pending_error, operation, format!("{error:?}"))
         };
-        if self.stream.capture_status().map_err(|error| failure("cuda_private_capture_status", error))?
+        if self
+            .stream
+            .capture_status()
+            .map_err(|error| failure("cuda_private_capture_status", error))?
             != cuda_driver_sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
         {
             return Err(BackendError::InvalidArgument {
@@ -2095,9 +2165,12 @@ impl CudaBackend {
                 reason: "prepare custom graphs outside backend stream capture".into(),
             });
         }
-        let stream = self.context().new_stream()
+        let stream = self
+            .context()
+            .new_stream()
             .map_err(|error| failure("cuda_private_capture_stream", error))?;
-        stream.begin_capture(cuda_driver_sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_RELAXED)
+        stream
+            .begin_capture(cuda_driver_sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_RELAXED)
             .map_err(|error| failure("cuda_private_capture_begin", error))?;
         let mut capture = CudaCaptureGuard {
             stream: &stream,
@@ -2106,10 +2179,13 @@ impl CudaBackend {
             active: true,
         };
         if let Err(error) = enqueue(&stream) {
-            capture.finish().map_err(|error| failure("cuda_private_capture_abort", error))?;
+            capture
+                .finish()
+                .map_err(|error| failure("cuda_private_capture_abort", error))?;
             return Err(error);
         }
-        let graph = capture.finish()
+        let graph = capture
+            .finish()
             .map_err(|error| failure("cuda_private_capture_end", error))?
             .ok_or_else(|| BackendError::OperationFailed {
                 operation: "cuda_private_capture_end",
@@ -4620,56 +4696,104 @@ impl CudaBackend {
     /// publish them until this method succeeds.
     #[allow(clippy::too_many_arguments)]
     pub fn try_bem_dense_system_c64_device(
-        &self, n: usize, regular: &CudaBuffer<BemRegularPairOutF64>,
-        quadrature: &CudaBuffer<BemRegularPairOutF64>, routes: &CudaBuffer<i32>,
-        coefficients: &CudaBuffer<Complex64>, matrix: &mut CudaBuffer<Complex64>,
+        &self,
+        n: usize,
+        regular: &CudaBuffer<BemRegularPairOutF64>,
+        quadrature: &CudaBuffer<BemRegularPairOutF64>,
+        routes: &CudaBuffer<i32>,
+        coefficients: &CudaBuffer<Complex64>,
+        matrix: &mut CudaBuffer<Complex64>,
         rhs: &mut CudaBuffer<Complex64>,
     ) -> BackendResult<()> {
         const OP: &str = "bem_dense_system_c64";
         self.check_pending_error()?;
-        let invalid = |reason: &str| BackendError::InvalidArgument { operation: OP, reason: reason.into() };
-        let count = n.checked_mul(n).ok_or_else(|| invalid("matrix size overflow"))?;
-        let weights = n.checked_mul(10).ok_or_else(|| invalid("coefficient size overflow"))?;
-        if routes.len != count || matrix.len != count || rhs.len != n || coefficients.len != weights {
-            return Err(invalid("route, coefficient and output shapes do not match n"));
+        let invalid = |reason: &str| BackendError::InvalidArgument {
+            operation: OP,
+            reason: reason.into(),
+        };
+        let count = n
+            .checked_mul(n)
+            .ok_or_else(|| invalid("matrix size overflow"))?;
+        let weights = n
+            .checked_mul(10)
+            .ok_or_else(|| invalid("coefficient size overflow"))?;
+        if routes.len != count || matrix.len != count || rhs.len != n || coefficients.len != weights
+        {
+            return Err(invalid(
+                "route, coefficient and output shapes do not match n",
+            ));
         }
-        if n == 0 { return Ok(()); }
-        for raw in [regular.raw(), quadrature.raw(), routes.raw(), coefficients.raw(), matrix.raw(), rhs.raw()].into_iter().flatten() {
-            if !Arc::ptr_eq(raw.stream(), &self.stream) { return Err(invalid("foreign CUDA stream")); }
+        if n == 0 {
+            return Ok(());
+        }
+        for raw in [
+            regular.raw(),
+            quadrature.raw(),
+            routes.raw(),
+            coefficients.raw(),
+            matrix.raw(),
+            rhs.raw(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !Arc::ptr_eq(raw.stream(), &self.stream) {
+                return Err(invalid("foreign CUDA stream"));
+            }
         }
         if self.try_all_finite_native(coefficients)? != Some(true) {
             return Err(invalid("coefficients must be finite"));
         }
         let kernels = self.bem_kernels.as_ref().ok_or(BackendError::Unsupported {
-            backend: "cuda", operation: OP, scalar: "Complex64",
+            backend: "cuda",
+            operation: OP,
+            scalar: "Complex64",
         })?;
         let rows = u32::try_from(n).map_err(|_| invalid("row count exceeds launch range"))?;
         let n64 = n as u64;
         let nr = regular.len as u64;
         let nq = quadrature.len as u64;
-        let regular_raw = regular.raw().or_else(|| quadrature.raw()).ok_or_else(|| invalid("no pair data"))?;
+        let regular_raw = regular
+            .raw()
+            .or_else(|| quadrature.raw())
+            .ok_or_else(|| invalid("no pair data"))?;
         let quadrature_raw = quadrature.raw().unwrap_or(regular_raw);
         self.try_inject_failure(CudaFailureInjectionPoint::Launch)?;
         self.runtime_stats.record_kernel_launch();
         // SAFETY: shapes and stream ownership are checked above; the kernel
         // bounds-checks every route before accessing either pair array.
         unsafe {
-            self.stream.launch_builder(&kernels.dense_system_c64)
-                .arg(regular_raw).arg(quadrature_raw)
+            self.stream
+                .launch_builder(&kernels.dense_system_c64)
+                .arg(regular_raw)
+                .arg(quadrature_raw)
                 .arg(routes.raw().ok_or_else(|| invalid("missing routes"))?)
-                .arg(coefficients.raw().ok_or_else(|| invalid("missing coefficients"))?)
+                .arg(
+                    coefficients
+                        .raw()
+                        .ok_or_else(|| invalid("missing coefficients"))?,
+                )
                 .arg(matrix.raw_mut().ok_or_else(|| invalid("missing matrix"))?)
                 .arg(rhs.raw_mut().ok_or_else(|| invalid("missing RHS"))?)
-                .arg(&n64).arg(&nr).arg(&nq)
-                .launch(LaunchConfig { grid_dim: (rows.div_ceil(128), 1, 1), block_dim: (128, 1, 1), shared_mem_bytes: 0 })
-                .map_err(|error| backend_driver_launch_error(&self.pending_error, OP, format!("{error:?}")))?;
+                .arg(&n64)
+                .arg(&nr)
+                .arg(&nq)
+                .launch(LaunchConfig {
+                    grid_dim: (rows.div_ceil(128), 1, 1),
+                    block_dim: (128, 1, 1),
+                    shared_mem_bytes: 0,
+                })
+                .map_err(|error| {
+                    backend_driver_launch_error(&self.pending_error, OP, format!("{error:?}"))
+                })?;
         }
-        if self.try_all_finite_native(matrix)? != Some(true) || self.try_all_finite_native(rhs)? != Some(true) {
+        if self.try_all_finite_native(matrix)? != Some(true)
+            || self.try_all_finite_native(rhs)? != Some(true)
+        {
             return Err(invalid("invalid pair route or non-finite assembled system"));
         }
         Ok(())
     }
-
 
     /// Enqueue a precomputed-quadrature BEM pair batch. Pair descriptors,
     /// quadrature geometry, and output remain on the device; this method does
@@ -10071,10 +10195,8 @@ impl CudaBackend {
             }
         }
         self.runtime_stats.record_library_operation();
-        match fft.exec_c32(work, fft_len * 2, inverse) {
-            Ok(()) => {}
-            Err(error) => return Err(error),
-        }
+        let width = fft_len * 2;
+        fft.exec_c32_strided(work, width, batch as usize, width, inverse)?;
         {
             let work_raw = work.raw().ok_or(BackendError::InvalidArgument {
                 operation: "real_transform",
@@ -10221,7 +10343,8 @@ impl CudaBackend {
             }
         }
         self.runtime_stats.record_library_operation();
-        fft.exec_c64(work, fft_len * 2, inverse)?;
+        let width = fft_len * 2;
+        fft.exec_c64_strided(work, width, batch as usize, width, inverse)?;
         {
             let work_raw = work.raw().ok_or(BackendError::InvalidArgument {
                 operation: "real_transform",
@@ -10300,6 +10423,16 @@ impl Backend for CudaBackend {
             if output.is_empty() {
                 return Ok(());
             }
+            if values.is_empty() {
+                // Valid offsets into an empty array describe only empty
+                // segments. No input allocation exists for the sum kernel.
+                if self.try_zero_native(output)? {
+                    return Ok(());
+                }
+                let (zeros, _staging) =
+                    try_host_staging_vec(&self.staging_stats, output.len, "segmented zero output")?;
+                return self.try_copy_h2d(&zeros, output);
+            }
             let segments =
                 u32::try_from(output.len).map_err(|_| BackendError::InvalidArgument {
                     operation: "segmented_sum",
@@ -10375,50 +10508,77 @@ impl Backend for CudaBackend {
         const OP: &str = "all_finite_native";
         self.check_pending_error()?;
         let invalid = |reason: &str| BackendError::InvalidArgument {
-            operation: OP, reason: reason.into(),
+            operation: OP,
+            reason: reason.into(),
         };
-        let bytes = values.len.checked_mul(std::mem::size_of::<T>())
+        let bytes = values
+            .len
+            .checked_mul(std::mem::size_of::<T>())
             .ok_or_else(|| invalid("buffer byte count overflow"))?;
         match values.raw() {
             Some(raw) if raw.len() == bytes && Arc::ptr_eq(raw.stream(), &self.stream) => {}
             None if values.len == 0 => return Ok(Some(true)),
             _ => return Err(invalid("invalid buffer storage or foreign stream")),
         }
-        if values.len == 0 { return Ok(Some(true)); }
+        if values.len == 0 {
+            return Ok(Some(true));
+        }
         let id = TypeId::of::<T>();
-        if id != TypeId::of::<f32>() && id != TypeId::of::<f64>()
-            && id != TypeId::of::<Complex32>() && id != TypeId::of::<Complex64>()
-        { return Ok(None); }
-        let Some(kernels) = self.validation_kernels.as_ref() else { return Ok(None); };
-        let work = u32::try_from(values.len).map_err(|_| invalid("length exceeds CUDA launch range"))?;
+        if id != TypeId::of::<f32>()
+            && id != TypeId::of::<f64>()
+            && id != TypeId::of::<Complex32>()
+            && id != TypeId::of::<Complex64>()
+        {
+            return Ok(None);
+        }
+        let Some(kernels) = self.validation_kernels.as_ref() else {
+            return Ok(None);
+        };
+        let work =
+            u32::try_from(values.len).map_err(|_| invalid("length exceeds CUDA launch range"))?;
         let count = values.len as u64;
         let value_size = std::mem::size_of::<T>() as u64;
         let real_size = std::mem::size_of::<T::Real>() as u64;
         self.try_custom_kernel_preflight()?;
-        let mut workspace = self.multi_dot_workspace.lock().map_err(|_| BackendError::OperationFailed {
-            operation: OP, reason: "validation workspace mutex poisoned".into(),
-        })?;
+        let mut workspace =
+            self.multi_dot_workspace
+                .lock()
+                .map_err(|_| BackendError::OperationFailed {
+                    operation: OP,
+                    reason: "validation workspace mutex poisoned".into(),
+                })?;
         if workspace.validation_status.is_none() {
             workspace.validation_status = Some(self.alloc_tracked(std::mem::size_of::<i32>())?);
         }
-        let status = workspace.validation_status.as_mut()
+        let status = workspace
+            .validation_status
+            .as_mut()
             .ok_or_else(|| invalid("missing status storage"))?;
-        self.stream.memset_zeros(&mut status.inner)
+        self.stream
+            .memset_zeros(&mut status.inner)
             .map_err(|error| backend_driver_transfer_error(&self.pending_error, OP, error))?;
-        let values = values.raw().ok_or_else(|| invalid("missing input storage"))?;
+        let values = values
+            .raw()
+            .ok_or_else(|| invalid("missing input storage"))?;
         self.record_custom_kernel_launch();
         // SAFETY: TypeId admits the four real/complex scalar layouts. Counts
         // and byte lengths are checked, pointers share this stream, and each
         // in-range thread reads one value and atomically updates a four-byte
         // status word initialized on the same stream before this launch.
         unsafe {
-            self.stream.launch_builder(&kernels.finite)
-                .arg(values).arg(&count).arg(&value_size).arg(&real_size).arg(&status.inner)
+            self.stream
+                .launch_builder(&kernels.finite)
+                .arg(values)
+                .arg(&count)
+                .arg(&value_size)
+                .arg(&real_size)
+                .arg(&status.inner)
                 .launch(LaunchConfig::for_num_elems(work))
                 .map_err(|error| self.custom_kernel_error(OP, format!("{error:?}")))?;
         }
         let mut result = [0_u8; std::mem::size_of::<i32>()];
-        self.stream.memcpy_dtoh(&status.inner, &mut result)
+        self.stream
+            .memcpy_dtoh(&status.inner, &mut result)
             .map_err(|error| backend_driver_transfer_error(&self.pending_error, OP, error))?;
         self.transfer_stats.record_d2h(result.len());
         Ok(Some(i32::from_ne_bytes(result) == 0))
@@ -10431,23 +10591,35 @@ impl Backend for CudaBackend {
         const OP: &str = "zero_native";
         self.check_pending_error()?;
         let invalid = |reason: &str| BackendError::InvalidArgument {
-            operation: OP, reason: reason.into(),
+            operation: OP,
+            reason: reason.into(),
         };
-        let bytes = values.len.checked_mul(std::mem::size_of::<T>())
+        let bytes = values
+            .len
+            .checked_mul(std::mem::size_of::<T>())
             .ok_or_else(|| invalid("buffer byte count overflow"))?;
         match values.raw() {
             Some(raw) if raw.len() == bytes && Arc::ptr_eq(raw.stream(), &self.stream) => {}
             None if values.len == 0 => return Ok(true),
             _ => return Err(invalid("invalid buffer storage or foreign stream")),
         }
-        if values.len == 0 { return Ok(true); }
+        if values.len == 0 {
+            return Ok(true);
+        }
         let id = TypeId::of::<T>();
-        if id != TypeId::of::<f32>() && id != TypeId::of::<f64>()
-            && id != TypeId::of::<Complex32>() && id != TypeId::of::<Complex64>()
-        { return Ok(false); }
+        if id != TypeId::of::<f32>()
+            && id != TypeId::of::<f64>()
+            && id != TypeId::of::<Complex32>()
+            && id != TypeId::of::<Complex64>()
+        {
+            return Ok(false);
+        }
         self.try_custom_kernel_preflight()?;
-        let raw = values.raw_mut().ok_or_else(|| invalid("missing output storage"))?;
-        self.stream.memset_zeros(raw)
+        let raw = values
+            .raw_mut()
+            .ok_or_else(|| invalid("missing output storage"))?;
+        self.stream
+            .memset_zeros(raw)
             .map_err(|error| backend_driver_transfer_error(&self.pending_error, OP, error))?;
         Ok(true)
     }
@@ -10541,13 +10713,16 @@ impl Backend for CudaBackend {
             reason: reason.into(),
         };
         self.check_pending_error()?;
-        let n = inverse.len.checked_mul(rhs)
+        let n = inverse
+            .len
+            .checked_mul(rhs)
             .ok_or_else(|| invalid("block length overflow"))?;
         let w = num_traits::ToPrimitive::to_f64(&omega)
             .filter(|v| v.is_finite())
             .ok_or_else(|| invalid("non-finite or unrepresentable damping"))?;
         for (buffer, expected) in [(inverse, inverse.len), (b, n), (&*x, n)] {
-            let bytes = expected.checked_mul(std::mem::size_of::<T>())
+            let bytes = expected
+                .checked_mul(std::mem::size_of::<T>())
                 .ok_or_else(|| invalid("buffer byte count overflow"))?;
             if buffer.len != expected {
                 return Err(invalid("unequal buffer lengths"));
@@ -10712,7 +10887,9 @@ impl Backend for CudaBackend {
             reason: reason.into(),
         };
         self.check_pending_error()?;
-        let n = inverse.len.checked_mul(rhs)
+        let n = inverse
+            .len
+            .checked_mul(rhs)
             .ok_or_else(|| invalid("block length overflow"))?;
         let alpha = num_traits::ToPrimitive::to_f64(&alpha)
             .filter(|v| v.is_finite())
@@ -10720,8 +10897,15 @@ impl Backend for CudaBackend {
         let beta = num_traits::ToPrimitive::to_f64(&beta)
             .filter(|v| v.is_finite())
             .ok_or_else(|| invalid("non-finite or unrepresentable beta"))?;
-        for (buffer, expected) in [(inverse, inverse.len), (b, n), (ax, n), (&*direction, n), (&*x, n)] {
-            let bytes = expected.checked_mul(std::mem::size_of::<T>())
+        for (buffer, expected) in [
+            (inverse, inverse.len),
+            (b, n),
+            (ax, n),
+            (&*direction, n),
+            (&*x, n),
+        ] {
+            let bytes = expected
+                .checked_mul(std::mem::size_of::<T>())
                 .ok_or_else(|| invalid("buffer byte count overflow"))?;
             if buffer.len != expected {
                 return Err(invalid("unequal buffer lengths"));
@@ -11206,9 +11390,15 @@ impl Backend for CudaBackend {
     }
 
     fn try_csr_jacobi_step_native<T: DeviceScalar>(
-        &self, rows: &CudaBuffer<i32>, columns: &CudaBuffer<i32>,
-        values: &CudaBuffer<T>, inverse: &CudaBuffer<T>, b: &CudaBuffer<T>,
-        x: &CudaBuffer<T>, output: &mut CudaBuffer<T>, omega: T::Real,
+        &self,
+        rows: &CudaBuffer<i32>,
+        columns: &CudaBuffer<i32>,
+        values: &CudaBuffer<T>,
+        inverse: &CudaBuffer<T>,
+        b: &CudaBuffer<T>,
+        x: &CudaBuffer<T>,
+        output: &mut CudaBuffer<T>,
+        omega: T::Real,
     ) -> BackendResult<bool> {
         self.try_csr_jacobi_step(rows, columns, values, inverse, b, x, output, omega)
     }
@@ -11855,12 +12045,19 @@ impl Backend for CudaBackend {
         self.check_pending_error()?;
         self.checked_view_descriptor(buffer, view.offset, view.len, view.stride)?;
         let invalid = |reason: &str| BackendError::InvalidArgument {
-            operation: OP, reason: reason.into(),
+            operation: OP,
+            reason: reason.into(),
         };
-        if host.len() != view.len { return Err(invalid("host/view length mismatch")); }
-        if view.len == 0 { return Ok(()); }
+        if host.len() != view.len {
+            return Err(invalid("host/view length mismatch"));
+        }
+        if view.len == 0 {
+            return Ok(());
+        }
         let element_size = std::mem::size_of::<T>();
-        let bytes = buffer.len.checked_mul(element_size)
+        let bytes = buffer
+            .len
+            .checked_mul(element_size)
             .ok_or_else(|| invalid("buffer byte count overflow"))?;
         match buffer.raw() {
             Some(raw) if raw.len() == bytes && Arc::ptr_eq(raw.stream(), &self.stream) => {}
@@ -11870,19 +12067,28 @@ impl Backend for CudaBackend {
         let host_size = std::mem::size_of_val(host);
         // SAFETY: BufferElement admits scalar byte copies. This byte slice
         // spans exactly the mutable destination host slice, whose borrow remains live.
-        let host_bytes = unsafe { std::slice::from_raw_parts_mut(host.as_mut_ptr().cast::<u8>(), host_size) };
+        let host_bytes =
+            unsafe { std::slice::from_raw_parts_mut(host.as_mut_ptr().cast::<u8>(), host_size) };
         let raw = buffer.raw().ok_or_else(|| invalid("missing storage"))?;
         let chunk = if view.stride == 1 { view.len } else { 1 };
-        let chunk_bytes = chunk.checked_mul(element_size)
+        let chunk_bytes = chunk
+            .checked_mul(element_size)
             .ok_or_else(|| invalid("transfer byte count overflow"))?;
         for index in (0..view.len).step_by(chunk) {
-            let start = view.checked_element_index(index)?.checked_mul(element_size)
+            let start = view
+                .checked_element_index(index)?
+                .checked_mul(element_size)
                 .ok_or_else(|| invalid("view byte offset overflow"))?;
-            let end = start.checked_add(chunk_bytes)
+            let end = start
+                .checked_add(chunk_bytes)
                 .ok_or_else(|| invalid("view byte end overflow"))?;
             let host_start = index * element_size;
             let source = raw.slice(start..end);
-            self.stream.memcpy_dtoh(&source, &mut host_bytes[host_start..host_start + chunk_bytes])
+            self.stream
+                .memcpy_dtoh(
+                    &source,
+                    &mut host_bytes[host_start..host_start + chunk_bytes],
+                )
                 .map_err(|error| backend_driver_transfer_error(&self.pending_error, OP, error))?;
         }
         self.transfer_stats.record_d2h(host_size);
@@ -11899,12 +12105,19 @@ impl Backend for CudaBackend {
         self.check_pending_error()?;
         self.checked_view_descriptor(buffer, view.offset, view.len, view.stride)?;
         let invalid = |reason: &str| BackendError::InvalidArgument {
-            operation: OP, reason: reason.into(),
+            operation: OP,
+            reason: reason.into(),
         };
-        if host.len() != view.len { return Err(invalid("host/view length mismatch")); }
-        if view.len == 0 { return Ok(()); }
+        if host.len() != view.len {
+            return Err(invalid("host/view length mismatch"));
+        }
+        if view.len == 0 {
+            return Ok(());
+        }
         let element_size = std::mem::size_of::<T>();
-        let bytes = buffer.len.checked_mul(element_size)
+        let bytes = buffer
+            .len
+            .checked_mul(element_size)
             .ok_or_else(|| invalid("buffer byte count overflow"))?;
         match buffer.raw() {
             Some(raw) if raw.len() == bytes && Arc::ptr_eq(raw.stream(), &self.stream) => {}
@@ -11914,19 +12127,28 @@ impl Backend for CudaBackend {
         let host_size = std::mem::size_of_val(host);
         // SAFETY: BufferElement admits scalar byte copies. This byte slice
         // spans exactly the immutable source host slice, whose borrow remains live.
-        let host_bytes = unsafe { std::slice::from_raw_parts(host.as_ptr().cast::<u8>(), host_size) };
+        let host_bytes =
+            unsafe { std::slice::from_raw_parts(host.as_ptr().cast::<u8>(), host_size) };
         let raw = buffer.raw_mut().ok_or_else(|| invalid("missing storage"))?;
         let chunk = if view.stride == 1 { view.len } else { 1 };
-        let chunk_bytes = chunk.checked_mul(element_size)
+        let chunk_bytes = chunk
+            .checked_mul(element_size)
             .ok_or_else(|| invalid("transfer byte count overflow"))?;
         for index in (0..view.len).step_by(chunk) {
-            let start = view.checked_element_index(index)?.checked_mul(element_size)
+            let start = view
+                .checked_element_index(index)?
+                .checked_mul(element_size)
                 .ok_or_else(|| invalid("view byte offset overflow"))?;
-            let end = start.checked_add(chunk_bytes)
+            let end = start
+                .checked_add(chunk_bytes)
                 .ok_or_else(|| invalid("view byte end overflow"))?;
             let host_start = index * element_size;
             let mut destination = raw.slice_mut(start..end);
-            self.stream.memcpy_htod(&host_bytes[host_start..host_start + chunk_bytes], &mut destination)
+            self.stream
+                .memcpy_htod(
+                    &host_bytes[host_start..host_start + chunk_bytes],
+                    &mut destination,
+                )
                 .map_err(|error| backend_driver_transfer_error(&self.pending_error, OP, error))?;
         }
         self.transfer_stats.record_h2d(host_size);
@@ -12032,12 +12254,13 @@ impl Backend for CudaBackend {
         } else {
             1
         };
-        let chunk_bytes = chunk_len.checked_mul(element_size).ok_or_else(|| {
-            BackendError::InvalidArgument {
-                operation: "copy_views_d2d",
-                reason: "copy byte count overflow".into(),
-            }
-        })?;
+        let chunk_bytes =
+            chunk_len
+                .checked_mul(element_size)
+                .ok_or_else(|| BackendError::InvalidArgument {
+                    operation: "copy_views_d2d",
+                    reason: "copy byte count overflow".into(),
+                })?;
         for index in (0..source_view.len).step_by(chunk_len) {
             let source_byte = source_view
                 .checked_element_index(index)?
@@ -16203,13 +16426,14 @@ impl Backend for CudaBackend {
                 operation: "spmv_prebaked",
                 reason: "non-empty y has no device allocation".into(),
             })?;
-        let mut preprocessed = prebaked
-            .desc_lock
-            .lock()
-            .map_err(|_| BackendError::OperationFailed {
-                operation: "spmv_prebaked",
-                reason: "SpMV descriptor lock poisoned".into(),
-            })?;
+        let mut preprocessed =
+            prebaked
+                .desc_lock
+                .lock()
+                .map_err(|_| BackendError::OperationFailed {
+                    operation: "spmv_prebaked",
+                    reason: "SpMV descriptor lock poisoned".into(),
+                })?;
         if prebaked.x_desc.is_null() || prebaked.y_desc.is_null() {
             return Err(BackendError::InvalidArgument {
                 operation: "spmv_prebaked",
@@ -16401,10 +16625,14 @@ impl Backend for CudaBackend {
         }
         // SpMV preprocessing mutates descriptor analysis state. Serialize SpMM
         // submissions against it as well as against scalar descriptor retargeting.
-        let _matrix_guard = prebaked.desc_lock.lock().map_err(|_| BackendError::OperationFailed {
-            operation: "spmm_prebaked",
-            reason: "sparse descriptor lock poisoned".into(),
-        })?;
+        let _matrix_guard =
+            prebaked
+                .desc_lock
+                .lock()
+                .map_err(|_| BackendError::OperationFailed {
+                    operation: "spmm_prebaked",
+                    reason: "sparse descriptor lock poisoned".into(),
+                })?;
 
         let (xp, _xg) = buf_ptr(x, &self.stream).ok_or_else(|| BackendError::InvalidArgument {
             operation: "spmm_prebaked",

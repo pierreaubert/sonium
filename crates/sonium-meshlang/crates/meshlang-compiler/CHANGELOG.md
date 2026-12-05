@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+- Verified that explicit fragments preserve both material groups and a shared interface
+  in both Gmsh backends. Added cavity-volume and flux checks and fuzzed valid
+  parameterized geometry through both emitters.
+
 ## 0.2.0
 
 ### Changed

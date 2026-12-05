@@ -2,11 +2,11 @@
 
 use ed25519_zebra::{SigningKey, VerificationKeyBytes};
 use meshlang_compiler::{
-    FilesystemPackageRegistry, REGISTRY_PACKAGE_INDEX_SCHEMA_VERSION, RegistryPackageDiscovery,
+    imports::ImportResolver, FilesystemPackageRegistry, RegistryPackageDiscovery,
     RegistryPackageIndex, RegistryPackageIndexEnvelope, RegistryPackageIndexSignature,
     RegistryPackageManifest, RegistryPackageModule, RegistryPackageTransport,
     RegistryPackageTransportError, RegistrySignaturePolicy, RegistryTrustAnchor,
-    imports::ImportResolver,
+    REGISTRY_PACKAGE_INDEX_SCHEMA_VERSION,
 };
 use sonium_qa_support::QaResult;
 use std::time::Instant;

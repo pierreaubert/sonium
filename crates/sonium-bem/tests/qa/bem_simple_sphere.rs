@@ -11,7 +11,7 @@ use sonium_qa::rigid_sphere_surface_relative_l2_error;
 use sonium_xem::io::binary_output_dir;
 use std::f64::consts::PI;
 
-fn test_simple_sphere() {
+fn test_simple_sphere() -> sonium_qa::QaResult {
     let radius = 0.1;
     let speed_of_sound = 343.0;
     let density = 1.21;
@@ -91,12 +91,26 @@ fn test_simple_sphere() {
         "area-weighted complex surface error is {:.3}%",
         100.0 * surface_error
     );
+    sonium_qa::QaResult::passed("legacy.qa-bem-simple-sphere")
+        .requested_backend("cpu")
+        .actual_backend("cpu")
+        .metric("relative_residual", relative_residual)
+        .maximum("relative_residual", 1e-8)
+        .metric("surface_pressure_relative_l2", surface_error)
+        .maximum("surface_pressure_relative_l2", 0.01)
+        .metric("rhs_norm", rhs_norm)
 }
 
 fn main() {
     let result = std::panic::catch_unwind(test_simple_sphere);
     match result {
-        Ok(()) => println!("SUCCESS"),
+        Ok(record) => {
+            println!(
+                "QA_RESULT: {}",
+                record.to_json_line().expect("sphere metrics")
+            );
+            println!("SUCCESS");
+        }
         Err(_) => {
             println!("FAILED");
             std::process::exit(1);

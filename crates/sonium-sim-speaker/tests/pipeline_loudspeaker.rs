@@ -8,10 +8,9 @@
 use sonium_sim_speaker::cea2034_output::{
     ANGLES_PER_PLANE, TOTAL_EVAL_POINTS, generate_eval_points,
 };
-use sonium_sim_speaker::model::{
-    CabinetDimensions, DriverConfig, LoudspeakerModel, SeparatorConfig, SimulationConfig,
-    SpeakerMaterialAssignment,
-};
+#[path = "../qualification/frozen_cabinet.rs"]
+mod frozen_cabinet;
+
 use sonium_sim_speaker::simulation::{
     SolverConfig as SpeakerSolverConfig, try_run_simulation_with_config,
 };
@@ -44,54 +43,11 @@ fn baffled_piston_on_axis_spl(
 }
 
 pub fn validate_loudspeaker_bem_pipeline() -> Result<(), String> {
-    let woofer_radius = 0.065;
-    let woofer_velocity = 0.001;
-    let frequency = 1000.0;
-    let c = 343.0;
-    let rho = 1.21;
+    let model = frozen_cabinet::frozen_cabinet();
+    let frequency = model.simulation.freq_start;
+    let c = model.simulation.speed_of_sound;
+    let rho = model.simulation.air_density;
     let distance = 1.0;
-
-    let model = LoudspeakerModel {
-        cabinet: CabinetDimensions {
-            height: 0.36,
-            width: 0.22,
-            depth: 0.20,
-        },
-        woofer: DriverConfig {
-            radius: woofer_radius,
-            x_offset: 0.0,
-            y_offset: -0.055,
-            piston_velocity: woofer_velocity,
-            transfer_function: None,
-            driver_model: None,
-            cone: None,
-        },
-        tweeter: DriverConfig {
-            radius: 0.012,
-            x_offset: 0.0,
-            y_offset: 0.095,
-            piston_velocity: 0.0,
-            transfer_function: None,
-            driver_model: None,
-            cone: None,
-        },
-        separator: SeparatorConfig {
-            y_position: 0.035,
-            thickness: 0.012,
-        },
-        waveguide: None,
-        materials: SpeakerMaterialAssignment::default(),
-        simulation: SimulationConfig {
-            freq_start: frequency,
-            freq_end: frequency,
-            freq_points: 1,
-            speed_of_sound: c,
-            air_density: rho,
-            max_mesh_frequency: Some(frequency),
-        },
-        additional_drivers: Vec::new(),
-        product_design: None,
-    };
     model.validate()?;
 
     let eval_points = generate_eval_points(model.baffle_center());
@@ -110,8 +66,14 @@ pub fn validate_loudspeaker_bem_pipeline() -> Result<(), String> {
     let fixture = CeaFixtureMetrics::from_spl_row(result.spl.row(0))?;
     let on_axis = fixture.on_axis;
     let off_axis = fixture.horizontal_60;
-    let reference =
-        baffled_piston_on_axis_spl(woofer_radius, woofer_velocity, frequency, distance, rho, c);
+    let reference = baffled_piston_on_axis_spl(
+        model.woofer.radius,
+        model.woofer.piston_velocity,
+        frequency,
+        distance,
+        rho,
+        c,
+    );
 
     println!("Loudspeaker BEM full-pipeline physics validation:");
     println!("  on-axis SPL: {on_axis:.2} dB, baffled-piston reference: {reference:.2} dB");

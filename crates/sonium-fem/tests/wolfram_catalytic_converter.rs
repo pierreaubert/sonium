@@ -287,8 +287,10 @@ struct WolframReference {
 fn wolfram_reference() -> Option<WolframReference> {
     let Some(executable) = env::var_os("WOLFRAMSCRIPT") else {
         return Some(
-            serde_json::from_str(include_str!("../../sonium-qa/wolfram/goldens/catalytic_converter.json"))
-                .expect("parse checked-in Wolfram catalytic-converter reference"),
+            serde_json::from_str(include_str!(
+                "../../sonium-qa/wolfram/goldens/catalytic_converter.json"
+            ))
+            .expect("parse checked-in Wolfram catalytic-converter reference"),
         );
     };
     let script = sonium_qa_support::corpus_dir().join("wolfram/catalytic_converter.wls");

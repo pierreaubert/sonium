@@ -130,9 +130,8 @@ pub(crate) fn trajectory(
     }
     let initial_work_state = audit_coupled.then(|| endpoint(&state)).transpose()?;
     let write = |writer: &mut dyn Write, state: &native::Coupled| -> Result<(), String> {
-        let _span = native::multirate::profile::span(
-            native::multirate::profile::stage::HISTORY_WRITE,
-        );
+        let _span =
+            native::multirate::profile::span(native::multirate::profile::stage::HISTORY_WRITE);
         let row = serde_json::json!({"time":state.mechanics.time,
             "original_histories":history::observe(state, macro_dt.min(state.timestep_limit()))?,
             "full_case_qualified":false,"physical_work_certified":false});

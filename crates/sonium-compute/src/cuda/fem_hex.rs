@@ -49,13 +49,22 @@ impl CudaBackend {
         if let Some(kernels) = cache.as_ref() {
             return Ok(Arc::clone(kernels));
         }
-        let ptx = crate::backend::catch_backend_panic(OP, || compile_ptx(SOURCE))?.map_err(failed)?;
+        let ptx =
+            crate::backend::catch_backend_panic(OP, || compile_ptx(SOURCE))?.map_err(failed)?;
         let module = self.context().load_module(ptx).map_err(failed)?;
         let kernels = Arc::new(CudaHexKernels {
-            action: module.load_function("sonium_hex_partial_c64").map_err(failed)?,
-            scaled_action: module.load_function("sonium_hex_partial_scaled_c64").map_err(failed)?,
-            scatter: module.load_function("sonium_hex_scatter_c64").map_err(failed)?,
-            material: module.load_function("sonium_hex_material_c64").map_err(failed)?,
+            action: module
+                .load_function("sonium_hex_partial_c64")
+                .map_err(failed)?,
+            scaled_action: module
+                .load_function("sonium_hex_partial_scaled_c64")
+                .map_err(failed)?,
+            scatter: module
+                .load_function("sonium_hex_scatter_c64")
+                .map_err(failed)?,
+            material: module
+                .load_function("sonium_hex_material_c64")
+                .map_err(failed)?,
         });
         *cache = Some(Arc::clone(&kernels));
         Ok(kernels)

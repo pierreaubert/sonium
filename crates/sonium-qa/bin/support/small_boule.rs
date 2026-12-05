@@ -14,8 +14,9 @@ use std::collections::BTreeMap;
 #[path = "small_boule_events.rs"]
 pub mod events;
 
-const STARTER: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/original_starter.rad");
+const STARTER: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/small_boule/original_starter.rad"
+);
 const STARTER_SHA: &str = "f80552da087d5e20c266a0f7b621cb9c81a4be58b58531947ab0d4fc3aada6ee";
 const IGSTI_STARTER: &str = include_str!(
     "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/igsti/small_boule_igsti/original_starter.rad"

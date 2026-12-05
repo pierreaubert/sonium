@@ -339,8 +339,12 @@ fn history_checks(
         let mut parity_slack = 0.0_f64;
         for native in natives {
             for source in refs {
-                let (error, norm, _) =
-                    rms_pair(native, &native.channels[name], source, &source.channels[name]);
+                let (error, norm, _) = rms_pair(
+                    native,
+                    &native.channels[name],
+                    source,
+                    &source.channels[name],
+                );
                 if norm > 0. {
                     parity_slack = parity_slack.max(error / norm);
                 }

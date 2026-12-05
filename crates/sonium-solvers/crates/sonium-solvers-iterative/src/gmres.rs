@@ -708,6 +708,8 @@ where
     // when the first cycle already converges.
     let alloc_m = m;
     let mut v = FlatBasis::new(alloc_m + 1, n);
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(v.allocated_bytes());
 
     let mut h: sonium_solvers_core::dense::DenseMatrix<T> =
         sonium_solvers_core::dense::DenseMatrix::from_elem(alloc_m + 1, alloc_m, T::zero());
@@ -799,6 +801,8 @@ where
             precond.apply_into(&op_buf, &mut w);
             op_counts.preconditioner_count += 1;
 
+            #[cfg(feature = "krylov-profiling")]
+            let orthogonalization = super::krylov_profiling::orthogonalization_timer();
             // Classical Gram-Schmidt with DGKS reorthogonalisation, batched.
             //
             // Pass 1 collects every projection coefficient against the basis
@@ -840,6 +844,9 @@ where
                     next_v[k] = w[k] * inv_norm;
                 }
             }
+
+            #[cfg(feature = "krylov-profiling")]
+            drop(orthogonalization);
 
             // Apply previous Givens rotations
             for i in 0..j {
@@ -1026,6 +1033,8 @@ where
                 // Stalling: double restart parameter
                 m = (m * 2).min(max_m);
                 v.resize_vectors(m + 1);
+                #[cfg(feature = "krylov-profiling")]
+                super::krylov_profiling::observe_basis_bytes(v.allocated_bytes());
                 h = sonium_solvers_core::dense::DenseMatrix::from_elem(m + 1, m, T::zero());
                 cs = Vec::with_capacity(m);
                 sn = Vec::with_capacity(m);

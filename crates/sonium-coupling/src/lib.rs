@@ -39,5 +39,7 @@ pub use monolithic::{
     build_pressure_port_field_split_preconditioner_with_blr,
     build_pressure_port_field_split_preconditioner_with_sparse_lu, build_velocity_mode_hmatrix,
 };
-pub use power::{InterfacePowerLedger, PowerLedgerError};
+pub use power::{
+    BoundPowerAudit, BoundPowerError, FacePower, InterfacePowerLedger, PowerLedgerError,
+};
 pub use trace::{ApertureFace, ApertureTrace, TraceSchemaError};

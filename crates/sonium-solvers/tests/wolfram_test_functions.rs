@@ -16,9 +16,8 @@ const TOL_ZERO_ABS: f64 = 1e-9;
 
 #[test]
 fn wolfram_test_functions() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "test_functions.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "test_functions.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let values: serde_json::Value = ref_json["values"].clone();
 
@@ -49,8 +48,11 @@ fn wolfram_test_functions() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: max_err,
+        metric: "nonzero_relative_error".to_string(),
+        unit: "ratio".to_string(),
+        error: max_err,
         tolerance: TOL_REL,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

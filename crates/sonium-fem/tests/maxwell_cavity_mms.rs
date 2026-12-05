@@ -76,8 +76,17 @@ fn solve_dense(mut matrix: Vec<Vec<f64>>, mut rhs: Vec<f64>) -> Vec<f64> {
     rhs
 }
 
-fn cavity_l2_error(cells_per_axis: usize) -> f64 {
-    let mesh = unit_cube_tetrahedra(cells_per_axis);
+fn cavity_l2_error(cells_per_axis: usize, reverse_half: bool) -> f64 {
+    let mut mesh = unit_cube_tetrahedra(cells_per_axis);
+    if reverse_half {
+        for element in mesh.elements.iter_mut().step_by(2) {
+            element.nodes.swap(0, 1);
+        }
+        // Local boundary-face indices belong to the old numbering. PEC
+        // constraints below are recovered from physical edge coordinates.
+        mesh.boundaries.clear();
+        mesh.invalidate_caches();
+    }
     let space = HcurlSpace::new();
     let maps = space.local_to_global_all(&mesh);
     let topology = MeshTopology::build(&mesh);
@@ -181,8 +190,8 @@ fn cavity_l2_error(cells_per_axis: usize) -> f64 {
 
 #[test]
 fn maxwell_pec_cavity_manufactured_solution_converges_under_refinement() {
-    let coarse = cavity_l2_error(2);
-    let fine = cavity_l2_error(4);
+    let coarse = cavity_l2_error(2, false);
+    let fine = cavity_l2_error(4, false);
     eprintln!("Maxwell cavity MMS relative L2: n=2 {coarse:.15e}, n=4 {fine:.15e}");
     // These values were reproduced by the pre-B1 assembly at 44e1531d,
     // using the per-element map API that existed at that commit. Keep a
@@ -194,4 +203,121 @@ fn maxwell_pec_cavity_manufactured_solution_converges_under_refinement() {
         "cavity MMS did not converge: {coarse:.3e} → {fine:.3e}"
     );
     assert!(fine < 0.35, "fine-mesh cavity MMS error {fine:.3e}");
+}
+
+#[test]
+fn maxwell_cavity_matches_independent_mfem_field_on_three_meshes() {
+    let references: serde_json::Value = serde_json::from_str(include_str!(
+        "../../sonium-qa/mfem/mfem_maxwell_cavity.json"
+    ))
+    .unwrap();
+    assert_eq!(references["mfem_version"], "4.5.2");
+    let levels = references["levels"].as_array().unwrap();
+    assert_eq!(levels.len(), 3);
+    let mut previous = f64::INFINITY;
+    for level in levels {
+        let n = level["cells_per_axis"].as_u64().unwrap() as usize;
+        let expected = level["relative_l2"].as_f64().unwrap();
+        let forward = cavity_l2_error(n, false);
+        let reversed = cavity_l2_error(n, true);
+        println!(
+            "PEC cavity n={n} MFEM={expected:.12e} Sonium={forward:.12e} reversed={reversed:.12e}"
+        );
+        // The independent load and error quadratures need not coincide.
+        assert!((forward - expected).abs() < 2e-6);
+        assert!((reversed - forward).abs() < 2e-6);
+        assert!(forward < previous);
+        previous = forward;
+    }
+}
+
+#[test]
+fn repeated_pec_cavity_modes_have_the_expected_mass_subspace() {
+    use sonium_solvers::{CsrMatrix, FeastConfig, eigenvalue_count_in_interval, feast_generalized};
+
+    let mut previous_subspace_error = f64::INFINITY;
+    for n in [2, 3, 4] {
+        let mesh = unit_cube_tetrahedra(n);
+        let space = HcurlSpace::new();
+        let topology = MeshTopology::build(&mesh);
+        let mut count = 0;
+        let free: Vec<_> = topology
+            .edges
+            .iter()
+            .map(|&(a, b)| {
+                (!on_pec_boundary(mesh.nodes[a], mesh.nodes[b])).then(|| {
+                    let local = count;
+                    count += 1;
+                    local
+                })
+            })
+            .collect();
+        let reduce = |form: MaxwellForm| {
+            let assembled = assemble_bilinear_checked(&form, &space, &space, &mesh, 7).unwrap();
+            let entries = assembled
+                .rows
+                .iter()
+                .zip(&assembled.cols)
+                .zip(&assembled.values)
+                .filter_map(|((&row, &column), value)| Some((free[row]?, free[column]?, value.re)))
+                .collect();
+            CsrMatrix::from_triplets(count, count, entries)
+        };
+        let curl = reduce(MaxwellForm::from_coefficients(1.0, Complex64::ZERO));
+        let mass = reduce(MaxwellForm::from_coefficients(
+            0.0,
+            Complex64::new(1.0, 0.0),
+        ));
+        // The PEC gradient kernel is at zero. The first nonzero cluster is
+        // 2*pi^2, with multiplicity three, and the next is 3*pi^2.
+        assert_eq!(
+            eigenvalue_count_in_interval(&curl, &mass, 1e-6, 13.0).unwrap(),
+            0
+        );
+        let cluster = feast_generalized(&curl, &mass, 13.0, 26.0, &FeastConfig::default())
+            .expect("first PEC nonzero spectral cluster");
+        assert!(cluster.converged, "{:?}", cluster.residual_norms);
+        assert_eq!(cluster.eigenvalues.len(), 3);
+
+        // Integrate the L2 inner products between the numerical modes and
+        // the three analytic unit-norm modes. The overlaps are invariant
+        // to phase and basis rotations within the repeated eigenspace.
+        let mut overlaps = [[0.0; 3]; 3];
+        for (element, map) in space.local_to_global_all(&mesh).iter().enumerate() {
+            for quad in QuadratureRule::new(mesh.elements[element].element_type, 7).iter() {
+                let point = physical_point(&mesh, element, quad.xi(), quad.eta(), quad.zeta());
+                let basis = space.tabulate(&mesh, element, quad.xi(), quad.eta(), quad.zeta());
+                let sines = [point.x, point.y, point.z].map(|coord| (PI * coord).sin());
+                let exact_components = [
+                    2.0 * sines[1] * sines[2],
+                    2.0 * sines[0] * sines[2],
+                    2.0 * sines[0] * sines[1],
+                ];
+                for (mode, row) in overlaps.iter_mut().enumerate() {
+                    for (component, overlap) in row.iter_mut().enumerate() {
+                        let numerical: f64 = map
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(local, &global)| {
+                                Some(
+                                    cluster.eigenvectors[(free[global]?, mode)]
+                                        * basis.vector_value(local, component),
+                                )
+                            })
+                            .sum();
+                        *overlap +=
+                            quad.weight * basis.det_j * exact_components[component] * numerical;
+                    }
+                }
+            }
+        }
+        let sum_norms: f64 = overlaps.iter().flatten().map(|entry| entry * entry).sum();
+        let error = (1.0 - sum_norms / 3.0).max(0.0).sqrt();
+        println!(
+            "PEC n={n} eigenvalues={:?} mass_subspace_error={error:e}",
+            cluster.eigenvalues
+        );
+        assert!(error < previous_subspace_error && error < 0.65);
+        previous_subspace_error = error;
+    }
 }

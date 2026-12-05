@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 
 use meshlang_compiler::imports::ImportResolver;
 use meshlang_compiler::{
-    CANONICAL_IR_PREVIEW_SCHEMA_VERSION, CanonicalIrPreviewEnvelope,
-    REGISTRY_PREVIEW_SCHEMA_VERSION, RegistryPreviewModule,
     preview_canonical_ir_with_registry_json, registry_preview_manifest_hash,
+    CanonicalIrPreviewEnvelope, RegistryPreviewModule, CANONICAL_IR_PREVIEW_SCHEMA_VERSION,
+    REGISTRY_PREVIEW_SCHEMA_VERSION,
 };
 use serde_json::json;
 use sonium_qa_support::QaResult;

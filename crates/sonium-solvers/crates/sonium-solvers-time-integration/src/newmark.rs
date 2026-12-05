@@ -1196,7 +1196,12 @@ where
     Ok(result)
 }
 
-/// Reverse-mode sensitivities for a stored Newmark trajectory.
+/// Reverse-mode sensitivities of a Newmark trajectory.
+///
+/// The initial displacement, velocity, and acceleration cotangents are
+/// partial derivatives with the other initial inputs held fixed. Use
+/// [`Self::equilibrium_initial_gradients`] when acceleration was computed
+/// from initial force balance.
 #[derive(Debug, Clone)]
 pub struct NewmarkAdjointResult<T: ComplexField> {
     /// Cotangent of each force sample `f_{n+1}`.
@@ -1209,7 +1214,100 @@ pub struct NewmarkAdjointResult<T: ComplexField> {
     pub initial_acceleration_gradient: Vec<T>,
 }
 
+/// Initial gradients after applying the equilibrium acceleration chain rule.
+#[derive(Debug, Clone)]
+pub struct EquilibriumInitialGradients<T: ComplexField> {
+    /// Total gradient with respect to initial displacement.
+    pub displacement: Vec<T>,
+    /// Total gradient with respect to initial velocity.
+    pub velocity: Vec<T>,
+    /// Gradient with respect to the separate initial force sample.
+    pub force: Vec<T>,
+}
+
 impl<T: ComplexField> NewmarkAdjointResult<T> {
+    /// Pull back the initial acceleration gradient through force balance.
+    ///
+    /// For `M a₀ = f₀ − C v₀ − K u₀` with fixed operators, solve
+    /// `Mᴴ q = ∂J/∂a₀`. The displacement and velocity corrections are
+    /// `−Kᴴ q` and `−Cᴴ q`; the separate force cotangent is `q`.
+    /// The caller supplies the Hermitian mass solve. For Newmark's
+    /// mass-normalized equations, supply the identity solve and the
+    /// mass-normalized stiffness, damping, and force representation.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for inconsistent dimensions, non-finite data,
+    /// unsupported adjoint operations, or a failed mass solve.
+    pub fn equilibrium_initial_gradients<C, K, S>(
+        &self,
+        damping: Option<&C>,
+        stiffness: &K,
+        adjoint_mass_solve: S,
+    ) -> Result<EquilibriumInitialGradients<T>, SolverError>
+    where
+        C: LinearOperator<T>,
+        K: LinearOperator<T>,
+        S: FnOnce(&[T]) -> Result<Vec<T>, SolverError>,
+    {
+        let operation = "initial equilibrium adjoint";
+        let n = self.initial_acceleration_gradient.len();
+        for (gradient, name) in [
+            (
+                &self.initial_displacement_gradient,
+                "initial displacement gradient",
+            ),
+            (&self.initial_velocity_gradient, "initial velocity gradient"),
+            (
+                &self.initial_acceleration_gradient,
+                "initial acceleration gradient",
+            ),
+        ] {
+            validate_callback_vector(gradient, n, operation, name)?;
+        }
+        admit_adjoint_hermitian(stiffness, n)?;
+        if let Some(damping) = damping {
+            admit_adjoint_hermitian(damping, n)?;
+        }
+        let force = catch_unwind(AssertUnwindSafe(|| {
+            adjoint_mass_solve(&self.initial_acceleration_gradient)
+        }))
+        .map_err(|payload| SolverError::OperationFailed {
+            operation,
+            reason: panic_reason(payload),
+        })??;
+        validate_callback_vector(&force, n, operation, "Hermitian mass solve output")?;
+
+        let stiffness_term = stiffness.try_apply_hermitian(&force)?;
+        let displacement: Vec<_> = self
+            .initial_displacement_gradient
+            .iter()
+            .zip(stiffness_term)
+            .map(|(&gradient, correction)| gradient - correction)
+            .collect();
+        let mut velocity = self.initial_velocity_gradient.clone();
+        if let Some(damping) = damping {
+            for (gradient, correction) in velocity
+                .iter_mut()
+                .zip(damping.try_apply_hermitian(&force)?)
+            {
+                *gradient -= correction;
+            }
+        }
+        validate_callback_vector(
+            &displacement,
+            n,
+            operation,
+            "equilibrium displacement gradient",
+        )?;
+        validate_callback_vector(&velocity, n, operation, "equilibrium velocity gradient")?;
+        Ok(EquilibriumInitialGradients {
+            displacement,
+            velocity,
+            force,
+        })
+    }
+
     /// Return whether every adjoint gradient entry is finite.
     pub fn is_finite(&self) -> bool {
         self.force_gradient

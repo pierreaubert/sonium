@@ -22,14 +22,18 @@ use sonium_qa::{QaResult, QaStatus, rad::oc_golden::Golden};
 use std::{io::Read, process::ExitCode};
 
 const ID: &str = "fem.opencourant.damped-composite.native-parity.v1";
-const ORIGINAL_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/original_engine.rad");
-const REFINED_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/refined_engine.rad");
-const DENSE_ORIGINAL_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_original_engine.rad");
-const DENSE_REFINED_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_refined_engine.rad");
+const ORIGINAL_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/original_engine.rad"
+);
+const REFINED_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/refined_engine.rad"
+);
+const DENSE_ORIGINAL_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_original_engine.rad"
+);
+const DENSE_REFINED_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_refined_engine.rad"
+);
 const DENSE_ORIGINAL: &[u8] = include_bytes!(
     "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/damp/new_test_v11/dense_original_reference.json.gz"
 );

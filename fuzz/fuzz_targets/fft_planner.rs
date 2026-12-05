@@ -2,8 +2,11 @@
 
 use libfuzzer_sys::fuzz_target;
 use num_complex::Complex64;
-use sonium_fft::rustfft_compat::{Fft as CompatFft, FftPlanner as CompatFftPlanner};
+use sonium_fft::rustfft_compat::FftPlanner as CompatFftPlanner;
 use sonium_fft::{FftDirection, FftPlanner};
+
+#[path = "../../crates/sonium-fft/fuzz/fuzz_targets/forward_oracle.rs"]
+mod forward_oracle;
 
 fuzz_target!(|data: &[u8]| {
     if data.len() < 4 {
@@ -39,9 +42,9 @@ fuzz_target!(|data: &[u8]| {
     let mut scratch = vec![Complex64::new(0.0, 0.0); required_scratch + scratch_extra];
 
     forward.process_with_scratch(&mut buffer, &mut scratch);
-    assert!(buffer
-        .iter()
-        .all(|value| value.re.is_finite() && value.im.is_finite()));
+    for (input, output) in expected.chunks_exact(n).zip(buffer.chunks_exact(n)) {
+        forward_oracle::assert_forward(input, output);
+    }
 
     scratch.fill(Complex64::new(0.0, 0.0));
     inverse.process_with_scratch(&mut buffer, &mut scratch);

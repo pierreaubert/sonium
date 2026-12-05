@@ -118,13 +118,13 @@ fn gating_block_count_and_energy() {
 fn gating_blocks_retain_whole_program_beyond_initial_capacity() {
     // Integrated loudness is a whole-program gated mean: blocks
     // past the initial capacity must be retained, not dropped.
-    // Program: 2 s loud sine, then 12 s far below the -70 LUFS
+    // Program: 12 s loud sine, then 12 s far below the -70 LUFS
     // absolute gate. With the old drop-oldest cap (>100 blocks in
     // tests) every above-gate block was evicted and the result
     // collapsed to -inf; retained, it stays finite and reflects
     // the loud passage.
     let sr = 48000;
-    let loud_frames = sr * 2;
+    let loud_frames = sr * 12;
     let quiet_frames = sr * 12;
     let num_frames = loud_frames + quiet_frames;
     let mut samples = vec![0.0f32; num_frames * 2];

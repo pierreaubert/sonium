@@ -10,7 +10,9 @@
 use num_complex::{Complex32, Complex64};
 use serde_json::{Value, json};
 use sonium_compute::CapabilityState;
-use sonium_qa_support::{QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact};
+use sonium_qa_support::{
+    QaResult, cuda_hardware_provenance, required_cuda_backend, write_qa_artifact,
+};
 use sonium_solvers::{
     BackendKrylovCapability, CsrMatrix, LinearSolveBackend, LinearSolveConfig, LinearSolveFallback,
     LinearSolverType, backend_krylov_capability_matrix, solve_complex, solve_real,

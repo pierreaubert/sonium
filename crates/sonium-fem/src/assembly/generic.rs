@@ -36,7 +36,7 @@ fn quad_cache() -> &'static QuadRuleCache {
 /// while bumping the refcount, so per-element assembly no longer pays a
 /// rule clone (points/weights vectors) under a mutex for every element
 /// (Phase B1).
-pub(super) fn cached_quadrature_rule(
+pub(crate) fn cached_quadrature_rule(
     elem_type: ElementType,
     quad_order: usize,
 ) -> Arc<QuadratureRule> {

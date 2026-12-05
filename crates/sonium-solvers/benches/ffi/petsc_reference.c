@@ -9,6 +9,14 @@
  * tol:     1e-6 (default)
  * max_iter: 500 (default)
  *
+ * Single-rank diagnostics:
+ *   ilu  -pc_factor_levels <k>
+ *   ilut -mat_superlu_ilu_droptol <value> -mat_superlu_ilu_fillfactor <value>
+ *   amg  -sonium_amg_diagnostics
+ *
+ * Factor metrics are null when the selected PETSc factor backend does not
+ * expose them. The optional AMG profile uses PETSc's level-zero apply event.
+ *
  * Output: JSON to stdout with timing and convergence info.
  *
  * Build:
@@ -113,6 +121,7 @@ int main(int argc, char **argv) {
     PetscInt   nrows, nnz, its;
     PetscReal  rnorm, bnorm;
     PetscLogDouble t_setup_start, t_setup_end, t_solve_start, t_solve_end;
+    PetscBool amg_diagnostics = PETSC_FALSE;
 
     const char *matrix_path;
     const char *solver_name  = "gmres";
@@ -179,7 +188,13 @@ int main(int argc, char **argv) {
     PetscCall(KSPGetPC(ksp, &pc));
     if      (strcmp(precond_name, "none")   == 0) PetscCall(PCSetType(pc, PCNONE));
     else if (strcmp(precond_name, "jacobi") == 0) PetscCall(PCSetType(pc, PCJACOBI));
-    else if (strcmp(precond_name, "ilu")    == 0) PetscCall(PCSetType(pc, PCILU));
+    else if (strcmp(precond_name, "ilu")    == 0) {
+        PetscInt levels = 0;
+        PetscBool supplied;
+        PetscCall(PCSetType(pc, PCILU));
+        PetscCall(PetscOptionsGetInt(NULL, NULL, "-pc_factor_levels", &levels, &supplied));
+        if (supplied) PetscCall(PCFactorSetLevels(pc, levels));
+    }
     else if (strcmp(precond_name, "ilut") == 0) {
         /* Match Sonium's configured drop tolerance and fill factor. SuperLU
            controls total fill, whereas Sonium limits entries per row. */
@@ -190,11 +205,20 @@ int main(int argc, char **argv) {
         /* Minimum degree on the A+A^T pattern retains the Poisson stencil
            coupling under threshold dropping. Numerical pivoting stays enabled. */
         PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_colperm", "MMD_AT_PLUS_A"));
-        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_droptol", "1e-4"));
-        PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_fillfactor", "10"));
+        PetscBool supplied;
+        PetscCall(PetscOptionsHasName(NULL, NULL, "-mat_superlu_ilu_droptol", &supplied));
+        if (!supplied) PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_droptol", "1e-4"));
+        PetscCall(PetscOptionsHasName(NULL, NULL, "-mat_superlu_ilu_fillfactor", &supplied));
+        if (!supplied) PetscCall(PetscOptionsSetValue(NULL, "-mat_superlu_ilu_fillfactor", "10"));
     }
     else if (strcmp(precond_name, "amg")    == 0) {
         PetscCall(PCSetType(pc, PCGAMG));
+        PetscCall(PetscOptionsHasName(NULL, NULL, "-sonium_amg_diagnostics", &amg_diagnostics));
+        if (amg_diagnostics) {
+            PetscCall(PetscLogDefaultBegin());
+            PetscCall(PetscOptionsSetValue(NULL, "-pc_mg_log", NULL));
+            PetscCall(PCSetFromOptions(pc));
+        }
     }
     else {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Unknown preconditioner: %s\n", precond_name));
@@ -230,16 +254,61 @@ int main(int argc, char **argv) {
     if (peak_rss_kib > 0) snprintf(peak_rss_json, sizeof(peak_rss_json), "%llu", peak_rss_kib);
     else strcpy(peak_rss_json, "null");
 
+    char factor_nnz_json[32] = "null";
+    char factor_bytes_json[32] = "null";
+    if (strcmp(precond_name, "ilu") == 0 || strcmp(precond_name, "ilut") == 0) {
+        Mat factor;
+        MatInfo info;
+        PetscCall(PCFactorGetMatrix(pc, &factor));
+        PetscCall(MatGetInfo(factor, MAT_LOCAL, &info));
+        if (info.nz_used > 0) snprintf(factor_nnz_json, sizeof(factor_nnz_json), "%.0f", (double)info.nz_used);
+        if (info.memory > 0) snprintf(factor_bytes_json, sizeof(factor_bytes_json), "%.0f", (double)info.memory);
+    }
+
+    char amg_json[256] = "";
+    if (amg_diagnostics) {
+        PetscInt levels, sum_rows = 0;
+        PetscLogEvent event = -1;
+        PetscLogStage apply_stage = -1;
+        PetscEventPerfInfo perf = {0};
+        PetscLogDouble sum_nnz = 0;
+        PetscCall(PCMGGetLevels(pc, &levels));
+        for (PetscInt i = 0; i < levels; ++i) {
+            KSP level_solver;
+            Mat level_matrix;
+            PetscInt level_rows;
+            MatInfo info;
+            if (i == 0) PetscCall(PCMGGetCoarseSolve(pc, &level_solver));
+            else PetscCall(PCMGGetSmoother(pc, i, &level_solver));
+            PetscCall(KSPGetOperators(level_solver, &level_matrix, NULL));
+            PetscCall(MatGetSize(level_matrix, &level_rows, NULL));
+            PetscCall(MatGetInfo(level_matrix, MAT_LOCAL, &info));
+            sum_rows += level_rows;
+            sum_nnz += info.nz_used;
+        }
+        PetscCall(PetscLogEventGetId("MGSmooth Level 0", &event));
+        PetscCall(PetscLogStageGetId("MG Apply", &apply_stage));
+        if (event >= 0 && apply_stage >= 0)
+            PetscCall(PetscLogEventGetPerfInfo(apply_stage, event, &perf));
+        PetscCheck(perf.count > 0, PETSC_COMM_WORLD, PETSC_ERR_SUP,
+                   "PETSc did not record level-zero multigrid apply events");
+        snprintf(amg_json, sizeof(amg_json),
+                 ",\"amg_levels\":%d,\"grid_complexity\":%.8f,\"operator_complexity\":%.8f,"
+                 "\"coarse_visits\":%d,\"coarse_ms\":%.6f",
+                 (int)levels, (double)sum_rows / nrows, (double)sum_nnz / nnz,
+                 (int)perf.count, 1000.0 * (double)perf.time);
+    }
+
     /* JSON output */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,
         "{\"solver\":\"%s\",\"precond\":\"%s\",\"n\":%d,\"nnz\":%d,"
         "\"setup_ms\":%.3f,\"solve_ms\":%.3f,\"total_ms\":%.3f,"
         "\"iterations\":%d,\"residual\":%.6e,\"converged\":%s,"
-        "\"cumulative_vm_hwm_kib\":%s}\n",
+        "\"cumulative_vm_hwm_kib\":%s,\"factor_nnz\":%s,\"factor_memory_bytes\":%s%s}\n",
         solver_name, precond_name, (int)nrows, (int)nnz,
         setup_ms, solve_ms, setup_ms + solve_ms,
         (int)its, (double)rnorm,
-        reason > 0 && rnorm <= tol ? "true" : "false", peak_rss_json));
+        reason > 0 && rnorm <= tol ? "true" : "false", peak_rss_json, factor_nnz_json, factor_bytes_json, amg_json));
 
     /* Cleanup */
     PetscCall(KSPDestroy(&ksp));

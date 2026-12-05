@@ -119,3 +119,65 @@ fn power_ledger_flags_interface_pressure_jump() {
     assert!((ledger.conservation_residual_w - 0.75).abs() < 1.0e-12);
     assert!(ledger.relative_conservation_residual > 0.0);
 }
+
+#[test]
+fn ordered_binding_and_complex_face_audit_expose_a_balanced_permutation() {
+    use sonium_coupling::{BoundPowerError, TraceSchemaError};
+
+    let trace = ApertureTrace {
+        faces: faces()
+            .into_iter()
+            .zip(areas())
+            .map(|(nodes, area_m2)| ApertureFace { nodes, area_m2 })
+            .collect(),
+        bem_elements: vec![11, 17],
+        outward_normal_velocity: true,
+    };
+    let pressures = [Complex64::new(2.0, 1.0), Complex64::new(0.0, 3.0)];
+    let permuted = [pressures[1], pressures[0]];
+    // The different face areas and velocities still produce equal active
+    // weights in this constructed cancellation.
+    let velocity = [Complex64::new(1.0, 0.0), Complex64::new(2.0, 0.0)];
+    let diagnostics =
+        InterfacePowerLedger::audit_bound_faces(&trace, &trace, &pressures, &permuted, &velocity)
+            .unwrap();
+    assert_eq!(diagnostics.ledger.conservation_residual_w, 0.0);
+    assert_eq!(
+        diagnostics.faces[0].pressure_jump_pa,
+        Complex64::new(2.0, -2.0)
+    );
+    assert_eq!(
+        diagnostics.faces[1].pressure_jump_pa,
+        Complex64::new(-2.0, 2.0)
+    );
+    assert_eq!(
+        diagnostics.faces[0].interior_complex_power_w,
+        Complex64::new(0.5, 0.25)
+    );
+    assert_eq!(
+        diagnostics.faces[0].exterior_complex_power_w,
+        Complex64::new(0.0, 0.75)
+    );
+
+    let mut wrong_binding = trace.clone();
+    wrong_binding.bem_elements.swap(0, 1);
+    assert_eq!(
+        InterfacePowerLedger::audit_bound_faces(
+            &trace,
+            &wrong_binding,
+            &pressures,
+            &permuted,
+            &velocity,
+        ),
+        Err(BoundPowerError::Binding(TraceSchemaError::BindingFace {
+            index: 0
+        }))
+    );
+
+    let mut flipped = trace.clone();
+    flipped.faces[1].nodes.swap(0, 1);
+    assert_eq!(
+        trace.validate_ordered_binding(&flipped),
+        Err(TraceSchemaError::BindingFace { index: 1 })
+    );
+}

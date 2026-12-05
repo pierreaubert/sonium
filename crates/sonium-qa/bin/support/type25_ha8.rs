@@ -1097,8 +1097,12 @@ mod tests {
     #[test]
     fn derivative_coefficients_match_compiled_pinned_source() {
         for text in [
-            include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_operator_reference.json"),
-            include_str!("../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_original_gauss_reference.json"),
+            include_str!(
+                "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_operator_reference.json"
+            ),
+            include_str!(
+                "../../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/ha8_original_gauss_reference.json"
+            ),
         ] {
             let fixture: serde_json::Value = serde_json::from_str(text).unwrap();
             if let Some(caller) = fixture.get("original_caller") {

@@ -423,3 +423,209 @@ pub(crate) fn compression_boundary_conditions(
     }
     conditions
 }
+
+#[cfg(test)]
+mod load_unload_tests {
+    use super::{
+        ContactConfig, ContactManager, FemNewtonConfig, FunctionSpace, Hyperelastic3DContactStudy,
+        HyperelasticForm, NeoHookean, PolynomialDegree, VectorH1Space,
+        compression_boundary_conditions, fem_newton_solve_contact, opposing_boundary_faces,
+        two_block_contact_mesh,
+    };
+    use sonium_fem::forms::{LocalVector, NonlinearForm};
+    use sonium_fem::quadrature::QuadratureRule;
+    use std::time::Instant;
+
+    #[test]
+    fn solved_contact_cycle_closes_reaction_and_external_work() {
+        // Small near-uniaxial compression after closing the physical gap.
+        // The tiny Poisson ratio makes E*A*strain an independent reaction
+        // reference despite the lateral constraints on the loaded faces.
+        let study = Hyperelastic3DContactStudy {
+            poissons_ratio: 1e-4,
+            max_uzawa_iterations: 240,
+            ..Hyperelastic3DContactStudy::introductory()
+        };
+        let (mesh, lower_z, upper_z) = two_block_contact_mesh(&study);
+        let gap = upper_z - lower_z;
+        let tolerance = 1e-12;
+        let (mut contact_faces, upper_faces) =
+            opposing_boundary_faces(&mesh, lower_z, upper_z, tolerance).unwrap();
+        contact_faces.extend(upper_faces);
+        let reference_coords = mesh
+            .nodes
+            .iter()
+            .flat_map(|point| [point.x, point.y, point.z])
+            .collect();
+        let mut contact = ContactManager::new(
+            &contact_faces,
+            reference_coords,
+            ContactConfig {
+                epsilon: study.contact_epsilon,
+                uzawa_tolerance: study.contact_uzawa_tolerance,
+                max_uzawa_iterations: study.max_uzawa_iterations,
+                search_radius: study.contact_search_radius_m,
+                bvh_margin: study.contact_bvh_margin_m,
+                friction_coefficient: 0.0,
+                two_body: false,
+            },
+        );
+        let space = VectorH1Space::new(PolynomialDegree::P1, 3);
+        let form = HyperelasticForm::new(NeoHookean::from_young(
+            study.youngs_modulus_pa,
+            study.poissons_ratio,
+            3,
+        ));
+        let mut config = FemNewtonConfig::default();
+        config.newton.max_iterations = study.max_newton_iterations;
+        config.newton.absolute_tolerance = study.newton_residual_tolerance;
+        config.newton.relative_tolerance = study.newton_residual_tolerance;
+        config.inner_solver.max_iterations = 20 * study.max_newton_iterations;
+        let dofs = space.num_global_dofs(&mesh);
+        let mut displacement = vec![0.0; dofs];
+        let mut contact_residual = vec![0.0; dofs];
+        let mut increments = Vec::new();
+        let mut uzawa_sweeps = 0;
+        let mut residual_evaluations = 0;
+        let mut tangent_builds = 0;
+        let mut solve_elapsed = std::time::Duration::ZERO;
+        let mut max_free_residual_n = 0.0_f64;
+        let mut max_reaction_error = 0.0_f64;
+        let mut max_penetration_m = 0.0_f64;
+        let mut load_work_j = 0.0;
+        let mut unload_work_j = 0.0;
+        let approach: Vec<_> = (0..=study.load_steps)
+            .map(|step| (gap - 2.5e-4) * step as f64 / study.load_steps as f64)
+            .chain([gap + 2.5e-4, gap + 5e-4, gap + 7.5e-4, gap + 1e-3])
+            .collect();
+        let start = Instant::now();
+        for &compression in approach.iter().chain(approach.iter().rev().skip(1)) {
+            let constraints =
+                compression_boundary_conditions(&mesh, study.height_m, compression, tolerance);
+            let now = Instant::now();
+            let (solution, diagnostics) = fem_newton_solve_contact(
+                &form,
+                &space,
+                &mesh,
+                &mut contact,
+                &constraints,
+                &displacement,
+                &config,
+            )
+            .unwrap_or_else(|error| panic!("contact increment {compression:e} m failed: {error}"));
+            solve_elapsed += now.elapsed();
+            assert!(
+                solution.converged && diagnostics.converged,
+                "increment {compression:e} m, diagnostics={diagnostics:?}, jacobians={}",
+                solution.jacobian_evaluations
+            );
+            displacement = solution.x;
+            contact_residual.fill(0.0);
+            contact.contact_residual(&displacement, &mut contact_residual);
+            let mut lower = 0.0;
+            let mut upper = 0.0;
+            for (point, load) in mesh.nodes.iter().zip(contact_residual.as_chunks::<3>().0) {
+                if point.z < upper_z - tolerance {
+                    lower += load[2];
+                } else {
+                    upper += load[2];
+                }
+                assert!(load[0].abs().max(load[1].abs()) < 0.1);
+            }
+            assert!((lower + upper).abs() < 1e-9);
+            let normal_reaction = upper.abs();
+            let reaction_reference = study.youngs_modulus_pa
+                * study.length_m
+                * study.width_m
+                * (compression - gap).max(0.0)
+                / (study.height_m - gap);
+            // Constant strain and stress on each affine P1 tetrahedron.
+            // Independently reassemble free equilibrium and the grip force
+            // using the one-point rule instead of the solver quadrature.
+            let mut equilibrium = contact_residual.clone();
+            for (index, element) in mesh.elements.iter().enumerate() {
+                let dofs = space.local_to_global(&mesh, index);
+                let state = dofs
+                    .iter()
+                    .map(|&dof| displacement[dof])
+                    .collect::<Vec<_>>();
+                let mut local = LocalVector::zeros(dofs.len());
+                for point in QuadratureRule::new(element.element_type, 1).iter() {
+                    let tab = space.tabulate(&mesh, index, point.xi(), point.eta(), point.zeta());
+                    form.element_residual(&tab, &state, point.weight, &mut local);
+                }
+                for (&dof, force) in dofs.iter().zip(local.values) {
+                    equilibrium[dof] += force;
+                }
+            }
+            let mut grip_reaction = 0.0;
+            for &(dof, _) in &constraints {
+                if dof % 3 == 2 && (mesh.nodes[dof / 3].z - study.height_m).abs() <= tolerance {
+                    grip_reaction -= equilibrium[dof];
+                }
+                equilibrium[dof] = 0.0;
+            }
+            let free_residual = equilibrium
+                .into_iter()
+                .map(f64::abs)
+                .fold(0.0_f64, f64::max);
+            max_free_residual_n = max_free_residual_n.max(free_residual);
+            assert!(free_residual < 5e-6);
+            assert!((grip_reaction - normal_reaction).abs() < 5e-6);
+            if reaction_reference > 0.0 {
+                assert!(diagnostics.active_pairs > 0);
+                let reaction_error = (normal_reaction / reaction_reference - 1.0).abs();
+                max_reaction_error = max_reaction_error.max(reaction_error);
+                assert!(
+                    reaction_error < 0.02,
+                    "compression={compression:e}, computed={normal_reaction:e}, reference={reaction_reference:e}"
+                );
+            } else {
+                assert_eq!(diagnostics.active_pairs, 0);
+                assert!(normal_reaction < 1e-8);
+            }
+            if let Some(&(previous_compression, previous_reaction, _)) = increments.last() {
+                let work = 0.5
+                    * (previous_reaction + grip_reaction)
+                    * (compression - previous_compression);
+                if compression > previous_compression {
+                    load_work_j += work;
+                } else {
+                    unload_work_j += work;
+                }
+            }
+            max_penetration_m = max_penetration_m.max(diagnostics.max_penetration);
+            uzawa_sweeps += diagnostics.uzawa_iterations;
+            residual_evaluations += solution.residual_evaluations;
+            tangent_builds += solution.jacobian_evaluations;
+            increments.push((compression, grip_reaction, diagnostics.active_pairs));
+        }
+
+        for (load, unload) in increments.iter().zip(increments.iter().rev()) {
+            assert_eq!(load.0, unload.0);
+            assert_eq!(load.2, unload.2);
+            assert!((load.1 - unload.1).abs() < 1e-5);
+        }
+        let peak = increments[approach.len() - 1].1;
+        let closed_work_j = load_work_j + unload_work_j;
+        assert!(peak > 700.0 && max_penetration_m < 1e-8);
+        assert!(displacement.iter().all(|value| value.abs() < 1e-9));
+        assert!(tangent_builds > increments.len());
+        eprintln!(
+            "contact_cycle cycle_wall_ms={:.3} solves_ms={:.3} increments={} rejected_increments=0 uzawa_sweeps={uzawa_sweeps} tangent_builds={tangent_builds} residual_evaluations={residual_evaluations} peak_normal_reaction_n={peak:e} active_pairs_peak={} max_penetration_m={max_penetration_m:e} free_residual_n={max_free_residual_n:e} normal_reaction_relative_error={max_reaction_error:e} loading_work_j={load_work_j:e} unloading_work_j={unload_work_j:e} closed_work_j={closed_work_j:e}",
+            start.elapsed().as_secs_f64() * 1e3,
+            solve_elapsed.as_secs_f64() * 1e3,
+            increments.len(),
+            increments
+                .iter()
+                .map(|increment| increment.2)
+                .max()
+                .unwrap(),
+        );
+        // Convert the accepted reaction discrepancy to work over the full
+        // travel; the closed path is reversible within that numerical budget.
+        let work_tolerance = 2.0 * 5e-6 * approach.last().unwrap();
+        assert!(load_work_j > 0.0 && unload_work_j < 0.0);
+        assert!(closed_work_j.abs() < work_tolerance);
+    }
+}

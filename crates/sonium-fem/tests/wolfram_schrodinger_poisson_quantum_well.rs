@@ -205,8 +205,8 @@ struct WolframReference {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/schrodinger_poisson_quantum_well.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/schrodinger_poisson_quantum_well.wls");
     let output = Command::new(executable)
         .arg("-file")
         .arg(script)

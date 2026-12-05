@@ -13,7 +13,8 @@ use sonium_bench::compute_regression::{
 use sonium_qa_support::QaResult;
 
 const CASE_ID: &str = "compute.performance-regression-contract.v1";
-const BASELINE: &str = include_str!("../../../sonium-qa/schema/compute-performance-baseline-v1.json");
+const BASELINE: &str =
+    include_str!("../../../sonium-qa/schema/compute-performance-baseline-v1.json");
 
 #[derive(Debug, Clone, Copy)]
 struct Metrics {

@@ -72,6 +72,39 @@ impl RobinBC {
     }
 }
 
+/// Integrate one bilinear face before scattering its four loads and sixteen entries.
+pub(super) fn integrate_q1_robin(
+    points: [[f64; 3]; 4],
+    order: usize,
+    boundary: usize,
+    alpha: &dyn Fn(f64, f64, f64) -> Complex64,
+    source: &dyn Fn(f64, f64, f64) -> Complex64,
+) -> Result<([[Complex64; 4]; 4], [Complex64; 4]), super::BoundaryConditionError> {
+    let rule = crate::assembly::cached_quadrature_rule(
+        crate::mesh::ElementType::Quadrilateral,
+        order.max(2),
+    );
+    let mut mass = [[Complex64::default(); 4]; 4];
+    let mut load = [Complex64::default(); 4];
+    for (shapes, [x, y, z], weight) in crate::assembly::q1_face_samples(points, &rule) {
+        if !weight.is_finite() || weight <= 0.0 {
+            return Err(super::BoundaryConditionError::InvalidBoundaryGeometry { boundary });
+        }
+        let coefficient = alpha(x, y, z);
+        let value = source(x, y, z);
+        if !coefficient.is_finite() || !value.is_finite() {
+            return Err(super::BoundaryConditionError::NonFiniteBoundaryValue { boundary });
+        }
+        for (i, ni) in shapes.into_iter().enumerate() {
+            load[i] += value * (ni * weight);
+            for (j, nj) in shapes.into_iter().enumerate() {
+                mass[i][j] += coefficient * (ni * nj * weight);
+            }
+        }
+    }
+    Ok((mass, load))
+}
+
 /// Apply Robin conditions to the Helmholtz system
 ///
 /// Modifies both matrix (adds boundary mass-like term) and RHS.
@@ -88,10 +121,38 @@ pub fn apply_robin(
     let quad_1d = gauss_legendre_1d(quad_order);
 
     for bc in robin_bcs {
-        for boundary in mesh.boundaries.iter().filter(|b| b.marker == bc.tag as i32) {
+        for (boundary_index, boundary) in mesh
+            .boundaries
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.marker == bc.tag as i32)
+        {
             let nodes = &boundary.nodes;
 
-            if nodes.len() == 2 {
+            if mesh.dimension == 3
+                && let Ok(ids) = <[usize; 4]>::try_from(nodes.as_slice())
+            {
+                let points = ids.map(|i| {
+                    let p = &mesh.nodes[i];
+                    [p.x, p.y, p.z]
+                });
+                let (mass, load) = integrate_q1_robin(
+                    points,
+                    quad_order,
+                    boundary_index,
+                    &*bc.alpha_fn,
+                    &*bc.g_fn,
+                )
+                .expect("invalid Q1 Robin boundary");
+                for (i, &row) in ids.iter().enumerate() {
+                    problem.rhs[row] += load[i];
+                    for (j, &col) in ids.iter().enumerate() {
+                        problem.matrix.rows.push(row);
+                        problem.matrix.cols.push(col);
+                        problem.matrix.values.push(mass[i][j]);
+                    }
+                }
+            } else if nodes.len() == 2 {
                 // P1 edge
                 let p0 = &mesh.nodes[nodes[0]];
                 let p1 = &mesh.nodes[nodes[1]];

@@ -1893,8 +1893,11 @@ pub trait Backend: Send + Sync + 'static {
         omega: T::Real,
     ) -> BackendResult<bool> {
         if x.len().checked_add(1) != Some(rows.len())
-            || columns.len() != values.len() || inverse.len() != x.len()
-            || b.len() != x.len() || output.len() != x.len() || !omega.is_finite()
+            || columns.len() != values.len()
+            || inverse.len() != x.len()
+            || b.len() != x.len()
+            || output.len() != x.len()
+            || !omega.is_finite()
         {
             return Err(BackendError::InvalidArgument {
                 operation: "csr_jacobi_step_native",

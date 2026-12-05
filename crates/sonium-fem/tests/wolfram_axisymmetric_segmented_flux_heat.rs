@@ -150,8 +150,8 @@ struct WolframReference {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/axisymmetric_segmented_flux_heat.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/axisymmetric_segmented_flux_heat.wls");
     let output = Command::new(&executable)
         .arg("-file")
         .arg(script)

@@ -7,10 +7,10 @@
 // Rust guideline compliant 2026-10-09
 #[path = "leak_shell_dynamics.rs"]
 pub(crate) mod mechanics;
-#[path = "leak_multirate.rs"]
-pub(crate) mod multirate;
 #[path = "leak_monitored_timestep.rs"]
 mod monitored_timestep;
+#[path = "leak_multirate.rs"]
+pub(crate) mod multirate;
 #[path = "leak_airbag_outflow.rs"]
 pub(crate) mod outflow;
 #[path = "leak_airbag_permeability.rs"]

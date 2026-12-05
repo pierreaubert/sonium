@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Block GMRES now reports the true residual and recovery work for each right-hand side.
+  Fixed CUDA segmented sums for all-empty input and added fuzz checks for repeated
+  offsets, split segments and invalid shapes.
+
 ## 0.2.0
 ### Added — machine-adaptive parallel gates
 

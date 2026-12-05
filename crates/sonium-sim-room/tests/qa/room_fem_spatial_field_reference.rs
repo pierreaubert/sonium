@@ -14,7 +14,8 @@ use sonium_xem::{
 };
 
 const CASE_ID: &str = "roomsim.fem-spatial-field-reference.v1";
-const FIXTURE: &str = include_str!("../../../sonium-qa/src/fixtures/room/robin_box_spatial_reference.json");
+const FIXTURE: &str =
+    include_str!("../../../sonium-qa/src/fixtures/room/robin_box_spatial_reference.json");
 const FIXTURE_SHA256: &str = "721f114d05567e9a5f83ddfde41940ec54b09352aa2866327a33af8b48c584f5";
 // Reference uncertainty stays below 0.01%, far below native accuracy budgets.
 const REFERENCE_TOLERANCE: f64 = 1e-4;

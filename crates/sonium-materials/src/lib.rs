@@ -72,7 +72,10 @@ pub use adapters::{
     AmbientMediumView, CabinetMaterialKind, IsotropicView, MagneticView, PanelMaterialView,
     PorousLayerView, SpeakerImpedanceView, ThermalView,
 };
-pub use curves::{BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint};
+pub use curves::{
+    BhCurveData, BhPoint, ComplexModulusCurve, ComplexModulusPoint, PreparedComplexModulus,
+    TemperatureInterpolation,
+};
 pub use error::MaterialError;
 pub use material::{
     Acoustic, Elastic, Electric, JcaParams, Magnetic, Material, Provenance, ProvenanceClass,

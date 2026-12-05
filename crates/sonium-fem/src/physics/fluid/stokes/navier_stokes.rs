@@ -7632,6 +7632,56 @@ fn assemble_bdf_convection<VSpace: crate::spaces::FunctionSpace>(
     crate::assembly::assemble_bilinear(&convection, v_space, v_space, mesh, workspace.quad_order)
 }
 
+/// Assemble the derivative of the cached Galerkin convection residual with
+/// respect to the extrapolated advecting velocity at fixed accepted velocity.
+pub fn assemble_bdf_advector_jacobian<VSpace: crate::spaces::FunctionSpace>(
+    mesh: &crate::mesh::Mesh,
+    v_space: &VSpace,
+    workspace: &super::workspace::BdfWorkspace,
+    velocity: &[f64],
+    density: f64,
+) -> crate::assembly::TripletMatrix<f64> {
+    let dim = mesh.dimension;
+    let quad_order = workspace.quad_order;
+    let element_blocks = crate::parallelism::collect_indexed(
+        mesh.num_elements(),
+        crate::parallelism::ELEMENTS_PER_THREAD,
+        |element_index| {
+            let dofs = v_space.local_to_global(mesh, element_index);
+            let local_velocity: Vec<_> = dofs.iter().map(|&dof| velocity[dof]).collect();
+            let n = dofs.len();
+            let mut block = vec![0.0; n * n];
+            let rule = QuadratureRule::new(mesh.elements[element_index].element_type, quad_order);
+            for point in rule.iter() {
+                let tab =
+                    v_space.tabulate(mesh, element_index, point.xi(), point.eta(), point.zeta());
+                let gradient = velocity_gradient_at(&tab, &local_velocity, dim);
+                let weight = density * point.weight * tab.det_j;
+                for i in 0..n {
+                    let test_component = i % dim;
+                    let weighted_test = weight * tab.vector_value(i, test_component);
+                    for j in 0..n {
+                        let trial_component = j % dim;
+                        block[i * n + j] += weighted_test
+                            * gradient[test_component][trial_component]
+                            * tab.vector_value(j, trial_component);
+                    }
+                }
+            }
+            (dofs, block)
+        },
+    );
+    let mut result = crate::assembly::TripletMatrix::new(workspace.n_v, workspace.n_v);
+    for (dofs, block) in element_blocks {
+        for (i, &row) in dofs.iter().enumerate() {
+            for (j, &column) in dofs.iter().enumerate() {
+                result.push(row, column, block[i * dofs.len() + j]);
+            }
+        }
+    }
+    result
+}
+
 /// Signed discrete energy channels for one accepted BDF velocity state.
 #[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct BdfStepAudit {

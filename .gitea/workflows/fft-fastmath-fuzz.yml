@@ -36,13 +36,14 @@ jobs:
           cargo check --offline --manifest-path crates/sonium-fft/fuzz/Cargo.toml
       - name: Bounded fuzz campaigns
         run: |
+          rustup toolchain install nightly --profile minimal
           cargo install cargo-fuzz --locked
           python3 - <<'PY'
           import subprocess
 
           commands = [
-              ["cargo", "fuzz", "run", "--manifest-path", "crates/sonium-fastmath/fuzz/Cargo.toml", "sincos_inputs", "--", "-runs=100", "-max_len=512", "-rss_limit_mb=256"],
-              ["cargo", "fuzz", "run", "--manifest-path", "crates/sonium-fft/fuzz/Cargo.toml", "planner_round_trip", "--", "-runs=100", "-max_len=512", "-rss_limit_mb=256"],
+              ["cargo", "+nightly", "fuzz", "run", "--fuzz-dir", "crates/sonium-fastmath/fuzz", "sincos_inputs", "--", "-seed=1", "-runs=100", "-max_len=512", "-rss_limit_mb=256"],
+              ["cargo", "+nightly", "fuzz", "run", "--fuzz-dir", "crates/sonium-fft/fuzz", "planner_round_trip", "--", "-seed=1", "-runs=100", "-max_len=513", "-rss_limit_mb=256"],
           ]
           for command in commands:
               subprocess.run(command, check=True, timeout=45)

@@ -429,7 +429,19 @@ pub(crate) mod accelerate {
         c: &mut [f32],
         ldc: usize,
     ) -> bool {
-        if !stored_fits(transa, transb, m, n, k, a.len(), lda, b.len(), ldb, c.len(), ldc) {
+        if !stored_fits(
+            transa,
+            transb,
+            m,
+            n,
+            k,
+            a.len(),
+            lda,
+            b.len(),
+            ldb,
+            c.len(),
+            ldc,
+        ) {
             return false;
         }
         unsafe {
@@ -469,7 +481,19 @@ pub(crate) mod accelerate {
         c: &mut [f64],
         ldc: usize,
     ) -> bool {
-        if !stored_fits(transa, transb, m, n, k, a.len(), lda, b.len(), ldb, c.len(), ldc) {
+        if !stored_fits(
+            transa,
+            transb,
+            m,
+            n,
+            k,
+            a.len(),
+            lda,
+            b.len(),
+            ldb,
+            c.len(),
+            ldc,
+        ) {
             return false;
         }
         unsafe {
@@ -509,7 +533,19 @@ pub(crate) mod accelerate {
         c: &mut [Complex32],
         ldc: usize,
     ) -> bool {
-        if !stored_fits(transa, transb, m, n, k, a.len(), lda, b.len(), ldb, c.len(), ldc) {
+        if !stored_fits(
+            transa,
+            transb,
+            m,
+            n,
+            k,
+            a.len(),
+            lda,
+            b.len(),
+            ldb,
+            c.len(),
+            ldc,
+        ) {
             return false;
         }
         unsafe {
@@ -549,7 +585,19 @@ pub(crate) mod accelerate {
         c: &mut [Complex64],
         ldc: usize,
     ) -> bool {
-        if !stored_fits(transa, transb, m, n, k, a.len(), lda, b.len(), ldb, c.len(), ldc) {
+        if !stored_fits(
+            transa,
+            transb,
+            m,
+            n,
+            k,
+            a.len(),
+            lda,
+            b.len(),
+            ldb,
+            c.len(),
+            ldc,
+        ) {
             return false;
         }
         unsafe {

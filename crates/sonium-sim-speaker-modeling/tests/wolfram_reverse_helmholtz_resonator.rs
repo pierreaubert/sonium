@@ -127,8 +127,7 @@ struct WolframHelmholtzReference {
 
 fn wolfram_reference() -> Option<WolframHelmholtzReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/reverse_helmholtz_resonator.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/reverse_helmholtz_resonator.wls");
     let mut command = Command::new(&executable);
     command.arg("-file").arg(script);
     #[cfg(target_os = "macos")]

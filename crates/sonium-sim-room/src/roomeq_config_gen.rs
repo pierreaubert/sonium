@@ -17,7 +17,9 @@ use crate::energy_validation::{
     FemBoundaryFluxEvidence, FemOperatorWorkEvidence, FemPhysicalPowerEvidence,
 };
 use crate::fem_runner::{FemFrequencyStats, FemRunDiagnostics};
+use crate::hf_extension::{HfSourceProfile, source_profile};
 use crate::scenarios::Scenario;
+use crate::{FrequencyProvenance, SimulationOutput};
 
 /// Serializable solver evidence attached to generated simulation metadata.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -208,6 +210,31 @@ impl From<FemBoundaryFluxEvidence> for FemBoundaryFluxMetadata {
     }
 }
 
+/// One contiguous band of samples with the same origin.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ResponseFrequencyBand {
+    pub first_hz: f64,
+    pub last_hz: f64,
+    pub sample_count: usize,
+    pub provenance: String,
+}
+
+/// Synthetic high-frequency model selected for one source.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HfSourceMetadata {
+    pub source_name: String,
+    pub profile: HfSourceProfile,
+}
+
+/// Frequency provenance and synthetic source roles for generated RoomEQ data.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ResponseProvenanceMetadata {
+    pub solver_bands: Vec<ResponseFrequencyBand>,
+    pub exported_bands: Vec<ResponseFrequencyBand>,
+    pub hf_sources: Vec<HfSourceMetadata>,
+    pub qa_conditioning_applied: bool,
+}
+
 /// Metadata describing how the synthetic measurements were generated. This is
 /// intentionally kept outside RoomEQ's optimizer config so consumers that only
 /// need `config.json` do not inherit simulation-specific schema churn.
@@ -231,6 +258,8 @@ pub struct SimulationMetadata {
     pub noise_floor_model: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fem_diagnostics: Option<FemDiagnosticsMetadata>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_provenance: Option<ResponseProvenanceMetadata>,
 }
 
 pub fn generate_simulation_metadata(
@@ -297,7 +326,80 @@ pub fn generate_simulation_metadata_for_solver_with_overlap(
             "synthetic finite sentinel: noise_floor_db=-120; not a measured ambient-noise estimate"
                 .to_string(),
         fem_diagnostics: None,
+        response_provenance: None,
     }
+}
+
+/// Records the origin of the response samples exported to RoomEQ.
+///
+/// Supply the same simulation context used for extension. A missing context
+/// records the legacy name fallback. Solver and export bands may differ after
+/// synthetic extension or deterministic QA conditioning.
+///
+/// # Errors
+///
+/// Returns an error if either response grid or the source layout is inconsistent.
+pub fn attach_response_provenance(
+    metadata: &mut SimulationMetadata,
+    solved: &SimulationOutput,
+    exported: &SimulationOutput,
+    simulation: Option<&sonium_xem::RoomSimulation>,
+    qa_conditioning_applied: bool,
+) -> Result<()> {
+    solved.validate_layout().map_err(anyhow::Error::msg)?;
+    exported.validate_layout().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        solved.source_names == exported.source_names
+            && exported.frequencies.starts_with(&solved.frequencies)
+            && simulation.is_none_or(|room| room.sources.len() == exported.source_names.len()),
+        "response provenance needs aligned source layouts and a retained solver frequency grid"
+    );
+
+    let hf_sources = if exported.frequencies.len() > solved.frequencies.len()
+        && exported.provenance[solved.frequencies.len()..].contains(&FrequencyProvenance::Synthetic)
+    {
+        exported
+            .source_names
+            .iter()
+            .enumerate()
+            .map(|(index, name)| HfSourceMetadata {
+                source_name: name.clone(),
+                profile: source_profile(
+                    name,
+                    simulation.map(|room| &room.sources[index].crossover),
+                ),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    metadata.response_provenance = Some(ResponseProvenanceMetadata {
+        solver_bands: response_bands(solved),
+        exported_bands: response_bands(exported),
+        hf_sources,
+        qa_conditioning_applied,
+    });
+    Ok(())
+}
+
+fn response_bands(response: &SimulationOutput) -> Vec<ResponseFrequencyBand> {
+    let mut first = 0;
+    response
+        .provenance
+        .chunk_by(|left, right| left == right)
+        .map(|samples| {
+            let end = first + samples.len();
+            let band = ResponseFrequencyBand {
+                first_hz: response.frequencies[first],
+                last_hz: response.frequencies[end - 1],
+                sample_count: samples.len(),
+                provenance: samples[0].as_str().to_string(),
+            };
+            first = end;
+            band
+        })
+        .collect()
 }
 
 /// Attach converged FEM solver evidence to generated metadata.

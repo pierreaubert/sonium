@@ -244,21 +244,20 @@ fn assemble_front<T: ComplexField>(
     let own_nfs = fs_end - fs_start;
     // Delayed pivots postponed by the children join this front's
     // fully-summed set (sorted, appended after the own FS block).
-    let mut delayed_set: BTreeSet<usize> = BTreeSet::new();
+    let mut rows = BTreeSet::new();
+    let mut cols = BTreeSet::new();
     for child in children_factored {
-        for &g in child
-            .delayed_row_indices
-            .iter()
-            .chain(child.delayed_col_indices.iter())
-        {
-            debug_assert!(
-                g < fs_start,
-                "delayed index {g} must lie in a descendant's fs range (< {fs_start})"
-            );
-            delayed_set.insert(g);
-        }
+        rows.extend(child.delayed_row_indices.iter().copied());
+        cols.extend(child.delayed_col_indices.iter().copied());
     }
-    let delayed: Vec<usize> = delayed_set.into_iter().collect();
+    if rows.len() != cols.len() {
+        return Err(BlrError::InvalidFactorization {
+            front,
+            reason: "different counts of delayed rows and columns",
+        });
+    }
+    let delayed: Vec<_> = rows.into_iter().collect();
+    let delayed_cols: Vec<_> = cols.into_iter().collect();
     let nfs = own_nfs + delayed.len();
     let ncb = cb_indices.len();
     let size = nfs + ncb;
@@ -361,8 +360,11 @@ fn assemble_front<T: ComplexField>(
                     reason: "delayed row index missing from parent front index set",
                 })?;
             for b in 0..nd {
-                let col_local =
-                    fs_pos(child.delayed_col_indices[b]).ok_or(BlrError::InvalidFactorization {
+                let col_local = delayed_cols
+                    .binary_search(&child.delayed_col_indices[b])
+                    .ok()
+                    .map(|r| own_nfs + r)
+                    .ok_or(BlrError::InvalidFactorization {
                         front,
                         reason: "delayed column index missing from parent front index set",
                     })?;
@@ -375,8 +377,11 @@ fn assemble_front<T: ComplexField>(
         for (c, &g) in child.cb_indices.iter().enumerate() {
             let row_local = fs_or_cb_pos(g)?;
             for b in 0..nd {
-                let col_local =
-                    fs_pos(child.delayed_col_indices[b]).ok_or(BlrError::InvalidFactorization {
+                let col_local = delayed_cols
+                    .binary_search(&child.delayed_col_indices[b])
+                    .ok()
+                    .map(|r| own_nfs + r)
+                    .ok_or(BlrError::InvalidFactorization {
                         front,
                         reason: "delayed column index missing from parent front index set",
                     })?;
@@ -390,11 +395,17 @@ fn assemble_front<T: ComplexField>(
     let mut fs_elim_indices: Vec<usize> = (fs_start..fs_end).collect();
     fs_elim_indices.extend_from_slice(&delayed);
 
+    let fs_col_elim_indices = if delayed == delayed_cols {
+        Vec::new()
+    } else {
+        (fs_start..fs_end).chain(delayed_cols).collect()
+    };
     Ok(AssembledFront {
         nfs,
         ncb,
         matrix,
         fs_elim_indices,
+        fs_col_elim_indices,
         cb_indices,
     })
 }
@@ -701,6 +712,42 @@ mod tests {
     }
 
     #[test]
+    fn partially_delayed_rows_and_columns_reach_the_parent_independently() {
+        // The rank-one 2x2 leaf swaps rows before postponing row 0 and column 1.
+        // Both postponed entries couple to the pivot and the parent.
+        let dense = DenseMatrix::from_row_major_vec(
+            4,
+            4,
+            vec![
+                1., 2., 3., 1., 2., 4., 1., -1., 1., 0., 5., 2., 3., 2., -2., 6.,
+            ],
+        );
+        let matrix = CsrMatrix::from_dense(&dense, 0.0);
+        let tree = two_front_tree(2);
+        for order in [UpdateOrder::RightLook, UpdateOrder::LeftLook] {
+            let fronts = numeric_factorise(
+                &matrix,
+                &tree,
+                2,
+                0.,
+                PivotStrategy::Partial,
+                PanelKind::Blr,
+                LowRankPrecision::Full,
+                order,
+                1,
+                1.,
+            )
+            .unwrap();
+            assert_eq!(fronts[0].delayed_row_indices, [0]);
+            assert_eq!(fronts[0].delayed_col_indices, [1]);
+            for b in [[1., 2., 3., 4.], [0., 1., -1., 0.]] {
+                let x = forward_backward_solve(&tree, &fronts, &b).unwrap();
+                assert!(rel_residual(&matrix, &x, &b) < 1e-13);
+            }
+        }
+    }
+
+    #[test]
     fn delayed_pivots_absorbed_by_parent() {
         for strategy in [PivotStrategy::Partial, PivotStrategy::Rook] {
             let k = 4;
@@ -855,6 +902,7 @@ mod tests {
             ncb: 1,
             ndelayed: 0,
             fs_elim_indices: Vec::new(),
+            fs_col_elim_indices: Vec::new(),
             f11_lu: DenseMatrix::zeros(0, 0),
             pivot_kinds: Vec::new(),
             pivots: Vec::new(),

@@ -1,6 +1,6 @@
 [package]
 name = "sonium-qa"
-version = "0.2.1"
+version = "0.3.0"
 description = "Quality assurance suite: accuracy validation binaries for sonium"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -45,7 +45,7 @@ half = { workspace = true }
 anyhow = { workspace = true }
 
 # Embedded Python for /FUNCT_PYTHON (Phase 7, feature-gated)
-pyo3 = { workspace = true, optional = true }
+pyo3 = { workspace = true, optional = true, features = ["auto-initialize"] }
 
 # Serialization
 serde = { workspace = true }

@@ -7,7 +7,7 @@
 //! when CUDA is unavailable. The matrix is assembled from tetrahedral elements,
 //! not generated as a stencil. Both solvers receive the same CSR and RHS.
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use sonium_compute::{Backend, CudaBackend, MemoryPool, MemoryPoolConfig};
 use sonium_fem::{
@@ -18,8 +18,8 @@ use sonium_fem::{
     spaces::{FunctionSpace, H1Space},
 };
 use sonium_solvers::{
-    iterative::DeviceInitialGuess, solve_real_with_guess_and_assumption, CsrMatrix,
-    CudaLinearSolveSession, LinearSolveConfig, LinearSolverType, LinearSystemAssumption,
+    CsrMatrix, CudaLinearSolveSession, LinearSolveConfig, LinearSolverType, LinearSystemAssumption,
+    iterative::DeviceInitialGuess, solve_real_with_guess_and_assumption,
 };
 use std::{fs, process::Command, time::Instant};
 

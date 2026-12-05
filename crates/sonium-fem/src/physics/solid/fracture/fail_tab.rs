@@ -407,7 +407,10 @@ impl FailTab {
 /// use sonium_fem::physics::solid::fracture::fail_tab::{FadeSoftening, FadeState};
 ///
 /// let fade = FadeSoftening::new(5.0, 0.2);
-/// let state = FadeState { neck: 1.0, soft: 0.5 };
+/// let state = FadeState {
+///     neck: 1.0,
+///     soft: (fade.onset_fraction + 1.0) / 2.0,
+/// };
 /// let scale = fade.scale_only(&state);
 /// assert!(scale < 1.0 && scale > 0.0);
 /// ```

@@ -148,9 +148,8 @@ pub fn try_spherical_bessel_j_into(
 /// `workspace` for frequency or parameter sweeps to avoid a recurrence-buffer
 /// allocation for each sample.
 ///
-/// This preserves the scalar Miller reference recurrence. It is a contiguous
-/// batch interface for consumers that schedule vector or parallel work, not a
-/// claim that the recurrence itself is SIMD-vectorized.
+/// Each row uses the same evaluation as the scalar API. The contiguous
+/// layout supports callers that schedule vector or parallel work.
 pub fn try_spherical_bessel_j_batch_into(
     order: usize,
     arguments: &[f64],
@@ -237,13 +236,14 @@ pub fn try_spherical_bessel_y_derivative(
 
 /// Compute spherical Bessel functions j_n(x) for n = 0, 1, ..., order-1
 ///
-/// Uses Miller's downward recurrence for numerical stability, which is
-/// essential when n > x. The recurrence relation is:
+/// Uses a series at tiny arguments, upward recurrence in the oscillatory
+/// regime, and scaled Miller downward recurrence when the requested orders
+/// extend past the argument. The downward recurrence relation is:
 /// ```text
 /// j_{n-1}(x) = (2n+1)/x * j_n(x) - j_{n+1}(x)
 /// ```
 ///
-/// Normalization uses j_0(x) = sin(x)/x.
+/// Miller normalization uses whichever of `j_0(x)` and `j_1(x)` is farther from zero.
 ///
 /// # Arguments
 /// * `order` - Number of terms (returns j_0 through j_{order-1})
@@ -276,55 +276,75 @@ fn spherical_bessel_j_into_unchecked(
     workspace: &mut Vec<f64>,
 ) {
     debug_assert_eq!(result.len(), order);
-    // The legacy wrapper starts from a newly zeroed vector.  Callers of the
-    // reusable API do not, so establish the same result invariant before any
-    // small-argument early return.
-    result.fill(0.0);
-
-    // Handle very small x
-    if x.abs() < 1e-15 {
+    // For |x| <= 1e-8, the first relative series correction is at most
+    // x²/6, below binary64 rounding precision. Generate x^n/(2n+1)!!
+    // incrementally to preserve small modes and avoid intermediate powers.
+    if x.abs() <= 1e-8 {
         result[0] = 1.0;
-        return;
-    }
-
-    if x.abs() < 1e-10 {
-        // Series expansion for small x
-        result[0] = 1.0 - x * x / 6.0;
-        if order > 1 {
-            result[1] = x / 3.0;
-        }
-        for item in result.iter_mut().take(order).skip(2) {
-            *item = 0.0;
+        for n in 1..order {
+            result[n] = result[n - 1] * (x / (2 * n + 1) as f64);
         }
         return;
     }
 
-    // Miller's downward recurrence algorithm
-    // Start from N >> order and x
+    let (sin_x, cos_x) = x.sin_cos();
+    let true_j0 = sin_x / x;
+    result[0] = true_j0;
+    if order == 1 {
+        return;
+    }
+    let true_j1 = (true_j0 - cos_x) / x;
+
+    if (order - 1) as f64 <= x.abs() {
+        result[1] = true_j1;
+        for n in 2..order {
+            result[n] = (2 * n - 1) as f64 / x * result[n - 1] - result[n - 2];
+        }
+        return;
+    }
+
+    // Keep the previous Miller starting order, but hold only two live
+    // recurrence terms plus the scale of each requested output coefficient.
     let start_n = order + (x.abs() as usize) + 20;
+    workspace.resize(order, 0.0);
+    let mut current = 1.0_f64;
+    let mut next = 0.0_f64;
+    let mut scale_steps = 0.0;
 
-    workspace.resize(start_n + 2, 0.0);
-    workspace[start_n + 1] = 0.0;
-    workspace[start_n] = 1e-30; // Arbitrary small starting value
-
-    // Downward recurrence: j_{n-1} = (2n+1)/x * j_n - j_{n+1}
+    // Power-of-two rescaling is exact for normal numbers. The trigger leaves
+    // 512 exponent bits of headroom for the next multiplication.
+    const SCALE_UP: f64 = f64::from_bits(1535_u64 << 52); // 2^512
+    const SCALE_DOWN: f64 = f64::from_bits(511_u64 << 52); // 2^-512
     for k in (0..start_n).rev() {
-        workspace[k] = (2 * k + 3) as f64 / x * workspace[k + 1] - workspace[k + 2];
+        if current.abs().max(next.abs()) >= SCALE_UP {
+            current *= SCALE_DOWN;
+            next *= SCALE_DOWN;
+            scale_steps += 1.0;
+        }
+        let previous = (2 * k + 3) as f64 / x * current - next;
+        if k < order {
+            result[k] = previous;
+            workspace[k] = scale_steps;
+        }
+        next = current;
+        current = previous;
     }
 
-    // Normalize with whichever of j_0 or j_1 is farther from zero. Using
-    // j_0 alone is singular at every non-zero root of sin(x), even though
-    // higher-order spherical Bessel functions remain well-defined there.
-    let true_j0 = x.sin() / x;
-    let true_j1 = x.sin() / (x * x) - x.cos() / x;
-    let scale = if true_j0.abs() >= true_j1.abs() {
-        true_j0 / workspace[0]
+    // The last two recurrence terms share the final scale, even when the
+    // stored j_1 was recorded before a rescaling step.
+    let normalization = if true_j0.abs() >= true_j1.abs() {
+        true_j0 / current
     } else {
-        true_j1 / workspace[1]
+        true_j1 / next
     };
-
-    for n in 0..order {
-        result[n] = workspace[n] * scale;
+    for (value, &steps) in result.iter_mut().zip(workspace.iter()) {
+        *value *= normalization;
+        for _ in 0..(scale_steps - steps) as usize {
+            *value *= SCALE_DOWN;
+            if *value == 0.0 {
+                break;
+            }
+        }
     }
 }
 
@@ -487,20 +507,13 @@ pub fn spherical_hankel_first_kind(order: usize, x: f64, harmonic_factor: f64) -
     result
 }
 
-/// Compute derivative of spherical Bessel j_n'(x)
+/// Compute derivatives of spherical Bessel functions.
 ///
-/// Uses the recurrence relation:
+/// Uses neighboring orders to avoid division by a small argument:
 /// ```text
-/// j_n'(x) = j_{n-1}(x) - (n+1)/x * j_n(x)
+/// j_n'(x) = [n j_{n-1}(x) - (n+1) j_{n+1}(x)] / (2n+1)
 /// ```
-///
-/// Requires `x != 0`: at `x = 0` the `(n+1)/x` term yields inf/NaN for
-/// `n >= 1`. Validate the argument (or use a checked wrapper) before calling.
 pub fn spherical_bessel_j_derivative(order: usize, x: f64) -> Vec<f64> {
-    debug_assert!(
-        x != 0.0,
-        "spherical_bessel_j_derivative requires x != 0 (division by x)"
-    );
     let j = spherical_bessel_j(order + 1, x);
     let mut result = vec![0.0; order];
 
@@ -509,7 +522,9 @@ pub fn spherical_bessel_j_derivative(order: usize, x: f64) -> Vec<f64> {
             // j_0' = -j_1
             result[0] = -j[1];
         } else {
-            result[n] = j[n - 1] - (n + 1) as f64 / x * j[n];
+            let denominator = (2 * n + 1) as f64;
+            result[n] =
+                (n as f64 / denominator) * j[n - 1] - ((n + 1) as f64 / denominator) * j[n + 1];
         }
     }
 
@@ -603,7 +618,7 @@ mod tests {
     }
 
     #[test]
-    fn checked_bessel_j_into_clears_reused_output_at_tiny_argument() {
+    fn checked_bessel_j_into_overwrites_reused_output_at_tiny_argument() {
         let order = 5;
         let mut output = vec![0.0; order];
         let mut workspace = Vec::new();
@@ -612,7 +627,8 @@ mod tests {
 
         try_spherical_bessel_j_into(order, 1e-16, &mut output, &mut workspace)
             .expect("tiny-argument evaluation");
-        assert_eq!(output, vec![1.0, 0.0, 0.0, 0.0, 0.0]);
+        assert_eq!(output, spherical_bessel_j(order, 1e-16));
+        assert!(output.iter().all(|&value| value > 0.0));
     }
 
     #[test]

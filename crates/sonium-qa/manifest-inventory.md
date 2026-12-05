@@ -269,8 +269,8 @@ validated cases, not every runnable QA binary.
 | fem.foam-laws-integrity.v1 | sonium-qa | `qa-fem-foam-laws` | contract-gate | external golden schema and harvested history yield/symmetry self-consistency |
 | fem.fracture-3d-at2-history.v1 | fem | `qa-fem-fracture-3d` | physics-gate | staggered damage/displacement SPD solves through loading, unloading and reloading; P1 spatial refinement, exact quadratic P2 patch and four omitted-term controls |
 | fem.fracture-3d.v1 | fem | `qa-fem-fracture-3d` | contract-gate | P1 tetrahedral manufactured patch and dimension-reduction gate |
-| fem.fsi-mortar-3d-dynamic.v1 | fem | `qa-fem-fsi-mortar-3d` | physics-gate | monolithic CN fluid velocity/pressure and solid velocity/displacement histories with midpoint mortar traction; exact affine-space linear-time patch, three time refinements, multiple nonmatching meshes and four omission controls |
-| fem.fsi-mortar-3d.v1 | fem | `qa-fem-fsi-mortar-3d` | contract-gate | nonmatching dual-P1 interface patch and virtual-work gate |
+| fem.fsi-mortar-3d-dynamic.v1 | fem | `qa-fem-fsi-mortar-3d` | physics-gate | monolithic CN fluid velocity/pressure and solid velocity/displacement histories with midpoint mortar traction; exact affine-space linear-time patch, exponential time refinement, three sinusoidal time grids on a nonmatching interface, a refined nonmatching interface and four omission controls |
+| fem.fsi-mortar-3d.v1 | fem | `qa-fem-fsi-mortar-3d` | contract-gate | nonmatching dual-P1 interface patch, virtual-work identity and geometry-triggered rebuild gate |
 | fem.fsi-mortar-modes-3d.v1 | fem | `qa-fem-fsi-mortar-modes-3d` | physics-gate | nonmatching affine normal patch with tangential slip and deformed reference map |
 | fem.h1-curved-p2-transfer.v1 | sonium-fem | `qa-fem-h1-curved-p2-transfer` | physics-gate | P2 inverse containment and complete global-DOF source-space tabulation |
 | fem.h1-curved-p3-transfer.v1 | sonium-fem | `qa-fem-h1-curved-p3-transfer` | physics-gate | Newton inverse map with P3 geometry and complete global-DOF state transfer |

@@ -1,8 +1,8 @@
 //! CPU-only native MeshLang projection volume-source reference.
 
 use meshlang_compiler::{
-    PROJECTION_MESH_ARTIFACT_SCHEMA_VERSION, ProjectionMesh, ProjectionMeshArtifact,
-    projection_mesh_to_native_volume,
+    projection_mesh_to_native_volume, ProjectionMesh, ProjectionMeshArtifact,
+    PROJECTION_MESH_ARTIFACT_SCHEMA_VERSION,
 };
 use sonium_qa_support::QaResult;
 use std::time::Instant;

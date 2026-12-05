@@ -86,3 +86,102 @@ fn prescribed_3d_friction_contact_rejects_invalid_coefficient() {
     study.friction_coefficient = -0.1;
     assert!(run_frictional_3d_contact(&study).is_err());
 }
+
+#[test]
+fn prescribed_contact_cycle_matches_independent_traction_and_work() {
+    use sonium_fem::physics::solid::contact::{ContactConfig, ContactManager};
+    use std::time::Instant;
+
+    // A small uniform slave triangle moves inside a larger fixed target.
+    // All slave nodes remain inside the target at every step, so the
+    // projected area and continuous flat-interface forces are independent
+    // of the contact search and residual assembly.
+    let upper = [[0, 2, 1]];
+    let lower = [[3, 4, 5]];
+    let coords = vec![
+        0.35, 0.25, 1.0, 0.65, 0.25, 1.0, 0.50, 0.55, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.50, 1.0,
+        0.0,
+    ];
+    let area = 0.30 * 0.30 / 2.0;
+    let penalty = 1e4;
+    let friction = 0.10;
+    let mut contact = ContactManager::new_two_body(
+        &lower,
+        &upper,
+        coords,
+        ContactConfig {
+            epsilon: penalty,
+            friction_coefficient: friction,
+            search_radius: 2.0,
+            bvh_margin: 0.2,
+            ..Default::default()
+        },
+    );
+
+    let path: [(f64, f64); 7] = [
+        (0.0, 0.9),
+        (0.0, 1.2),
+        (0.005, 1.2),
+        (0.04, 1.2),
+        (0.005, 1.2),
+        (0.0, 1.2),
+        (0.0, 0.9),
+    ];
+    let started = Instant::now();
+    let mut reactions = Vec::new();
+    let mut tangent_rebuilds = 0;
+    for (step, (shear, compression)) in path.into_iter().enumerate() {
+        let mut displacement = [0.0; 18];
+        for node in 0..3 {
+            displacement[3 * node] = shear;
+            displacement[3 * node + 2] = -compression;
+        }
+        contact.detect_contact(&displacement);
+        let mut residual = [0.0; 18];
+        contact.contact_residual(&displacement, &mut residual);
+        let normal: f64 = residual[..9].as_chunks::<3>().0.iter().map(|f| -f[2]).sum();
+        let tangent: f64 = residual[..9].as_chunks::<3>().0.iter().map(|f| f[0]).sum();
+        let penetration = (compression - 1.0).max(0.0);
+        let expected_normal = area * penalty * penetration;
+        let expected_tangent = (area * penalty * shear).min(friction * expected_normal);
+        assert_close(normal, expected_normal);
+        assert_close(tangent, expected_tangent);
+        assert_close(contact.max_penetration(&displacement), penetration);
+        assert_eq!(
+            contact.count_active_pairs(&displacement),
+            if penetration > 0.0 { 3 } else { 0 }
+        );
+        for axis in 0..3 {
+            let net: f64 = residual.as_chunks::<3>().0.iter().map(|f| f[axis]).sum();
+            assert_close(net, 0.0);
+        }
+        let tangent_triplets = contact.contact_tangent(&displacement);
+        tangent_rebuilds += 1;
+        assert!(tangent_triplets.iter().all(|entry| entry.2.is_finite()));
+        let slip_area = if step == 3 { area } else { 0.0 };
+        let stick_area = if penetration > 0.0 {
+            area - slip_area
+        } else {
+            0.0
+        };
+        eprintln!(
+            "step={step} normal_n={normal:.6} penetration_m={penetration:.6} stick_area_m2={stick_area:.6} slip_area_m2={slip_area:.6}"
+        );
+        reactions.push(tangent);
+    }
+
+    // This regularized law uses total slip. The reverse path retraces its
+    // force curve, so it provides no hysteretic energy-loss prediction.
+    let cycle_work: f64 = path
+        .windows(2)
+        .zip(reactions.windows(2))
+        .map(|(positions, forces)| {
+            (positions[1].0 - positions[0].0) * (forces[0] + forces[1]) / 2.0
+        })
+        .sum();
+    assert_close(cycle_work, 0.0);
+    eprintln!(
+        "prescribed contact CPU: cycle_work_j={cycle_work:e} tangent_rebuilds={tangent_rebuilds} elapsed_us={}",
+        started.elapsed().as_micros(),
+    );
+}

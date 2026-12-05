@@ -336,6 +336,11 @@ fn validate_kkt_report<T: RealScalar>(report: &KktReport<T>) -> Result<(), Strin
         {
             return Err("IPM restoration outcome counts exceed attempts".into());
         }
+        if ipm.failed_objective_trials > ipm.line_search_backtracks
+            || ipm.line_search_backtracks > ipm.line_search_trials
+        {
+            return Err("IPM line-search counts are inconsistent".into());
+        }
         validate_indices(
             "IPM active inequality row",
             &ipm.active_inequality_rows,
@@ -459,8 +464,12 @@ pub struct IpmDiagnostics<T: RealScalar> {
     /// Indices of final bound rows near the active boundary, relative to the
     /// bound-row portion of the internal inequality system.
     pub active_bound_rows: Vec<usize>,
+    /// Number of filter line-search trials that evaluated the objective.
+    pub line_search_trials: usize,
     /// Number of trial-step backtracks performed by the filter line search.
     pub line_search_backtracks: usize,
+    /// Number of backtracks caused by a non-finite objective callback result.
+    pub failed_objective_trials: usize,
     /// Number of restoration attempts that failed to produce a new iterate.
     pub restoration_failures: usize,
 }

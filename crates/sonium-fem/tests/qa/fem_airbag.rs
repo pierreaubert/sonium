@@ -117,7 +117,8 @@ const MASS_LAW: [(f64, f64); 45] = [
 ];
 
 fn golden_path() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("goldens/miniqa/AIRBAG/jetting41b.json")
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("goldens/miniqa/AIRBAG/jetting41b.json")
 }
 
 fn channel<'a>(golden: &'a Golden, key: &str) -> &'a GoldenChannel {

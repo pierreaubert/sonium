@@ -179,9 +179,7 @@ fn compensated_add(value: &mut f64, correction: &mut f64, increment: f64) {
 fn wall_contact_active(distance: f64, velocity: f64, dt: f64) -> bool {
     let predicted_distance = distance + velocity * dt;
     let tolerance = 2. * dt * velocity.abs();
-    predicted_distance <= 0.
-        && distance > -tolerance
-        && !(velocity > 0. && distance > 0.)
+    predicted_distance <= 0. && distance > -tolerance && !(velocity > 0. && distance > 0.)
 }
 
 // CDEFO3's selected IHBE<=1 branch followed by CSTRA3's dt/area scaling,
@@ -393,8 +391,10 @@ fn contact35_pass(
             let anchor: [f64; 3] =
                 std::array::from_fn(|d| (0..4).map(|k| anchor_weights[k] * corners[k][d]).sum());
             let slip: [f64; 3] = if let Some(motion) = fixed_main_motion.filter(|_| {
-                hit.ssc.abs() < 1. && hit.ttc.abs() < 1.
-                    && st.cst[0].abs() < 1. && st.cst[1].abs() < 1.
+                hit.ssc.abs() < 1.
+                    && hit.ttc.abs() < 1.
+                    && st.cst[0].abs() < 1.
+                    && st.cst[1].abs() < 1.
             }) {
                 // On an interior fixed plane, anchor slip is exactly the
                 // tangential component of the secondary's accumulated motion.
@@ -825,16 +825,17 @@ pub fn solve_stack(
         // velocities by dt; applied loads are evaluated at the force epoch.
         let kick_dt = if step == 0 { 0.5 * dt } else { dt };
         let load = [time * 1e6, 0., -1000.];
-        let retain_before_wall = !wall_contact_seen && (8..12).any(|n| {
-            let mut predicted_velocity = v[n][2];
-            let mut correction = v_correction[n][2];
-            compensated_add(
-                &mut predicted_velocity,
-                &mut correction,
-                kick_dt * (force[n][2] + load[2]) / mass[n][2],
-            );
-            wall_contact_active(x[n][2] - WALL_Z, predicted_velocity, dt)
-        });
+        let retain_before_wall = !wall_contact_seen
+            && (8..12).any(|n| {
+                let mut predicted_velocity = v[n][2];
+                let mut correction = v_correction[n][2];
+                compensated_add(
+                    &mut predicted_velocity,
+                    &mut correction,
+                    kick_dt * (force[n][2] + load[2]) / mass[n][2],
+                );
+                wall_contact_active(x[n][2] - WALL_Z, predicted_velocity, dt)
+            });
         // Preserve the integration knots on both sides of the first wall
         // impulse. Uniform output alone can smear a velocity jump over a
         // whole print interval and masquerade as a trajectory error.
@@ -1400,22 +1401,29 @@ mod tests {
     #[test]
     fn fixed_plane_slip_preserves_translation_symmetry_and_relative_motion() {
         for origin in [[0.; 3], [10000., -30000., 100.]] {
-            let mut x: [[f64; 3]; 12] = std::array::from_fn(|n| {
-                std::array::from_fn(|d| REFERENCE[n][d] + origin[d])
-            });
+            let mut x: [[f64; 3]; 12] =
+                std::array::from_fn(|n| std::array::from_fn(|d| REFERENCE[n][d] + origin[d]));
             for point in &mut x[..4] {
                 point[2] = origin[2] - 1e-4;
             }
             let mut motion = [[0.; 3]; 12];
             let mut state = [FrictionState::default(); 4];
-            let run = |x: &[[f64; 3]; 12], motion: &[[f64; 3]; 12], state: &mut [FrictionState; 4]| {
-                let mut force = [[0.; 6]; 12];
-                contact35_pass(
-                    x, [0, 1, 2, 3], [4, 7, 6, 5], 1., false, Some(motion),
-                    state, &mut force, &mut [[0.; 3]; 12],
-                );
-                force
-            };
+            let run =
+                |x: &[[f64; 3]; 12], motion: &[[f64; 3]; 12], state: &mut [FrictionState; 4]| {
+                    let mut force = [[0.; 6]; 12];
+                    contact35_pass(
+                        x,
+                        [0, 1, 2, 3],
+                        [4, 7, 6, 5],
+                        1.,
+                        false,
+                        Some(motion),
+                        state,
+                        &mut force,
+                        &mut [[0.; 3]; 12],
+                    );
+                    force
+                };
             run(&x, &motion, &mut state);
             for n in 0..4 {
                 motion[n][0] = 1e-8;
@@ -1447,10 +1455,12 @@ mod tests {
         // The otherwise independent stacks share this identical, isolated
         // wall plate, so their event brackets must also merge consistently.
         for stack in 0..3 {
-            let bracket = samples.windows(2).find(|pair| {
-                pair[0].velocity[stack][8][2] < -1.
-                    && pair[1].velocity[stack][8][2] == 0.
-            }).unwrap();
+            let bracket = samples
+                .windows(2)
+                .find(|pair| {
+                    pair[0].velocity[stack][8][2] < -1. && pair[1].velocity[stack][8][2] == 0.
+                })
+                .unwrap();
             assert!(bracket[1].time - bracket[0].time <= dt * (1. + 1e-9));
             assert!((bracket[1].time - impact_time).abs() <= dt * (1. + 1e-9));
         }

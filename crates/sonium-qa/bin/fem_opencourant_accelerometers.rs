@@ -19,9 +19,12 @@ const CASE: &str = "ACCELEROMETRES";
 const STARTER_SHA: &str = "3fe4665454b18d4dcd93ab16bad14b13fbe609f2802dad4117442241bb281e2f";
 const ENGINE_SHA: &str = "6ce01c3e9bd77d97ec8fa19bfa94950d88ef05f8630a0bfad931925b0686f462";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/ACCELEROMETRES.json");
-const ENGINE: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_engine.rad");
-const STARTER: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_starter.rad");
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_engine.rad"
+);
+const STARTER: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/original_starter.rad"
+);
 // Native steps are independent of every external response and engine step.
 const END: f64 = 0.02551;
 const DT: f64 = 0.0000025;
@@ -308,13 +311,18 @@ fn compare(
     Ok(result)
 }
 
-const COARSE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/1024_reference.json.gz");
-const FINE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/2048_reference.json.gz");
-const COARSE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/1024_engine.rad");
-const FINE_ENGINE: &str = include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/2048_engine.rad");
+const COARSE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/1024_reference.json.gz"
+);
+const FINE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/2048_reference.json.gz"
+);
+const COARSE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/1024_engine.rad"
+);
+const FINE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/ACCELEROMETRES/2048_engine.rad"
+);
 
 fn run() -> Result<QaResult, String> {
     let model = native::Model::original()?;

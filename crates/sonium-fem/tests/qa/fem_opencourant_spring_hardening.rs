@@ -22,7 +22,8 @@ use sonium_qa::{QaResult, QaStatus};
 use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.spring-hardening.native-parity.v1";
-const GOLDEN: &str = include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type8/ecrouissage.json");
+const GOLDEN: &str =
+    include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type8/ecrouissage.json");
 const STARTER_SHA: &str = "ec93a463ac001f16d00e0cc4733faecd15a71c3136cba2ed3fee7e225898ba61";
 const ENGINE_SHA: &str = "3931dc87c5971357ce11be5d796e3881303f6ef67edf32e40b76971e23263841";
 const END: f64 = 10.0;

@@ -462,6 +462,7 @@ jobs:
           payload = {
               "schema": "sonium-qa-platform-evidence/v1",
               "hardware": "native-x86_64-avx512",
+              "git_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "target_arch": platform.machine(),
               "cpu_model": os.environ["SONIUM_QA_CPU_MODEL"],
               "microcode": os.environ["SONIUM_QA_MICROCODE"],
@@ -520,6 +521,7 @@ jobs:
           $payload = @{
             schema = 'sonium-qa-platform-evidence/v1'
             hardware = 'portable-x86_64-windows'
+            git_sha = (git rev-parse HEAD).Trim()
             target_arch = 'x86_64'
             cpu_model = [string]$processor.Name
             microcode = ('processor-revision=' + [string]$processor.Revision)

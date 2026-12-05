@@ -238,12 +238,10 @@ fn run() -> Result<Value, String> {
                 format!("production Newton linearization evaluation failed: {error}")
             })?;
             let production_newton_design_transpose =
-                pcfan_cuda_adjoint::production_newton_design_transpose_probe(
-                    &production_newton,
-                )
-                .map_err(|error| {
-                    format!("production Newton/design transpose probe failed: {error}")
-                })?;
+                pcfan_cuda_adjoint::production_newton_design_transpose_probe(&production_newton)
+                    .map_err(|error| {
+                        format!("production Newton/design transpose probe failed: {error}")
+                    })?;
             let probe = match solve_pc_fan_cfd_resolved_objective_adjoint_from_solution(
                 &PcFanResolvedAdjointConfig::default(),
                 &resident_config,

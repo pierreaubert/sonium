@@ -15,7 +15,7 @@ use sonium_xem::io::binary_output_dir;
 use std::f64::consts::PI;
 
 /// Helper: compute relative L2 error between WaveHoltz and direct solutions
-fn waveholtz_vs_direct_error(n: usize, k: f64, steps_per_period: usize) -> (f64, usize) {
+fn waveholtz_vs_direct_error(n: usize, k: f64, steps_per_period: usize) -> (f64, usize, f64) {
     let mesh = unit_square_triangles(n);
     let omega = k;
 
@@ -59,6 +59,7 @@ fn waveholtz_vs_direct_error(n: usize, k: f64, steps_per_period: usize) -> (f64,
     (
         relative_error(&wh_sol.values, &direct_sol.values),
         wh_sol.iterations,
+        sonium_qa::l2_norm(&direct_sol.values),
     )
 }
 
@@ -67,8 +68,8 @@ fn test_waveholtz_time_convergence() {
     let n = 8;
     let k = 1.0;
 
-    let (err_20, _) = waveholtz_vs_direct_error(n, k, 20);
-    let (err_40, _) = waveholtz_vs_direct_error(n, k, 40);
+    let (err_20, _, _) = waveholtz_vs_direct_error(n, k, 20);
+    let (err_40, _, _) = waveholtz_vs_direct_error(n, k, 40);
 
     let ratio = err_20 / err_40;
     assert!(
@@ -85,9 +86,9 @@ fn test_waveholtz_iteration_stability_across_meshes() {
     let k = 1.0;
     let steps = 20;
 
-    let (_, iters_4) = waveholtz_vs_direct_error(4, k, steps);
-    let (_, iters_8) = waveholtz_vs_direct_error(8, k, steps);
-    let (_, iters_16) = waveholtz_vs_direct_error(16, k, steps);
+    let (_, iters_4, _) = waveholtz_vs_direct_error(4, k, steps);
+    let (_, iters_8, _) = waveholtz_vs_direct_error(8, k, steps);
+    let (_, iters_16, _) = waveholtz_vs_direct_error(16, k, steps);
 
     // Iterations should stay roughly constant (allow some growth)
     assert!(
@@ -99,12 +100,20 @@ fn test_waveholtz_iteration_stability_across_meshes() {
     );
 }
 
-fn test_waveholtz_accuracy_at_different_wavenumbers() {
+fn test_waveholtz_accuracy_at_different_wavenumbers() -> sonium_qa::QaResult {
+    let mut record = sonium_qa::QaResult::passed("legacy.qa-fem-waveholtz-validation")
+        .requested_backend("cpu")
+        .actual_backend("cpu");
     let n = 8;
     let steps = 80;
 
-    for &k in &[0.5, 1.0, 3.0] {
-        let (error, iterations) = waveholtz_vs_direct_error(n, k, steps);
+    for (k, label) in [(0.5, "k_0_5"), (1.0, "k_1"), (3.0, "k_3")] {
+        let (error, iterations, reference_norm) = waveholtz_vs_direct_error(n, k, steps);
+        let metric = format!("{label}_relative_l2");
+        record = record
+            .metric(&metric, error)
+            .maximum(metric, 1e-3)
+            .metric(format!("{label}_reference_norm"), reference_norm);
         println!(
             "WaveHoltz k={k}: complex direct-reference error={error:.3e}, iterations={iterations}"
         );
@@ -115,6 +124,7 @@ fn test_waveholtz_accuracy_at_different_wavenumbers() {
             error
         );
     }
+    record
 }
 
 fn test_waveholtz_via_solver_dispatch() {
@@ -234,13 +244,18 @@ fn main() {
     let result = std::panic::catch_unwind(|| {
         test_waveholtz_time_convergence();
         test_waveholtz_iteration_stability_across_meshes();
-        test_waveholtz_accuracy_at_different_wavenumbers();
+        let record = test_waveholtz_accuracy_at_different_wavenumbers();
         test_waveholtz_via_solver_dispatch();
         test_waveholtz_multi_frequency_independence();
         test_waveholtz_zero_rhs();
+        record
     });
     match result {
-        Ok(()) => {
+        Ok(record) => {
+            println!(
+                "QA_RESULT: {}",
+                record.to_json_line().expect("WaveHoltz metrics")
+            );
             println!("SUCCESS");
         }
         Err(_) => {

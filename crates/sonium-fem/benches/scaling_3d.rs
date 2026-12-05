@@ -4,9 +4,9 @@ use clap::{Parser, ValueEnum};
 use num_complex::Complex64;
 use sonium_fem::assembly::HelmholtzProblem;
 use sonium_fem::basis::PolynomialDegree;
-use sonium_fem::boundary::{apply_dirichlet, DirichletBC};
+use sonium_fem::boundary::{DirichletBC, apply_dirichlet};
 use sonium_fem::mesh::unit_cube_tetrahedra;
-use sonium_fem::solver::{solve, ShiftedLaplacianConfig, SolverConfig, SolverType};
+use sonium_fem::solver::{ShiftedLaplacianConfig, SolverConfig, SolverType, solve};
 use std::f64::consts::PI;
 use std::time::Instant;
 

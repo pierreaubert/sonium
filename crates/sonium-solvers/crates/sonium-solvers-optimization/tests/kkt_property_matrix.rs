@@ -473,3 +473,134 @@ fn native_bound_multiplier_kkt_matrix_covers_scaled_multidimensional_bound() {
     assert!(report.multipliers.upper_bounds[0] > 1.0e-3);
     assert!(report.norm.is_finite() && report.norm <= 2.0e-5);
 }
+
+#[test]
+fn ipm_normalizes_physical_stress_rows_and_returns_physical_multipliers() {
+    use sonium_solvers_optimization::{IpmConfig, ipm_with_constraint_scales};
+
+    // A two-member sizing model with quadratic load capacity, an inactive
+    // manufacturing limit, and a geometric compatibility constraint.
+    // The feasible minimum-mass design has both cross sections equal to 1.
+    let objective = |x: &[f64]| x[0].powi(2) + x[1].powi(2);
+    let gradient = |x: &[f64]| vec![2.0 * x[0], 2.0 * x[1]];
+    let initial = [0.8, 0.7];
+    let direction = [0.4, -0.3];
+    let stress_margin = |x: &[f64]| x[0].powi(2) + x[1] - 2.0;
+    let slope = 2.0 * initial[0] * direction[0] + direction[1];
+    for h in [1e-3, 1e-4, 1e-5] {
+        let plus = [initial[0] + h * direction[0], initial[1] + h * direction[1]];
+        let minus = [initial[0] - h * direction[0], initial[1] - h * direction[1]];
+        let fd = (stress_margin(&plus) - stress_margin(&minus)) / (2.0 * h);
+        assert!((fd - slope).abs() < 1e-10);
+    }
+
+    let solve = |stress_scale: f64, length_scale: f64| {
+        let constraints = [
+            Constraint {
+                kind: ConstraintKind::Inequality,
+                dim: 2,
+                fun: Box::new(move |x: &[f64]| {
+                    vec![stress_scale * (x[0].powi(2) + x[1] - 2.0), 3.0 - x[0]]
+                }),
+                jac: Some(Box::new(move |x: &[f64]| {
+                    DenseMatrix::from_row_major_vec(
+                        2,
+                        2,
+                        vec![stress_scale * 2.0 * x[0], stress_scale, -1.0, 0.0],
+                    )
+                })),
+            },
+            Constraint {
+                kind: ConstraintKind::Equality,
+                dim: 1,
+                fun: Box::new(move |x: &[f64]| vec![length_scale * (x[1] - x[0])]),
+                jac: Some(Box::new(move |_| {
+                    DenseMatrix::from_row_major_vec(1, 2, vec![-length_scale, length_scale])
+                })),
+            },
+        ];
+        let hessian = |_: &[f64], lambda: &[f64]| {
+            DenseMatrix::from_diag(&[2.0 - 2.0 * stress_scale * lambda[0], 2.0])
+        };
+        let result = ipm_with_constraint_scales(
+            &objective,
+            &gradient,
+            Some(&hessian),
+            &initial,
+            &constraints,
+            &[stress_scale, 1.0, length_scale],
+            &IpmConfig::default(),
+        )
+        .unwrap();
+        assert!(result.converged, "{result:?}");
+        let report = result.kkt.as_ref().unwrap();
+        assert!(report.norm < 1e-9);
+        let [area_a, area_b] = result.x[..] else {
+            panic!("expected two design values")
+        };
+        let [stress, inactive, compatibility] = report.multipliers.constraints[..] else {
+            panic!("expected three constraint multipliers")
+        };
+        let physical_stress = stress * stress_scale;
+        let physical_compatibility = compatibility * length_scale;
+        let margin = stress_margin(&result.x);
+        assert!(margin >= -1e-9 && (area_b - area_a).abs() < 1e-9);
+        assert!(stress >= 0.0 && inactive >= 0.0);
+        assert!((physical_stress * margin).abs() < 1e-9);
+        assert!((inactive * (3.0 - area_a)).abs() < 1e-9);
+        assert!(
+            (2.0 * area_a - 2.0 * area_a * physical_stress + inactive + physical_compatibility)
+                .abs()
+                < 1e-9
+        );
+        assert!((2.0 * area_b - physical_stress - physical_compatibility).abs() < 1e-9);
+        assert!((area_a - 1.0).abs() < 1e-8 && (area_b - 1.0).abs() < 1e-8);
+        eprintln!(
+            "scales=[{stress_scale:e},{length_scale:e}] iterations={} objective_evals={} line_search_backtracks={}",
+            result.iterations,
+            result.fun_evals,
+            report.ipm.as_ref().unwrap().line_search_backtracks
+        );
+        [physical_stress, inactive, physical_compatibility]
+    };
+    let mpa = solve(1.0, 1.0);
+    let pa = solve(1e6, 1e-3);
+    for (a, b) in mpa.into_iter().zip(pa) {
+        assert!((a - b).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn ipm_rejects_invalid_scale_metadata_before_callbacks() {
+    use sonium_solvers_optimization::{IpmConfig, OptimError, ipm_with_constraint_scales};
+
+    let objective =
+        |_: &[f64]| panic!("invalid scales must be rejected before evaluating objective");
+    let grad = |_: &[f64]| panic!("invalid scales must be rejected before evaluating gradient");
+    let hessian = |_: &[f64], _: &[f64]| DenseMatrix::eye(1);
+    let constraints = [constraint(ConstraintCase::Equality)];
+    let solve = |scales: &[f64]| {
+        ipm_with_constraint_scales(
+            &objective,
+            &grad,
+            Some(&hessian),
+            &[1.0],
+            &constraints,
+            scales,
+            &IpmConfig::default(),
+        )
+    };
+    assert!(matches!(
+        solve(&[1.0, 2.0]),
+        Err(OptimError::DimensionMismatch {
+            expected: 1,
+            got: 2
+        })
+    ));
+    for scale in [0.0, -1.0, f64::INFINITY, f64::NAN] {
+        assert!(matches!(
+            solve(&[scale]),
+            Err(OptimError::NumericalError { iteration: 0, .. })
+        ));
+    }
+}

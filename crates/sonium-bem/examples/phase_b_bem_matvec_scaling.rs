@@ -98,7 +98,9 @@ fn main() {
         })
         .collect();
     let mut baseline: Option<Vec<Complex64>> = None;
-    println!("panels stage kd aca_tolerance build_threads build_s threads repeats matvecs_per_sample median_matvec_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_matvec_s");
+    println!(
+        "panels stage kd aca_tolerance build_threads build_s threads repeats matvecs_per_sample median_matvec_s ci_min_s ci_max_s ci_coverage max_rel_l2_vs_1_thread cumulative_vm_hwm_kib samples_matvec_s"
+    );
     for thread_count in threads {
         let pool = ThreadPoolBuilder::new()
             .num_threads(thread_count)
@@ -135,6 +137,9 @@ fn main() {
         }
         let (median, minimum, maximum) = median_and_extremes(&samples);
         let coverage = 1.0 - 2.0_f64.powi(1 - REPEATS as i32);
-        println!("{PANELS} hmatrix_matvec {wave_number_diameter:.1} {ACA_TOLERANCE:.1e} {BUILD_THREADS} {build_seconds:.3} {thread_count} {REPEATS} {MATVECS_PER_SAMPLE} {median:.6} {minimum:.6} {maximum:.6} {coverage:.4} {maximum_error:.3e} {:?} {samples:?}", peak_rss_kib());
+        println!(
+            "{PANELS} hmatrix_matvec {wave_number_diameter:.1} {ACA_TOLERANCE:.1e} {BUILD_THREADS} {build_seconds:.3} {thread_count} {REPEATS} {MATVECS_PER_SAMPLE} {median:.6} {minimum:.6} {maximum:.6} {coverage:.4} {maximum_error:.3e} {:?} {samples:?}",
+            peak_rss_kib()
+        );
     }
 }

@@ -32,6 +32,9 @@ cargo run --release -p sonium-qa --features qa-binaries \
 ```
 
 The output includes VTU frames, `manifest.json` with physical times in seconds,
-and `motor-report.json` with the operating point, torque and losses. Efficiency
-includes iron and DC copper losses only. This is a demonstration; it does not
-replace the rotating-machine accuracy tests.
+and `motor-report.json` with the operating point, signed torque and losses.
+The motor CLI reports positive shaft power during motoring and negative shaft
+power when the rotor drives the machine. Its signed electrical input estimate
+adds the modeled iron and DC copper losses to shaft power. Efficiency is
+shaft output divided by electrical input during motoring, and electrical
+output divided by shaft input during regeneration.

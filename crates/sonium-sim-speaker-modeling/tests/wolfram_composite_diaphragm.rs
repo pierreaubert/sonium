@@ -180,11 +180,13 @@ fn check(reference: Reference) {
 #[test]
 fn composite_abd_inertia_and_shell_energy_match_wolfram() {
     check(
-        serde_json::from_str(include_str!("../../sonium-qa/wolfram/goldens/composite_diaphragm.json")).unwrap(),
+        serde_json::from_str(include_str!(
+            "../../sonium-qa/wolfram/goldens/composite_diaphragm.json"
+        ))
+        .unwrap(),
     );
     if let Some(executable) = std::env::var_os("WOLFRAMSCRIPT") {
-        let path =
-            sonium_qa_support::corpus_dir().join("wolfram/composite_diaphragm.wls");
+        let path = sonium_qa_support::corpus_dir().join("wolfram/composite_diaphragm.wls");
         let output = Command::new(executable)
             .arg("-file")
             .arg(path)

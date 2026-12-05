@@ -79,3 +79,16 @@ adjoints) are direct O(N^2) summations at every length. `DctPlan` /
 `sonium_fft`) and an O(N log N) FFT kernel above. Application code working
 above the threshold must use the plans; `tests/dct_reference_guard.rs` pins
 the threshold, the dispatch boundary, and plan-versus-reference agreement.
+
+# CPU prime-length workspace sweep
+
+```bash
+cargo run --release -p sonium-fft --bin fft_benchmark -- --workspace-sweep
+```
+
+The JSON Lines report includes complex-f64 lengths 65,521, 65,536, and
+65,537 at batches one and four. It records the transform size, Bluestein
+convolution size when used, actual plan scratch bytes, initial plan time,
+cached lookup time, and first and repeated execution times. Inputs are
+restored outside the timer, and a shifted-impulse check gates each row
+before the repeated measurements.

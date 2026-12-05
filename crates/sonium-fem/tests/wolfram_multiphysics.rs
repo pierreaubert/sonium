@@ -68,8 +68,10 @@ fn expected_case_ids() -> impl Iterator<Item = String> {
 fn load_references() -> Option<ReferenceSet> {
     let Some(executable) = env::var_os("WOLFRAMSCRIPT") else {
         return Some(
-            serde_json::from_str(include_str!("../../sonium-qa/wolfram/goldens/multiphysics.json"))
-                .expect("parse checked-in Wolfram multiphysics reference"),
+            serde_json::from_str(include_str!(
+                "../../sonium-qa/wolfram/goldens/multiphysics.json"
+            ))
+            .expect("parse checked-in Wolfram multiphysics reference"),
         );
     };
     let mut command = Command::new(&executable);

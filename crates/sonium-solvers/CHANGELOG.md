@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Retained solver-selection assumptions in downstream solve reports and tested selection
+  and fallback on either side of the 1,024-row boundary. Added known-solution and
+  incompatible-nullspace cases to the FGMRES fuzz target.
+
 ### Added
 
 - `PreconditionerReuseController`: decision-only preconditioner

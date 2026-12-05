@@ -14,7 +14,6 @@ mod pre_ringing_config;
 mod tests;
 mod types;
 
-#[allow(unused_imports)]
 pub use context::FirDesignContext;
 pub use fir_design_config::*;
 pub use fir_phase::*;

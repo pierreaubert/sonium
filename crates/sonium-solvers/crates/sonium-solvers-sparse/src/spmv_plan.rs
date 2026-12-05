@@ -388,6 +388,10 @@ pub enum SpmvPlan<T: ComplexField> {
 
 impl<T: ComplexField> SpmvPlan<T> {
     /// Build an SpMV plan after validating the mutable CSR storage.
+    ///
+    /// The plan owns a snapshot of the values, including any prebaked transpose
+    /// and Hermitian transpose. Rebuild it after numeric reassembly of the CSR
+    /// matrix, even when its sparsity pattern is unchanged.
     pub fn try_from_csr(
         matrix: &CsrMatrix<T>,
         config: SpmvPlanConfig,

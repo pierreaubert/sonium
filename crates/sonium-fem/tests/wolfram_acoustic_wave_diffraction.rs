@@ -238,8 +238,7 @@ fn optional_wolfram_reference() -> Option<WolframReference> {
     // Opt in explicitly: the locally installed kernel is not reliable enough
     // for deterministic CI and this solve can be expensive.
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/acoustic_wave_diffraction.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/acoustic_wave_diffraction.wls");
     let output = Command::new(executable)
         .arg("-file")
         .arg(script)

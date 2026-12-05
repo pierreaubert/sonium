@@ -7,6 +7,8 @@
 //! Run: `cargo run --release -p sonium-sim-speaker --example phase_b_product_optimization`
 //! The second and third positional arguments set fallback iterations and
 //! elements per wavelength for a smaller functional smoke run.
+//! Pass `--resume` as the fourth argument with the same inputs to time a
+//! ranking replay from the saved candidate evidence.
 
 // Rust guideline compliant 2026-10-09
 
@@ -49,10 +51,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     let elements_per_wavelength = std::env::args()
         .nth(3)
         .map_or(Ok(16), |value| value.parse::<usize>())?;
-    if !(4..=16).contains(&elements_per_wavelength) {
-        return Err("elements per wavelength must be between 4 and 16".into());
+    if !(8..=16).contains(&elements_per_wavelength) {
+        return Err(
+            "elements per wavelength must be between 8 and 16 for a mesh covering 1 kHz".into(),
+        );
     }
-    if output.exists() {
+    let resume = match std::env::args().nth(4).as_deref() {
+        None => false,
+        Some("--resume") => true,
+        Some(_) => return Err("expected --resume as the fourth argument".into()),
+    };
+    if output.exists() && !resume {
         return Err(format!("output already exists: {}", output.display()).into());
     }
 
@@ -120,8 +129,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     // deterministic fallback point per iteration for product designs.
     plan.coarse.max_iterations = iterations;
 
-    let result = optimize_with_plan(&model, &plan, &output, false)?;
-    let history = std::fs::read_to_string(output.join("optimization_history.jsonl"))?;
+    let history_path = output.join("optimization_history.jsonl");
+    let previous_history_len = if resume && history_path.exists() {
+        std::fs::read_to_string(&history_path)?.lines().count()
+    } else {
+        0
+    };
+    let result = optimize_with_plan(&model, &plan, &output, resume)?;
+    let history = std::fs::read_to_string(history_path)?;
     let mut seconds = Vec::new();
     for line in history.lines() {
         let record: Value = serde_json::from_str(line)?;
@@ -158,6 +173,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "elements_per_wavelength": elements_per_wavelength,
         "frequency_hz": [500.0, 1000.0],
         "candidate_count": count,
+        "new_candidate_records": count.saturating_sub(previous_history_len),
+        "resumed": resume,
         "search_iterations": iterations,
         "expected_candidate_count": 5 + iterations,
         "failed_evaluations": result.summary.telemetry.failed_evaluations,
@@ -178,10 +195,20 @@ fn main() -> Result<(), Box<dyn Error>> {
         "worktree_clean": std::process::Command::new("git").args(["status", "--porcelain"]).output().ok().is_some_and(|output| output.status.success() && output.stdout.is_empty()),
         "peak_rss_kib": process_peak_rss_kib(),
         "preview_only": result.summary.preview_only,
+        "diagnostic_ranking": result.summary.diagnostic_ranking,
+        "port_present": model.product_design.as_ref().is_some_and(|design| design.cabinet.port.is_some()),
+        "best_parameters": result.summary.best_normalized_parameters,
+        "scored_frequencies_hz": result.summary.best_metrics.scored_frequencies_hz,
+        "assembly_by_frequency": result.summary.best_metrics.assembly_by_frequency,
+        "preparation_rejection": result.summary.best_metrics.preparation_rejection,
         "broadband_gate": result.summary.product_broadband_mesh_gate,
     });
     std::fs::write(
-        output.join("phase_b_probe.json"),
+        output.join(if resume {
+            "phase_b_cached_probe.json"
+        } else {
+            "phase_b_probe.json"
+        }),
         serde_json::to_vec_pretty(&report)?,
     )?;
     println!("{}", serde_json::to_string_pretty(&report)?);

@@ -2553,6 +2553,263 @@ mod transient_objective_tests {
     }
 
     #[test]
+    fn final_period_quadrature_uses_absolute_restart_time() {
+        let relative = final_period_weights(&[0.01, 0.05, 0.06, 0.09], 0.05);
+        let restarted = final_period_weights(&[12.01, 12.05, 12.06, 12.09], 0.05);
+        for ((relative, restarted), expected) in relative
+            .into_iter()
+            .zip(restarted)
+            .zip([0.025, 0.275, 0.4, 0.3])
+        {
+            assert!((relative - expected).abs() < 1e-12);
+            assert!((restarted - expected).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    #[ignore = "runs multiple full restarted CFD histories"]
+    fn restarted_laminar_shape_direction_compares_pressure_difference() {
+        use std::time::Instant;
+
+        let mut config = PcFanConfig::default_120mm();
+        config.cfd.flow_model = PcFanFlowModel::IncompressibleCfdFull;
+        config.cfd.backend = PcFanCfdBackend::Cpu;
+        config.cfd.turbulence = PcFanTurbulenceModel::Laminar;
+        config.cfd.cells_x = 2;
+        config.cfd.cells_y = 2;
+        config.cfd.cells_z = 2;
+        config.cfd.linear_solver_max_iterations = 500;
+        config.cfd.linear_solver_tolerance = 1e-10;
+        config.cfd.nonlinear_tolerance = 1e-5;
+        config.cfd.max_relative_mass_imbalance = 10.0;
+        config.cfd.max_relative_momentum_imbalance = 10.0;
+        config.cfd.max_relative_pressure_closure = 10.0;
+        config.cfd.max_relative_energy_imbalance = 10.0;
+        let design = config.default_design_variables();
+        let dt = 1e-3;
+        let profile = std::env::var("SONIUM_BDF_SOLVER_PROGRESS").as_deref() == Ok("1");
+        if profile {
+            eprintln!("PC_FAN_RESTART_PROFILE run=seed");
+        }
+        let start = Instant::now();
+        // The history is a fixed input to the restarted design study.
+        let seed =
+            solve_pc_fan_cfd_rotating_wall_transient_with_trajectory(&config, &design, dt, 0.001)
+                .expect("build a two-level BDF restart");
+        let initial = seed.steps.last().unwrap().bdf_state.to_fem();
+        let revolutions = 4.0 * dt * config.operating_point.rpm / 60.0;
+        let run = |design: &PcFanDesignVariables, restart| {
+            solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
+                &config,
+                design,
+                dt,
+                revolutions,
+                Some(restart),
+                None,
+                None,
+            )
+            .expect("bounded laminar rotating-wall restart")
+        };
+        if profile {
+            eprintln!("PC_FAN_RESTART_PROFILE run=fixed_mesh_base");
+        }
+        let trajectory = run(&design, initial.clone());
+        let forward_time = start.elapsed();
+        assert!(trajectory.steps.len() >= 4);
+        assert!(trajectory.steps[2].history_jacobians.len() >= 2);
+        assert!(!trajectory.stage_initial_history_jacobians.is_empty());
+        let adjoint_config = PcFanResolvedAdjointConfig::default();
+        let timer = Instant::now();
+        let adjoint = solve_pc_fan_cfd_resolved_transient_objective_adjoint_from_trajectory(
+            &adjoint_config,
+            &config,
+            &design,
+            &trajectory,
+            PcFanResolvedTransientObjective::PressureDrop,
+        )
+        .expect("the accepted discrete BDF trajectory must satisfy strict adjoint admission");
+        let adjoint_time = timer.elapsed();
+        if profile {
+            eprintln!("PC_FAN_RESTART_PROFILE run=verification_perturbations");
+        }
+        let blade_variables = 2 * crate::model::BLADE_PATH_CONTROL_COUNT
+            + 4 * crate::model::BLADE_SECTION_STATION_COUNT;
+        let (index, &derivative) = adjoint.design_gradient[..blade_variables]
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| a.abs().total_cmp(&b.abs()))
+            .unwrap();
+        assert!(derivative.abs() > 1e-8);
+        let vector = design.to_vector();
+        let mut coarse_difference = None;
+        for h in [1e-5, 3e-6, 1e-6] {
+            let mut plus = vector;
+            let mut minus = vector;
+            plus[index] += h;
+            minus[index] -= h;
+            let timer = Instant::now();
+            let upper = run(&PcFanDesignVariables::from_vector(plus), initial.clone());
+            let lower = run(&PcFanDesignVariables::from_vector(minus), initial.clone());
+            assert_eq!(upper.steps.len(), trajectory.steps.len());
+            assert_eq!(lower.steps.len(), trajectory.steps.len());
+            let difference = (upper.observation.pressure_drop_pa
+                - lower.observation.pressure_drop_pa)
+                / (2.0 * h);
+            let relative_error =
+                (difference - derivative).abs() / derivative.abs().max(difference.abs());
+            assert!(difference.is_finite());
+            let coarse: f64 = *coarse_difference.get_or_insert(difference);
+            assert!((difference - coarse).abs() < 1e-3 * coarse.abs().max(1e-8));
+            assert!(
+                relative_error < 1e-4,
+                "blade gradient relative error={relative_error:e}"
+            );
+            eprintln!(
+                "blade_index={index} h={h:e} adjoint={derivative:e} centred={difference:e} relative_error={relative_error:e} pair_ms={:.2}",
+                timer.elapsed().as_secs_f64() * 1e3,
+            );
+        }
+        eprintln!(
+            "forward_and_history_ms={:.2} adjoint_ms={:.2} retained_state_residual={:e} adjoint_residual={:e}",
+            forward_time.as_secs_f64() * 1e3,
+            adjoint_time.as_secs_f64() * 1e3,
+            adjoint.state_residual_norm,
+            adjoint.adjoint_residual_norm,
+        );
+        // Re-create the restart at the same physical time on each grid, so
+        // both BDF history values come from its own time discretization.
+        let start_time = initial.time;
+        let end_time = trajectory.steps.last().unwrap().time_s;
+        let rpm_hz = config.operating_point.rpm / 60.0;
+        let comparison_window = end_time - trajectory.steps[0].time_s;
+        let pressure_on_common_window =
+            |config: &PcFanConfig, trajectory: &PcFanCfdTransientTrajectory| {
+                // Pressure drop is linear in the retained state. Use the production
+                // observation weights with a window common to every resolution.
+                let mut window = config.clone();
+                window.operating_point.rpm = 60.0 / comparison_window;
+                let gradients = build_pc_fan_cfd_resolved_transient_objective_state_gradients(
+                    &window,
+                    &design,
+                    trajectory,
+                    PcFanResolvedTransientObjective::PressureDrop,
+                )
+                .unwrap();
+                trajectory
+                    .steps
+                    .iter()
+                    .zip(gradients)
+                    .map(|(step, gradient)| {
+                        step.state
+                            .iter()
+                            .zip(gradient)
+                            .map(|(value, weight)| value * weight)
+                            .sum::<f64>()
+                    })
+                    .sum::<f64>()
+            };
+        let common_centre = pressure_on_common_window(&config, &trajectory);
+        assert!((common_centre - trajectory.observation.pressure_drop_pa).abs() < 1e-12);
+        let refined_pressure = |config: &PcFanConfig, step: f64| {
+            let seed = solve_pc_fan_cfd_rotating_wall_transient_with_trajectory(
+                config,
+                &design,
+                step,
+                (start_time - 0.01 * step) * rpm_hz,
+            )
+            .unwrap();
+            let restart = seed.steps.last().unwrap().bdf_state.to_fem();
+            assert!((restart.time - start_time).abs() < 1e-12);
+            let refined = solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
+                config,
+                &design,
+                step,
+                (end_time - start_time - 0.01 * step) * rpm_hz,
+                Some(restart),
+                None,
+                None,
+            )
+            .unwrap();
+            assert!((refined.steps.last().unwrap().time_s - end_time).abs() < 1e-12);
+            assert!(refined.observation.converged);
+            pressure_on_common_window(config, &refined)
+        };
+        let mut finer_mesh = config.clone();
+        finer_mesh.cfd.cells_z += 1;
+        let centre = common_centre;
+        let time_refined = refined_pressure(&config, dt * 0.5);
+        let mesh_refined = refined_pressure(&finer_mesh, dt);
+        let resolution_shift = (time_refined - centre)
+            .abs()
+            .max((mesh_refined - centre).abs());
+        assert!(resolution_shift.is_finite());
+        eprintln!(
+            "pressure_pa={centre:e} half_step_pa={time_refined:e} refined_axial_mesh_pa={mesh_refined:e} largest_resolution_shift_pa={resolution_shift:e} blade_step_equivalent={:e}",
+            resolution_shift / derivative.abs()
+        );
+        let state_objective = build_pc_fan_cfd_resolved_transient_objective_state_gradients(
+            &config,
+            &design,
+            &trajectory,
+            PcFanResolvedTransientObjective::PressureDrop,
+        )
+        .unwrap();
+        let startup =
+            solve_pc_fan_cfd_resolved_transient_state_adjoint_with_retained_stage_initial_history(
+                &adjoint_config,
+                &config,
+                &trajectory,
+                &state_objective,
+            )
+            .unwrap();
+        let velocity_count = initial.velocity.len();
+        let current = remesh_history_adjoint(&startup, 0).unwrap();
+        let previous = remesh_history_adjoint(&startup, 1).unwrap();
+        let directions = [current, previous].map(|mut gradient| {
+            gradient.truncate(velocity_count);
+            let magnitude = gradient
+                .iter()
+                .map(|value| value.abs())
+                .fold(0.0_f64, f64::max);
+            assert!(magnitude > 1e-8);
+            let derivative = gradient
+                .iter()
+                .map(|value| value * value / magnitude)
+                .sum::<f64>();
+            (
+                gradient
+                    .into_iter()
+                    .map(|value| value / magnitude)
+                    .collect::<Vec<_>>(),
+                derivative,
+            )
+        });
+        let expected = directions
+            .iter()
+            .map(|(_, derivative)| derivative)
+            .sum::<f64>();
+        let perturb_restart = |h: f64| {
+            let mut perturbed = initial.clone();
+            for (velocity, direction) in [
+                (&mut perturbed.velocity, &directions[0].0),
+                (&mut perturbed.velocity_prev, &directions[1].0),
+            ] {
+                for (value, increment) in velocity.iter_mut().zip(direction) {
+                    *value += h * increment;
+                }
+            }
+            run(&design, perturbed).observation.pressure_drop_pa
+        };
+        let h = 1e-6;
+        let measured = (perturb_restart(h) - perturb_restart(-h)) / (2.0 * h);
+        let relative_error = (measured - expected).abs() / expected.abs();
+        eprintln!(
+            "incoming BDF velocities adjoint={expected:e} centred={measured:e} relative_error={relative_error:e}"
+        );
+        assert!(relative_error < 1e-4);
+    }
+
+    #[test]
     fn transient_history_jacobian_skips_boundary_identity_rows() {
         let mesh = box_mesh_tetrahedra_symmetric(-0.1, 0.1, -0.1, 0.1, -0.1, 0.1, 1, 1, 1);
         let velocity_space = VectorH1Space::new(PolynomialDegree::P1, 3);
@@ -2840,11 +3097,11 @@ mod transient_objective_tests {
         .expect("bounded rotating-wall trajectory should solve");
         assert!(trajectory.steps.len() >= 2);
         assert!(trajectory.observation.converged);
-        assert_eq!(trajectory.stage_initial_history_jacobians.len(), 2);
+        assert_eq!(trajectory.stage_initial_history_jacobians.len(), 3);
         for (history, (stage, history_slot)) in trajectory
             .stage_initial_history_jacobians
             .iter()
-            .zip([(0, 0), (1, 1)])
+            .zip([(0, 0), (0, 1), (1, 0)])
         {
             assert_eq!(history.stage, stage);
             assert_eq!(history.history_slot, history_slot);
@@ -3291,6 +3548,34 @@ fn add_pc_fan_cfd_remesh_pressure_gradient(
     Ok(())
 }
 
+fn remesh_history_adjoint(
+    result: &PcFanResolvedTransientAdjointWithInitialHistory,
+    slot: usize,
+) -> Result<Vec<f64>, PcFanCfdTransientStateTransferError> {
+    let mut histories = result
+        .initial_history_adjoints
+        .iter()
+        .filter(|history| history.history_slot == slot);
+    let mut total = histories
+        .next()
+        .ok_or(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
+            PcFanResolvedAdjointError::DimensionMismatch("remesh stage startup-history slot"),
+        ))?
+        .adjoint
+        .clone();
+    for history in histories {
+        if total.len() != history.adjoint.len() {
+            return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
+                PcFanResolvedAdjointError::DimensionMismatch("remesh stage startup-history state"),
+            ));
+        }
+        for (sum, contribution) in total.iter_mut().zip(&history.adjoint) {
+            *sum += contribution;
+        }
+    }
+    Ok(total)
+}
+
 /// Compose fixed-map state/objective adjoints through a remeshed transient
 /// schedule.
 ///
@@ -3379,34 +3664,28 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_state_objective_adjoi
         .collect::<Vec<_>>();
 
     for (stage, trajectory) in schedule.stages.iter().enumerate() {
-        let expected_history_count =
+        let history_count = initial_history_jacobians[stage].len();
+        let minimum_count =
             usize::from(!trajectory.steps.is_empty()) + usize::from(trajectory.steps.len() >= 2);
         if trajectory.steps.is_empty()
-            || initial_history_jacobians[stage].len() != expected_history_count
+            || history_count < minimum_count
+            || history_count > minimum_count + 1
         {
             return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
                 PcFanResolvedAdjointError::DimensionMismatch("remesh stage startup-history blocks"),
             ));
         }
-        for history in &initial_history_jacobians[stage] {
-            if history.history_slot > 1
-                || history.stage != history.history_slot
-                || history.history_slot >= expected_history_count
-            {
-                return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
-                    PcFanResolvedAdjointError::DimensionMismatch(
-                        "remesh stage startup-history labels",
-                    ),
-                ));
-            }
-        }
-        if initial_history_jacobians[stage]
+        let mut labels = initial_history_jacobians[stage]
             .iter()
-            .map(|history| history.history_slot)
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != expected_history_count
-        {
+            .map(|history| (history.stage, history.history_slot))
+            .collect::<Vec<_>>();
+        labels.sort_unstable();
+        let valid = match labels.as_slice() {
+            [(0, 0)] | [(0, 0), (0, 1)] => trajectory.steps.len() == 1,
+            [(0, 0), (1, 1)] | [(0, 0), (0, 1), (1, 0)] => trajectory.steps.len() >= 2,
+            _ => false,
+        };
+        if !valid {
             return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
                 PcFanResolvedAdjointError::DimensionMismatch("remesh stage startup-history labels"),
             ));
@@ -3427,19 +3706,11 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_state_objective_adjoi
         .map_err(PcFanCfdTransientStateTransferError::ResolvedAdjoint)?;
 
         if stage > 0 {
-            let slot_zero = result
-                .initial_history_adjoints
-                .iter()
-                .find(|history| history.history_slot == 0)
-                .ok_or(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
-                    PcFanResolvedAdjointError::DimensionMismatch(
-                        "remesh stage startup-history slot zero",
-                    ),
-                ))?;
+            let slot_zero = remesh_history_adjoint(&result, 0)?;
             let current = transfer_pc_fan_cfd_remesh_initial_history_adjoint(
                 mesh_chain[stage],
                 mesh_chain[stage + 1],
-                &slot_zero.adjoint,
+                &slot_zero,
             )?;
             let previous_stage = stage - 1;
             let last_step = objective_gradients[previous_stage]
@@ -3455,20 +3726,16 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_state_objective_adjoi
                 &current.velocity_dofs,
                 &current.pressure_dofs,
             )?;
-            if schedule.stages[stage].steps.len() >= 2 {
-                let slot_one = result
-                    .initial_history_adjoints
-                    .iter()
-                    .find(|history| history.history_slot == 1)
-                    .ok_or(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
-                        PcFanResolvedAdjointError::DimensionMismatch(
-                            "remesh stage startup-history slot one",
-                        ),
-                    ))?;
+            if result
+                .initial_history_adjoints
+                .iter()
+                .any(|history| history.history_slot == 1)
+            {
+                let slot_one = remesh_history_adjoint(&result, 1)?;
                 let previous = transfer_pc_fan_cfd_remesh_initial_history_adjoint(
                     mesh_chain[stage],
                     mesh_chain[stage + 1],
-                    &slot_one.adjoint,
+                    &slot_one,
                 )?;
                 let source_velocity_dof_count =
                     VectorH1Space::new(PolynomialDegree::P2, 3).num_global_dofs(mesh_chain[stage]);
@@ -3887,16 +4154,8 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_objective_adjoint_wit
             H1Space::new(PolynomialDegree::P1).num_global_dofs(target_mesh);
         let expected_state_dimension = target_velocity_dof_count + target_pressure_dof_count;
         let stage_result = &mut result.stages[stage];
-        let slot_zero = stage_result
-            .initial_history_adjoints
-            .iter()
-            .find(|history| history.history_slot == 0)
-            .ok_or(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
-                PcFanResolvedAdjointError::DimensionMismatch(
-                    "remesh map stage startup-history slot zero",
-                ),
-            ))?;
-        if slot_zero.adjoint.len() != expected_state_dimension {
+        let slot_zero = remesh_history_adjoint(stage_result, 0)?;
+        if slot_zero.len() != expected_state_dimension {
             return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
                 PcFanResolvedAdjointError::DimensionMismatch(
                     "remesh map stage startup-history state",
@@ -3904,7 +4163,7 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_objective_adjoint_wit
             ));
         }
         let (slot_zero_velocity, slot_zero_pressure) =
-            slot_zero.adjoint.split_at(target_velocity_dof_count);
+            slot_zero.split_at(target_velocity_dof_count);
         let mut stage_map_design_gradient = vec![0.0; DESIGN_VARIABLE_COUNT];
         accumulate_pc_fan_cfd_remesh_map_design_contraction(
             &mut stage_map_design_gradient,
@@ -3919,17 +4178,13 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_objective_adjoint_wit
             &derivative.source_state.pressure,
         )?;
 
-        if schedule.stages[stage].steps.len() >= 2 {
-            let slot_one = stage_result
-                .initial_history_adjoints
-                .iter()
-                .find(|history| history.history_slot == 1)
-                .ok_or(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
-                    PcFanResolvedAdjointError::DimensionMismatch(
-                        "remesh map stage startup-history slot one",
-                    ),
-                ))?;
-            if slot_one.adjoint.len() != expected_state_dimension {
+        if stage_result
+            .initial_history_adjoints
+            .iter()
+            .any(|history| history.history_slot == 1)
+        {
+            let slot_one = remesh_history_adjoint(stage_result, 1)?;
+            if slot_one.len() != expected_state_dimension {
                 return Err(PcFanCfdTransientStateTransferError::ResolvedAdjoint(
                     PcFanResolvedAdjointError::DimensionMismatch(
                         "remesh map stage startup-history state",
@@ -3937,7 +4192,7 @@ pub fn solve_pc_fan_cfd_resolved_transient_remesh_schedule_objective_adjoint_wit
                 ));
             }
             let (slot_one_velocity, slot_one_pressure) =
-                slot_one.adjoint.split_at(target_velocity_dof_count);
+                slot_one.split_at(target_velocity_dof_count);
             accumulate_pc_fan_cfd_remesh_map_design_contraction(
                 &mut stage_map_design_gradient,
                 slot_one_velocity,
@@ -5962,55 +6217,54 @@ fn transient_objective_window_weights(
             "transient objective final time",
         ));
     }
-    let window_start = (final_time - std::f64::consts::TAU / angular_speed.abs()).max(0.0);
-    let mut selected = Vec::with_capacity(trajectory.steps.len());
-    let mut previous_time = None;
+    let mut times = Vec::with_capacity(trajectory.steps.len());
     for step in &trajectory.steps {
-        if !step.time_s.is_finite() {
+        if !step.time_s.is_finite() || step.time_s < 0.0 {
             return Err(PcFanResolvedAdjointError::NonFiniteInput(
                 "transient objective step time",
             ));
         }
-        if previous_time.is_some_and(|previous| step.time_s <= previous) {
+        if times
+            .last()
+            .is_some_and(|&previous| step.time_s <= previous)
+        {
             return Err(PcFanResolvedAdjointError::DimensionMismatch(
                 "transient objective step times",
             ));
         }
-        previous_time = Some(step.time_s);
-        selected.push(step.time_s >= window_start);
+        times.push(step.time_s);
     }
-    if !selected.iter().any(|is_selected| *is_selected) {
-        selected.fill(true);
-    }
+    Ok(final_period_weights(
+        &times,
+        std::f64::consts::TAU / angular_speed.abs(),
+    ))
+}
 
-    // Integrate the final-window objective with the trapezoidal rule. Equal
-    // weights would make the reported average depend on the number of stored
-    // time steps even when the physical interval and trajectory are the same.
-    let mut weights = vec![0.0; trajectory.steps.len()];
-    for index in 0..trajectory.steps.len().saturating_sub(1) {
-        if selected[index] && selected[index + 1] {
-            let delta_t = trajectory.steps[index + 1].time_s - trajectory.steps[index].time_s;
-            weights[index] += 0.5 * delta_t;
-            weights[index + 1] += 0.5 * delta_t;
+/// Trapezoidal weights over the retained samples in the final rotor period.
+fn final_period_weights(times: &[f64], period_s: f64) -> Vec<f64> {
+    let last = times.len() - 1;
+    let cutoff = times[last] - period_s;
+    let mut weights = vec![0.0; times.len()];
+    for (index, interval) in times.windows(2).enumerate() {
+        let [left, right] = [interval[0], interval[1]];
+        let overlap = right - left.max(cutoff);
+        if overlap > 0.0 {
+            // Integrate the linear interpolant from the cutoff if it lands
+            // inside this interval. The earlier sample still affects that value.
+            let left_weight = 0.5 * overlap * (overlap / (right - left));
+            weights[index] += left_weight;
+            weights[index + 1] += overlap - left_weight;
         }
     }
-    let total_weight = weights.iter().sum::<f64>();
-    if !total_weight.is_finite() || total_weight <= 0.0 {
-        // A window containing only one retained sample is still a valid
-        // point observation, rather than an invalid zero-measure integral.
-        let last_selected = selected
-            .iter()
-            .rposition(|is_selected| *is_selected)
-            .ok_or(PcFanResolvedAdjointError::DimensionMismatch(
-                "transient objective window",
-            ))?;
-        weights[last_selected] = 1.0;
-        return Ok(weights);
+    let total = weights.iter().sum::<f64>();
+    if total > 0.0 {
+        for weight in &mut weights {
+            *weight /= total;
+        }
+    } else {
+        weights[last] = 1.0;
     }
-    Ok(weights
-        .into_iter()
-        .map(|weight| weight / total_weight)
-        .collect())
+    weights
 }
 
 /// Build exact fixed-mesh objective state gradients for a production
@@ -6365,6 +6619,49 @@ fn transient_history_jacobians(
         history.push(make_history(step - 2, coefficients.a2)?);
     }
     Ok(history)
+}
+
+fn laminar_bdf_history_jacobians(
+    workspace: &sonium_fem::physics::fluid::stokes::workspace::BdfWorkspace,
+    advection: &sonium_fem::assembly::TripletMatrix<f64>,
+    boundary_dofs: &[usize],
+    rho_over_dt: f64,
+    coefficients: sonium_fem::physics::fluid::stokes::time_stepping::BdfCoefficients,
+    extrapolation: [f64; 2],
+) -> Result<[PcFanResolvedFlowSparseMatrix; 2], PcFanResolvedAdjointError> {
+    let dimension = workspace.n_v + workspace.n_p;
+    let mut is_boundary = vec![false; workspace.n_v];
+    for &dof in boundary_dofs {
+        is_boundary[dof] = true;
+    }
+    let assemble = |mass_scale: f64, advection_scale: f64| {
+        let mut matrix = sonium_fem::assembly::TripletMatrix::new(dimension, dimension);
+        for (triplets, scale) in [
+            (&workspace.mass_triplet, mass_scale * rho_over_dt),
+            (advection, advection_scale),
+        ] {
+            if scale == 0.0 {
+                continue;
+            }
+            for entry in 0..triplets.nnz() {
+                let row = triplets.rows[entry];
+                if !is_boundary[row] {
+                    matrix.push(row, triplets.cols[entry], scale * triplets.values[entry]);
+                }
+            }
+        }
+        let matrix = matrix.to_csr();
+        PcFanResolvedFlowSparseMatrix::new(
+            dimension,
+            matrix.row_ptrs,
+            matrix.col_indices,
+            matrix.values,
+        )
+    };
+    Ok([
+        assemble(coefficients.a1, extrapolation[0])?,
+        assemble(coefficients.a2, extrapolation[1])?,
+    ])
 }
 
 /// Run the resolved rotating-wall FEM model for a bounded number of rotor
@@ -6894,6 +7191,8 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             nz,
         ),
     });
+    let report_timing = std::env::var("SONIUM_BDF_SOLVER_PROGRESS").as_deref() == Ok("1");
+    let mesh_design_start = report_timing.then(std::time::Instant::now);
     let mesh_motion_design_jacobian = if externally_remeshed {
         // An externally supplied body-fitted topology has no declared design
         // motion map at this API boundary. Keep the restart solve usable, but
@@ -6903,6 +7202,12 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
         pc_fan_mesh_motion_design_jacobian(&mesh, config, design)
             .map_err(|_| PcFanCfdTransientError::InvalidGeometry)?
     };
+    if let Some(start) = mesh_design_start {
+        eprintln!(
+            "PC_FAN_BDF_MESH_DESIGN_DONE mesh_coordinate_derivative_ms={:.3}",
+            start.elapsed().as_secs_f64() * 1e3
+        );
+    }
     if !externally_remeshed {
         apply_pc_fan_mesh_motion(&mut mesh, config, &geometry, design)
             .map_err(|_| PcFanCfdTransientError::InvalidGeometry)?;
@@ -7054,6 +7359,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
     let mut trajectory_steps = Vec::with_capacity(step_count);
     let mut stage_initial_history_jacobians = Vec::new();
     for step in 0..step_count {
+        let completed_steps = state.step;
         let mut transported_turbulence_linearization = None;
         let mut transported_turbulence_coupled_linearization = None;
         let mut transported_turbulence_residual = None;
@@ -7186,6 +7492,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             transported_turbulence_residual = Some((updated.k_residual, updated.omega_residual));
             transported_turbulence_state = Some(updated.state);
         }
+        let state_capture_start = report_timing.then(std::time::Instant::now);
         let state_vector = state
             .velocity
             .iter()
@@ -7237,50 +7544,11 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
                     PC_FAN_TRANSPORTED_MONOLITHIC_BDF_NEWTON_PROVENANCE.to_string(),
                 )
             } else if matches!(config.cfd.turbulence, PcFanTurbulenceModel::Laminar) {
-                let exact = sonium_fem::physics::fluid::stokes::navier_stokes::assemble_bdf_newton_linearization(
-                    &mesh,
-                    &velocity_space,
-                    &pressure_space,
-                    &ns_config,
-                    &bdf,
-                    &state,
-                    &|_, _, _| vec![0.0, 0.0, 0.0],
-                    &bc_dofs,
-                    &|coords| {
-                        solid_penalty
-                            .force_at(Point3::new(coords[0], coords[1], coords[2]), [0.0; 3])
-                            .to_vec()
-                    },
-                    &|coords| {
-                        solid_penalty
-                            .force_jacobian_at(Point3::new(coords[0], coords[1], coords[2]), [0.0; 3])
-                    },
-                    &workspace,
-                    ns_config.mu,
-                    None,
-                );
-                exact
-                    .and_then(|(residual, jacobian)| {
-                        PcFanResolvedFlowSparseMatrix::new(
-                            jacobian.num_rows,
-                            jacobian.row_ptrs,
-                            jacobian.col_indices,
-                            jacobian.values,
-                        )
-                        .ok()
-                        .map(|matrix| {
-                            (
-                                matrix,
-                                residual,
-                                "fem:navier-stokes:bdf-newton-laminar:v1".to_string(),
-                            )
-                        })
-                    })
-                    .unwrap_or((
-                        lagged_state_jacobian.clone(),
-                        lagged_state_residual.clone(),
-                        "fem:navier-stokes:bdf-oseen-laminar-fallback:v1".to_string(),
-                    ))
+                (
+                    lagged_state_jacobian.clone(),
+                    lagged_state_residual.clone(),
+                    "fem:navier-stokes:discrete-lagged-advection-bdf-laminar:v1".to_string(),
+                )
     } else if matches!(
         config.cfd.turbulence,
         PcFanTurbulenceModel::KOmegaSstTransported
@@ -7399,6 +7667,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
                     "fem:navier-stokes:bdf-oseen-lagged-turbulence:v1".to_string(),
                 )
             };
+        let state_capture_elapsed = state_capture_start.map(|start| start.elapsed());
         let actual_backend = transported_monolithic_step
             .as_ref()
             .map(|_| PcFanCfdBackend::Cpu)
@@ -7433,30 +7702,85 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
                     .sum::<f64>()
                     .sqrt()
             });
-        let coefficients =
-            sonium_fem::physics::fluid::stokes::time_stepping::BdfCoefficients::for_order(
-                bdf.order,
+        let history_start = report_timing.then(std::time::Instant::now);
+        let history_jacobians = if matches!(config.cfd.turbulence, PcFanTurbulenceModel::Laminar) {
+            let ratio = bdf.step_ratio(completed_steps);
+            let coefficients = sonium_fem::physics::fluid::stokes::time_stepping::BdfCoefficients::for_order_variable(bdf.order, ratio);
+            let extrapolation = if completed_steps == 0 {
+                [1.0, 0.0]
+            } else {
+                [1.0 + ratio, -ratio]
+            };
+            let advection =
+                sonium_fem::physics::fluid::stokes::navier_stokes::assemble_bdf_advector_jacobian(
+                    &mesh,
+                    &velocity_space,
+                    &workspace,
+                    &state.velocity,
+                    ns_config.rho,
+                );
+            let blocks = laminar_bdf_history_jacobians(
+                &workspace,
+                &advection,
+                &bc_dofs,
+                ns_config.rho / bdf.dt,
+                coefficients,
+                extrapolation,
+            )
+            .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?;
+            let mut internal = Vec::with_capacity(2);
+            for (index, matrix) in blocks.into_iter().enumerate() {
+                let lag = index + 1;
+                if let Some(previous_step) = step.checked_sub(lag) {
+                    internal.push(PcFanResolvedTransientHistoryJacobian {
+                        previous_step,
+                        matrix,
+                    });
+                } else {
+                    stage_initial_history_jacobians.push(
+                        PcFanResolvedTransientStageInitialHistoryJacobian {
+                            stage: step,
+                            history_slot: lag - step - 1,
+                            matrix,
+                            objective_gradient: vec![0.0; state_jacobian.dimension],
+                        },
+                    );
+                }
+            }
+            internal
+        } else {
+            let coefficients =
+                sonium_fem::physics::fluid::stokes::time_stepping::BdfCoefficients::for_order(
+                    bdf.order,
+                );
+            if let Some(initial_history) = transient_stage_initial_history_jacobian(
+                &workspace,
+                &state_jacobian,
+                &bc_dofs,
+                config.operating_point.air_density_kg_m3 / time_step_s,
+                step,
+            )
+            .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?
+            {
+                stage_initial_history_jacobians.push(initial_history);
+            }
+            transient_history_jacobians(
+                &workspace,
+                &state_jacobian,
+                &bc_dofs,
+                config.operating_point.air_density_kg_m3 / time_step_s,
+                coefficients,
+                step,
+            )
+            .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?
+        };
+        if let Some(start) = history_start {
+            eprintln!(
+                "PC_FAN_BDF_HISTORY_DONE step={step} history_derivative_ms={:.3}",
+                start.elapsed().as_secs_f64() * 1e3
             );
-        if let Some(initial_history) = transient_stage_initial_history_jacobian(
-            &workspace,
-            &state_jacobian,
-            &bc_dofs,
-            config.operating_point.air_density_kg_m3 / time_step_s,
-            step,
-        )
-        .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?
-        {
-            stage_initial_history_jacobians.push(initial_history);
         }
-        let history_jacobians = transient_history_jacobians(
-            &workspace,
-            &state_jacobian,
-            &bc_dofs,
-            config.operating_point.air_density_kg_m3 / time_step_s,
-            coefficients,
-            step,
-        )
-        .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?;
+        let design_start = report_timing.then(std::time::Instant::now);
         let velocity_magnitude_max = state
             .velocity
             .as_chunks::<3>()
@@ -7475,11 +7799,19 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             ns_config
                 .turbulence
                 .effective_mu(ns_config.mu, ns_config.rho, velocity_magnitude_max);
+        // The cached BDF path applies the wall force through StokesBodyForceForm
+        // and its velocity Jacobian, with the workspace's P2 rule. The
+        // steady residual SUPG/PSPG force terms are absent from this RHS.
+        let wall_force_derivative_config = NavierStokesConfig {
+            use_residual_stabilisation: ns_config.use_residual_stabilisation
+                && !matches!(config.cfd.turbulence, PcFanTurbulenceModel::Laminar),
+            ..ns_config.clone()
+        };
         let mut residual_design_jacobian = assemble_body_force_design_residual_with_viscosity(
             &mesh,
             &velocity_space,
             &pressure_space,
-            &ns_config,
+            &wall_force_derivative_config,
             viscous_mu,
             &state.velocity,
             DESIGN_VARIABLE_COUNT,
@@ -7493,9 +7825,15 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
                     .map(|row| row.to_vec())
                     .collect()
             },
-            2,
+            if matches!(config.cfd.turbulence, PcFanTurbulenceModel::Laminar) {
+                workspace.quad_order
+            } else {
+                2
+            },
         )
         .map_err(|_| PcFanCfdTransientError::InvalidLinearSystem { step })?;
+        let load_design_elapsed = design_start.map(|start| start.elapsed());
+        let mesh_residual_start = report_timing.then(std::time::Instant::now);
         let mesh_residual_design_jacobian = assemble_mesh_motion_design_residual(
             &mesh,
             &velocity_space,
@@ -7529,6 +7867,14 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
         if pressure_dimension > 0 {
             let pressure_pin = pressure_pin_dof(&mesh, &pressure_space);
             residual_design_jacobian[velocity_dimension + pressure_pin].fill(0.0);
+        }
+        if let Some((load, start)) = load_design_elapsed.zip(mesh_residual_start) {
+            let mesh = start.elapsed();
+            eprintln!(
+                "PC_FAN_BDF_FLOW_DESIGN_DONE step={step} fixed_mesh_load_derivative_ms={:.3} mesh_residual_and_merge_ms={:.3}",
+                load.as_secs_f64() * 1e3,
+                mesh.as_secs_f64() * 1e3,
+            );
         }
         let transported_turbulence_residual_design_jacobian =
             if let (Some(history), Some(monolithic)) = (
@@ -7608,6 +7954,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             Some(loading),
             boundary_tolerance,
         );
+        let trajectory_store_start = report_timing.then(std::time::Instant::now);
         trajectory_steps.push(PcFanCfdTransientTrajectoryStep {
             step,
             time_s: initial_time_s + (step + 1) as f64 * time_step_s,
@@ -7632,6 +7979,13 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             topology_transfer_adjoint_admissible: !externally_remeshed,
             residual_design_jacobian,
         });
+        if let Some((capture, start)) = state_capture_elapsed.zip(trajectory_store_start) {
+            let retention = capture + start.elapsed();
+            eprintln!(
+                "PC_FAN_BDF_RETENTION_DONE step={step} state_and_replay_storage_ms={:.3}",
+                retention.as_secs_f64() * 1e3
+            );
+        }
         let residual = transported_monolithic_step.as_ref().map_or_else(
             || {
                 workspace
@@ -7640,7 +7994,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             },
             |monolithic| monolithic.residual_norm,
         );
-        let time_s = state.time;
+        let time_s = initial_time_s + (step + 1) as f64 * time_step_s;
         observations.push((
             time_s,
             outlet_airflow_cfm.abs(),
@@ -7665,30 +8019,27 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
             ),
         ));
     }
-    let window_start = (duration_s - std::f64::consts::TAU / angular_speed.abs()).max(0.0);
-    let window = observations
+    let times: Vec<_> = observations
         .iter()
-        .filter(|observation| observation.0 >= window_start)
-        .collect::<Vec<_>>();
-    let window = if window.is_empty() {
-        observations.iter().collect::<Vec<_>>()
-    } else {
-        window
-    };
-    let count = window.len() as f64;
+        .map(|observation| observation.0)
+        .collect();
+    let weights = final_period_weights(&times, std::f64::consts::TAU / angular_speed.abs());
+    let window: Vec<_> = observations
+        .iter()
+        .zip(weights)
+        .filter(|(_, weight)| *weight > 0.0)
+        .collect();
     let average = |selector: fn(&ConservationObservation) -> f64| {
         window
             .iter()
-            .map(|observation| selector(observation))
-            .sum::<f64>()
-            / count
+            .map(|(observation, weight)| weight * selector(observation))
+            .sum()
     };
     let average_conservation = |selector: fn(PcFanCfdConservation) -> f64| {
         window
             .iter()
-            .map(|observation| selector(observation.5))
-            .sum::<f64>()
-            / count
+            .map(|(observation, weight)| weight * selector(observation.5))
+            .sum()
     };
     let conservation = PcFanCfdConservation {
         inlet_mass_flow_kg_s: average_conservation(|value| value.inlet_mass_flow_kg_s),
@@ -7714,7 +8065,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
         shaft_power_to_fluid_w: average_conservation(|value| value.shaft_power_to_fluid_w),
         relative_energy_imbalance: average_conservation(|value| value.relative_energy_imbalance),
     };
-    let converged = window.iter().all(|observation| observation.6);
+    let converged = window.iter().all(|(observation, _)| observation.6);
     let result = PcFanCfdTransientObservation {
         final_time_s: observations.last().map_or(0.0, |observation| observation.0),
         airflow_cfm: average(|observation| observation.1),
@@ -7722,7 +8073,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
         axial_loading_n: average(|observation| observation.3),
         residual: window
             .iter()
-            .map(|observation| observation.4)
+            .map(|(observation, _)| observation.4)
             .fold(0.0, f64::max),
         conservation,
         converged,
@@ -7746,7 +8097,7 @@ fn solve_pc_fan_cfd_rotating_wall_transient_with_initial_state(
         });
     }
     if !result.converged {
-        if let Some(observation) = window.iter().find(|observation| !observation.6)
+        if let Some((observation, _)) = window.iter().find(|(observation, _)| !observation.6)
             && let Some((metric, value, tolerance)) =
                 first_conservation_violation(config, observation.5)
         {

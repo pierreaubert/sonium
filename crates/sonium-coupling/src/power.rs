@@ -10,6 +10,7 @@
 //! sides independently plus the conservation residual, so tests can assert
 //! the balance instead of only comparing nodal fields.
 
+use crate::trace::{ApertureTrace, TraceSchemaError};
 use num_complex::Complex64;
 
 /// Failures while auditing interface power.
@@ -43,7 +44,76 @@ pub struct InterfacePowerLedger {
     pub relative_conservation_residual: f64,
 }
 
+/// One bound face's pressure jump and complex acoustic power.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FacePower {
+    /// Interior pressure minus exterior pressure in pascals.
+    pub pressure_jump_pa: Complex64,
+    /// Interior complex power crossing the face in the outward direction.
+    pub interior_complex_power_w: Complex64,
+    /// Exterior complex power crossing the face in the same direction.
+    pub exterior_complex_power_w: Complex64,
+}
+
+/// Global active-power ledger with its ordered per-face audit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoundPowerAudit {
+    pub ledger: InterfacePowerLedger,
+    pub faces: Vec<FacePower>,
+}
+
+/// Failures while validating a binding and its pressure/velocity samples.
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum BoundPowerError {
+    #[error(transparent)]
+    Binding(#[from] TraceSchemaError),
+    #[error(transparent)]
+    Power(#[from] PowerLedgerError),
+}
+
 impl InterfacePowerLedger {
+    /// Validate trace binding and audit ordered complex face quantities.
+    ///
+    /// All pressures and velocities must follow the shared aperture order.
+    /// The imaginary part of complex power retains reactive discrepancies
+    /// that disappear when the global active-power residual is formed.
+    ///
+    /// # Errors
+    ///
+    /// Returns a binding error for mismatched identities or areas, and a
+    /// power error for invalid pressure or velocity samples.
+    pub fn audit_bound_faces(
+        expected: &ApertureTrace,
+        candidate: &ApertureTrace,
+        interior_pressure: &[Complex64],
+        exterior_pressure: &[Complex64],
+        outward_velocity: &[Complex64],
+    ) -> Result<BoundPowerAudit, BoundPowerError> {
+        expected.validate_ordered_binding(candidate)?;
+        let areas = expected.areas();
+        let ledger = Self::audit(
+            &areas,
+            interior_pressure,
+            exterior_pressure,
+            outward_velocity,
+        )?;
+        let faces = areas
+            .iter()
+            .zip(interior_pressure)
+            .zip(exterior_pressure)
+            .zip(outward_velocity)
+            .map(|(((area, interior), exterior), velocity)| {
+                let scale = velocity.conj() * (0.5 * area);
+                FacePower {
+                    pressure_jump_pa: interior - exterior,
+                    interior_complex_power_w: interior * scale,
+                    exterior_complex_power_w: exterior * scale,
+                }
+            })
+            .collect();
+        Ok(BoundPowerAudit { ledger, faces })
+    }
+
     /// Audit one interface state.
     pub fn audit(
         areas: &[f64],

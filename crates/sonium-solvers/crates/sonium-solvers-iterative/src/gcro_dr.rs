@@ -427,6 +427,12 @@ where
 
     // Krylov scratch — sized to the requested restart length.
     let mut v = FlatBasis::new(m + 1, n);
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(
+        v.allocated_bytes()
+            + super::krylov_profiling::vector_capacity_bytes(&subspace.u)
+            + super::krylov_profiling::vector_capacity_bytes(&c_mat),
+    );
     let mut op_buf = vec![T::zero(); n];
     let mut w = vec![T::zero(); n];
 
@@ -469,9 +475,13 @@ where
         // cancels it via `z_u = −R⁻¹ B y_v`. So `α` is consumed here in full
         // and not needed at the LS step.
         if k > 0 {
+            #[cfg(feature = "krylov-profiling")]
+            let orthogonalization = super::krylov_profiling::orthogonalization_timer();
             batched_dots_into(&c_mat, k, &w, &mut c_coeffs);
             batched_project(&c_mat, &c_coeffs, &mut w);
             op_counts.add_basis_projection::<T>(k, n);
+            #[cfg(feature = "krylov-profiling")]
+            drop(orthogonalization);
             let z_u_initial = solve_upper_triangular_dense(&r_mat, &c_coeffs, k);
             for (i, &z_u_i) in z_u_initial.iter().enumerate() {
                 axpy(z_u_i, &subspace.u[i], &mut x);
@@ -535,6 +545,8 @@ where
             precond.apply_into(&op_buf, &mut w);
             op_counts.preconditioner_count += 1;
 
+            #[cfg(feature = "krylov-profiling")]
+            let orthogonalization = super::krylov_profiling::orthogonalization_timer();
             // Project against C (the structural GCRO-DR step).
             if k > 0 {
                 batched_dots_into(&c_mat, k, &w, &mut c_coeffs);
@@ -588,6 +600,9 @@ where
                 }
                 op_counts.axpy_passes += 1;
             }
+
+            #[cfg(feature = "krylov-profiling")]
+            drop(orthogonalization);
 
             // Apply previous Givens rotations to the new H-column.
             for i in 0..j {
@@ -681,6 +696,10 @@ where
                 // the original-operator gate accepts this candidate. A
                 // rejected candidate must not replace the recycled subspace
                 // used by the next restart.
+                #[cfg(feature = "krylov-profiling")]
+                let _image_basis = super::krylov_profiling::resident_basis(
+                    super::krylov_profiling::vector_capacity_bytes(&c_mat),
+                );
                 update_recycled_subspace(
                     subspace,
                     &r_mat,
@@ -733,6 +752,10 @@ where
 
     // Did not converge; still refresh the recycled subspace so the next solve
     // has fresh harmonic Ritz vectors that reflect the latest spectrum.
+    #[cfg(feature = "krylov-profiling")]
+    let _image_basis = super::krylov_profiling::resident_basis(
+        super::krylov_profiling::vector_capacity_bytes(&c_mat),
+    );
     update_recycled_subspace(subspace, &r_mat, &b_block, &h, &cs, &sn, &v, m, k, n);
 
     operator.apply_into(&x, &mut op_buf);
@@ -790,6 +813,10 @@ where
     // can use the batched parallel dot/projection helpers — the same scheme
     // `gmres.rs` and `gmres_dr.rs` use for their Arnoldi bases.
     let mut c_basis = FlatBasis::new(k_in, n);
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(
+        c_basis.allocated_bytes() + super::krylov_profiling::vector_capacity_bytes(u),
+    );
     let mut c_count = 0usize;
     let mut r = sonium_solvers_core::dense::DenseMatrix::from_elem(k_in, k_in, T::zero());
 
@@ -806,6 +833,8 @@ where
         precond.apply_into(&au, &mut z);
         op_counts.preconditioner_count += 1;
 
+        #[cfg(feature = "krylov-profiling")]
+        let _orthogonalization = super::krylov_profiling::orthogonalization_timer();
         // Batched CGS+DGKS against existing C columns. Both passes are
         // applied unconditionally: the DGKS pass is cheap (k extra dots) and
         // keeps C = orth(M⁻¹A U) to working precision.
@@ -845,6 +874,12 @@ where
         return None;
     }
     let c: Vec<Vec<T>> = (0..c_count).map(|i| c_basis.vector(i).to_vec()).collect();
+    #[cfg(feature = "krylov-profiling")]
+    super::krylov_profiling::observe_basis_bytes(
+        c_basis.allocated_bytes()
+            + super::krylov_profiling::vector_capacity_bytes(u)
+            + super::krylov_profiling::vector_capacity_bytes(&c),
+    );
     Some((c, r, c_count))
 }
 
@@ -1027,6 +1062,17 @@ fn update_recycled_subspace<T: ComplexField>(
             axpy(eigenvectors[[k_in + j, idx]], v.vector(j), &mut psi);
         }
 
+        #[cfg(feature = "krylov-profiling")]
+        {
+            super::krylov_profiling::observe_basis_bytes(
+                v.allocated_bytes()
+                    + super::krylov_profiling::vector_capacity_bytes(&subspace.u)
+                    + super::krylov_profiling::vector_capacity_bytes(&new_u)
+                    + psi.capacity() * size_of::<T>(),
+            );
+        }
+        #[cfg(feature = "krylov-profiling")]
+        let _orthogonalization = super::krylov_profiling::orthogonalization_timer();
         // Orthogonalise against already-accepted vectors.
         for prev in &new_u {
             let coeff = inner_product(prev, &psi);

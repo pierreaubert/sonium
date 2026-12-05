@@ -1532,7 +1532,7 @@ fn run_solver(
 
     let mut output =
         hf_extension::extend_to_full_range_with_room(&sim_output, &scenario.simulation);
-    apply_roomeq_qa_features(scenario.name.as_str(), &mut output);
+    let qa_conditioning_applied = apply_roomeq_qa_features(scenario.name.as_str(), &mut output);
 
     let csv_files = csv_export::export_csvs(&output, &scenario_dir)?;
     log::info!(
@@ -1560,6 +1560,13 @@ fn run_solver(
         config.dense_blr.map(|opts| opts.overlap_hz),
         solver_dir,
     );
+    roomeq_config_gen::attach_response_provenance(
+        &mut metadata,
+        &sim_output,
+        &output,
+        Some(&scenario.simulation),
+        qa_conditioning_applied,
+    )?;
     if let Some(diagnostics) = fem_diagnostics.as_ref() {
         roomeq_config_gen::attach_fem_diagnostics(&mut metadata, diagnostics)?;
     }
@@ -1641,9 +1648,9 @@ fn run_solver(
 /// RoomEQ QA case. A noiseless simulation otherwise has valid phase and unity
 /// coherence, but it does not guarantee a repeatable all-pass signature that
 /// is statistically significant at every generated listening position.
-fn apply_roomeq_qa_features(scenario_name: &str, output: &mut SimulationOutput) {
+fn apply_roomeq_qa_features(scenario_name: &str, output: &mut SimulationOutput) -> bool {
     if scenario_name != "medium_surround_5_2_4_multi_seat" {
-        return;
+        return false;
     }
 
     // Keep the five-seat fixture physically varied while removing extremely
@@ -1706,6 +1713,10 @@ fn apply_roomeq_qa_features(scenario_name: &str, output: &mut SimulationOutput) 
             }
         }
     }
+    output
+        .provenance
+        .fill(sonium_sim_room::FrequencyProvenance::Synthetic);
+    true
 }
 
 fn qa_allpass_response(frequency: f64, sample_rate: f64, center_hz: f64, q: f64) -> Complex64 {
@@ -2534,9 +2545,16 @@ mod qa_phase_feature_tests {
         let mut untouched = original.clone();
         apply_roomeq_qa_features("medium_surround_5_1_4", &mut untouched);
         assert_eq!(untouched.pressures, original.pressures);
+        assert_eq!(untouched.provenance, original.provenance);
 
         let mut conditioned = original.clone();
         apply_roomeq_qa_features("medium_surround_5_2_4_multi_seat", &mut conditioned);
+        assert!(
+            conditioned
+                .provenance
+                .iter()
+                .all(|&sample| sample == sonium_sim_room::FrequencyProvenance::Synthetic)
+        );
         assert_ne!(conditioned.pressures[0], original.pressures[0]);
         assert_ne!(conditioned.pressures[1], original.pressures[1]);
         assert_eq!(conditioned.pressures[0][0], conditioned.pressures[0][1]);

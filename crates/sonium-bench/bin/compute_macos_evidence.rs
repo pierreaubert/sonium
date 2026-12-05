@@ -20,6 +20,7 @@ use serde::Serialize;
 use sonium_bench::compute_regression::{
     DEFAULT_MAX_MEDIAN_SLOWDOWN, EvidenceSnapshot, RegressionPolicy, compare_evidence,
 };
+use sonium_bench::paired::median_ci95_lower_rank;
 #[cfg(target_os = "macos")]
 use sonium_compute::{Backend as _, CpuBackend, Transpose};
 #[cfg(target_os = "macos")]
@@ -162,43 +163,6 @@ fn percentile(sorted: &[f64], numerator: usize, denominator: usize) -> f64 {
         "percentile requires at least one timing sample"
     );
     sorted[numerator * (sorted.len() - 1) / denominator]
-}
-
-/// Rank (0-based) of the lower order statistic of a two-sided nonparametric
-/// 95% confidence interval for the median of `n` samples.
-///
-/// The interval `[x_(lo), x_(n-1-lo)]` is the standard binomial-order-statistic
-/// CI: with `X ~ Bin(n, 1/2)`, the largest `lo` with `P(X <= lo) <= 0.025`
-/// (plus the symmetric upper rank) covers the population median with at least
-/// 95% probability. For `SAMPLES = 15` this is `[x_(3), x_(11)]` — much tighter
-/// than the previously reported 2nd/98th sample percentiles (the sample min
-/// and second-max), which are an order-statistic spread, not a CI of the
-/// median, and made the regression overlap test pass by luck. For tiny `n`
-/// where no 95% interval exists the ranks collapse onto the median.
-fn median_ci95_lower_rank(n: usize) -> usize {
-    assert!(n > 0, "median CI requires at least one timing sample");
-    // Largest k with P(X <= k) <= 0.025 for X ~ Bin(n, 1/2); the CI is then
-    // [x_(k), x_(n-1-k)] in 0-based ranks.
-    let mut cumulative = 0.0;
-    let mut lower = 0;
-    for k in 0..n {
-        cumulative += binomial_point(n, k);
-        if cumulative <= 0.025 {
-            lower = k;
-        } else {
-            break;
-        }
-    }
-    lower.min(n / 2)
-}
-
-fn binomial_point(n: usize, k: usize) -> f64 {
-    // P(X = k) for X ~ Bin(n, 1/2), computed in log space for stability.
-    let mut log_prob = -(n as f64) * std::f64::consts::LN_2;
-    for i in 1..=k {
-        log_prob += ((n - k + i) as f64).ln() - (i as f64).ln();
-    }
-    log_prob.exp()
 }
 
 fn timed(mut reset: impl FnMut(), mut operation: impl FnMut()) -> (f64, f64, f64) {

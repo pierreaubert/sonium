@@ -5,9 +5,7 @@
 //! stay in `sonium-solvers`.
 
 use crate::gmres::{BackendCsr, BackendPreconditioner};
-use crate::operator::{
-    DeviceAdjointCapability, PersistentDeviceCsr, validate_csr_inputs,
-};
+use crate::operator::{DeviceAdjointCapability, PersistentDeviceCsr, validate_csr_inputs};
 use crate::{
     Backend, DeviceBufferLike, DevicePreconditioner, DeviceScalar,
     PreconditionerFailureInjectionPoint,
@@ -298,13 +296,12 @@ impl<B: Backend, T: DeviceScalar> DevicePreconditioner<B, T> for PointJacobiBack
         } else {
             &self.block_workspace
         };
-        let mut workspace =
-            storage
-                .lock()
-                .map_err(|_| crate::BackendError::OperationFailed {
-                    operation: "point_jacobi_apply_colmajor",
-                    reason: "workspace mutex poisoned".into(),
-                })?;
+        let mut workspace = storage
+            .lock()
+            .map_err(|_| crate::BackendError::OperationFailed {
+                operation: "point_jacobi_apply_colmajor",
+                reason: "workspace mutex poisoned".into(),
+            })?;
         if workspace.as_ref().is_none_or(|buffer| buffer.len() != len) {
             backend.try_inject_preconditioner_failure(
                 PreconditionerFailureInjectionPoint::WorkspaceAllocation,
@@ -820,8 +817,7 @@ impl<B: Backend, T: DeviceScalar> BackendPreconditioner<B, T>
         }
         for _ in 1..self.degree {
             let PolynomialWorkspace { result, rk, dk } = &mut *workspace;
-            self.a
-                .try_apply_colmajor(backend, rhs, result, rk)?;
+            self.a.try_apply_colmajor(backend, rhs, result, rk)?;
             backend.try_scale::<T>(-T::one(), rk)?;
             backend.try_axpy::<T>(T::one(), r, rk)?;
             self.diag_inv.try_apply_colmajor(backend, rhs, rk, dk)?;

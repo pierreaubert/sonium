@@ -44,6 +44,8 @@
 //! and physical box volume.  The lumped reference in the 2-D tests uses the
 //! former convention; the 3-D regression exercises the latter path directly.
 
+use std::time::{Duration, Instant};
+
 use sonium_fem::mesh::Mesh;
 use sonium_fem::physics::fluid::stokes::navier_stokes::{
     BdfStepAudit, NavierStokesConfig, audit_bdf_step, solve_bdf_step_cached,
@@ -505,7 +507,55 @@ pub fn run_coupled_port(
     p_space: &H1Space,
     config: &CoupledPortConfig,
 ) -> Result<CoupledPortResult, PortFlowError> {
-    run_coupled_port_initialized(mesh, v_space, p_space, config, None, None)
+    run_coupled_port_initialized(mesh, v_space, p_space, config, None, None, None)
+}
+
+/// Cumulative execution timings and the last accepted port state.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CoupledPortProgress {
+    /// Number of accepted time steps.
+    pub steps_completed: usize,
+    /// Physical end time of the last accepted step in seconds.
+    pub time_s: f64,
+    /// Accepted box gauge pressure in pascals.
+    pub box_pressure_pa: f64,
+    /// Accepted exterior port flow in cubic metres per second.
+    pub port_flow_m3s: f64,
+    /// True relative residual of the interpolated accepted fluid state.
+    pub accepted_linear_relative_residual: f64,
+    /// Workspace construction and pressure-gauge admission.
+    pub initialization: Duration,
+    /// Electrical/mechanical driver prediction.
+    pub driver_predictor: Duration,
+    /// Complete BDF pressure-response calls, including setup and solves.
+    pub fluid_response: Duration,
+    /// Scalar affine closure, flux reads, accepted-state audit and bookkeeping.
+    pub coupling_and_audit: Duration,
+}
+
+/// Run the port solver with an observer for accepted-step timing and progress.
+///
+/// Observer time is excluded from the reported phase durations.
+///
+/// # Errors
+///
+/// Returns the same solver and configuration errors as [`run_coupled_port`].
+pub fn run_coupled_port_profiled(
+    mesh: &Mesh,
+    v_space: &VectorH1Space,
+    p_space: &H1Space,
+    config: &CoupledPortConfig,
+    mut observe: impl FnMut(CoupledPortProgress),
+) -> Result<CoupledPortResult, PortFlowError> {
+    run_coupled_port_initialized(
+        mesh,
+        v_space,
+        p_space,
+        config,
+        None,
+        None,
+        Some(&mut observe),
+    )
 }
 
 fn run_coupled_port_initialized(
@@ -515,7 +565,10 @@ fn run_coupled_port_initialized(
     config: &CoupledPortConfig,
     initial_flow: Option<BdfState>,
     initial_driver: Option<BoxDriverState>,
+    mut observe: Option<&mut dyn FnMut(CoupledPortProgress)>,
 ) -> Result<CoupledPortResult, PortFlowError> {
+    let profile = observe.is_some();
+    let initialization = profile.then(Instant::now);
     if config.bdf.dt <= 0.0 || config.under_relaxation != 1.0 {
         return Err(PortFlowError::InvalidConfig(format!(
             "dt {} / under_relaxation {} (direct affine closure requires 1.0)",
@@ -598,7 +651,12 @@ fn run_coupled_port_initialized(
     }
     let mut driver = initial_driver.unwrap_or_else(|| config.driver.new_state());
     let mut out = CoupledPortResult::with_capacity(config.bdf.num_steps);
+    let mut progress = CoupledPortProgress {
+        initialization: initialization.map_or(Duration::ZERO, |start| start.elapsed()),
+        ..Default::default()
+    };
     for step in 0..config.bdf.num_steps {
+        let step_start = profile.then(Instant::now);
         let t_next = (step + 1) as f64 * config.bdf.dt;
         let p_old = driver.p_box_pa;
         let driver_audit = config.driver.step_pressure_base_audited(
@@ -610,7 +668,9 @@ fn run_coupled_port_initialized(
         let alpha = config.driver.port_pressure_coefficient(config.bdf.dt);
         let diaphragm_feedback = config.driver.diaphragm_pressure_feedback(config.bdf.dt);
 
-        let solve_at_pressure = |pressure_pa: f64, trial: &mut BdfState| {
+        let driver_duration = step_start.map_or(Duration::ZERO, |start| start.elapsed());
+        let mut fluid_duration = Duration::ZERO;
+        let mut solve_at_pressure = |pressure_pa: f64, trial: &mut BdfState| {
             let tractions = [
                 PressureTraction {
                     marker: MARKER_BOX_CAP,
@@ -621,7 +681,8 @@ fn run_coupled_port_initialized(
                     pressure_pa: config.exterior_pressure_pa,
                 },
             ];
-            solve_bdf_step_cached(
+            let start = profile.then(Instant::now);
+            let accepted = solve_bdf_step_cached(
                 mesh,
                 v_space,
                 p_space,
@@ -632,7 +693,11 @@ fn run_coupled_port_initialized(
                 &bc_dofs,
                 &tractions,
                 &workspace,
-            )
+            );
+            if let Some(start) = start {
+                fluid_duration += start.elapsed();
+            }
+            accepted
         };
 
         let previous_flow = flow.clone();
@@ -799,6 +864,19 @@ fn run_coupled_port_initialized(
                 velocity_dofs_m_per_s: flow.velocity.clone(),
                 pressure_dofs_pa: flow.pressure.clone(),
             });
+        }
+        if let (Some(observe), Some(step_start)) = (observe.as_deref_mut(), step_start) {
+            progress.steps_completed = step + 1;
+            progress.time_s = flow.time;
+            progress.box_pressure_pa = driver.p_box_pa;
+            progress.port_flow_m3s = q_port;
+            progress.accepted_linear_relative_residual = accepted_linear_residual;
+            progress.driver_predictor += driver_duration;
+            progress.fluid_response += fluid_duration;
+            progress.coupling_and_audit += step_start
+                .elapsed()
+                .saturating_sub(driver_duration + fluid_duration);
+            observe(progress);
         }
     }
     out.steps_completed = config.bdf.num_steps;
@@ -970,9 +1048,24 @@ mod tests {
         config.bdf = BdfConfig::bdf2(1.0e-5, 1);
         config.bdf.output_interval = 1;
 
-        let result = run_coupled_port(&mesh, &v_space, &p_space, &config)
-            .expect("one 3-D Taylor-Hood coupled step");
+        let mut updates = Vec::new();
+        let result = run_coupled_port_profiled(&mesh, &v_space, &p_space, &config, |step| {
+            updates.push(step);
+        })
+        .expect("one 3-D Taylor-Hood coupled step");
 
+        let [step] = updates.as_slice() else {
+            panic!("observer must report each accepted step exactly once");
+        };
+        assert_eq!(step.steps_completed, 1);
+        assert_eq!(step.time_s, result.time_s[0]);
+        assert_eq!(step.box_pressure_pa, result.box_pressure_pa[0]);
+        assert_eq!(step.port_flow_m3s, result.port_flow_m3s[0]);
+        assert_eq!(
+            step.accepted_linear_relative_residual,
+            result.accepted_linear_relative_residual[0]
+        );
+        assert!(step.fluid_response > Duration::ZERO);
         assert_eq!(result.steps_completed, 1);
         assert_eq!(result.time_s.len(), 1);
         assert_eq!(result.field_snapshots.len(), 1);
@@ -1281,6 +1374,7 @@ mod tests {
             &config,
             Some(flow),
             Some(driver),
+            None,
         )
         .unwrap();
         let first = result.energy_steps[0];

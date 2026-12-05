@@ -1242,6 +1242,32 @@ impl<T: ComplexField + FromPrimitive> DenseConfiguredFactorization<T> {
         tolerance: T::Real,
         max_iterations: usize,
     ) -> Result<DenseRefinementResult<T>, DenseDirectError> {
+        self.refine(b, tolerance, max_iterations, dense_backward_error)
+    }
+
+    /// Refine until each original equation meets the componentwise backward-error
+    /// tolerance. Both reported errors use the same componentwise criterion.
+    pub fn solve_refined_componentwise(
+        &self,
+        b: &[T],
+        tolerance: T::Real,
+        max_iterations: usize,
+    ) -> Result<DenseRefinementResult<T>, DenseDirectError> {
+        self.refine(
+            b,
+            tolerance,
+            max_iterations,
+            dense_componentwise_backward_error,
+        )
+    }
+
+    fn refine(
+        &self,
+        b: &[T],
+        tolerance: T::Real,
+        max_iterations: usize,
+        error: impl Fn(&DenseMatrix<T>, &[T], &[T]) -> Result<T::Real, DenseDirectError>,
+    ) -> Result<DenseRefinementResult<T>, DenseDirectError> {
         if !tolerance.is_finite() || tolerance < T::Real::zero() {
             return Err(DenseDirectError::InvalidRefinementTolerance);
         }
@@ -1261,7 +1287,7 @@ impl<T: ComplexField + FromPrimitive> DenseConfiguredFactorization<T> {
         }
 
         let mut x = self.factor.solve(b)?;
-        let initial_backward_error = dense_backward_error(&self.matrix, &x, b)?;
+        let initial_backward_error = error(&self.matrix, &x, b)?;
         let mut backward_error = initial_backward_error;
         let mut iterations = 0;
         if backward_error <= tolerance {
@@ -1292,7 +1318,7 @@ impl<T: ComplexField + FromPrimitive> DenseConfiguredFactorization<T> {
                 return Err(DenseDirectError::NonFiniteSolution { index });
             }
             iterations += 1;
-            backward_error = dense_backward_error(&self.matrix, &x, b)?;
+            backward_error = error(&self.matrix, &x, b)?;
             if backward_error <= tolerance {
                 break;
             }
@@ -2126,27 +2152,7 @@ pub fn dense_backward_error<T: ComplexField>(
     x: &[T],
     b: &[T],
 ) -> Result<T::Real, DenseDirectError> {
-    if matrix.ncols() != x.len() {
-        return Err(DenseDirectError::SolutionDimension {
-            expected: matrix.ncols(),
-            actual: x.len(),
-        });
-    }
-    if matrix.nrows() != b.len() {
-        return Err(DenseDirectError::RhsDimension {
-            expected: matrix.nrows(),
-            actual: b.len(),
-        });
-    }
-    if let Some(index) = first_non_finite(matrix.as_slice()) {
-        return Err(DenseDirectError::NonFiniteMatrix { index });
-    }
-    if let Some(index) = first_non_finite(x) {
-        return Err(DenseDirectError::NonFiniteSolution { index });
-    }
-    if let Some(index) = first_non_finite(b) {
-        return Err(DenseDirectError::NonFiniteRhs { index });
-    }
+    validate_dense_solution(matrix, x, b)?;
     let actual = matrix.matvec(x);
     let residual = actual
         .iter()
@@ -2206,6 +2212,64 @@ pub fn dense_backward_error<T: ComplexField>(
             })
         }
     }
+}
+
+fn validate_dense_solution<T: ComplexField>(
+    matrix: &DenseMatrix<T>,
+    x: &[T],
+    b: &[T],
+) -> Result<(), DenseDirectError> {
+    if matrix.ncols() != x.len() {
+        return Err(DenseDirectError::SolutionDimension {
+            expected: matrix.ncols(),
+            actual: x.len(),
+        });
+    }
+    if matrix.nrows() != b.len() {
+        return Err(DenseDirectError::RhsDimension {
+            expected: matrix.nrows(),
+            actual: b.len(),
+        });
+    }
+    if let Some(index) = first_non_finite(matrix.as_slice()) {
+        return Err(DenseDirectError::NonFiniteMatrix { index });
+    }
+    if let Some(index) = first_non_finite(x) {
+        return Err(DenseDirectError::NonFiniteSolution { index });
+    }
+    if let Some(index) = first_non_finite(b) {
+        return Err(DenseDirectError::NonFiniteRhs { index });
+    }
+    Ok(())
+}
+
+/// Largest rowwise ratio of absolute residual to `|A||x| + |b|`.
+/// An identically zero equation contributes zero.
+pub fn dense_componentwise_backward_error<T: ComplexField>(
+    matrix: &DenseMatrix<T>,
+    x: &[T],
+    b: &[T],
+) -> Result<T::Real, DenseDirectError> {
+    validate_dense_solution(matrix, x, b)?;
+    let mut worst = T::Real::zero();
+    for (row, &rhs) in b.iter().enumerate() {
+        let mut ax = T::zero();
+        let mut denominator = rhs.norm();
+        for (&a, &value) in matrix.row(row).iter().zip(x) {
+            ax += a * value;
+            denominator = denominator + a.norm() * value.norm();
+        }
+        let residual = (rhs - ax).norm();
+        if !residual.is_finite() || !denominator.is_finite() {
+            return Err(DenseDirectError::NonFiniteMetadata {
+                field: "componentwise backward error",
+            });
+        }
+        if denominator > T::Real::zero() {
+            worst = worst.max(residual / denominator);
+        }
+    }
+    Ok(worst)
 }
 
 fn sparse_diagnostics<T: ComplexField>(

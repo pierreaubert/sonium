@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_accelerator_fan_in import validate_lane
+from validate_accelerator_fan_in import validate_lane, validate_platform_evidence
 
 
 CASE = {
@@ -122,6 +122,45 @@ class AcceleratorFanInTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, manifest = build_fixture(Path(directory))
             self.assertEqual(validate_lane(root, manifest, "nvidia-cuda", "cuda"), [])
+
+    def test_shard_revision_is_bound_to_the_expected_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, manifest = build_fixture(Path(directory))
+            self.assertEqual(
+                validate_lane(root, manifest, "nvidia-cuda", "cuda", expected_revision="fixture"),
+                [],
+            )
+            errors = validate_lane(root, manifest, "nvidia-cuda", "cuda", expected_revision="next")
+            self.assertTrue(any("revision mismatch" in error for error in errors), errors)
+
+    def test_platform_revision_and_source_link_are_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            record = {
+                "schema": "sonium-qa-platform-evidence/v1", "hardware": "native-x86_64-avx512",
+                "target_arch": "x86_64", "git_sha": "published-revision",
+            }
+            for key in (
+                "cpu_model", "microcode", "os", "compiler", "target_features", "runtime_dispatch",
+                "thread_policy", "affinity_policy", "numa_policy", "deterministic_mode",
+            ):
+                record[key] = "recorded"
+            original = root / "provenance.json"
+            original.write_text(json.dumps(record))
+            args = (root, "avx512", original.name, record["hardware"], record["target_arch"])
+            self.assertEqual(validate_platform_evidence(*args, expected_revision="published-revision"), [])
+            errors = validate_platform_evidence(*args, expected_revision="new-revision")
+            self.assertTrue(any("revision mismatch" in error for error in errors), errors)
+            if hasattr(Path, "symlink_to"):
+                alias = root / "alias.json"
+                try:
+                    alias.symlink_to(original.name)
+                except OSError:
+                    return
+                errors = validate_platform_evidence(
+                    root, "avx512", alias.name, record["hardware"], record["target_arch"],
+                )
+                self.assertTrue(any("escapes" in error for error in errors), errors)
 
     def test_stale_shard_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -16,7 +16,8 @@ use sonium_solvers::{
 use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.damping-all-nodes.native-parity.v1";
-const GOLDEN: &str = include_str!("../../../sonium-qa/goldens/miniqa/OPTIONS/damp/damping_all_nodes/input_44.json");
+const GOLDEN: &str =
+    include_str!("../../../sonium-qa/goldens/miniqa/OPTIONS/damp/damping_all_nodes/input_44.json");
 const STARTER_SHA: &str = "7fe53accfd277eb0effe73a5acc85006bacf371685e4339c314d92d07adae574";
 const ENGINE_SHA: &str = "499f3603dbc0109fe2d5d19fe2f4d7f25354c2b46b684b7895d842bb594bee04";
 const END: f64 = 2.1;

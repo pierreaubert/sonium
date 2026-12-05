@@ -38,6 +38,7 @@ fn iso(e: f64, nu: f64, eta: Option<f64>, curve: Option<ComplexModulusCurve>) ->
 }
 fn curve(pts: &[(f64, f64, f64, f64)]) -> ComplexModulusCurve {
     ComplexModulusCurve {
+        temperature_interpolation: Default::default(),
         points: pts
             .iter()
             .map(|&(f, t, s, l)| ComplexModulusPoint {

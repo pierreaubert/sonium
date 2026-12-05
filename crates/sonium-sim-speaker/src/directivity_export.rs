@@ -76,6 +76,18 @@ pub struct ComplexDirectivityArtifact {
     /// typed-driver evidence; otherwise every frequency row had this count.
     pub driver_count: Option<usize>,
     pub provenance: SimulationProvenance,
+    /// Raw directivity export retains solver evidence only.
+    #[serde(default)]
+    pub mesh_evidence: DirectivityMeshEvidence,
+}
+
+/// Mesh evidence available at the raw directivity export boundary.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DirectivityMeshEvidence {
+    /// No matching multi-mesh qualification was supplied to this export.
+    #[default]
+    Unverified,
 }
 
 fn dynamic_driver_count(result: &SimulationResult) -> Result<Option<usize>, SimulationError> {
@@ -126,6 +138,7 @@ pub fn export_complex_directivity_artifact(
         frequencies_hz: result.frequencies.clone(),
         driver_count,
         provenance: result.provenance.clone(),
+        mesh_evidence: DirectivityMeshEvidence::Unverified,
     })
 }
 
@@ -439,6 +452,7 @@ mod tests {
         assert_eq!(artifact.driver_count, Some(3));
         assert_eq!(artifact.frequencies_hz, result.frequencies);
         assert_eq!(artifact.provenance, provenance);
+        assert_eq!(artifact.mesh_evidence, DirectivityMeshEvidence::Unverified);
         assert_eq!(artifact.grid.frequencies(), result.frequencies.as_slice());
 
         let json = serde_json::to_string(&artifact).expect("artifact should serialize");
@@ -452,6 +466,34 @@ mod tests {
         let legacy_grid: ComplexDirectivityGrid =
             serde_json::from_str(&json).expect("legacy grid should read artifact");
         assert_eq!(legacy_grid.frequencies(), result.frequencies.as_slice());
+    }
+
+    #[test]
+    fn exported_off_axis_phase_at_eight_khz_stays_diagnostic() {
+        let origin = [0.17, -0.05, 0.21];
+        let horizontal = [0.0, 30.0, 90.0, 150.0, 180.0, 270.0];
+        let points = spherical_eval_points(origin, 1.0, &horizontal, &[0.0, 90.0, 180.0]);
+        let mut result = synthetic_result(2, points.len());
+        result.frequencies = vec![4_000.0, 8_000.0];
+        let on_axis = Complex64::new(0.8, 0.6);
+        let at_sixty_degrees = Complex64::new(0.12, -0.21);
+        result.complex_pressure[[1, horizontal.len() + 2]] = on_axis;
+        result.complex_pressure[[1, horizontal.len() + 1]] = on_axis * at_sixty_degrees;
+
+        let artifact = export_complex_directivity_artifact(&result, &points, origin).unwrap();
+        let json = serde_json::to_string(&artifact).unwrap();
+        let decoded: ComplexDirectivityArtifact = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded.mesh_evidence, DirectivityMeshEvidence::Unverified);
+        let source = Source::new(
+            Point3D::new(0.0, 0.0, 0.0),
+            Directivity::ComplexGrid(decoded.grid),
+            1.0,
+        );
+        let sixty = 60.0_f64.to_radians();
+        let receiver = Point3D::new(sixty.sin(), sixty.cos(), 0.0);
+        let actual = source.complex_amplitude_towards(&receiver, 8_000.0);
+        assert!((actual - at_sixty_degrees).norm() < 1.0e-12);
+        assert!((actual.arg() - at_sixty_degrees.arg()).abs() < 1.0e-12);
     }
 
     #[test]

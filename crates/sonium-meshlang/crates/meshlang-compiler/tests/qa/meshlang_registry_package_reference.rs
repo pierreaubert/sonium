@@ -6,13 +6,13 @@
 
 use ed25519_zebra::{SigningKey, VerificationKeyBytes};
 use meshlang_compiler::{
-    IncrementalCompiler, REGISTRY_PACKAGE_INDEX_SCHEMA_VERSION,
-    REGISTRY_PACKAGE_MIGRATION_SCHEMA_VERSION, RegistryPackageDependency, RegistryPackageDiscovery,
-    RegistryPackageDiscoveryError, RegistryPackageIndex, RegistryPackageIndexEnvelope,
-    RegistryPackageIndexSignature, RegistryPackageManifest, RegistryPackageMigrationModule,
-    RegistryPackageMigrationPlan, RegistryPackageMigrationPolicy, RegistryPackageModule,
-    RegistryPackageTransport, RegistryPackageTransportError, RegistryPackageVersionPolicy,
-    RegistrySignaturePolicy, RegistryTrustAnchor, imports::ImportResolver,
+    imports::ImportResolver, IncrementalCompiler, RegistryPackageDependency,
+    RegistryPackageDiscovery, RegistryPackageDiscoveryError, RegistryPackageIndex,
+    RegistryPackageIndexEnvelope, RegistryPackageIndexSignature, RegistryPackageManifest,
+    RegistryPackageMigrationModule, RegistryPackageMigrationPlan, RegistryPackageMigrationPolicy,
+    RegistryPackageModule, RegistryPackageTransport, RegistryPackageTransportError,
+    RegistryPackageVersionPolicy, RegistrySignaturePolicy, RegistryTrustAnchor,
+    REGISTRY_PACKAGE_INDEX_SCHEMA_VERSION, REGISTRY_PACKAGE_MIGRATION_SCHEMA_VERSION,
 };
 use sonium_qa_support::QaResult;
 

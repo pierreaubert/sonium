@@ -7,8 +7,8 @@ use meshlang_ast::{
     ProjectionMethod, SourceMetadata, SymbolId, TransformOperation,
 };
 use meshlang_compiler::{
-    ProjectionError, ProjectionMeshArtifact, compile_projection_mesh_artifact, compile_to_geo_full,
-    compile_to_python_full, evaluate_projection, mesh_projection_iso_surface,
+    compile_projection_mesh_artifact, compile_to_geo_full, compile_to_python_full,
+    evaluate_projection, mesh_projection_iso_surface, ProjectionError, ProjectionMeshArtifact,
 };
 use sonium_qa_support::QaResult;
 

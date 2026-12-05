@@ -1,6 +1,6 @@
 [package]
 name = "sonium-mesher"
-version = "0.2.2"
+version = "0.3.0"
 description = "Mesh generation and partitioning for FEM/BEM"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -49,6 +49,7 @@ tempfile = { workspace = true, optional = true }
 [dev-dependencies]
 sonium-qa-support.workspace = true
 criterion = { workspace = true }
+tempfile.workspace = true
 directories = { workspace = true }
 
 [features]

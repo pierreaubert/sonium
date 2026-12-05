@@ -21,9 +21,9 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use sonium_solvers::{
-    ForcingTerm, InexactNewtonConfig, LinearSolveBackend, LinearSolveConfig, LinearSolveFallback,
-    LinearSolverType, LinearSystemAssumption, NewtonConfig, NewtonError, TrustRegionConfig,
-    newton_raphson_inexact, solve_real, solve_with_backend_and_assumption,
+    AssumptionProvenance, ForcingTerm, InexactNewtonConfig, LinearSolveBackend, LinearSolveConfig,
+    LinearSolveFallback, LinearSolverType, LinearSystemAssumption, NewtonConfig, NewtonError,
+    TrustRegionConfig, newton_raphson_inexact, solve_real, solve_with_backend_and_assumption,
 };
 
 use crate::assembly::TripletMatrix;
@@ -695,6 +695,7 @@ struct CudaIluResident<'a> {
 struct LinearSolver<'a> {
     backend: AzLinearBackend,
     iterative: LinearSolveConfig,
+    last_assumption_provenance: AssumptionProvenance,
     /// Eisenstat–Walker forcing tolerance for the next iterative
     /// solve (`None` keeps `iterative.tolerance`).
     tolerance_override: Option<f64>,
@@ -721,6 +722,7 @@ impl LinearSolver<'_> {
         Self {
             backend: config.backend,
             iterative: config.inner_solver.clone(),
+            last_assumption_provenance: AssumptionProvenance::NotRequired,
             tolerance_override: None,
             budget_override: None,
             indefinite,
@@ -860,7 +862,10 @@ impl LinearSolver<'_> {
                 let sym = symmetrized(matrix);
                 let config = self.effective_iterative();
                 solve_real(&sym, rhs, &config)
-                    .map(|solution| solution.x)
+                    .map(|solution| {
+                        self.last_assumption_provenance = solution.assumption_provenance;
+                        solution.x
+                    })
                     .map_err(|error| error.to_string())
             }
             AzLinearBackend::IterativeCuda => {
@@ -895,7 +900,10 @@ impl LinearSolver<'_> {
                 // with a resident device ILU(0) instead.
                 if device_config.solver == LinearSolverType::GmresIlu {
                     match self.solve_cuda_fgmres_ilu_resident(&sym, rhs, &device_config) {
-                        Ok(solution) => return Ok(solution),
+                        Ok(solution) => {
+                            self.last_assumption_provenance = AssumptionProvenance::NotRequired;
+                            return Ok(solution);
+                        }
                         Err(CudaIluError::Solve(error)) => return Err(error),
                         Err(CudaIluError::Setup(error)) => {
                             // ILU(0) cannot factor this tangent (pivot
@@ -924,6 +932,7 @@ impl LinearSolver<'_> {
                         result.backend.actual
                     ));
                 }
+                self.last_assumption_provenance = result.assumption_provenance;
                 Ok(result.x)
             }
             AzLinearBackend::DirectSparse => {
@@ -945,6 +954,8 @@ pub struct AzSolution {
     pub continuation_iterations: Vec<usize>,
     /// Final free-DOF residual norm (linear path: post-solve residual).
     pub final_residual: f64,
+    /// SPD/HPD assumption evidence from the last iterative tangent solve.
+    pub linear_assumption_provenance: AssumptionProvenance,
     /// Solved per-block `E0` in V/m (empty without active blocks).
     pub conductor_e0_v_per_m: Vec<f64>,
     /// Stack energy and coenergy.
@@ -1187,6 +1198,7 @@ pub fn solve_az(
         quadrature_state,
         continuation_iterations,
         final_residual,
+        linear_assumption_provenance: solver.borrow().last_assumption_provenance,
         conductor_e0_v_per_m: conductor_e0,
         energy,
     })

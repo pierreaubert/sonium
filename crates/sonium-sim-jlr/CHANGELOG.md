@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Added signed mass and momentum flux diagnostics and coarse/fine sensor comparisons. A
+  separate planar reflux experiment measures the effect of two-way exchange on pulse and
+  vortex propagation. Production refinement uses one-way coupling.
+
 ### Changed
 
 - The two paper-tau shakedown runs (11,111 LBM steps each) moved from

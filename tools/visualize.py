@@ -14,7 +14,6 @@ Usage:
     python visualize.py result.vtu --output result.html  # custom output name
 """
 
-import sys
 import base64
 import os
 import argparse
@@ -24,8 +23,7 @@ import numpy as np
 try:
     import plotly.graph_objects as go
 except ImportError:
-    print("Error: plotly not installed. Run: pip install plotly")
-    sys.exit(1)
+    go = None
 
 
 def parse_vtu(path):
@@ -156,10 +154,25 @@ def is_2d(mesh):
     return np.ptp(z) < 1e-10 * max(np.ptp(mesh['coords'][:, 0]), 1e-10)
 
 
+def display_coordinates(coords):
+    """Use local scene coordinates when world offsets cost Float32 precision."""
+    lower, upper = coords.min(axis=0), coords.max(axis=0)
+    span = upper - lower
+    largest = np.maximum(np.abs(lower), np.abs(upper))
+    # Keep the original coordinates when Float32 still has the local extent's precision.
+    needs_origin = largest > 8 * span
+    origin = np.where(needs_origin, lower, 0.0)
+    labels = [
+        f"{axis} (origin {offset:.16g})" if offset else axis
+        for axis, offset in zip("xyz", origin, strict=True)
+    ]
+    return coords.astype(np.float64, copy=False) - origin, labels
+
+
 def plot_scalar_field(mesh, field_name, title=None, *, cell_field=False):
     """Plot a scalar field on the mesh as a colored triangulation."""
-    coords = mesh['coords']
-    x, y, z = coords[:, 0], coords[:, 1], coords[:, 2]
+    coords, (x_label, y_label, z_label) = display_coordinates(mesh['coords'])
+    x, y, z = coords.T
     triangles, owners = _surface_triangles(mesh)
     i, j, k = triangles.T
 
@@ -197,7 +210,7 @@ def plot_scalar_field(mesh, field_name, title=None, *, cell_field=False):
         fig.update_layout(
             title=title,
             scene=dict(
-                xaxis_title='x', yaxis_title='y', zaxis_title='',
+                xaxis_title=x_label, yaxis_title=y_label, zaxis_title=z_label,
                 camera=dict(eye=dict(x=0, y=0, z=2), up=dict(x=0, y=1, z=0)),
                 aspectmode='data',
                 zaxis=dict(visible=False),
@@ -219,7 +232,7 @@ def plot_scalar_field(mesh, field_name, title=None, *, cell_field=False):
         ])
         fig.update_layout(
             title=title,
-            scene=dict(xaxis_title='x', yaxis_title='y', zaxis_title='z', aspectmode='data'),
+            scene=dict(xaxis_title=x_label, yaxis_title=y_label, zaxis_title=z_label, aspectmode='data'),
             width=1000, height=700,
         )
 
@@ -228,20 +241,20 @@ def plot_scalar_field(mesh, field_name, title=None, *, cell_field=False):
 
 def plot_vector_field(mesh, field_name, title=None, scale=0.02, skip=1):
     """Plot a vector field as quiver arrows on the mesh."""
-    coords = mesh['coords']
+    coords, (x_label, y_label, z_label) = display_coordinates(mesh['coords'])
 
     if field_name not in mesh['point_data']:
         print(f"Vector field '{field_name}' not found in point data.")
         return None
 
     vectors = mesh['point_data'][field_name]
-    if vectors.ndim == 1:
-        print(f"Field '{field_name}' is scalar, not vector.")
+    if vectors.ndim != 2 or vectors.shape[1] not in (2, 3):
+        print(f"Field '{field_name}' must have two or three vector components.")
         return None
 
-    x, y = coords[::skip, 0], coords[::skip, 1]
-    u, v = vectors[::skip, 0], vectors[::skip, 1]
-    mag = np.sqrt(u**2 + v**2)
+    x, y, z = coords[::skip].T
+    u, v = vectors[::skip, :2].T
+    w = vectors[::skip, 2] if vectors.shape[1] == 3 else np.zeros_like(u)
 
     if title is None:
         title = f"{field_name} (vectors)"
@@ -251,7 +264,7 @@ def plot_vector_field(mesh, field_name, title=None, scale=0.02, skip=1):
 
     # Background: scalar magnitude on mesh
     i_tri, j_tri, k_tri = extract_triangles(mesh)
-    all_mag = np.linalg.norm(vectors[:, :2], axis=1)
+    all_mag = np.linalg.norm(vectors, axis=1)
     fig.add_trace(go.Mesh3d(
         x=coords[:, 0], y=coords[:, 1], z=coords[:, 2],
         i=i_tri, j=j_tri, k=k_tri,
@@ -263,12 +276,11 @@ def plot_vector_field(mesh, field_name, title=None, scale=0.02, skip=1):
     ))
 
     # Arrows using Cone
-    max_mag = mag.max() if mag.max() > 0 else 1
-    arrow_scale = scale * max(np.ptp(coords[:, 0]), np.ptp(coords[:, 1]))
+    arrow_scale = scale * np.ptp(coords, axis=0).max()
 
     fig.add_trace(go.Cone(
-        x=x, y=y, z=np.zeros_like(x),
-        u=u, v=v, w=np.zeros_like(u),
+        x=x, y=y, z=z,
+        u=u, v=v, w=w,
         sizemode='absolute',
         sizeref=arrow_scale,
         colorscale='Reds',
@@ -276,16 +288,11 @@ def plot_vector_field(mesh, field_name, title=None, scale=0.02, skip=1):
         anchor='tail',
     ))
 
-    fig.update_layout(
-        title=title,
-        scene=dict(
-            xaxis_title='x', yaxis_title='y', zaxis_title='',
-            camera=dict(eye=dict(x=0, y=0, z=2), up=dict(x=0, y=1, z=0)),
-            aspectmode='data',
-            zaxis=dict(visible=False),
-        ),
-        width=1100, height=700,
-    )
+    scene = dict(xaxis_title=x_label, yaxis_title=y_label, zaxis_title=z_label, aspectmode='data')
+    if is_2d(mesh):
+        scene.update(camera=dict(eye=dict(x=0, y=0, z=2), up=dict(x=0, y=1, z=0)),
+                     zaxis=dict(visible=False))
+    fig.update_layout(title=title, scene=scene, width=1100, height=700)
     return fig
 
 
@@ -351,6 +358,8 @@ def main():
     parser.add_argument('--vectors', '-v', action='store_true', help='Plot as vector field')
     parser.add_argument('--skip', type=int, default=1, help='Skip factor for vector arrows')
     args = parser.parse_args()
+    if go is None and not args.list:
+        parser.error("Plotly is required to render a figure. Install it with pip install plotly.")
 
     for vtu_path in args.files:
         if not os.path.exists(vtu_path):

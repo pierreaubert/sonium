@@ -1662,7 +1662,7 @@ fn apply_traction_vector_legacy_unchecked(
 ///
 /// For uniform α and g = 0 (absorbing/impedance BCs), prefer the
 /// PrebakedAssembler boundary coefficient approach which is more efficient.
-/// Checked P1 scalar Robin application with transactional validation.
+/// Checked P1 and Q1 scalar Robin application with transactional validation.
 pub fn try_apply_robin_complex(
     system: &mut FemSystem<Complex64>,
     mesh: &Mesh,
@@ -1680,7 +1680,9 @@ pub fn try_apply_robin_complex(
         if boundary.marker != marker {
             continue;
         }
-        if !matches!(boundary.nodes.len(), 2 | 3) {
+        if !matches!(boundary.nodes.len(), 2 | 3)
+            && !(boundary.nodes.len() == 4 && mesh.dimension == 3)
+        {
             return Err(BoundaryConditionError::UnsupportedBoundary {
                 boundary: boundary_index,
                 nodes: boundary.nodes.len(),
@@ -1754,6 +1756,15 @@ pub fn try_apply_robin_complex(
                             alpha * (shape_i * shape_j * weight),
                         ));
                     }
+                }
+            }
+        } else if let Ok(quad) = <[[f64; 3]; 4]>::try_from(points.as_slice()) {
+            let (mass, load) =
+                super::robin::integrate_q1_robin(quad, 4, boundary_index, alpha_fn, g_fn)?;
+            for (i, &row) in boundary.nodes.iter().enumerate() {
+                rhs_delta[row] += load[i];
+                for (j, &col) in boundary.nodes.iter().enumerate() {
+                    matrix_terms.push((row, col, mass[i][j]));
                 }
             }
         } else {

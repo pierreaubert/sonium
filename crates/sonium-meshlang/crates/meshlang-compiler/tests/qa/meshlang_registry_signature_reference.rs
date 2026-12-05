@@ -4,11 +4,11 @@ use std::time::Instant;
 
 use ed25519_zebra::{SigningKey, VerificationKeyBytes};
 use meshlang_compiler::{
-    CanonicalIrPreviewEnvelope, REGISTRY_PREVIEW_SCHEMA_VERSION, RegistryKeyRotation,
-    RegistryManifestSignature, RegistryPreviewModule, RegistrySignaturePolicy, RegistryTrustAnchor,
     preview_canonical_ir_with_signed_registry_json,
     preview_canonical_ir_with_trusted_registry_json, registry_manifest_signing_payload,
-    registry_preview_manifest_hash, verify_registry_manifest_signature,
+    registry_preview_manifest_hash, verify_registry_manifest_signature, CanonicalIrPreviewEnvelope,
+    RegistryKeyRotation, RegistryManifestSignature, RegistryPreviewModule, RegistrySignaturePolicy,
+    RegistryTrustAnchor, REGISTRY_PREVIEW_SCHEMA_VERSION,
 };
 use serde_json::json;
 use sonium_qa_support::QaResult;

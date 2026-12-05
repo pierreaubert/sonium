@@ -20,5 +20,12 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "parametric_primitives"
+path = "fuzz_targets/parametric_primitives.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]

@@ -7,10 +7,12 @@
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const STARTER: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_starter.rad");
-pub const ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_engine.rad");
+pub const STARTER: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_starter.rad"
+);
+pub const ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/LOIS/LOI49/bar2_v44/loi_4_49/original_engine.rad"
+);
 pub const END: f64 = 71.;
 
 #[derive(Debug, serde::Serialize)]

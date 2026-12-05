@@ -15,9 +15,11 @@
 //! so scaling is auditable from the bench log; criterion reports time with
 //! per-element throughput.
 
+use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::hint::black_box;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use meshlang_ast::visitor::{
@@ -25,6 +27,42 @@ use meshlang_ast::visitor::{
 };
 use meshlang_ast::*;
 use meshlang_parser::parse;
+
+struct PeakAllocator;
+
+static LIVE_BYTES: AtomicUsize = AtomicUsize::new(0);
+static PEAK_BYTES: AtomicUsize = AtomicUsize::new(0);
+
+#[global_allocator]
+static ALLOCATOR: PeakAllocator = PeakAllocator;
+
+// SAFETY: requests and matching layouts are delegated to System unchanged.
+// The counters do not affect the allocated pointer or memory contents.
+unsafe impl GlobalAlloc for PeakAllocator {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        // SAFETY: the GlobalAlloc caller guarantees a nonzero layout.
+        let ptr = unsafe { System.alloc(layout) };
+        if !ptr.is_null() {
+            let current = LIVE_BYTES.fetch_add(layout.size(), Relaxed) + layout.size();
+            PEAK_BYTES.fetch_max(current, Relaxed);
+        }
+        ptr
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        LIVE_BYTES.fetch_sub(layout.size(), Relaxed);
+        // SAFETY: the caller provides the live pointer and its original layout.
+        unsafe { System.dealloc(ptr, layout) };
+    }
+}
+
+fn survey_hash<T: serde::Serialize>(label: &str, size: usize, value: &T) {
+    let baseline = LIVE_BYTES.load(Relaxed);
+    PEAK_BYTES.store(baseline, Relaxed);
+    black_box(StructuralHash::of(value).expect("hash survey"));
+    let peak_bytes = PEAK_BYTES.load(Relaxed).saturating_sub(baseline);
+    eprintln!("HASHHEAP scope={label} entities={size} peak_extra_bytes={peak_bytes}");
+}
 
 /// Exact node counter: every `visit_*` counts one and replicates the
 /// default traversal (private `walk_*` helpers are inlined as `visit_expr`
@@ -475,6 +513,31 @@ fn criterion_benchmark(criterion: &mut Criterion) {
         });
     }
     hash_group.finish();
+
+    // Subtree hashing measures the cost of the edited statement independently
+    // of the whole-document cache key.
+    let mut edit_group = criterion.benchmark_group("structural_hash_one_edit");
+    for entities in sizes {
+        let source = fragment_source(entities).replacen("Box(10.0", "Box(10.1", 1);
+        let document = parse(&source, "edit.mlg").expect("edited fixture");
+        let Declaration::Geometry(block) = &document.declarations[0] else {
+            panic!("expected geometry in edit fixture");
+        };
+        let subtree = &block.body.statements[0];
+        survey_hash("document", entities, &document);
+        survey_hash("subtree", entities, subtree);
+        edit_group.bench_with_input(
+            BenchmarkId::new("document", entities),
+            &document,
+            |b, ast| {
+                b.iter(|| StructuralHash::of(black_box(ast)).expect("whole document hash"));
+            },
+        );
+        edit_group.bench_with_input(BenchmarkId::new("subtree", entities), subtree, |b, stmt| {
+            b.iter(|| StructuralHash::of(black_box(stmt)).expect("edited statement hash"));
+        });
+    }
+    edit_group.finish();
 
     let mut chain_group = criterion.benchmark_group("transfer_chain");
     for entities in sizes {

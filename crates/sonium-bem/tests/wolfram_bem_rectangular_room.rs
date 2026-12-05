@@ -90,8 +90,7 @@ fn relative_error(actual: Complex64, expected: Complex64) -> f64 {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/bem_rectangular_room_driven.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/bem_rectangular_room_driven.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

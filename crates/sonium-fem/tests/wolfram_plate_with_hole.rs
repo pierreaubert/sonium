@@ -307,8 +307,7 @@ struct WolframReference {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/plate_with_hole_plane_stress.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/plate_with_hole_plane_stress.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

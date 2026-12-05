@@ -119,6 +119,14 @@ pub fn moving_assembly_density(marker: i32) -> Option<f64> {
 /// damping reference frequency.
 #[derive(Debug, Clone, PartialEq)]
 pub enum RegionModulusSpec {
+    /// Use the record's isotropic tabulated modulus and temperature policy.
+    /// Other region properties (density and Poisson ratio) come from the region.
+    MaterialCurve {
+        /// The material supplying the complex Young's modulus.
+        material: Box<sonium_materials::Material>,
+        /// Temperature in kelvin at which the modulus is evaluated.
+        temperature_k: f64,
+    },
     /// Constant complex modulus `E·(1 + i·η)`.
     Constant {
         /// Loss factor `η ≥ 0`.
@@ -161,6 +169,30 @@ pub struct SolidRegionStiffness {
     pub reference_modulus_pa: f64,
     /// Frequency-dependent complex modulus for the region.
     pub modulus: Box<dyn ComplexModulusModel>,
+    /// Source of a modulus taken from a material record.
+    pub source: Option<crate::conventions::RegionModulusSource>,
+}
+
+#[derive(Debug)]
+struct RegionCurve {
+    table: sonium_materials::PreparedComplexModulus,
+    temperature_k: f64,
+}
+
+impl ComplexModulusModel for RegionCurve {
+    fn complex_youngs_modulus_pa(
+        &self,
+        frequency_hz: f64,
+    ) -> Result<Complex64, sonium_fem::physics::solid::elasticity::ViscoelasticError> {
+        self.table
+            .interpolate(frequency_hz, self.temperature_k)
+            .map_err(|e| {
+                sonium_fem::physics::solid::elasticity::ViscoelasticError::InvalidParameter {
+                    field: "region_modulus",
+                    detail: e.to_string(),
+                }
+            })
+    }
 }
 
 fn build_region_modulus(
@@ -172,6 +204,38 @@ fn build_region_modulus(
             AxisymmetricLinearError::InvalidRegionModulus(format!("{error}"))
         };
     match spec {
+        RegionModulusSpec::MaterialCurve {
+            material: record,
+            temperature_k,
+        } => {
+            let invalid_record = |e: sonium_materials::MaterialError| {
+                AxisymmetricLinearError::InvalidRegionModulus(e.to_string())
+            };
+            record.validate().map_err(invalid_record)?;
+            let Some(sonium_materials::Elastic::Isotropic {
+                complex_modulus: Some(curve),
+                ..
+            }) = &record.elastic
+            else {
+                return Err(AxisymmetricLinearError::InvalidRegionModulus(format!(
+                    "{} needs a tabulated isotropic modulus",
+                    record.id
+                )));
+            };
+            let table = curve.prepare(&record.id).map_err(invalid_record)?;
+            let range =
+                curve.points[0].temperature_k..=curve.points[curve.points.len() - 1].temperature_k;
+            if !range.contains(temperature_k) {
+                return Err(AxisymmetricLinearError::InvalidRegionModulus(format!(
+                    "{}: temperature {temperature_k} K outside measured {range:?} K",
+                    record.id
+                )));
+            }
+            Ok(Box::new(RegionCurve {
+                table,
+                temperature_k: *temperature_k,
+            }))
+        }
         RegionModulusSpec::Constant { loss_factor } => Ok(Box::new(
             ConstantLossModulus::new(
                 material.youngs_modulus,
@@ -393,6 +457,8 @@ impl PowerBalance {
 
 #[derive(Debug, Clone)]
 pub struct AxisymmetricLinearSolution {
+    /// Material provenance of the region moduli used in this solve.
+    pub modulus_sources: Vec<crate::conventions::RegionModulusSource>,
     pub frequency_hz: f64,
     pub voltage_rms_v: Complex64,
     pub current_rms_a: Complex64,
@@ -497,6 +563,25 @@ impl AxisymmetricLinearModel {
                     stiffness,
                     reference_modulus_pa: material.youngs_modulus,
                     modulus: build_region_modulus(&spec, material)?,
+                    source: if let RegionModulusSpec::MaterialCurve {
+                        material,
+                        temperature_k,
+                    } = &spec
+                    {
+                        material
+                            .elastic
+                            .as_ref()
+                            .and_then(|elastic| elastic.complex_modulus())
+                            .map(|curve| crate::conventions::RegionModulusSource {
+                                marker,
+                                material_id: material.id.clone(),
+                                temperature_k: *temperature_k,
+                                temperature_interpolation: curve.temperature_interpolation,
+                                provenance: material.provenance.clone(),
+                            })
+                    } else {
+                        None
+                    },
                 });
             }
         }
@@ -1285,6 +1370,11 @@ impl AxisymmetricLinearModel {
             omega,
         );
         Ok(AxisymmetricLinearSolution {
+            modulus_sources: self
+                .solid_regions
+                .iter()
+                .filter_map(|region| region.source.clone())
+                .collect(),
             frequency_hz,
             voltage_rms_v,
             current_rms_a,
@@ -1644,6 +1734,9 @@ impl AxisymmetricLinearModel {
     ) -> Result<ExportedSnapshot, AxisymmetricLinearError> {
         let (mesh, fields) = self.combined_export_fields(solution)?;
         let mut metadata = StudyMetadata::new("axisymmetric linear distributed FEM");
+        metadata
+            .modulus_sources
+            .clone_from(&solution.modulus_sources);
         metadata.frequency_hz = Some(solution.frequency_hz);
         metadata.drive_voltage_rms_v = Some(solution.voltage_rms_v.norm());
         metadata.reference_case = Some("axisymmetric_linear_golden_model".to_owned());
@@ -1663,6 +1756,9 @@ impl AxisymmetricLinearModel {
             let frequency_hz = solution.frequency_hz;
             let (mesh, fields) = self.combined_export_fields(solution)?;
             let mut metadata = StudyMetadata::new("axisymmetric linear distributed FEM sweep");
+            metadata
+                .modulus_sources
+                .clone_from(&solution.modulus_sources);
             metadata.frequency_hz = Some(frequency_hz);
             metadata.drive_voltage_rms_v = Some(voltage_rms_v.norm());
             metadata.reference_case = Some("axisymmetric_linear_golden_model".to_owned());

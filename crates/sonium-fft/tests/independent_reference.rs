@@ -308,3 +308,85 @@ fn zero_padded_fft_convolution_matches_direct_linear_convolution() {
         assert!((*actual / fft_len as f64 - expected).norm() < 2e-9, "n={n}");
     }
 }
+
+#[test]
+fn large_prime_workspace_and_shifted_impulse_match_contract() {
+    use sonium_fft::FftPlanner as NativePlanner;
+    use sonium_fft::factor::{Strategy, plan_length};
+
+    let planner = NativePlanner::<f64>::new();
+    let smooth = planner.try_plan_forward(65_536).expect("smooth plan");
+    let n = 65_537;
+    let Strategy::Bluestein { padded_len } = plan_length(n) else {
+        panic!("prime length should use Bluestein");
+    };
+    assert_eq!(padded_len, 262_144);
+    let forward = planner.try_plan_forward(n).expect("prime forward");
+    let inverse = planner.try_plan_inverse(n).expect("prime inverse");
+    assert_eq!(smooth.scratch_len(), 65_536);
+    // Above the six-step crossover some hosts add transpose scratch.
+    assert!(forward.scratch_len() >= 2 * padded_len);
+    assert!(inverse.scratch_len() >= 2 * padded_len);
+
+    let zero = Complex64::new(0.0, 0.0);
+    let index = n - 3;
+    let amplitude = Complex64::new(0.75, -0.3125);
+    let mut samples = vec![zero; n];
+    samples[index] = amplitude;
+    let mut scratch = vec![zero; forward.scratch_len().max(inverse.scratch_len())];
+    forward
+        .try_process_with_scratch(&mut samples, &mut scratch)
+        .expect("prime FFT with advertised scratch");
+
+    for (k, &actual) in samples.iter().enumerate() {
+        let phase_index = (index as u64 * k as u64) % n as u64;
+        let angle = -TAU * phase_index as f64 / n as f64;
+        let expected = amplitude * Complex64::from_polar(1.0, angle);
+        assert!((actual - expected).norm() <= 2e-11, "prime forward bin {k}");
+    }
+
+    inverse
+        .try_process_with_scratch(&mut samples, &mut scratch)
+        .expect("prime inverse FFT with reused scratch");
+    for (j, &actual) in samples.iter().enumerate() {
+        let expected = if j == index { amplitude } else { zero };
+        assert!(
+            (actual / n as f64 - expected).norm() <= 2e-11,
+            "inverse sample {j}"
+        );
+    }
+}
+
+#[test]
+fn fft_fuzz_seeds_decode_to_intended_lengths() {
+    let cases: &[(usize, &[u8])] = &[
+        (
+            23,
+            include_bytes!("../fuzz/corpus/planner_round_trip/prime-length-seed"),
+        ),
+        (
+            45,
+            include_bytes!("../fuzz/corpus/planner_round_trip/smooth-composite-seed"),
+        ),
+        (
+            127,
+            include_bytes!("../fuzz/corpus/planner_round_trip/prime-before-radix-boundary"),
+        ),
+        (
+            128,
+            include_bytes!("../fuzz/corpus/planner_round_trip/radix-boundary-seed"),
+        ),
+        (
+            129,
+            include_bytes!("../fuzz/corpus/planner_round_trip/composite-after-radix-boundary"),
+        ),
+        (
+            256,
+            include_bytes!("../fuzz/corpus/planner_round_trip/max-radix-seed"),
+        ),
+    ];
+    for &(n, bytes) in cases {
+        assert_eq!(1 + usize::from(bytes[0]), n);
+        assert_eq!(bytes.len(), 1 + 2 * n);
+    }
+}

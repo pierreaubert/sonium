@@ -20,8 +20,8 @@ pub fn wolfram_reference() -> Option<WolframStructuralReference> {
             .expect("parse checked-in Wolfram structural reference"),
         );
     };
-    let script =
-        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("wolfram/structural_eigenproblems.wls");
+    let script = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("wolfram/structural_eigenproblems.wls");
     let mut command = Command::new(&executable);
     command.arg("-file").arg(script);
     #[cfg(target_os = "macos")]
@@ -69,4 +69,3 @@ pub fn assert_spectrum_close(name: &str, sonium: &[f64], wolfram: &[f64], tolera
         );
     }
 }
-

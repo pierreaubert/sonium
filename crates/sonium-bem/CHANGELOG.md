@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-05
+
+- Speaker frequency sweeps now record the assembly method used at each frequency and why
+  a prepared sweep was rejected. Corrected interior/exterior domain conversion and added
+  cross-format fuzz checks and near-surface Mie comparisons.
+
 ### Fixed
 
 - Parallel stabilized TBEM assembly no longer folds full dense

@@ -53,10 +53,10 @@ fn run() -> Result<(f64, f64, f64), String> {
     if !result.is_finite() {
         return Err("Farassat 1A result is not finite".into());
     }
-    let expected_thickness =
-        density_kg_m3 * 0.2 / (4.0 * std::f64::consts::PI * sound_speed_m_s * distance_m);
-    let expected_loading = (3.0 * 0.2 / distance_m + 1.5 * 0.2 / (distance_m * distance_m))
-        / (4.0 * std::f64::consts::PI * sound_speed_m_s);
+    let expected_thickness = density_kg_m3 * 0.2 / (4.0 * std::f64::consts::PI * distance_m);
+    let expected_loading = (3.0 * 0.2 / (sound_speed_m_s * distance_m)
+        + 1.5 * 0.2 / (distance_m * distance_m))
+        / (4.0 * std::f64::consts::PI);
     let identity_error = (result.total_pressure_pa - expected_thickness - expected_loading).abs();
     Ok((
         result.total_pressure_pa,

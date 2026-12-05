@@ -883,6 +883,24 @@ qa-rust-wolfram: (qa-deps "wolfram")
 [group('qa')]
 qa-wolfram: qa-wolfram-manifest qa-rust-wolfram
 
+# Run the audio comparison manifest and verify every numerical result.
+[group('qa')]
+qa-audio-oracles:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log="$(mktemp)"
+    trap 'rm -f "$log"' EXIT
+    cases="$(python3 -c 'import tomllib; cases = tomllib.load(open("crates/sonium-qa/validation-manifest-audio.toml", "rb"))["case"]; [print(c["package"], c["test"]) for c in cases]')"
+    while read -r package test_name; do
+        {{cargo}} test -p "$package" --test "$test_name" -- --nocapture | tee -a "$log"
+    done <<< "$cases"
+    {{cargo}} run -p sonium-qa-support --bin verify-audio-qa -- "$log"
+
+# Confirm the FIR contract detects both historical AVX2 state regressions.
+[group('qa')]
+qa-audio-fir-negative-controls:
+    python3 crates/sonium-audio/qa/fir-negative-controls/run.py
+
 # Regenerate the audio Wolfram goldens (validation-manifest-audio.toml).
 # Needs an activated engine: WOLFRAMSCRIPT=wolframscript just qa-goldens-audio.
 [group('qa')]
@@ -929,6 +947,8 @@ qa-manifest:
 [group('qa')]
 qa-policy-test:
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_qa_result_policy.py'
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_qa_release_bundle.py'
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_accelerator_fan_in.py'
 
 qa-inventory:
     python3 scripts/generate_qa_inventory.py
@@ -1199,33 +1219,61 @@ qa-release-aggregate:
 [group('qa')]
 qa-release-evidence:
     #!/usr/bin/env python3
-    import datetime, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tomllib
+    import datetime, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, tomllib, uuid
     from xml.sax.saxutils import escape as xml_escape
     root = pathlib.Path("{{justfile_directory()}}")
     sys.path.insert(0, str(root / "scripts"))
-    from qa_result_policy import validate_result
+    from qa_result_policy import (
+        load_release_record, publish_release_bundle, release_bundle_workspace,
+        release_join_errors, release_threshold_failures, validate_result, workspace_input_identity,
+    )
     output = pathlib.Path(os.environ.get("SONIUM_QA_EVIDENCE_DIR", root / "target" / "sonium-qa-evidence"))
     output.mkdir(parents=True, exist_ok=True)
-    case_dir = output / "cases"
+    workspace = release_bundle_workspace(output)
+    staging = tempfile.TemporaryDirectory(prefix="qa-run-", dir=workspace)
+    fresh = pathlib.Path(staging.name).resolve()
+    ready = fresh / "bundle"
+    ready.mkdir()
+    for folder in ("cases", "artifacts", "accelerators", "platform"):
+        (ready / folder).mkdir()
+    manifest_source = root / "crates/sonium-qa/validation-manifest.toml"
+    manifest_path = ready / "validation-manifest.toml"
+    shutil.copyfile(manifest_source, manifest_path)
+    manifest = tomllib.loads(manifest_path.read_text())
+    case_dir = fresh / "cases"
     case_dir.mkdir(parents=True, exist_ok=True)
-    artifact_dir = output / "artifacts"
+    artifact_dir = fresh / "artifacts"
     artifact_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
+    env["SONIUM_QA_RUN_ID"] = uuid.uuid4().hex
     env["SONIUM_QA_RESULT_DIR"] = str(case_dir)
     # Keep result-declared artifacts beside the structured evidence.  Result
     # paths are deliberately relative (validated by QaResult), so this also
     # prevents a release bundle from silently referring to a transient temp
     # directory that disappears after the run.
     env["SONIUM_OUTPUT_DIR"] = str(artifact_dir)
+    source_errors = []
+
+    def source_identity(phase):
+        try:
+            return workspace_input_identity(root, generated=(output, workspace))
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            # Input names, Git stderr and source contents are private to the run.
+            source_errors.append(f"{phase} workspace fingerprint unavailable ({type(error).__name__})")
+            return None
+
+    source_before = source_identity("initial")
     run = subprocess.run(["just", "qa-release-critical"], cwd=root, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    manifest_path = root / "crates/sonium-qa/validation-manifest.toml"
-    manifest = tomllib.loads(manifest_path.read_text())
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip() or "unavailable"
+    source_after = source_identity("final")
+    source_changed = source_before is not None and source_after is not None and source_before != source_after
+    if source_changed:
+        source_errors.append("workspace inputs changed during the release run")
+    sha = source_before["git_sha"] if source_before is not None else "unavailable"
     case_results = []
     for case in sorted(case_dir.glob("*.json")):
         try:
-            case_results.append(json.loads(case.read_text()))
-        except (OSError, json.JSONDecodeError) as error:
+            case_results.append(load_release_record(case))
+        except (OSError, ValueError, RecursionError) as error:
             case_results.append({"case_id": case.stem, "status": "failed", "message": str(error)})
     required_ids = {
         case["id"]
@@ -1243,29 +1291,8 @@ qa-release-evidence:
         for result in case_results
         if result.get("case_id") in required_ids and result.get("status") != "passed"
     )
-    threshold_failures = []
-    for result in case_results:
-        thresholds = result.get("thresholds") or {}
-        metrics = result.get("metrics") or {}
-        directions = result.get("threshold_directions") or {}
-        for name, threshold in thresholds.items():
-            metric = metrics.get(name)
-            direction = directions.get(name)
-            satisfied = (
-                metric is not None
-                and direction in {"minimum", "maximum"}
-                and ((direction == "minimum" and metric >= threshold)
-                     or (direction == "maximum" and metric <= threshold))
-            )
-            if not satisfied:
-                threshold_failures.append({
-                    "case_id": result.get("case_id"),
-                    "metric": name,
-                    "value": metric,
-                    "threshold": threshold,
-                    "direction": direction,
-                })
-    evidence_errors = []
+    threshold_failures = release_threshold_failures(case_results)
+    evidence_errors = release_join_errors(manifest["case"], case_results, sha, env["SONIUM_QA_RUN_ID"])
     case_by_id = {case["id"]: case for case in manifest.get("case", [])}
     for case in manifest.get("case", []):
         result = next(
@@ -1304,6 +1331,11 @@ qa-release-evidence:
                     "actual": evidence.get(field),
                 })
     checksum_errors = []
+    try:
+        if manifest_source.read_bytes() != manifest_path.read_bytes():
+            checksum_errors.append("validation manifest changed during the release run")
+    except OSError as error:
+        checksum_errors.append(f"validation manifest unavailable after the release run: {error}")
     artifact_errors = []
 
     def sha256_file(path):
@@ -1322,9 +1354,15 @@ qa-release-evidence:
     # the JSON records are the authoritative, machine-readable evidence.
     artifact_checksums = {"validation-manifest.toml": sha256_file(manifest_path)}
     for case_file in sorted(case_dir.glob("*.json")):
-        digest = sha256_file(case_file)
+        relative = case_file.relative_to(fresh)
+        destination = ready / relative
+        if case_file.is_symlink() or not case_file.is_file() or any(c in case_file.name for c in "\r\n\\"):
+            checksum_errors.append(f"invalid case record path: {case_file.name!r}")
+            continue
+        shutil.copy2(case_file, destination)
+        digest = sha256_file(destination)
         if digest is not None:
-            artifact_checksums[str(case_file.relative_to(output))] = digest
+            artifact_checksums[relative.as_posix()] = digest
     artifact_root = artifact_dir.resolve()
     for result in case_results:
         case_id = result.get("case_id", "unknown")
@@ -1338,72 +1376,87 @@ qa-release-evidence:
                 continue
             source = (artifact_dir / relative).resolve()
             try:
-                bundle_path = source.relative_to(artifact_root)
+                source.relative_to(artifact_root)
             except ValueError:
                 artifact_errors.append(f"{case_id}: artifact path escapes bundle: {artifact!r}")
                 continue
             if not source.is_file():
                 artifact_errors.append(f"{case_id}: declared artifact is missing: {artifact!r}")
                 continue
-            digest = sha256_file(source)
+            relative = pathlib.Path("artifacts") / relative
+            destination = ready / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+            digest = sha256_file(destination)
             if digest is not None:
-                artifact_checksums[str(pathlib.Path("artifacts") / bundle_path)] = digest
+                artifact_checksums[relative.as_posix()] = digest
                 case = case_by_id.get(case_id, {})
                 if case.get("tier") == "accelerator-gate" or case.get("strict_result_contract"):
-                    declared = (result.get("evidence") or {}).get("artifact_checksums", {}).get(artifact)
-                    provenance = (result.get("evidence") or {}).get("artifact_provenance", {}).get(artifact, {})
+                    declared = ((result.get("evidence") or {}).get("artifact_checksums") or {}).get(artifact)
+                    provenance = ((result.get("evidence") or {}).get("artifact_provenance") or {}).get(artifact, {})
                     if declared != f"sha256:{digest}":
                         artifact_errors.append(f"{case_id}: declared checksum does not match artifact {artifact!r}")
                     if provenance.get("checksum") != declared:
                         artifact_errors.append(f"{case_id}: artifact provenance checksum does not match {artifact!r}")
-    accelerator_source = root / "target" / "sonium-qa-accelerators"
-    accelerator_bundle = output / "accelerators"
-    accelerator_checksums = {}
-    if os.environ.get("SONIUM_REQUIRE_ACCELERATOR_EVIDENCE") == "1" and not accelerator_source.is_dir():
-        artifact_errors.append("required accelerator shard evidence is missing")
-    if accelerator_source.is_dir():
-        for source in sorted(accelerator_source.rglob("*")):
-            if not source.is_file():
-                continue
-            relative = source.relative_to(accelerator_source)
-            destination = accelerator_bundle / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
-            digest = sha256_file(destination)
-            if digest is not None:
-                accelerator_checksums[str(pathlib.Path("accelerators") / relative)] = digest
-    artifact_checksums.update(accelerator_checksums)
-    platform_sources = {
-        "avx512": root / "target" / "sonium-avx512-evidence",
-        "windows-x86": root / "target" / "sonium-windows-x86-evidence",
-    }
-    platform_bundle = output / "platform"
-    platform_checksums = {}
-    platform_evidence = []
-    for label, source_root in platform_sources.items():
-        if os.environ.get("SONIUM_REQUIRE_ACCELERATOR_EVIDENCE") == "1" and not source_root.is_dir():
-            artifact_errors.append(f"required {label} platform evidence is missing")
+    from validate_accelerator_fan_in import EXPECTED_LANES, PLATFORM_EVIDENCE, validate_lane, validate_platform_evidence
+
+    def copy_evidence_tree(source_root, relative_root):
+        checksums = {}
+        if source_root.is_symlink():
+            artifact_errors.append(f"external evidence root is a symbolic link: {source_root.name}")
+            return checksums
         if not source_root.is_dir():
-            continue
+            return checksums
         for source in sorted(source_root.rglob("*")):
+            relative = source.relative_to(source_root)
+            if (
+                source.is_symlink()
+                or any(char in relative.as_posix() for char in "\\\r\n")
+                or not source.resolve().is_relative_to(source_root.resolve())
+            ):
+                artifact_errors.append(f"unsafe external evidence path: {source_root.name}/{relative.as_posix()}")
+                continue
             if not source.is_file():
                 continue
-            relative = source.relative_to(source_root)
-            destination = platform_bundle / label / relative
+            published = relative_root / relative
+            destination = ready / published
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
             digest = sha256_file(destination)
             if digest is not None:
-                path = str(pathlib.Path("platform") / label / relative)
-                platform_checksums[path] = digest
-                platform_evidence.append(path)
+                checksums[published.as_posix()] = digest
+        return checksums
+
+    accelerator_source = root / "target" / "sonium-qa-accelerators"
+    accelerator_checksums = copy_evidence_tree(accelerator_source, pathlib.Path("accelerators"))
+    artifact_checksums.update(accelerator_checksums)
+    platform_checksums = {}
+    for label, (path, _hardware, _target_arch) in PLATFORM_EVIDENCE.items():
+        source_root = (root / path).parent
+        destination_label = "windows-x86" if label == "windows" else label
+        platform_checksums.update(copy_evidence_tree(source_root, pathlib.Path("platform") / destination_label))
     artifact_checksums.update(platform_checksums)
+    platform_evidence = sorted(platform_checksums)
+
+    if os.environ.get("SONIUM_REQUIRE_ACCELERATOR_EVIDENCE") == "1":
+        for hardware, backend in EXPECTED_LANES.items():
+            artifact_errors.extend(validate_lane(
+                root, manifest, hardware, backend, lane=ready / "accelerators" / hardware,
+                manifest_path=manifest_path, expected_revision=sha,
+            ))
+        for label, (_, hardware, target_arch) in PLATFORM_EVIDENCE.items():
+            destination_label = "windows-x86" if label == "windows" else label
+            artifact_errors.extend(validate_platform_evidence(
+                ready, label, f"platform/{destination_label}/provenance.json",
+                hardware, target_arch, expected_revision=sha,
+            ))
     gate_returncode = run.returncode or int(
         bool(missing_ids)
         or bool(undeclared_ids)
         or bool(nonpassing_required_ids)
         or bool(threshold_failures)
         or bool(evidence_errors)
+        or bool(source_errors)
         or bool(checksum_errors)
         or bool(artifact_errors)
     )
@@ -1411,9 +1464,11 @@ qa-release-evidence:
         "schema": "sonium-qa-release-evidence/v1",
         "timestamp_utc": datetime.datetime.now(datetime.UTC).isoformat(),
         "git_sha": sha,
+        "workspace_source": {"initial": source_before, "final": source_after, "changed": source_changed},
+        "source_errors": source_errors,
         "status": "passed" if gate_returncode == 0 else "failed",
         "environment": {"platform": platform.platform(), "python": platform.python_version(), "rayon_threads": os.environ.get("RAYON_NUM_THREADS", "runtime-default"), "cpu_model": os.environ.get("SONIUM_QA_CPU_MODEL"), "microcode": os.environ.get("SONIUM_QA_MICROCODE"), "os": os.environ.get("SONIUM_QA_OS", sys.platform), "compiler": os.environ.get("SONIUM_QA_COMPILER"), "target_features": os.environ.get("SONIUM_QA_TARGET_FEATURES"), "runtime_dispatch": os.environ.get("SONIUM_QA_RUNTIME_DISPATCH"), "thread_policy": os.environ.get("SONIUM_QA_THREAD_POLICY"), "affinity_policy": os.environ.get("SONIUM_QA_AFFINITY_POLICY"), "numa_policy": os.environ.get("SONIUM_QA_NUMA_POLICY"), "deterministic_mode": os.environ.get("SONIUM_QA_DETERMINISTIC_MODE")},
-        "coverage": {name: sum((result.get("runtime") or {}).get("counts", {}).get(name, 0) for result in case_results) for name in ("executed", "passed", "failed", "unsupported")},
+        "coverage": {name: sum(((result.get("runtime") or {}).get("counts") or {}).get(name, 0) for result in case_results) for name in ("executed", "passed", "failed", "unsupported")},
         "cases": [{"id": case["id"], "bin": case["bin"], "tier": case["tier"], "required_hardware": case["required_hardware"], "result": next((result for result in case_results if result.get("case_id") == case["id"]), None)} for case in manifest.get("case", [])],
         "case_results": case_results,
         "missing_required_cases": missing_ids,
@@ -1429,7 +1484,7 @@ qa-release-evidence:
         "platform_evidence": sorted(platform_evidence),
         "gate_output": run.stdout,
     }
-    evidence_path = output / "release-evidence.json"
+    evidence_path = ready / "release-evidence.json"
     evidence_path.write_text(json.dumps(record, indent=2) + "\n")
     def xml_attribute(value):
         return xml_escape(str(value), {'"': '&quot;', "'": '&apos;'})
@@ -1450,29 +1505,33 @@ qa-release-evidence:
             message = result.get("message") or result.get("stdout_tail") or "QA case failed"
             body = f"<failure message=\"QA case failed\"><![CDATA[{xml_cdata(message)}]]></failure>"
         junit_cases.append(f'<testcase classname="sonium.qa" name="{name}">{body}</testcase>')
-    if not junit_cases:
-        junit_cases.append(f'<testcase classname="sonium.qa" name="release-critical"><failure message="no structured QA results"/></testcase>')
-    failures = (
-        sum(1 for result in case_results if result.get("status") != "passed")
-        + len(missing_ids)
-        + len(undeclared_ids)
-    )
-    junit = f'<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="sonium-qa-release-critical" tests="{len(junit_cases)}" failures="{failures}">' + "".join(junit_cases) + "</testsuite>\n"
-    junit_path = output / "release-evidence.junit.xml"
+    # A bundle can fail validation even when all of its individual rows say passed.
+    if gate_returncode:
+        details = json.dumps({
+            "missing": missing_ids, "undeclared": undeclared_ids, "nonpassing": nonpassing_required_ids,
+            "thresholds": threshold_failures, "evidence": evidence_errors, "checksums": checksum_errors,
+            "artifacts": artifact_errors, "source": source_errors, "runner_returncode": run.returncode,
+        })
+        junit_cases.append(f'<testcase classname="sonium.qa" name="release-evidence"><failure message="release bundle failed validation"><![CDATA[{xml_cdata(details)}]]></failure></testcase>')
+    failures = sum(result.get("status") not in {"passed", "skipped"} for result in case_results) + int(bool(gate_returncode))
+    skipped = sum(result.get("status") == "skipped" for result in case_results)
+    junit = f'<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="sonium-qa-release-critical" tests="{len(junit_cases)}" failures="{failures}" skipped="{skipped}">' + "".join(junit_cases) + "</testsuite>\n"
+    junit_path = ready / "release-evidence.junit.xml"
     junit_path.write_text(junit)
     bundle_checksums = {
         **artifact_checksums,
         "release-evidence.json": sha256_file(evidence_path),
         "release-evidence.junit.xml": sha256_file(junit_path),
     }
-    (output / "checksums.sha256").write_text(
+    (ready / "checksums.sha256").write_text(
         "".join(
             f"{digest}  {path}\n"
             for path, digest in sorted(bundle_checksums.items())
             if digest is not None
         )
     )
-    print(f"release evidence written to {evidence_path}")
+    publish_release_bundle(output, ready, workspace)
+    print(f"release evidence written to {output / evidence_path.name}")
     print(run.stdout, end="")
     sys.exit(gate_returncode)
 
@@ -2231,29 +2290,11 @@ _qa-run bin timeout_seconds="180" expected_case_id="":
                 backend_outcomes_required = bool(case.get("backend_outcomes_required", False))
                 break
 
+    sys.path.insert(0, str(pathlib.Path("scripts")))
+    from qa_result_policy import select_run_record
+
     def select_structured_record(output):
-        first_candidate = None
-        for line in output.splitlines():
-            prefixed = line.startswith("QA_RESULT:")
-            payload = line.split(":", 1)[1].strip() if prefixed else line.strip()
-            if prefixed or payload.startswith("{"):
-                try:
-                    candidate = json.loads(payload)
-                except json.JSONDecodeError:
-                    if not prefixed:
-                        continue
-                    return {"status": "failed", "message": "invalid QA_RESULT JSON"}
-                if not isinstance(candidate, dict) or not {
-                    "schema_version", "case_id", "status"
-                }.issubset(candidate):
-                    continue
-                if expected_case_id and candidate.get("case_id") != expected_case_id:
-                    continue
-                if first_candidate is None:
-                    first_candidate = candidate
-                if candidate.get("case_id") == case_id:
-                    return candidate
-        return first_candidate
+        return select_run_record(output, case_id, bool(expected_case_id))
 
     def emit(status, returncode, output, *, timed_out=False):
         requested_backend = env.get("SONIUM_REQUIRE_BACKEND") or env.get("SONIUM_BACKEND")
@@ -2344,6 +2385,12 @@ _qa-run bin timeout_seconds="180" expected_case_id="":
         for optional in ("skip_reason", "requested_backend", "actual_backend", "seed", "message"):
             if record.get(optional) is None:
                 record.pop(optional, None)
+        if record.get("evidence", {}).get("reference_checksum"):
+            reported_hash = (embedded or {}).get("evidence", {}).get("reference_checksum")
+            record["environment"]["reference_checksum_source"] = "producer" if reported_hash else "manifest"
+        record["environment"]["runner_machine"] = platform.machine()
+        if env.get("SONIUM_QA_RUN_ID"):
+            record["environment"]["run_id"] = env["SONIUM_QA_RUN_ID"]
         path = result_dir / f"{expected_case_id or bin_name}.json"
         path.write_text(json.dumps(record, indent=2) + "\n")
         print("SONIUM_QA_RESULT: " + json.dumps(record, sort_keys=True))
@@ -2580,29 +2627,11 @@ _qa-run-features bin timeout_seconds features expected_case_id="":
                 backend_outcomes_required = bool(case.get("backend_outcomes_required", False))
                 break
 
+    sys.path.insert(0, str(pathlib.Path("scripts")))
+    from qa_result_policy import select_run_record
+
     def select_structured_record(output):
-        first_candidate = None
-        for line in output.splitlines():
-            prefixed = line.startswith("QA_RESULT:")
-            payload = line.split(":", 1)[1].strip() if prefixed else line.strip()
-            if prefixed or payload.startswith("{"):
-                try:
-                    candidate = json.loads(payload)
-                except json.JSONDecodeError:
-                    if not prefixed:
-                        continue
-                    return {"status": "failed", "message": "invalid QA_RESULT JSON"}
-                if not isinstance(candidate, dict) or not {
-                    "schema_version", "case_id", "status"
-                }.issubset(candidate):
-                    continue
-                if expected_case_id and candidate.get("case_id") != expected_case_id:
-                    continue
-                if first_candidate is None:
-                    first_candidate = candidate
-                if candidate.get("case_id") == case_id:
-                    return candidate
-        return first_candidate
+        return select_run_record(output, case_id, bool(expected_case_id))
 
     def emit(status, returncode, output, *, timed_out=False):
         requested_backend = env.get("SONIUM_REQUIRE_BACKEND") or env.get("SONIUM_BACKEND")
@@ -2689,6 +2718,12 @@ _qa-run-features bin timeout_seconds features expected_case_id="":
         for optional in ("skip_reason", "requested_backend", "actual_backend", "seed", "message"):
             if record.get(optional) is None:
                 record.pop(optional, None)
+        if record.get("evidence", {}).get("reference_checksum"):
+            reported_hash = (embedded or {}).get("evidence", {}).get("reference_checksum")
+            record["environment"]["reference_checksum_source"] = "producer" if reported_hash else "manifest"
+        record["environment"]["runner_machine"] = platform.machine()
+        if env.get("SONIUM_QA_RUN_ID"):
+            record["environment"]["run_id"] = env["SONIUM_QA_RUN_ID"]
         path = result_dir / f"{expected_case_id or bin_name}.json"
         path.write_text(json.dumps(record, indent=2) + "\n")
         print("SONIUM_QA_RESULT: " + json.dumps(record, sort_keys=True))

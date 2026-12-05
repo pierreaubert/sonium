@@ -138,9 +138,7 @@ impl ShellAssembly {
             elements.insert(
                 id,
                 Element {
-                    slots: std::array::from_fn(|i| {
-                        node_slots[&e.nodes[i.min(e.nodes.len() - 1)]]
-                    }),
+                    slots: std::array::from_fn(|i| node_slots[&e.nodes[i.min(e.nodes.len() - 1)]]),
                     nodes: e.nodes.clone(),
                     shell,
                     thickness: e.thickness,

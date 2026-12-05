@@ -75,6 +75,9 @@ pub struct AssembledFront<T: ComplexField> {
     /// `nfs`): own FS positions map to `fs_start + p`, positions beyond
     /// the own FS range are delayed pivots absorbed from children.
     pub fs_elim_indices: Vec<usize>,
+    /// Assembled column indices when a child postponed different rows and columns.
+    /// An empty vector shares the row map.
+    pub fs_col_elim_indices: Vec<usize>,
     /// Elimination-order indices of the CB rows/cols (length `ncb`).
     pub cb_indices: Vec<usize>,
 }
@@ -107,6 +110,10 @@ pub struct DelayedBlocks<T: ComplexField> {
     /// Trailing `F[D, D]` block, shape `(ndelayed × ndelayed)`; rows in
     /// `delayed_row_indices` order, columns in `delayed_col_indices` order.
     pub dd: DenseMatrix<T>,
+    /// Lower multipliers from eliminated columns into delayed rows.
+    pub lower: DenseMatrix<T>,
+    /// Upper factor entries from eliminated rows into delayed columns.
+    pub upper: DenseMatrix<T>,
     /// Updated `F[D, C]` block, shape `(ndelayed × ncb)`; columns in
     /// `cb_indices` order.
     pub dc: DenseMatrix<T>,
@@ -130,6 +137,9 @@ pub struct FactoredFront<T: ComplexField> {
     /// after the own FS range, breaking the
     /// "position ↔ fs_start + position" identity.
     pub fs_elim_indices: Vec<usize>,
+    /// Assembled column indices when a child postponed different rows and columns.
+    /// An empty vector shares the row map.
+    pub fs_col_elim_indices: Vec<usize>,
     /// LU factors of the (nfs × nfs) eliminated FS block. Convention:
     /// - 1×1 pivot at k: `f11_lu[k, k]` = U[k, k]; below-diagonal column k
     ///   holds L[k+1:, k]; above-diagonal row k holds U[k, k+1:].
@@ -654,9 +664,13 @@ fn compute_u12<T: ComplexField + FromPrimitive>(
     use_parallel: bool,
     pivot_kinds: &[PivotKind],
 ) -> DenseMatrix<T> {
+    let cb_start = front_matrix.nrows() - ncb;
+    if nfs == 0 {
+        return DenseMatrix::zeros(0, ncb);
+    }
     let compute_u12_column = |j: usize, col: &mut [T]| {
         for (i, slot) in col.iter_mut().enumerate() {
-            *slot = front_matrix[[i, nfs + j]];
+            *slot = front_matrix[[i, cb_start + j]];
         }
         for i in 0..nfs {
             let mut s = col[i];
@@ -683,10 +697,10 @@ fn compute_u12<T: ComplexField + FromPrimitive>(
     // throttled-machine variance band — so the safe indexed form stands.
     let u12_quad = |j0: usize, c0: &mut [T], c1: &mut [T], c2: &mut [T], c3: &mut [T]| {
         for i in 0..nfs {
-            c0[i] = front_matrix[[i, nfs + j0]];
-            c1[i] = front_matrix[[i, nfs + j0 + 1]];
-            c2[i] = front_matrix[[i, nfs + j0 + 2]];
-            c3[i] = front_matrix[[i, nfs + j0 + 3]];
+            c0[i] = front_matrix[[i, cb_start + j0]];
+            c1[i] = front_matrix[[i, cb_start + j0 + 1]];
+            c2[i] = front_matrix[[i, cb_start + j0 + 2]];
+            c3[i] = front_matrix[[i, cb_start + j0 + 3]];
         }
         for i in 0..nfs {
             let (mut s0, mut s1, mut s2, mut s3) = (c0[i], c1[i], c2[i], c3[i]);
@@ -771,8 +785,12 @@ fn compute_l21<T: ComplexField + FromPrimitive>(
     pivot_kinds: &[PivotKind],
     pivot_tol: T::Real,
 ) -> Result<DenseMatrix<T>, FrontError> {
+    let cb_start = front_matrix.nrows() - ncb;
+    if nfs == 0 {
+        return Ok(DenseMatrix::zeros(ncb, 0));
+    }
     let compute_l21_row = |i: usize, row: &mut [T]| -> Result<(), FrontError> {
-        let r = nfs + i;
+        let r = cb_start + i;
         for (j, slot) in row.iter_mut().enumerate() {
             *slot = front_matrix[[r, j]];
         }
@@ -836,10 +854,10 @@ fn compute_l21<T: ComplexField + FromPrimitive>(
                     r3: &mut [T]|
      -> Result<(), FrontError> {
         for j in 0..nfs {
-            r0[j] = front_matrix[[nfs + i0, j]];
-            r1[j] = front_matrix[[nfs + i0 + 1, j]];
-            r2[j] = front_matrix[[nfs + i0 + 2, j]];
-            r3[j] = front_matrix[[nfs + i0 + 3, j]];
+            r0[j] = front_matrix[[cb_start + i0, j]];
+            r1[j] = front_matrix[[cb_start + i0 + 1, j]];
+            r2[j] = front_matrix[[cb_start + i0 + 2, j]];
+            r3[j] = front_matrix[[cb_start + i0 + 3, j]];
         }
         let mut j = 0usize;
         while j < nfs {
@@ -1061,6 +1079,7 @@ fn pack_factored_front<T: ComplexField + FromPrimitive>(
     nfs: usize,
     ncb: usize,
     fs_elim_indices: Vec<usize>,
+    fs_col_elim_indices: Vec<usize>,
     cb_indices: Vec<usize>,
     f11_lu: DenseMatrix<T>,
     pivots: Vec<usize>,
@@ -1140,6 +1159,7 @@ fn pack_factored_front<T: ComplexField + FromPrimitive>(
         nfs,
         ncb,
         fs_elim_indices,
+        fs_col_elim_indices,
         f11_lu,
         pivot_kinds,
         pivots,
@@ -1198,7 +1218,19 @@ pub fn factor_front<T: ComplexField + FromPrimitive>(
 ) -> Result<FactoredFront<T>, FrontError> {
     let nfs = front.nfs;
     let ncb = front.ncb;
-    let size = nfs + ncb;
+    let size = nfs
+        .checked_add(ncb)
+        .ok_or(FrontError::Invalid("front size overflow"))?;
+    if front.matrix.nrows() != size
+        || front.matrix.ncols() != size
+        || front.fs_elim_indices.len() != nfs
+        || front.cb_indices.len() != ncb
+        || (!front.fs_col_elim_indices.is_empty() && front.fs_col_elim_indices.len() != nfs)
+    {
+        return Err(FrontError::Invalid(
+            "inconsistent assembled front dimensions",
+        ));
+    }
     // Front-internal parallelism kicks in for fronts where the heavy
     // O((nfs + ncb)·ncb·nfs) Schur update has enough work to amortise
     // rayon task-spawn overhead. `parallel_front_threshold = 0`
@@ -1281,7 +1313,15 @@ pub fn factor_front<T: ComplexField + FromPrimitive>(
                 cd[[c, b]] = s;
             }
         }
-        Some(DelayedBlocks { dd, dc, cd })
+        let lower = DenseMatrix::from_fn(nd, k_elim, |a, p| front.matrix[[k_elim + a, p]]);
+        let upper = DenseMatrix::from_fn(k_elim, nd, |p, b| front.matrix[[p, k_elim + b]]);
+        Some(DelayedBlocks {
+            dd,
+            dc,
+            cd,
+            lower,
+            upper,
+        })
     } else {
         None
     };
@@ -1292,9 +1332,14 @@ pub fn factor_front<T: ComplexField + FromPrimitive>(
         .iter()
         .map(|&p| front.fs_elim_indices[p])
         .collect();
+    let col_map = if front.fs_col_elim_indices.is_empty() {
+        &front.fs_elim_indices
+    } else {
+        &front.fs_col_elim_indices
+    };
     let delayed_col_indices: Vec<usize> = col_pivots_full[k_elim..]
         .iter()
-        .map(|&p| front.fs_elim_indices[p])
+        .map(|&p| col_map[p])
         .collect();
 
     let mut pivots = pivots_full;
@@ -1333,6 +1378,7 @@ pub fn factor_front<T: ComplexField + FromPrimitive>(
         k_elim,
         ncb,
         front.fs_elim_indices,
+        front.fs_col_elim_indices,
         front.cb_indices,
         f11_lu,
         pivots,
@@ -1366,6 +1412,8 @@ impl<T: ComplexField + FromPrimitive> FactoredFront<T> {
             return Err(FrontError::Invalid("pivot metadata length mismatch"));
         }
         if self.fs_elim_indices.len() != self.nfs + self.ndelayed
+            || (!self.fs_col_elim_indices.is_empty()
+                && self.fs_col_elim_indices.len() != self.fs_elim_indices.len())
             || self.cb_indices.len() != self.ncb
         {
             return Err(FrontError::Invalid("front index metadata length mismatch"));
@@ -1411,7 +1459,11 @@ impl<T: ComplexField + FromPrimitive> FactoredFront<T> {
             ));
         }
         if let Some(delayed) = &self.delayed {
-            if delayed.dd.nrows() != self.ndelayed
+            if delayed.lower.nrows() != self.ndelayed
+                || delayed.lower.ncols() != self.nfs
+                || delayed.upper.nrows() != self.nfs
+                || delayed.upper.ncols() != self.ndelayed
+                || delayed.dd.nrows() != self.ndelayed
                 || delayed.dd.ncols() != self.ndelayed
                 || delayed.dc.nrows() != self.ndelayed
                 || delayed.dc.ncols() != self.ncb
@@ -1423,6 +1475,8 @@ impl<T: ComplexField + FromPrimitive> FactoredFront<T> {
                 ));
             }
             for (stage, values) in [
+                ("delayed lower block", delayed.lower.as_slice()),
+                ("delayed upper block", delayed.upper.as_slice()),
                 ("delayed DD block", delayed.dd.as_slice()),
                 ("delayed DC block", delayed.dc.as_slice()),
                 ("delayed CD block", delayed.cd.as_slice()),
@@ -1620,6 +1674,8 @@ impl<T: ComplexField + FromPrimitive> FactoredFront<T> {
                 d.dd.nrows() * d.dd.ncols()
                     + d.dc.nrows() * d.dc.ncols()
                     + d.cd.nrows() * d.cd.ncols()
+                    + d.lower.as_slice().len()
+                    + d.upper.as_slice().len()
             })
             .unwrap_or(0);
         self.nfs * self.nfs

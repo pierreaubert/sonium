@@ -162,8 +162,8 @@ pub use optimization::{
 };
 pub use optimization::{
     CmaEsConfig, DifferentialEvolutionConfig, IpmConfig, MmaConfig, MmaVariant, RandomSearchConfig,
-    SimulatedAnnealingConfig, cma_es, differential_evolution, ipm, mma, random_search,
-    simulated_annealing,
+    SimulatedAnnealingConfig, cma_es, differential_evolution, ipm, ipm_with_constraint_scales, mma,
+    random_search, simulated_annealing,
 };
 // Deprecated direction-set Powell (kept for API compatibility).
 #[allow(deprecated)]
@@ -287,11 +287,12 @@ pub use nonlinear::{
 
 // Re-export time integration
 pub use time_integration::{
-    GeneralizedAlphaAdjointResult, GeneralizedAlphaConfig, NEWMARK_CHECKPOINT_FORMAT_VERSION,
-    NEWMARK_CHECKPOINT_MAGIC, NewmarkAdjointResult, NewmarkCoefficients, NewmarkConfig,
-    NewmarkInitial, NewmarkResult, REVOLVE_CHECKPOINT_FORMAT_VERSION, REVOLVE_CHECKPOINT_MAGIC,
-    RevolveAction, RevolveError, RevolveSchedule, TRBDF2_GAMMA, TrBdf2Config, TrBdf2Result,
-    TrBdf2StepRecord, acceleration_effective_scalar, correct_displacement_from_acceleration,
+    EquilibriumInitialGradients, GeneralizedAlphaAdjointResult, GeneralizedAlphaConfig,
+    NEWMARK_CHECKPOINT_FORMAT_VERSION, NEWMARK_CHECKPOINT_MAGIC, NewmarkAdjointResult,
+    NewmarkCoefficients, NewmarkConfig, NewmarkInitial, NewmarkResult,
+    REVOLVE_CHECKPOINT_FORMAT_VERSION, REVOLVE_CHECKPOINT_MAGIC, RevolveAction, RevolveError,
+    RevolveSchedule, TRBDF2_GAMMA, TrBdf2Config, TrBdf2Result, TrBdf2StepRecord,
+    acceleration_effective_scalar, correct_displacement_from_acceleration,
     correct_from_displacement_slice, correct_velocity_from_acceleration, generalized_alpha_adjoint,
     generalized_alpha_integrate, mass_proportional_damping_power, newmark_adjoint,
     newmark_integrate, predict_displacement_scalar, predict_displacement_slice,

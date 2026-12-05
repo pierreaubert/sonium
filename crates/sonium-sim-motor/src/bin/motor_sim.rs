@@ -86,6 +86,10 @@ fn print_report(report: &MotorReport) {
         report.torque_nm, report.torque_ripple_pct
     );
     println!("  shaft power   {:.1} W", report.shaft_power_w);
+    println!(
+        "  electric in   {:.1} W  (estimated)",
+        report.electrical_input_w
+    );
     println!("  iron loss     {:.2} W", report.iron_loss_w);
     println!("  copper loss   {:.2} W  (DC)", report.copper_loss_w);
     println!("  V peak        {:.2} V", report.v_peak_v);

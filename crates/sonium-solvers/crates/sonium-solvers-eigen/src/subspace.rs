@@ -6,20 +6,21 @@
 //! subspaces through their orthogonal projectors instead of pairing
 //! individual vectors.
 
-// Rust guideline compliant 2026-02-21
+// Rust guideline compliant 2026-10-09
 
 use sonium_solvers_core::traits::SolverError;
 
 /// Orthonormalize `columns` with twice-repeated modified Gram-Schmidt.
 ///
-/// Directions whose residual norm falls at or below `drop_tolerance` are
-/// dropped as numerically dependent.
+/// Zero columns are dropped. Each other column is normalized before projection,
+/// so `drop_tolerance` is relative to the norm of that individual input column.
 ///
 /// # Errors
 ///
 /// Returns [`SolverError`] when the input is empty or ragged, contains
 /// non-finite entries, uses an invalid tolerance, or is entirely
-/// rank-deficient below the tolerance.
+/// rank-deficient below the tolerance. Also returns an error if the resulting
+/// basis fails the orthonormality check.
 pub fn orthonormal_basis(
     columns: &[Vec<f64>],
     drop_tolerance: f64,
@@ -58,26 +59,26 @@ pub fn orthonormal_basis(
         }
     }
 
-    let mut basis: Vec<Vec<f64>> = Vec::with_capacity(columns.len());
+    let mut basis: Vec<Vec<f64>> = Vec::with_capacity(columns.len().min(dimension));
     for column in columns {
+        if basis.len() == dimension {
+            break;
+        }
         let mut residual = column.clone();
+        if !normalize(&mut residual, 0.0) {
+            continue;
+        }
         for _ in 0..2 {
             for kept in &basis {
-                let projection: f64 = kept.iter().zip(residual.iter()).map(|(&q, &r)| q * r).sum();
+                let projection = dot(kept, &residual);
                 for (r, &q) in residual.iter_mut().zip(kept.iter()) {
                     *r -= projection * q;
                 }
             }
         }
-        let norm_squared: f64 = residual.iter().map(|value| value * value).sum();
-        let norm = norm_squared.sqrt();
-        if norm <= drop_tolerance {
-            continue;
+        if normalize(&mut residual, drop_tolerance) {
+            basis.push(residual);
         }
-        for value in residual.iter_mut() {
-            *value /= norm;
-        }
-        basis.push(residual);
     }
     if basis.is_empty() {
         return Err(SolverError::OperationFailed {
@@ -85,7 +86,43 @@ pub fn orthonormal_basis(
             reason: "all columns are numerically dependent below the drop tolerance".to_string(),
         });
     }
+    // Allow rounding error from normalization and length-dimension dot products.
+    let gram_tolerance = 8.0 * dimension as f64 * f64::EPSILON;
+    for (index, column) in basis.iter().enumerate() {
+        if (dot(column, column) - 1.0).abs() > gram_tolerance
+            || basis[..index]
+                .iter()
+                .any(|kept| dot(column, kept).abs() > gram_tolerance)
+        {
+            return Err(SolverError::OperationFailed {
+                operation: "subspace orthonormalization",
+                reason: "normalized basis is not numerically orthonormal".to_string(),
+            });
+        }
+    }
     Ok(basis)
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(&x, &y)| x * y).sum()
+}
+
+fn normalize(column: &mut [f64], minimum_norm: f64) -> bool {
+    let scale = column.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    if scale == 0.0 {
+        return false;
+    }
+    for value in &mut *column {
+        *value /= scale;
+    }
+    let scaled_norm = dot(column, column).sqrt();
+    if scaled_norm <= minimum_norm / scale {
+        return false;
+    }
+    for value in column {
+        *value /= scaled_norm;
+    }
+    true
 }
 
 /// Root-mean-square sine of the principal angles between two subspaces.
@@ -110,8 +147,11 @@ pub fn subspace_distance(
             got: b_columns.len(),
         });
     }
-    let basis_a = orthonormal_basis(a_columns, 1.0e-12)?;
-    let basis_b = orthonormal_basis(b_columns, 1.0e-12)?;
+    // Discard directions with at most this fraction of their original norm
+    // left after projection. The distance requires both inputs to retain rank.
+    const RELATIVE_RANK_TOLERANCE: f64 = 1.0e-12;
+    let basis_a = orthonormal_basis(a_columns, RELATIVE_RANK_TOLERANCE)?;
+    let basis_b = orthonormal_basis(b_columns, RELATIVE_RANK_TOLERANCE)?;
     if basis_a[0].len() != basis_b[0].len() {
         return Err(SolverError::DimensionMismatch {
             expected: basis_a[0].len(),
@@ -125,21 +165,21 @@ pub fn subspace_distance(
         });
     }
     let count = basis_a.len();
-    // For orthonormal k-frames, ||A A^T - B B^T||_F^2 = 2(k - ||A^T B||_F^2),
-    // so sqrt((k - ||A^T B||_F^2)/k) is the RMS sine of principal angles.
-    let mut gram_frobenius_squared = 0.0;
-    for column_a in &basis_a {
-        for column_b in &basis_b {
-            let inner: f64 = column_a
-                .iter()
-                .zip(column_b.iter())
-                .map(|(&x, &y)| x * y)
-                .sum();
-            gram_frobenius_squared += inner * inner;
+    // The Frobenius norm of (I - A A^T) B gives the sum of squared sines
+    // without subtracting two nearly equal squared norms for small angles.
+    let mut residual = vec![0.0; basis_b[0].len()];
+    let mut squared_sines = 0.0;
+    for column_b in &basis_b {
+        residual.copy_from_slice(column_b);
+        for column_a in &basis_a {
+            let projection = dot(column_a, column_b);
+            for (value, &component) in residual.iter_mut().zip(column_a) {
+                *value -= projection * component;
+            }
         }
+        squared_sines += dot(&residual, &residual);
     }
-    let gap = (count as f64 - gram_frobenius_squared).max(0.0);
-    Ok((gap / count as f64).sqrt())
+    Ok((squared_sines / count as f64).sqrt().min(1.0))
 }
 
 #[cfg(test)]
@@ -171,6 +211,48 @@ mod tests {
                 "degrees = {degrees}, distance = {distance}"
             );
         }
+    }
+
+    #[test]
+    fn common_column_scaling_preserves_distance() {
+        for scale in [f64::from_bits(1), 1.0e-200, 1.0e200, f64::MAX] {
+            let basis = [vec![scale, -scale, 0.0]];
+            let reference = [vec![1.0, -1.0, 0.0]];
+            assert!(subspace_distance(&basis, &basis).expect("valid") < 1.0e-14);
+            assert!(subspace_distance(&reference, &basis).expect("valid") < 1.0e-14);
+        }
+    }
+
+    #[test]
+    fn mixed_column_scaling_preserves_small_principal_angle() {
+        let base = [vec![1.0, 0.0, 0.0], vec![0.0, 1.0, 0.0]];
+        let theta = 1.0e-9_f64;
+        let (sin, cos) = theta.sin_cos();
+        let tilted = [
+            vec![-1.0e200, 0.0, 0.0],
+            vec![0.0, cos * 1.0e-200, sin * 1.0e-200],
+        ];
+        let distance = subspace_distance(&base, &tilted).expect("valid");
+        assert!((distance - sin / 2.0_f64.sqrt()).abs() < 1.0e-15);
+    }
+
+    #[test]
+    fn numerical_rank_uses_each_columns_relative_residual() {
+        let dependent = [vec![1.0e-200, 0.0], vec![1.0e200, 1.0e187]];
+        assert_eq!(
+            orthonormal_basis(&dependent, 1.0e-12).expect("basis").len(),
+            1
+        );
+        assert!(subspace_distance(&dependent, &dependent).is_err());
+
+        let independent = [vec![1.0e-200, 0.0], vec![1.0e200, 1.0e189]];
+        assert_eq!(
+            orthonormal_basis(&independent, 1.0e-12)
+                .expect("basis")
+                .len(),
+            2
+        );
+        assert!(subspace_distance(&independent, &independent).expect("valid") < 1.0e-14);
     }
 
     #[test]

@@ -1264,6 +1264,13 @@ where
             add_basis_scaled(i, eigenvectors[[i, idx]], &mut w_vec);
         }
 
+        #[cfg(feature = "krylov-profiling")]
+        super::krylov_profiling::observe_basis_bytes(
+            super::krylov_profiling::vector_capacity_bytes(&deflation)
+                + w_vec.capacity() * size_of::<T>(),
+        );
+        #[cfg(feature = "krylov-profiling")]
+        let _orthogonalization = super::krylov_profiling::orthogonalization_timer();
         // Orthogonalize against previous deflation vectors (modified Gram-Schmidt)
         for prev in &deflation {
             let coeff = inner_product(prev, &w_vec);

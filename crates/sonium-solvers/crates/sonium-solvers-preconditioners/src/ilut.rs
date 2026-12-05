@@ -554,6 +554,16 @@ impl<T: ComplexField> IlutPreconditioner<T> {
 
     /// Recompute numeric values while retaining this factor's established
     /// permutations and sparse factor pattern.
+    ///
+    /// This computes a candidate factorization using the updated coefficients
+    /// and checks its retained fill before copying values into the existing
+    /// factor. A lower setup cost than fresh ILUT is not guaranteed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the input is invalid, the candidate factorization
+    /// fails, or the CSR or retained factor pattern changes. The existing
+    /// factor remains usable after rejection.
     pub fn try_refactor_fixed_pattern(
         &mut self,
         previous_matrix: &CsrMatrix<T>,
@@ -1534,6 +1544,36 @@ mod tests {
             .try_refactor_fixed_pattern(&first, &changed, &config)
             .unwrap_err();
         assert!(error.to_string().contains("CSR structure"));
+    }
+
+    #[test]
+    fn refactor_rejects_changed_fill_without_modifying_the_factor() {
+        let first = CsrMatrix::from_triplets(
+            3,
+            3,
+            vec![
+                (0, 0, c(4.0)),
+                (0, 2, c(1.0)),
+                (1, 0, c(1.0)),
+                (1, 1, c(3.0)),
+                (2, 2, c(2.0)),
+            ],
+        );
+        let mut updated = first.clone();
+        updated.values[1] = c(1.0e-8);
+        let config = IlutConfig::new(0.05, 4, 1.0e-12);
+        let mut factor = IlutPreconditioner::try_from_csr_with_config(&first, &config).unwrap();
+        let fresh = IlutPreconditioner::try_from_csr_with_config(&updated, &config).unwrap();
+        assert_ne!(
+            factor.diagnostics().total_nonzeros,
+            fresh.diagnostics().total_nonzeros
+        );
+        let baseline = factor.to_checkpoint_bytes().unwrap();
+        let error = factor
+            .try_refactor_fixed_pattern(&first, &updated, &config)
+            .expect_err("updated coefficients changed retained fill");
+        assert!(error.to_string().contains("factor pattern"));
+        assert_eq!(factor.to_checkpoint_bytes().unwrap(), baseline);
     }
 
     #[test]

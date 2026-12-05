@@ -129,8 +129,10 @@ fn two_surface_membership_matches_source_and_original_bidirectional_scope() {
 #[test]
 fn original_all_surface_keeps_stable_slots_and_activates_internal_stiffness() {
     let mut model = tetra_material::TetraMaterialAssembly::original().unwrap();
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     assert_eq!(model.solid_face_slots.len(), 1784);
     assert_eq!(
         model
@@ -684,8 +686,10 @@ fn original_tetra_kinematics_matches_unmodified_vendor_routine() {
 
 #[test]
 fn original_tetra_mesh_volume_projection_conserves_volume_through_erosion() {
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let mut connectivity = Vec::new();
     let mut reference = Vec::new();
     let mut current = Vec::new();
@@ -811,12 +815,16 @@ fn original_failure_cycles_match_unmodified_vendor_subroutine() {
 fn original_volume_meshes_expose_failed_layer_without_retriangulation() {
     for (text, initial, remaining) in [
         (
-            include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"),
+            include_str!(
+                "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/hexa8/model.json"
+            ),
             164,
             216,
         ),
         (
-            include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"),
+            include_str!(
+                "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+            ),
             688,
             672,
         ),
@@ -1720,8 +1728,10 @@ fn activated_segment_orientation_matches_source_owner_state_and_zero_ties() {
 #[test]
 fn original_erosion_updates_segment_activity_once_and_preserves_ids() {
     use tetra_material::ContactFace;
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let elements: Vec<_> = model["elements"]
         .as_array()
         .unwrap()
@@ -1845,8 +1855,10 @@ fn original_erosion_updates_segment_activity_once_and_preserves_ids() {
 #[test]
 fn original_contact_erosion_rejects_missing_geometry_without_partial_updates() {
     let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let key = *assembly
         .solid_face_slots
         .iter()
@@ -2015,8 +2027,10 @@ fn original_stored_solid_neighbors_match_starter_and_repair_on_deletion() {
         .iter()
         .map(|i| i.segment_neighbors.clone())
         .collect();
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let removed = model["elements"]
         .as_array()
         .unwrap()
@@ -2085,8 +2099,10 @@ fn original_neighbor_repair_failure_rolls_back_entire_erosion_update() {
             )
         })
         .collect();
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let removed = model["elements"]
         .as_array()
         .unwrap()
@@ -2141,8 +2157,10 @@ fn stored_solid_normals_refresh_after_motion_and_erosion() {
     for p in assembly.position.values_mut() {
         p[2] += 0.013 * p[0] * p[1];
     }
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let removed = model["elements"]
         .as_array()
         .unwrap()
@@ -3551,8 +3569,10 @@ fn original_full_contact_vertices_persist_through_erosion() {
                 .collect::<Vec<_>>(),
         );
     }
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let ids: Vec<_> = model["elements"]
         .as_array()
         .unwrap()
@@ -3577,8 +3597,10 @@ fn original_full_contact_vertices_persist_through_erosion() {
 #[test]
 fn original_full_boundary_states_follow_geometry_and_erosion() {
     let mut assembly = tetra_material::TetraMaterialAssembly::original().unwrap();
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let ids: Vec<_> = model["elements"]
         .as_array()
         .unwrap()
@@ -5146,8 +5168,10 @@ fn original_shooting_tags_match_source_through_deletion_and_fading() {
         "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/nodal_tags_reference.json"
     ))
     .unwrap();
-    let model: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json")).unwrap();
+    let model: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../sonium-reference/crates/sonium-qa/decks/type25_original/tetra4/model.json"
+    ))
+    .unwrap();
     let ids: Vec<_> = model["elements"]
         .as_array()
         .unwrap()

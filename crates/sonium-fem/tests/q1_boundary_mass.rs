@@ -54,3 +54,149 @@ fn warped_q1_face_uses_local_surface_jacobian() {
     let mass = assemble_boundary_mass_generic(&mesh, face.marker);
     assert!((mass.values.iter().sum::<f64>() - area).abs() < 1e-7);
 }
+
+#[test]
+fn q1_impedance_tube_receiver_phase_and_complex_reflection_converge() {
+    use num_complex::Complex64 as C;
+    use sonium_fem::{
+        assembly::HelmholtzProblem,
+        basis::PolynomialDegree,
+        boundary::{DirichletBC, RobinBC, apply_dirichlet, apply_robin},
+        mesh::generators::box_mesh_hexahedra,
+        solver::{SolverConfig, SolverType, solve},
+    };
+    let k = 2.0;
+    let phase = |x| C::from_polar(1., k * x);
+    // exp(-iωt), Z/(ρc) = 2+i, L = 1 m. The section is 0.1 m wide.
+    let z = C::new(2., 1.);
+    let reflection = (z - 1.) / (z + 1.);
+    let mut previous = [f64::INFINITY; 2];
+    for n in [8, 16, 32] {
+        let mut baseline: Option<(C, C)> = None;
+        for rotation in [0, 1] {
+            let mut mesh = box_mesh_hexahedra(0., 1., 0., 0.1, 0., 0.1, n, 1, 1);
+            for face in &mut mesh.boundaries {
+                face.marker = if face.nodes.iter().all(|&i| mesh.nodes[i].x == 0.) {
+                    1
+                } else if face.nodes.iter().all(|&i| mesh.nodes[i].x == 1.) {
+                    2
+                } else {
+                    3
+                };
+                face.nodes.rotate_left(rotation);
+            }
+            let mut system =
+                HelmholtzProblem::assemble(&mesh, PolynomialDegree::P1, C::from(k), |_, _, _| {
+                    C::default()
+                });
+            apply_robin(
+                &mut system,
+                &mesh,
+                &[RobinBC::new(
+                    2,
+                    move |_, _, _| -C::i() * k / z,
+                    |_, _, _| C::default(),
+                )],
+                4,
+            );
+            apply_dirichlet(
+                &mut system,
+                &mesh,
+                &[DirichletBC::new(1, |_, _, _| C::from(1.))],
+            );
+            let solution = solve(
+                &system,
+                &SolverConfig {
+                    solver_type: SolverType::Direct,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let at = |x| {
+                solution.values[mesh
+                    .nodes
+                    .iter()
+                    .position(|p| p.x == x && p.y == 0. && p.z == 0.)
+                    .unwrap()]
+            };
+            let x1 = 0.25;
+            let x2 = 0.75;
+            let (p1, p2) = (at(x1), at(x2));
+            let (e1, e2) = (phase(x1), phase(x2));
+            let at_end = (p2 * e1 - p1 * e2) / (p1 / e2 - p2 / e1) / phase(2.);
+            let expected_p2 = (e2 + reflection * phase(2. - x2)) / (1. + reflection * phase(2.));
+            let errors = [(at_end - reflection).norm(), (p2 / expected_p2).arg().abs()];
+            if let Some((r, p)) = baseline {
+                assert!((at_end - r).norm() < 1e-10 && (p2 - p).norm() < 1e-10);
+            } else {
+                assert!(
+                    errors
+                        .iter()
+                        .zip(previous)
+                        .all(|(&current, old)| current < old * 0.31),
+                    "{n}: {errors:?}, previous {previous:?}"
+                );
+                if n == 32 {
+                    assert!(errors[0] < 0.002 && errors[1] < 0.001);
+                }
+                previous = errors;
+                baseline = Some((at_end, p2));
+            }
+        }
+    }
+}
+
+#[test]
+fn variable_robin_load_on_a_q1_square_is_transactional() {
+    use num_complex::Complex64 as C;
+    use sonium_fem::{
+        assembly::TripletMatrix,
+        boundary::{BoundaryConditionError, FemSystem, try_apply_robin_complex},
+    };
+    let mut mesh = unit_cube_hexahedra(1);
+    mesh.boundaries.truncate(1);
+    let face = &mesh.boundaries[0];
+    for (&id, [x, y]) in face
+        .nodes
+        .iter()
+        .zip([[0., 0.], [1., 0.], [1., 1.], [0., 1.]])
+    {
+        mesh.nodes[id].x = x;
+        mesh.nodes[id].y = y;
+        mesh.nodes[id].z = 0.;
+    }
+    let n = mesh.nodes.len();
+    let mut system = FemSystem::new(TripletMatrix::new(n, n), vec![C::default(); n]);
+    let source = |x, y, _| C::new(x, y);
+    try_apply_robin_complex(
+        &mut system,
+        &mesh,
+        face.marker,
+        &|x, _, _| C::from(x),
+        &source,
+    )
+    .unwrap();
+    assert_eq!(system.matrix.nnz(), 16);
+    for (&id, [x, y]) in face
+        .nodes
+        .iter()
+        .zip([[1., 1.], [2., 1.], [2., 2.], [1., 2.]])
+    {
+        assert!((system.rhs[id] - C::new(x, y) / 12.).norm() < 1e-14);
+    }
+    assert!((system.matrix.values.iter().sum::<C>() - 0.5).norm() < 1e-14);
+    let original = system.rhs.clone();
+    let rejected = try_apply_robin_complex(
+        &mut system,
+        &mesh,
+        face.marker,
+        &|x, _, _| C::from(if x > 0.5 { f64::NAN } else { 1.0 }),
+        &source,
+    );
+    assert!(matches!(
+        rejected,
+        Err(BoundaryConditionError::NonFiniteBoundaryValue { .. })
+    ));
+    assert_eq!(system.rhs, original);
+    assert_eq!(system.matrix.nnz(), 16);
+}

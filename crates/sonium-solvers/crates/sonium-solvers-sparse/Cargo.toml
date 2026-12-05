@@ -1,6 +1,6 @@
 [package]
 name = "sonium-solvers-sparse"
-version = "0.5.0"
+version = "0.6.0"
 description = "Sparse matrix formats (CSR, BSR, triplet) and SpMV plans for sonium solvers"
 edition = { workspace = true }
 authors = { workspace = true }
@@ -31,4 +31,8 @@ harness = false
 
 [[bench]]
 name = "spmv_host_scale"
+harness = false
+
+[[bench]]
+name = "spmv_plan_reuse"
 harness = false

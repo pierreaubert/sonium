@@ -157,6 +157,42 @@ fn selected_rows(factor: &DenseMatrix<Complex64>) -> Option<Vec<usize>> {
     Some(permutation)
 }
 
+/// Why the geometry or budget could not support a reusable exterior operator.
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum SweepPreparationError {
+    /// Invalid dimensions, numerical parameters or cluster geometry.
+    #[error("invalid geometry, clusters, or acoustic parameters")]
+    InvalidInput,
+    /// The panel does not meet the prescribed-velocity Tri3 contract.
+    #[error("panel {index} has unsupported geometry, DOFs, or boundary conditions")]
+    UnsupportedPanel {
+        /// Index in the supplied element array.
+        index: usize,
+    },
+    /// Maximum wavenumber times the panel radius exceeds the supported range.
+    #[error("panel {index} has k*r={kr}, above 0.5")]
+    PanelSize {
+        /// Index in the supplied element array.
+        index: usize,
+        /// Dimensionless acoustic radius at the top of the band.
+        kr: f64,
+    },
+    /// The requested allocation exceeds the caller’s budget.
+    #[error("template needs {required} bytes with a budget of {budget}")]
+    MemoryBudget {
+        /// Estimated storage in bytes.
+        required: usize,
+        /// Caller-supplied byte limit.
+        budget: usize,
+    },
+    /// Storage size arithmetic overflowed.
+    #[error("template storage exceeds the addressable range")]
+    SizeOverflow,
+    /// The sampled cross has insufficient independent pivots.
+    #[error("cross interpolation could not select independent rows and columns")]
+    CrossInterpolation,
+}
+
 /// Reusable integrated H-matrix for a band of exterior prescribed-velocity solves.
 ///
 /// Surface geometry and real, frequency-independent wall admittances are fixed.
@@ -187,6 +223,29 @@ impl PreparedExteriorVelocitySweep {
         beta_scale: f64,
         budget_bytes: usize,
     ) -> Option<Self> {
+        Self::prepare(
+            elements,
+            nodes,
+            clusters,
+            maximum,
+            tolerance,
+            beta_scale,
+            budget_bytes,
+        )
+        .ok()
+    }
+
+    /// Prepare a band or report its first failed admission condition.
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare(
+        elements: &[Element],
+        nodes: &[[f64; 3]],
+        clusters: &[Cluster],
+        maximum: &PhysicsParams,
+        tolerance: f64,
+        beta_scale: f64,
+        budget_bytes: usize,
+    ) -> Result<Self, SweepPreparationError> {
         if elements.is_empty()
             || clusters.is_empty()
             || maximum.validate().is_err()
@@ -203,7 +262,7 @@ impl PreparedExteriorVelocitySweep {
                         .any(|&i| i >= clusters.len())
             })
         {
-            return None;
+            return Err(SweepPreparationError::InvalidInput);
         }
         for (i, e) in elements.iter().enumerate() {
             if e.property.is_evaluation()
@@ -223,28 +282,33 @@ impl PreparedExteriorVelocitySweep {
                     .admittance()
                     .is_some_and(|y| !y.re.is_finite() || y.im != 0.0)
             {
-                return None;
+                return Err(SweepPreparationError::UnsupportedPanel { index: i });
             }
             for &node in &e.connectivity {
-                let point = nodes.get(node)?;
+                let point = nodes.get(node).ok_or(SweepPreparationError::InvalidInput)?;
                 let radius = point
                     .iter()
                     .zip(e.center)
                     .map(|(x, y)| (x - y).powi(2))
                     .sum::<f64>()
                     .sqrt();
-                if maximum.wave_number * radius > 0.5 {
-                    return None;
+                let kr = maximum.wave_number * radius;
+                if kr > 0.5 {
+                    return Err(SweepPreparationError::PanelSize { index: i, kr });
                 }
             }
         }
         // Bound the initial template and the persistent cross samples before allocating them.
         let n = elements.len();
-        if n.checked_mul(n)?
-            .checked_mul(std::mem::size_of::<Complex64>())?
-            > budget_bytes
-        {
-            return None;
+        let required = n
+            .checked_mul(n)
+            .and_then(|entries| entries.checked_mul(std::mem::size_of::<Complex64>()))
+            .ok_or(SweepPreparationError::SizeOverflow)?;
+        if required > budget_bytes {
+            return Err(SweepPreparationError::MemoryBudget {
+                required,
+                budget: budget_bytes,
+            });
         }
         let mut operator = build_velocity_cross_template(
             elements,
@@ -256,9 +320,15 @@ impl PreparedExteriorVelocitySweep {
             EXTERIOR_TBEM_SIGN,
             beta_scale,
         );
-        let storage_bytes = operator.memory_bytes.checked_mul(8)?;
+        let storage_bytes = operator
+            .memory_bytes
+            .checked_mul(8)
+            .ok_or(SweepPreparationError::SizeOverflow)?;
         if storage_bytes > budget_bytes {
-            return None;
+            return Err(SweepPreparationError::MemoryBudget {
+                required: storage_bytes,
+                budget: budget_bytes,
+            });
         }
         let rule = crate::core::integration::gauss::triangle_quadrature(4);
         let panel_rules: Vec<PanelRule> = elements
@@ -323,14 +393,14 @@ impl PreparedExteriorVelocitySweep {
             .collect();
 
         operator.build_stats = None;
-        Some(Self {
+        Ok(Self {
             elements: elements.to_vec(),
             nodes: nodes.to_vec(),
             maximum: maximum.clone(),
             beta_scale,
             operator,
             dense,
-            crosses: crosses?,
+            crosses: crosses.ok_or(SweepPreparationError::CrossInterpolation)?,
             storage_bytes,
         })
     }

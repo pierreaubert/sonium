@@ -44,10 +44,18 @@ pub struct PlacementPlan {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AffinityStatus {
-    Applied { cpus: Vec<usize> },
-    Unsupported { reason: String },
+    /// The effective CPU mask observed on the current thread.
+    Applied {
+        cpus: Vec<usize>,
+    },
+    Unsupported {
+        reason: String,
+    },
     EmptyCpuList,
-    Failed { cpus: Vec<usize>, error: String },
+    Failed {
+        cpus: Vec<usize>,
+        error: String,
+    },
 }
 
 impl AffinityStatus {
@@ -103,20 +111,38 @@ impl MachineTopology {
             self.numa_nodes.clone()
         };
 
-        // Advisory split: each worker gets a disjoint strided subset of its
-        // node's CPUs instead of the whole node list (which double-booked
-        // cores when two workers shared a node). Pinning itself is still
-        // Linux-only; treat the lists as guidance, not affinity.
-        for worker_index in 0..worker_count {
-            let node = &nodes[worker_index % nodes.len()];
+        // Assign workers round-robin while each node still has spare CPUs.
+        // A constrained mask can leave nodes with very different capacities.
+        let mut node_workers = vec![0_usize; nodes.len()];
+        let mut assignments = Vec::with_capacity(worker_count);
+        while assignments.len() < worker_count {
+            let before = assignments.len();
+            for (index, node) in nodes.iter().enumerate() {
+                if node_workers[index] < node.logical_cpus.len() {
+                    assignments.push((index, node_workers[index]));
+                    node_workers[index] += 1;
+                }
+                if assignments.len() == worker_count {
+                    break;
+                }
+            }
+            if assignments.len() == before {
+                break;
+            }
+        }
+        let spare_workers = worker_count - assignments.len();
+        assignments.extend((0..spare_workers).map(|index| {
+            let node = index % nodes.len();
+            (node, node_workers[node])
+        }));
+        for (worker_index, (index, lane)) in assignments.into_iter().enumerate() {
+            let node = &nodes[index];
             let socket_id = self.socket_for_node(node).unwrap_or(0);
-            let lane = worker_index / nodes.len().max(1);
-            let stride = (worker_count + nodes.len() - 1) / nodes.len().max(1);
-            let logical_cpus: Vec<usize> = node
+            let logical_cpus = node
                 .logical_cpus
                 .iter()
                 .skip(lane)
-                .step_by(stride.max(1))
+                .step_by(node_workers[index].max(1))
                 .copied()
                 .collect();
             workers.push(WorkerPlacement {
@@ -219,6 +245,10 @@ impl PlacementPlan {
     }
 }
 
+/// Requests a CPU mask and reports the effective affinity on the current thread.
+///
+/// Linux can silently intersect a request with the job's cpuset. The
+/// successful result contains the mask read back from the kernel.
 pub fn pin_current_thread_to(cpus: &[usize]) -> AffinityStatus {
     if cpus.is_empty() {
         return AffinityStatus::EmptyCpuList;
@@ -256,32 +286,39 @@ pub fn current_thread_affinity() -> AffinityStatus {
 
 #[cfg(target_os = "linux")]
 fn pin_current_thread_to_linux(cpus: &[usize]) -> AffinityStatus {
-    let mut set = unsafe { std::mem::zeroed::<libc::cpu_set_t>() };
-    unsafe {
-        libc::CPU_ZERO(&mut set);
+    let limit = libc::CPU_SETSIZE as usize;
+    if let Some(cpu) = cpus.iter().find(|&&cpu| cpu >= limit) {
+        return AffinityStatus::Failed {
+            cpus: cpus.to_vec(),
+            error: format!("CPU {cpu} exceeds the affinity mask capacity of {limit}"),
+        };
     }
-    for &cpu in cpus {
-        unsafe {
+    // SAFETY: cpu_set_t accepts a zeroed representation. CPU_SET only
+    // accesses validated indices. pthread_setaffinity_np reads this
+    // initialized set for the duration of the call.
+    let rc = unsafe {
+        let mut set = std::mem::zeroed::<libc::cpu_set_t>();
+        for &cpu in cpus {
             libc::CPU_SET(cpu, &mut set);
         }
-    }
-
-    let rc = unsafe {
         libc::pthread_setaffinity_np(
             libc::pthread_self(),
             std::mem::size_of::<libc::cpu_set_t>(),
             &set,
         )
     };
-    if rc == 0 {
-        AffinityStatus::Applied {
-            cpus: cpus.to_vec(),
-        }
-    } else {
-        AffinityStatus::Failed {
+    if rc != 0 {
+        return AffinityStatus::Failed {
             cpus: cpus.to_vec(),
             error: std::io::Error::from_raw_os_error(rc).to_string(),
-        }
+        };
+    }
+    match current_thread_affinity_linux() {
+        AffinityStatus::Failed { error, .. } => AffinityStatus::Failed {
+            cpus: cpus.to_vec(),
+            error: format!("could not observe the applied mask: {error}"),
+        },
+        applied => applied,
     }
 }
 
@@ -387,6 +424,12 @@ fn detect_linux() -> Option<MachineTopology> {
         });
     }
 
+    if let AffinityStatus::Applied { cpus } = current_thread_affinity_linux() {
+        for node in &mut nodes {
+            node.logical_cpus
+                .retain(|cpu| cpus.binary_search(cpu).is_ok());
+        }
+    }
     nodes.sort_by_key(|node| node.id);
     nodes.retain(|node| !node.logical_cpus.is_empty());
     if nodes.is_empty() {
@@ -402,7 +445,7 @@ fn detect_linux() -> Option<MachineTopology> {
         total_logical_cpus,
         numa_nodes: nodes,
         sockets,
-        notes: vec!["topology from Linux sysfs".to_string()],
+        notes: vec!["topology from Linux sysfs with current affinity when available".to_string()],
     })
 }
 
@@ -573,6 +616,34 @@ mod tests {
         assert_eq!(plan.workers[1].numa_node_id, 1);
         assert_eq!(plan.workers[2].numa_node_id, 0);
         assert_eq!(plan.workers[1].socket_id, 1);
+    }
+
+    #[test]
+    fn placement_uses_remaining_capacity_on_an_uneven_cpuset() {
+        let topology = MachineTopology {
+            total_logical_cpus: 4,
+            numa_nodes: vec![
+                NumaNode {
+                    id: 0,
+                    logical_cpus: vec![2],
+                    memory_bytes: None,
+                },
+                NumaNode {
+                    id: 1,
+                    logical_cpus: vec![7, 9, 11],
+                    memory_bytes: None,
+                },
+            ],
+            sockets: Vec::new(),
+            notes: Vec::new(),
+        };
+        let plan = topology.placement_plan(4);
+        let masks: Vec<_> = plan
+            .workers
+            .iter()
+            .map(|worker| worker.logical_cpus.as_slice())
+            .collect();
+        assert_eq!(masks, [&[2], &[7], &[9], &[11]]);
     }
 
     #[test]

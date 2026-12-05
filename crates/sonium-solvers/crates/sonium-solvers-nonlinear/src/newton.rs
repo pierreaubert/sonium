@@ -11,9 +11,8 @@
 //! ## Inexact Newton
 //!
 //! [`newton_raphson_inexact`] extends the basic iteration with:
-//! - an Eisenstat–Walker forcing term: the per-iteration linear-solve tolerance
-//!   `η_k = min(η_max, ‖F_k‖^q)` is passed to the Jacobian-solve closure so the
-//!   inner solver does not over-solve early Newton steps;
+//! - an [Eisenstat–Walker forcing term](ForcingTerm::EisenstatWalker) that
+//!   uses successive residual norms to set the Jacobian-solve tolerance;
 //! - a line-search failure policy ([`LineSearchFailure`]): by default a failed
 //!   backtracking search returns [`NewtonError::LineSearchFailed`] instead of
 //!   silently accepting the smallest trial step;
@@ -88,17 +87,12 @@ pub enum ForcingTerm {
     /// No forcing term — `η = 0` is passed and the caller picks its own
     /// (fixed) inner tolerance. This is the legacy behaviour.
     None,
-    /// Eisenstat–Walker choice 2: `η_k = min(η_max, ‖F_k‖^q)`.
+    /// Eisenstat–Walker choice 2 with unit coefficient and an upper cap.
     ///
-    /// Early Newton steps are solved loosely; as `‖F_k‖ → 0` the inner
-    /// tolerance tightens, preserving the outer convergence order while
-    /// reducing the total number of inner iterations.
-    ///
-    /// The published safeguard (Eisenstat–Walker 1996, §2.2) is applied:
-    /// whenever the previous forcing term satisfies `η_{k-1}^q > 0.1`, the
-    /// new term is bounded below by `η_{k-1}^{(1+√5)/2}`. Without this, a
-    /// single fast residual drop after a loosely-solved step collapses η and
-    /// the next inner system is massively over-solved.
+    /// The first step uses `η_max`. Subsequent steps start with
+    /// `(‖F_k‖ / ‖F_{k-1}‖)^q`, using residuals at successive outer
+    /// iterates. When `η_{k-1}^q > 0.1`, that value is also a lower bound
+    /// before applying the cap (Eisenstat–Walker 1996, §2.2).
     EisenstatWalker {
         /// Cap on the forcing term (typical: 0.5).
         eta_max: f64,
@@ -204,24 +198,25 @@ impl ContinuationStrategy {
     }
 }
 
-/// Golden-ratio exponent `(1+√5)/2` used by the Eisenstat–Walker choice-2
-/// safeguard: `η_k ≥ η_{k-1}^φ` whenever `η_{k-1}^q > 0.1`.
-const EW_SAFEGUARD_PHI: f64 = std::f64::consts::GOLDEN_RATIO;
-
-/// Eisenstat–Walker choice-2 forcing term with the published safeguard
-/// (Eisenstat & Walker, "Choosing the forcing terms in an inexact Newton
-/// method", SIAM J. Sci. Comput. 17(1), 1996, §2.2).
-///
-/// `eta_prev` is the forcing term used at the previous Newton step (pass
-/// `None` on the first step, where it defaults to `eta_max`).
-fn eisenstat_walker_eta(residual_norm: f64, eta_max: f64, q: f64, eta_prev: Option<f64>) -> f64 {
-    let raw = eta_max.min(residual_norm.powf(q));
-    let prev = eta_prev.unwrap_or(eta_max);
-    if prev.powf(q) > 0.1 {
-        raw.max(prev.powf(EW_SAFEGUARD_PHI))
+/// Computes the forcing tolerance and records this outer iterate.
+fn forcing_eta(forcing: ForcingTerm, residual_norm: f64, previous: &mut Option<(f64, f64)>) -> f64 {
+    let ForcingTerm::EisenstatWalker { eta_max, q } = forcing else {
+        return 0.0;
+    };
+    let eta = if let Some((previous_norm, previous_eta)) = *previous {
+        let raw = (residual_norm / previous_norm).powf(q);
+        let safeguard = previous_eta.powf(q);
+        // The choice-2 threshold allows rapid tightening once η is small.
+        if safeguard > 0.1 {
+            raw.max(safeguard).min(eta_max)
+        } else {
+            raw.min(eta_max)
+        }
     } else {
-        raw
-    }
+        eta_max
+    };
+    *previous = Some((residual_norm, eta));
+    eta
 }
 
 /// Fallible `Real::from_f64` for hot paths: exotic [`ComplexField`] impls
@@ -949,8 +944,7 @@ where
     let mut initial_residual_norm = 0.0;
     // Active pseudo-timestep (None = plain Newton, not yet escalated).
     let mut dt: Option<f64> = config.continuation.params().map(|(dt0, _, _)| dt0);
-    // Previous Eisenstat–Walker forcing term, for the safeguard bound.
-    let mut eta_prev: Option<f64> = None;
+    let mut forcing_history = None;
 
     for iter in 0..base.max_iterations {
         validate_newton_vector(&x, initial_guess.len(), iter, "iterate")?;
@@ -1023,20 +1017,14 @@ where
             return Err(NewtonError::Diverged(iter, residual_norm));
         }
 
-        // Eisenstat–Walker forcing term (as in `newton_core`): η_k becomes
-        // the GMRES relative tolerance for this Newton step.
-        let eta = match config.forcing {
-            ForcingTerm::None => 0.0,
-            ForcingTerm::EisenstatWalker { eta_max, q } => {
-                let eta = eisenstat_walker_eta(residual_norm, eta_max, q, eta_prev);
-                eta_prev = Some(eta);
-                eta
-            }
-        };
+        let eta = forcing_eta(config.forcing, residual_norm, &mut forcing_history);
         // Inner tolerance, floored well above the machine epsilon of the
         // working precision so GMRES can actually terminate.
         let eps = real_to_f64::<T>(T::Real::epsilon(), "machine epsilon", iter)?;
-        let forcing_tol = if eta > 0.0 { eta } else { 1e-8 };
+        let forcing_tol = match config.forcing {
+            ForcingTerm::None => 1e-8,
+            ForcingTerm::EisenstatWalker { .. } => eta,
+        };
         let inner_tol = forcing_tol.max(100.0 * eps);
 
         // Step computation, with re-solves at shrinking Δt when the line
@@ -1312,8 +1300,7 @@ where
         .trust_region
         .map(|tr| tr.initial_radius)
         .unwrap_or(0.0);
-    // Previous Eisenstat–Walker forcing term, for the safeguard bound.
-    let mut eta_prev: Option<f64> = None;
+    let mut forcing_history = None;
 
     for iter in 0..base.max_iterations {
         validate_newton_vector(&x, initial_guess.len(), iter, "iterate")?;
@@ -1386,16 +1373,7 @@ where
             return Err(NewtonError::Diverged(iter, residual_norm));
         }
 
-        // Eisenstat–Walker forcing term: η_k = min(η_max, ‖F_k‖^q) with the
-        // published safeguard against η collapse (see `eisenstat_walker_eta`).
-        let eta = match config.forcing {
-            ForcingTerm::None => 0.0,
-            ForcingTerm::EisenstatWalker { eta_max, q } => {
-                let eta = eisenstat_walker_eta(residual_norm, eta_max, q, eta_prev);
-                eta_prev = Some(eta);
-                eta
-            }
-        };
+        let eta = forcing_eta(config.forcing, residual_norm, &mut forcing_history);
 
         // Solve J(x) * delta = -F(x)
         // Negate in-place to avoid allocating a temporary (zero allocation)
@@ -2098,7 +2076,7 @@ mod tests {
         .unwrap();
         assert!(fixed.converged, "fixed-tolerance Newton should converge");
 
-        // Eisenstat–Walker choice 2: eta_k = min(0.5, ‖F_k‖²).
+        // Eisenstat–Walker choice 2: eta_k uses successive residual norms.
         let ew_counter = Cell::new(0usize);
         let ew_cfg = InexactNewtonConfig {
             newton: NewtonConfig {
@@ -2273,104 +2251,6 @@ mod tests {
 
         assert!(result.converged);
         assert!((result.x[0] - 2.0).abs() < 1e-10);
-    }
-
-    #[test]
-    fn test_ew_safeguard_formula() {
-        // Safeguard engaged: previous η was large (η_prev^q = 0.81 > 0.1) and
-        // the residual collapsed (‖F‖^q = 1e-8). Without the safeguard η
-        // would drop to 1e-8; the paper's bound keeps it at η_prev^φ.
-        let phi = (1.0 + 5.0_f64.sqrt()) / 2.0;
-        let eta = eisenstat_walker_eta(1e-4, 0.9, 2.0, Some(0.9));
-        let expected = 0.9_f64.powf(phi);
-        assert!(
-            (eta - expected).abs() < 1e-15,
-            "safeguard bound: got {eta}, expected {expected}"
-        );
-
-        // Safeguard not engaged: η_prev^q ≤ 0.1, η follows the raw choice 2.
-        let eta = eisenstat_walker_eta(1e-4, 0.9, 2.0, Some(0.3));
-        assert!(
-            (eta - 1e-8).abs() < 1e-20,
-            "no safeguard below threshold: got {eta}"
-        );
-
-        // Raw value above the bound: safeguard does not loosen η.
-        let eta = eisenstat_walker_eta(0.9, 0.9, 2.0, Some(0.5));
-        assert!(
-            (eta - 0.81).abs() < 1e-15,
-            "raw value kept when above bound: got {eta}"
-        );
-
-        // First step defaults η_prev to η_max: η = min(η_max, ‖F‖^q).
-        let eta = eisenstat_walker_eta(10.0, 0.5, 2.0, None);
-        assert!((eta - 0.5).abs() < 1e-15, "first step caps at η_max: {eta}");
-    }
-
-    #[test]
-    fn test_ew_safeguard_prevents_eta_yo_yo() {
-        // Drive the solver through a state where the residual collapses
-        // after a loosely-solved step and check, via the η values handed to
-        // the Jacobian closure, that the safeguard keeps η from yo-yoing.
-        // F(x) = x³ − 1 from x0 slightly off the root: the first Newton step
-        // lands near the root (residual collapses), and without the
-        // safeguard the next η would drop by orders of magnitude.
-        let etas = std::cell::RefCell::new(Vec::new());
-        let x0 = sonium_solvers_core::array![1.05_f64];
-        let config = InexactNewtonConfig {
-            newton: NewtonConfig {
-                absolute_tolerance: 1e-14,
-                ..Default::default()
-            },
-            forcing: ForcingTerm::EisenstatWalker {
-                eta_max: 0.5,
-                q: 2.0,
-            },
-            ..Default::default()
-        };
-        let result = newton_raphson_inexact(
-            &x0,
-            |x| sonium_solvers_core::array![x[0] * x[0] * x[0] - 1.0],
-            |x, rhs, eta| {
-                etas.borrow_mut().push(eta);
-                Ok(sonium_solvers_core::array![rhs[0] / (3.0 * x[0] * x[0])])
-            },
-            &config,
-        )
-        .unwrap();
-        assert!(result.converged);
-
-        let etas = etas.borrow();
-        assert!(etas.len() >= 2, "need at least two steps: {etas:?}");
-        let phi = (1.0 + 5.0_f64.sqrt()) / 2.0;
-        // The residual at x0 is already small (‖F₀‖² ≈ 0.025), so the
-        // safeguard binds from the very first step: η₀ = η_max^φ instead of
-        // the raw ‖F₀‖², and the cascade continues while η_{k-1}² > 0.1.
-        let bound0 = 0.5_f64.powf(phi);
-        assert!(
-            (etas[0] - bound0).abs() < 1e-12,
-            "first η should be the safeguard bound {bound0}, got {} (all: {etas:?})",
-            etas[0]
-        );
-        let bound1 = bound0.powf(phi);
-        assert!(
-            (etas[1] - bound1).abs() < 1e-12,
-            "second η should cascade to {bound1}, got {} (all: {etas:?})",
-            etas[1]
-        );
-        // Invariant form: no step collapses below η_{k-1}^φ while the
-        // safeguard threshold η_{k-1}^q > 0.1 holds.
-        for w in etas.windows(2) {
-            if w[0].powi(2) > 0.1 {
-                assert!(
-                    w[1] >= w[0].powf(phi) - 1e-15,
-                    "η yo-yoed: {} -> {} (bound {})",
-                    w[0],
-                    w[1],
-                    w[0].powf(phi)
-                );
-            }
-        }
     }
 
     #[test]

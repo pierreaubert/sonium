@@ -5,29 +5,26 @@
 //! reproduce them from bandpassed unit deltas. Tolerance 1e-6 relative.
 
 use sonium_audio::rir::report::{ReflectionTableConfig, early_reflection_table};
-use sonium_qa_support::wolfram_audio::{QaResult, assert_close, emit_result, provenance, reference_in};
+use sonium_qa_support::wolfram_audio::{NormalizedErrors, assert_close, reference_in};
 
 const CASE: &str = "comb_first_dip";
 const CASE_ID: &str = "audio.comb-first-dip.v1";
 
 #[test]
 fn wolfram_comb_first_dip() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "comb_first_dip.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "comb_first_dip.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let entries: Vec<serde_json::Value> =
         serde_json::from_value(ref_json["entries"].clone()).unwrap();
 
     let sr = 48000.0;
     let cfg = ReflectionTableConfig::default();
-    let mut max_err = 0.0f64;
-    let mut max_tol = 0.0f64;
-    for entry in &entries {
+    let mut errors = NormalizedErrors::new(CASE_ID);
+    for (index, entry) in entries.iter().enumerate() {
         let delay_s: f64 = serde_json::from_value(entry["delay_s"].clone()).unwrap();
         // Per-entry tolerance from the oracle (ring overlap at 2 ms).
         let tol: f64 = serde_json::from_value(entry["tolerance"].clone()).unwrap();
-        max_tol = max_tol.max(tol);
         let delay_samples = (delay_s * sr).round() as usize;
         let n = 480 + delay_samples + (20.0 * sr / 1000.0) as usize;
         let mut rir = vec![0.0f32; n];
@@ -47,14 +44,8 @@ fn wolfram_comb_first_dip() {
             let expected: f64 = serde_json::from_value(entry[key].clone()).unwrap();
             let err = sonium_qa_support::wolfram_audio::rel_error(actual, expected);
             assert_close(actual, expected, tol, &format!("{key} at dt={delay_s}s"));
-            max_err = max_err.max(err);
+            errors.record(&format!("entry{index}"), err);
         }
     }
-    emit_result(&QaResult {
-        case: CASE_ID.to_string(),
-        pass: true,
-        max_rel_error: max_err,
-        tolerance: max_tol,
-        provenance: provenance(),
-    });
+    errors.emit(CASE_ID, &ref_json);
 }

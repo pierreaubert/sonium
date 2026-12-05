@@ -6,7 +6,9 @@
 //! allows 0.3 dB of FFT leakage.
 
 use sonium_audio::dsp::rir_early_late::third_octave_spl;
-use sonium_qa_support::wolfram_audio::{QaResult, assert_close_abs, emit_result, provenance, reference_in};
+use sonium_qa_support::wolfram_audio::{
+    QaResult, assert_close_abs, emit_result, provenance, reference_in,
+};
 
 const CASE: &str = "third_octave_spl";
 const CASE_ID: &str = "audio.third-octave-spl.v1";
@@ -14,9 +16,8 @@ const TOL_SECOND_DB: f64 = 0.3;
 
 #[test]
 fn wolfram_third_octave_spl() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "third_octave_spl.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "third_octave_spl.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
     let peak_band: f64 = serde_json::from_value(ref_json["peak_band_hz"].clone()).unwrap();
     let second_band: f64 = serde_json::from_value(ref_json["second_band_hz"].clone()).unwrap();
@@ -62,8 +63,11 @@ fn wolfram_third_octave_spl() {
     emit_result(&QaResult {
         case: CASE_ID.to_string(),
         pass: true,
-        max_rel_error: (second.early_db - second_db).abs() / second_db.abs(),
+        metric: "second_band_absolute_error".to_string(),
+        unit: "dB".to_string(),
+        error: (second.early_db - second_db).abs(),
         tolerance: TOL_SECOND_DB,
+        allowance_sha256: sonium_qa_support::wolfram_audio::allowance_digest(&ref_json).unwrap(),
         provenance: provenance(),
     });
 }

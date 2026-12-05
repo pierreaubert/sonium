@@ -3,7 +3,7 @@
 //! Default (fast) tests guard the Step-9 machinery without solving: the
 //! production ladder plan is schedule-consistent, the regenerated ladder
 //! meshes are distinct and healthy, promotion cases match their refinement,
-//! and the committed evidence archive (when present) parses and validates.
+//! and the committed runtime evidence archive is checksum-pinned and replayed.
 //!
 //! The ignored `step9_coarse_probe` runs one cheap coarse winner solve to
 //! smoke-test the new code paths and preview coarse-vs-production drift.
@@ -216,13 +216,16 @@ fn step9_template_matches_campaign_scale() {
 }
 
 #[test]
-fn step9_archive_validates_when_present() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let path = step9_report_path();
-    if !path.exists() {
-        println!("step-9 archive absent (run --ignored leg); nothing to validate");
-        return Ok(());
-    }
-    let text = std::fs::read_to_string(&path)?;
+fn step9_archive_replays_pinned_runtime_evidence()
+-> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use sha2::{Digest, Sha256};
+    use sonium_sim_speaker_modeling::port_flow::{
+        PortFlowRuntimePromotionArtifact, Step9Verdict, replay_port_flow_promotion,
+    };
+
+    const SHA256: &str = "bd6f47eafbc38e9eb82c7b94ed361d063463555d21be1dd39413dd1295e97564";
+    let text = std::fs::read_to_string(step9_report_path())?;
+    assert_eq!(format!("{:x}", Sha256::digest(text.as_bytes())), SHA256);
     let report = Step9Report::from_json_str(&text).map_err(|error| match error {
         sonium_sim_speaker_modeling::port_flow::CampaignArchiverError::Io(message)
         | sonium_sim_speaker_modeling::port_flow::CampaignArchiverError::Json(message) => message,
@@ -232,6 +235,35 @@ fn step9_archive_validates_when_present() -> Result<(), Box<dyn std::error::Erro
         sonium_sim_speaker_modeling::port_flow::CampaignArchiverError::Io(message)
         | sonium_sim_speaker_modeling::port_flow::CampaignArchiverError::Json(message) => message,
     })?;
+    assert_eq!(report.verdict, Step9Verdict::Pass);
+    let artifact = PortFlowRuntimePromotionArtifact {
+        plan: report
+            .ladder_config
+            .to_runtime_plan(&report.case, report.promotion_evidence.frequency_hz)?,
+        evidence: report.promotion_evidence.clone(),
+    };
+    let replay = replay_port_flow_promotion(&artifact, step9_promotion_gate())?;
+    assert_eq!(
+        replay.report.spatial_levels,
+        report.promotion.spatial_levels
+    );
+    assert_eq!(
+        replay.report.temporal_levels,
+        report.promotion.temporal_levels
+    );
+    assert!(
+        (replay.report.max_spatial_observable_relative_change
+            - report.promotion.max_spatial_observable_relative_change)
+            .abs()
+            < 1e-12
+    );
+    assert!(
+        (replay.report.max_temporal_observable_relative_change
+            - report.promotion.max_temporal_observable_relative_change)
+            .abs()
+            < 1e-12
+    );
+    println!("step-9 runtime archive sha256={SHA256}; replayed recorded candidate only");
     println!(
         "step-9 verdict: {:?} (winner u={:?}, f_target={:.6} Hz)",
         report.verdict, report.winner_u, report.f_target_hz

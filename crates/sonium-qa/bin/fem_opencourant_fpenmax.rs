@@ -11,12 +11,15 @@ const ID: &str = "fem.opencourant.fpenmax.native-parity.v1";
 const CASE: &str = "INTERF/INT_7/fpenmax";
 const STARTER_SHA: &str = "92126abd359bcd2ac507978e1009b1dbd375dd9a9e5c5f9f878726169134e93b";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/INTERF/INT_7/fpenmax.json");
-const ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_engine.rad");
-const COARSE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_engine.rad");
-const FINE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_engine.rad");
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/original_engine.rad"
+);
+const COARSE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/coarse_engine.rad"
+);
+const FINE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_engine.rad"
+);
 
 fn checksum(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -196,7 +199,9 @@ fn run() -> Result<QaResult, String> {
             "0.050000",
         )?,
         read_reference(
-            include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"),
+            include_bytes!(
+                "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_7/fpenmax/fine_reference.json.gz"
+            ),
             FINE_ENGINE,
             "0.025000",
         )?,

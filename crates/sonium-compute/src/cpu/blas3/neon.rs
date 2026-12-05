@@ -50,7 +50,13 @@ unsafe impl<T> Sync for SendMut<T> {}
 #[inline]
 fn a_elem<T: Copy>(a: *const T, lda: usize, i: usize, p: usize, trans_a: bool) -> T {
     // SAFETY: caller checked the stored-matrix bounds for (i, p).
-    unsafe { if trans_a { *a.add(p * lda + i) } else { *a.add(i * lda + p) } }
+    unsafe {
+        if trans_a {
+            *a.add(p * lda + i)
+        } else {
+            *a.add(i * lda + p)
+        }
+    }
 }
 
 fn scale_c_f64(m: usize, n: usize, beta: f64, c: *mut f64, ldc: usize) {
@@ -368,7 +374,21 @@ pub unsafe fn sgemm(
     let macs = m.saturating_mul(n).saturating_mul(k);
     let threads = rayon::current_num_threads().max(1);
     if macs < PAR_MIN_MACS || threads < 2 || m < MR * 2 {
-        gemm_f32_rows(0, m, n, k, alpha, a.as_ptr(), lda, b.as_ptr(), ldb, beta, c.as_mut_ptr(), ldc, trans_a);
+        gemm_f32_rows(
+            0,
+            m,
+            n,
+            k,
+            alpha,
+            a.as_ptr(),
+            lda,
+            b.as_ptr(),
+            ldb,
+            beta,
+            c.as_mut_ptr(),
+            ldc,
+            trans_a,
+        );
         return;
     }
     let bands = threads.min(m / MR).max(1);
@@ -388,7 +408,9 @@ pub unsafe fn sgemm(
                 let cp: SendMut<f32> = cp;
                 // Bands partition C rows disjointly; A/B are
                 // read-only for the whole scope.
-                gemm_f32_rows(start, end, n, k, alpha, ap.0, lda, bp.0, ldb, beta, cp.0, ldc, trans_a);
+                gemm_f32_rows(
+                    start, end, n, k, alpha, ap.0, lda, bp.0, ldb, beta, cp.0, ldc, trans_a,
+                );
             });
             start = end;
         }
@@ -428,7 +450,21 @@ pub unsafe fn dgemm(
     let macs = m.saturating_mul(n).saturating_mul(k);
     let threads = rayon::current_num_threads().max(1);
     if macs < PAR_MIN_MACS || threads < 2 || m < MR * 2 {
-        gemm_f64_rows(0, m, n, k, alpha, a.as_ptr(), lda, b.as_ptr(), ldb, beta, c.as_mut_ptr(), ldc, trans_a);
+        gemm_f64_rows(
+            0,
+            m,
+            n,
+            k,
+            alpha,
+            a.as_ptr(),
+            lda,
+            b.as_ptr(),
+            ldb,
+            beta,
+            c.as_mut_ptr(),
+            ldc,
+            trans_a,
+        );
         return;
     }
     let bands = threads.min(m / MR).max(1);
@@ -446,7 +482,9 @@ pub unsafe fn dgemm(
                 let bp: SendConst<f64> = bp;
                 let cp: SendMut<f64> = cp;
                 // Bands partition C rows disjointly; see `sgemm`.
-                gemm_f64_rows(start, end, n, k, alpha, ap.0, lda, bp.0, ldb, beta, cp.0, ldc, trans_a);
+                gemm_f64_rows(
+                    start, end, n, k, alpha, ap.0, lda, bp.0, ldb, beta, cp.0, ldc, trans_a,
+                );
             });
             start = end;
         }
@@ -486,20 +524,37 @@ mod tests {
 
     #[test]
     fn dgemm_matches_naive_incl_tails_and_transa() {
-        for &(m, n, k) in &[(1usize, 1usize, 1usize), (3, 5, 7), (13, 27, 11), (37, 33, 21), (64, 48, 32)] {
+        for &(m, n, k) in &[
+            (1usize, 1usize, 1usize),
+            (3, 5, 7),
+            (13, 27, 11),
+            (37, 33, 21),
+            (64, 48, 32),
+        ] {
             for trans_a in [false, true] {
                 let (ar, ac) = if trans_a { (k, m) } else { (m, k) };
-                let a: Vec<f64> = (0..ar * ac).map(|t| ((t * 37 % 101) as f64 - 50.0) / 53.0).collect();
-                let b: Vec<f64> = (0..k * n).map(|t| ((t * 17 % 89) as f64 - 44.0) / 61.0).collect();
-                let c0: Vec<f64> = (0..m * n).map(|t| ((t * 7 % 31) as f64 - 15.0) / 29.0).collect();
+                let a: Vec<f64> = (0..ar * ac)
+                    .map(|t| ((t * 37 % 101) as f64 - 50.0) / 53.0)
+                    .collect();
+                let b: Vec<f64> = (0..k * n)
+                    .map(|t| ((t * 17 % 89) as f64 - 44.0) / 61.0)
+                    .collect();
+                let c0: Vec<f64> = (0..m * n)
+                    .map(|t| ((t * 7 % 31) as f64 - 15.0) / 29.0)
+                    .collect();
                 let mut got = c0.clone();
                 // SAFETY: shapes and strides are consistent by construction.
                 unsafe {
-                    dgemm(m, n, k, 0.7, &a, ac, &b, n, -0.3, &mut got, n, trans_a, false);
+                    dgemm(
+                        m, n, k, 0.7, &a, ac, &b, n, -0.3, &mut got, n, trans_a, false,
+                    );
                 }
                 let want = naive_f64(m, n, k, 0.7, &a, ac, &b, n, -0.3, &c0, n, trans_a);
                 for (t, (g, w)) in got.iter().zip(want.iter()).enumerate() {
-                    assert!((g - w).abs() <= 1e-12 * (1.0 + w.abs()), "t={t} m={m} n={n} k={k} trans_a={trans_a}: {g} vs {w}");
+                    assert!(
+                        (g - w).abs() <= 1e-12 * (1.0 + w.abs()),
+                        "t={t} m={m} n={n} k={k} trans_a={trans_a}: {g} vs {w}"
+                    );
                 }
             }
         }
@@ -521,9 +576,15 @@ mod tests {
     #[test]
     fn sgemm_matches_naive() {
         let (m, n, k) = (21usize, 35usize, 17usize);
-        let a: Vec<f32> = (0..m * k).map(|t| ((t * 13 % 67) as f32 - 33.0) / 43.0).collect();
-        let b: Vec<f32> = (0..k * n).map(|t| ((t * 11 % 59) as f32 - 29.0) / 47.0).collect();
-        let c0: Vec<f32> = (0..m * n).map(|t| ((t * 5 % 23) as f32 - 11.0) / 19.0).collect();
+        let a: Vec<f32> = (0..m * k)
+            .map(|t| ((t * 13 % 67) as f32 - 33.0) / 43.0)
+            .collect();
+        let b: Vec<f32> = (0..k * n)
+            .map(|t| ((t * 11 % 59) as f32 - 29.0) / 47.0)
+            .collect();
+        let c0: Vec<f32> = (0..m * n)
+            .map(|t| ((t * 5 % 23) as f32 - 11.0) / 19.0)
+            .collect();
         let mut got = c0.clone();
         // SAFETY: shapes and strides are consistent by construction.
         unsafe {
@@ -537,7 +598,10 @@ mod tests {
                 }
                 let want = (-0.6f32).mul_add(acc, 0.4 * c0[i * n + j]);
                 let g = got[i * n + j];
-                assert!((g - want).abs() <= 1e-4 * (1.0 + want.abs()), "({i},{j}): {g} vs {want}");
+                assert!(
+                    (g - want).abs() <= 1e-4 * (1.0 + want.abs()),
+                    "({i},{j}): {g} vs {want}"
+                );
             }
         }
     }

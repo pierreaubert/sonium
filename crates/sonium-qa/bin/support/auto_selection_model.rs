@@ -9,10 +9,12 @@ use sha2::{Digest, Sha256};
 use sonium_fem::physics::solid::shell::fabric_mass::{FabricShellMass, QuadInertia};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) const STARTER: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_starter.rad");
-pub(crate) const ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_engine.rad");
+pub(crate) const STARTER: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_starter.rad"
+);
+pub(crate) const ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/AMS/auto_element_selection/original_engine.rad"
+);
 const STARTER_SHA: &str = "f4c964496dfc979e779ef8dd82e53d41682e5b30d6e2a4639299941e17ab978c";
 const ENGINE_SHA: &str = "9f56b5bec59917e6e09a4f1b9a5612385d4a91c1311745f920b5179cbec41b53";
 type Vector = [f64; 3];

@@ -34,6 +34,40 @@ fn bench_bessel_batch(criterion: &mut Criterion) {
     }
 }
 
+fn bench_bessel_workspace_sweep(criterion: &mut Criterion) {
+    const ORDER: usize = 64;
+    const ROWS: usize = 256;
+    let mut group = criterion.benchmark_group("spherical_bessel_j_sweep/order64");
+    for (regime, lower, upper) in [
+        ("tiny", 1e-15, 1e-8),
+        ("evanescent", 0.5, 24.0),
+        ("turning_point", 48.0, 80.0),
+        ("oscillatory", 128.0, 2048.0),
+    ] {
+        let arguments: Vec<_> = (0..ROWS)
+            .map(|index| lower + (upper - lower) * index as f64 / (ROWS - 1) as f64)
+            .collect();
+        let mut output = vec![0.0; ORDER * ROWS];
+        for reuse in [true, false] {
+            let label = if reuse { "reused" } else { "fresh" };
+            let mut workspace = Vec::new();
+            group.bench_with_input(
+                BenchmarkId::new(regime, label),
+                &arguments,
+                |bencher, xs| {
+                    bencher.iter(|| {
+                        let mut fresh = Vec::new();
+                        let scratch = if reuse { &mut workspace } else { &mut fresh };
+                        try_spherical_bessel_j_batch_into(ORDER, xs, &mut output, scratch)
+                            .expect("bench sweep must evaluate");
+                    });
+                },
+            );
+        }
+    }
+    group.finish();
+}
+
 fn bench_kernel_assembly(criterion: &mut Criterion) {
     let source = Point::new_3d(0.0, 0.0, 0.0);
     let normal = [0.0, 0.0, 1.0];
@@ -62,5 +96,10 @@ fn bench_kernel_assembly(criterion: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, bench_bessel_batch, bench_kernel_assembly);
+criterion_group!(
+    benches,
+    bench_bessel_batch,
+    bench_bessel_workspace_sweep,
+    bench_kernel_assembly
+);
 criterion_main!(benches);

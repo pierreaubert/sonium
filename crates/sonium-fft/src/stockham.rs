@@ -452,16 +452,14 @@ fn run_single_f32_512(
         }
         return;
     }
-    // Odd stage count: start in scratch so the fused final pair lands in
+    // Odd stage count: start in scratch so the final stage lands in
     // `buffer` (same parity convention as the generic driver).
     scratch.copy_from_slice(buffer);
     stage(512, scratch, buffer, &stages[0], dir_sign, dispatch);
     stage(512, buffer, scratch, &stages[1], dir_sign, dispatch);
     stage(512, scratch, buffer, &stages[2], dir_sign, dispatch);
-    // SAFETY: the caller gated on AVX2 + FMA detection.
-    unsafe {
-        crate::wide_avx2::fused_final_pair_f32(buffer, &stages[3], &stages[4], dir_sign);
-    }
+    stage(512, buffer, scratch, &stages[3], dir_sign, dispatch);
+    stage(512, scratch, buffer, &stages[4], dir_sign, dispatch);
 }
 
 #[inline(always)]
@@ -494,10 +492,8 @@ fn run_single_f32_1024(
     stage(1024, scratch, buffer, &stages[0], dir_sign, dispatch);
     stage(1024, buffer, scratch, &stages[1], dir_sign, dispatch);
     stage(1024, scratch, buffer, &stages[2], dir_sign, dispatch);
-    // SAFETY: the caller gated on AVX2 + FMA detection.
-    unsafe {
-        crate::wide_avx2::fused_final_pair_f32(buffer, &stages[3], &stages[4], dir_sign);
-    }
+    stage(1024, buffer, scratch, &stages[3], dir_sign, dispatch);
+    stage(1024, scratch, buffer, &stages[4], dir_sign, dispatch);
 }
 
 #[inline(always)]

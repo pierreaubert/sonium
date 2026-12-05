@@ -2,7 +2,8 @@
 //! Both 3D volumes evolve on a fixed reference geometry. Natural exterior
 //! tractions and volume sources are derived independently of assembled matrices.
 //! Affine spatial fields are exactly representable on nonmatching P1 meshes;
-//! exponential time histories isolate CN error, and linear time gives an exact patch.
+//! exponential time histories isolate CN error, linear time gives an exact patch,
+//! and a sinusoidal cycle probes two-sided interface work, lag, and drift.
 //!
 //! Scope is deliberately limited to that affine patch contract on a fixed
 //! reference geometry: it exercises mortar coupling assembly and Crank-
@@ -27,6 +28,7 @@ const CASE: &str = "fem.fsi-mortar-3d-dynamic.v1";
 enum Law {
     Linear,
     Exponential,
+    Cyclic,
 }
 #[derive(Clone, Copy, Debug)]
 enum Control {
@@ -45,14 +47,29 @@ struct Reference {
     solid_stress: [[f64; 3]; 3],
     multiplier: [f64; 3],
 }
+const CYCLE_MEAN: f64 = 2.0;
+const CYCLE_AMPLITUDE: f64 = 0.25;
+const OMEGA: f64 = std::f64::consts::TAU;
+
+fn cycle(t: f64) -> (f64, f64, f64) {
+    let (sin, cos) = (OMEGA * t).sin_cos();
+    (
+        CYCLE_MEAN + CYCLE_AMPLITUDE * sin,
+        CYCLE_AMPLITUDE * OMEGA * cos,
+        -CYCLE_AMPLITUDE * OMEGA.powi(2) * sin,
+    )
+}
+
 fn reference(p: [f64; 3], t: f64, law: Law) -> Reference {
     let g = match law {
         Law::Linear => 1.0 + t,
         Law::Exponential => t.exp(),
+        Law::Cyclic => cycle(t).0,
     };
     let velocity_scale = match law {
         Law::Linear => 1.0,
         Law::Exponential => g,
+        Law::Cyclic => cycle(t).1,
     };
     let mut solid_gradient = [[0.02, 0.0, 0.0], [0.0, 0.03, 0.0], [0.0, 0.0, 0.04]];
     let mut fluid_gradient = [[0.02, 0.0, 0.0], [0.0, 0.03, 0.0], [0.0, 0.0, 0.02]];
@@ -76,6 +93,7 @@ fn reference(p: [f64; 3], t: f64, law: Law) -> Reference {
     let pressure = match law {
         Law::Linear => 0.012 - 0.136 * g,
         Law::Exponential => -0.124 * g,
+        Law::Cyclic => 0.012 * velocity_scale - 0.136 * g,
     };
     let fluid_stress = std::array::from_fn(|a| {
         std::array::from_fn(|b| {
@@ -108,6 +126,16 @@ fn volume_sources(p: [f64; 3], t: f64, law: Law) -> (Vec<f64>, f64, Vec<f64>) {
             0.008 * t.exp(),
             r.solid.map(|v| 1.7 * v).to_vec(),
         ),
+        Law::Cyclic => {
+            let (_, velocity, acceleration) = cycle(t);
+            let solid_profile = [0.1 + 0.02 * p[0], 0.2 + 0.03 * p[1], 0.3 + 0.04 * p[2]];
+            let fluid_profile = [0.1 + 0.02 * p[0], 0.2 + 0.03 * p[1], 0.3 + 0.02 * p[2]];
+            (
+                fluid_profile.map(|v| 1.3 * acceleration * v).to_vec(),
+                0.006 * acceleration + 0.002 * velocity,
+                solid_profile.map(|v| 1.7 * acceleration * v).to_vec(),
+            )
+        }
     }
 }
 fn mesh(n: usize, fluid: bool) -> Mesh {
@@ -271,6 +299,15 @@ struct Metrics {
     change: f64,
     steps: usize,
     free: usize,
+    cycle_fluid_work: f64,
+    cycle_solid_work: f64,
+    cycle_work_error: f64,
+    cycle_work_defect: f64,
+    cycle_fluid_peak_work: f64,
+    cycle_solid_peak_work: f64,
+    cycle_fluid_phase_rad: f64,
+    cycle_solid_phase_rad: f64,
+    cycle_drift: f64,
 }
 fn solve(
     nf: usize,
@@ -466,6 +503,13 @@ fn solve(
         free: nu.min(np).min(nv).min(mortar.multiplier_dofs),
         ..Metrics::default()
     };
+    let mut phase_projections = [[0.0_f64; 2]; 2];
+    let phase_weights = matches!(law, Law::Cyclic).then(|| {
+        let unit_normal: Vec<_> = (0..mortar.multiplier_dofs)
+            .map(|dof| if dof % 3 == 2 { 1.0 } else { 0.0 })
+            .collect();
+        mortar.multiplier_forces(&unit_normal)
+    });
     for step in 1..=steps {
         let t = step as f64 * dt;
         let f = forcing(t)?;
@@ -496,10 +540,23 @@ fn solve(
             .zip(&exact_old[lo..])
             .map(|(a, b)| 0.5 * (a + b))
             .collect();
+        let phase_safe_velocity_error = |actual: &[f64], target: &[f64], peak: &[f64]| {
+            if matches!(law, Law::Cyclic) {
+                (actual
+                    .iter()
+                    .zip(target)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f64>()
+                    / dot(peak, peak))
+                .sqrt()
+            } else {
+                relative(actual, target)
+            }
+        };
         let errors = [
-            relative(&x[..nu], &exact[..nu]),
+            phase_safe_velocity_error(&x[..nu], &exact[..nu], &initial[..nu]),
             relative(&x[po..vo], &exact[po..vo]),
-            relative(&x[vo..wo], &exact[vo..wo]),
+            phase_safe_velocity_error(&x[vo..wo], &exact[vo..wo], &initial[vo..wo]),
             relative(&x[wo..lo], &exact[wo..lo]),
             relative(&x[lo..], &lambda_exact),
         ];
@@ -551,6 +608,58 @@ fn solve(
             metrics.action_reaction = metrics.action_reaction.max(net.abs() / force_scale);
         }
         let mid: Vec<_> = x.iter().zip(&old).map(|(a, b)| 0.5 * (a + b)).collect();
+        if let Some(weights) = &phase_weights {
+            let phase = (OMEGA * t).sin_cos();
+            for (side, (trace, offset, forces, test, midpoint_work_sum)) in [
+                (
+                    &ftrace,
+                    0,
+                    &transfer.fluid_forces,
+                    &weights.fluid_forces,
+                    &mut metrics.cycle_fluid_work,
+                ),
+                (
+                    &strace,
+                    vo,
+                    &transfer.solid_forces,
+                    &weights.solid_forces,
+                    &mut metrics.cycle_solid_work,
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let midpoint: Vec<_> = trace
+                    .parent_nodes
+                    .iter()
+                    .flat_map(|&j| mid[offset + 3 * j..offset + 3 * j + 3].iter().copied())
+                    .collect();
+                // The multiplier blocks are on the left of the momentum equations.
+                *midpoint_work_sum -= dt * dot(forces, &midpoint);
+                let endpoint = if side == 0 { &ft } else { &st };
+                // The sum of axial test weights is the signed surface area.
+                let normal_mean = dot(endpoint, test) / test.iter().sum::<f64>();
+                phase_projections[side][0] += normal_mean * phase.1;
+                phase_projections[side][1] += normal_mean * phase.0;
+            }
+            metrics.cycle_fluid_peak_work = metrics
+                .cycle_fluid_peak_work
+                .max(metrics.cycle_fluid_work.abs());
+            metrics.cycle_solid_peak_work = metrics
+                .cycle_solid_peak_work
+                .max(metrics.cycle_solid_work.abs());
+            // The analytic interface velocity is .3 g' and lambda_z = -.136 g.
+            // The fluid's applied traction is -lambda_z on the unit patch.
+            let expected = 0.0204 * (cycle(t).0.powi(2) - CYCLE_MEAN.powi(2));
+            metrics.cycle_work_error = metrics.cycle_work_error.max(
+                (metrics.cycle_fluid_work - expected)
+                    .abs()
+                    .max((metrics.cycle_solid_work + expected).abs()),
+            );
+            metrics.cycle_work_defect = metrics
+                .cycle_work_defect
+                .max((metrics.cycle_fluid_work + metrics.cycle_solid_work).abs());
+        }
         let work = dot(&mean_force[..nu], &mid[..nu])
             + dot(&mean_force[po..vo], &mid[po..vo])
             + dot(&mean_force[vo..wo], &mid[vo..wo]);
@@ -567,6 +676,15 @@ fn solve(
         metrics.steps += 1;
         old_force = f;
     }
+    if matches!(law, Law::Cyclic) {
+        let [
+            [fluid_in_phase, fluid_quadrature],
+            [solid_in_phase, solid_quadrature],
+        ] = phase_projections;
+        metrics.cycle_fluid_phase_rad = fluid_quadrature.atan2(fluid_in_phase);
+        metrics.cycle_solid_phase_rad = solid_quadrature.atan2(solid_in_phase);
+        metrics.cycle_drift = relative(&x[..lo], &initial[..lo]);
+    }
     Ok(metrics)
 }
 fn run() -> Result<QaResult, String> {
@@ -578,6 +696,14 @@ fn run() -> Result<QaResult, String> {
         println!("FSI time={n}: {m:?}");
         temporal.push(m);
     }
+    let mut cyclic = Vec::new();
+    for steps in [16, 32, 64] {
+        let m = solve(2, 3, steps, Law::Cyclic, Control::Full)?;
+        println!("FSI cycle time={steps}: {m:?}");
+        cyclic.push(m);
+    }
+    let cyclic_other = solve(3, 4, 64, Law::Cyclic, Control::Full)?;
+    println!("FSI cycle other nonmatching mesh: {cyclic_other:?}");
     let other = solve(3, 4, 32, Law::Exponential, Control::Full)?;
     println!("FSI other nonmatching mesh: {other:?}");
     let mut negative = f64::INFINITY;
@@ -593,7 +719,19 @@ fn run() -> Result<QaResult, String> {
         // a change in solved volume-field histories for every control.
         negative = negative.min(m.fluid.max(m.pressure).max(m.solid).max(m.displacement));
     }
-    let all: Vec<_> = temporal.iter().chain([&patch, &other]).collect();
+    let all: Vec<_> = temporal
+        .iter()
+        .chain([&patch, &other])
+        .chain(&cyclic)
+        .chain([&cyclic_other])
+        .collect();
+    let cyclic_all = cyclic.iter().chain([&cyclic_other]);
+    let cyclic_fine = [&cyclic[2], &cyclic_other];
+    let phase_error = |m: &Metrics| {
+        m.cycle_fluid_phase_rad
+            .abs()
+            .max(m.cycle_solid_phase_rad.abs())
+    };
     let mut r = QaResult::passed(CASE)
         .requested_backend("cpu")
         .actual_backend("cpu");
@@ -633,6 +771,58 @@ fn run() -> Result<QaResult, String> {
             all.iter().map(|m| m.action_reaction).fold(0.0, f64::max),
             1e-10,
         ),
+        (
+            "cycle_work_error_j",
+            cyclic_fine
+                .iter()
+                .map(|m| m.cycle_work_error)
+                .fold(0.0, f64::max),
+            1.5e-4,
+        ),
+        (
+            "cycle_work_defect_j",
+            cyclic_all
+                .clone()
+                .map(|m| m.cycle_work_defect)
+                .fold(0.0, f64::max),
+            1e-10,
+        ),
+        (
+            "cycle_phase_error_rad",
+            cyclic_fine.into_iter().map(phase_error).fold(0.0, f64::max),
+            4e-5,
+        ),
+        (
+            "cycle_two_sided_phase_difference_rad",
+            cyclic_all
+                .clone()
+                .map(|m| (m.cycle_fluid_phase_rad - m.cycle_solid_phase_rad).abs())
+                .fold(0.0, f64::max),
+            1e-10,
+        ),
+        (
+            "cycle_state_drift",
+            cyclic_fine
+                .iter()
+                .map(|m| m.cycle_drift)
+                .fold(0.0, f64::max),
+            7e-4,
+        ),
+        (
+            "cycle_mesh_work_error_difference_j",
+            (cyclic[2].cycle_work_error - cyclic_other.cycle_work_error).abs(),
+            5e-6,
+        ),
+        (
+            "cycle_mesh_phase_error_difference_rad",
+            (phase_error(&cyclic[2]) - phase_error(&cyclic_other)).abs(),
+            5e-6,
+        ),
+        (
+            "cycle_mesh_drift_difference",
+            (cyclic[2].cycle_drift - cyclic_other.cycle_drift).abs(),
+            5e-5,
+        ),
     ] {
         if !value.is_finite() || value > bound {
             return Err(format!("{name}={value:e} > {bound}"));
@@ -657,19 +847,66 @@ fn run() -> Result<QaResult, String> {
         let key = format!("temporal_{name}_rate");
         r = r.metric(&key, rate).minimum(&key, 1.8);
     }
+    for (name, select) in [
+        (
+            "cycle_temporal_work_rate",
+            (|m: &Metrics| m.cycle_work_error) as fn(&Metrics) -> f64,
+        ),
+        ("cycle_temporal_phase_rate", phase_error),
+        ("cycle_temporal_drift_rate", |m: &Metrics| m.cycle_drift),
+    ] {
+        let rate = cyclic
+            .windows(2)
+            .map(|pair| (select(&pair[0]) / select(&pair[1])).log2())
+            .fold(f64::INFINITY, f64::min);
+        if !rate.is_finite() || rate < 1.8 {
+            return Err(format!("{name}={rate} < 1.8"));
+        }
+        r = r.metric(name, rate).minimum(name, 1.8);
+    }
+    let min_peak = cyclic_all
+        .map(|m| m.cycle_fluid_peak_work.min(m.cycle_solid_peak_work))
+        .fold(f64::INFINITY, f64::min);
+    if !min_peak.is_finite() || min_peak < 2e-2 {
+        return Err(format!(
+            "expected a nonzero exchanged work excursion, got {min_peak:e} J"
+        ));
+    }
+    r = r
+        .metric("cycle_minimum_side_work_excursion_j", min_peak)
+        .minimum("cycle_minimum_side_work_excursion_j", 2e-2);
+    for (label, m) in [("time_fine", &cyclic[2]), ("mesh_fine", &cyclic_other)] {
+        r = r
+            .metric(
+                format!("cycle_{label}_fluid_net_work_j"),
+                m.cycle_fluid_work,
+            )
+            .metric(
+                format!("cycle_{label}_solid_net_work_j"),
+                m.cycle_solid_work,
+            )
+            .metric(
+                format!("cycle_{label}_fluid_phase_rad"),
+                m.cycle_fluid_phase_rad,
+            )
+            .metric(
+                format!("cycle_{label}_solid_phase_rad"),
+                m.cycle_solid_phase_rad,
+            );
+    }
     if !negative.is_finite() || negative < 1e-3 {
         return Err(format!("omitted coupling/history error={negative}"));
     }
     Ok(r.metric("minimum_omitted_term_error",negative).minimum("minimum_omitted_term_error",1e-3).metric("negative_controls",4.0).minimum("negative_controls",4.0)
-        .metric("executed_time_steps",all.iter().map(|m|m.steps).sum::<usize>() as f64).minimum("executed_time_steps",96.0)
+        .metric("executed_time_steps",all.iter().map(|m|m.steps).sum::<usize>() as f64).minimum("executed_time_steps",272.0)
         .metric("minimum_free_field_unknowns",all.iter().map(|m|m.free).min().unwrap_or(0) as f64).minimum("minimum_free_field_unknowns",1.0)
         .metric("minimum_history_change",all.iter().map(|m|m.change).fold(f64::INFINITY,f64::min)).minimum("minimum_history_change",0.1)
-        .reference("independent affine 3D velocity/displacement, constant pressure and interface traction; exact exterior stresses, volume sources and integrated kinetic/compressive/elastic energy")
-        .reference_checksum("analytic:3d-linear-compressible-viscous-fluid-elastic-solid-mortar-cn:v1")
-        .input_checksum("P1:fluid1-solid2:linear8:fluid2-solid3:exp8-16-32:fluid3-solid4:exp32:rhoF1.3:rhoS1.7:chi.5:muF.3:lambdaS.8:muS.8")
-        .dimension("two 3D tetrahedral volumes and nonmatching planar full-vector P1 mortar interface; all fluid velocity/pressure and solid velocity/displacement/multiplier unknowns free")
-        .formulation("linear compressible symmetric-gradient viscous fluid and isotropic elastic solid on fixed reference geometry; native mass, divergence, stiffness, traction and mortar saddle blocks; CN volume histories and midpoint traction")
-        .tolerance("exact affine-space linear-time patch/residual/power<=1e-9; six temporal rates>=1.8; fine errors<=.005; constraint/action-reaction<=1e-10; four controls>=1e-3"))
+        .reference("independent affine 3D fields, pressure and traction, exterior stress and volume sources; exact box-integrated kinetic/compressive/elastic energy and exact signed sinusoidal work, phase and cycle return")
+        .reference_checksum("analytic:3d-linear-compressible-viscous-fluid-elastic-solid-mortar-cn:v2")
+        .input_checksum("P1:fluid1-solid2:linear8:fluid2-solid3:exp8-16-32:fluid3-solid4:exp32:cycle-1Hz-16-32-64-meshes2x3-3x4:rhoF1.3:rhoS1.7:chi.5:muF.3:lambdaS.8:muS.8")
+        .dimension("two 3D tetrahedral volumes and nonmatching planar interface; all fluid/solid fields and multiplier unknowns free")
+        .formulation("monolithic CN fluid velocity/pressure and solid velocity/displacement histories with midpoint mortar traction; exact affine-space linear-time patch, exponential time refinement, three sinusoidal time grids on a nonmatching interface, a refined nonmatching interface and four omission controls")
+        .tolerance("linear-time patch/residual/power<=1e-9; six temporal rates>=1.8; fine errors<=.005; constraint/action-reaction<=1e-10; four controls>=1e-3; cyclic work<=1.5e-4 J, phase<=4e-5 rad, drift<=7e-4, temporal rates>=1.8, and per-side work excursion>=0.02 J"))
 }
 fn main() {
     sonium_qa::fem_physics_3d::run_fsi_case();

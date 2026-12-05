@@ -774,7 +774,10 @@ where
     )
 }
 
-#[expect(clippy::too_many_arguments, reason = "shared solver core adds two precision-specific scratch allocators")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared solver core adds two precision-specific scratch allocators"
+)]
 fn gmres_ir_backend_preconditioned_with_alloc<B, AOuter, AInner, P, Outer>(
     backend: &B,
     a_outer: &AOuter,

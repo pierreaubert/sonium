@@ -4,14 +4,14 @@ use libfuzzer_sys::fuzz_target;
 use meshlang_ast::Declaration;
 use meshlang_compiler::imports::ImportResolver;
 use meshlang_compiler::{
-    DiagLevel, GeoCodegen, PythonCodegen, TypeChecker, lower_to_canonical_ir, name_resolution,
+    lower_to_canonical_ir, name_resolution, DiagLevel, GeoCodegen, PythonCodegen, TypeChecker,
 };
-use meshlang_parser::{ParseOptions, parse_with_options};
+use meshlang_parser::{parse_with_options, ParseOptions};
 use std::path::Path;
 
-fuzz_target!(|bytes: &[u8]| {
+fn exercise(bytes: &[u8]) -> &'static str {
     if bytes.len() > 1_048_576 {
-        return;
+        return "source limit";
     }
     let source = String::from_utf8_lossy(bytes);
     let Ok(ast) = parse_with_options(
@@ -23,7 +23,7 @@ fuzz_target!(|bytes: &[u8]| {
             ..ParseOptions::default()
         },
     ) else {
-        return;
+        return "parse";
     };
 
     // Exercise import-path validation without loading arbitrary files.
@@ -35,7 +35,7 @@ fuzz_target!(|bytes: &[u8]| {
     }
 
     if name_resolution::resolve(&ast).is_err() {
-        return;
+        return "name resolution";
     }
     let mut checker = TypeChecker::new();
     if checker
@@ -43,18 +43,33 @@ fuzz_target!(|bytes: &[u8]| {
         .iter()
         .any(|diagnostic| diagnostic.level == DiagLevel::Error)
     {
-        return;
+        return "type checking";
     }
     let Ok(ir) = lower_to_canonical_ir(&ast) else {
-        return;
+        return "canonical lowering";
     };
 
     let mut geo = GeoCodegen::new();
-    if geo.apply_canonical_plan(&ir).is_ok() {
-        let _ = geo.emit_source_file(&ast);
-    }
+    let geo_ok = geo
+        .apply_canonical_plan(&ir)
+        .and_then(|()| geo.emit_source_file(&ast))
+        .is_ok();
     let mut python = PythonCodegen::new();
-    if python.apply_canonical_plan(&ir).is_ok() {
-        let _ = python.emit_source_file(&ast);
+    let python_ok = python
+        .apply_canonical_plan(&ir)
+        .and_then(|()| python.emit_source_file(&ast))
+        .is_ok();
+    match (geo_ok, python_ok) {
+        (true, true) => "both backends emitted",
+        (true, false) => "GEO only",
+        (false, true) => "Python only",
+        (false, false) => "backend rejected",
+    }
+}
+
+fuzz_target!(|bytes: &[u8]| {
+    let stage = exercise(bytes);
+    if std::env::var_os("MESHLANG_FUZZ_TRACE").is_some() {
+        eprintln!("compiler_pipeline: {stage}");
     }
 });

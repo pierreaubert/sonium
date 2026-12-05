@@ -164,8 +164,7 @@ fn test_ns_poiseuille() {
     writer.add_point_scalar("pressure", &result.pressure);
     writer.add_cell_scalar("vorticity", &cell_vort);
 
-    let output_path =
-        binary_output_dir("sonium-qa", "qa-fem-ns-poiseuille").join("poiseuille.vtu");
+    let output_path = binary_output_dir("sonium-qa", "qa-fem-ns-poiseuille").join("poiseuille.vtu");
     writer
         .write(&output_path)
         .unwrap_or_else(|error| panic!("failed to write {}: {error}", output_path.display()));

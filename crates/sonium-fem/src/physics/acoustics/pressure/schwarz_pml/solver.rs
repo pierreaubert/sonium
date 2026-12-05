@@ -311,6 +311,7 @@ fn schwarz_krylov(
             status: result.status,
             attainable_accuracy: result.attainable_accuracy,
             backend: LinearSolveBackendProvenance::cpu(),
+            assumption_provenance: sonium_solvers::AssumptionProvenance::NotRequired,
         })
     } else {
         Err(SolverError::ConvergenceFailure(

@@ -6,6 +6,7 @@
 //! inferring them from timing.
 
 use num_complex::{Complex32, Complex64};
+use sonium_fft::factor::{Strategy, plan_length};
 use sonium_fft::{
     CpuFftDispatch, Fft2dPlan, Fft3dPlan, FftDirection, FftPlan, FftPlanner, LinearConvolutionPlan,
     process_strided,
@@ -348,7 +349,74 @@ fn measure_convolution_case(lhs_len: usize, rhs_len: usize) -> Timing {
     }
 }
 
+fn measure_workspace_sweep() {
+    const CACHE_LOOKUPS: usize = 4096;
+    for n in [65_521, 65_536, 65_537] {
+        let padded_len = match plan_length(n) {
+            Strategy::MixedRadix(_) => None,
+            Strategy::Bluestein { padded_len } => Some(padded_len),
+        };
+        for batch in [1, 4] {
+            let planner = FftPlanner::<f64>::with_dispatch(requested_dispatch());
+            let start = Instant::now();
+            let plan = planner.try_plan_forward(n).expect("FFT benchmark plan");
+            let first_plan_ns = start.elapsed().as_nanos();
+
+            let start = Instant::now();
+            for _ in 0..CACHE_LOOKUPS {
+                black_box(planner.try_plan_forward(black_box(n)).expect("cached plan"));
+            }
+            let cached_plan_ns = start.elapsed().as_nanos() as f64 / CACHE_LOOKUPS as f64;
+
+            let mut scratch = vec![Complex64::ZERO; plan.scratch_len()];
+            let mut input = vec![Complex64::ZERO; n * batch];
+            for row in 0..batch {
+                input[row * n + n - 1 - row] = Complex64::new(0.75, -0.125 * (row + 1) as f64);
+            }
+            let mut buffer = input.clone();
+            let start = Instant::now();
+            plan.try_process_with_scratch(&mut buffer, &mut scratch)
+                .expect("first FFT execution");
+            let first_execute_ns = start.elapsed().as_nanos();
+
+            for (row, spectrum) in buffer.chunks_exact(n).enumerate() {
+                let index = n - 1 - row;
+                for k in [0, 1, n / 3, n - 1] {
+                    let root_index = (index as u64 * k as u64) % n as u64;
+                    let angle = -std::f64::consts::TAU * root_index as f64 / n as f64;
+                    let want = input[row * n + index] * Complex64::from_polar(1.0, angle);
+                    assert!(
+                        (spectrum[k] - want).norm() <= 2e-11,
+                        "n={n}, row={row}, bin={k}"
+                    );
+                }
+            }
+
+            let mut elapsed = [0; BATCHES];
+            for measurement in &mut elapsed {
+                buffer.copy_from_slice(&input);
+                let start = Instant::now();
+                plan.try_process_with_scratch(black_box(&mut buffer), black_box(&mut scratch))
+                    .expect("warmed FFT execution");
+                *measurement = start.elapsed().as_nanos();
+            }
+            let p50_execute_ns = percentile(&mut elapsed, 50);
+            let p95_execute_ns = percentile(&mut elapsed, 95);
+            let padded_len =
+                padded_len.map_or_else(|| "null".to_string(), |value| value.to_string());
+            println!(
+                "{{\"n\":{n},\"m\":{padded_len},\"batch\":{batch},\"scratch_bytes\":{},\"first_plan_ns\":{first_plan_ns},\"cached_plan_ns_per_lookup\":{cached_plan_ns:.3},\"first_execute_ns\":{first_execute_ns},\"p50_execute_ns\":{p50_execute_ns},\"p95_execute_ns\":{p95_execute_ns}}}",
+                scratch.len() * std::mem::size_of::<Complex64>()
+            );
+        }
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--workspace-sweep") {
+        measure_workspace_sweep();
+        return;
+    }
     let cases = [
         Case {
             n: 64,

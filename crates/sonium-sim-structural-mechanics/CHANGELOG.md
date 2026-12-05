@@ -4,6 +4,12 @@ All notable changes to `sonium-sim-structural-mechanics` are documented here.
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-05
+
+- Added a solved frictionless contact loading and unloading cycle with reaction,
+  penetration and work checks, plus comparisons against a refined quadratic mesh and an
+  analytical axial bar.
+
 ### Changed
 
 - P1 locking characterization updated: the refined solver now reaches

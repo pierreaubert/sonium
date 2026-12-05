@@ -419,7 +419,8 @@ pub(super) fn run(plain: bool, smooth: bool) -> Result<QaResult, String> {
     } else {
         1300000.
     };
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/foam_guided_rods");
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("decks/foam_guided_rods");
     let reference_bytes = std::fs::read(root.join("reference.json")).map_err(|e| e.to_string())?;
     let metadata: serde_json::Value =
         serde_json::from_slice(&reference_bytes).map_err(|e| e.to_string())?;

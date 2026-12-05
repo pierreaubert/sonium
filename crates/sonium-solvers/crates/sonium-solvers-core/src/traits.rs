@@ -1063,7 +1063,8 @@ impl ComplexField for Complex64 {
 
     fn vec_norm(x: &[Self]) -> f64 {
         let norm = cblas1::nrm2_c64(x);
-        if norm.is_finite() {
+        // A squared norm below the normal range can lose precision or round to zero.
+        if norm >= f64::MIN_POSITIVE.sqrt() && norm.is_finite() {
             norm
         } else {
             x.iter()
@@ -1529,7 +1530,8 @@ impl ComplexField for Complex32 {
 
     fn vec_norm(x: &[Self]) -> f32 {
         let norm = cblas1::nrm2_c32(x);
-        if norm.is_finite() {
+        // A squared norm below the normal range can lose precision or round to zero.
+        if norm >= f32::MIN_POSITIVE.sqrt() && norm.is_finite() {
             norm
         } else {
             x.iter()
@@ -1999,7 +2001,8 @@ impl ComplexField for f64 {
     #[inline]
     fn vec_norm(x: &[Self]) -> Self {
         let norm = cblas1::nrm2_f64(x);
-        if norm.is_finite() {
+        // A squared norm below the normal range can lose precision or round to zero.
+        if norm >= f64::MIN_POSITIVE.sqrt() && norm.is_finite() {
             norm
         } else {
             x.iter()
@@ -2495,7 +2498,8 @@ impl ComplexField for f32 {
     #[inline]
     fn vec_norm(x: &[Self]) -> Self {
         let norm = cblas1::nrm2_f32(x);
-        if norm.is_finite() {
+        // A squared norm below the normal range can lose precision or round to zero.
+        if norm >= f32::MIN_POSITIVE.sqrt() && norm.is_finite() {
             norm
         } else {
             x.iter()

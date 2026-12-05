@@ -689,11 +689,13 @@ fn main() {
             println!("SUCCESS");
         }
         Err(_) => {
-            if let Ok(line) =
-                sonium_qa_support::QaResult::failed("fem.stokes-stability.v1", "Stokes validation panicked")
-                    .requested_backend("cpu")
-                    .actual_backend("cpu")
-                    .to_json_line()
+            if let Ok(line) = sonium_qa_support::QaResult::failed(
+                "fem.stokes-stability.v1",
+                "Stokes validation panicked",
+            )
+            .requested_backend("cpu")
+            .actual_backend("cpu")
+            .to_json_line()
             {
                 println!("QA_RESULT: {line}");
             }

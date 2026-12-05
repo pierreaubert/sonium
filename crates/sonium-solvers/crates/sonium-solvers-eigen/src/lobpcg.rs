@@ -73,6 +73,9 @@ pub struct LobpcgConfig {
     /// Maximum number of outer iterations.
     pub max_iterations: usize,
     /// Convergence tolerance on relative residual norm.
+    ///
+    /// For generalized modes near zero, the normalization uses a pencil
+    /// action scale measured on the initial block.
     pub tolerance: f64,
     /// Block oversampling: the block holds `num_eigenvalues + block_padding`
     /// columns, but only the `num_eigenvalues` smallest pairs are converged
@@ -124,7 +127,7 @@ pub struct LobpcgResult {
     pub eigenvectors: sonium_solvers_core::dense::DenseMatrix<f64>,
     /// Number of iterations performed.
     pub iterations: usize,
-    /// Residual norms for each eigenpair at convergence.
+    /// Relative residual norms for the returned eigenpairs.
     pub residual_norms: Vec<f64>,
     /// Whether all eigenpairs converged.
     pub converged: bool,
@@ -496,6 +499,16 @@ where
     let mut bx = bx_init;
     let mut ax =
         try_apply_columns(a, &x).map_err(|error| lobpcg_validation_error("operator", error))?;
+    // Measured on the initial block, this estimates the spectral scale of
+    // the pencil without a matrix norm or extra operator applications.
+    let pencil_scale = if generalized {
+        (0..x.ncols())
+            .map(|j| column_norm(&ax, j) / column_norm(&bx, j))
+            .filter(|estimate| estimate.is_finite())
+            .fold(0.0_f64, f64::max)
+    } else {
+        0.0
+    };
     let mut eigenvalues = generalized_rayleigh_quotients(&x, &ax, &bx);
     ensure_finite_values("LOBPCG initial Rayleigh quotient", &eigenvalues)?;
 
@@ -525,8 +538,14 @@ where
         }
         ensure_finite_dense("LOBPCG residual", &r)?;
         for j in 0..x.ncols() {
-            residual_norms[j] =
-                column_norm(&r, j) / residual_scale(&ax, &bx, j, eigenvalues[j], generalized);
+            residual_norms[j] = column_norm(&r, j)
+                / residual_scale(
+                    column_norm(&ax, j),
+                    column_norm(&bx, j),
+                    eigenvalues[j],
+                    generalized,
+                    pencil_scale,
+                );
         }
         ensure_finite_values("LOBPCG residual norm", &residual_norms[..x.ncols()])?;
 
@@ -538,8 +557,14 @@ where
             let mut newly_locked: Vec<Vec<f64>> = Vec::new();
             let mut newly_locked_b: Vec<Vec<f64>> = Vec::new();
             let mut keep: Vec<usize> = Vec::with_capacity(x.ncols());
+            let mut active_order = eigenvalues.clone();
+            let active_count = k.saturating_sub(locked_vals.len()).max(1).min(x.ncols());
+            let (_, lock_ceiling, _) =
+                active_order.select_nth_unstable_by(active_count - 1, f64::total_cmp);
             for j in 0..x.ncols() {
-                if residual_norms[j] > config.tolerance {
+                // Padding pairs can look accurate before the requested low
+                // modes have converged. Keep them available for corrections.
+                if eigenvalues[j] > *lock_ceiling || residual_norms[j] > config.tolerance {
                     keep.push(j);
                     continue;
                 }
@@ -562,11 +587,13 @@ where
                     ax_sq += axj[i] * axj[i];
                     bx_sq += bxj[i] * bxj[i];
                 }
-                let scale = if generalized {
-                    (ax_sq.sqrt() + eigenvalues[j].abs() * bx_sq.sqrt()).max(1e-30)
-                } else {
-                    eigenvalues[j].abs().max(1e-30)
-                };
+                let scale = residual_scale(
+                    ax_sq.sqrt(),
+                    bx_sq.sqrt(),
+                    eigenvalues[j],
+                    generalized,
+                    pencil_scale,
+                );
                 let res_true = rnorm_sq.sqrt() / scale;
                 ensure_finite_values("LOBPCG verified residual", &[res_true])?;
                 if res_true <= config.tolerance {
@@ -589,12 +616,12 @@ where
                 locked_q = hstack(&[&locked_q, &new_q]);
                 locked_bq = hstack(&[&locked_bq, &new_bq]);
             }
-            if keep.len() < x.ncols() {
+            let active_set_changed = keep.len() < x.ncols();
+            if active_set_changed {
                 x = take_columns(&x, &keep);
                 ax = take_columns(&ax, &keep);
                 bx = take_columns(&bx, &keep);
                 p = take_columns(&p, &keep);
-                r = take_columns(&r, &keep);
                 eigenvalues = keep.iter().map(|&j| eigenvalues[j]).collect();
                 residual_norms = keep.iter().map(|&j| residual_norms[j]).collect();
             }
@@ -615,6 +642,21 @@ where
             if x.ncols() == 0 {
                 converged = true;
                 break;
+            }
+            if active_set_changed {
+                // Recompute products in the reduced active space to avoid
+                // carrying cancellation error through the locking transition.
+                ax = try_apply_columns(a, &x)
+                    .map_err(|error| lobpcg_validation_error("operator", error))?;
+                bx = try_apply_b(b, &x)
+                    .map_err(|error| lobpcg_validation_error("mass operator", error))?;
+                r = ax.clone();
+                for j in 0..x.ncols() {
+                    for i in 0..n {
+                        r[[i, j]] -= eigenvalues[j] * bx[[i, j]];
+                    }
+                }
+                ensure_finite_dense("LOBPCG restarted residual", &r)?;
             }
         } else if residual_norms
             .iter()
@@ -637,13 +679,15 @@ where
         let bw0 =
             try_apply_b(b, &w0).map_err(|error| lobpcg_validation_error("mass operator", error))?;
 
-        // Re-orthonormalise the search directions P against X (P comes out of
-        // the Rayleigh-Ritz reconstruction non-orthonormal).
+        // Rayleigh-Ritz reconstructs P from only part of the trial basis.
+        // Its components along newly locked vectors must also be removed.
         let mut bp = sonium_solvers_core::dense::DenseMatrix::zeros(n, 0);
         if p.ncols() > 0 {
             let bp_raw = try_apply_b(b, &p)
                 .map_err(|error| lobpcg_validation_error("mass operator", error))?;
-            let (pn, bpn) = orthonormalize_block_b(&p, &bp_raw, Some((&x, &bx)));
+            let q = hstack(&[&locked_q, &x]);
+            let bq = hstack(&[&locked_bq, &bx]);
+            let (pn, bpn) = orthonormalize_block_b(&p, &bp_raw, Some((&q, &bq)));
             ensure_finite_dense("LOBPCG search directions", &pn)?;
             ensure_finite_dense("LOBPCG mass search directions", &bpn)?;
             p = pn;
@@ -844,28 +888,53 @@ fn orthonormalize_block_b(
     sonium_solvers_core::dense::DenseMatrix<f64>,
 ) {
     let n = v.nrows();
-    let kc = v.ncols();
-    if kc == 0 {
+    if v.ncols() == 0 {
         return (v.clone(), bv.clone());
     }
 
+    let input_v = v;
+    let input_bv = bv;
     let mut v = v.clone();
     let mut bv = bv.clone();
 
+    let available_rank = n.saturating_sub(q.map_or(0, |(q, _)| q.ncols()));
+    if available_rank == 0 {
+        return (
+            columns_to_matrix(n, Vec::new()),
+            columns_to_matrix(n, Vec::new()),
+        );
+    }
     if let Some((q, bq)) = q.filter(|(q, _)| q.ncols() > 0) {
         for _ in 0..2 {
             let h = gram_atb(q, &bv); // kq × kc Gram block
             sub_assign(&mut v, &q.matmul(&h));
             sub_assign(&mut bv, &bq.matmul(&h));
         }
+        // A direction removed by projection can still have a positive
+        // roundoff-sized Gram diagonal. Drop it before CholQR2 can amplify it.
+        let keep: Vec<_> = (0..v.ncols())
+            .filter(|&j| {
+                mass_column_norm(&v, &bv, j) > 1.0e-12 * mass_column_norm(input_v, input_bv, j)
+            })
+            .collect();
+        if keep.len() < v.ncols() {
+            v = take_columns(&v, &keep);
+            bv = take_columns(&bv, &keep);
+        }
+        if v.ncols() == 0 {
+            return (v, bv);
+        }
     }
 
     // CholQR2 fast path (well-conditioned Gram).
-    if let Some((vq, bvq)) = cholqr2_b(&v, &bv) {
+    if v.ncols() <= available_rank
+        && let Some((vq, bvq)) = cholqr2_b(&v, &bv)
+    {
         return (vq, bvq);
     }
 
     // MGS fallback with column dropping for rank-deficient blocks.
+    let kc = v.ncols();
     let cols: Vec<Vec<f64>> = (0..kc).map(|j| v.column_to_vec(j)).collect();
     let bcols: Vec<Vec<f64>> = (0..kc).map(|j| bv.column_to_vec(j)).collect();
     let mut kept_v: Vec<Vec<f64>> = Vec::with_capacity(kc);
@@ -893,6 +962,9 @@ fn orthonormalize_block_b(
             }
             kept_v.push(cj);
             kept_bv.push(bcj);
+            if kept_v.len() == available_rank {
+                break;
+            }
         }
     }
 
@@ -1116,22 +1188,44 @@ fn generalized_rayleigh_quotients(
 }
 
 /// Relative residual scaling for column `j`.
-fn residual_scale(
-    ax: &sonium_solvers_core::dense::DenseMatrix<f64>,
+fn mass_column_norm(
+    x: &sonium_solvers_core::dense::DenseMatrix<f64>,
     bx: &sonium_solvers_core::dense::DenseMatrix<f64>,
     j: usize,
+) -> f64 {
+    (0..x.nrows())
+        .map(|i| x[[i, j]] * bx[[i, j]])
+        .sum::<f64>()
+        .max(0.0)
+        .sqrt()
+}
+
+fn residual_scale(
+    ax_norm: f64,
+    bx_norm: f64,
     eigenvalue: f64,
     generalized: bool,
+    pencil_scale: f64,
 ) -> f64 {
     if generalized {
-        (column_norm(ax, j) + eigenvalue.abs() * column_norm(bx, j)).max(1e-30)
+        let mut scale = ax_norm + eigenvalue.abs() * bx_norm;
+        // A rigid mode has both A*x and lambda near zero. Use the pencil's
+        // action scale there to measure backward error instead of dividing by
+        // the same roundoff that appears in the residual numerator.
+        if eigenvalue.abs() <= f64::EPSILON.sqrt() * pencil_scale {
+            let nullspace_scale = pencil_scale * bx_norm;
+            if nullspace_scale.is_finite() {
+                scale = scale.max(nullspace_scale);
+            }
+        }
+        scale.max(1e-30)
     } else {
         // For a standard eigenproblem, ||A*x|| equals |lambda| only for an
         // exact Ritz pair.  Using |lambda| alone makes the relative residual
         // scale collapse near a zero eigenvalue while the iterate still has a
         // non-zero operator image, overstating the residual by many orders of
         // magnitude and potentially preventing convergence.
-        column_norm(ax, j).max(eigenvalue.abs()).max(1e-30)
+        ax_norm.max(eigenvalue.abs()).max(1e-30)
     }
 }
 
@@ -2461,7 +2555,7 @@ mod tests {
         });
         let bx = sonium_solvers_core::dense::DenseMatrix::zeros(2, 1);
 
-        let scale = residual_scale(&ax, &bx, 0, 0.0, false);
+        let scale = residual_scale(column_norm(&ax, 0), column_norm(&bx, 0), 0.0, false, 0.0);
 
         assert!((scale - 1.0e-6).abs() < 1.0e-18);
     }

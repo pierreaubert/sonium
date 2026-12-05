@@ -15,10 +15,12 @@ const CASE: &str = "INTERF/INT_2/pl_dam_ilev";
 const STARTER_SHA: &str = "8f7fb77ce259af3211360235e085d912e7ddf58bc158769b2a740de6f6db920d";
 const ENGINE_SHA: &str = "a66412ecac1cec7c85d6126879a27d04126e489d9e7e879982351c080e1fe6bd";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/INTERF/INT_2/pl_dam_ilev.json");
-const ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_engine.rad");
-const STARTER: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_starter.rad");
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_engine.rad"
+);
+const STARTER: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/INTERF/INT_2/pl_dam_ilev/original_starter.rad"
+);
 // Native steps are independent of every external response and engine step.
 const DT: f64 = 1e-7;
 const OUTPUT: f64 = 1e-4;

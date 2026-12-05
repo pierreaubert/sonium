@@ -174,8 +174,27 @@ fn full_runner_is_manifest_driven_and_rejects_any_failure_marker() {
         "the runner must accept a passing structured result without requiring a legacy SUCCESS marker"
     );
     assert!(
-        justfile.contains("payload.startswith(\"{\")"),
-        "the runner must recognize legacy bare structured QA result lines"
+        justfile.contains("from qa_result_policy import select_run_record")
+            && justfile.contains("select_run_record(output, case_id, bool(expected_case_id))"),
+        "the runner must use the shared structured result parser"
+    );
+    let legacy_result = Command::new("python3")
+        .current_dir(justfile_path.with_file_name("scripts"))
+        .args([
+            "-c",
+            r#"
+import json
+from qa_result_policy import select_run_record
+
+record = {"schema_version": 1, "case_id": "legacy", "status": "passed"}
+assert select_run_record(json.dumps(record), "legacy", True) == record
+"#,
+        ])
+        .status()
+        .expect("run the shared structured result parser");
+    assert!(
+        legacy_result.success(),
+        "the shared parser must recognize legacy bare structured QA result lines"
     );
     assert!(
         justfile.contains("case_policy or {\"id\": structured.get(\"case_id\")}"),

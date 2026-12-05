@@ -1,16 +1,11 @@
 //! High-frequency extension for simulation output
 //!
-//! Below 500 Hz room interaction dominates and is computed by BEM/FEM.
-//! Above 500 Hz the response is mostly the speaker's direct sound, so we
-//! synthesise a realistic-looking curve: a gentle speaker response shape
-//! plus slowly-varying random deviations (seeded per source/LP pair for
-//! reproducibility).
+//! Samples above the input grid are synthesized to 20 kHz using a speaker
+//! response shape and deterministic source/listener variation. The final
+//! input pressure anchors the level and phase of the extension.
 //!
-//! Subwoofer sources (lowpass crossover when simulation context is
-//! supplied, otherwise names starting with "sub"/"lfe",
-//! case-insensitive) are rolled off steeply since they already have an
-//! 80 Hz lowpass crossover. Callers that know the crossover should prefer
-//! the `*_with_room` entry points so test and production paths agree.
+//! A lowpass crossover selects the subwoofer taper. When room context
+//! is absent, names beginning with "sub" or "lfe" select that taper.
 
 use crate::SimulationOutput;
 use crate::room_metrics::{peak_pressure_to_spl, spl_to_peak_pressure};
@@ -111,17 +106,10 @@ fn extend_to_full_range_with_simulation(
 
     for (src_idx, src_pressures) in output.pressures.iter().enumerate() {
         let source_name = &output.source_names[src_idx];
-        // A source is treated as a subwoofer (steep HF rolloff) iff it has a
-        // lowpass crossover. Falls back to the legacy name-prefix check when
-        // no simulation context is supplied (e.g. unit tests).
-        let is_sub = match simulation {
-            Some(sim) => sim
-                .sources
-                .get(src_idx)
-                .map(|s| matches!(s.crossover, CrossoverFilter::Lowpass { .. }))
-                .unwrap_or_else(|| is_subwoofer_name(source_name)),
-            None => is_subwoofer_name(source_name),
-        };
+        let profile = source_profile(
+            source_name,
+            simulation.and_then(|room| room.sources.get(src_idx).map(|source| &source.crossover)),
+        );
         let mut src_extended = Vec::with_capacity(src_pressures.len());
 
         for (lp_idx, lp_pressures) in src_pressures.iter().enumerate() {
@@ -140,29 +128,26 @@ fn extend_to_full_range_with_simulation(
 
             let mut extended = lp_pressures.clone();
 
-            match is_sub {
-                true => {
-                    for &freq in &hf_freqs {
-                        let octaves_above = (freq / last_sim_freq).log2();
-                        let spl = last_spl - 60.0 * octaves_above;
-                        let phase = hf_phase(last_phase, last_sim_freq, freq, group_delay);
-                        extended.push(spl_phase_to_pressure(spl, phase));
-                    }
+            if profile.is_subwoofer() {
+                for &freq in &hf_freqs {
+                    let octaves_above = (freq / last_sim_freq).log2();
+                    let spl = last_spl - 60.0 * octaves_above;
+                    let phase = hf_phase(last_phase, last_sim_freq, freq, group_delay);
+                    extended.push(spl_phase_to_pressure(spl, phase));
                 }
-                false => {
-                    let seed = (src_idx as u64) * 10_000 + (lp_idx as u64) + 0xCAFE;
-                    let noise = generate_smooth_noise(&hf_freqs, seed);
-                    let angle_deg = simulation
-                        .map(|sim| off_axis_angle_degrees(sim, src_idx, lp_idx))
-                        .unwrap_or(0.0);
+            } else {
+                let seed = (src_idx as u64) * 10_000 + (lp_idx as u64) + 0xCAFE;
+                let noise = generate_smooth_noise(&hf_freqs, seed);
+                let angle_deg = simulation
+                    .map(|sim| off_axis_angle_degrees(sim, src_idx, lp_idx))
+                    .unwrap_or(0.0);
 
-                    for (i, &freq) in hf_freqs.iter().enumerate() {
-                        let shape_db = speaker_response_shape_for_name(source_name, freq);
-                        let off_axis_db = hf_off_axis_tilt(freq, angle_deg);
-                        let spl = last_spl + shape_db + noise[i] + off_axis_db;
-                        let phase = hf_phase(last_phase, last_sim_freq, freq, group_delay);
-                        extended.push(spl_phase_to_pressure(spl, phase));
-                    }
+                for (i, &freq) in hf_freqs.iter().enumerate() {
+                    let shape_db = profile.response_shape(freq);
+                    let off_axis_db = hf_off_axis_tilt(freq, angle_deg);
+                    let spl = last_spl + shape_db + noise[i] + off_axis_db;
+                    let phase = hf_phase(last_phase, last_sim_freq, freq, group_delay);
+                    extended.push(spl_phase_to_pressure(spl, phase));
                 }
             }
 
@@ -217,13 +202,47 @@ fn center_response_shape(freq: f64) -> f64 {
     if freq < 300.0 { base - 1.0 } else { base }
 }
 
-fn speaker_response_shape_for_name(name: &str, freq: f64) -> f64 {
-    if name.contains("surround") {
-        surround_response_shape(freq)
+/// Source role used to synthesize a high-frequency response.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HfSourceProfile {
+    /// Lowpass crossover in the simulation configuration.
+    LowpassCrossover,
+    /// Subwoofer or LFE name fallback without simulation context.
+    SubwooferName,
+    /// Surround speaker response selected by name.
+    SurroundName,
+    /// Center speaker response selected by name.
+    CenterName,
+    /// Generic speaker response.
+    FullRange,
+}
+
+impl HfSourceProfile {
+    fn is_subwoofer(self) -> bool {
+        matches!(self, Self::LowpassCrossover | Self::SubwooferName)
+    }
+
+    fn response_shape(self, frequency: f64) -> f64 {
+        match self {
+            Self::SurroundName => surround_response_shape(frequency),
+            Self::CenterName => center_response_shape(frequency),
+            _ => speaker_response_shape(frequency),
+        }
+    }
+}
+
+pub(crate) fn source_profile(name: &str, crossover: Option<&CrossoverFilter>) -> HfSourceProfile {
+    if matches!(crossover, Some(CrossoverFilter::Lowpass { .. })) {
+        HfSourceProfile::LowpassCrossover
+    } else if crossover.is_none() && is_subwoofer_name(name) {
+        HfSourceProfile::SubwooferName
+    } else if name.contains("surround") {
+        HfSourceProfile::SurroundName
     } else if name == "center" {
-        center_response_shape(freq)
+        HfSourceProfile::CenterName
     } else {
-        speaker_response_shape(freq)
+        HfSourceProfile::FullRange
     }
 }
 
@@ -681,6 +700,85 @@ mod tests {
             (named_tail_spl - sub_tail_spl).abs() < 6.0,
             "name and crossover paths should agree for standard sub names: {named_tail_spl:.1} vs {sub_tail_spl:.1} dB"
         );
+    }
+
+    #[test]
+    fn rename_keeps_solved_samples_and_records_synthetic_source_role() {
+        use crate::roomeq_config_gen::{attach_response_provenance, generate_simulation_metadata};
+        use crate::scenarios::scenario_by_name;
+
+        let grid = vec![400.0, 450.0, 500.0];
+        let source_position = Point3D::new(0.5, 0.5, 0.5);
+        let listener = Point3D::new(2.0, 0.5, 0.5);
+        let scenario = scenario_by_name("small_stereo_2_0").unwrap();
+        let mut metadata = generate_simulation_metadata(&scenario, 0.0, None);
+        let mut response_tails = Vec::new();
+        for name in ["main", "subwoofer"] {
+            let mut source = Source::omnidirectional(source_position, 1.0);
+            source.name = name.to_string();
+            source.crossover = CrossoverFilter::Lowpass {
+                cutoff_freq: 80.0,
+                order: 4,
+            };
+            let mut simulation = RoomSimulation::new(
+                RoomGeometry::Rectangular(RectangularRoom::new(3.0, 1.5, 1.5)),
+                vec![source],
+                vec![listener],
+            );
+            simulation.frequencies = grid.clone();
+            let delay = source_position.distance_to(&listener) / simulation.speed_of_sound;
+            let solved_pressures: Vec<_> = grid
+                .iter()
+                .map(|&freq| Complex64::from_polar(0.01, 2.0 * PI * freq * delay))
+                .collect();
+            let output = SimulationOutput::solved(
+                grid.clone(),
+                vec![vec![solved_pressures.clone()]],
+                vec![name.to_string()],
+            );
+            let explicit = try_extend_to_full_range_with_room(&output, &simulation).unwrap();
+            let inferred = try_extend_to_full_range(&output).unwrap();
+            for extended in [&explicit, &inferred] {
+                assert_eq!(&extended.frequencies[..grid.len()], &grid);
+                assert_eq!(&extended.pressures[0][0][..grid.len()], &solved_pressures);
+            }
+            let delta_f = explicit.frequencies[3] - grid[2];
+            let ratio = explicit.pressures[0][0][3] / solved_pressures[2];
+            assert!((ratio.arg() / (2.0 * PI * delta_f) - delay).abs() < 1e-12);
+            let solved_slope = (solved_pressures[2] / solved_pressures[1]).arg()
+                / (2.0 * PI * (grid[2] - grid[1]));
+            assert!((solved_slope - delay).abs() < 1e-12);
+            let db_jump = 20.0 * ratio.norm().log10();
+            let expected_jump = -60.0 * (explicit.frequencies[3] / grid[2]).log2();
+            assert!((db_jump - expected_jump).abs() < 1e-12);
+
+            for (extended, room, expected_profile) in [
+                (
+                    &explicit,
+                    Some(&simulation),
+                    HfSourceProfile::LowpassCrossover,
+                ),
+                (&inferred, None, source_profile(name, None)),
+            ] {
+                attach_response_provenance(&mut metadata, &output, extended, room, false).unwrap();
+                let evidence = metadata.response_provenance.as_ref().unwrap();
+                assert_eq!(evidence.solver_bands[0].sample_count, grid.len());
+                assert_eq!(evidence.exported_bands[0].provenance, "solved");
+                assert_eq!(evidence.exported_bands[1].provenance, "synthetic");
+                assert_eq!(evidence.exported_bands[1].sample_count, HF_NUM_POINTS);
+                assert_eq!(evidence.hf_sources[0].profile, expected_profile);
+            }
+            response_tails.push((
+                explicit.pressures[0][0].clone(),
+                inferred.pressures[0][0].clone(),
+            ));
+        }
+        assert_eq!(response_tails[0].0, response_tails[1].0);
+        assert_ne!(response_tails[0].1, response_tails[1].1);
+        let json = serde_json::to_string(&metadata).unwrap();
+        let decoded: crate::roomeq_config_gen::SimulationMetadata =
+            serde_json::from_str(&json).unwrap();
+        assert_eq!(metadata, decoded);
     }
 
     #[test]

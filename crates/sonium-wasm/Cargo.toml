@@ -1,6 +1,6 @@
 [package]
 name = "sonium-roomsim"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 authors = { workspace = true }
 description = "Room acoustic simulator"
@@ -27,7 +27,7 @@ meshlang = ["dep:meshlang-ast", "dep:meshlang-parser", "dep:meshlang-compiler"]
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
-web-sys = { workspace = true, features = ["Window", "Navigator", "Performance"] }
+web-sys = { workspace = true, features = ["Window", "Navigator", "Performance", "AbortSignal", "AbortController"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 csv = { workspace = true }
@@ -47,6 +47,10 @@ sonium-bem = { workspace = true }
 meshlang-parser = { workspace = true, optional = true }
 meshlang-compiler = { workspace = true, optional = true }
 meshlang-ast = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The mesher and optimizer use rand 0.9, which needs the browser entropy provider.
+getrandom = { version = "0.3", features = ["wasm_js"] }
 
 [dev-dependencies]
 ed25519-zebra.workspace = true

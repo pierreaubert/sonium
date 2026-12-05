@@ -8,8 +8,9 @@
 // Rust guideline compliant 2026-02-21
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-const STARTER: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad");
+const STARTER: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/OPTIONS/desacti/test2/version_5/HYPE_0000.rad"
+);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub enum Status {
     Pending,

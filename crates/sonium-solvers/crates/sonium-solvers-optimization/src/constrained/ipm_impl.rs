@@ -65,8 +65,8 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::types::{
-    Bound, Constraint, ConstraintKind, IpmDiagnostics, KktMultipliers, OptimError, OptimResult,
-    OptimStatus, RealScalar, validate_bounds,
+    Bound, Constraint, ConstraintKind, EvaluatedKktConstraint, IpmDiagnostics, KktMultipliers,
+    OptimError, OptimResult, OptimStatus, RealScalar, validate_bounds,
 };
 use crate::util::dense_linalg::{
     cholesky, modified_cholesky, solve_lower_triangular, solve_lower_triangular_transpose,
@@ -434,7 +434,72 @@ where
     Fg: Fn(&[T]) -> Vec<T>,
     H: Fn(&[T], &[T]) -> sonium_solvers_core::dense::DenseMatrix<T>,
 {
+    ipm_with_constraint_scales(
+        f,
+        grad_fn,
+        lagrangian_hessian_fn,
+        x0,
+        constraints,
+        &[],
+        config,
+    )
+}
+
+/// Solve with caller-supplied reference magnitudes for constraint rows.
+///
+/// Each positive finite entry divides the corresponding constraint value and
+/// Jacobian row, in the original constraint order. An empty slice means unit
+/// scales. Set matching scales when expressing an equation in new units.
+/// Bounds and the objective retain their original units. The feasibility
+/// tolerances and KKT residuals use normalized constraints. The Hessian callback
+/// and result multipliers use the caller's original constraint units.
+///
+/// # Errors
+///
+/// Returns an error for invalid scales, malformed callback output, or an invalid
+/// starting point or configuration.
+pub fn ipm_with_constraint_scales<T, F, Fg, H>(
+    f: &F,
+    grad_fn: &Fg,
+    lagrangian_hessian_fn: Option<&H>,
+    x0: &[T],
+    constraints: &[Constraint<T>],
+    row_scales: &[T],
+    config: &IpmConfig<T>,
+) -> Result<OptimResult<T>, OptimError>
+where
+    T: RealScalar,
+    F: Fn(&[T]) -> T,
+    Fg: Fn(&[T]) -> Vec<T>,
+    H: Fn(&[T], &[T]) -> sonium_solvers_core::dense::DenseMatrix<T>,
+{
     config.validate()?;
+    let row_count: usize = constraints.iter().map(|constraint| constraint.dim).sum();
+    if !row_scales.is_empty() && row_scales.len() != row_count {
+        return Err(OptimError::DimensionMismatch {
+            expected: row_count,
+            got: row_scales.len(),
+        });
+    }
+    if let Some(index) = row_scales
+        .iter()
+        .position(|scale| !scale.is_finite() || *scale <= T::zero())
+    {
+        return Err(OptimError::NumericalError {
+            iteration: 0,
+            message: format!("constraint scale {index} must be finite and positive"),
+        });
+    }
+    let mut row_offset = 0;
+    let rows: Vec<_> = constraints
+        .iter()
+        .map(|constraint| {
+            let end = row_offset + constraint.dim;
+            let scales = row_scales.get(row_offset..end).unwrap_or_default();
+            row_offset = end;
+            ConstraintRows { constraint, scales }
+        })
+        .collect();
     if let Some(index) = x0.iter().position(|value| !value.is_finite()) {
         return Err(OptimError::NumericalError {
             iteration: 0,
@@ -465,19 +530,50 @@ where
             "IPM Hessian preflight",
         )?;
     }
-    let (mut result, ipm_diagnostics, native_multipliers) =
-        ipm_impl(f, grad_fn, lagrangian_hessian_fn, x0, constraints, config)?;
+    let (mut result, ipm_diagnostics, native_multipliers) = ipm_impl(
+        f,
+        grad_fn,
+        lagrangian_hessian_fn,
+        x0,
+        constraints,
+        &rows,
+        row_scales,
+        config,
+    )?;
+    // The preflight called each supplied derivative at the caller's point,
+    // which can differ from the interior starting iterate used by the solver.
+    result.fun_evals += 1;
+    result.grad_evals += 1;
+    result.hess_evals += usize::from(lagrangian_hessian_fn.is_some());
     if !config.bounds.is_empty() && config.bounds.len() != result.x.len() {
         return Err(OptimError::DimensionMismatch {
             expected: result.x.len(),
             got: config.bounds.len(),
         });
     }
-    // IPM already owns the final primal-dual multipliers. Publish those
-    // values in the original-problem KKT report instead of replacing them
-    // with an identity-Hessian active-set estimate.
-    result.attach_kkt(constraints, &config.bounds, native_multipliers)?;
+    if row_scales.is_empty() {
+        result.attach_kkt(constraints, &config.bounds, native_multipliers)?;
+    } else {
+        let evaluated = rows
+            .iter()
+            .enumerate()
+            .map(|(index, rows)| {
+                Ok(EvaluatedKktConstraint {
+                    kind: rows.constraint.kind,
+                    dim: rows.constraint.dim,
+                    values: rows.values(&result.x, index, result.iterations)?,
+                    jacobian: rows.jacobian(&result.x, index, result.iterations)?,
+                })
+            })
+            .collect::<Result<Vec<_>, OptimError>>()?;
+        result.attach_evaluated_kkt(&evaluated, &config.bounds, native_multipliers)?;
+    }
     if let Some(report) = result.kkt.as_mut() {
+        convert_multipliers(
+            &mut report.multipliers.constraints,
+            row_scales,
+            result.iterations,
+        )?;
         report.ipm = Some(ipm_diagnostics);
     }
     let tolerance = config
@@ -492,12 +588,15 @@ where
 /// Outcome of [`ipm_impl`]: optimization result, solver diagnostics, and KKT multipliers.
 type IpmSolveOutcome<T> = (OptimResult<T>, IpmDiagnostics<T>, KktMultipliers<T>);
 
+#[allow(clippy::too_many_arguments)]
 fn ipm_impl<T, F, Fg, H>(
     f: &F,
     grad_fn: &Fg,
     lagrangian_hessian_fn: Option<&H>,
     x0: &[T],
     constraints: &[Constraint<T>],
+    rows: &[ConstraintRows<'_, T>],
+    row_scales: &[T],
     config: &IpmConfig<T>,
 ) -> Result<IpmSolveOutcome<T>, OptimError>
 where
@@ -507,16 +606,16 @@ where
     H: Fn(&[T], &[T]) -> sonium_solvers_core::dense::DenseMatrix<T>,
 {
     let n = x0.len();
-    let eq_cons: Vec<&Constraint<T>> = constraints
+    let eq_cons: Vec<&ConstraintRows<'_, T>> = rows
         .iter()
-        .filter(|c| c.kind == ConstraintKind::Equality)
+        .filter(|c| c.constraint.kind == ConstraintKind::Equality)
         .collect();
-    let iq_cons: Vec<&Constraint<T>> = constraints
+    let iq_cons: Vec<&ConstraintRows<'_, T>> = rows
         .iter()
-        .filter(|c| c.kind == ConstraintKind::Inequality)
+        .filter(|c| c.constraint.kind == ConstraintKind::Inequality)
         .collect();
-    let me: usize = eq_cons.iter().map(|c| c.dim).sum();
-    let mi_user: usize = iq_cons.iter().map(|c| c.dim).sum();
+    let me: usize = eq_cons.iter().map(|c| c.constraint.dim).sum();
+    let mi_user: usize = iq_cons.iter().map(|c| c.constraint.dim).sum();
 
     // Bounds become extra linear inequality rows: (var, bound_value, is_lower).
     let mut bound_rows: Vec<(usize, T, bool)> = Vec::new();
@@ -538,7 +637,7 @@ where
         |x: &[T], iteration: usize| eval_ineq_rows(&iq_cons, &bound_rows, x, mi, n, iteration);
 
     // Constraint values only (for the filter's violation measure).
-    let eval_violation = |x: &[T], iteration: usize| l1_violation(constraints, x, iteration);
+    let eval_violation = |x: &[T], iteration: usize| l1_violation(rows, x, iteration);
 
     // Starting point: strictly interior w.r.t. bounds, positive slacks.
     let mut x = x0.to_vec();
@@ -597,7 +696,9 @@ where
     let mut restoration_attempts = 0_usize;
     let mut restoration_successes = 0_usize;
     let mut restoration_failures = 0_usize;
+    let mut line_search_trials = 0_usize;
     let mut line_search_backtracks = 0_usize;
+    let mut failed_objective_trials = 0_usize;
 
     'outer: for iter in 0..config.max_iterations {
         let (ce, je) = eval_eq(&x, iter)?;
@@ -659,7 +760,7 @@ where
         let mut kmat = match lagrangian_hessian_fn {
             Some(h) => {
                 hess_evals += 1;
-                let lambda = user_multipliers(&y, &z, constraints);
+                let lambda = user_multipliers(&y, &z, constraints, row_scales, iter)?;
                 eval_lagrangian_hessian(h, &x, &lambda, n, iter)?
             }
             None => bfgs.clone(),
@@ -742,16 +843,18 @@ where
             for i in 0..mi {
                 s_t[i] = s[i] + alpha * ds[i];
             }
+            line_search_trials += 1;
+            fun_evals += 1;
             let fx_trial = match eval_objective(f, &x_t, iter) {
                 Ok(value) => value,
                 Err(OptimError::NumericalError { .. }) => {
+                    failed_objective_trials += 1;
                     alpha *= cst(0.5);
                     line_search_backtracks += 1;
                     continue;
                 }
                 Err(error) => return Err(error),
             };
-            fun_evals += 1;
             let theta_t = eval_violation(&x_t, iter)?;
             let phi_t = barrier_objective(fx_trial, &s_t, mu);
 
@@ -798,7 +901,7 @@ where
                 &eq_cons,
                 &iq_cons,
                 &bound_rows,
-                constraints,
+                rows,
                 config,
                 &mut fun_evals,
             )? {
@@ -846,7 +949,7 @@ where
         // Damped BFGS on the Lagrangian Hessian when no exact Hessian is
         // available (same Powell damping as the SQP solver).
         if lagrangian_hessian_fn.is_none() {
-            let lambda = user_multipliers(&y, &z, constraints);
+            let lambda = user_multipliers(&y, &z, constraints, row_scales, iter)?;
             let yv = super::qp_active_set::lagrangian_gradient_difference_checked(
                 &gx_new,
                 &gx,
@@ -929,7 +1032,9 @@ where
         active_bounds: active_bound_rows.len(),
         active_inequality_rows,
         active_bound_rows,
+        line_search_trials,
         line_search_backtracks,
+        failed_objective_trials,
         restoration_failures,
     };
     let native_multipliers =
@@ -953,9 +1058,65 @@ where
     ))
 }
 
+/// Borrowed constraint callbacks with optional normalization for each row.
+struct ConstraintRows<'a, T: RealScalar> {
+    constraint: &'a Constraint<T>,
+    scales: &'a [T],
+}
+
+impl<T: RealScalar> ConstraintRows<'_, T> {
+    fn values(&self, x: &[T], index: usize, iteration: usize) -> Result<Vec<T>, OptimError> {
+        let mut values =
+            super::qp_active_set::checked_constraint_values(self.constraint, x, index, iteration)?;
+        for (value, &scale) in values.iter_mut().zip(self.scales) {
+            *value = self.normalize(*value, scale, index, iteration)?;
+        }
+        Ok(values)
+    }
+
+    fn jacobian(
+        &self,
+        x: &[T],
+        index: usize,
+        iteration: usize,
+    ) -> Result<sonium_solvers_core::dense::DenseMatrix<T>, OptimError> {
+        let mut jac = super::qp_active_set::checked_constraint_jacobian(
+            self.constraint,
+            x,
+            x.len(),
+            index,
+            iteration,
+        )?;
+        for (row, &scale) in self.scales.iter().enumerate() {
+            for column in 0..x.len() {
+                jac[[row, column]] = self.normalize(jac[[row, column]], scale, index, iteration)?;
+            }
+        }
+        Ok(jac)
+    }
+
+    fn normalize(
+        &self,
+        value: T,
+        scale: T,
+        index: usize,
+        iteration: usize,
+    ) -> Result<T, OptimError> {
+        let normalized = value / scale;
+        if normalized.is_finite() {
+            Ok(normalized)
+        } else {
+            Err(OptimError::NumericalError {
+                iteration,
+                message: format!("constraint {index} normalization produced a non-finite entry"),
+            })
+        }
+    }
+}
+
 /// Equality-constraint values and Jacobian (rows ordered like `eq_cons`).
 fn eval_eq_rows<T: RealScalar>(
-    eq_cons: &[&Constraint<T>],
+    eq_cons: &[&ConstraintRows<'_, T>],
     x: &[T],
     me: usize,
     n: usize,
@@ -965,9 +1126,9 @@ fn eval_eq_rows<T: RealScalar>(
     let mut jac = sonium_solvers_core::dense::DenseMatrix::zeros(me, n);
     let mut row = 0;
     for (index, c) in eq_cons.iter().enumerate() {
-        let v = super::qp_active_set::checked_constraint_values(c, x, index, iteration)?;
-        let j = super::qp_active_set::checked_constraint_jacobian(c, x, n, index, iteration)?;
-        for k in 0..c.dim {
+        let v = c.values(x, index, iteration)?;
+        let j = c.jacobian(x, index, iteration)?;
+        for k in 0..c.constraint.dim {
             cv.push(v[k]);
             for jj in 0..n {
                 jac[[row, jj]] = j[[k, jj]];
@@ -981,7 +1142,7 @@ fn eval_eq_rows<T: RealScalar>(
 /// Inequality-constraint values and Jacobian: user rows (c(x) >= 0 form)
 /// followed by the bound rows `(var, bound_value, is_lower)`.
 fn eval_ineq_rows<T: RealScalar>(
-    iq_cons: &[&Constraint<T>],
+    iq_cons: &[&ConstraintRows<'_, T>],
     bound_rows: &[(usize, T, bool)],
     x: &[T],
     mi: usize,
@@ -992,9 +1153,9 @@ fn eval_ineq_rows<T: RealScalar>(
     let mut jac = sonium_solvers_core::dense::DenseMatrix::zeros(mi, n);
     let mut row = 0;
     for (index, c) in iq_cons.iter().enumerate() {
-        let v = super::qp_active_set::checked_constraint_values(c, x, index, iteration)?;
-        let j = super::qp_active_set::checked_constraint_jacobian(c, x, n, index, iteration)?;
-        for k in 0..c.dim {
+        let v = c.values(x, index, iteration)?;
+        let j = c.jacobian(x, index, iteration)?;
+        for k in 0..c.constraint.dim {
             cv.push(v[k]);
             for jj in 0..n {
                 jac[[row, jj]] = j[[k, jj]];
@@ -1013,15 +1174,15 @@ fn eval_ineq_rows<T: RealScalar>(
 /// L1 constraint violation: |c| for equalities, max(-c, 0) for
 /// inequalities.
 fn l1_violation<T: RealScalar>(
-    constraints: &[Constraint<T>],
+    constraints: &[ConstraintRows<'_, T>],
     x: &[T],
     iteration: usize,
 ) -> Result<T, OptimError> {
     let mut theta = T::zero();
     for (index, c) in constraints.iter().enumerate() {
-        let v = super::qp_active_set::checked_constraint_values(c, x, index, iteration)?;
+        let v = c.values(x, index, iteration)?;
         for &ci in v.iter() {
-            theta += match c.kind {
+            theta += match c.constraint.kind {
                 ConstraintKind::Equality => ci.abs(),
                 ConstraintKind::Inequality => T::max(-ci, T::zero()),
             };
@@ -1046,10 +1207,10 @@ fn feasibility_restoration<T, F>(
     f: &F,
     x_start: &[T],
     mu: T,
-    eq_cons: &[&Constraint<T>],
-    iq_cons: &[&Constraint<T>],
+    eq_cons: &[&ConstraintRows<'_, T>],
+    iq_cons: &[&ConstraintRows<'_, T>],
     bound_rows: &[(usize, T, bool)],
-    constraints: &[Constraint<T>],
+    constraints: &[ConstraintRows<'_, T>],
     config: &IpmConfig<T>,
     fun_evals: &mut usize,
 ) -> Result<Option<(Vec<T>, Vec<T>, Vec<T>, T)>, OptimError>
@@ -1058,8 +1219,8 @@ where
     F: Fn(&[T]) -> T,
 {
     let n = x_start.len();
-    let me: usize = eq_cons.iter().map(|c| c.dim).sum();
-    let mi_user: usize = iq_cons.iter().map(|c| c.dim).sum();
+    let me: usize = eq_cons.iter().map(|c| c.constraint.dim).sum();
+    let mi_user: usize = iq_cons.iter().map(|c| c.constraint.dim).sum();
     let mi = mi_user + bound_rows.len();
 
     let mut xr = x_start.to_vec();
@@ -1155,7 +1316,13 @@ where
 
 /// Multipliers in the order of the user-supplied `constraints` rows
 /// (equalities from `y`, inequalities from `z`; bound rows excluded).
-fn user_multipliers<T: RealScalar>(y: &[T], z: &[T], constraints: &[Constraint<T>]) -> Vec<T> {
+fn user_multipliers<T: RealScalar>(
+    y: &[T],
+    z: &[T],
+    constraints: &[Constraint<T>],
+    row_scales: &[T],
+    iteration: usize,
+) -> Result<Vec<T>, OptimError> {
     let mut lambda = Vec::new();
     let (mut iy, mut iz) = (0_usize, 0_usize);
     for c in constraints {
@@ -1175,7 +1342,27 @@ fn user_multipliers<T: RealScalar>(y: &[T], z: &[T], constraints: &[Constraint<T
             lambda.push(v);
         }
     }
-    lambda
+    convert_multipliers(&mut lambda, row_scales, iteration)?;
+    Ok(lambda)
+}
+
+fn convert_multipliers<T: RealScalar>(
+    multipliers: &mut [T],
+    row_scales: &[T],
+    iteration: usize,
+) -> Result<(), OptimError> {
+    for (index, (multiplier, &scale)) in multipliers.iter_mut().zip(row_scales).enumerate() {
+        *multiplier /= scale;
+        if !multiplier.is_finite() {
+            return Err(OptimError::NumericalError {
+                iteration,
+                message: format!(
+                    "constraint multiplier {index} is non-finite in the original units"
+                ),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Fraction-to-the-boundary step length: the largest `alpha <= 1` keeping

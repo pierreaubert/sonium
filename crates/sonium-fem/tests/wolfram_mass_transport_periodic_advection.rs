@@ -223,8 +223,8 @@ struct WolframReference {
 
 fn wolfram_reference() -> Option<WolframReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script = sonium_qa_support::corpus_dir()
-        .join("wolfram/mass_transport_periodic_advection.wls");
+    let script =
+        sonium_qa_support::corpus_dir().join("wolfram/mass_transport_periodic_advection.wls");
     let output = match Command::new(&executable)
         .arg("-file")
         .arg(script)

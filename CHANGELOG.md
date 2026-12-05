@@ -1,7 +1,25 @@
 # Changelog
 
-All notable changes to the OpenCourant-parity crates (`sonium-qa`,
-`sonium-fem`, `sonium-compute`, `sonium-bench`). Dates are UTC.
+Coordinated Sonium workspace releases and OpenCourant parity milestones. Dates are UTC.
+
+## 2026-12-05 — December review release
+
+The 40 crates below received minor version bumps. Their changelogs cover the
+numerical fixes, API changes and validation results for each package.
+
+| Version | Crates |
+| --- | --- |
+| 0.2.0 | `sonium-qa-support`, `sonium-sim-motor` |
+| 0.3.0 | `meshlang-compiler`, `meshlang-parser`, `sonium-audio`, `sonium-compute`, `sonium-coupling`, `sonium-demo-workers`, `sonium-fastmath`, `sonium-fft`, `sonium-materials`, `sonium-mesher`, `sonium-qa`, `sonium-roomeq`, `sonium-sim-jlr`, `sonium-sim-propellers`, `sonium-sim-speaker`, `sonium-sim-structural-mechanics`, `sonium-topology` |
+| 0.4.0 | `meshlang-ast`, `sonium-bench` |
+| 0.6.0 | `sonium-bem`, `sonium-roomsim`, `sonium-sim-pcfan`, `sonium-sim-room`, `sonium-solvers`, `sonium-solvers-core`, `sonium-solvers-direct`, `sonium-solvers-eigen`, `sonium-solvers-iterative`, `sonium-solvers-nonlinear`, `sonium-solvers-optimization`, `sonium-solvers-preconditioners`, `sonium-solvers-sparse`, `sonium-solvers-sys`, `sonium-solvers-time-integration`, `sonium-xem` |
+| 0.7.0 | `sonium-wave` |
+| 0.8.0 | `sonium-fem`, `sonium-sim-speaker-modeling` |
+
+The workspace scheduler fuzz target now checks quota, refund and device-loss
+behavior against an independent model. The speaker port’s independent 3D
+linear reference passed refinement, and its first nonlinear step converged.
+Full nonlinear port convergence and the 8 kHz speaker mesh qualification remain open.
 
 ## 2026-10-31 — Phase B remaining parts (audit §6 follow-up)
 

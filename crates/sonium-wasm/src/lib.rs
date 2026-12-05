@@ -270,7 +270,7 @@ pub use validation::{
     BrowserCaptureViewport,
 };
 use validation::{estimated_working_set_bytes, validate_simulation_config};
-pub use webgpu_preview::compute_webgpu_preview;
+pub use webgpu_preview::{compute_webgpu_preview, compute_webgpu_preview_with_signal};
 pub use worker_detect::{
     cross_origin_isolated, get_wasm_info, num_threads_available, probe_webgpu_adapter,
     recommended_chunk_size, recommended_slice_resolution, selected_execution_backend,

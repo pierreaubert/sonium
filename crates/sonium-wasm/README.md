@@ -47,9 +47,8 @@ runner flags before the crate path:
 
 ```bash
 rustup component add rust-src --toolchain nightly
-RUSTUP_TOOLCHAIN=nightly \
-RUSTFLAGS='-C target-feature=+atomics,+bulk-memory,+mutable-globals' \
-wasm-pack test --release --headless --chrome crates/sonium-wasm
+cd crates/sonium-wasm
+RUSTUP_TOOLCHAIN=nightly wasm-pack test --release --headless --chrome .
 ```
 
 Use `--firefox` or `--safari` for the corresponding browser runners.

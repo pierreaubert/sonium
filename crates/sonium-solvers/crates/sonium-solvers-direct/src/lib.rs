@@ -38,8 +38,8 @@ pub use api::{
     DenseFactorization, DenseRefinementResult, DirectFactorization, DirectSolveResult, MatrixClass,
     Ordering, SparseConfiguredFactorization, SparseConfiguredRefinementResult, SparseDirectConfig,
     SparseDirectError, SparseDirectMethod, SparseFactorization, SparseSymbolic, analyze_sparse,
-    dense_backward_error, factorize_dense, factorize_dense_configured, factorize_sparse,
-    factorize_sparse_configured,
+    dense_backward_error, dense_componentwise_backward_error, factorize_dense,
+    factorize_dense_configured, factorize_sparse, factorize_sparse_configured,
 };
 pub use cholesky::{
     CholeskyError, CholeskyFactorization, cholesky_factorize, cholesky_factorize_hermitian,

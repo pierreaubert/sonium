@@ -6,8 +6,8 @@
 //! Criterion's human-oriented output.
 
 use sonium_fastmath::{
-    dispatch_features, reset_slow_path_count, selected_backend, sincos_f64_slice, sincos_scalar,
-    slow_path_count,
+    SimdBackend, dispatch_features, reset_slow_path_count, selected_backend, sincos_f64_slice,
+    sincos_scalar, slow_path_count,
 };
 use std::hint::black_box;
 use std::time::Instant;
@@ -355,8 +355,75 @@ fn make_inputs(name: &str) -> Vec<f64> {
         .collect()
 }
 
+// Run each lane in a fresh process so the first measured call initializes
+// the Payne–Hanek constants. The ordinary setup call warms SIMD dispatch.
+fn report_fallback_probe(exceptional_lane: usize) {
+    let backend = selected_backend();
+    let width = match backend {
+        SimdBackend::Avx512 => 8,
+        SimdBackend::Avx2 => 4,
+        SimdBackend::Neon => 2,
+        SimdBackend::Scalar | SimdBackend::WasmSimd => 1,
+    };
+    assert!(exceptional_lane <= width, "lane must be in 0..={width}");
+
+    let mut input = [0.0; 9];
+    let mut sin = [0.0; 9];
+    let mut cos = [0.0; 9];
+    let input = &mut input[..=width];
+    let sin = &mut sin[..=width];
+    let cos = &mut cos[..=width];
+    for (lane, phase) in input.iter_mut().enumerate() {
+        *phase = 0.7 + lane as f64 * 0.125;
+    }
+    sincos_f64_slice(input, sin, cos);
+    reset_slow_path_count();
+    input[exceptional_lane] = 1e20;
+
+    let start = Instant::now();
+    sincos_f64_slice(black_box(input), black_box(sin), black_box(cos));
+    let first_ns = start.elapsed().as_nanos();
+    assert_eq!(slow_path_count(), 1, "expected one exceptional phase");
+
+    // MPFR 4.2.2, 256-bit reference from tests/fixtures/mpfr_sincos.rs.
+    let expected = (
+        f64::from_bits(0xbfe4a5e605fd6450),
+        f64::from_bits(0x3fe872720fc60d3d),
+    );
+    assert!((sin[exceptional_lane] - expected.0).abs() <= 64.0 * f64::EPSILON);
+    assert!((cos[exceptional_lane] - expected.1).abs() <= 64.0 * f64::EPSILON);
+    correctness_gate(input);
+
+    let start = Instant::now();
+    for _ in 0..SAMPLES {
+        sincos_f64_slice(black_box(input), black_box(sin), black_box(cos));
+    }
+    let warm_ns = start.elapsed().as_nanos() as f64 / SAMPLES as f64;
+    let route = if width == 1 {
+        "scalar"
+    } else if exceptional_lane == width {
+        "scalar_tail"
+    } else {
+        "vector_lane"
+    };
+    println!(
+        "{{\"backend\":\"{}\",\"route\":\"{route}\",\"width\":{width},\"lane\":{exceptional_lane},\"first_ns\":{first_ns},\"warm_ns_per_call\":{warm_ns:.3}}}",
+        backend.as_str()
+    );
+}
+
 fn main() {
     require_native_avx2();
+    let mut arguments = std::env::args().skip(1);
+    if arguments.next().as_deref() == Some("--fallback-probe") {
+        let lane = arguments
+            .next()
+            .expect("--fallback-probe requires a lane number")
+            .parse()
+            .expect("lane must be a nonnegative integer");
+        report_fallback_probe(lane);
+        return;
+    }
     let regimes = [
         "reduced",
         "coherent_ramp",

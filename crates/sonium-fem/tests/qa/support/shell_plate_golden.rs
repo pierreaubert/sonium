@@ -85,7 +85,8 @@ fn run_rings(rings: usize) -> Result<(f64, f64, f64, f64, usize), String> {
 }
 
 pub(super) fn run() -> Result<QaResult, String> {
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join("decks/shell_clamped_plate");
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa"))
+        .join("decks/shell_clamped_plate");
     let golden: Value = serde_json::from_str(
         &std::fs::read_to_string(root.join("golden.json")).map_err(|e| e.to_string())?,
     )

@@ -68,7 +68,8 @@ impl CudaBackend {
                 format!("#define TET_NODES {N}\n{SOURCE}"),
                 CompileOptions::default(),
             )
-        })?.map_err(failed)?;
+        })?
+        .map_err(failed)?;
         let module = self.context().load_module(ptx).map_err(failed)?;
         let action = module.load_function("sonium_tet_c64").map_err(failed)?;
         let assembly = module.load_function("sonium_tet_csr_c64").map_err(failed)?;
@@ -624,7 +625,14 @@ mod tests {
         };
         let pool = MemoryPool::new(backend, crate::MemoryPoolConfig::with_cap(1 << 24)).unwrap();
         let backend = pool.backend();
-        assert!(backend.tet_kernels.lock().unwrap().iter().all(Option::is_none));
+        assert!(
+            backend
+                .tet_kernels
+                .lock()
+                .unwrap()
+                .iter()
+                .all(Option::is_none)
+        );
         assert!(backend.try_prepare_tet_kernels::<5>().is_err());
         let before = backend.begin_runtime_stats();
         let first = backend.tet_kernel_functions::<N>().unwrap();

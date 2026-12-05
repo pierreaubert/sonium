@@ -30,13 +30,14 @@ use sonium_sim_speaker_modeling::fem_bem_coupling::{
     CylinderFixtureDiscretization, RomPromotionPolicy,
 };
 use sonium_sim_speaker_modeling::{
-    BROADBAND_GATE_FREQUENCIES_HZ, CoupledProductConstraintReport, CoupledProductLimits,
-    CoupledProductMetrics, MonolithicEvidenceGate, ProductBodyFittedMeshLevel, ProductDesign,
-    SpeakerToleranceSpec, SpeakerUncertaintyCase, UncertaintySampling, generate_uncertainty_cases,
+    BROADBAND_GATE_FREQUENCIES_HZ, BROADBAND_GATE_MAX_ADJACENT_ERROR,
+    CoupledProductConstraintReport, CoupledProductLimits, CoupledProductMetrics,
+    MonolithicEvidenceGate, ProductBodyFittedMeshLevel, ProductDesign, SpeakerToleranceSpec,
+    SpeakerUncertaintyCase, UncertaintySampling, generate_uncertainty_cases,
 };
 
 const PLAN_VERSION: u32 = 1;
-const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 1;
+const CACHE_IDENTITY_SCHEMA_VERSION: u32 = 2;
 const WAVEGUIDE_PARAMETER_COUNT: usize = 5;
 const REFERENCE_PANEL_MODE_ORDER: usize = 3;
 // The 25-candidate two-frequency product run changed preference scores by
@@ -502,6 +503,15 @@ pub struct CandidateMetrics {
     pub maximum_pir_slope_db_per_octave: f64,
     pub on_axis_db: Vec<f64>,
     pub pir_db: Vec<f64>,
+    /// Frequency grid used by these particular diagnostic curves and scores.
+    #[serde(default)]
+    pub scored_frequencies_hz: Vec<f64>,
+    /// Actual assembly route per scored frequency, when recorded by the solver.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assembly_by_frequency: Vec<simulation::FrequencyAssembly>,
+    /// Why a requested reusable operator was not prepared, when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation_rejection: Option<String>,
     /// Modeling-owned product metrics used by optional acceptance limits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coupled_product_metrics: Option<CoupledProductMetrics>,
@@ -662,6 +672,15 @@ pub struct BroadbandMeshGateDiagnostics {
     pub far_field_last_step_errors: Vec<(f64, f64)>,
     /// Physical solve or gate failure; absent on a passing sweep.
     pub failure: Option<String>,
+    /// Model identity of the particular candidate used for mesh evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate_model_sha256: Option<String>,
+    /// Digest of the retained mesh reference artifact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference_sha256: Option<String>,
+    /// Frequencies used to compute the ranking score checked by this gate.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scored_frequencies_hz: Vec<f64>,
 }
 
 impl ValidationDiagnostics {
@@ -689,6 +708,9 @@ pub struct StagedOptimizationSummary {
     pub resumed: bool,
     pub evaluations: usize,
     pub accepted: bool,
+    /// True when the reported ranking remains exploratory.
+    #[serde(default = "default_diagnostic_ranking")]
+    pub diagnostic_ranking: bool,
     pub preview_only: bool,
     pub best_normalized_parameters: Vec<f64>,
     pub best_metrics: CandidateMetrics,
@@ -705,6 +727,10 @@ pub struct StagedOptimizationSummary {
     /// optimization-history gallery plots.
     #[serde(default)]
     pub objective_history: Vec<f64>,
+}
+
+fn default_diagnostic_ranking() -> bool {
+    true
 }
 
 /// Returned model and persisted summary.
@@ -1095,6 +1121,22 @@ trait CandidateEvaluator {
         solver: &SolverConfig,
     ) -> Result<SimulationResult, OptimizationError>;
 
+    fn evaluate_checked_grid(
+        &mut self,
+        model: &LoudspeakerModel,
+        resolution: &StageResolution,
+        solver: &SolverConfig,
+    ) -> Result<SimulationResult, OptimizationError> {
+        let result = self.evaluate(model, resolution, solver)?;
+        let expected = scoring_frequency_grid(model, resolution);
+        if !frequency_grids_match(&expected, &result.frequencies) {
+            return Err(OptimizationError::new(
+                "candidate simulation did not resolve the requested scoring frequency grid",
+            ));
+        }
+        Ok(result)
+    }
+
     /// Number of independent RHS loads solved at each frequency point.
     /// The production two-driver BEM path uses one RHS per driver.
     fn rhs_count(&self, model: &LoudspeakerModel) -> usize {
@@ -1302,7 +1344,14 @@ impl<'a> RunContext<'a> {
             &self.identity.cache_identity,
             &solver_identity,
         );
-        if let Some(record) = self.cache.get(&cache_key) {
+        if let Some(record) = self.cache.get(&cache_key)
+            && record.metrics.as_ref().is_none_or(|metrics| {
+                frequency_grids_match(
+                    &scoring_frequency_grid(self.base, resolution),
+                    &metrics.scored_frequencies_hz,
+                )
+            })
+        {
             return record
                 .metrics
                 .clone()
@@ -1522,7 +1571,10 @@ impl<'a> RunContext<'a> {
         Vec<ScenarioEvaluationRecord>,
     ) {
         if self.uncertainty_cases.is_empty() {
-            return match self.evaluator.evaluate(model, resolution, solver) {
+            return match self
+                .evaluator
+                .evaluate_checked_grid(model, resolution, solver)
+            {
                 Ok(result) => {
                     self.exact_residual_evaluations += result.exact_residual_evaluations;
                     if let Some(timings) = result.provenance.timings {
@@ -1564,7 +1616,7 @@ impl<'a> RunContext<'a> {
         for case in &self.uncertainty_cases {
             let result = apply_uncertainty_case(model, case).and_then(|scenario_model| {
                 self.evaluator
-                    .evaluate(&scenario_model, resolution, solver)
+                    .evaluate_checked_grid(&scenario_model, resolution, solver)
                     .and_then(|result| {
                         let exact_residual_evaluations = result.exact_residual_evaluations;
                         if let Some(timings) = result.provenance.timings {
@@ -2103,6 +2155,7 @@ fn optimize_with_evaluator(
                 evaluate_broadband_product_gate(
                     &best_candidate,
                     &validation.broadband_product_mesh_levels,
+                    &candidate_metrics.scored_frequencies_hz,
                     output_dir,
                 )?
             } else {
@@ -2110,6 +2163,9 @@ fn optimize_with_evaluator(
                     passed: false,
                     maximum_adjacent_errors: Vec::new(),
                     far_field_last_step_errors: Vec::new(),
+                    candidate_model_sha256: None,
+                    reference_sha256: None,
+                    scored_frequencies_hz: candidate_metrics.scored_frequencies_hz.clone(),
                     failure: Some(
                         "other product acceptance gates failed; broadband solve was not run".into(),
                     ),
@@ -2117,10 +2173,22 @@ fn optimize_with_evaluator(
             });
         }
         accepted = diagnostics.accepted();
+        if plan.design_space == DesignSpace::Product {
+            let gate = diagnostics
+                .broadband_mesh_gate
+                .as_ref()
+                .expect("product validation always records its gate");
+            accepted &= gate.candidate_model_sha256.as_deref()
+                == Some(serialized_model_digest(&best_candidate)?.as_str())
+                && frequency_grids_match(
+                    &candidate_metrics.scored_frequencies_hz,
+                    &gate.scored_frequencies_hz,
+                )
+                && gate.reference_sha256.is_some();
+        }
         validation_diagnostics = Some(diagnostics);
         best.1 = candidate_metrics;
         if accepted {
-            write_json(&output_dir.join("optimised_model.json"), &best_candidate)?;
             if write_cea {
                 write_validation_cea(
                     output_dir,
@@ -2134,7 +2202,14 @@ fn optimize_with_evaluator(
                         .as_ref()
                         .is_some_and(product_limits_require_reference_evidence),
                 )?;
+                if let Some(gate) = validation_diagnostics
+                    .as_ref()
+                    .and_then(|diagnostics| diagnostics.broadband_mesh_gate.as_ref())
+                {
+                    write_json(&output_dir.join("final/mesh_qualification.json"), gate)?;
+                }
             }
+            write_json(&output_dir.join("optimised_model.json"), &best_candidate)?;
         }
     }
     let elapsed_seconds = total_started.elapsed().as_secs_f64();
@@ -2185,6 +2260,7 @@ fn optimize_with_evaluator(
         resumed: resume,
         evaluations: context.records.len(),
         accepted,
+        diagnostic_ranking: !accepted,
         preview_only,
         best_normalized_parameters: best.0.clone(),
         best_metrics: best.1,
@@ -2218,6 +2294,9 @@ fn reported_product_broadband_gate(
                 passed: false,
                 maximum_adjacent_errors: Vec::new(),
                 far_field_last_step_errors: Vec::new(),
+                candidate_model_sha256: None,
+                reference_sha256: None,
+                scored_frequencies_hz: Vec::new(),
                 failure: Some("product preview has no broadband validation stage".into()),
             })
     })
@@ -2345,6 +2424,19 @@ fn aggregate_robust_metrics(
         .first()
         .ok_or_else(|| OptimizationError::new("robust evaluation has no successful scenarios"))?;
     let mut aggregate = (*first).clone();
+    if successful
+        .iter()
+        .any(|metrics| metrics.assembly_by_frequency != first.assembly_by_frequency)
+    {
+        // The individual scenario records retain their distinct routes.
+        aggregate.assembly_by_frequency.clear();
+    }
+    if successful
+        .iter()
+        .any(|metrics| metrics.preparation_rejection != first.preparation_rejection)
+    {
+        aggregate.preparation_rejection = None;
+    }
     aggregate.smooth_objective = successful
         .iter()
         .map(|metrics| metrics.smooth_objective)
@@ -2490,6 +2582,9 @@ fn metrics_from_curves(
         maximum_pir_slope_db_per_octave,
         on_axis_db: spinorama.on_axis.clone(),
         pir_db: spinorama.pir.clone(),
+        scored_frequencies_hz: result.frequencies.clone(),
+        assembly_by_frequency: result.provenance.assembly_by_frequency.clone(),
+        preparation_rejection: result.provenance.preparation_rejection.clone(),
         coupled_product_metrics,
     })
 }
@@ -2528,6 +2623,73 @@ fn maximum_octave_slope(frequencies: &[f64], values: &[f64]) -> Result<f64, Opti
     Ok(maximum)
 }
 
+fn scoring_frequency_grid(model: &LoudspeakerModel, resolution: &StageResolution) -> Vec<f64> {
+    let mut simulation = model.simulation.clone();
+    simulation.freq_start = resolution.frequency_start_hz;
+    simulation.freq_end = resolution.frequency_end_hz;
+    simulation.freq_points = resolution.frequency_points;
+    simulation.frequencies()
+}
+
+fn frequency_matches(expected: f64, actual: f64) -> bool {
+    // Match log-grid evaluations and exact gate anchors within roundoff.
+    expected.is_finite()
+        && actual.is_finite()
+        && (expected - actual).abs() <= 16.0 * f64::EPSILON * expected.abs()
+}
+
+fn frequency_grids_match(expected: &[f64], actual: &[f64]) -> bool {
+    expected.len() == actual.len()
+        && actual.windows(2).all(|pair| pair[0] < pair[1])
+        && expected
+            .iter()
+            .zip(actual)
+            .all(|(&expected, &actual)| frequency_matches(expected, actual))
+}
+
+fn mesh_gate_frequency_grid(scored_frequencies: &[f64]) -> Vec<f64> {
+    let mut frequencies = BROADBAND_GATE_FREQUENCIES_HZ.to_vec();
+    for &frequency in scored_frequencies {
+        if !frequencies
+            .iter()
+            .any(|&anchor| frequency_matches(anchor, frequency))
+        {
+            frequencies.push(frequency);
+        }
+    }
+    frequencies.sort_by(f64::total_cmp);
+    frequencies
+}
+
+fn check_gate_frequency_coverage(
+    scored_frequencies: &[f64],
+    observable_errors: &[(f64, f64)],
+    far_field_errors: &[(f64, f64)],
+) -> Result<(), String> {
+    if scored_frequencies.is_empty() {
+        return Err("product release ranking has no scored frequency grid".into());
+    }
+    for &frequency in scored_frequencies {
+        for (quantity, errors) in [
+            ("adjacent observable", observable_errors),
+            ("final exterior", far_field_errors),
+        ] {
+            let &(_, change) = errors
+                .iter()
+                .find(|&&(solved, _)| frequency_matches(frequency, solved))
+                .ok_or_else(|| {
+                    format!("missing {quantity} mesh evidence at scored frequency {frequency} Hz")
+                })?;
+            if !change.is_finite() || !(0.0..=BROADBAND_GATE_MAX_ADJACENT_ERROR).contains(&change) {
+                return Err(format!(
+                    "{quantity} change {change:.4} at scored frequency {frequency} Hz exceeds product qualification"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn penalty_metrics(normalized: &[f64]) -> CandidateMetrics {
     let deterministic = normalized
         .iter()
@@ -2542,6 +2704,9 @@ fn penalty_metrics(normalized: &[f64]) -> CandidateMetrics {
         maximum_pir_slope_db_per_octave: OBJECTIVE_FAILURE_PENALTY.sqrt(),
         on_axis_db: Vec::new(),
         pir_db: Vec::new(),
+        scored_frequencies_hz: Vec::new(),
+        assembly_by_frequency: Vec::new(),
+        preparation_rejection: None,
         coupled_product_metrics: None,
     }
 }
@@ -2591,23 +2756,29 @@ fn acceptance_diagnostics(
 fn evaluate_broadband_product_gate(
     candidate: &LoudspeakerModel,
     mesh_levels: &[ProductBodyFittedMeshLevel],
+    scored_frequencies: &[f64],
     output_dir: &Path,
 ) -> Result<BroadbandMeshGateDiagnostics, OptimizationError> {
+    let candidate_model_sha256 = Some(serialized_model_digest(candidate)?);
     let Some(product) = candidate.product_design.as_ref() else {
         return Ok(BroadbandMeshGateDiagnostics {
             passed: false,
             maximum_adjacent_errors: Vec::new(),
             far_field_last_step_errors: Vec::new(),
+            candidate_model_sha256,
+            reference_sha256: None,
+            scored_frequencies_hz: scored_frequencies.to_vec(),
             failure: Some(
                 "product candidate has no product design for broadband mesh evidence".into(),
             ),
         });
     };
+    let frequencies = mesh_gate_frequency_grid(scored_frequencies);
     let sweep = match product.solve_body_fitted_monolithic_mesh_convergence_with_source(
         mesh_levels,
         candidate.simulation.speed_of_sound,
         candidate.simulation.air_density,
-        &BROADBAND_GATE_FREQUENCIES_HZ,
+        &frequencies,
         Complex64::new(1.0, 0.0),
         sonium_fem::basis::PolynomialDegree::P1,
         |level| {
@@ -2634,12 +2805,18 @@ fn evaluate_broadband_product_gate(
                 passed: false,
                 maximum_adjacent_errors: Vec::new(),
                 far_field_last_step_errors: Vec::new(),
+                candidate_model_sha256,
+                reference_sha256: None,
+                scored_frequencies_hz: scored_frequencies.to_vec(),
                 failure: Some(format!("broadband product mesh solve failed: {error}")),
             });
         }
     };
-    write_json(&output_dir.join("broadband_mesh_reference.json"), &sweep)?;
-    let maximum_adjacent_errors = sweep
+    let reference = serde_json::to_vec_pretty(&sweep)
+        .map_err(|error| OptimizationError::new(error.to_string()))?;
+    let reference_sha256 = Some(crate::held_out_validation::sha256_hex(&reference));
+    fs::write(output_dir.join("broadband_mesh_reference.json"), reference).map_err(io_error)?;
+    let maximum_adjacent_errors: Vec<_> = sweep
         .mesh_convergence
         .iter()
         .map(|ladder| {
@@ -2649,7 +2826,7 @@ fn evaluate_broadband_product_gate(
             )
         })
         .collect();
-    let far_field_last_step_errors = sweep
+    let far_field_last_step_errors: Vec<_> = sweep
         .mesh_convergence
         .iter()
         .filter_map(|ladder| {
@@ -2660,12 +2837,23 @@ fn evaluate_broadband_product_gate(
         })
         .collect();
     let gate_result = sweep
-        .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product());
+        .validate_monolithic_product_evidence(MonolithicEvidenceGate::strict_broadband_product())
+        .map_err(|error| error.to_string())
+        .and_then(|()| {
+            check_gate_frequency_coverage(
+                scored_frequencies,
+                &maximum_adjacent_errors,
+                &far_field_last_step_errors,
+            )
+        });
     Ok(BroadbandMeshGateDiagnostics {
         passed: gate_result.is_ok(),
         maximum_adjacent_errors,
         far_field_last_step_errors,
-        failure: gate_result.err().map(|error| error.to_string()),
+        failure: gate_result.err(),
+        candidate_model_sha256,
+        reference_sha256,
+        scored_frequencies_hz: scored_frequencies.to_vec(),
     })
 }
 
@@ -2741,6 +2929,7 @@ fn feasible_product_point(
     used: &[Vec<f64>],
     seed: usize,
 ) -> Result<Vec<f64>, OptimizationError> {
+    let mut first_rejection = None;
     for offset in 0..initial.len() {
         let dimension = (seed + offset) % initial.len();
         for step in [0.20, 0.10, 0.05, 0.025] {
@@ -2753,15 +2942,23 @@ fn feasible_product_point(
                 {
                     continue;
                 }
-                if bounds.apply(&point, base).is_ok() {
-                    return Ok(point);
+                match bounds.apply(&point, base) {
+                    Ok(_) => return Ok(point),
+                    Err(error) => {
+                        first_rejection.get_or_insert(error);
+                    }
                 }
             }
         }
     }
-    Err(OptimizationError::new(
-        "no feasible product-design perturbation within declared variable bounds",
-    ))
+    Err(OptimizationError::new(first_rejection.map_or_else(
+        || "no distinct product-design perturbation within declared variable bounds".into(),
+        |error| {
+            format!(
+                "no feasible product-design perturbation within declared variable bounds: {error}"
+            )
+        },
+    )))
 }
 
 fn evaluation_key(
@@ -2843,6 +3040,9 @@ fn solver_cache_identity(config: &SolverConfig) -> String {
         config.max_frequency_lanes,
         config.frequency_sweep_memory_fraction,
     );
+    if config.verify_exact_hmatrix_endpoints {
+        identity.push_str(";verify_exact_endpoints=true");
+    }
     if config.speaker_hmatrix_hierarchical_targets {
         identity.push_str(";hierarchical_targets=true");
     }
@@ -2890,22 +3090,29 @@ fn prepare_checkpoint(
                 "resume checkpoint model/config/cache identity does not match exactly",
             ));
         }
-    } else {
-        for name in [
-            "optimization_summary.json",
-            "best_candidate_model.json",
-            "optimised_model.json",
-        ] {
-            let stale = output.join(name);
-            if stale.exists() {
-                fs::remove_file(stale).map_err(io_error)?;
-            }
+    }
+    // A valid resume can replace or reject the previous winner. Remove the
+    // old release evidence before any new ranking is evaluated.
+    for name in [
+        "optimization_summary.json",
+        "optimised_model.json",
+        "broadband_mesh_reference.json",
+    ] {
+        let stale = output.join(name);
+        if stale.exists() {
+            fs::remove_file(stale).map_err(io_error)?;
         }
-        for name in ["baseline", "final"] {
-            let stale = output.join(name);
-            if stale.exists() {
-                fs::remove_dir_all(stale).map_err(io_error)?;
-            }
+    }
+    for name in ["baseline", "final"] {
+        let stale = output.join(name);
+        if stale.exists() {
+            fs::remove_dir_all(stale).map_err(io_error)?;
+        }
+    }
+    if !resume {
+        let stale_best_candidate = output.join("best_candidate_model.json");
+        if stale_best_candidate.exists() {
+            fs::remove_file(stale_best_candidate).map_err(io_error)?;
         }
         write_json(&checkpoint_path, identity)?;
         write_json(&output.join("optimization_plan.json"), plan)?;
@@ -2973,6 +3180,12 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), OptimizationEr
     fs::write(path, data).map_err(io_error)
 }
 
+fn serialized_model_digest(value: &LoudspeakerModel) -> Result<String, OptimizationError> {
+    let bytes = serde_json::to_vec_pretty(value)
+        .map_err(|error| OptimizationError::new(format!("JSON serialization failed: {error}")))?;
+    Ok(crate::held_out_validation::sha256_hex(&bytes))
+}
+
 fn write_validation_cea(
     output: &Path,
     baseline: &LoudspeakerModel,
@@ -2986,6 +3199,14 @@ fn write_validation_cea(
     let mut evaluator = ProductionEvaluator::new(baseline, &bounds, require_reference_sweep)?;
     let baseline_result = evaluator.evaluate(baseline, resolution, solver)?;
     let candidate_result = evaluator.evaluate(candidate, resolution, solver)?;
+    let expected = scoring_frequency_grid(candidate, resolution);
+    if !frequency_grids_match(&expected, &baseline_result.frequencies)
+        || !frequency_grids_match(&expected, &candidate_result.frequencies)
+    {
+        return Err(OptimizationError::new(
+            "CEA validation export did not resolve the qualified scoring frequency grid",
+        ));
+    }
     cea2034_output::write_cea2034_files(&output.join("baseline"), &baseline_result)
         .map_err(io_error)?;
     cea2034_output::write_cea2034_files(&output.join("final"), &candidate_result)
@@ -3315,6 +3536,9 @@ mod tests {
                 maximum_adjacent_errors: vec![(16_000.0, 0.03)],
                 far_field_last_step_errors: Vec::new(),
                 failure: Some("16 kHz did not converge".into()),
+                candidate_model_sha256: None,
+                reference_sha256: None,
+                scored_frequencies_hz: Vec::new(),
             }),
         };
         assert!(!diagnostics.accepted());
@@ -3323,7 +3547,86 @@ mod tests {
     }
 
     #[test]
+    fn product_release_rank_checks_every_scored_frequency() {
+        let scored = [4_000.0, 6_500.0, 8_000.0];
+        let grid = mesh_gate_frequency_grid(&scored);
+        assert_eq!(grid.iter().filter(|&&value| value == 8_000.0).count(), 1);
+        assert!(grid.contains(&6_500.0));
+        let mut adjacent = [
+            (4_000.0, 0.01018967),
+            (6_500.0, 0.011),
+            (8_000.0, 1.30617533),
+        ];
+        let mut exterior = [
+            (4_000.0, 0.01362800),
+            (6_500.0, 0.008),
+            (8_000.0, 0.03487449),
+        ];
+        assert!(
+            check_gate_frequency_coverage(&scored, &adjacent, &exterior)
+                .unwrap_err()
+                .contains("8000 Hz")
+        );
+        adjacent[2].1 = 0.01;
+        assert!(
+            check_gate_frequency_coverage(&scored, &adjacent, &exterior)
+                .unwrap_err()
+                .contains("8000 Hz")
+        );
+        exterior[2].1 = 0.01;
+        assert!(check_gate_frequency_coverage(&scored, &adjacent, &exterior).is_ok());
+        assert!(
+            check_gate_frequency_coverage(&scored, &adjacent, &exterior[..1])
+                .unwrap_err()
+                .contains("6500 Hz")
+        );
+        assert!(!frequency_grids_match(&scored, &[4_000.0, 8_000.0]));
+    }
+
+    #[test]
+    #[ignore = "requires the retained product mesh-reference artifact"]
+    fn replay_saved_product_mesh_qualification() {
+        use sonium_sim_speaker_modeling::ProductReferenceSweep;
+
+        let path = std::env::var_os("SONIUM_SPEAKER_REPLAY_REFERENCE")
+            .expect("set SONIUM_SPEAKER_REPLAY_REFERENCE to the saved mesh reference JSON");
+        let bytes = fs::read(path).expect("read the saved reference");
+        let sweep: ProductReferenceSweep =
+            serde_json::from_slice(&bytes).expect("parse the saved reference");
+        let failure =
+            sweep
+                .validate_monolithic_product_evidence(
+                    MonolithicEvidenceGate::strict_broadband_product(),
+                )
+                .expect_err("the retained candidate fails broadband qualification");
+        assert!(failure.to_string().contains("8000 Hz"), "{failure}");
+        let ladder = sweep
+            .mesh_convergence
+            .iter()
+            .find(|ladder| ladder.frequency_hz == 8_000.0)
+            .unwrap();
+        let exterior_change = ladder.last_step_far_field_error().unwrap();
+        assert!(exterior_change > BROADBAND_GATE_MAX_ADJACENT_ERROR);
+        assert!(ladder.maximum_adjacent_observable_error > BROADBAND_GATE_MAX_ADJACENT_ERROR);
+        for level in &ladder.levels {
+            eprintln!(
+                "{}: |p|={} Pa, coupled residual={:.3e}",
+                level.label, level.point.mean_abs_pressure_pa, level.point.relative_residual,
+            );
+        }
+        eprintln!(
+            "Reference SHA-256 {}, 8 kHz exterior change {exterior_change:.6}, maximum adjacent change {:.6}",
+            crate::held_out_validation::sha256_hex(&bytes),
+            ladder.maximum_adjacent_observable_error,
+        );
+    }
+
+    #[test]
     fn product_preview_reports_an_unpassed_broadband_gate() {
+        let mut plan = OptimizationPlanV1::product_preview();
+        plan.coarse.resolution.frequency_end_hz = 8_000.0;
+        plan.validate()
+            .expect("an exploratory band may extend to 8 kHz");
         let gate = reported_product_broadband_gate(DesignSpace::Product, None)
             .expect("every product result reports its gate");
         assert!(!gate.passed);
@@ -3390,6 +3693,9 @@ mod tests {
                     maximum_pir_slope_db_per_octave: slope,
                     on_axis_db: vec![on_axis],
                     pir_db: vec![pir],
+                    scored_frequencies_hz: vec![500.0],
+                    assembly_by_frequency: Vec::new(),
+                    preparation_rejection: None,
                     coupled_product_metrics: None,
                 }),
                 exact_residual_evaluations: 0,
@@ -3618,6 +3924,9 @@ mod tests {
             maximum_pir_slope_db_per_octave: 1.0,
             on_axis_db: vec![80.0, 80.0],
             pir_db: vec![78.0, 78.0],
+            scored_frequencies_hz: vec![200.0, 500.0],
+            assembly_by_frequency: Vec::new(),
+            preparation_rejection: None,
             coupled_product_metrics: None,
         };
         let candidate = CandidateMetrics {
@@ -3651,6 +3960,9 @@ mod tests {
             maximum_pir_slope_db_per_octave: 1.0,
             on_axis_db: vec![80.0, 80.0],
             pir_db: vec![78.0, 78.0],
+            scored_frequencies_hz: vec![200.0, 500.0],
+            assembly_by_frequency: Vec::new(),
+            preparation_rejection: None,
             coupled_product_metrics: Some(metrics.clone()),
         };
         let candidate = CandidateMetrics {
@@ -3680,6 +3992,9 @@ mod tests {
             maximum_pir_slope_db_per_octave: 1.0,
             on_axis_db: vec![80.0, 80.0],
             pir_db: vec![78.0, 78.0],
+            scored_frequencies_hz: vec![200.0, 500.0],
+            assembly_by_frequency: Vec::new(),
+            preparation_rejection: None,
             coupled_product_metrics: Some(Default::default()),
         };
         let criteria = AcceptanceCriteria {
@@ -3784,7 +4099,7 @@ mod tests {
         CheckpointIdentity {
             model_identity: stable_json_identity(&sample_model()).unwrap(),
             plan_identity: stable_json_identity(plan).unwrap(),
-            cache_identity: "cache-schema-v1;conventions=speaker-conventions-v1;fake-evaluator:v1;backend=synthetic;coupling=none;rom=none".into(),
+            cache_identity: "cache-schema-v2;conventions=speaker-conventions-v1;fake-evaluator:v1;backend=synthetic;coupling=none;rom=none".into(),
         }
     }
 
@@ -3860,6 +4175,47 @@ mod tests {
     }
 
     #[test]
+    fn valid_resume_invalidates_previous_release_before_ranking() {
+        let root = std::env::temp_dir().join(format!(
+            "sonium-staged-release-resume-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let plan = OptimizationPlanV1::waveguide_preview();
+        let identity = fake_checkpoint_identity(&plan);
+        prepare_checkpoint(&root, &plan, &identity, false).unwrap();
+        fs::create_dir(root.join("final")).unwrap();
+        for path in [
+            "optimization_summary.json",
+            "optimised_model.json",
+            "broadband_mesh_reference.json",
+            "final/mesh_qualification.json",
+            "optimization_history.jsonl",
+            "best_candidate_model.json",
+        ] {
+            fs::write(root.join(path), b"prior run").unwrap();
+        }
+
+        let mut wrong_identity = identity.clone();
+        wrong_identity.plan_identity.push_str("-wrong");
+        assert!(prepare_checkpoint(&root, &plan, &wrong_identity, true).is_err());
+        assert!(root.join("optimised_model.json").exists());
+        prepare_checkpoint(&root, &plan, &identity, true).unwrap();
+        for invalidated in [
+            "optimization_summary.json",
+            "optimised_model.json",
+            "broadband_mesh_reference.json",
+            "final",
+        ] {
+            assert!(!root.join(invalidated).exists());
+        }
+        assert!(root.join("optimization_history.jsonl").exists());
+        assert!(root.join("best_candidate_model.json").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn legacy_history_without_cache_identity_is_rejected() {
         let root = std::env::temp_dir().join(format!(
             "sonium-waveguide-legacy-cache-{}",
@@ -3917,6 +4273,7 @@ mod tests {
         .unwrap();
         assert!(first.summary.preview_only);
         assert!(!first.summary.accepted);
+        assert!(first.summary.diagnostic_ranking);
         assert!(first.summary.evaluations <= 1 + 4 + plan.coarse.max_iterations);
         assert!(first.summary.best_metrics.smooth_objective.is_finite());
         let history = load_records(&root, &fake_checkpoint_identity(&plan)).unwrap();
@@ -3941,11 +4298,58 @@ mod tests {
         )
         .unwrap();
         assert!(resumed.summary.resumed);
+        assert!(resumed.summary.diagnostic_ranking);
         assert_eq!(resumed_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            resumed.summary.best_normalized_parameters,
+            first.summary.best_normalized_parameters
+        );
+        assert!(frequency_grids_match(
+            &first.summary.best_metrics.scored_frequencies_hz,
+            &resumed.summary.best_metrics.scored_frequencies_hz,
+        ));
+        assert!(
+            (resumed.summary.best_metrics.preference_score
+                - first.summary.best_metrics.preference_score)
+                .abs()
+                < 1.0e-12
+        );
         assert_eq!(resumed.summary.evaluations, first.summary.evaluations);
         assert_eq!(
             resumed.summary.telemetry.candidate_evaluations,
             first.summary.telemetry.candidate_evaluations
+        );
+        let mut history = load_records(&root, &fake_checkpoint_identity(&plan)).unwrap();
+        let corrupt = history
+            .iter_mut()
+            .find_map(|record| record.metrics.as_mut())
+            .unwrap();
+        corrupt.scored_frequencies_hz[0] = 8_000.0;
+        corrupt.preference_score = 1_000_000.0;
+        let rewritten = history
+            .iter()
+            .map(|record| serde_json::to_string(record).unwrap() + "\n")
+            .collect::<String>();
+        fs::write(root.join("optimization_history.jsonl"), rewritten).unwrap();
+        let repaired_calls = Arc::new(AtomicUsize::new(0));
+        let repaired = optimize_with_evaluator(
+            &sample_model(),
+            &plan,
+            &root,
+            true,
+            Box::new(FakeEvaluator {
+                calls: Arc::clone(&repaired_calls),
+                fail_call: None,
+            }),
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(repaired_calls.load(Ordering::SeqCst), 1);
+        assert!(repaired.summary.best_metrics.preference_score < 1_000_000.0);
+        assert_eq!(
+            repaired.summary.best_normalized_parameters,
+            first.summary.best_normalized_parameters
         );
         fs::remove_dir_all(root).unwrap();
     }

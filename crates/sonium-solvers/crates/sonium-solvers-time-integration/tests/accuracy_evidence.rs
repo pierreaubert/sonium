@@ -274,3 +274,198 @@ fn zero_steps_returns_initial_state() {
     assert_eq!(result.steps_completed, 0);
     assert_eq!(result.displacement, initial.displacement);
 }
+
+#[test]
+fn newmark_equilibrium_initial_gradient_matches_physical_direction() {
+    let mass = 2.0;
+    let damping = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[0.6]), 0.0);
+    let stiffness = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[5.0]), 0.0);
+    let norm_damping = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[0.6 / mass]), 0.0);
+    let norm_stiffness = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[5.0 / mass]), 0.0);
+    let config = NewmarkConfig::average_acceleration(0.08, 32).with_history();
+    let eff =
+        1.0 + config.gamma * config.dt * 0.6 / mass + config.beta * config.dt.powi(2) * 5.0 / mass;
+    let [u_weight, v_weight, a_weight] = [1.0, -0.2, 0.15];
+    let trajectory = |u0, v0, f0| {
+        let a0 = (f0 - damping.matvec(&[v0])[0] - stiffness.matvec(&[u0])[0]) / mass;
+        try_newmark_integrate(
+            Some(&norm_damping),
+            &norm_stiffness,
+            |t| vec![(1.3 + t) / mass],
+            &NewmarkInitial {
+                displacement: vec![u0],
+                velocity: vec![v0],
+                acceleration: vec![a0],
+            },
+            |rhs: &[f64]| vec![rhs[0] / eff],
+            &config,
+        )
+        .unwrap()
+    };
+    let [u0, v0, f0] = [0.3, -0.4, 1.3];
+    let primal = trajectory(u0, v0, f0);
+    let adjoint = newmark_adjoint(
+        Some(&norm_damping),
+        &norm_stiffness,
+        &primal,
+        &[u_weight],
+        &[v_weight],
+        &[a_weight],
+        |rhs| Ok(vec![rhs[0] / eff]),
+        &config,
+    )
+    .unwrap();
+    let gradient = adjoint
+        .equilibrium_initial_gradients(Some(&damping), &stiffness, |rhs| Ok(vec![rhs[0] / mass]))
+        .unwrap();
+    let [du, dv, df] = [0.7, 0.2, -0.3];
+    let dir_derivative =
+        gradient.displacement[0] * du + gradient.velocity[0] * dv + gradient.force[0] * df;
+    let objective = |h| {
+        let primal = trajectory(u0 + h * du, v0 + h * dv, f0 + h * df);
+        u_weight * primal.displacement[0]
+            + v_weight * primal.velocity[0]
+            + a_weight * primal.acceleration[0]
+    };
+    for h in [1e-3, 1e-4, 1e-5] {
+        let fd = (objective(h) - objective(-h)) / (2.0 * h);
+        assert!(
+            (fd - dir_derivative).abs() < 1e-9,
+            "FD {fd:e}, adjoint {dir_derivative:e}"
+        );
+    }
+    let partial =
+        adjoint.initial_displacement_gradient[0] * du + adjoint.initial_velocity_gradient[0] * dv;
+    assert!((partial - dir_derivative).abs() > 1e-4);
+}
+
+#[test]
+fn generalized_alpha_two_modes_phase_damping_and_replay() {
+    use std::time::Instant;
+
+    use sonium_solvers_time_integration::{
+        NewmarkState, checkpointed_adjoint_memory_bytes, generalized_alpha_adjoint_checkpointed,
+    };
+
+    let omega: [f64; 2] = [0.35, 40.0];
+    let stiffness_values = omega.map(|w| w * w);
+    let mass = CsrMatrix::from_dense(&DenseMatrix::<f64>::eye(2), 0.0);
+    let stiffness = CsrMatrix::from_dense(&DenseMatrix::from_diag(&stiffness_values), 0.0);
+    let no_damping = None::<&CsrMatrix<f64>>;
+    let dt = 0.1;
+    let steps = 160;
+    let config = GeneralizedAlphaConfig::from_spectral_radius(0.25, dt, steps).with_history();
+    let one_step = GeneralizedAlphaConfig::from_spectral_radius(0.25, dt, 1);
+    let eff = stiffness_values
+        .map(|k| (1.0 - config.alpha_m) + (1.0 - config.alpha_f) * config.beta * dt * dt * k);
+    let solve = |rhs: &[f64]| vec![rhs[0] / eff[0], rhs[1] / eff[1]];
+    let initial = NewmarkInitial {
+        displacement: vec![1.0, 1.0],
+        velocity: vec![0.0, 0.0],
+        acceleration: stiffness_values.iter().map(|k| -k).collect(),
+    };
+    let start = Instant::now();
+    let trajectory = generalized_alpha_integrate(
+        &mass,
+        no_damping,
+        &stiffness,
+        |_| vec![0.0; 2],
+        &initial,
+        solve,
+        &config,
+    );
+    let phase = (-trajectory.velocity[0] / omega[0]).atan2(trajectory.displacement[0]);
+    let phase_delta = phase - omega[0] * dt * steps as f64;
+    let phase_error = phase_delta.sin().atan2(phase_delta.cos()).abs();
+    assert!(phase_error < 0.01);
+    let modal_energy = |u: f64, v: f64, w: f64| u.powi(2) + (v / w).powi(2);
+    let resolved_energy =
+        modal_energy(trajectory.displacement[0], trajectory.velocity[0], omega[0]);
+    assert!((resolved_energy - 1.0).abs() < 1e-3);
+    let u20 = trajectory.displacement_history.as_ref().unwrap()[20][1];
+    let v20 = trajectory.velocity_history.as_ref().unwrap()[20][1];
+    let unresolved_energy = modal_energy(u20, v20, omega[1]);
+    assert!(unresolved_energy < 0.01);
+    let terminal = [1.0, -0.3];
+    let zero = [0.0, 0.0];
+    let stored = generalized_alpha_adjoint(
+        &mass,
+        no_damping,
+        &stiffness,
+        &trajectory,
+        &terminal,
+        &zero,
+        &zero,
+        |rhs| Ok(solve(rhs)),
+        &config,
+    )
+    .unwrap();
+    eprintln!(
+        "phase_error_rad={phase_error:e} resolved_energy_ratio={resolved_energy:e} unresolved_energy_ratio_step20={unresolved_energy:e} stored_forward_and_adjoint_us={}",
+        start.elapsed().as_micros(),
+    );
+    let mut previous_replays = usize::MAX;
+    for checkpoints in [2, 8] {
+        let start = Instant::now();
+        let mut replay_steps = 0;
+        let replayed = generalized_alpha_adjoint_checkpointed(
+            &mass,
+            no_damping,
+            &stiffness,
+            NewmarkState::new(
+                initial.displacement.clone(),
+                initial.velocity.clone(),
+                initial.acceleration.clone(),
+            ),
+            &terminal,
+            &zero,
+            &zero,
+            |_, state| {
+                replay_steps += 1;
+                let step_initial = NewmarkInitial {
+                    displacement: state.displacement.clone(),
+                    velocity: state.velocity.clone(),
+                    acceleration: state.acceleration.clone(),
+                };
+                let step = generalized_alpha_integrate(
+                    &mass,
+                    no_damping,
+                    &stiffness,
+                    |_| vec![0.0; 2],
+                    &step_initial,
+                    solve,
+                    &one_step,
+                );
+                Ok(NewmarkState::new(
+                    step.displacement,
+                    step.velocity,
+                    step.acceleration,
+                ))
+            },
+            |_, _, rhs| Ok(solve(rhs)),
+            &config,
+            checkpoints,
+        )
+        .unwrap();
+        assert_eq!(replayed.force_gradient, stored.force_gradient);
+        assert_eq!(
+            replayed.initial_displacement_gradient,
+            stored.initial_displacement_gradient
+        );
+        assert_eq!(
+            replayed.initial_velocity_gradient,
+            stored.initial_velocity_gradient
+        );
+        assert_eq!(
+            replayed.initial_acceleration_gradient,
+            stored.initial_acceleration_gradient
+        );
+        assert!(replay_steps < previous_replays);
+        previous_replays = replay_steps;
+        let planned = checkpointed_adjoint_memory_bytes::<f64>(2, steps, checkpoints);
+        eprintln!(
+            "checkpoints={checkpoints} planned_bytes={planned} replay_steps={replay_steps} checkpointed_forward_and_adjoint_us={}",
+            start.elapsed().as_micros(),
+        );
+    }
+}

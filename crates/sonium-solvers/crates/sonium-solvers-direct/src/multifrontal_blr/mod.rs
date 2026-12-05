@@ -568,7 +568,36 @@ impl<T: ComplexField + FromPrimitive> MultifrontalBlrFactorization<T> {
         Ok(x)
     }
 
-    /// Total stored entries across all fronts (dense F11 + BLR panels).
+    /// Largest absolute entry in the reconstructed block-upper factor, including
+    /// the complete diagonal blocks for 2×2 pivots. For diagnostics only:
+    /// one compressed upper panel at a time is expanded into temporary storage.
+    pub fn max_upper_magnitude(&self) -> T::Real {
+        let mut largest = T::Real::from_f64(0.0).unwrap();
+        for front in &self.fronts {
+            for row in 0..front.nfs {
+                let first = if matches!(front.pivot_kinds[row], front::PivotKind::TwoByTwoCont) {
+                    row - 1
+                } else {
+                    row
+                };
+                for col in first..front.nfs {
+                    largest = largest.max(front.f11_lu[[row, col]].norm());
+                }
+            }
+            if let Some(delayed) = &front.delayed {
+                for value in delayed.upper.as_slice() {
+                    largest = largest.max(value.norm());
+                }
+            }
+            for value in front.u12.to_dense().as_slice() {
+                largest = largest.max(value.norm());
+            }
+        }
+        largest
+    }
+
+    /// Scalar-equivalent numerical payload bytes across fronts. This excludes
+    /// indexing, spare vector capacity, and transient factorization workspace.
     pub fn factor_memory_bytes(&self) -> usize {
         let entries = self.fronts.iter().fold(0usize, |total, front| {
             total.saturating_add(front.stored_entries())

@@ -45,8 +45,10 @@ fn verify_case_artifacts(case_id: &str, case: &toml::Value) -> Result<(), String
         let expected = expected
             .as_str()
             .ok_or_else(|| format!("FEM evidence case {case_id} has a non-string checksum"))?;
-        let bytes = std::fs::read(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join(path))
-            .map_err(|error| format!("FEM evidence case {case_id} cannot read {path}: {error}"))?;
+        let bytes = std::fs::read(
+            std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../sonium-qa")).join(path),
+        )
+        .map_err(|error| format!("FEM evidence case {case_id} cannot read {path}: {error}"))?;
         let actual = format!("fnv1a64:{:016x}", fnv1a64(&bytes));
         if actual != expected {
             return Err(format!(

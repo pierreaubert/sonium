@@ -57,9 +57,9 @@
 //!   saddle-point blocks, [`PolynomialJacobiBackend`] with damping
 //!   `ω ∈ [0.5, 0.8]` is more robust.
 
+use super::matrix::PreconditionerMatrix;
 use crate::gmres::{BackendCsr, BackendPreconditioner};
 use crate::operator::{PersistentDeviceCsr, validate_csr_inputs};
-use super::matrix::PreconditionerMatrix;
 use crate::{Backend, DeviceBufferLike, DeviceScalar, PreconditionerFailureInjectionPoint};
 use num_traits::{Float, FromPrimitive, One, Zero};
 use std::sync::Mutex;
@@ -651,7 +651,13 @@ impl<B: Backend, T: DeviceScalar> BackendPreconditioner<B, T> for ChebyshevBacke
             let coeff_res = two * rho_new / delta;
             self.a.try_apply(backend, result, az)?;
             if backend.try_chebyshev_update_native(
-                &self.diag_inv.matrix().values, r, az, d, result, coeff_res, coeff_old,
+                &self.diag_inv.matrix().values,
+                r,
+                az,
+                d,
+                result,
+                coeff_res,
+                coeff_old,
             )? {
                 rho = rho_new;
                 continue;
@@ -854,7 +860,13 @@ impl<B: Backend, T: DeviceScalar> BackendPreconditioner<B, T> for ChebyshevBacke
         ensure_buffer_exact(backend, az, len)?;
         ensure_buffer_exact(backend, res, len)?;
         ensure_buffer_exact(backend, d_new, len)?;
-        if !backend.try_diagonal_scale_colmajor_native(rhs, &self.diag_inv.matrix().values, r, d, inv_theta)? {
+        if !backend.try_diagonal_scale_colmajor_native(
+            rhs,
+            &self.diag_inv.matrix().values,
+            r,
+            d,
+            inv_theta,
+        )? {
             self.diag_inv.try_apply_colmajor(backend, rhs, r, d)?;
             backend.try_scale::<T>(T::from_real(inv_theta), d)?;
         }
@@ -866,10 +878,16 @@ impl<B: Backend, T: DeviceScalar> BackendPreconditioner<B, T> for ChebyshevBacke
             let rho_new = one / (two * sigma - rho);
             let coeff_old = rho_new * rho;
             let coeff_res = two * rho_new / delta;
-            self.a
-                .try_apply_colmajor(backend, rhs, result, az)?;
+            self.a.try_apply_colmajor(backend, rhs, result, az)?;
             if backend.try_chebyshev_update_colmajor_native(
-                rhs, &self.diag_inv.matrix().values, r, az, d, result, coeff_res, coeff_old,
+                rhs,
+                &self.diag_inv.matrix().values,
+                r,
+                az,
+                d,
+                result,
+                coeff_res,
+                coeff_old,
             )? {
                 rho = rho_new;
                 continue;

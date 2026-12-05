@@ -121,6 +121,7 @@ pub use constrained::{
     AdvancedSqpConfig, AugmentedLagrangianConfig, EpsilonConstraintConfig, HessianRegularisation,
     InnerSolver, IpmConfig, LbfgsbConfig, MmaConfig, MmaVariant, ParetoResult, PenaltyConfig,
     PenaltyType, QpSense, QpSolution, QpStatus, SlsqpConfig, SqpAcceptance, SqpConfig,
-    TrustRegionConstrainedConfig, augmented_lagrangian, epsilon_constraint, ipm, lbfgsb, mma,
-    penalty_method, slsqp, solve_qp, sqp, sqp_advanced, trust_region_constrained,
+    TrustRegionConstrainedConfig, augmented_lagrangian, epsilon_constraint, ipm,
+    ipm_with_constraint_scales, lbfgsb, mma, penalty_method, slsqp, solve_qp, sqp, sqp_advanced,
+    trust_region_constrained,
 };

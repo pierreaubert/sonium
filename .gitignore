@@ -112,6 +112,7 @@ logs
 !/fuzz/corpus/compute_csr_descriptor/empty-matrix
 !/fuzz/corpus/compute_scheduler_sequences/
 /fuzz/corpus/compute_scheduler_sequences/*
+!/fuzz/corpus/compute_scheduler_sequences/refund-and-recover
 !/fuzz/corpus/compute_scheduler_sequences/empty-requests
 /fuzz/corpus/fastmath_sincos/
 /fuzz/corpus/fft_planner/

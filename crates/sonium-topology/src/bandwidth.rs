@@ -6,9 +6,9 @@
 //! leave bandwidth on the table. The knee moves with the machine (8 slow
 //! DDR5 channels vs HBM vs 16 MRDIMM channels differ ~5x), and channel
 //! counts are not enumerable from userspace, so the width is measured,
-//! not detected: [`stream_width`] sweeps a pinned parallel copy over
-//! thread counts once per process and keeps the smallest width within
-//! 5% of the observed peak.
+//! not detected: [`stream_width`] measures a pinned parallel copy once per
+//! process and keeps the smallest measured width within 5% of peak. A
+//! coarse sweep brackets the knee and a local search refines the width.
 //!
 //! Consumers: the BLAS-1 spin broadcasts (the highest-frequency
 //! streaming traffic) band over the first [`stream_width`] spin workers.
@@ -16,7 +16,7 @@
 //! it through the calibrated width is follow-up work (it needs a new
 //! pool width plus selection-rule updates).
 //!
-//! Cost: one ~10-100ms sweep on the first streaming call (a few hundred
+//! Cost: one bounded sweep on the first streaming call (a few hundred
 //! MB of transient traffic — sized past total L3 so it measures DRAM,
 //! not cache). Result cached process-wide. `SONIUM_STREAM_WIDTH=n`
 //! pins the width exactly (diagnostic/A-B, read per call like the other
@@ -33,10 +33,10 @@ use std::time::Instant;
 /// risks leaving real bandwidth unused on wide machines.
 const KNEE_FRACTION: f64 = 0.95;
 
-/// Timed copy iterations per swept width; the minimum wins. Two is
-/// enough to shed first-iteration page-cache and frequency-ramp effects
-/// while keeping the one-time sweep short.
-const ITERS_PER_WIDTH: usize = 2;
+/// If two copies agree within the knee tolerance, their mean is stable
+/// enough for this heuristic. Otherwise take a median of three so one
+/// outlier cannot dominate.
+const SAMPLE_AGREEMENT: f64 = 1.0 - KNEE_FRACTION;
 
 /// Per-array sweep size bounds. Traffic per iteration is two arrays
 /// (copy kernel: one read stream, one write stream), which must exceed
@@ -95,7 +95,7 @@ fn sweep_widths(len: usize) -> Vec<usize> {
     let mut w = 1usize;
     while w < len {
         out.push(w);
-        w *= 2;
+        w = w.saturating_mul(2);
     }
     out.push(len.max(1));
     out
@@ -122,84 +122,129 @@ fn pick_knee(widths: &[usize], gbps: &[f64]) -> Option<usize> {
         .map(|(w, _)| *w)
 }
 
-/// Run the copy sweep over the spread set and pick the knee. `None`
-/// when topology is unavailable or no timing is positive.
-fn calibrate() -> Option<usize> {
-    let cpus = crate::affinity::spread_cpus()?;
-    if cpus.is_empty() {
-        return None;
+/// Sweep the coarse widths, then bisect just below the first qualifying width.
+fn measure_knee(len: usize, mut measure: impl FnMut(usize) -> f64) -> Option<usize> {
+    let widths = sweep_widths(len);
+    let rates: Vec<_> = widths.iter().map(|&width| measure(width)).collect();
+    let knee = pick_knee(&widths, &rates)?;
+    let index = widths.binary_search(&knee).ok()?;
+    if index == 0 {
+        return Some(knee);
     }
-    let widths = sweep_widths(cpus.len());
-    let n = calib_array_bytes() / size_of::<u64>();
-    if n == 0 {
-        return None;
-    }
-    let mut src = vec![0u64; n];
-    let mut dst = vec![0u64; n];
-    // Parallel first-touch at full width: pages distribute across the
-    // spread workers' nodes, mirroring real streaming use (and warming
-    // the threads/pinning before timing starts).
-    touch_bands(&mut src, &mut dst, cpus.len());
-    let mut gbps = Vec::with_capacity(widths.len());
-    for &w in &widths {
-        let secs = time_copy(&src, &mut dst, w);
-        if secs <= 0.0 {
-            return None;
+
+    let mut peak = rates.iter().copied().fold(0.0_f64, f64::max);
+    let mut lower = widths[index - 1];
+    let mut upper = knee;
+    while upper - lower > 1 {
+        let middle = lower.midpoint(upper);
+        let rate = measure(middle);
+        peak = peak.max(rate);
+        if rate >= peak * KNEE_FRACTION {
+            upper = middle;
+        } else {
+            lower = middle;
         }
-        let traffic = (n * size_of::<u64>() * 2) as f64;
-        gbps.push(traffic / secs / 1e9);
     }
-    pick_knee(&widths, &gbps)
+    Some(upper)
+}
+
+/// Run the copy sweep over the spread set and pick the knee.
+fn calibrate() -> Option<usize> {
+    let width = *SPREAD_LEN;
+    if width == 1 {
+        return Some(1);
+    }
+    let n = calib_array_bytes() / size_of::<u64>();
+    let mut src = Vec::<u64>::with_capacity(n);
+    let mut dst = Vec::<u64>::with_capacity(n);
+    // Allocate without touching pages here so the pinned workers own the
+    // initial writes. This also avoids zero-filling the full arrays twice.
+    touch_bands(
+        &mut src.spare_capacity_mut()[..n],
+        &mut dst.spare_capacity_mut()[..n],
+        width,
+    );
+    // SAFETY: touch_bands initialized every slot and joined all workers.
+    unsafe {
+        src.set_len(n);
+        dst.set_len(n);
+    }
+    let traffic = (n * size_of::<u64>() * 2) as f64;
+    measure_knee(width, |width| {
+        traffic / time_copy(&src, &mut dst, width) / 1e9
+    })
 }
 
 /// Initialize both arrays in parallel over `w` spread-pinned workers
 /// (see [`calibrate`]).
-fn touch_bands(src: &mut [u64], dst: &mut [u64], w: usize) {
+fn touch_bands(
+    src: &mut [std::mem::MaybeUninit<u64>],
+    dst: &mut [std::mem::MaybeUninit<u64>],
+    w: usize,
+) {
     let chunk = src.len().div_ceil(w.max(1));
     std::thread::scope(|s| {
         for (i, (sc, dc)) in src.chunks_mut(chunk).zip(dst.chunks_mut(chunk)).enumerate() {
             s.spawn(move || {
                 crate::affinity::pin_spread_worker(i);
                 for (k, s) in sc.iter_mut().enumerate() {
-                    *s = k as u64;
+                    s.write(k as u64);
                 }
-                dc.fill(0);
+                dc.fill(std::mem::MaybeUninit::new(0));
             });
         }
     });
 }
 
-/// Fastest of [`ITERS_PER_WIDTH`] parallel copies over `w` spread-pinned
-/// workers, in seconds. A barrier aligns worker starts so spawn skew
-/// does not pollute the short (millisecond-scale) runs.
+/// Estimate the copy time while reusing a pinned worker team.
 fn time_copy(src: &[u64], dst: &mut [u64], w: usize) -> f64 {
-    let mut min = f64::INFINITY;
-    for _ in 0..ITERS_PER_WIDTH {
-        let chunk = src.len().div_ceil(w.max(1));
-        let barrier = std::sync::Barrier::new(w + 1);
-        // Set after the barrier, read after the scope joins every
-        // worker, so the elapsed time is the full parallel copy
-        // (main-thread arrival skew ~µs against ms-scale runs).
-        let mut t0 = None;
-        std::thread::scope(|s| {
-            for (i, (sc, dc)) in src.chunks(chunk).zip(dst.chunks_mut(chunk)).enumerate() {
-                let barrier = &barrier;
-                s.spawn(move || {
-                    crate::affinity::pin_spread_worker(i);
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let chunk = src.len().div_ceil(w);
+    let workers = src.len().div_ceil(chunk);
+    let barrier = std::sync::Barrier::new(workers + 1);
+    let done = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for (i, (source, destination)) in src.chunks(chunk).zip(dst.chunks_mut(chunk)).enumerate() {
+            let barrier = &barrier;
+            let done = &done;
+            scope.spawn(move || {
+                crate::affinity::pin_spread_worker(i);
+                barrier.wait();
+                for _ in 0..3 {
                     barrier.wait();
-                    dc.copy_from_slice(sc);
-                });
-            }
+                    if done.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    destination.copy_from_slice(source);
+                    std::hint::black_box(&*destination);
+                    barrier.wait();
+                }
+            });
+        }
+        barrier.wait();
+        let copy = || {
+            let start = Instant::now();
             barrier.wait();
-            t0 = Some(Instant::now());
-        });
-        min = min.min(
-            t0.expect("barrier passed, timestamp set")
-                .elapsed()
-                .as_secs_f64(),
-        );
-    }
-    min
+            barrier.wait();
+            start.elapsed().as_secs_f64()
+        };
+        let first = copy();
+        let second = copy();
+        if (first - second).abs() <= first.max(second) * SAMPLE_AGREEMENT {
+            // The barrier publishes the stop flag before any worker reads it.
+            done.store(true, Ordering::Relaxed);
+            barrier.wait();
+            first.midpoint(second)
+        } else {
+            median_copy_time([first, second, copy()])
+        }
+    })
+}
+
+fn median_copy_time(mut samples: [f64; 3]) -> f64 {
+    samples.sort_unstable_by(f64::total_cmp);
+    samples[1]
 }
 
 #[cfg(test)]
@@ -229,6 +274,23 @@ mod tests {
         // Degenerate input falls back (callers use the spread width).
         assert_eq!(pick_knee(&[1, 2], &[0.0, 0.0]), None);
         assert_eq!(pick_knee(&[], &[]), None);
+    }
+
+    #[test]
+    fn search_refines_the_knee_to_six_on_a_twelve_worker_spread() {
+        let mut visited = Vec::new();
+        let knee = measure_knee(12, |width| {
+            visited.push(width);
+            width.min(6) as f64
+        });
+        assert_eq!(knee, Some(6));
+        assert_eq!(visited, [1, 2, 4, 8, 12, 6, 5]);
+    }
+
+    #[test]
+    fn median_excludes_a_fast_or_slow_outlier() {
+        assert_eq!(median_copy_time([0.2, 2.0, 2.1]), 2.0);
+        assert_eq!(median_copy_time([2.1, 2.0, 20.0]), 2.1);
     }
 
     #[test]

@@ -137,6 +137,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             hmatrix_aca_tolerance: aca_tolerance,
             speaker_hmatrix_cuda: speaker_cuda_hmatrix,
             speaker_hmatrix_frequency_moments: frequency_moments,
+            verify_exact_hmatrix_endpoints: true,
             speaker_hmatrix_hierarchical_targets: hierarchical_targets,
             parallel_frequency_sweep: false,
             max_frequency_lanes: Some(1),
@@ -145,6 +146,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         let started = Instant::now();
         let result = try_run_simulation_with_config(&model, &points, &config)?;
         let sweep_seconds = started.elapsed().as_secs_f64();
+        let exact_residuals = &result.provenance.exact_hmatrix_residual_by_frequency;
+        if exact_residuals.first().copied().flatten().is_none()
+            || exact_residuals.last().copied().flatten().is_none()
+        {
+            return Err(
+                "operator probe requires exact H-matrix residuals at both endpoints".into(),
+            );
+        }
         let timings = result
             .provenance
             .timings
@@ -161,6 +170,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             "speaker_cuda_hmatrix": speaker_cuda_hmatrix,
             "frequency_moments_requested": frequency_moments,
             "frequency_moments_applied": timings.hmatrix_moment_frequencies,
+            "assembly_by_frequency": result.provenance.assembly_by_frequency,
+            "preparation_rejection": result.provenance.preparation_rejection,
+            "exact_hmatrix_residual_by_frequency": exact_residuals,
             "hierarchical_targets": hierarchical_targets,
             "frequency_count": result.frequencies.len(),
             "frequencies_hz": result.frequencies,

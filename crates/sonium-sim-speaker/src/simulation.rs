@@ -367,6 +367,18 @@ pub struct SimulationArtifactMetadata {
     pub float_format: ArtifactFloatFormat,
 }
 
+/// Assembly performed at a solved frequency, in result frequency order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FrequencyAssembly {
+    /// Full dense assembly at this frequency.
+    Dense,
+    /// Compressed matrix built at this frequency.
+    HMatrix,
+    /// Reusable compressed operator updated to this frequency.
+    PreparedHMatrix,
+}
+
 /// Typed execution provenance attached to every speaker simulation result.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SimulationProvenance {
@@ -375,6 +387,16 @@ pub struct SimulationProvenance {
     pub precision: PrecisionPolicy,
     pub residual_gate: ResidualGateReport,
     pub artifact: SimulationArtifactMetadata,
+    /// Actual assembly for each solved frequency, ordered like the output spectrum.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assembly_by_frequency: Vec<FrequencyAssembly>,
+    /// Maximum successful exact H-matrix residual per frequency. An unchecked
+    /// frequency has no value. Empty for results without sweep provenance.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exact_hmatrix_residual_by_frequency: Vec<Option<f64>>,
+    /// Reason an attempted reusable operator could not be prepared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation_rejection: Option<String>,
     /// Timing evidence when a native speaker sweep was executed.
     /// Wall time varies between runs, so performance probes record it
     /// explicitly rather than embedding it in scientific artifacts.
@@ -461,6 +483,9 @@ impl SimulationProvenance {
                 ordering: ArtifactOrdering::FrequencyMajor,
                 float_format: ArtifactFloatFormat::Ieee754Binary64,
             },
+            assembly_by_frequency: Vec::new(),
+            exact_hmatrix_residual_by_frequency: Vec::new(),
+            preparation_rejection: None,
             timings: None,
             transfers: None,
             gpu_memory: None,
@@ -1264,6 +1289,9 @@ pub struct SolverConfig {
     /// solver development and reference checks. The compressed
     /// operator residual remains checked on every production solve.
     pub verify_exact_hmatrix_residual: bool,
+    /// Check the uncompressed operator on each H-matrix RHS at both sweep
+    /// endpoints, in addition to the ordinary sentinel cadence.
+    pub verify_exact_hmatrix_endpoints: bool,
     /// Exact-residual sentinel policy for H-matrix solves (forward and
     /// adjoint). Default: periodic every-10-solves check plus a
     /// marginal-convergence trigger at 10× the tolerance.
@@ -1305,6 +1333,7 @@ impl Default for SolverConfig {
             speaker_hmatrix_frequency_moments: false,
             speaker_hmatrix_cuda: false,
             verify_exact_hmatrix_residual: false,
+            verify_exact_hmatrix_endpoints: false,
             exact_residual_sentinel: SentinelPolicy::default(),
             parallel_frequency_sweep: true,
             max_frequency_lanes: None,
@@ -2490,7 +2519,7 @@ pub(crate) fn verify_exact_hmatrix_solution(
     solution: &[Complex64],
     rhs: &[Complex64],
     config: &SolverConfig,
-) -> Result<(), SimulationError> {
+) -> Result<f64, SimulationError> {
     let applied = apply_tbem_stabilized_exact(
         elements,
         nodes,
@@ -2502,7 +2531,8 @@ pub(crate) fn verify_exact_hmatrix_solution(
     .map_err(|message| SimulationError::new(format!("exact TBEM residual failed: {message}")))?;
     let residual = relative_residual_from_applied(&applied, rhs);
     eprintln!("  exact uncompressed TBEM residual={residual:.3e}");
-    validate_true_residual("H-matrix exact TBEM operator", residual, config)
+    validate_true_residual("H-matrix exact TBEM operator", residual, config)?;
+    Ok(residual)
 }
 
 /// Exact (uncompressed O(N²)) true-residual check for an H-matrix
@@ -2537,11 +2567,26 @@ pub(crate) fn verify_exact_hmatrix_adjoint_solution(
 pub(crate) struct ExactResidualSentinel {
     solves_seen: usize,
     exact_checks: usize,
+    force_frequency: bool,
+    frequency_max_relative_residual: Option<f64>,
 }
 
 impl ExactResidualSentinel {
     pub(crate) fn exact_checks(&self) -> usize {
         self.exact_checks
+    }
+
+    fn begin_frequency(&mut self, index: usize, count: usize, config: &SolverConfig) {
+        self.force_frequency =
+            config.verify_exact_hmatrix_endpoints && (index == 0 || index + 1 == count);
+        self.frequency_max_relative_residual = None;
+    }
+
+    fn record_exact_residual(&mut self, residual: f64) {
+        self.frequency_max_relative_residual = Some(
+            self.frequency_max_relative_residual
+                .map_or(residual, |previous| previous.max(residual)),
+        );
     }
 
     /// Record one H-matrix solve and decide whether the exact O(N²) check
@@ -2555,7 +2600,7 @@ impl ExactResidualSentinel {
     ) -> bool {
         self.solves_seen += 1;
         // Legacy override: the old boolean flag forces the exact check.
-        let should_verify = if config.verify_exact_hmatrix_residual {
+        let should_verify = if self.force_frequency || config.verify_exact_hmatrix_residual {
             true
         } else {
             match config.exact_residual_sentinel {
@@ -2624,6 +2669,7 @@ struct FrequencySweepOutput {
     driver_velocities_bem: Vec<Complex64>,
     surface_pressure: Vec<Complex64>,
     exact_residual_evaluations: usize,
+    exact_hmatrix_residual: Option<f64>,
     operator_build_seconds: f64,
     hmatrix_preconditioner_build_seconds: f64,
     dense_factor_build_seconds: f64,
@@ -2652,6 +2698,9 @@ fn solve_frequency_point(
     }
     let frequency_start = Instant::now();
     let exact_residuals_before = state.sentinel.exact_checks();
+    state
+        .sentinel
+        .begin_frequency(frequency_index, frequency_count, config);
     let driver_velocities = model.velocities_at(frequency);
     update_driver_bcs(
         &mut state.elements,
@@ -2938,6 +2987,7 @@ fn solve_frequency_point(
         driver_velocities_bem,
         surface_pressure,
         exact_residual_evaluations: state.sentinel.exact_checks() - exact_residuals_before,
+        exact_hmatrix_residual: state.sentinel.frequency_max_relative_residual,
         operator_build_seconds,
         hmatrix_preconditioner_build_seconds,
         dense_factor_build_seconds,
@@ -5885,6 +5935,16 @@ fn try_run_simulation_with_config_inner(
     let mut exact_residual_evaluations = 0usize;
     let mut operator_build_seconds = 0.0;
     let mut hmatrix_preconditioner_build_seconds = 0.0;
+    let mut assembly_by_frequency = vec![
+        if use_hmatrix {
+            FrequencyAssembly::HMatrix
+        } else {
+            FrequencyAssembly::Dense
+        };
+        n_freqs
+    ];
+    let mut preparation_rejection = None;
+    let mut exact_hmatrix_residual_by_frequency = vec![None; n_freqs];
     let mut hmatrix_moment_frequencies = 0;
     let mut hmatrix_peak_bytes = None::<usize>;
     let mut hmatrix_peak_dense_bytes = None::<usize>;
@@ -5939,7 +5999,7 @@ fn try_run_simulation_with_config_inner(
                 let maximum = frequencies.iter().copied().reduce(f64::max)?;
                 let budget =
                     host_memory_bytes()? as f64 * solver_config.frequency_sweep_memory_fraction;
-                PreparedExteriorVelocitySweep::try_new(
+                PreparedExteriorVelocitySweep::prepare(
                     &elements,
                     &nodes,
                     clusters,
@@ -5948,6 +6008,8 @@ fn try_run_simulation_with_config_inner(
                     solver_config.beta_scale,
                     budget as usize,
                 )
+                .inspect_err(|e| preparation_rejection = Some(e.to_string()))
+                .ok()
             })
         } else {
             None
@@ -5966,6 +6028,7 @@ fn try_run_simulation_with_config_inner(
             }
             let freq_start = Instant::now();
             let exact_residuals_before = sentinel.exact_checks();
+            sentinel.begin_frequency(fi, n_freqs, solver_config);
 
             // 1. Seed the BEM boundary condition from the modeling handoff (or
             // legacy product configuration).
@@ -5996,11 +6059,13 @@ fn try_run_simulation_with_config_inner(
                     .matrix,
                 )
             };
-            exact_residual_evaluations += sentinel.exact_checks() - exact_residuals_before;
             let refreshed = prepared_velocity
                 .as_mut()
                 .and_then(|session| session.matrix_at(&physics));
-            hmatrix_moment_frequencies += usize::from(refreshed.is_some());
+            if refreshed.is_some() {
+                hmatrix_moment_frequencies += 1;
+                assembly_by_frequency[fi] = FrequencyAssembly::PreparedHMatrix;
+            }
             let assembled = if use_hmatrix && refreshed.is_none() {
                 let clusters = hmatrix_clusters.as_ref().ok_or_else(|| {
                     SimulationError::new("H-matrix solver selected without geometry clusters")
@@ -6338,6 +6403,8 @@ fn try_run_simulation_with_config_inner(
                 }
                 warm_start.surface_pressure_by_frequency[fi] = Some(surface_pressure.clone());
             }
+            exact_residual_evaluations += sentinel.exact_checks() - exact_residuals_before;
+            exact_hmatrix_residual_by_frequency[fi] = sentinel.frequency_max_relative_residual;
             prev_solution = Some(surface_pressure);
             prev_frequency = Some(freq);
             if let Some(control) = control {
@@ -6516,6 +6583,7 @@ fn try_run_simulation_with_config_inner(
             structural_responses[frequency_index] = output.structural_response;
             driver_velocities_bem[frequency_index] = output.driver_velocities_bem;
             exact_residual_evaluations += output.exact_residual_evaluations;
+            exact_hmatrix_residual_by_frequency[frequency_index] = output.exact_hmatrix_residual;
             operator_build_seconds += output.operator_build_seconds;
             hmatrix_preconditioner_build_seconds += output.hmatrix_preconditioner_build_seconds;
             dense_factor_build_seconds += output.dense_factor_build_seconds;
@@ -6555,6 +6623,11 @@ fn try_run_simulation_with_config_inner(
         frequency_count,
         n_eval,
     );
+    provenance.assembly_by_frequency = assembly_by_frequency;
+    if use_hmatrix {
+        provenance.exact_hmatrix_residual_by_frequency = exact_hmatrix_residual_by_frequency;
+    }
+    provenance.preparation_rejection = preparation_rejection;
     provenance.timings = Some(SimulationTimings {
         hmatrix_moment_frequencies,
         operator_build_seconds,
@@ -7445,7 +7518,9 @@ fn solve_bem_with_driver_velocities_and_structure_control(
             if let Some(control) = control {
                 control.check()?;
             }
-            verify_exact_hmatrix_solution(elements, nodes, physics, &solution, &rhs, config)?;
+            let residual =
+                verify_exact_hmatrix_solution(elements, nodes, physics, &solution, &rhs, config)?;
+            sentinel.record_exact_residual(residual);
         }
         Ok(solution)
     } else {
@@ -10531,6 +10606,39 @@ pub(crate) mod tests {
         assert!(sentinel.should_verify_exact(&legacy, 1e-15));
     }
 
+    #[test]
+    fn exact_hmatrix_sweep_endpoints_retain_measured_residuals() {
+        let mut model = tiny_model();
+        model.simulation.freq_start = 200.0;
+        model.simulation.freq_end = 300.0;
+        model.simulation.freq_points = 3;
+        model.simulation.max_mesh_frequency = Some(300.0);
+        let points = [[0.0, 0.0, 1.0]];
+        for parallel in [false, true] {
+            let config = SolverConfig {
+                direct_threshold: 0,
+                hmatrix_threshold: 1,
+                verify_exact_hmatrix_endpoints: true,
+                exact_residual_sentinel: SentinelPolicy::Off,
+                parallel_frequency_sweep: parallel,
+                ..SolverConfig::default()
+            };
+            let result = try_run_simulation_with_config(&model, &points, &config).unwrap();
+            assert_eq!(result.exact_residual_evaluations, 2);
+            assert_eq!(
+                result.provenance.assembly_by_frequency,
+                vec![FrequencyAssembly::HMatrix; 3]
+            );
+            let residuals = result.provenance.exact_hmatrix_residual_by_frequency;
+            assert_eq!(residuals.len(), 3);
+            assert!(residuals[1].is_none());
+            for endpoint in [0, 2] {
+                let residual = residuals[endpoint].expect("endpoint must be checked");
+                assert!(residual.is_finite() && residual <= config.tolerance);
+            }
+        }
+    }
+
     /// Hard gate: the exact O(N²) residual check must reject a corrupted
     /// H-matrix solution that still satisfies the compressed operator.
     #[test]
@@ -10609,25 +10717,35 @@ pub(crate) mod tests {
         let centers: Vec<_> = elements.iter().map(|e| e.center).collect();
         let tree = Octree::build(&centers, 16, 8);
         let clusters = clusters_from_octree_hierarchical_targets(&elements, &tree);
-        let prepare = |elements: &[Element], budget| {
-            PreparedExteriorVelocitySweep::try_new(
+        let prepare = |elements: &[Element], budget, frequency| {
+            PreparedExteriorVelocitySweep::prepare(
                 elements,
                 &nodes,
                 &clusters,
-                &physics(200.0),
+                &physics(frequency),
                 1e-8,
                 2.0,
                 budget,
             )
         };
-        assert!(prepare(&elements, 0).is_none());
+        use sonium_bem::core::assembly::hmatrix::SweepPreparationError;
+        assert!(matches!(
+            prepare(&elements, 0, 200.0),
+            Err(SweepPreparationError::MemoryBudget { budget: 0, .. })
+        ));
+        assert!(
+            matches!(prepare(&elements, usize::MAX, 200000.0), Err(SweepPreparationError::PanelSize {kr, ..}) if kr > 0.5)
+        );
         let mut unsupported = elements.clone();
         unsupported[0].boundary_condition = BoundaryCondition::VelocityWithAdmittance {
             velocity: vec![Complex64::default()],
             admittance: Complex64::new(0.0, 1.0),
         };
-        assert!(prepare(&unsupported, usize::MAX).is_none());
-        let mut session = prepare(&elements, usize::MAX).expect("valid velocity sweep");
+        assert!(matches!(
+            prepare(&unsupported, usize::MAX, 200.0),
+            Err(SweepPreparationError::UnsupportedPanel { index: 0 })
+        ));
+        let mut session = prepare(&elements, usize::MAX, 200.0).expect("valid velocity sweep");
         assert!(session.matrix_at(&physics(201.0)).is_none());
         let excitation: Vec<_> = (0..elements.len())
             .map(|i| Complex64::new((i as f64 * 0.7).cos(), (i as f64 * 0.3).sin()))

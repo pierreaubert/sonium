@@ -12,6 +12,7 @@
 use num_complex::Complex64;
 use sonium_bem::core::{BemProblem, BemSolver};
 use sonium_fem::solver::{AccuracyStatus, LinearSolveBackendProvenance, Solution, SolverStatus};
+use sonium_solvers::AssumptionProvenance;
 use sonium_xem::{
     ComplexStorage, ConventionRegistry, Domain, DomainKind, FieldKind, FieldSpec,
     HarmonicConvention, MultiphysicsProblem, ScalarType, StorageOrder, TensorLayout,
@@ -73,6 +74,7 @@ fn dual_adapter_mutation_before_admission_is_rejected() {
         status: SolverStatus::Converged,
         attainable_accuracy: AccuracyStatus::Attained,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     };
 
     let valid = problem_fixture(pressure.len());
@@ -134,6 +136,7 @@ fn dual_adapter_convention_variants_admit_identically() {
         status: SolverStatus::Converged,
         attainable_accuracy: AccuracyStatus::Attained,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: AssumptionProvenance::NotRequired,
     };
     let base = problem_fixture(pressure.len());
 

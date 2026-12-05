@@ -14,19 +14,25 @@ use sonium_qa::{QaResult, QaStatus};
 use std::process::ExitCode;
 
 const ID: &str = "fem.opencourant.spring-type32.native-parity.v1";
-const GOLDEN: &str = include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type32/ILOCK2.json");
+const GOLDEN: &str =
+    include_str!("../../../sonium-qa/goldens/miniqa/RESSORT/prop_type32/ILOCK2.json");
 const STARTER_SHA: &str = "41ef9e762331b5d746ab793a776bc34c4c1d92953d95b32d5ace21ee16bbc16f";
 const ENGINE_SHA: &str = "36098f7ba00bf44955eec19213201e46c8dd8d2757530ca6b34ef81a3cd43855";
-const FINE_GOLDEN: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/fine.json");
-const COARSE_GOLDEN: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/coarse.json");
-const ORIGINAL_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/original_engine.rad");
-const FINE_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/fine_engine.rad");
-const COARSE_ENGINE: &str =
-    include_str!("../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/coarse_engine.rad");
+const FINE_GOLDEN: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/fine.json"
+);
+const COARSE_GOLDEN: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/coarse.json"
+);
+const ORIGINAL_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/original_engine.rad"
+);
+const FINE_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/fine_engine.rad"
+);
+const COARSE_ENGINE: &str = include_str!(
+    "../../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/RESSORT/prop_type32/ILOCK2/coarse_engine.rad"
+);
 
 fn validate_refinement(original: &str, refined: &str, scale: &str) -> Result<String, String> {
     if !["0.001", "0.002"].contains(&scale)

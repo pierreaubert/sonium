@@ -431,8 +431,7 @@ impl Contact {
                 {
                     continue;
                 }
-                let (sa, sb, slo, shi, secondary_velocity, secondary_mass) =
-                    geometry[secondary_id];
+                let (sa, sb, slo, shi, secondary_velocity, secondary_mass) = geometry[secondary_id];
                 if (0..3).any(|i| shi[i] < lo[i] - self.gap || slo[i] > hi[i] + self.gap) {
                     continue;
                 }

@@ -39,6 +39,39 @@ fn exponential_decay_rir(sample_rate: f64, t60_s: f64, duration_s: f64) -> Vec<f
 }
 
 #[test]
+fn tail_truncation_and_noise_bias_a_synthetic_decay() {
+    let sample_rate = 48_000.0;
+    let reference = exponential_decay_rir(sample_rate, 1.0, 2.0);
+    let full = analyze_iso3382(&reference, sample_rate);
+    let truncated = analyze_iso3382(&reference[..12_000], sample_rate);
+    assert!((full.t30_s - 1.0).abs() < 0.05);
+    assert!(full.quality_verdict().decay_fits_valid);
+    assert!(
+        !truncated.t30_s.is_finite() || truncated.t30_s < 0.85,
+        "truncated T30 = {}",
+        truncated.t30_s
+    );
+
+    let mut noisy = reference;
+    // A deterministic bipolar floor is independent of the decaying envelope.
+    // Its level is relative to the direct sample, not a calibrated room SPL.
+    for (i, sample) in noisy.iter_mut().enumerate().skip(1) {
+        *sample += if i % 2 == 0 { 0.15 } else { -0.15 };
+    }
+    let noisy = analyze_iso3382(&noisy, sample_rate);
+    eprintln!(
+        "Synthetic T30 for 1 s reference: full {:.3} s (r² {:.3}), truncated {:.3} s (r² {:.3}), noisy {:.3} s (r² {:.3})",
+        full.t30_s, full.t30_r2, truncated.t30_s, truncated.t30_r2, noisy.t30_s, noisy.t30_r2,
+    );
+    assert!(
+        !noisy.quality_verdict().decay_fits_valid || (noisy.t30_s - full.t30_s).abs() > 0.1,
+        "noise-floor T30 = {}, r² = {}",
+        noisy.t30_s,
+        noisy.t30_r2,
+    );
+}
+
+#[test]
 fn linear_fit_perfect_line() {
     let xs = [0.0, 1.0, 2.0, 3.0, 4.0];
     let ys = [0.0, -2.0, -4.0, -6.0, -8.0];

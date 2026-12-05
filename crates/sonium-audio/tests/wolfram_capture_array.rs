@@ -13,7 +13,7 @@ use sonium_audio::dsp::capture_array::{
 use sonium_audio::dsp::capture_resample::resample_to_common_clock;
 use sonium_audio::dsp::capture_tdoa::ClockSkew;
 use sonium_qa_support::wolfram_audio::{
-    QaResult, assert_close, assert_close_abs, emit_result, provenance, reference_in,
+    NormalizedErrors, assert_close, assert_close_abs, reference_in,
 };
 
 const CASE: &str = "capture_array";
@@ -60,12 +60,12 @@ fn dir_of(az_deg: f64, el_deg: f64) -> [f64; 3] {
 
 #[test]
 fn wolfram_capture_array() {
-    let Some(ref_json) = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "capture_array.wls") else {
-        return;
-    };
+    let ref_json = reference_in(env!("CARGO_MANIFEST_DIR"), CASE, "capture_array.wls")
+        .expect("required Wolfram comparison reference");
     assert_eq!(ref_json["case"], CASE_ID);
-    let mut max_err = 0.0f64;
-    let mut max_tol = 0.0f64;
+    // Combine different units as fractions of their unchanged oracle tolerances.
+    // A ratio of one is the acceptance boundary for every comparison.
+    let mut errors = NormalizedErrors::new(CASE_ID);
 
     // C5: engine solved the same exact-delay LS problem independently.
     let c5: Vec<serde_json::Value> =
@@ -78,7 +78,6 @@ fn wolfram_capture_array() {
         let el: f64 = serde_json::from_value(entry["elevation_deg"].clone()).unwrap();
         let tol: f64 = serde_json::from_value(entry["angle_tolerance_deg"].clone()).unwrap();
         let res_tol: f64 = serde_json::from_value(entry["residual_tolerance"].clone()).unwrap();
-        max_tol = max_tol.max(tol);
         let pairs = exact_pairs(&array, sr, &dir_of(az, el));
         let est = estimate_doa_ls(&array, &pairs).expect("ls solves");
         let exp_az: f64 = serde_json::from_value(entry["est_azimuth_deg"].clone()).unwrap();
@@ -95,9 +94,10 @@ fn wolfram_capture_array() {
                 tol,
                 &format!("{what} at {sr} Hz az={az} el={el}"),
             );
-            max_err = max_err.max(err / tol);
+            errors.record("angle", err);
         }
         assert_close_abs(est.rms_residual_samples, exp_res, res_tol, "C5 residual");
+        errors.record("residual", (est.rms_residual_samples - exp_res).abs());
     }
 
     // C6: scale calibration against the engine value, per rate. The
@@ -123,9 +123,10 @@ fn wolfram_capture_array() {
         let tol: f64 = serde_json::from_value(block["scale_tolerance"].clone()).unwrap();
         let err = sonium_qa_support::wolfram_audio::rel_error(scale, exp_scale);
         assert_close(scale, exp_scale, tol, &format!("C6 scale at {sr} Hz"));
-        max_err = max_err.max(err);
+        errors.record("scale", err);
         let exp_rms: f64 = serde_json::from_value(block["scale_rms_samples"].clone()).unwrap();
         assert_close_abs(rms, exp_rms, 1e-9, "C6 scale rms");
+        errors.record("rms", (rms - exp_rms).abs());
         let max_res: f64 =
             serde_json::from_value(block["max_residual_vs_true_samples"].clone()).unwrap();
         let exact = exact_pairs(&array, sr, &dir);
@@ -153,7 +154,6 @@ fn wolfram_capture_array() {
         let frac: f64 = serde_json::from_value(entry["offset_samples"].clone()).unwrap();
         let expected: f64 = serde_json::from_value(entry["value"].clone()).unwrap();
         let tol: f64 = serde_json::from_value(entry["tolerance_abs"].clone()).unwrap();
-        max_tol = max_tol.max(tol);
         let skew = ClockSkew {
             offset_samples: frac,
             skew_ppm: 0.0,
@@ -169,14 +169,8 @@ fn wolfram_capture_array() {
             tol,
             &format!("C3 value at {sr} Hz {m}+{frac}"),
         );
-        max_err = max_err.max(err / tol);
+        errors.record("sample", err);
     }
 
-    emit_result(&QaResult {
-        case: CASE_ID.to_string(),
-        pass: true,
-        max_rel_error: max_err,
-        tolerance: max_tol,
-        provenance: provenance(),
-    });
+    errors.emit(CASE_ID, &ref_json);
 }

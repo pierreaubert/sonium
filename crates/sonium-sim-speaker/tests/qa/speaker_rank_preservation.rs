@@ -129,8 +129,7 @@ use sonium_sim_speaker::model::LoudspeakerModel;
 use sonium_sim_speaker::simulation::{SimulationResult, SolverConfig, run_simulation_with_config};
 use sonium_sim_speaker::spline::CubicSpline;
 
-const BASE_MODEL_JSON: &str =
-    include_str!("../../examples/waveguide_optimization_smoke.json");
+const BASE_MODEL_JSON: &str = include_str!("../../examples/waveguide_optimization_smoke.json");
 
 /// Fixture band. Narrowed from the smoke config's 200–5000 Hz so the
 /// reference mesh (~1.2k DOFs at EPW 12) stays in the dense direct-LU range

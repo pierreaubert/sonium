@@ -40,6 +40,9 @@
 //! let z = precond.apply(&residual);
 //! ```
 
+#[cfg(feature = "amg-profiling")]
+pub(crate) mod coarse_profile;
+
 #[path = "../amg_checkpoint.rs"]
 mod amg_checkpoint;
 #[cfg(test)]
@@ -4078,6 +4081,8 @@ where
 
         // Coarsest level: direct solve if available, otherwise smoother fallback
         if level == self.levels.len() - 1 || lvl.prolongation.is_none() {
+            #[cfg(feature = "amg-profiling")]
+            let _coarse_timer = coarse_profile::start();
             if let Some(ref solver) = lvl.coarse_solver {
                 // A validated factorization still admits a failing triangular
                 // solve (e.g. overflow on an extreme RHS); fall through to

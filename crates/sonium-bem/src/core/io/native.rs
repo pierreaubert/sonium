@@ -440,7 +440,7 @@ impl BemConfig {
             self.physics.frequency,
             self.physics.speed_of_sound,
             self.physics.density,
-            self.physics.external_problem,
+            !self.physics.external_problem,
         )
     }
 
@@ -450,7 +450,7 @@ impl BemConfig {
             self.physics.frequency,
             self.physics.speed_of_sound,
             self.physics.density,
-            self.physics.external_problem,
+            !self.physics.external_problem,
         )
     }
 

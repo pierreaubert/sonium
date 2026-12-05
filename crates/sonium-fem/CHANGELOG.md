@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-05
+
+- Corrected Q1 impedance-boundary integration to include all four basis functions in the
+  matrix and load. Added face-renumbering tests, impedance-tube phase comparisons, and
+  independent Maxwell, mixed elasticity and Stokes checks.
+
 ### Added
 
 - `FunctionSpace::num_components_for_mesh`: mesh-aware component

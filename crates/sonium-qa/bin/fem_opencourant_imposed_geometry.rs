@@ -17,10 +17,12 @@ const CASE: &str = "IMPOSED/IMPDISP_FGEO";
 const STARTER_SHA: &str = "ad841cab2870a1df0418df09dc35a6ee8aca732a682769aa513151c39b24b50d";
 const ENGINE_SHA: &str = "e4f6873eb903ac7f059814d62130fd891b272398103564df05ed6ed804813f66";
 const ORIGINAL: &str = include_str!("../goldens/miniqa/IMPOSED/IMPDISP_FGEO.json");
-const ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_engine.rad");
-const STARTER: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_starter.rad");
+const ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_engine.rad"
+);
+const STARTER: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/original_starter.rad"
+);
 // Native steps are independent of every external response and engine step.
 const END: f64 = 25.;
 const DT: f64 = 0.001;
@@ -394,14 +396,18 @@ fn compare(
     Ok(result)
 }
 
-const COARSE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/coarse_reference.json.gz");
-const FINE: &[u8] =
-    include_bytes!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/fine_reference.json.gz");
-const COARSE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/coarse_engine.rad");
-const FINE_ENGINE: &str =
-    include_str!("../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/fine_engine.rad");
+const COARSE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/coarse_reference.json.gz"
+);
+const FINE: &[u8] = include_bytes!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/fine_reference.json.gz"
+);
+const COARSE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/coarse_engine.rad"
+);
+const FINE_ENGINE: &str = include_str!(
+    "../../../../sonium-reference/crates/sonium-qa/goldens/miniqa-refined/IMPOSED/IMPDISP_FGEO/fine_engine.rad"
+);
 
 fn run() -> Result<QaResult, String> {
     let model = native::Model::original()?;

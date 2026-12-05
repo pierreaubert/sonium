@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-05
+
+- Stabilized high-order spherical Bessel evaluation at small arguments and added checks
+  across orders and argument sizes.
+
 ### Added
 
 - Wolfram arbitrary-precision Mie golden

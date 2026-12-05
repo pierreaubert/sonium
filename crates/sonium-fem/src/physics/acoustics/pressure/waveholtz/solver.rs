@@ -217,6 +217,7 @@ pub fn solve_waveholtz_with_boundaries(
         status: result.status,
         attainable_accuracy: result.attainable_accuracy,
         backend: LinearSolveBackendProvenance::cpu(),
+        assumption_provenance: sonium_solvers::AssumptionProvenance::NotRequired,
     })
 }
 

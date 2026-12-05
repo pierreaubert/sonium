@@ -386,8 +386,7 @@ struct WolframBemSphereReference {
 
 fn wolfram_reference() -> Option<WolframBemSphereReference> {
     let executable = env::var_os("WOLFRAMSCRIPT")?;
-    let script =
-        sonium_qa_support::corpus_dir().join("wolfram/bem_sphere_references.wls");
+    let script = sonium_qa_support::corpus_dir().join("wolfram/bem_sphere_references.wls");
     let mut command = Command::new(&executable);
     command.arg("-file").arg(script);
     #[cfg(target_os = "macos")]

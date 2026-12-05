@@ -98,6 +98,14 @@ impl std::error::Error for StiError {}
 /// Returns [`StiError`] for invalid samples, inadequate Nyquist coverage,
 /// or an octave without usable energy.
 pub fn analyze_sti(rir: &[f32], sample_rate_hz: f64) -> Result<StiResult, StiError> {
+    analyze_sti_with_modulation(rir, sample_rate_hz, modulation_spectrum)
+}
+
+fn analyze_sti_with_modulation(
+    rir: &[f32],
+    sample_rate_hz: f64,
+    modulation: impl Fn(&[f64], f64, f64) -> [f64; 14],
+) -> Result<StiResult, StiError> {
     // Bound padding allocation at four times the supported native 192 kHz rate.
     if !sample_rate_hz.is_finite()
         || !(0.0..=768000.0).contains(&sample_rate_hz)
@@ -130,8 +138,11 @@ pub fn analyze_sti(rir: &[f32], sample_rate_hz: f64) -> Result<StiResult, StiErr
         if !total.is_finite() || total <= input_energy * MIN_RELATIVE_BAND_ENERGY {
             return Err(StiError::MissingBandEnergy);
         }
-        for (row, &frequency) in mtf.iter_mut().zip(&STI_MODULATION_FREQUENCIES_HZ) {
-            row[band] = energy_modulation(&energy, total, frequency, sample_rate_hz);
+        for (row, value) in mtf
+            .iter_mut()
+            .zip(modulation(&energy, total, sample_rate_hz))
+        {
+            row[band] = value;
         }
     }
     let transmission_indices = mtf.map(|row| row.map(transmission_index));
@@ -151,6 +162,35 @@ pub fn analyze_sti(rir: &[f32], sample_rate_hz: f64) -> Result<StiResult, StiErr
     })
 }
 
+fn modulation_spectrum(energy: &[f64], total: f64, sample_rate: f64) -> [f64; 14] {
+    // Re-anchor each oscillator to its analytical phase every 256 samples.
+    // This bounds roundoff from the rotation recurrence for long captures.
+    const PHASE_BLOCK: usize = 256;
+    let omega = STI_MODULATION_FREQUENCIES_HZ
+        .map(|frequency| std::f64::consts::TAU * frequency / sample_rate);
+    let rotations = omega.map(f64::sin_cos);
+    let mut real = [0.0; 14];
+    let mut imag = [0.0; 14];
+    for (block, samples) in energy.chunks(PHASE_BLOCK).enumerate() {
+        let start = (block * PHASE_BLOCK) as f64;
+        let mut phase = omega.map(|angle| (angle * start).sin_cos());
+        for &value in samples {
+            for i in 0..phase.len() {
+                let (sin, cos) = phase[i];
+                let (sin_step, cos_step) = rotations[i];
+                real[i] += value * cos;
+                imag[i] += value * sin;
+                phase[i] = (
+                    sin * cos_step + cos * sin_step,
+                    cos * cos_step - sin * sin_step,
+                );
+            }
+        }
+    }
+    std::array::from_fn(|i| (real[i].hypot(imag[i]) / total).clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
 fn energy_modulation(energy: &[f64], total: f64, frequency: f64, sample_rate: f64) -> f64 {
     // Schroeder integral |sum(h² exp(-j 2π f t))| / sum(h²).
     // The common dt factor cancels. Direct sin/cos avoids oscillator drift.
@@ -164,7 +204,7 @@ fn energy_modulation(energy: &[f64], total: f64, frequency: f64, sample_rate: f6
     (real.hypot(imag) / total).clamp(0.0, 1.0)
 }
 
-fn transmission_index(m: f64) -> f64 {
+pub(crate) fn transmission_index(m: f64) -> f64 {
     // IEC Annex A: apparent SNR = 10 log10(m/(1-m)), clipped at ±15 dB.
     if m <= 0.0 {
         return 0.0;
@@ -175,7 +215,7 @@ fn transmission_index(m: f64) -> f64 {
     ((10.0 * (m / (1.0 - m)).log10()).clamp(-15.0, 15.0) + 15.0) / 30.0
 }
 
-fn combine_mti(mti: &[f64; 7]) -> f64 {
+pub(crate) fn combine_mti(mti: &[f64; 7]) -> f64 {
     let weighted: f64 = STI_ALPHA.iter().zip(mti).map(|(a, m)| a * m).sum();
     let redundancy: f64 = STI_BETA
         .iter()
@@ -214,10 +254,74 @@ mod tests {
                 .map(|i| (-decay * i as f64 / sr).exp())
                 .collect();
             let total = energy.iter().sum();
-            for f in STI_MODULATION_FREQUENCIES_HZ {
+            let fused = modulation_spectrum(&energy, total, sr);
+            for (i, f) in STI_MODULATION_FREQUENCIES_HZ.into_iter().enumerate() {
                 let expected = 1.0 / (1.0 + (std::f64::consts::TAU * f / decay).powi(2)).sqrt();
-                assert!((energy_modulation(&energy, total, f, sr) - expected).abs() < 1e-6);
+                let reference = energy_modulation(&energy, total, f, sr);
+                assert!((reference - expected).abs() < 1e-6);
+                assert!((fused[i] - reference).abs() < 1e-12);
             }
+        }
+    }
+
+    #[test]
+    #[ignore = "opt-in offline STI timing"]
+    fn offline_sti_wall_time_including_filters_and_padding() {
+        use std::hint::black_box;
+        use std::time::Instant;
+
+        let sr = 48000.0;
+        for (seconds, channels) in [(0.050, 1), (2.0, 4)] {
+            let captures: Vec<Vec<f32>> = (0..channels)
+                .map(|channel| {
+                    (0..(sr * seconds) as usize)
+                        .map(|index| {
+                            let t = index as f64 / sr;
+                            let carrier: f64 = STI_OCTAVE_CENTERS_HZ
+                                .iter()
+                                .map(|f| (std::f64::consts::TAU * f * t + channel as f64).sin())
+                                .sum();
+                            (carrier * (-8.0 * t).exp()) as f32
+                        })
+                        .collect()
+                })
+                .collect();
+            let reference = |energy: &[f64], total, sample_rate| {
+                STI_MODULATION_FREQUENCIES_HZ
+                    .map(|frequency| energy_modulation(energy, total, frequency, sample_rate))
+            };
+            for capture in &captures {
+                let direct = analyze_sti_with_modulation(capture, sr, reference).unwrap();
+                let fused = analyze_sti(capture, sr).unwrap();
+                for (&direct, &fused) in direct
+                    .modulation_transfer
+                    .iter()
+                    .flatten()
+                    .zip(fused.modulation_transfer.iter().flatten())
+                {
+                    assert!((direct - fused).abs() < 1.0e-12);
+                }
+            }
+            let mut durations = [std::time::Duration::ZERO; 2];
+            for fused_first in [false, true, false, true] {
+                for optimized in [fused_first, !fused_first] {
+                    let start = Instant::now();
+                    for capture in &captures {
+                        let result = if optimized {
+                            analyze_sti(black_box(capture), sr)
+                        } else {
+                            analyze_sti_with_modulation(black_box(capture), sr, reference)
+                        };
+                        black_box(result.unwrap());
+                    }
+                    durations[usize::from(optimized)] += start.elapsed();
+                }
+            }
+            eprintln!(
+                "{seconds}s × {channels} channels: direct {:?}, fused {:?}",
+                durations[0] / 4,
+                durations[1] / 4
+            );
         }
     }
 

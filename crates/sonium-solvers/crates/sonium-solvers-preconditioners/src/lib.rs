@@ -36,6 +36,9 @@
 //! the preconditioner is the algorithm choice that matters, not an accessory.
 
 mod amg;
+#[cfg(feature = "amg-profiling")]
+pub use amg::coarse_profile::{AmgCoarseProfile, profile_amg_coarse};
+
 mod block_jacobi;
 mod chebyshev;
 #[cfg(feature = "cuda")]

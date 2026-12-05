@@ -21,7 +21,7 @@ use std::time::Instant;
 
 #[path = "hmatrix_velocity_sweep.rs"]
 mod velocity_sweep;
-pub use velocity_sweep::PreparedExteriorVelocitySweep;
+pub use velocity_sweep::{PreparedExteriorVelocitySweep, SweepPreparationError};
 
 #[path = "hmatrix_recompress.rs"]
 mod recompress;

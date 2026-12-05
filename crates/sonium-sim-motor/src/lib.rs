@@ -21,12 +21,12 @@
 use serde_json::Value;
 use sonium_fem::basis::PolynomialDegree;
 use sonium_fem::physics::electromagnetics::rotating_machine::{
-    AzLinearBackend, AzMaterial, AzSolveConfig, BertottiCoefficients, CopperLossInput, DrivePoint,
-    MARKER_AIR, MARKER_COIL_BASE, MARKER_MAGNET_BASE, MARKER_ROTOR, MARKER_SHAFT, MARKER_STATOR,
-    MeasuredLossSurface, MechMaterial, MotorMaterials, MotorMesh, MotorMeshOptions, MotorPolygons,
-    Phase, RegionHeat, RegionPolygon, RobinSurface, RotorStressProblem, RotorStressSolver,
-    SlotWinding, SteelLoss, ThermalProblem, TransientConfig, TransientResult, Winding,
-    build_motor_mesh, calibrate_daxis_deg, copper_loss_dc, element_centroids_m,
+    AzLinearBackend, AzMaterial, AzSolveConfig, BertottiCoefficients, CopperLoss, CopperLossInput,
+    DrivePoint, MARKER_AIR, MARKER_COIL_BASE, MARKER_MAGNET_BASE, MARKER_ROTOR, MARKER_SHAFT,
+    MARKER_STATOR, MeasuredLossSurface, MechMaterial, MotorMaterials, MotorMesh, MotorMeshOptions,
+    MotorPolygons, Phase, RegionHeat, RegionPolygon, RobinSurface, RotorStressProblem,
+    RotorStressSolver, SlotWinding, SteelLoss, ThermalProblem, TransientConfig, TransientResult,
+    Winding, build_motor_mesh, calibrate_daxis_deg, copper_loss_dc, element_centroids_m,
     heat_sources_from_regions, laminated_bh_curve, marker_mean_temperature_c,
     run_current_drive_transient, solve_steady_thermal, step_voltage_series,
 };
@@ -52,6 +52,10 @@ pub struct MotorDesign {
     pub num_slots: usize,
     /// Wires per slot of the reference winding.
     pub wires_per_slot: f64,
+    nominal_wire_area_m2: f64,
+    copper_area_m2: f64,
+    tooth_width_m: f64,
+    bundle_width_m: f64,
 }
 
 /// One current-drive operating point.
@@ -83,8 +87,8 @@ impl Default for OperatingPoint {
 /// Solver fidelity knobs for the showcase runs.
 #[derive(Debug, Clone, Copy)]
 pub struct SimOptions {
-    /// Frames per electrical period (must divide the ring pitches
-    /// per period; 12 matches the pinned cases).
+    /// Frames per electrical period (at least eight and a divisor of
+    /// the ring pitches per period; 12 matches the pinned cases).
     pub steps_per_period: usize,
 }
 
@@ -103,7 +107,7 @@ pub struct MotorReport {
     pub point: OperatingPoint,
     /// Calibrated d-axis offset in electrical degrees.
     pub daxis_deg: f64,
-    /// Mean electromagnetic torque in N m (terminal-work estimator).
+    /// Signed mean electromagnetic torque in N m (terminal-work estimator).
     pub torque_nm: f64,
     /// Arkkio torque ripple in percent of mean.
     pub torque_ripple_pct: f64,
@@ -113,11 +117,16 @@ pub struct MotorReport {
     pub copper_loss_w: f64,
     /// Peak phase terminal voltage in volts (step-voltage identity).
     pub v_peak_v: f64,
-    /// Shaft power in watts.
+    /// Signed shaft power in watts, positive when delivered to the shaft.
     pub shaft_power_w: f64,
-    /// Efficiency estimate in percent, from the losses above only.
+    /// Estimated signed terminal input power, including iron and DC copper losses.
+    pub electrical_input_w: f64,
+    /// Delivered power divided by input power in the active direction, in percent.
+    ///
+    /// Returns zero when no useful output is delivered. Only the indicated
+    /// iron and DC copper losses are included.
     pub efficiency_pct: f64,
-    /// Full transient result (frames, flux linkages, fields).
+    /// Full field sweep, with frames ordered by increasing mechanical angle.
     pub transient: TransientResult,
 }
 
@@ -149,7 +158,7 @@ pub struct MechReport {
     pub max_radial_growth_m: f64,
 }
 
-fn ring(value: &Value) -> Vec<(f64, f64)> {
+fn ring(value: &Value, length_unit_m: f64) -> Vec<(f64, f64)> {
     value
         .as_array()
         .expect("ring array")
@@ -157,24 +166,34 @@ fn ring(value: &Value) -> Vec<(f64, f64)> {
         .map(|point| {
             let pair = point.as_array().expect("point pair");
             (
-                pair[0].as_f64().expect("x") * MM,
-                pair[1].as_f64().expect("y") * MM,
+                pair[0].as_f64().expect("x") * length_unit_m,
+                pair[1].as_f64().expect("y") * length_unit_m,
             )
         })
         .collect()
 }
 
-fn polygon(value: &Value) -> RegionPolygon {
+fn polygon(value: &Value, length_unit_m: f64) -> RegionPolygon {
     RegionPolygon {
         marker: 0,
-        exterior: ring(&value["exterior"]),
+        exterior: ring(&value["exterior"], length_unit_m),
         holes: value["interiors"]
             .as_array()
             .expect("interiors")
             .iter()
-            .map(ring)
+            .map(|points| ring(points, length_unit_m))
             .collect(),
     }
+}
+
+fn ring_area(points: &[(f64, f64)]) -> f64 {
+    points
+        .iter()
+        .zip(points.iter().cycle().skip(1))
+        .map(|(&(x0, y0), &(x1, y1))| x0 * y1 - x1 * y0)
+        .sum::<f64>()
+        .abs()
+        * 0.5
 }
 
 impl MotorDesign {
@@ -187,16 +206,21 @@ impl MotorDesign {
     pub fn geo30mm() -> Result<Self, MotorSimError> {
         let data: Value =
             serde_json::from_str(GEO30MM_JSON).map_err(|e| MotorSimError::Data(e.to_string()))?;
+        Self::from_geometry(&data, MM)
+    }
+
+    fn from_geometry(data: &Value, length_unit_m: f64) -> Result<Self, MotorSimError> {
+        let geo = &data["geo"];
         let polys = &data["polygons_mm"];
         let polygons = MotorPolygons {
-            stator: polygon(&polys["stator"][0]),
-            rotor: polygon(&polys["rotor"][0]),
-            shaft: polygon(&polys["shaft"][0]),
+            stator: polygon(&polys["stator"][0], length_unit_m),
+            rotor: polygon(&polys["rotor"][0], length_unit_m),
+            shaft: polygon(&polys["shaft"][0], length_unit_m),
             magnets: polys["magnets"]
                 .as_array()
                 .expect("magnets")
                 .iter()
-                .map(|m| polygon(&m["polygon"][0]))
+                .map(|m| polygon(&m["polygon"][0], length_unit_m))
                 .collect(),
             coils: polys["coils"]
                 .as_array()
@@ -205,18 +229,18 @@ impl MotorDesign {
                 .map(|c| {
                     (
                         c["slot"].as_u64().expect("slot") as usize,
-                        polygon(&c["polygon"][0]),
+                        polygon(&c["polygon"][0], length_unit_m),
                     )
                 })
                 .collect(),
             mid_gap_radius_m: data["derived"]["mid_gap_radius_mm"]
                 .as_f64()
                 .expect("mid gap")
-                * MM,
+                * length_unit_m,
             outer_radius_m: data["derived"]["outer_boundary_radius_mm"]
                 .as_f64()
                 .expect("outer radius")
-                * MM,
+                * length_unit_m,
         };
         let layout: Vec<SlotWinding> = data["winding_layout"]
             .as_array()
@@ -236,11 +260,14 @@ impl MotorDesign {
             })
             .collect();
         let num_slots = layout.len();
+        let turns_per_slot = geo["num_wires_per_slot"].as_f64().expect("wires per slot");
         let winding = Winding {
             layout,
-            turns_per_slot: 6.0,
-            n_parallel: 1.0,
-            pole_pairs: 7,
+            turns_per_slot,
+            n_parallel: geo["wire_parallel"]
+                .as_f64()
+                .expect("winding parallel paths"),
+            pole_pairs: data["derived"]["num_poles"].as_u64().expect("pole count") as usize / 2,
         };
         let steel = &data["materials"]["steel_B15AHV950M"];
         let hb: Vec<(f64, f64)> = steel["bh_curve"]
@@ -312,25 +339,56 @@ impl MotorDesign {
                 .as_f64()
                 .expect("shaft sigma"),
         };
+        let copper_area_m2 = polygons
+            .coils
+            .iter()
+            .map(|(_, coil)| {
+                ring_area(&coil.exterior)
+                    - coil.holes.iter().map(|hole| ring_area(hole)).sum::<f64>()
+            })
+            .sum();
+        let bundle_width_m = geo["wire_width"].as_f64().expect("wire width") * length_unit_m;
+        let wire_height_m = geo["wire_height"].as_f64().expect("wire height") * length_unit_m;
         Ok(Self {
             polygons,
             winding,
             materials,
-            stack_length_m: data["derived"]["stack_length_mm"].as_f64().expect("stack") * MM,
+            stack_length_m: data["derived"]["stack_length_mm"].as_f64().expect("stack")
+                * length_unit_m,
             rotor_outer_m: data["derived"]["rotor_outer_radius_mm"]
                 .as_f64()
                 .expect("rotor outer")
-                * MM,
+                * length_unit_m,
             stator_inner_m: data["derived"]["stator_inner_radius_mm"]
                 .as_f64()
                 .expect("stator inner")
-                * MM,
+                * length_unit_m,
             stator_outer_m: data["derived"]["stator_outer_radius_mm"]
                 .as_f64()
                 .expect("stator outer")
-                * MM,
+                * length_unit_m,
             num_slots,
-            wires_per_slot: 6.0,
+            wires_per_slot: turns_per_slot,
+            nominal_wire_area_m2: bundle_width_m * wire_height_m,
+            copper_area_m2,
+            tooth_width_m: geo["tooth_width"].as_f64().expect("tooth width") * length_unit_m,
+            bundle_width_m,
+        })
+    }
+
+    fn copper_loss(&self, point: OperatingPoint) -> CopperLoss {
+        copper_loss_dc(&CopperLossInput {
+            num_slots: self.num_slots,
+            conductors_per_slot: self.wires_per_slot,
+            nominal_wire_area_m2: self.nominal_wire_area_m2,
+            measured_copper_area_m2: Some(self.copper_area_m2),
+            stack_length_m: self.stack_length_m,
+            n_parallel: self.winding.n_parallel,
+            i_phase_rms_a: point.i_phase_rms_a,
+            coil_temp_c: point.coil_temp_c,
+            end_factor: 0.0,
+            tooth_width_m: self.tooth_width_m,
+            bundle_width_m: self.bundle_width_m,
         })
     }
 
@@ -496,52 +554,41 @@ impl MotorSimulator {
                 i_phase_rms_a: point.i_phase_rms_a,
                 gamma_deg: point.gamma_deg,
                 daxis_deg,
-                rpm: point.rpm,
+                // The quasi-static field sweep is parameterized by increasing
+                // angle; iron loss uses the magnitude of rotation frequency.
+                rpm: point.rpm.abs(),
                 coil_temp_c: point.coil_temp_c,
             },
             &config,
         )?;
         let iron_loss_w = transient.stator_iron_loss.total_w + transient.rotor_iron_loss.total_w;
-        let copper = copper_loss_dc(&CopperLossInput {
-            num_slots: self.design.num_slots,
-            conductors_per_slot: self.design.wires_per_slot,
-            nominal_wire_area_m2: 1.0e-6,
-            measured_copper_area_m2: Some(72.0e-6),
-            stack_length_m: self.design.stack_length_m,
-            n_parallel: self.design.winding.n_parallel,
-            i_phase_rms_a: point.i_phase_rms_a,
-            coil_temp_c: point.coil_temp_c,
-            end_factor: 0.0,
-            tooth_width_m: 2.6e-3,
-            bundle_width_m: 2.0e-3,
-        });
-        let torque_nm = transient.torque_terminal_work_mean_nm.abs();
-        let shaft_power_w = torque_nm * point.rpm * 2.0 * std::f64::consts::PI / 60.0;
-        let losses = iron_loss_w + copper.power_w;
-        let efficiency_pct = if shaft_power_w > 0.0 {
-            100.0 * shaft_power_w / (shaft_power_w + losses)
-        } else {
-            0.0
-        };
-        // Peak terminal voltage from the step-voltage identity.
+        let copper = self.design.copper_loss(point);
+        let torque_nm = transient.torque_terminal_work_mean_nm;
         let omega_mech = point.rpm * 2.0 * std::f64::consts::PI / 60.0;
-        let v_peak_v = if transient.frames.len() > 1 && omega_mech > 0.0 {
+        let (shaft_power_w, electrical_input_w, efficiency_pct) =
+            power_balance(torque_nm, omega_mech, iron_loss_w + copper.power_w);
+        // Reverse the angular sampling order when time runs along decreasing angle.
+        let v_peak_v = if transient.frames.len() > 1 && omega_mech != 0.0 {
             let dt = (transient.frames[1].rotor_angle_deg - transient.frames[0].rotor_angle_deg)
                 .to_radians()
-                / omega_mech;
+                / omega_mech.abs();
             let dts = vec![dt; transient.frames.len()];
             let mut peak = 0.0f64;
             for phase in 0..3 {
-                let psi: Vec<f64> = transient
+                let mut psi: Vec<f64> = transient
                     .frames
                     .iter()
                     .map(|f| f.psi_wb_turn[phase])
                     .collect();
-                let cur: Vec<f64> = transient
+                let mut cur: Vec<f64> = transient
                     .frames
                     .iter()
-                    .map(|f| f.currents_a[phase])
+                    .map(|f| f.currents_a[phase] * self.design.winding.n_parallel)
                     .collect();
+                if omega_mech < 0.0 {
+                    psi.reverse();
+                    cur.reverse();
+                }
                 let (voltages, _) = step_voltage_series(&psi, &cur, copper.r_phase_ohm, &dts, None)
                     .map_err(|e| MotorSimError::Design(e.to_string()))?;
                 peak = peak.max(voltages.iter().map(|v| v.abs()).fold(0.0, f64::max));
@@ -559,6 +606,7 @@ impl MotorSimulator {
             copper_loss_w: copper.power_w,
             v_peak_v,
             shaft_power_w,
+            electrical_input_w,
             efficiency_pct,
             transient,
         })
@@ -791,6 +839,20 @@ impl MotorSimulator {
     }
 }
 
+/// Returns signed shaft and terminal powers with conversion efficiency.
+fn power_balance(torque_nm: f64, omega_rad_s: f64, losses_w: f64) -> (f64, f64, f64) {
+    let shaft_w = torque_nm * omega_rad_s;
+    let terminal_w = shaft_w + losses_w;
+    let efficiency_pct = if shaft_w > 0.0 {
+        100.0 * shaft_w / terminal_w
+    } else if terminal_w < 0.0 {
+        100.0 * terminal_w / shaft_w
+    } else {
+        0.0
+    };
+    (shaft_w, terminal_w, efficiency_pct)
+}
+
 /// Failure of a showcase motor simulation.
 #[derive(Debug, thiserror::Error)]
 pub enum MotorSimError {
@@ -814,6 +876,237 @@ pub enum MotorSimError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Retain the fixture's field names while representing its linear geometry in SI.
+    fn metre_geometry() -> MotorDesign {
+        fn scale_polygon(polygon: &mut Value) {
+            let convert = |ring: &mut Value| {
+                for pair in ring.as_array_mut().unwrap() {
+                    for coordinate in pair.as_array_mut().unwrap() {
+                        *coordinate = Value::from(coordinate.as_f64().unwrap() * MM);
+                    }
+                }
+            };
+            convert(&mut polygon["exterior"]);
+            for hole in polygon["interiors"].as_array_mut().unwrap() {
+                convert(hole);
+            }
+        }
+
+        let mut data: Value = serde_json::from_str(GEO30MM_JSON).unwrap();
+        for field in ["wire_width", "wire_height", "tooth_width"] {
+            let value = &mut data["geo"][field];
+            *value = Value::from(value.as_f64().unwrap() * MM);
+        }
+        for (key, value) in data["derived"].as_object_mut().unwrap() {
+            if key.ends_with("_mm") {
+                *value = Value::from(value.as_f64().unwrap() * MM);
+            }
+        }
+        let polygons = &mut data["polygons_mm"];
+        for field in ["stator", "rotor", "shaft"] {
+            scale_polygon(&mut polygons[field][0]);
+        }
+        for field in ["magnets", "coils"] {
+            for entry in polygons[field].as_array_mut().unwrap() {
+                scale_polygon(&mut entry["polygon"][0]);
+            }
+        }
+        MotorDesign::from_geometry(&data, 1.0).unwrap()
+    }
+
+    #[test]
+    fn coil_loss_geometry_is_invariant_under_unit_conversion() {
+        let mm = MotorDesign::geo30mm().unwrap();
+        let si = metre_geometry();
+        let point = OperatingPoint::default();
+        assert!((mm.copper_area_m2 - 72.0e-6).abs() < 1e-15);
+        assert_eq!(si.copper_loss(point), mm.copper_loss(point));
+        assert_eq!(si.polygons.coils, mm.polygons.coils);
+
+        let mut larger = mm.clone();
+        larger.copper_area_m2 *= 2.0;
+        assert!(
+            (larger.copper_loss(point).power_w * 2.0 - mm.copper_loss(point).power_w).abs() < 1e-12
+        );
+    }
+
+    #[test]
+    fn shaft_and_electrical_powers_close_in_each_quadrant() {
+        for (torque, speed, shaft, electrical) in [
+            (1.0, 100.0, 100.0, 110.0),
+            (-1.0, -100.0, 100.0, 110.0),
+            (-1.0, 100.0, -100.0, -90.0),
+            (1.0, -100.0, -100.0, -90.0),
+            (1.0, 0.0, 0.0, 10.0),
+            (-1.0, 5.0, -5.0, 5.0),
+        ] {
+            let flow = power_balance(torque, speed, 10.0);
+            assert_eq!((flow.0, flow.1), (shaft, electrical));
+            let efficiency = match (shaft, electrical) {
+                (100.0, _) => 100.0 / 1.1,
+                (-100.0, _) => 90.0,
+                _ => 0.0,
+            };
+            assert!((flow.2 - efficiency).abs() < 1e-12);
+        }
+    }
+
+    fn coarse_evidence_mesh() -> MotorMeshOptions {
+        MotorMeshOptions {
+            n_ring: 420,
+            n_outer: 90,
+            gap_size_m: 1.6e-4,
+            iron_size_m: 1.5e-3,
+            outer_size_m: 3.0e-3,
+            ..MotorMeshOptions::default()
+        }
+    }
+
+    #[test]
+    #[ignore = "full motor field experiment with opposite torque"]
+    fn motor_power_ledger_preserves_direction() {
+        let point = OperatingPoint::default();
+        let design = MotorDesign::geo30mm().unwrap();
+        let mesh = coarse_evidence_mesh();
+        let mut coarse = MotorSimulator::with_mesh_options(
+            design.clone(),
+            SimOptions {
+                steps_per_period: 10,
+            },
+            mesh,
+        )
+        .unwrap();
+        let mut signatures = Vec::new();
+        for gamma_deg in [0.0, 180.0] {
+            let point = OperatingPoint { gamma_deg, ..point };
+            let original = coarse.simulate(point).unwrap();
+            assert_eq!(
+                original.torque_nm,
+                original.transient.torque_terminal_work_mean_nm
+            );
+            let power_inferred =
+                original.electrical_input_w - original.iron_loss_w - original.copper_loss_w;
+            assert!((power_inferred - original.shaft_power_w).abs() < 1e-10);
+            let expected_efficiency = if original.shaft_power_w > 0.0 {
+                100.0 * original.shaft_power_w / original.electrical_input_w
+            } else {
+                100.0 * original.electrical_input_w.min(0.0) / original.shaft_power_w
+            };
+            assert!((original.efficiency_pct - expected_efficiency).abs() < 1e-10);
+            assert!((0.0..=100.0).contains(&original.efficiency_pct));
+            assert!(original.torque_nm.abs() > 0.005);
+            let flux_torque = original.transient.torque_flux_linkage_mean_nm;
+            let arkkio_torque = original.transient.torque_arkkio_nm.iter().sum::<f64>()
+                / original.transient.torque_arkkio_nm.len() as f64;
+            eprintln!(
+                "gamma_deg={gamma_deg} flux_torque_nm={flux_torque} arkkio_torque_nm={arkkio_torque}"
+            );
+            let frames = &original.transient.frames;
+            let omega = point.rpm * std::f64::consts::TAU / 60.0;
+            let dt = (frames[1].rotor_angle_deg - frames[0].rotor_angle_deg).to_radians() / omega;
+            let resistance = coarse.design.copper_loss(point).r_phase_ohm;
+            let mut midpoint_terminal = 0.0;
+            let mut midpoint_copper = 0.0;
+            for phase in 0..3 {
+                let linkage = frames
+                    .iter()
+                    .map(|frame| frame.psi_wb_turn[phase])
+                    .collect::<Vec<_>>();
+                let current = frames
+                    .iter()
+                    .map(|frame| frame.currents_a[phase] * coarse.design.winding.n_parallel)
+                    .collect::<Vec<_>>();
+                let (voltage, current) = step_voltage_series(
+                    &linkage,
+                    &current,
+                    resistance,
+                    &vec![dt; frames.len()],
+                    None,
+                )
+                .unwrap();
+                for (voltage, current) in voltage.into_iter().zip(current) {
+                    midpoint_terminal += voltage * current / frames.len() as f64;
+                    midpoint_copper += resistance * current * current / frames.len() as f64;
+                }
+            }
+            assert!((midpoint_terminal - midpoint_copper - omega * flux_torque).abs() < 1e-8);
+            eprintln!(
+                "gamma_deg={gamma_deg} period_average_terminal_w={midpoint_terminal} period_average_copper_w={midpoint_copper}"
+            );
+            signatures.push([original.shaft_power_w, flux_torque, arkkio_torque]);
+            eprintln!(
+                "gamma_deg={gamma_deg} torque_nm={} shaft_power_w={} electrical_input_w={} iron_loss_w={} copper_loss_w={} ripple_pct={} v_peak_v={}",
+                original.torque_nm,
+                original.shaft_power_w,
+                original.electrical_input_w,
+                original.iron_loss_w,
+                original.copper_loss_w,
+                original.torque_ripple_pct,
+                original.v_peak_v,
+            );
+        }
+
+        for (label, (forward, reverse)) in ["shaft power", "flux-linkage torque", "Arkkio torque"]
+            .into_iter()
+            .zip(signatures[0].into_iter().zip(signatures[1]))
+        {
+            assert!(
+                forward * reverse < 0.0,
+                "{label} must reverse with current angle"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "full motor field experiment with spatial and temporal refinement"]
+    fn motor_ripple_and_voltage_refinement() {
+        let design = MotorDesign::geo30mm().unwrap();
+        let mesh = coarse_evidence_mesh();
+        let point = OperatingPoint::default();
+        let mut coarse = MotorSimulator::with_mesh_options(
+            design.clone(),
+            SimOptions {
+                steps_per_period: 12,
+            },
+            mesh,
+        )
+        .unwrap();
+        let baseline = coarse.simulate(point).unwrap();
+        let controls = MotorMeshOptions {
+            n_ring: mesh.n_ring * 2,
+            n_outer: mesh.n_outer * 2,
+            gap_size_m: mesh.gap_size_m * 0.5,
+            iron_size_m: mesh.iron_size_m * 0.5,
+            outer_size_m: mesh.outer_size_m * 0.5,
+            ..mesh
+        };
+        let mut refined = MotorSimulator::with_mesh_options(
+            design,
+            SimOptions {
+                steps_per_period: 24,
+            },
+            controls,
+        )
+        .unwrap();
+        let result = refined.simulate(point).unwrap();
+        assert_eq!(result.transient.frames.len(), 24);
+        for (label, initial, refined) in [
+            ("mean torque (N m)", baseline.torque_nm, result.torque_nm),
+            (
+                "torque ripple (%)",
+                baseline.torque_ripple_pct,
+                result.torque_ripple_pct,
+            ),
+            ("peak phase voltage (V)", baseline.v_peak_v, result.v_peak_v),
+        ] {
+            assert!(initial.is_finite() && refined.is_finite());
+            eprintln!(
+                "{label} coarse={initial:.9e} refined={refined:.9e} change={:.9e}",
+                refined - initial
+            );
+        }
+    }
 
     #[test]
     fn custom_mesh_controls_refine_the_motor_and_preserve_the_step_plan() {

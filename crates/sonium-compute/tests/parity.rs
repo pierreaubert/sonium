@@ -2063,6 +2063,58 @@ fn cuda_graph_submission_launch_failure_refunds_and_reuses_lease() {
 
 #[test]
 #[cfg(feature = "cuda")]
+fn cuda_dst2_adjoint_reuses_workspace_across_shapes() {
+    use sonium_compute::{BufferElement, CudaBackend, RealTransformKind};
+
+    fn check<T>(pool: &MemoryPool<CudaBackend>, amplitude: T, tolerance: f64)
+    where
+        T: BufferElement + From<f32> + Into<f64>,
+    {
+        // Two independent rows exercise the Nyquist coefficient and an interior
+        // frequency. The length-seven batch reuses the larger allocation.
+        for n in [8, 7] {
+            let mut input = vec![T::from(0.0); 2 * n];
+            input[n - 1] = amplitude;
+            input[n] = amplitude;
+            let mut src = pool.try_alloc::<T>(input.len()).unwrap();
+            let mut dst = pool.try_alloc::<T>(input.len()).unwrap();
+            let backend = pool.backend();
+            backend.copy_h2d(&input, src.raw_mut());
+            backend
+                .try_real_transform(RealTransformKind::Dst2Adjoint, src.raw(), dst.raw_mut(), n)
+                .unwrap();
+            let mut output = vec![T::from(0.0); input.len()];
+            backend.copy_d2h(dst.raw(), &mut output);
+
+            for i in 0..n {
+                let alternating = if i % 2 == 0 { 1.0 } else { -1.0 };
+                let sine = (std::f64::consts::PI * (i as f64 + 0.5) / n as f64).sin();
+                for (value, expected) in [(output[i], alternating), (output[n + i], sine)] {
+                    let normalized = value.into() / amplitude.into();
+                    assert!(
+                        (normalized - expected).abs() < tolerance,
+                        "length {n}, sample {i}: got {normalized}, expected {expected}"
+                    );
+                }
+            }
+        }
+    }
+
+    let backend = match CudaBackend::new_default() {
+        Ok(backend) => backend,
+        Err(error) => skip_or_require_cuda!("DST-II adjoint", error),
+    };
+    let dst = backend.capabilities().dst;
+    if dst.f32 != CapabilityState::VendorNative || dst.f64 != CapabilityState::VendorNative {
+        skip_or_require_cuda!("native DST-II adjoint", "CUDA real transforms unavailable");
+    }
+    let pool = MemoryPool::new(backend, MemoryPoolConfig::default()).unwrap();
+    check(&pool, 2_f32.powi(125), 2e-6);
+    check(&pool, 2_f64.powi(1021), 1e-12);
+}
+
+#[test]
+#[cfg(feature = "cuda")]
 fn cuda_matches_cpu() {
     use sonium_compute::CudaBackend;
     let backend = match CudaBackend::new_default() {

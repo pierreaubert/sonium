@@ -18,9 +18,8 @@
 //! unit is ever guessed). Mismatch is
 //! [`CadImportError::StepUnitMismatch`].
 //!
-//! Circular edges are faceted at at most 10 degrees per segment and
-//! cached per edge entity, so adjacent faces share identical sample
-//! vertices and closed shells stay watertight before repair.
+//! Circular edges default to at most 10 degrees per segment. Callers can
+//! also specify a chord tolerance in metres. Adjacent faces share samples.
 
 // Rust guideline compliant 2026-02-21
 
@@ -29,6 +28,8 @@ use std::f64::consts::TAU;
 
 use super::cad_import::{CadImportError, ear_clip_polygon, triangulate_loop_3d};
 use super::types::Point;
+
+const MAX_ARC_SEGMENTS: usize = 720;
 
 /// Maximum angular step when faceting circular edges, in radians.
 ///
@@ -544,6 +545,7 @@ fn normalize3(v: [f64; 3]) -> Option<[f64; 3]> {
 }
 
 struct Extractor<'a> {
+    chord_tolerance_m: Option<f64>,
     file: &'a StepFile,
     /// Metres per file length unit.
     scale: f64,
@@ -762,7 +764,21 @@ impl Extractor<'_> {
             if start_node == end_node {
                 sweep = if same_sense { TAU } else { -TAU };
             }
-            let segments = ((sweep.abs() / MAX_ARC_STEP_RAD).ceil() as usize).clamp(1, 720);
+            let mut step = MAX_ARC_STEP_RAD;
+            if let Some(tolerance) = self.chord_tolerance_m {
+                // Sagitta is 2R sin²(step/4). Invert that form to avoid
+                // cancellation when tolerance is small relative to radius.
+                let radius_m = radius * self.scale;
+                let sin_quarter_step = (0.5 * (tolerance / radius_m)).min(1.0).sqrt();
+                step = step.min(4.0 * sin_quarter_step.asin());
+            }
+            let segments = (sweep.abs() / step).ceil() as usize;
+            if segments > MAX_ARC_SEGMENTS {
+                return Err(CadImportError::UnsupportedStepGeometry(format!(
+                    "circular edge #{edge_id} needs {segments} segments for the chord tolerance; limit is {MAX_ARC_SEGMENTS}"
+                )));
+            }
+            let segments = segments.max(1);
             for step in 1..segments {
                 let angle = start_angle + sweep * (step as f64 / segments as f64);
                 let raw = placement.point(radius * angle.cos(), radius * angle.sin(), 0.0);
@@ -1056,6 +1072,23 @@ impl Extractor<'_> {
             sum
         };
         let outer_sign = signed_area(&outer_uv).signum();
+
+        // An axially straight cylindrical patch with paired arc samples
+        // should connect corresponding rows. Ear clipping in UV can instead
+        // span most of the circumference with a single interior chord.
+        if matches!(kind, SurfaceKind::Cylindrical { .. })
+            && holes.is_empty()
+            && let Some(mut strips) = cylindrical_strips(&outer, &outer_uv)
+        {
+            if (outer_sign < 0.0) == same_sense {
+                for triangle in &mut strips {
+                    triangle.swap(1, 2);
+                }
+            }
+            self.triangles.extend(strips);
+            self.analytic_faces += 1;
+            return Ok(());
+        }
 
         // Combined node/UV arrays the ear clipper indexes into.
         let mut combined_nodes: Vec<usize> = outer.clone();
@@ -1415,6 +1448,56 @@ fn file_length_scale(file: &StepFile) -> Result<f64, CadImportError> {
     ))
 }
 
+/// Match both arc rows of a rectangular cylindrical patch in unwrapped UV.
+fn cylindrical_strips(nodes: &[usize], uv: &[[f64; 2]]) -> Option<Vec<[usize; 3]>> {
+    let low = uv.iter().map(|point| point[1]).min_by(f64::total_cmp)?;
+    let high = uv.iter().map(|point| point[1]).max_by(f64::total_cmp)?;
+    let z_tolerance = 64.0 * f64::EPSILON * high.abs().max(low.abs());
+    if high - low <= 2.0 * z_tolerance {
+        return None;
+    }
+    let mut rows = [Vec::new(), Vec::new()];
+    for (index, &[u, z]) in uv.iter().enumerate() {
+        if (z - low).abs() <= z_tolerance {
+            rows[0].push((u, index));
+        } else if (z - high).abs() <= z_tolerance {
+            rows[1].push((u, index));
+        } else {
+            return None;
+        }
+    }
+    let [bottom, top] = &mut rows;
+    if bottom.len() < 2 || bottom.len() != top.len() {
+        return None;
+    }
+    bottom.sort_by(|a, b| a.0.total_cmp(&b.0));
+    top.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let adjacent = |a: usize, b: usize| a.abs_diff(b) == 1 || a.abs_diff(b) == uv.len() - 1;
+    // Require original boundary adjacency so this path cannot discard
+    // trim edges or reinterpret a nonrectangular loop as a rectangle.
+    if !adjacent(bottom.first()?.1, top.first()?.1)
+        || !adjacent(bottom.last()?.1, top.last()?.1)
+        || bottom
+            .iter()
+            .zip(top.iter())
+            .any(|(a, b)| (a.0 - b.0).abs() > 1e-12)
+        || [bottom.as_slice(), top.as_slice()].iter().any(|row| {
+            row.windows(2)
+                .any(|pair| pair[0].0 >= pair[1].0 || !adjacent(pair[0].1, pair[1].1))
+        })
+    {
+        return None;
+    }
+    let mut triangles = Vec::with_capacity(2 * (bottom.len() - 1));
+    for (a, b) in bottom.windows(2).zip(top.windows(2)) {
+        let [left, right] = [nodes[a[0].1], nodes[a[1].1]];
+        let [upper_left, upper_right] = [nodes[b[0].1], nodes[b[1].1]];
+        triangles.push([left, right, upper_right]);
+        triangles.push([left, upper_right, upper_left]);
+    }
+    Some(triangles)
+}
+
 /// Parses STEP bytes into a triangulated surface in metres.
 ///
 /// `caller_scale_m` must equal the scale declared by the file's
@@ -1428,6 +1511,36 @@ fn file_length_scale(file: &StepFile) -> Result<f64, CadImportError> {
 pub fn parse_step(
     bytes: &[u8],
     caller_scale_m: f64,
+) -> Result<(Vec<Point>, Vec<[usize; 3]>, StepReport), CadImportError> {
+    parse_step_impl(bytes, caller_scale_m, None)
+}
+
+/// Import STEP with a circular-edge chord tolerance in metres.
+///
+/// The tolerance supplements the default ten-degree angular cap. Adjacent
+/// faces still share the same samples for each circular edge.
+///
+/// # Errors
+///
+/// Returns an error if the tolerance is nonpositive or nonfinite, an edge
+/// needs more than 720 segments, or STEP extraction fails.
+pub fn parse_step_with_chord_tolerance(
+    bytes: &[u8],
+    caller_scale_m: f64,
+    chord_tolerance_m: f64,
+) -> Result<(Vec<Point>, Vec<[usize; 3]>, StepReport), CadImportError> {
+    if !chord_tolerance_m.is_finite() || chord_tolerance_m <= 0.0 {
+        return Err(CadImportError::InvalidGeometry(format!(
+            "STEP chord tolerance must be finite and positive in metres, got {chord_tolerance_m}"
+        )));
+    }
+    parse_step_impl(bytes, caller_scale_m, Some(chord_tolerance_m))
+}
+
+fn parse_step_impl(
+    bytes: &[u8],
+    caller_scale_m: f64,
+    chord_tolerance_m: Option<f64>,
 ) -> Result<(Vec<Point>, Vec<[usize; 3]>, StepReport), CadImportError> {
     if !caller_scale_m.is_finite() || caller_scale_m <= 0.0 {
         return Err(CadImportError::InvalidUnitScale(caller_scale_m));
@@ -1448,6 +1561,7 @@ pub fn parse_step(
     }
     let mut extractor = Extractor {
         file: &file,
+        chord_tolerance_m,
         scale: file_scale_m,
         nodes: Vec::new(),
         point_nodes: HashMap::new(),
@@ -1869,8 +1983,7 @@ mod extra_tests {
         assert!(signed_volume(&surface.nodes, &surface.triangles) > 0.0);
     }
 
-    #[test]
-    fn cylindrical_half_shell_imports_on_radius() {
+    fn half_cylinder_step(closed: bool) -> Vec<u8> {
         let mut b = Builder::new();
         // Half cylinder: radius 50 mm, height 100 mm, axis +z through
         // the origin, spanning angles 0..180 degrees (y >= 0 side).
@@ -1906,10 +2019,58 @@ mod extra_tests {
         let cyl_placement = b.placement([0.0; 3], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
         let surface = b.add(format!("CYLINDRICAL_SURFACE('', #{cyl_placement}, 50.0)"));
         let face = b.add(format!("ADVANCED_FACE('', (#{bound}), #{surface}, .T.)"));
-        b.add(format!("OPEN_SHELL('', (#{face}))"));
-        let bytes = b.finish(&[]);
+        if closed {
+            let bottom_diameter = b.line_edge(v_a, v_b, [50.0, 0.0, 0.0], [-1.0, 0.0, 0.0]);
+            let top_diameter = b.line_edge(v_c, v_d, [-50.0, 0.0, 100.0], [1.0, 0.0, 0.0]);
+            let bottom_arc_edge = b.oriented(arc_bottom, false);
+            let bottom_edge = b.oriented(bottom_diameter, true);
+            let bottom_loop = b.edge_loop(&[bottom_arc_edge, bottom_edge]);
+            let bottom_bound = b.outer_bound(bottom_loop);
+            let bottom_placement = b.placement([0.0; 3], [0.0, 0.0, -1.0], [1.0, 0.0, 0.0]);
+            let bottom_plane = b.add(format!("PLANE('', #{bottom_placement})"));
+            let bottom_face = b.add(format!(
+                "ADVANCED_FACE('', (#{bottom_bound}), #{bottom_plane}, .T.)"
+            ));
 
-        let (nodes, triangles, report) = parse_step(&bytes, 0.001).expect("cylinder parses");
+            let top_arc_edge = b.oriented(arc_top, true);
+            let top_edge = b.oriented(top_diameter, true);
+            let top_loop = b.edge_loop(&[top_arc_edge, top_edge]);
+            let top_bound = b.outer_bound(top_loop);
+            let top_plane = b.add(format!("PLANE('', #{placement_top})"));
+            let top_face = b.add(format!(
+                "ADVANCED_FACE('', (#{top_bound}), #{top_plane}, .T.)"
+            ));
+
+            let flat_edges = [
+                b.oriented(bottom_diameter, false),
+                b.oriented(line_down_d, false),
+                b.oriented(top_diameter, false),
+                b.oriented(line_up_b, false),
+            ];
+            let flat_loop = b.edge_loop(&flat_edges);
+            let flat_bound = b.outer_bound(flat_loop);
+            let flat_placement = b.placement([0.0; 3], [0.0, -1.0, 0.0], [1.0, 0.0, 0.0]);
+            let flat_plane = b.add(format!("PLANE('', #{flat_placement})"));
+            let flat_face = b.add(format!(
+                "ADVANCED_FACE('', (#{flat_bound}), #{flat_plane}, .T.)"
+            ));
+            b.add(format!(
+                "CLOSED_SHELL('', (#{face}, #{bottom_face}, #{top_face}, #{flat_face}))"
+            ));
+        } else {
+            b.add(format!("OPEN_SHELL('', (#{face}))"));
+        }
+        b.finish(&[])
+    }
+
+    #[test]
+    fn cylindrical_half_shell_imports_on_radius() {
+        let bytes = half_cylinder_step(false);
+        let (default_nodes, _, _) = parse_step(&bytes, 0.001).expect("default cylinder");
+        let tolerance = 1e-5;
+        let (nodes, triangles, report) =
+            parse_step_with_chord_tolerance(&bytes, 0.001, tolerance).expect("refined cylinder");
+        assert!(nodes.len() > default_nodes.len());
         assert_eq!(report.analytic_faces, 1);
         assert!(!triangles.is_empty());
         for node in &nodes {
@@ -1920,5 +2081,70 @@ mod extra_tests {
             );
             assert!(node.y >= -1e-12, "half shell stays at y >= 0");
         }
+        // Top and bottom chords must honor the radial tolerance. The area
+        // also approaches that of the analytic half cylinder.
+        let mut area = 0.0;
+        for &[a, b, c] in &triangles {
+            let [a, b, c] = [nodes[a], nodes[b], nodes[c]];
+            let ab = [b.x - a.x, b.y - a.y, b.z - a.z];
+            let ac = [c.x - a.x, c.y - a.y, c.z - a.z];
+            let cross = [
+                ab[1] * ac[2] - ab[2] * ac[1],
+                ab[2] * ac[0] - ab[0] * ac[2],
+                ab[0] * ac[1] - ab[1] * ac[0],
+            ];
+            area += 0.5
+                * cross
+                    .iter()
+                    .map(|component| component * component)
+                    .sum::<f64>()
+                    .sqrt();
+            for (left, right) in [(a, b), (b, c), (c, a)] {
+                if left.z == right.z {
+                    let mid_radius = (0.5 * (left.x + right.x)).hypot(0.5 * (left.y + right.y));
+                    assert!(0.05 - mid_radius <= tolerance + 1e-12);
+                }
+            }
+        }
+        let exact_area = std::f64::consts::PI * 0.05 * 0.1;
+        assert!(
+            (area / exact_area - 1.0).abs() < 1e-4,
+            "side area {area}, exact {exact_area}"
+        );
+        assert!(matches!(
+            parse_step_with_chord_tolerance(&bytes, 0.001, 1e-12),
+            Err(CadImportError::UnsupportedStepGeometry(_))
+        ));
+        assert!(matches!(
+            parse_step_with_chord_tolerance(&bytes, 0.001, 0.0),
+            Err(CadImportError::InvalidGeometry(_))
+        ));
+    }
+
+    #[test]
+    fn sampled_halves_and_caps_share_edges_and_keep_positive_volume() {
+        use crate::mesh::cad_import::repair_surface;
+
+        let bytes = half_cylinder_step(true);
+        let (nodes, triangles, report) =
+            parse_step_with_chord_tolerance(&bytes, 0.001, 1e-5).expect("closed STEP cylinder");
+        assert_eq!(report.analytic_faces, 4);
+        let exact = std::f64::consts::PI * 0.05_f64.powi(2) * 0.1 / 2.0;
+        let before = signed_volume(&nodes, &triangles);
+        assert!(
+            (before / exact - 1.0).abs() < 3e-4,
+            "signed volume {before}"
+        );
+        let repaired = repair_surface(
+            nodes,
+            triangles,
+            &RepairOptions {
+                require_watertight: true,
+                detect_self_intersections: true,
+                ..RepairOptions::default()
+            },
+        )
+        .expect("shared edge samples close without repair");
+        assert!((repaired.report.signed_volume_m3.unwrap() - before).abs() < 1e-15);
     }
 }

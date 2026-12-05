@@ -195,28 +195,27 @@ fn forward_front<T: ComplexField + FromPrimitive>(
         fs_elim.push(g);
     }
 
-    let mut cb_before = Vec::with_capacity(ncb);
-    for (j, &g) in ff.cb_indices.iter().enumerate() {
-        if g >= cb_global.len() {
-            return Err(FrontError::Invalid(
-                "contribution index is out of global range",
-            ));
-        }
-        let value = cb_global[g];
-        b_local[nfs + j] = value;
-        cb_before.push(value);
-    }
-
+    // Start each contribution at zero so small updates survive addition to
+    // large RHS entries shared by several siblings.
     ff.forward_apply_assume_validated(&mut b_local)?;
-
     let fs_values = b_local[..nfs].to_vec();
-    let cb_deltas = ff
+    let mut cb_deltas: Vec<_> = ff
         .cb_indices
         .iter()
         .copied()
-        .enumerate()
-        .map(|(j, g)| (g, b_local[nfs + j] - cb_before[j]))
+        .zip(b_local[nfs..].iter().copied())
         .collect();
+    if let Some(delayed) = &ff.delayed {
+        cb_deltas.extend(
+            ff.delayed_row_indices.iter().copied().zip(
+                delayed
+                    .lower
+                    .matvec(&fs_values)
+                    .into_iter()
+                    .map(|value| -value),
+            ),
+        );
+    }
 
     Ok(ForwardFrontResult {
         fs_elim,
@@ -259,6 +258,24 @@ fn backward_front<T: ComplexField + FromPrimitive>(
         b_local[nfs + j] = w_global[g];
     }
 
+    if let Some(delayed) = &ff.delayed {
+        let delayed_x = ff
+            .delayed_col_indices
+            .iter()
+            .map(|&g| {
+                w_global
+                    .get(g)
+                    .copied()
+                    .ok_or(FrontError::Invalid("delayed column out of range"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        for (value, update) in b_local[..nfs]
+            .iter_mut()
+            .zip(delayed.upper.matvec(&delayed_x))
+        {
+            *value -= update;
+        }
+    }
     ff.backward_apply_assume_validated(&mut b_local)?;
 
     // `backward_apply` leaves b[0..nfs] in factored column order: step i
@@ -267,7 +284,12 @@ fn backward_front<T: ComplexField + FromPrimitive>(
     let mut fs_elim = Vec::with_capacity(nfs);
     let mut fs_values = Vec::with_capacity(nfs);
     for (i, &pivot) in ff.col_pivots.iter().enumerate().take(nfs) {
-        fs_elim.push(ff.fs_elim_indices[pivot]);
+        let col_map = if ff.fs_col_elim_indices.is_empty() {
+            &ff.fs_elim_indices
+        } else {
+            &ff.fs_col_elim_indices
+        };
+        fs_elim.push(col_map[pivot]);
         fs_values.push(b_local[i]);
     }
 

@@ -5,7 +5,10 @@
 //! hang, or silently wrong result.
 
 use sonium_solvers_core::dense::DenseMatrix;
-use sonium_solvers_direct::{LuError, SparseLuError, SparseLuFactorization, lu_factorize};
+use sonium_solvers_direct::{
+    DenseDirectConfig, LuError, SparseLuError, SparseLuFactorization, factorize_dense_configured,
+    lu_factorize,
+};
 use sonium_solvers_sparse::CsrMatrix;
 
 fn dense_residual(matrix: &DenseMatrix<f64>, x: &[f64], rhs: &[f64]) -> f64 {
@@ -88,10 +91,34 @@ fn extreme_row_scaling_stays_accurate() {
     }
     let factor = lu_factorize(&matrix).expect("scaled nonsingular matrix must factorize");
     let solution = factor.solve(&rhs).expect("solve must succeed");
-    assert!(
-        dense_residual(&matrix, &solution, &rhs) < 1.0e-8,
-        "row scaling must not destroy accuracy"
-    );
+    let componentwise_error = |x: &[f64]| {
+        (0..n)
+            .map(|i| {
+                let mut ax = 0.0;
+                let mut scale = rhs[i].abs();
+                for j in 0..n {
+                    let term = matrix[[i, j]] * x[j];
+                    ax += term;
+                    scale += term.abs();
+                }
+                (rhs[i] - ax).abs() / scale
+            })
+            .fold(0.0_f64, f64::max)
+    };
+    assert!(dense_residual(&matrix, &solution, &rhs) < 1e-14);
+    let configured = factorize_dense_configured(&matrix, &DenseDirectConfig::default()).unwrap();
+    let refined = configured
+        .solve_refined_componentwise(&rhs, 2e-14, 5)
+        .unwrap();
+    assert!(refined.converged);
+    assert!(componentwise_error(&refined.x) < 2e-14);
+    // Inject an error in the smallest physical equation while keeping the
+    // other equations satisfied, to check that this oracle detects it.
+    let mut perturbed = rhs.clone();
+    perturbed[0] *= 1.1;
+    let bad = factor.solve(&perturbed).unwrap();
+    assert!(dense_residual(&matrix, &bad, &rhs) < 1e-14);
+    assert!(componentwise_error(&bad) > 0.01);
 }
 
 #[test]

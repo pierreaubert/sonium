@@ -9,7 +9,9 @@ mod native;
 fn main() -> std::process::ExitCode {
     let status = gate::main();
     if status == std::process::ExitCode::SUCCESS {
-        println!("SUCCESS: original auto-selection histories, temporal parity and independent work");
+        println!(
+            "SUCCESS: original auto-selection histories, temporal parity and independent work"
+        );
     }
     status
 }

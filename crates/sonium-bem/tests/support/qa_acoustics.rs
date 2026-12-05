@@ -52,4 +52,3 @@ pub fn plane_wave_pressure(
     }
     p_inc
 }
-

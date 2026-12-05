@@ -404,7 +404,7 @@ impl<T: ComplexField> CholeskyFactorization<T> {
         Ok(())
     }
 
-    /// Solve an `n × nrhs` row-major block of right-hand sides.
+    /// Solve an `n × nrhs` row-major block, publishing the destination only on success.
     pub fn solve_many_into(&self, b: &[T], x: &mut [T], nrhs: usize) -> Result<(), CholeskyError> {
         let n = self.dimension();
         let expected = n
@@ -421,7 +421,14 @@ impl<T: ComplexField> CholeskyFactorization<T> {
             });
         }
         validate_rhs(b)?;
-        x.copy_from_slice(b);
+        if expected == 0 {
+            return Ok(());
+        }
+        if nrhs == 1 {
+            return self.solve_into(b, x);
+        }
+        // Substitution can overflow in any column after RHS validation.
+        let mut staged = b.to_vec();
         let hermitian = self.hermitian;
         // Blocked multi-RHS solves (see `lu.rs` `*_blocked`): one packed
         // `(panel × nrhs) × (nrhs)`-free rank update per panel pair replaces
@@ -430,141 +437,99 @@ impl<T: ComplexField> CholeskyFactorization<T> {
         // packed Lᴴ panel block at pack time. Association order may differ
         // in the last ulp; residuals are the oracle.
         const CHOL_TRSM_BLOCK: usize = 64;
-        if nrhs > 1 {
-            let bw = CHOL_TRSM_BLOCK;
-            let mut panel: Vec<T> = Vec::new();
-            // Forward: Ly = b. Serial diagonal micro-blocks (with the
-            // diagonal scale + validation the unblocked path performs)
-            // plus packed-L `schur_sub` panel updates.
-            let mut b0 = 0;
-            while b0 < n {
-                let b1 = (b0 + bw).min(n);
-                for i in b0..b1 {
-                    for j in b0..i {
-                        let multiplier = -self.factor[[i, j]];
-                        let (prefix, suffix) = x.split_at_mut(i * nrhs);
-                        let source = &prefix[j * nrhs..(j + 1) * nrhs];
-                        T::vec_axpy(multiplier, source, &mut suffix[..nrhs]);
-                    }
-                    T::vec_scale(&mut x[i * nrhs..(i + 1) * nrhs], self.factor[[i, i]].inv());
-                    validate_generated_slice(
-                        &x[i * nrhs..(i + 1) * nrhs],
-                        "multi-RHS forward substitution",
-                        i * nrhs,
-                    )?;
+        let bw = CHOL_TRSM_BLOCK;
+        let mut panel: Vec<T> = Vec::new();
+        // Forward: Ly = b. Serial diagonal micro-blocks (with the
+        // diagonal scale + validation the unblocked path performs)
+        // plus packed-L `schur_sub` panel updates.
+        let mut b0 = 0;
+        while b0 < n {
+            let b1 = (b0 + bw).min(n);
+            for i in b0..b1 {
+                for j in b0..i {
+                    let multiplier = -self.factor[[i, j]];
+                    let (prefix, suffix) = staged.split_at_mut(i * nrhs);
+                    let source = &prefix[j * nrhs..(j + 1) * nrhs];
+                    T::vec_axpy(multiplier, source, &mut suffix[..nrhs]);
                 }
-                let rest = n - b1;
-                if rest > 0 && nrhs > 0 {
-                    panel.clear();
-                    panel.reserve(rest * (b1 - b0));
-                    for row in b1..n {
-                        let base = row * n + b0;
-                        panel.extend_from_slice(&self.factor.as_slice()[base..base + (b1 - b0)]);
-                    }
-                    let (done, todo) = x.split_at_mut(b1 * nrhs);
-                    T::schur_sub(rest, nrhs, b1 - b0, &panel, &done[b0 * nrhs..], todo, nrhs);
-                }
-                b0 = b1;
+                T::vec_scale(
+                    &mut staged[i * nrhs..(i + 1) * nrhs],
+                    self.factor[[i, i]].inv(),
+                );
+                validate_generated_slice(
+                    &staged[i * nrhs..(i + 1) * nrhs],
+                    "multi-RHS forward substitution",
+                    i * nrhs,
+                )?;
             }
-            // Backward: Lᴴz = y. Packed-Lᴴ `schur_sub` panel updates plus
-            // serial diagonal micro-blocks with the Hermitian conjugation
-            // the unblocked path applies.
-            let mut b1 = n;
-            while b1 > 0 {
-                let b0 = b1.saturating_sub(bw);
-                let rest = n - b1;
-                if rest > 0 && nrhs > 0 {
-                    // Pack Lᴴ[b0..b1, b1..]: entry (r, c) is the stored
-                    // L[c, r], conjugated on the Hermitian path.
-                    panel.clear();
-                    panel.reserve((b1 - b0) * rest);
-                    for r in b0..b1 {
-                        for c in b1..n {
-                            let v = self.factor[[c, r]];
-                            panel.push(if hermitian { v.conj() } else { v });
-                        }
-                    }
-                    let (block, rest_x) = x.split_at_mut(b1 * nrhs);
-                    T::schur_sub(
-                        b1 - b0,
-                        nrhs,
-                        rest,
-                        &panel,
-                        rest_x,
-                        &mut block[b0 * nrhs..],
-                        nrhs,
-                    );
+            let rest = n - b1;
+            if rest > 0 {
+                panel.clear();
+                panel.reserve(rest * (b1 - b0));
+                for row in b1..n {
+                    let base = row * n + b0;
+                    panel.extend_from_slice(&self.factor.as_slice()[base..base + (b1 - b0)]);
                 }
-                for i in (b0..b1).rev() {
-                    for j in (i + 1)..b1 {
-                        let coefficient = if hermitian {
-                            self.factor[[j, i]].conj()
-                        } else {
-                            self.factor[[j, i]]
-                        };
-                        let (prefix, suffix) = x.split_at_mut(j * nrhs);
-                        let destination = &mut prefix[i * nrhs..(i + 1) * nrhs];
-                        T::vec_axpy(-coefficient, &suffix[..nrhs], destination);
+                let (done, todo) = staged.split_at_mut(b1 * nrhs);
+                T::schur_sub(rest, nrhs, b1 - b0, &panel, &done[b0 * nrhs..], todo, nrhs);
+            }
+            b0 = b1;
+        }
+        // Backward: Lᴴz = y. Packed-Lᴴ `schur_sub` panel updates plus
+        // serial diagonal micro-blocks with the Hermitian conjugation
+        // the unblocked path applies.
+        let mut b1 = n;
+        while b1 > 0 {
+            let b0 = b1.saturating_sub(bw);
+            let rest = n - b1;
+            if rest > 0 {
+                // Pack Lᴴ[b0..b1, b1..]: entry (r, c) is the stored
+                // L[c, r], conjugated on the Hermitian path.
+                panel.clear();
+                panel.reserve((b1 - b0) * rest);
+                for r in b0..b1 {
+                    for c in b1..n {
+                        let v = self.factor[[c, r]];
+                        panel.push(if hermitian { v.conj() } else { v });
                     }
-                    let diagonal = if hermitian {
-                        self.factor[[i, i]].conj()
+                }
+                let (block, rest_x) = staged.split_at_mut(b1 * nrhs);
+                T::schur_sub(
+                    b1 - b0,
+                    nrhs,
+                    rest,
+                    &panel,
+                    rest_x,
+                    &mut block[b0 * nrhs..],
+                    nrhs,
+                );
+            }
+            for i in (b0..b1).rev() {
+                for j in (i + 1)..b1 {
+                    let coefficient = if hermitian {
+                        self.factor[[j, i]].conj()
                     } else {
-                        self.factor[[i, i]]
+                        self.factor[[j, i]]
                     };
-                    T::vec_scale(&mut x[i * nrhs..(i + 1) * nrhs], diagonal.inv());
-                    validate_generated_slice(
-                        &x[i * nrhs..(i + 1) * nrhs],
-                        "multi-RHS back substitution",
-                        i * nrhs,
-                    )?;
+                    let (prefix, suffix) = staged.split_at_mut(j * nrhs);
+                    let destination = &mut prefix[i * nrhs..(i + 1) * nrhs];
+                    T::vec_axpy(-coefficient, &suffix[..nrhs], destination);
                 }
-                b1 = b0;
-            }
-            return Ok(());
-        }
-        for i in 0..n {
-            for j in 0..i {
-                let alpha = -self.factor[[i, j]];
-                let (prefix, suffix) = x.split_at_mut(i * nrhs);
-                T::vec_axpy(
-                    alpha,
-                    &prefix[j * nrhs..(j + 1) * nrhs],
-                    &mut suffix[..nrhs],
-                );
-            }
-            T::vec_scale(&mut x[i * nrhs..(i + 1) * nrhs], self.factor[[i, i]].inv());
-            validate_generated_slice(
-                &x[i * nrhs..(i + 1) * nrhs],
-                "multi-RHS forward substitution",
-                i * nrhs,
-            )?;
-        }
-        for i in (0..n).rev() {
-            for j in (i + 1)..n {
-                let coefficient = if hermitian {
-                    self.factor[[j, i]].conj()
+                let diagonal = if hermitian {
+                    self.factor[[i, i]].conj()
                 } else {
-                    self.factor[[j, i]]
+                    self.factor[[i, i]]
                 };
-                let (prefix, suffix) = x.split_at_mut(j * nrhs);
-                T::vec_axpy(
-                    -coefficient,
-                    &suffix[..nrhs],
-                    &mut prefix[i * nrhs..(i + 1) * nrhs],
-                );
+                T::vec_scale(&mut staged[i * nrhs..(i + 1) * nrhs], diagonal.inv());
+                validate_generated_slice(
+                    &staged[i * nrhs..(i + 1) * nrhs],
+                    "multi-RHS back substitution",
+                    i * nrhs,
+                )?;
             }
-            let diagonal = if hermitian {
-                self.factor[[i, i]].conj()
-            } else {
-                self.factor[[i, i]]
-            };
-            T::vec_scale(&mut x[i * nrhs..(i + 1) * nrhs], diagonal.inv());
-            validate_generated_slice(
-                &x[i * nrhs..(i + 1) * nrhs],
-                "multi-RHS back substitution",
-                i * nrhs,
-            )?;
+            b1 = b0;
         }
+        x.copy_from_slice(&staged);
         Ok(())
     }
 }

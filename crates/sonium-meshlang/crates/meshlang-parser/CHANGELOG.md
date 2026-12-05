@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+- Added cache benchmarks covering edits, hits, diagnostics and eviction. New fuzz cases
+  check diagnostic locations and parser recovery at UTF-8 character boundaries.
+
 ## 0.2.0
 
 ### Changed

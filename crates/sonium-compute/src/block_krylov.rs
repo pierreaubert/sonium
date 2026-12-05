@@ -706,7 +706,8 @@ impl<B: Backend, T: DeviceScalar> BlockGmresWorkspace<B, T> {
 /// Per-block and per-RHS result from [`gmres_backend_block_preconditioned`].
 #[derive(Debug, Clone)]
 pub struct BlockGmresStatus<T: DeviceScalar> {
-    /// Number of block Arnoldi steps performed.
+    /// Block Arnoldi steps attempted, plus the largest scalar recovery count
+    /// when numerical rank loss or stagnation requires independent solves.
     pub block_iterations: usize,
     /// Projected block residual.  The current block implementation promotes
     /// every candidate through the true residual path, so this is equal to
@@ -1038,6 +1039,20 @@ where
         return Ok(status);
     }
 
+    reserve_block_host(
+        &mut workspace.host.full_residuals,
+        rhs,
+        "block full residuals",
+    )?;
+    workspace.host.full_residuals.clear();
+    workspace.host.full_residuals.extend(
+        b_norms
+            .iter()
+            .zip(&residual_norms)
+            .take(rhs)
+            .map(|(&b, &r)| if b > T::Real::zero() { r / b } else { r }),
+    );
+
     let block_size = active.len();
     let block_storage = n.checked_mul(block_size).ok_or_else(|| {
         BlockGmresError::InvalidArgument(format!(
@@ -1125,6 +1140,8 @@ where
                 .as_mut()
                 .ok_or_else(|| missing_workspace_buffer("full solution"))?,
             &active,
+            &workspace.host.full_residuals,
+            0,
             n,
             config,
             tolerance,
@@ -1579,6 +1596,8 @@ where
                         .as_mut()
                         .ok_or_else(|| missing_workspace_buffer("full solution"))?,
                     &active,
+                    &workspace.host.full_residuals,
+                    last_iterations,
                     n,
                     config,
                     tolerance,
@@ -1777,6 +1796,8 @@ where
                     .as_mut()
                     .ok_or_else(|| missing_workspace_buffer("full solution"))?,
                 &active,
+                &workspace.host.full_residuals,
+                last_iterations,
                 n,
                 config,
                 tolerance,
@@ -1815,20 +1836,17 @@ where
         )
         .map_err(|error| BlockGmresError::Backend(error.to_string()))?;
 
-    reserve_block_host(
-        &mut workspace.host.full_residuals,
-        rhs,
-        "block full residuals",
-    )?;
-    workspace.host.full_residuals.resize(rhs, T::Real::zero());
     for (active_col, &full_col) in active.iter().enumerate() {
         workspace.host.full_residuals[full_col] = workspace.host.best_residuals[active_col];
     }
     workspace.host.active = active;
     workspace.host.b_norms = b_norms;
     workspace.host.residual_norms = residual_norms;
-    let status =
-        make_status_from_relative(last_iterations, &workspace.host.full_residuals, tolerance)?;
+    let mut status = make_status_from_relative(0, &workspace.host.full_residuals, tolerance)?;
+    status.block_iterations = last_iterations;
+    for &col in &workspace.host.active {
+        status.rhs[col].iterations = last_iterations;
+    }
     if status.converged {
         Ok(status)
     } else {
@@ -1847,6 +1865,8 @@ where
                 .as_mut()
                 .ok_or_else(|| missing_workspace_buffer("full solution"))?,
             &workspace.host.active,
+            &workspace.host.full_residuals,
+            last_iterations,
             n,
             config,
             tolerance,
@@ -1864,6 +1884,8 @@ fn solve_rank_deficient_columns<B, A, P, T>(
     b_full: &B::Buffer<T>,
     x_full: &mut B::Buffer<T>,
     active: &[usize],
+    initial_relative_residuals: &[T::Real],
+    block_steps: usize,
     n: usize,
     config: &BlockGmresConfig<T::Real>,
     tolerance: T::Real,
@@ -1879,10 +1901,8 @@ where
         max_iterations: config.max_block_iterations.max(1),
         tolerance,
     };
-    let mut relative_residuals =
-        reserved_block_host::<T::Real>(active.len(), "rank-deficient residuals")?;
-    relative_residuals.resize(active.len(), T::Real::zero());
-    let mut max_iterations = 0usize;
+    let mut result = make_status_from_relative::<T>(0, initial_relative_residuals, tolerance)?;
+    result.block_iterations = block_steps;
     if fallback.columns.is_none() {
         let allocate = || {
             backend
@@ -1898,10 +1918,10 @@ where
         .columns
         .as_mut()
         .ok_or_else(|| missing_workspace_buffer("scalar fallback columns"))?;
-    for (active_position, &full_col) in active.iter().enumerate() {
+    for &full_col in active {
         copy_device_region(backend, b_full, full_col * n, b_column, 0, n)?;
         copy_device_region(backend, x_full, full_col * n, x_initial, 0, n)?;
-        let status = if let Some(pool) = &fallback.pool {
+        let mut status = if let Some(pool) = &fallback.pool {
             gmres_backend_preconditioned_pooled_with_workspace(
                 pool,
                 &mut fallback.krylov,
@@ -1924,25 +1944,31 @@ where
             )
         }
         .map_err(map_rank_deficient_fallback_error)?;
-        max_iterations = max_iterations.max(status.iterations);
-        relative_residuals[active_position] = status.final_residual;
+        status.iterations = status.iterations.saturating_add(block_steps);
+        result.block_iterations = result.block_iterations.max(status.iterations);
+        result.rhs[full_col] = status;
         copy_device_region(backend, x_column, 0, x_full, full_col * n, n)?;
     }
     backend
         .try_copy_d2d(x_full, out)
         .map_err(|error| BlockGmresError::Backend(error.to_string()))?;
 
-    let full_rhs = b_full.len() / n;
-    let mut full_residuals =
-        reserved_block_host::<T::Real>(full_rhs, "rank-deficient full residuals")?;
-    full_residuals.resize(full_rhs, T::Real::zero());
-    for (active_position, &full_col) in active.iter().enumerate() {
-        full_residuals[full_col] = relative_residuals[active_position];
-    }
-    let mut result = make_status_from_relative(max_iterations, &full_residuals, tolerance)?;
-    // The scalar fallback's status is already per-RHS; keeping the block
-    // result shape allows callers to handle it exactly like a regular batch.
-    result.block_iterations = max_iterations;
+    result.final_residual = result
+        .rhs
+        .iter()
+        .map(|s| s.final_residual)
+        .fold(T::Real::zero(), T::Real::max);
+    result.projected_residual = result
+        .rhs
+        .iter()
+        .map(|s| s.projected_residual)
+        .fold(T::Real::zero(), T::Real::max);
+    result.backward_error = result
+        .rhs
+        .iter()
+        .map(|s| s.backward_error)
+        .fold(T::Real::zero(), T::Real::max);
+    result.converged = result.rhs.iter().all(|s| s.converged);
     Ok(result)
 }
 
