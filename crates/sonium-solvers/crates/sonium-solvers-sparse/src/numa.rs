@@ -18,6 +18,26 @@ use rayon::prelude::*;
 use std::any::TypeId;
 use thiserror::Error;
 
+/// Pin a steady-state apply worker to its partition's CPUs.
+///
+/// Apply placement is advisory: `Failed` (e.g. the partition's CPUs fall
+/// outside an inherited cpuset) and `Unsupported` (non-Linux) degrade to
+/// scheduler placement rather than failing the SpMV, and the construction-
+/// time outcome is already recorded per partition in `first_touch_affinity`.
+/// In debug builds, an `Applied` read-back must still be a non-empty subset
+/// of the requested CPUs, so a silently misapplied mask cannot pass.
+fn pin_apply_worker(cpus: &[usize]) {
+    let status = pin_current_thread_to(cpus);
+    debug_assert!(
+        match &status {
+            AffinityStatus::Applied { cpus: effective } =>
+                !effective.is_empty() && effective.iter().all(|cpu| cpus.contains(cpu)),
+            _ => true,
+        },
+        "apply affinity read-back {status} is inconsistent with requested cpus {cpus:?}"
+    );
+}
+
 /// Errors reported by the checked NUMA SpMV entry points.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum NumaSpmvError {
@@ -829,7 +849,7 @@ impl<T: ComplexField> NumaPartitionedCsr<T> {
                 .map(|part| {
                     scope.spawn(move || {
                         if policy.pin_workers {
-                            let _ = pin_current_thread_to(&part.logical_cpus);
+                            pin_apply_worker(&part.logical_cpus);
                         }
                         match policy.input_vector {
                             InputVectorPlacement::Shared => (
@@ -971,7 +991,7 @@ impl<T: ComplexField> NumaPartitionedCsr<T> {
                 .map(|part| {
                     scope.spawn(move || {
                         if policy.pin_workers {
-                            let _ = pin_current_thread_to(&part.logical_cpus);
+                            pin_apply_worker(&part.logical_cpus);
                         }
                         match policy.input_vector {
                             InputVectorPlacement::Shared => (
@@ -1159,7 +1179,7 @@ impl<T: ComplexField> NumaPartitionedCsr<T> {
                 .map(|part| {
                     scope.spawn(move || {
                         if policy.pin_workers {
-                            let _ = pin_current_thread_to(&part.logical_cpus);
+                            pin_apply_worker(&part.logical_cpus);
                         }
                         let local_x = match policy.input_vector {
                             InputVectorPlacement::Shared => None,

@@ -1,5 +1,7 @@
 //! Opt-in CPU Krylov measurement used by the Helmholtz sweep benchmark.
 
+// Rust guideline compliant 2026-10-09
+
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
@@ -8,6 +10,18 @@ use std::time::{Duration, Instant};
 pub struct KrylovProfile {
     /// Arnoldi, recycle-image, and Ritz-vector orthogonalization wall time.
     pub orthogonalization: Duration,
+    /// Recycled-subspace initial image / coarse-correction setup wall time.
+    ///
+    /// Covers `build_c_r` in GCRO-DR and the initial coarse projection in
+    /// recycled GMRES, inclusive of their inner orthogonalization and matvecs.
+    pub recycle_setup: Duration,
+    /// Harmonic-Ritz eigensolve and recycled-subspace refresh wall time.
+    ///
+    /// Covers `update_recycled_subspace` in GCRO-DR and deflation extraction in
+    /// recycled GMRES, inclusive of basis lifting and re-orthonormalization.
+    pub recycle_update: Duration,
+    /// Number of recycled-subspace update calls executed during the solve.
+    pub recycle_updates: usize,
     /// Peak simultaneous allocated scalar capacity of basis vectors.
     ///
     /// Includes retained and replacement vectors during their overlap. This
@@ -59,6 +73,39 @@ impl Drop for OrthogonalizationTimer {
         if let Some(start) = self.0 {
             let elapsed = start.elapsed();
             observe(|profile| profile.metrics.orthogonalization += elapsed);
+        }
+    }
+}
+
+pub(super) struct RecycleSetupTimer(Option<Instant>);
+
+pub(super) fn recycle_setup_timer() -> RecycleSetupTimer {
+    RecycleSetupTimer(PROFILE.get().is_some().then(Instant::now))
+}
+
+impl Drop for RecycleSetupTimer {
+    fn drop(&mut self) {
+        if let Some(start) = self.0 {
+            let elapsed = start.elapsed();
+            observe(|profile| profile.metrics.recycle_setup += elapsed);
+        }
+    }
+}
+
+pub(super) struct RecycleUpdateTimer(Option<Instant>);
+
+pub(super) fn recycle_update_timer() -> RecycleUpdateTimer {
+    RecycleUpdateTimer(PROFILE.get().is_some().then(Instant::now))
+}
+
+impl Drop for RecycleUpdateTimer {
+    fn drop(&mut self) {
+        if let Some(start) = self.0 {
+            let elapsed = start.elapsed();
+            observe(|profile| {
+                profile.metrics.recycle_update += elapsed;
+                profile.metrics.recycle_updates += 1;
+            });
         }
     }
 }

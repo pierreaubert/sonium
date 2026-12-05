@@ -59,3 +59,67 @@ fn independent_extreme_scale_columns_normalize_to_an_orthonormal_block() {
         }
     }
 }
+
+/// Independent norm oracle: prescale by the max magnitude, then accumulate.
+/// This is deliberately not the library's hypot fold or running `dlassq`
+/// recurrence, so agreement cross-checks both algorithms.
+fn prescaled_norm(x: &[f64]) -> f64 {
+    let max = x.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+    if max == 0.0 {
+        return 0.0;
+    }
+    max * x.iter().map(|v| (v / max).powi(2)).sum::<f64>().sqrt()
+}
+
+#[test]
+fn mixed_dynamic_range_columns_match_prescaled_oracle() {
+    // Length-8 columns whose entries span ~160 orders of magnitude within
+    // one column. Column scales 1e140 / 1e-140 keep squared norms finite
+    // (3e281 / 3e-279), exercising vec_norm_sqr away from its inf contract.
+    // The second pattern is pair-rotated, hence orthogonal to the first.
+    let pattern_a = [1.0, 1e-40, 2.0, 1e-80, 3.0, 1e-120, 4.0, 1e-160];
+    let pattern_b = [1e-40, -1.0, 1e-80, -2.0, 1e-120, -3.0, 1e-160, -4.0];
+    let columns: [Vec<f64>; 2] = [
+        pattern_a.iter().map(|v| v * 1e140).collect(),
+        pattern_b.iter().map(|v| v * 1e-140).collect(),
+    ];
+
+    let mut normalized: [Vec<f64>; 2] = [Vec::new(), Vec::new()];
+    for (index, column) in columns.iter().enumerate() {
+        let oracle_norm = prescaled_norm(column);
+        let norm = vector_norm(column);
+        assert!(
+            (norm / oracle_norm - 1.0).abs() < 1e-14,
+            "vector_norm {norm:e} vs oracle {oracle_norm:e}"
+        );
+        let norm_sqr = f64::vec_norm_sqr(column);
+        let oracle_sqr = oracle_norm * oracle_norm;
+        assert!(
+            (norm_sqr / oracle_sqr - 1.0).abs() < 1e-13,
+            "vec_norm_sqr {norm_sqr:e} vs oracle {oracle_sqr:e}"
+        );
+
+        normalized[index] = column.iter().map(|v| v / norm).collect();
+        // Reconstruction residual ||raw - norm * normalized|| / norm, with
+        // the residual norm itself evaluated by the prescaled oracle.
+        let residual: Vec<f64> = column
+            .iter()
+            .zip(&normalized[index])
+            .map(|(raw, unit)| raw - norm * unit)
+            .collect();
+        assert!(
+            prescaled_norm(&residual) / oracle_norm < 1e-14,
+            "reconstruction residual too large for column {index}"
+        );
+    }
+
+    for (i, a) in normalized.iter().enumerate() {
+        for (j, b) in normalized.iter().enumerate() {
+            let gram = inner_product(a, b);
+            assert!(
+                (gram - f64::from(i == j)).abs() < 1e-14,
+                "Gram[{i}][{j}] = {gram:e}"
+            );
+        }
+    }
+}

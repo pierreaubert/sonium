@@ -39,6 +39,7 @@ pub use cublas::{
     CudaBemRegularPairOperatorC64, CudaBuffer, CudaDenseCholF64, CudaDenseJacobi, CudaDenseLuC32,
     CudaDenseLuC64, CudaDenseLuF64, CudaDriverResourceStatsSnapshot, CudaGraphReplay,
     CudaKrylovKernels, CudaPcgOutcome, CudaPcgPrepared, CudaResidualNorm, CudaRuntimeStatsSnapshot,
+    SyevdTimings,
 };
 #[cfg(feature = "cuda")]
 pub use hmatrix::{

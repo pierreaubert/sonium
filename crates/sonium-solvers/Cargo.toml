@@ -74,6 +74,7 @@ serde_json = { workspace = true }
 
 [features]
 qa-binaries = []
+amg-profiling = ["sonium-solvers-preconditioners/amg-profiling"]
 # Library by default: `cli` (binaries + their clap/ureq/flate2/serde stack)
 # is opt-in so FEM/BEM library consumers don't pay for binaries.
 # Bins declare `required-features = ["cli"]`, so

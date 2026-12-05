@@ -5,6 +5,14 @@
 //! Add `--features krylov-profiling` to measure orthogonalization and live basis
 //! scalar capacity, including retained/replacement overlap. Projected matrices,
 //! temporary work vectors, and allocator overhead are excluded.
+//!
+//! The fixture is a 16x16 finite-difference grid (N=256), not an FEM assembly:
+//! the diagonal shift sweeps 0.14..0.23 against fixed damping 0.015i. The
+//! material contrast jumps 1.0 -> 2.5 at step 4 while the shift is held at
+//! step 3's value, so the discontinuity effect is isolated from the shift.
+//! Per-method sequence totals and a subspace-retention verdict go to stderr.
+//! ILUT `setup_us` charges a rejected fixed-pattern refresh its full rebuild;
+//! `refresh_outcome` distinguishes `accepted` from `rejected-rebuilt`.
 
 #![expect(
     deprecated,
@@ -45,6 +53,10 @@ fn helmholtz(shift: f64, contrast: f64) -> CsrMatrix<Complex64> {
         .into_iter()
         .flatten()
         {
+            // Contrast material occupies the left half: an edge takes the
+            // contrast weight when its midpoint column lies left of center.
+            // The midpoint test is symmetric in (row, next), keeping the
+            // stiffness part symmetric.
             let weight = if i + next % SIDE < SIDE {
                 contrast
             } else {
@@ -136,14 +148,18 @@ fn main() {
         .collect();
     let mut previous_x = None;
     let mut recycled = RecycledSubspace::new(RECYCLE);
+    let mut recycled_reset = RecycledSubspace::new(RECYCLE);
     let mut gcro = GcroDrSubspace::new(RECYCLE);
     let mut gcro_reset = GcroDrSubspace::new(RECYCLE);
     let mut previous_matrix = None;
     let mut factors: [Option<IlutPreconditioner<Complex64>>; 2] = [None, None];
+    // (method, setup+solve ms, matvecs, non-converged steps, recycle_setup ms, recycle_update ms, recycle_updates)
+    let mut totals: Vec<(String, f64, usize, usize, f64, f64, usize)> = Vec::new();
     println!(
-        "step,shift,contrast,method,setup_us,solve_us,matvec_us,matvecs,restarts,dot_reductions,basis_budget_bytes,basis_traffic_bytes,orthogonalization_us,peak_basis_capacity_bytes,preconditioner_us,factor_bytes,pivots,refresh_outcome,converged,true_residual"
+        "step,shift,contrast,method,setup_us,solve_us,matvec_us,matvecs,iterations,restarts,dot_reductions,basis_budget_bytes,basis_traffic_bytes,orthogonalization_us,recycle_setup_us,recycle_update_us,recycle_updates,peak_basis_capacity_bytes,preconditioner_us,factor_bytes,pivots,refresh_outcome,converged,true_residual"
     );
-    for (step, shift) in [0.14, 0.155, 0.17, 0.185, 0.20, 0.215, 0.23, 0.245]
+    // Step 4 repeats step 3's shift: only the contrast changes there.
+    for (step, shift) in [0.14, 0.155, 0.17, 0.185, 0.185, 0.20, 0.215, 0.23]
         .into_iter()
         .enumerate()
     {
@@ -168,6 +184,13 @@ fn main() {
                 }
                 "recycled" => try_gmres_recycled(&operator, &rhs, None, &mut recycled, &config)
                     .expect("recycled solve"),
+                "recycled-reset" => {
+                    if step == 4 {
+                        recycled_reset.reset();
+                    }
+                    try_gmres_recycled(&operator, &rhs, None, &mut recycled_reset, &config)
+                        .expect("recycled reset solve")
+                }
                 "gcro-dr" => try_gcro_dr(
                     &operator,
                     &rhs,
@@ -211,12 +234,36 @@ fn main() {
             };
             let elapsed = start.elapsed();
             #[cfg(feature = "krylov-profiling")]
-            let (orthogonalization_us, peak_basis_capacity_bytes) = (
+            let (
+                orthogonalization_us,
+                recycle_setup_us,
+                recycle_update_us,
+                recycle_updates_str,
+                peak_basis_capacity_bytes,
+                rec_setup_ms,
+                rec_update_ms,
+                rec_updates,
+            ) = (
                 format!("{:.3}", profile.orthogonalization.as_secs_f64() * 1.0e6),
+                format!("{:.3}", profile.recycle_setup.as_secs_f64() * 1.0e6),
+                format!("{:.3}", profile.recycle_update.as_secs_f64() * 1.0e6),
+                profile.recycle_updates.to_string(),
                 profile.peak_basis_bytes.to_string(),
+                profile.recycle_setup.as_secs_f64() * 1.0e3,
+                profile.recycle_update.as_secs_f64() * 1.0e3,
+                profile.recycle_updates,
             );
             #[cfg(not(feature = "krylov-profiling"))]
-            let (orthogonalization_us, peak_basis_capacity_bytes) = ("", "");
+            let (
+                orthogonalization_us,
+                recycle_setup_us,
+                recycle_update_us,
+                recycle_updates_str,
+                peak_basis_capacity_bytes,
+                rec_setup_ms,
+                rec_update_ms,
+                rec_updates,
+            ) = ("", "", "", "", "", 0.0, 0.0, 0usize);
             let residual = verify(&matrix, &rhs, &result);
             let (storage, pivots) = factor.map_or((0, 0), |value| {
                 let diagnostics = value.diagnostics();
@@ -226,11 +273,12 @@ fn main() {
                 )
             });
             println!(
-                "{step},{shift},{contrast},{method},{:.3},{:.3},{:.3},{},{},{},{},{},{orthogonalization_us},{peak_basis_capacity_bytes},{:.3},{storage},{pivots},{refresh},{},{residual:.3e}",
+                "{step},{shift},{contrast},{method},{:.3},{:.3},{:.3},{},{},{},{},{},{},{orthogonalization_us},{recycle_setup_us},{recycle_update_us},{recycle_updates_str},{peak_basis_capacity_bytes},{:.3},{storage},{pivots},{refresh},{},{residual:.3e}",
                 setup.as_secs_f64() * 1.0e6,
                 elapsed.as_secs_f64() * 1.0e6,
                 Duration::from_nanos(operator.time.load(Relaxed)).as_secs_f64() * 1.0e6,
                 operator.calls.load(Relaxed),
+                result.iterations,
                 result.restarts,
                 result.op_counts.dot_reductions,
                 vectors * N * size_of::<Complex64>(),
@@ -238,6 +286,19 @@ fn main() {
                 preconditioner_time.as_secs_f64() * 1.0e6,
                 result.converged
             );
+            let index = totals
+                .iter()
+                .position(|(name, ..)| name == method)
+                .unwrap_or_else(|| {
+                    totals.push((method.to_string(), 0.0, 0, 0, 0.0, 0.0, 0));
+                    totals.len() - 1
+                });
+            totals[index].1 += (setup + elapsed).as_secs_f64() * 1.0e3;
+            totals[index].2 += operator.calls.load(Relaxed);
+            totals[index].3 += usize::from(!result.converged);
+            totals[index].4 += rec_setup_ms;
+            totals[index].5 += rec_update_ms;
+            totals[index].6 += rec_updates;
             if method == "previous-solution" {
                 previous_x = result.converged.then_some(result.x);
             }
@@ -246,6 +307,7 @@ fn main() {
             ("cold", RESTART + 1),
             ("previous-solution", RESTART + 1),
             ("recycled", RESTART + 1 + RECYCLE),
+            ("recycled-reset", RESTART + 1 + RECYCLE),
             ("gcro-dr", RESTART + 1 + 2 * RECYCLE),
             ("gcro-dr-reset", RESTART + 1 + 2 * RECYCLE),
         ] {
@@ -298,5 +360,35 @@ fn main() {
             );
         }
         previous_matrix = Some(matrix);
+    }
+    eprintln!(
+        "method,total_setup_solve_ms,total_matvecs,non_converged_steps,recycle_setup_ms,recycle_update_ms,recycle_updates"
+    );
+    for (method, ms, matvecs, failed, r_setup, r_update, r_updates) in &totals {
+        eprintln!("{method},{ms:.3},{matvecs},{failed},{r_setup:.3},{r_update:.3},{r_updates}");
+    }
+    // Retain a stale subspace only while verified time-to-tolerance improves:
+    // a recycled arm must converge at every step and beat both cold and
+    // previous-solution totals (setup charged) to justify retention.
+    let total = |name: &str| totals.iter().find(|(m, ..)| m == name);
+    if let (Some((_, cold_ms, _, cold_failed, ..)), Some((_, prev_ms, _, _, ..))) =
+        (total("cold"), total("previous-solution"))
+    {
+        for name in ["recycled", "recycled-reset", "gcro-dr", "gcro-dr-reset"] {
+            if let Some((_, ms, _, failed, r_setup, r_update, _)) = total(name) {
+                let justified = *failed == 0 && *cold_failed == 0 && ms < cold_ms && ms < prev_ms;
+                let recycle_share = if *ms > 0.0 {
+                    100.0 * (r_setup + r_update) / ms
+                } else {
+                    0.0
+                };
+                eprintln!(
+                    "verdict: {name} retention justified={justified} \
+                     (total {ms:.1} ms vs cold {cold_ms:.1} ms, previous-solution {prev_ms:.1} ms; \
+                     recycle setup+update {:.1} ms = {recycle_share:.1}%; non-converged steps {failed})",
+                    r_setup + r_update
+                );
+            }
+        }
     }
 }

@@ -38,7 +38,7 @@
 
 use thiserror::Error;
 
-use num_traits::{Float, FromPrimitive};
+use num_traits::{Float, FromPrimitive, One, Zero};
 use sonium_solvers_core::traits::{AccuracyStatus, ComplexField, SolverFailure, SolverStatus};
 use sonium_solvers_sparse::CsrMatrix;
 
@@ -425,6 +425,88 @@ pub struct MultifrontalBlrFactorization<T: ComplexField> {
     n: usize,
     tree: AssemblyTree,
     fronts: Vec<FactoredFront<T>>,
+    /// Two-sided equilibration scales in elimination (permuted) order:
+    /// the fronts factor `Dr A_perm Dc`, with Ruiz sweeps driving every
+    /// scaled row and column max magnitude to ~1. Equilibration is what
+    /// makes the relative per-block compression tolerance meaningful
+    /// componentwise: on a matrix whose rows span 1e-4..1e4 (mixed physical
+    /// units), unscaled block Frobenius errors are set by the largest rows
+    /// and iterative refinement of the small equations stagnates. Two-sided
+    /// (not symmetric) scaling is required because unit mixes typically
+    /// scale rows only, which no symmetric `D A D` can undo.
+    row_scales: Vec<T::Real>,
+    /// Column equilibration scales, see [`Self::row_scales`].
+    col_scales: Vec<T::Real>,
+}
+
+/// Two-sided Ruiz equilibration of `matrix` in place: returns `(dr, dc)`
+/// such that every row and column of `Dr A Dc` has max entry magnitude
+/// close to 1.
+///
+/// Three row/column sweep pairs suffice for the scale spreads this guards
+/// against (mixed physical units inside one matrix). Scaling is abandoned
+/// (unit scales, matrix untouched) if any intermediate quantity is
+/// non-finite, so extreme-range inputs keep the unscaled factorization path.
+fn equilibrate_two_sided<T: ComplexField>(
+    matrix: &mut CsrMatrix<T>,
+) -> (Vec<T::Real>, Vec<T::Real>) {
+    let n = matrix.num_rows;
+    let one = T::Real::one();
+    let unit = || (vec![one; n], vec![one; n]);
+    let mut row_scales = vec![one; n];
+    let mut col_scales = vec![one; n];
+    for _ in 0..3 {
+        for i in 0..n {
+            let mut row_max = T::Real::zero();
+            for index in matrix.row_ptrs[i]..matrix.row_ptrs[i + 1] {
+                let scaled = row_scales[i]
+                    * matrix.values[index].norm()
+                    * col_scales[matrix.col_indices[index]];
+                if scaled > row_max {
+                    row_max = scaled;
+                }
+            }
+            if row_max > T::Real::zero() {
+                row_scales[i] /= row_max.sqrt();
+            }
+        }
+        let mut col_max = vec![T::Real::zero(); n];
+        for i in 0..n {
+            for index in matrix.row_ptrs[i]..matrix.row_ptrs[i + 1] {
+                let j = matrix.col_indices[index];
+                let scaled = row_scales[i] * matrix.values[index].norm() * col_scales[j];
+                if scaled > col_max[j] {
+                    col_max[j] = scaled;
+                }
+            }
+        }
+        for (scale, &max) in col_scales.iter_mut().zip(&col_max) {
+            if max > T::Real::zero() {
+                *scale /= max.sqrt();
+            }
+        }
+        if row_scales
+            .iter()
+            .chain(&col_scales)
+            .any(|value| !value.is_finite() || *value <= T::Real::zero())
+        {
+            return unit();
+        }
+    }
+    let mut scaled_values = Vec::with_capacity(matrix.values.len());
+    for i in 0..n {
+        for index in matrix.row_ptrs[i]..matrix.row_ptrs[i + 1] {
+            scaled_values.push(
+                matrix.values[index]
+                    * T::from_real(row_scales[i] * col_scales[matrix.col_indices[index]]),
+            );
+        }
+    }
+    if scaled_values.iter().any(|value| !value.norm().is_finite()) {
+        return unit();
+    }
+    matrix.values = scaled_values;
+    (row_scales, col_scales)
 }
 
 impl<T: ComplexField + FromPrimitive> MultifrontalBlrFactorization<T> {
@@ -493,11 +575,14 @@ impl<T: ComplexField + FromPrimitive> MultifrontalBlrFactorization<T> {
                 n: 0,
                 tree: symbolic.tree.clone(),
                 fronts: Vec::new(),
+                row_scales: Vec::new(),
+                col_scales: Vec::new(),
             });
         }
 
         let tree = symbolic.tree.clone();
-        let a_perm = permute_matrix(matrix, &tree.perm_inv);
+        let mut a_perm = permute_matrix(matrix, &tree.perm_inv);
+        let (row_scales, col_scales) = equilibrate_two_sided(&mut a_perm);
         let epsilon = T::Real::from_f64(cfg.epsilon)
             .filter(|value| value.is_finite())
             .ok_or(BlrError::InvalidConfiguration { field: "epsilon" })?;
@@ -519,7 +604,13 @@ impl<T: ComplexField + FromPrimitive> MultifrontalBlrFactorization<T> {
             pivot_tol_rel,
         )?;
 
-        Ok(Self { n, tree, fronts })
+        Ok(Self {
+            n,
+            tree,
+            fronts,
+            row_scales,
+            col_scales,
+        })
     }
 
     /// Solve `A · x = b` using the pre-computed factorisation.
@@ -546,18 +637,21 @@ impl<T: ComplexField + FromPrimitive> MultifrontalBlrFactorization<T> {
             return Ok(Vec::new());
         }
 
-        // Permute b into elimination order.
+        // Permute b into elimination order and apply the equilibration:
+        // the fronts solve (Dr A Dc) w = Dr b_perm, then x_perm = Dc w.
         let mut b_perm = vec![T::zero(); self.n];
         for i in 0..self.n {
-            b_perm[self.tree.perm_inv[i]] = b[i];
+            let permuted = self.tree.perm_inv[i];
+            b_perm[permuted] = b[i] * T::from_real(self.row_scales[permuted]);
         }
 
         let w_perm = solve::forward_backward_solve(&self.tree, &self.fronts, &b_perm)?;
 
-        // Permute back to global order: x[g] = w_perm[perm_inv[g]].
+        // Permute back to global order: x[g] = dc[perm_inv[g]] * w_perm[perm_inv[g]].
         let mut x = vec![T::zero(); self.n];
         for g in 0..self.n {
-            x[g] = w_perm[self.tree.perm_inv[g]];
+            let permuted = self.tree.perm_inv[g];
+            x[g] = w_perm[permuted] * T::from_real(self.col_scales[permuted]);
         }
         if let Some(index) = first_non_finite(&x) {
             return Err(BlrError::NumericalBreakdown {
@@ -1976,6 +2070,60 @@ mod tests {
             res_big < 1e-10,
             "badly scaled (big) residual {} too large",
             res_big
+        );
+    }
+
+    #[test]
+    fn compressed_solve_refines_componentwise_on_row_scaled_matrix() {
+        // Row scales 1e-4..1e4 (mixed physical units) on a 2D Laplacian.
+        // Without internal equilibration, per-block relative compression
+        // errors are set by the largest rows and refinement of the small
+        // equations stagnates far above the componentwise gate (measured
+        // final error ~1e-1 at epsilon=1e-3 before equilibration).
+        let nx = 16;
+        let mut m = make_2d_laplacian_f64(nx);
+        let n = m.num_rows;
+        for i in 0..n {
+            let scale = 10.0_f64.powi((i % 9) as i32 - 4);
+            for index in m.row_ptrs[i]..m.row_ptrs[i + 1] {
+                m.values[index] *= scale;
+            }
+        }
+        let exact: Vec<f64> = (0..n).map(|i| ((i + 1) as f64 * 0.31).sin()).collect();
+        let b = m.matvec(&exact);
+        let fac = MultifrontalBlrFactorization::factorize_with_config(
+            &m,
+            &BlrConfig {
+                epsilon: 1e-6,
+                block_size: 8,
+                min_block_size: 8,
+                amalgamation_threshold: 0,
+                ..Default::default()
+            },
+        )
+        .expect("row-scaled compressed factorise");
+
+        let mut x = fac.try_solve(&b).expect("compressed solve");
+        let mut error = crate::sparse_componentwise_backward_error(&m, &x, &b).unwrap();
+        for _ in 0..8 {
+            if error <= 1e-11 {
+                break;
+            }
+            let residual: Vec<f64> = m
+                .matvec(&x)
+                .iter()
+                .zip(&b)
+                .map(|(ax, rhs)| rhs - ax)
+                .collect();
+            let correction = fac.try_solve(&residual).expect("correction solve");
+            for (value, delta) in x.iter_mut().zip(correction) {
+                *value += delta;
+            }
+            error = crate::sparse_componentwise_backward_error(&m, &x, &b).unwrap();
+        }
+        assert!(
+            error <= 1e-11,
+            "componentwise backward error {error:.3e} after refinement"
         );
     }
 

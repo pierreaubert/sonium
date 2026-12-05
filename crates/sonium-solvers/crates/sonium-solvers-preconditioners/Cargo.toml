@@ -35,3 +35,7 @@ cuda = ["sonium-compute/cuda"]
 [[example]]
 name = "matched_preconditioner"
 required-features = ["amg-profiling"]
+
+[[example]]
+name = "amg_refinement"
+required-features = ["amg-profiling"]

@@ -8,7 +8,7 @@ All notable changes to `sonium-solvers-direct` are documented here.
 
 - Corrected delayed row and column handling in multifrontal factorization and solves.
   Added componentwise refinement and preserved batched Cholesky outputs when a later
-  factorization fails.
+  solve fails.
 
 ## 0.5.0
 

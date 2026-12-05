@@ -108,6 +108,8 @@ fn main() {
     println!(
         "fixture,width,equilibrated,epsilon,fronts,rank,payload_bytes,input_nnz,growth,symbolic_us,numeric_us,rhs,solve_us,corrections,initial_error,final_error,attained"
     );
+    let mut cases = 0usize;
+    let mut misses = 0usize;
     for saddle in [false, true] {
         for width in [4usize, 6] {
             let matrix = fixture(width, saddle);
@@ -193,6 +195,8 @@ fn main() {
                             factor.factor_memory_bytes(),
                             matrix.values.len()
                         );
+                        cases += 1;
+                        misses += usize::from(!attained);
                         if epsilon == 0.0 {
                             assert!(attained, "uncompressed reference missed tolerance");
                         }
@@ -200,5 +204,12 @@ fn main() {
                 }
             }
         }
+    }
+    eprintln!(
+        "summary: {misses} of {cases} cases missed componentwise tolerance 1e-11 after 8 corrections"
+    );
+    // A missed componentwise tolerance is a failed run, not a data row only.
+    if misses > 0 {
+        std::process::exit(1);
     }
 }

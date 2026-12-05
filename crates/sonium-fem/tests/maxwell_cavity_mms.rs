@@ -236,6 +236,8 @@ fn repeated_pec_cavity_modes_have_the_expected_mass_subspace() {
     use sonium_solvers::{CsrMatrix, FeastConfig, eigenvalue_count_in_interval, feast_generalized};
 
     let mut previous_subspace_error = f64::INFINITY;
+    let mut coarsest_subspace_error = 0.0;
+    let exact_lambda = 2.0 * PI * PI;
     for n in [2, 3, 4] {
         let mesh = unit_cube_tetrahedra(n);
         let space = HcurlSpace::new();
@@ -317,7 +319,32 @@ fn repeated_pec_cavity_modes_have_the_expected_mass_subspace() {
             "PEC n={n} eigenvalues={:?} mass_subspace_error={error:e}",
             cluster.eigenvalues
         );
-        assert!(error < previous_subspace_error && error < 0.65);
+        let level_limit = match n {
+            2 => 0.65,
+            3 => 0.45,
+            4 => 0.34,
+            _ => unreachable!(),
+        };
+        assert!(
+            error < previous_subspace_error && error < level_limit,
+            "PEC n={n} subspace error {error:e} exceeded limit {level_limit} or failed to decrease from {previous_subspace_error:e}"
+        );
+        if n == 2 {
+            coarsest_subspace_error = error;
+        }
+        if n == 4 {
+            assert!(
+                error < 0.55 * coarsest_subspace_error,
+                "PEC subspace error did not converge at O(h): n=2 {coarsest_subspace_error:e} -> n=4 {error:e}"
+            );
+            for &lam in &cluster.eigenvalues {
+                let rel = (lam - exact_lambda).abs() / exact_lambda;
+                assert!(
+                    rel < 0.05,
+                    "PEC n=4 eigenvalue {lam} relative error {rel:e} exceeded 5%"
+                );
+            }
+        }
         previous_subspace_error = error;
     }
 }

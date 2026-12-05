@@ -8,7 +8,7 @@ use sonium_solvers_sparse::CsrMatrix;
 use sonium_solvers_time_integration::{
     ExplicitConfig, GeneralizedAlphaConfig, NewmarkConfig, NewmarkInitial,
     generalized_alpha_adjoint, generalized_alpha_integrate, newmark_adjoint, newmark_integrate,
-    try_explicit_integrate, try_newmark_integrate,
+    try_explicit_integrate, try_generalized_alpha_integrate, try_newmark_integrate,
 };
 
 fn sdof(k: f64) -> (Option<CsrMatrix<f64>>, CsrMatrix<f64>) {
@@ -337,6 +337,122 @@ fn newmark_equilibrium_initial_gradient_matches_physical_direction() {
     let partial =
         adjoint.initial_displacement_gradient[0] * du + adjoint.initial_velocity_gradient[0] * dv;
     assert!((partial - dir_derivative).abs() > 1e-4);
+}
+
+#[test]
+fn generalized_alpha_equilibrium_initial_gradient_matches_physical_direction() {
+    // Mirror of the Newmark equilibrium test through the true
+    // generalized-alpha entry points, with physical (non-normalized)
+    // operators: M a0 = f0 - C v0 - K u0 pulled back through
+    // equilibrium_initial_gradients must match central differences of the
+    // physical initial data (u0, v0, f0).
+    let mass_value = 2.0;
+    let mass = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[mass_value]), 0.0);
+    let damping = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[0.6]), 0.0);
+    let stiffness = CsrMatrix::from_dense(&DenseMatrix::from_diag(&[5.0]), 0.0);
+    let config = GeneralizedAlphaConfig::from_spectral_radius(0.8, 0.08, 32).with_history();
+    // Scalar effective coefficient (1-a_m) M + (1-a_f)(gamma dt C + beta dt^2 K).
+    let eff = (1.0 - config.alpha_m) * mass_value
+        + (1.0 - config.alpha_f)
+            * (config.gamma * config.dt * 0.6 + config.beta * config.dt.powi(2) * 5.0);
+    let [u_weight, v_weight, a_weight] = [1.0, -0.2, 0.15];
+    let trajectory = |u0: f64, v0: f64, f0: f64| {
+        let a0 = (f0 - damping.matvec(&[v0])[0] - stiffness.matvec(&[u0])[0]) / mass_value;
+        try_generalized_alpha_integrate(
+            &mass,
+            Some(&damping),
+            &stiffness,
+            |t| vec![1.3 + t],
+            &NewmarkInitial {
+                displacement: vec![u0],
+                velocity: vec![v0],
+                acceleration: vec![a0],
+            },
+            |rhs: &[f64]| vec![rhs[0] / eff],
+            &config,
+        )
+        .unwrap()
+    };
+    let [u0, v0, f0] = [0.3, -0.4, 1.3];
+    let primal = trajectory(u0, v0, f0);
+    let adjoint = generalized_alpha_adjoint(
+        &mass,
+        Some(&damping),
+        &stiffness,
+        &primal,
+        &[u_weight],
+        &[v_weight],
+        &[a_weight],
+        |rhs: &[f64]| Ok(vec![rhs[0] / eff]),
+        &config,
+    )
+    .unwrap();
+    let gradient = adjoint
+        .equilibrium_initial_gradients(Some(&damping), &stiffness, |rhs: &[f64]| {
+            Ok(vec![rhs[0] / mass_value])
+        })
+        .unwrap();
+    let [du, dv, df] = [0.7, 0.2, -0.3];
+    let dir_derivative =
+        gradient.displacement[0] * du + gradient.velocity[0] * dv + gradient.force[0] * df;
+    let objective = |h: f64| {
+        let primal = trajectory(u0 + h * du, v0 + h * dv, f0 + h * df);
+        u_weight * primal.displacement[0]
+            + v_weight * primal.velocity[0]
+            + a_weight * primal.acceleration[0]
+    };
+    // Partial gradients with a0 held fixed, FD-checked directly. The
+    // velocity partial exercises the v_pred identity pullback in the GA
+    // adjoint, which only matters with damping present.
+    let a0_fixed = (f0 - damping.matvec(&[v0])[0] - stiffness.matvec(&[u0])[0]) / mass_value;
+    let objective_fixed_a0 = |du: f64, dv: f64, da: f64| {
+        let primal = try_generalized_alpha_integrate(
+            &mass,
+            Some(&damping),
+            &stiffness,
+            |t| vec![1.3 + t],
+            &NewmarkInitial {
+                displacement: vec![u0 + du],
+                velocity: vec![v0 + dv],
+                acceleration: vec![a0_fixed + da],
+            },
+            |rhs: &[f64]| vec![rhs[0] / eff],
+            &config,
+        )
+        .unwrap();
+        u_weight * primal.displacement[0]
+            + v_weight * primal.velocity[0]
+            + a_weight * primal.acceleration[0]
+    };
+    let h = 1e-5;
+    let fd_u = (objective_fixed_a0(h, 0.0, 0.0) - objective_fixed_a0(-h, 0.0, 0.0)) / (2.0 * h);
+    let fd_v = (objective_fixed_a0(0.0, h, 0.0) - objective_fixed_a0(0.0, -h, 0.0)) / (2.0 * h);
+    let fd_a = (objective_fixed_a0(0.0, 0.0, h) - objective_fixed_a0(0.0, 0.0, -h)) / (2.0 * h);
+    for (fd, got, name) in [
+        (
+            fd_u,
+            adjoint.initial_displacement_gradient[0],
+            "displacement",
+        ),
+        (fd_v, adjoint.initial_velocity_gradient[0], "velocity"),
+        (
+            fd_a,
+            adjoint.initial_acceleration_gradient[0],
+            "acceleration",
+        ),
+    ] {
+        assert!(
+            (fd - got).abs() < 1e-9,
+            "GA partial {name}: FD {fd:e}, adjoint {got:e}"
+        );
+    }
+    for h in [1e-3, 1e-4, 1e-5] {
+        let fd = (objective(h) - objective(-h)) / (2.0 * h);
+        assert!(
+            (fd - dir_derivative).abs() < 1e-8,
+            "GA FD {fd:e}, adjoint {dir_derivative:e} at h={h:e}"
+        );
+    }
 }
 
 #[test]

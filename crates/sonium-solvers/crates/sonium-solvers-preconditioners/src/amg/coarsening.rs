@@ -457,6 +457,83 @@ pub(super) fn coarsen_aggregation<T: ComplexField>(
     coarsen_mis_k(strong, mis_distance)
 }
 
+/// Merge aggregates with fewer than `min_nodes` nodes into their most strongly
+/// coupled neighboring aggregate, then compact aggregate indices to `0..k`.
+///
+/// Multi-mode smoothed aggregation (for example 2D/3D elasticity with rigid
+/// rotations) requires each aggregate to carry enough fine DOFs to support
+/// the local QR factorization of the near-nullspace basis without rank loss.
+pub(super) fn merge_small_aggregates<T: ComplexField>(
+    nodal_matrix: &CsrMatrix<T>,
+    aggregate_ids: &[usize],
+    num_aggregates: usize,
+    min_nodes: usize,
+) -> (Vec<usize>, usize) {
+    if min_nodes <= 1 || num_aggregates <= 1 {
+        return (aggregate_ids.to_vec(), num_aggregates);
+    }
+
+    let mut agg_ids = aggregate_ids.to_vec();
+    let mut sizes = vec![0usize; num_aggregates];
+    for &agg in &agg_ids {
+        sizes[agg] += 1;
+    }
+
+    // Repeatedly absorb undersized aggregates into the neighboring aggregate
+    // with the largest total off-diagonal nodal coupling.
+    for agg in 0..num_aggregates {
+        if sizes[agg] == 0 || sizes[agg] >= min_nodes {
+            continue;
+        }
+        let mut best_target = None;
+        let mut best_weight = 0.0_f64;
+        let mut neighbor_weights: std::collections::HashMap<usize, f64> =
+            std::collections::HashMap::new();
+        for (node, &node_agg) in agg_ids.iter().enumerate() {
+            if node_agg != agg {
+                continue;
+            }
+            for (nbr, val) in nodal_matrix.row_entries(node) {
+                let nbr_agg = agg_ids[nbr];
+                if nbr_agg != agg && sizes[nbr_agg] > 0 {
+                    let w = num_traits::ToPrimitive::to_f64(&val.norm()).unwrap_or(0.0);
+                    *neighbor_weights.entry(nbr_agg).or_insert(0.0) += w;
+                }
+            }
+        }
+        for (target, weight) in neighbor_weights {
+            if weight > best_weight
+                || (weight == best_weight && best_target.is_none_or(|prev| target < prev))
+            {
+                best_weight = weight;
+                best_target = Some(target);
+            }
+        }
+        if let Some(target) = best_target {
+            for node_agg in &mut agg_ids {
+                if *node_agg == agg {
+                    *node_agg = target;
+                }
+            }
+            sizes[target] += sizes[agg];
+            sizes[agg] = 0;
+        }
+    }
+
+    // Compact remaining aggregate IDs contiguously into 0..new_count.
+    let mut remap = vec![usize::MAX; num_aggregates];
+    let mut new_count = 0usize;
+    for node_agg in &mut agg_ids {
+        if remap[*node_agg] == usize::MAX {
+            remap[*node_agg] = new_count;
+            new_count += 1;
+        }
+        *node_agg = remap[*node_agg];
+    }
+
+    (agg_ids, new_count)
+}
+
 /// CLJP (Cleary-Luby-Jones-Plassmann) parallel coarsening
 ///
 /// A fully parallel C/F splitting that produces RS-quality coarse grids.

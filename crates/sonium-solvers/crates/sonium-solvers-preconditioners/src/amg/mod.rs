@@ -656,10 +656,25 @@ impl AmgConfig {
     }
 
     /// Configuration for elasticity systems with nodal vector unknowns.
+    ///
+    /// Uses nodal smoothed aggregation: whole nodes are aggregated on the
+    /// nodal graph and a tentative prolongation is smoothed with the full
+    /// block operator. Without coordinates (`try_from_csr`), a block-constant
+    /// tentative preserves rigid translations (53 GMRES(30) iterations on
+    /// side-36 100:1-contrast plane elasticity at op_cx 1.17); with nodal
+    /// coordinates (`try_from_csr_with_coordinates`), per-aggregate QR
+    /// smoothed aggregation preserves all `d(d+1)/2` rigid translations and
+    /// rotations (16/20/21 iterations on sides 12/24/36 at op_cx 1.26–1.38,
+    /// matching PETSc GAMG+rigid 15/17/23).
     pub fn for_elasticity(block_size: usize) -> Self {
+        let block_size = block_size.max(1);
         Self {
-            near_nullspace_dim: block_size.max(1),
-            ..Self::for_systems(block_size.max(1))
+            coarsening: AmgCoarsening::SmoothedAggregation,
+            strong_threshold: 0.08,
+            num_pre_smooth: 2,
+            num_post_smooth: 2,
+            near_nullspace_dim: block_size * (block_size + 1) / 2,
+            ..Self::for_systems(block_size)
         }
     }
 
@@ -2697,17 +2712,28 @@ where
     (levels, current_matrix)
 }
 
+type NearNullspaceBasis<T> = Vec<Vec<T>>;
+type NodalLevelOutput<T> = (CsrMatrix<T>, usize, Option<NearNullspaceBasis<T>>);
+type NodalProlongationResult<T> = (
+    CsrMatrix<T>,
+    Vec<usize>,
+    usize,
+    Option<NearNullspaceBasis<T>>,
+);
+
 #[allow(clippy::too_many_arguments)]
 fn build_nodal_level<T: ComplexField>(
     levels: &mut Vec<AmgLevel<T>>,
     current_matrix: &CsrMatrix<T>,
     config: &AmgConfig,
+    current_bs: usize,
+    near_nullspace: Option<&[Vec<T>]>,
     _level_idx: usize,
-) -> Option<CsrMatrix<T>>
+) -> Option<NodalLevelOutput<T>>
 where
     T::Real: Sync + Send,
 {
-    let bs = config.block_size;
+    let bs = current_bs;
     let n = current_matrix.num_rows;
     if bs <= 1 || !n.is_multiple_of(bs) {
         return None;
@@ -2721,32 +2747,123 @@ where
 
     let nodal_strong = strength::compute_strength_matrix(&nodal_matrix, config.strong_threshold);
 
-    let (point_types, coarse_to_fine) = match config.coarsening {
-        AmgCoarsening::Cljp => coarsening::coarsen_cljp(&nodal_matrix, &nodal_strong),
-        AmgCoarsening::Pmis => coarsening::coarsen_pmis(&nodal_matrix, &nodal_strong),
-        AmgCoarsening::Hmis => coarsening::coarsen_hmis(&nodal_matrix, &nodal_strong),
-        AmgCoarsening::Falgout => coarsening::coarsen_falgout(&nodal_matrix, &nodal_strong),
-        _ => coarsening::coarsen_ruge_stuben(&nodal_matrix, &nodal_strong),
+    // Aggregation paths aggregate whole nodes and smooth either a near-nullspace
+    // QR tentative prolongation (when rigid modes / candidates are supplied,
+    // without row-sum normalization so translations and rotations are preserved)
+    // or a block-constant tentative prolongation; the classical paths interpolate
+    // each component with scalar weights from the nodal graph instead.
+    let (prolongation, coarse_nodes, coarse_block, next_near_nullspace): NodalProlongationResult<
+        T,
+    > = match config.coarsening {
+        AmgCoarsening::SmoothedAggregation | AmgCoarsening::EnergyMinimizing => {
+            let (raw_agg_ids, raw_num_agg) =
+                coarsening::coarsen_aggregation(&nodal_matrix, &nodal_strong, config.mis_distance);
+            if raw_num_agg == 0 || raw_num_agg >= nn {
+                return None;
+            }
+            let (aggregate_ids, num_aggregates, block_tentative, coarse_block, next_b) =
+                if let Some(b_cols) = near_nullspace {
+                    let m = b_cols.len();
+                    // In 3D elasticity (3 fine DOFs/node, 6 rigid modes), 3 non-collinear
+                    // nodes ensure full rank; otherwise ceil(m / bs) nodes suffice.
+                    let min_nodes = if bs == 3 && m == 6 { 3 } else { m.div_ceil(bs) };
+                    let (merged_ids, merged_count) = coarsening::merge_small_aggregates(
+                        &nodal_matrix,
+                        &raw_agg_ids,
+                        raw_num_agg,
+                        min_nodes,
+                    );
+                    if merged_count == 0 || merged_count * m >= n {
+                        return None;
+                    }
+                    let (p_tent, b_coarse) = interpolation::build_near_nullspace_tentative(
+                        &merged_ids,
+                        merged_count,
+                        bs,
+                        b_cols,
+                    );
+                    (merged_ids, merged_count, p_tent, m, Some(b_coarse))
+                } else {
+                    let nodal_tentative =
+                        interpolation::build_tentative_prolongation(nn, &raw_agg_ids, raw_num_agg);
+                    let block_tentative = util::nodal_to_block_prolongation(&nodal_tentative, bs);
+                    (raw_agg_ids, raw_num_agg, block_tentative, bs, None)
+                };
+
+            let smoothed = match config.coarsening {
+                AmgCoarsening::EnergyMinimizing => interpolation::energy_minimizing_prolongation(
+                    current_matrix,
+                    &block_tentative,
+                    config.energy_min_iterations,
+                    config.energy_min_pattern_distance,
+                ),
+                _ => {
+                    let fine_diag_inv = util::compute_diag_inv(current_matrix);
+                    let spectral_radius =
+                        util::estimate_max_eigenvalue(current_matrix, &fine_diag_inv);
+                    let four_thirds =
+                        T::Real::from_f64(4.0).unwrap() / T::Real::from_f64(3.0).unwrap();
+                    if near_nullspace.is_some() {
+                        interpolation::smooth_prolongation_unnormalized(
+                            current_matrix,
+                            &fine_diag_inv,
+                            &block_tentative,
+                            four_thirds / spectral_radius,
+                        )
+                    } else {
+                        // Per-DOF rows draw from all components after smoothing,
+                        // so the scalar entry budget is scaled by the block size.
+                        interpolation::smooth_prolongation(
+                            current_matrix,
+                            &fine_diag_inv,
+                            &block_tentative,
+                            four_thirds / spectral_radius,
+                            config.max_interp_elements * coarse_block,
+                        )
+                    }
+                }
+            };
+            let mut representatives = vec![0usize; num_aggregates];
+            let mut seen = vec![false; num_aggregates];
+            for (node, &aggregate) in aggregate_ids.iter().enumerate() {
+                if !seen[aggregate] {
+                    representatives[aggregate] = node;
+                    seen[aggregate] = true;
+                }
+            }
+            (smoothed, representatives, coarse_block, next_b)
+        }
+        _ => {
+            let (point_types, coarse_to_fine) = match config.coarsening {
+                AmgCoarsening::Cljp => coarsening::coarsen_cljp(&nodal_matrix, &nodal_strong),
+                AmgCoarsening::Pmis => coarsening::coarsen_pmis(&nodal_matrix, &nodal_strong),
+                AmgCoarsening::Hmis => coarsening::coarsen_hmis(&nodal_matrix, &nodal_strong),
+                AmgCoarsening::Falgout => coarsening::coarsen_falgout(&nodal_matrix, &nodal_strong),
+                _ => coarsening::coarsen_ruge_stuben(&nodal_matrix, &nodal_strong),
+            };
+            if coarse_to_fine.is_empty() || coarse_to_fine.len() >= nn {
+                return None;
+            }
+            let nodal_prolongation = interpolation::build_interpolation(
+                &nodal_matrix,
+                &nodal_strong,
+                &point_types,
+                &coarse_to_fine,
+                config,
+            );
+            (
+                util::nodal_to_block_prolongation(&nodal_prolongation, bs),
+                coarse_to_fine,
+                bs,
+                None,
+            )
+        }
     };
-
-    if coarse_to_fine.is_empty() || coarse_to_fine.len() >= nn {
-        return None;
-    }
-
-    let nodal_prolongation = interpolation::build_interpolation(
-        &nodal_matrix,
-        &nodal_strong,
-        &point_types,
-        &coarse_to_fine,
-        config,
-    );
-
-    let prolongation = util::nodal_to_block_prolongation(&nodal_prolongation, bs);
     let restriction = transpose_or_adjoint(&prolongation, config);
 
-    let block_c2f: Vec<usize> = coarse_to_fine
+    let block_c2f: Vec<usize> = coarse_nodes
         .iter()
-        .flat_map(|&ni| (0..bs).map(move |c| ni * bs + c))
+        .flat_map(|&ni| (0..coarse_block).map(move |c| ni * bs + c.min(bs - 1)))
         .collect();
 
     let num_coarse = prolongation.num_cols;
@@ -2769,14 +2886,26 @@ where
         None
     };
 
+    // Transfer operators live on the FINE level (the level built from
+    // `current_matrix`), matching build_galerkin_level: mg_cycle treats a
+    // level with `prolongation: None` as coarsest, so storing them on the
+    // pushed coarse level instead would silently bypass the entire
+    // hierarchy and reduce every apply to finest-level smoothing.
+    if let Some(last) = levels.last_mut() {
+        last.prolongation = Some(prolongation);
+        last.restriction = Some(restriction);
+        last.coarse_to_fine = block_c2f;
+        last.f_points = Vec::new();
+    }
+
     levels.push(AmgLevel {
         matrix: coarse_matrix.clone(),
-        prolongation: Some(prolongation),
-        restriction: Some(restriction),
+        prolongation: None,
+        restriction: None,
         diag_inv: level_diag_inv,
         l1_diag: level_l1_diag,
         lambda_max: level_lambda_max,
-        coarse_to_fine: block_c2f,
+        coarse_to_fine: Vec::new(),
         f_points: Vec::new(),
         num_dofs: num_coarse,
         work_r: Mutex::new(vec![T::zero(); num_coarse]),
@@ -2787,7 +2916,7 @@ where
         color_sets: None,
     });
 
-    Some(coarse_matrix)
+    Some((coarse_matrix, coarse_block, next_near_nullspace))
 }
 
 /// Build the Galerkin restriction from a prolongation operator, honoring
@@ -3365,6 +3494,14 @@ where
 {
     /// Create AMG preconditioner from a CSR matrix
     pub fn from_csr(matrix: &CsrMatrix<T>, config: AmgConfig) -> Self {
+        Self::from_csr_internal(matrix, config, None)
+    }
+
+    fn from_csr_internal(
+        matrix: &CsrMatrix<T>,
+        config: AmgConfig,
+        initial_near_nullspace: Option<Vec<Vec<T>>>,
+    ) -> Self {
         let start = std::time::Instant::now();
 
         // Validate-once: level 0 keeps a verbatim clone of the caller's
@@ -3376,6 +3513,8 @@ where
         util::validate_owned_structure(matrix).expect("AMG setup requires valid CSR storage");
 
         let (mut levels, mut current_matrix) = build_first_level(matrix, &config);
+        let mut current_bs = config.block_size;
+        let mut current_b = initial_near_nullspace;
 
         for level_idx in 0..config.max_levels - 1 {
             let n = current_matrix.num_rows;
@@ -3384,10 +3523,19 @@ where
             }
             let level_start = std::time::Instant::now();
 
-            if config.block_size > 1 && n.is_multiple_of(config.block_size) {
-                match build_nodal_level(&mut levels, &current_matrix, &config, level_idx) {
-                    Some(coarse_matrix) => {
+            if current_bs > 1 && n.is_multiple_of(current_bs) {
+                match build_nodal_level(
+                    &mut levels,
+                    &current_matrix,
+                    &config,
+                    current_bs,
+                    current_b.as_deref(),
+                    level_idx,
+                ) {
+                    Some((coarse_matrix, next_bs, next_b)) => {
                         current_matrix = coarse_matrix;
+                        current_bs = next_bs;
+                        current_b = next_b;
                         continue;
                     }
                     None => break,
@@ -4815,6 +4963,162 @@ impl<T: ComplexField> AmgPreconditioner<T> {
         Ok(preconditioner)
     }
 
+    /// Build an elasticity AMG preconditioner using nodal coordinates for rigid-body modes.
+    ///
+    /// Constructs the full rigid-body near-nullspace (`3` modes in 2D, `6` in 3D) from
+    /// interleaved nodal `coordinates` of length `num_nodes * block_size` and carries it
+    /// through per-aggregate QR smoothed aggregation without row-sum normalization.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SolverError::OperationFailed`] when matrix/config validation fails,
+    /// `config.block_size` is not `2` or `3`, `coordinates` has the wrong length or
+    /// non-finite entries, or the generated hierarchy diagnostics are non-finite.
+    pub fn try_from_csr_with_coordinates(
+        matrix: &CsrMatrix<T>,
+        config: AmgConfig,
+        coordinates: &[f64],
+    ) -> Result<Self, SolverError> {
+        let dim = config.block_size;
+        if dim != 2 && dim != 3 {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "rigid-body coordinate setup requires block_size 2 or 3, got {dim}"
+                ),
+            });
+        }
+        if coordinates.len() != matrix.num_rows {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "expected {} interleaved coordinate values for {} DOFs, got {}",
+                    matrix.num_rows,
+                    matrix.num_rows,
+                    coordinates.len()
+                ),
+            });
+        }
+        if coordinates.iter().any(|v| !v.is_finite()) {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: "nodal coordinates must be finite".into(),
+            });
+        }
+        let num_nodes = matrix.num_rows / dim;
+        let mut centroid = [0.0_f64; 3];
+        for node in 0..num_nodes {
+            for axis in 0..dim {
+                centroid[axis] += coordinates[node * dim + axis];
+            }
+        }
+        if num_nodes > 0 {
+            for c in centroid.iter_mut().take(dim) {
+                *c /= num_nodes as f64;
+            }
+        }
+        let mut scale = 0.0_f64;
+        for node in 0..num_nodes {
+            for axis in 0..dim {
+                scale = scale.max((coordinates[node * dim + axis] - centroid[axis]).abs());
+            }
+        }
+        if scale <= 0.0 || !scale.is_finite() {
+            scale = 1.0;
+        }
+        let num_modes = dim * (dim + 1) / 2;
+        let mut modes: Vec<Vec<T>> = vec![vec![T::zero(); matrix.num_rows]; num_modes];
+        let to_t = |v: f64| T::from_real(T::Real::from_f64(v).unwrap());
+        for node in 0..num_nodes {
+            let base = node * dim;
+            for axis in 0..dim {
+                modes[axis][base + axis] = to_t(1.0);
+            }
+            if dim == 2 {
+                let dx = (coordinates[base] - centroid[0]) / scale;
+                let dy = (coordinates[base + 1] - centroid[1]) / scale;
+                modes[2][base] = to_t(-dy);
+                modes[2][base + 1] = to_t(dx);
+            } else {
+                let dx = (coordinates[base] - centroid[0]) / scale;
+                let dy = (coordinates[base + 1] - centroid[1]) / scale;
+                let dz = (coordinates[base + 2] - centroid[2]) / scale;
+                // Rotations about z, y, x axes respectively.
+                modes[3][base] = to_t(-dy);
+                modes[3][base + 1] = to_t(dx);
+                modes[4][base] = to_t(dz);
+                modes[4][base + 2] = to_t(-dx);
+                modes[5][base + 1] = to_t(-dz);
+                modes[5][base + 2] = to_t(dy);
+            }
+        }
+        Self::try_from_csr_with_near_nullspace(matrix, config, &modes)
+    }
+
+    /// Build a nodal AMG preconditioner with caller-supplied near-nullspace vectors.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SolverError::OperationFailed`] when matrix/config validation fails,
+    /// `near_nullspace` is empty or has vectors whose length differs from `matrix.num_rows`,
+    /// or the generated hierarchy diagnostics are non-finite.
+    pub fn try_from_csr_with_near_nullspace(
+        matrix: &CsrMatrix<T>,
+        config: AmgConfig,
+        near_nullspace: &[Vec<T>],
+    ) -> Result<Self, SolverError> {
+        matrix.validate_structure()?;
+        if matrix.num_rows != matrix.num_cols {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "matrix must be square, got {}x{}",
+                    matrix.num_rows, matrix.num_cols
+                ),
+            });
+        }
+        if matrix.num_rows == 0 {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: "matrix must be non-empty".into(),
+            });
+        }
+        config.validate()?;
+        if config.block_size <= 1 || !matrix.num_rows.is_multiple_of(config.block_size) {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "near-nullspace setup requires block_size > 1 dividing {}, got {}",
+                    matrix.num_rows, config.block_size
+                ),
+            });
+        }
+        if near_nullspace.is_empty() || near_nullspace.iter().any(|v| v.len() != matrix.num_rows) {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "near_nullspace must contain at least one vector of length {}",
+                    matrix.num_rows
+                ),
+            });
+        }
+        if let Some(material) = &config.material_soc
+            && material.tensors.len() != matrix.num_rows
+        {
+            return Err(SolverError::OperationFailed {
+                operation: "AMG construction",
+                reason: format!(
+                    "material_soc has {} tensors for {} matrix rows",
+                    material.tensors.len(),
+                    matrix.num_rows
+                ),
+            });
+        }
+        let preconditioner = Self::from_csr_internal(matrix, config, Some(near_nullspace.to_vec()));
+        preconditioner.validate_generated_setup()?;
+        Ok(preconditioner)
+    }
+
     /// Validate values produced while building the hierarchy.
     ///
     /// The compatibility constructor intentionally preserves the historical
@@ -4996,7 +5300,9 @@ mod tests {
 
         let elasticity = AmgConfig::for_physics(AmgPhysicsProfile::Elasticity { block_size: 3 });
         assert_eq!(elasticity.block_size, 3);
-        assert_eq!(elasticity.near_nullspace_dim, 3);
+        assert_eq!(elasticity.coarsening, AmgCoarsening::SmoothedAggregation);
+        // Full rigid-mode count in 3D: 3 translations + 3 rotations.
+        assert_eq!(elasticity.near_nullspace_dim, 6);
         assert_eq!(elasticity.smoother, AmgSmoother::Chebyshev);
 
         let helmholtz = AmgConfig::for_physics(AmgPhysicsProfile::HelmholtzShiftedLaplacian);
@@ -6321,6 +6627,108 @@ mod tests {
         assert!(
             r_norm < b_norm,
             "Nodal AMG should reduce residual: {r_norm:.4e} vs {b_norm:.4e}"
+        );
+    }
+
+    #[test]
+    fn test_nodal_sa_elasticity_engages_hierarchy_and_converges() {
+        // Coupled plane elasticity (P1 triangles, Lame lambda = mu, 100:1
+        // material jump at the midline, h^2 reaction). Unlike the decoupled
+        // vector Laplacian above, this stagnates if the coarse hierarchy is
+        // bypassed: regression for transfer operators stored on the coarse
+        // level instead of the fine level, which mg_cycle reads as
+        // "coarsest" on level 0.
+        let side = 12usize;
+        let n = 2 * side * side;
+        let h = 1.0 / (side - 1) as f64;
+        let mut entries: Vec<(usize, usize, Complex64)> = Vec::new();
+        let mut push = |row: usize, col: usize, value: f64| {
+            entries.push((row, col, Complex64::new(value, 0.0)));
+        };
+        for y in 0..side - 1 {
+            for x in 0..side - 1 {
+                let a = y * side + x;
+                let material = if x < side / 2 { 1.0 } else { 100.0 };
+                for nodes in [[a, a + 1, a + side + 1], [a, a + side + 1, a + side]] {
+                    let gradients = [0, 1, 2].map(|i| {
+                        let j = nodes[(i + 1) % 3];
+                        let k = nodes[(i + 2) % 3];
+                        [
+                            (j / side) as f64 - (k / side) as f64,
+                            (k % side) as f64 - (j % side) as f64,
+                        ]
+                    });
+                    for (i, &ni) in nodes.iter().enumerate() {
+                        for (j, &nj) in nodes.iter().enumerate() {
+                            for row in 0..2 {
+                                for col in 0..2 {
+                                    let g = gradients[i];
+                                    let f = gradients[j];
+                                    let isotropic = if row == col {
+                                        g[0] * f[0] + g[1] * f[1]
+                                    } else {
+                                        0.0
+                                    };
+                                    push(
+                                        2 * ni + row,
+                                        2 * nj + col,
+                                        0.5 * material
+                                            * (isotropic + g[row] * f[col] + g[col] * f[row]),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let mut matrix = CsrMatrix::from_triplets(n, n, entries);
+        for i in 0..n {
+            let p = (matrix.row_ptrs[i]..matrix.row_ptrs[i + 1])
+                .find(|&p| matrix.col_indices[p] == i)
+                .unwrap();
+            matrix.values[p] += Complex64::new(h * h, 0.0);
+        }
+
+        let amg = AmgPreconditioner::from_csr(&matrix, AmgConfig::for_elasticity(2));
+        assert!(amg.num_levels() >= 2, "expected a hierarchy");
+        assert!(
+            amg.levels[0].prolongation.is_some() && amg.levels[0].restriction.is_some(),
+            "transfer operators must live on the fine level"
+        );
+        assert!(
+            amg.levels.last().unwrap().prolongation.is_none(),
+            "terminal level must not carry transfer operators"
+        );
+
+        let exact: Vec<Complex64> = (0..n)
+            .map(|i| Complex64::new(((i + 1) as f64 * 0.17).sin() + 0.2, 0.0))
+            .collect();
+        let b = matrix.matvec(&exact);
+        let b_norm: f64 = b.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
+        // Drive with GMRES, the intended consumer: stationary V-cycles
+        // plateau on this fixture (one mode has cycle factor ~1), while
+        // preconditioned GMRES converges quickly once the hierarchy is
+        // engaged. With the hierarchy bypassed it does not converge at all
+        // (1500-iteration stagnation at side 36 in amg_refinement).
+        let solution = sonium_solvers_iterative::gmres_preconditioned(
+            &matrix,
+            &amg,
+            &b,
+            &sonium_solvers_iterative::GmresConfig {
+                restart: 30,
+                max_iterations: 50,
+                tolerance: 1.0e-8,
+                ..Default::default()
+            },
+        );
+        let r = sonium_solvers_core::vec_ops::vec_sub(&b, &matrix.matvec(&solution.x));
+        let r_norm: f64 = r.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
+        assert!(
+            solution.converged && r_norm < b_norm * 1.0e-8,
+            "nodal SA + GMRES should converge on coupled elasticity: \
+             iterations={} residual {r_norm:.3e} vs rhs {b_norm:.3e}",
+            solution.iterations
         );
     }
 

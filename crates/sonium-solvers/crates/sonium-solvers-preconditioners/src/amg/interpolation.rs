@@ -463,6 +463,187 @@ pub(super) fn smooth_prolongation<T: ComplexField>(
     builder.finish()
 }
 
+/// Build an orthonormalized tentative prolongation `P_tent` and coarse
+/// near-nullspace `B_coarse` from per-aggregate thin QR factorizations of `B`.
+///
+/// For each aggregate `k` with `r_k = |V_k| * current_bs` fine DOFs and
+/// `m = near_nullspace.len()` candidate columns, performs two-pass modified
+/// Gram-Schmidt (`B_k = Q_k R_k`) so `P_tent * B_coarse = B` and
+/// `P_tent^H * P_tent = I` on all full-rank aggregates.
+pub(super) fn build_near_nullspace_tentative<T: ComplexField>(
+    aggregate_ids: &[usize],
+    num_aggregates: usize,
+    current_bs: usize,
+    near_nullspace: &[Vec<T>],
+) -> (CsrMatrix<T>, Vec<Vec<T>>) {
+    let m = near_nullspace.len();
+    let num_nodes = aggregate_ids.len();
+    let n_fine = num_nodes * current_bs;
+    let n_coarse = num_aggregates * m;
+
+    let mut agg_nodes: Vec<Vec<usize>> = vec![Vec::new(); num_aggregates];
+    for (node, &agg) in aggregate_ids.iter().enumerate() {
+        agg_nodes[agg].push(node);
+    }
+
+    // Store row-wise entries directly in fine-DOF order: each fine DOF belongs
+    // to exactly one aggregate `k`, so its nonzeros lie in `k*m .. (k+1)*m`.
+    let mut row_blocks = vec![T::zero(); n_fine * m];
+    let mut coarse_b: Vec<Vec<T>> = vec![vec![T::zero(); n_coarse]; m];
+
+    let eps = T::Real::from_f64(1e-12).unwrap();
+    let zero_r = T::Real::from_f64(0.0).unwrap();
+
+    for (agg, nodes) in agg_nodes.iter().enumerate() {
+        let rows = nodes.len() * current_bs;
+        // Extract local B_k as `m` columns of length `rows`.
+        let mut q_cols: Vec<Vec<T>> = vec![vec![T::zero(); rows]; m];
+        for col in 0..m {
+            let src = &near_nullspace[col];
+            for (local_node, &node) in nodes.iter().enumerate() {
+                for c in 0..current_bs {
+                    q_cols[col][local_node * current_bs + c] = src[node * current_bs + c];
+                }
+            }
+        }
+
+        // Upper-triangular R_k (m x m, indexed [row * m + col]).
+        let mut r_mat = vec![T::zero(); m * m];
+        let mut active_col = vec![false; m];
+
+        for j in 0..m {
+            let orig_norm = num_traits::Float::sqrt(dot_local(&q_cols[j], &q_cols[j]).norm());
+            if orig_norm <= eps {
+                q_cols[j].fill(T::zero());
+                continue;
+            }
+            // Two-pass Modified Gram-Schmidt (DGKS) for machine-precision orthogonality.
+            for _pass in 0..2 {
+                for i in 0..j {
+                    if !active_col[i] {
+                        continue;
+                    }
+                    let proj = dot_local(&q_cols[i], &q_cols[j]);
+                    r_mat[i * m + j] += proj;
+                    for row in 0..rows {
+                        let qi = q_cols[i][row];
+                        q_cols[j][row] -= proj * qi;
+                    }
+                }
+            }
+            let norm = num_traits::Float::sqrt(dot_local(&q_cols[j], &q_cols[j]).norm());
+            if norm > eps * orig_norm && norm > zero_r {
+                r_mat[j * m + j] = T::from_real(norm);
+                let inv_norm = T::from_real(norm).inv();
+                for val in &mut q_cols[j] {
+                    *val *= inv_norm;
+                }
+                active_col[j] = true;
+            } else {
+                q_cols[j].fill(T::zero());
+            }
+        }
+
+        // Scatter Q_k into row_blocks and R_k into coarse_b.
+        for (local_node, &node) in nodes.iter().enumerate() {
+            for c in 0..current_bs {
+                let fine_row = node * current_bs + c;
+                let local_row = local_node * current_bs + c;
+                for col in 0..m {
+                    row_blocks[fine_row * m + col] = q_cols[col][local_row];
+                }
+            }
+        }
+        for r_row in 0..m {
+            let coarse_dof = agg * m + r_row;
+            for r_col in 0..m {
+                coarse_b[r_col][coarse_dof] = r_mat[r_row * m + r_col];
+            }
+        }
+    }
+
+    let mut builder =
+        sonium_solvers_sparse::CsrBuilder::with_capacity(n_fine, n_coarse, n_fine * m);
+    let drop = T::Real::from_f64(1e-15).unwrap();
+    for fine_row in 0..n_fine {
+        let agg = aggregate_ids[fine_row / current_bs];
+        let col_base = agg * m;
+        let slice = &row_blocks[fine_row * m..(fine_row + 1) * m];
+        let entries = slice.iter().enumerate().filter_map(|(k, &v)| {
+            if v.norm() > drop {
+                Some((col_base + k, v))
+            } else {
+                None
+            }
+        });
+        builder.add_row_entries(entries);
+    }
+
+    (builder.finish(), coarse_b)
+}
+
+/// Smooth a near-nullspace tentative prolongation `P = (I - omega D^{-1} A) P_tent`
+/// without row-sum normalization or destructive truncation.
+///
+/// Unlike scalar `smooth_prolongation`, multi-mode near-nullspace prolongations
+/// (such as elasticity with rigid translations and rotations) have signed,
+/// orthonormalized columns whose row sums are arbitrary and can cancel to zero.
+/// Omitting row-sum normalization preserves `P B_coarse = B` whenever `A B = 0`.
+pub(super) fn smooth_prolongation_unnormalized<T: ComplexField>(
+    matrix: &CsrMatrix<T>,
+    diag_inv: &[T],
+    p_tent: &CsrMatrix<T>,
+    omega: T::Real,
+) -> CsrMatrix<T> {
+    let drop_tol = T::Real::from_f64(super::util::AMG_MATMUL_DROP_TOL).unwrap();
+    let ap = matrix.matmul_with_drop(p_tent, drop_tol);
+
+    let n_rows = p_tent.num_rows;
+    let n_cols = p_tent.num_cols;
+    let neg_omega = T::from_real(omega).neg();
+    let zero_r = T::Real::from_f64(0.0).unwrap();
+    let keep_tol = T::Real::from_f64(1e-15).unwrap();
+
+    let mut builder = sonium_solvers_sparse::CsrBuilder::with_capacity(n_rows, n_cols, ap.nnz());
+    let mut row_vals = vec![T::zero(); n_cols];
+    let mut active = Vec::with_capacity(64);
+
+    for (i, &di) in diag_inv[..n_rows].iter().enumerate() {
+        for (j, val) in p_tent.row_entries(i) {
+            row_vals[j] = val;
+            active.push(j);
+        }
+
+        let scale = neg_omega * di;
+        for (j, val) in ap.row_entries(i) {
+            if row_vals[j].norm() == zero_r {
+                active.push(j);
+            }
+            row_vals[j] += scale * val;
+        }
+
+        active.sort_unstable();
+        active.dedup();
+
+        let entries = active.iter().filter_map(|&j| {
+            let v = row_vals[j];
+            if v.norm() > keep_tol {
+                Some((j, v))
+            } else {
+                None
+            }
+        });
+        builder.add_row_entries(entries);
+
+        for &j in &active {
+            row_vals[j] = T::zero();
+        }
+        active.clear();
+    }
+
+    builder.finish()
+}
+
 // ---------------------------------------------------------------------------
 // Energy-Minimizing Prolongation
 // ---------------------------------------------------------------------------

@@ -40,6 +40,7 @@ pub use api::{
     SparseDirectError, SparseDirectMethod, SparseFactorization, SparseSymbolic, analyze_sparse,
     dense_backward_error, dense_componentwise_backward_error, factorize_dense,
     factorize_dense_configured, factorize_sparse, factorize_sparse_configured,
+    sparse_componentwise_backward_error,
 };
 pub use cholesky::{
     CholeskyError, CholeskyFactorization, cholesky_factorize, cholesky_factorize_hermitian,

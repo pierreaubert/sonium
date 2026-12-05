@@ -218,9 +218,10 @@ pub use iterative::{
     try_cgs, try_fgmres, try_fgmres_backend_preconditioned, try_fgmres_preconditioned, try_gcro_dr,
     try_gcro_dr_preconditioned, try_gmres, try_gmres_backend, try_gmres_deflated,
     try_gmres_deflated_preconditioned, try_gmres_dr_preconditioned, try_gmres_preconditioned,
-    try_gmres_preconditioned_with_guess, try_gmres_recycled, try_gmres_with_guess, try_idrs,
-    try_idrs_preconditioned, try_idrs_preconditioned_with_residual_replacement, try_idrs_stab,
-    try_idrs_stab_preconditioned, try_idrs_with_residual_replacement, try_pcg, try_pcg_with_guess,
+    try_gmres_preconditioned_with_guess, try_gmres_recycled, try_gmres_recycled_preconditioned,
+    try_gmres_with_guess, try_idrs, try_idrs_preconditioned,
+    try_idrs_preconditioned_with_residual_replacement, try_idrs_stab, try_idrs_stab_preconditioned,
+    try_idrs_with_residual_replacement, try_pcg, try_pcg_with_guess,
 };
 pub use iterative::{
     CaCgBasis, MinresConfig, MinresSolution, TfqmrConfig, TfqmrSolution, minres,
@@ -341,6 +342,8 @@ pub use preconditioners::{
     SweepingSchwarzPreconditioner, btdiagb_schur_from_monolithic, coordinate_layers,
     has_saddle_point_structure,
 };
+#[cfg(feature = "amg-profiling")]
+pub use preconditioners::{AmgCoarseProfile, profile_amg_coarse};
 
 // Re-export eigenvalue solvers
 pub use eigen::{

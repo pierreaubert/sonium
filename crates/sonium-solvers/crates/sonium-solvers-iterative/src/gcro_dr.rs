@@ -808,6 +808,8 @@ where
     if k_in == 0 {
         return None;
     }
+    #[cfg(feature = "krylov-profiling")]
+    let _recycle_setup = super::krylov_profiling::recycle_setup_timer();
     let n = u[0].len();
     // C accumulates in a flat contiguous basis so the orthogonalisation below
     // can use the batched parallel dot/projection helpers — the same scheme
@@ -970,6 +972,8 @@ fn update_recycled_subspace<T: ComplexField>(
     if k_target == 0 || cycle_steps == 0 {
         return;
     }
+    #[cfg(feature = "krylov-profiling")]
+    let _recycle_update = super::krylov_profiling::recycle_update_timer();
     let total = k_in + cycle_steps; // size of the joint augmented basis
 
     // Reconstruct the raw (un-rotated) Hessenberg of the V-block.

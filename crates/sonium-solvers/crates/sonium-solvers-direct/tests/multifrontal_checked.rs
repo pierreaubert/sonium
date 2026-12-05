@@ -138,13 +138,13 @@ fn finite_factorization_overflow_is_typed() {
         pivot_tol_multiplier: 0.0,
         ..BlrConfig::default()
     };
-    assert!(matches!(
-        MultifrontalBlrFactorization::factorize_with_config(&matrix, &blr_config),
-        Err(BlrError::FrontNumericalBreakdown {
-            stage: "frontal factorization",
-            ..
-        })
-    ));
+    // BLR equilibrates internally (two-sided Ruiz), so the all-MAX matrix
+    // scales to [[1, 1], [1, -1]] and factorizes: [MAX, MAX] solves to the
+    // exact [1, 0]. The LDLT path has no equilibration and still reports
+    // the typed frontal overflow below.
+    let blr = MultifrontalBlrFactorization::factorize_with_config(&matrix, &blr_config)
+        .expect("equilibrated BLR factorization");
+    assert_eq!(blr.try_solve(&[max, max]).unwrap(), vec![1.0, 0.0]);
     assert!(matches!(
         MultifrontalLdltFactorization::factorize(&matrix),
         Err(BlrError::FrontNumericalBreakdown {
@@ -160,10 +160,13 @@ fn finite_rhs_overflow_is_typed() {
     let blr = MultifrontalBlrFactorization::factorize(&matrix).unwrap();
     let ldlt = MultifrontalLdltFactorization::factorize(&matrix).unwrap();
 
+    // Equilibration scales the RHS by 1/sqrt(MIN_POSITIVE), so the overflow
+    // now surfaces one stage earlier, in forward substitution; it remains a
+    // typed FrontNumericalBreakdown rather than a panic or partial result.
     assert!(matches!(
         blr.try_solve(&[f64::MAX]),
         Err(BlrError::FrontNumericalBreakdown {
-            stage: "front back substitution",
+            stage: "front forward substitution",
             ..
         })
     ));

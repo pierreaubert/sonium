@@ -159,6 +159,7 @@ pub use cuda::{
     CudaDenseBlockC64Input, CudaDenseCholF64, CudaDenseLuC32, CudaDenseLuC64, CudaDenseLuF64,
     CudaDriverResourceStatsSnapshot, CudaGraphReplay, CudaHMatrixC64,
     CudaHMatrixWavenumberUpdateC64, CudaLowRankBlockC64Input, CudaRuntimeStatsSnapshot,
+    SyevdTimings,
 };
 
 #[cfg(feature = "metal")]

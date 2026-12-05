@@ -135,8 +135,13 @@ pub struct FsiMortarOperators {
     pub slave_side: FsiMortarSide,
     pub mode: FsiMortarMode,
     config: FsiMortarConfig,
-    slave_reference_coordinates: Vec<[f64; 3]>,
-    slave_node_scales: Vec<f64>,
+    reference_surfaces: [MortarReference; 2],
+}
+
+#[derive(Debug)]
+struct MortarReference {
+    coordinates: Vec<[f64; 3]>,
+    node_scales: Vec<f64>,
 }
 
 impl FsiMortarOperators {
@@ -177,7 +182,6 @@ impl FsiMortarOperators {
         let contact_surface =
             ContactSurface::from_boundary_faces(&master.triangles, master.coordinates.len());
         let tree = contact_surface.build_bvh(&flat_master, projection_tolerance);
-        let slave_node_scales = incident_node_scales(slave);
         let total_area = slave
             .triangles
             .iter()
@@ -340,8 +344,10 @@ impl FsiMortarOperators {
             slave_side,
             mode: config.mode,
             config,
-            slave_reference_coordinates: slave.coordinates.clone(),
-            slave_node_scales,
+            reference_surfaces: [fluid, solid].map(|surface| MortarReference {
+                coordinates: surface.coordinates.clone(),
+                node_scales: incident_node_scales(surface),
+            }),
         })
     }
 
@@ -396,23 +402,41 @@ impl FsiMortarOperators {
         }
     }
 
-    /// Test the configured 5%-by-default reference-map rebuild criterion.
+    /// Check motion on both surfaces against their reference face scales.
+    ///
+    /// Coordinates must use the original node ordering and connectivity.
+    /// The default rebuild threshold is 5% of the smallest incident face diameter.
+    /// A connectivity or ordering change requires rebuilding directly.
+    ///
+    /// # Errors
+    /// Returns an error for missing, extra, or non-finite coordinates.
     pub fn needs_rebuild(
         &self,
         fluid_coordinates: &[[f64; 3]],
         solid_coordinates: &[[f64; 3]],
     ) -> Result<bool, FsiError> {
-        let current = match self.slave_side {
-            FsiMortarSide::Fluid => fluid_coordinates,
-            FsiMortarSide::Solid => solid_coordinates,
-        };
-        if current.len() != self.slave_reference_coordinates.len() {
-            return Err(FsiError::InvalidMortarSurface);
+        let mut rebuild = false;
+        for (current, reference) in [fluid_coordinates, solid_coordinates]
+            .into_iter()
+            .zip(&self.reference_surfaces)
+        {
+            if current.len() != reference.coordinates.len()
+                || current
+                    .iter()
+                    .flatten()
+                    .any(|coordinate| !coordinate.is_finite())
+            {
+                return Err(FsiError::InvalidMortarSurface);
+            }
+            rebuild |= current
+                .iter()
+                .zip(&reference.coordinates)
+                .zip(&reference.node_scales)
+                .any(|((&current, &original), &scale)| {
+                    distance(current, original) > self.config.maximum_relative_motion * scale
+                });
         }
-        Ok(current.iter().enumerate().any(|(node, coordinate)| {
-            distance(*coordinate, self.slave_reference_coordinates[node])
-                > self.config.maximum_relative_motion * self.slave_node_scales[node]
-        }))
+        Ok(rebuild)
     }
 }
 

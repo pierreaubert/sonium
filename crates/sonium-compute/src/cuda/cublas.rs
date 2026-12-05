@@ -1390,6 +1390,20 @@ const FMM_KERNELS_CU: &str = include_str!("kernels/fmm_kernels.cu");
 const LOCAL_KERNELS_CU: &str = include_str!("kernels/local_kernels.cu");
 const REAL_TRANSFORM_KERNELS_CU: &str = include_str!("kernels/real_transforms.cu");
 
+/// Wall-clock split of one [`CudaBackend::dense_syevd_f64_timed`] call.
+///
+/// Segments are separated by stream synchronizations, so a timed call is
+/// slightly slower than an untimed one; use it for crossover measurement,
+/// not in production solves. `host_to_device` includes device allocation
+/// and upload, `solve` workspace sizing/allocation plus the Dsyevd call
+/// and info readback, `device_to_host` both downloads.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct SyevdTimings {
+    pub host_to_device: std::time::Duration,
+    pub solve: std::time::Duration,
+    pub device_to_host: std::time::Duration,
+}
+
 impl CudaBackend {
     /// Reject capture before checked validation or transfers enqueue device work.
     ///
@@ -6425,6 +6439,29 @@ impl CudaBackend {
         n: usize,
         values: &[f64],
     ) -> Result<(Vec<f64>, Vec<f64>), OomError> {
+        self.dense_syevd_f64_impl(n, values, None)
+    }
+
+    /// [`Self::dense_syevd_f64`] with a wall-clock phase split.
+    ///
+    /// Extra stream synchronizations separate the phases, so prefer the
+    /// untimed entry point outside crossover measurements.
+    pub fn dense_syevd_f64_timed(
+        &self,
+        n: usize,
+        values: &[f64],
+    ) -> Result<(Vec<f64>, Vec<f64>, SyevdTimings), OomError> {
+        let mut timings = SyevdTimings::default();
+        let (evals, vecs) = self.dense_syevd_f64_impl(n, values, Some(&mut timings))?;
+        Ok((evals, vecs, timings))
+    }
+
+    fn dense_syevd_f64_impl(
+        &self,
+        n: usize,
+        values: &[f64],
+        mut timings: Option<&mut SyevdTimings>,
+    ) -> Result<(Vec<f64>, Vec<f64>), OomError> {
         if values.len() != n.saturating_mul(n) {
             return Err(OomError::Invalid(format!(
                 "dense syevd: expected {} values for {n}x{n}, got {}",
@@ -6436,12 +6473,18 @@ impl CudaBackend {
             return Ok((Vec::new(), Vec::new()));
         }
 
+        let phase_start = std::time::Instant::now();
         let n_i32 = i32::try_from(n)
             .map_err(|_| OomError::Invalid(format!("dense syevd: n={n} exceeds i32::MAX")))?;
         let mut a = self.raw_alloc::<f64>(values.len())?;
         self.try_copy_h2d(values, &mut a)
             .map_err(backend_error_to_oom)?;
         let mut evals_dev = self.raw_alloc::<f64>(n)?;
+        if let Some(timings) = timings.as_deref_mut() {
+            self.try_synchronize().map_err(backend_error_to_oom)?;
+            timings.host_to_device = phase_start.elapsed();
+        }
+        let phase_start = std::time::Instant::now();
 
         let mut lwork = 0_i32;
         let (a_ptr, _a_guard) = buf_ptr_mut(&mut a, &self.stream)
@@ -6495,6 +6538,11 @@ impl CudaBackend {
         check_cusolver("cusolverDnDsyevd", st)?;
         drop((_a_guard, _w_guard, _work_guard, _info_guard));
         self.check_dense_syevd_info(&info, "cusolverDnDsyevd")?;
+        if let Some(timings) = timings.as_deref_mut() {
+            self.try_synchronize().map_err(backend_error_to_oom)?;
+            timings.solve = phase_start.elapsed();
+        }
+        let phase_start = std::time::Instant::now();
 
         let mut evals = vec![0.0f64; n];
         self.try_copy_d2h(&evals_dev, &mut evals)
@@ -6502,6 +6550,10 @@ impl CudaBackend {
         let mut vecs = vec![0.0f64; n * n];
         self.try_copy_d2h(&a, &mut vecs)
             .map_err(backend_error_to_oom)?;
+        if let Some(timings) = timings.as_deref_mut() {
+            self.try_synchronize().map_err(backend_error_to_oom)?;
+            timings.device_to_host = phase_start.elapsed();
+        }
         Ok((evals, vecs))
     }
 

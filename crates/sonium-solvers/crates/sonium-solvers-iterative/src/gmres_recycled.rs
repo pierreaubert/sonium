@@ -132,6 +132,12 @@ impl<T: ComplexField> RecycledSubspace<T> {
         self.vectors.len()
     }
 
+    /// Drop all recycled vectors. Useful when the operator has changed enough
+    /// that the existing subspace is no longer informative.
+    pub fn reset(&mut self) {
+        self.vectors.clear();
+    }
+
     /// Number of entries in each stored vector, or zero for an empty subspace.
     pub fn dimension(&self) -> usize {
         self.vectors.first().map_or(0, Vec::len)
@@ -399,6 +405,8 @@ fn apply_coarse_correction<T, A, P>(
 
     // The recycled vectors U are Ritz vectors of M^{-1}A (preconditioned operator).
     // The coarse correction must be consistent: E = U^H * M^{-1}A * U.
+    #[cfg(feature = "krylov-profiling")]
+    let _recycle_setup = super::krylov_profiling::recycle_setup_timer();
     let pau_cols: Vec<Vec<T>> = subspace
         .vectors
         .iter()
@@ -942,6 +950,8 @@ where
                         if k_actual > 0 {
                             let h_raw = unapply_givens(&h, &cs, &sn, j + 1);
                             #[cfg(feature = "krylov-profiling")]
+                            let _recycle_update = super::krylov_profiling::recycle_update_timer();
+                            #[cfg(feature = "krylov-profiling")]
                             let _existing_basis = super::krylov_profiling::resident_basis(
                                 v.allocated_bytes()
                                     + super::krylov_profiling::vector_capacity_bytes(
@@ -1002,6 +1012,8 @@ where
         // Extract harmonic Ritz vectors and update subspace after each cycle
         if k > 0 {
             let h_raw = unapply_givens(&h, &cs, &sn, m);
+            #[cfg(feature = "krylov-profiling")]
+            let _recycle_update = super::krylov_profiling::recycle_update_timer();
             #[cfg(feature = "krylov-profiling")]
             let _existing_basis = super::krylov_profiling::resident_basis(
                 v.allocated_bytes()

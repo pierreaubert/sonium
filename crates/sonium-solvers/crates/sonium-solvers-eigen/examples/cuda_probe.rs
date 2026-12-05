@@ -31,16 +31,19 @@ fn main() {
         DenseMatrix::from_row_major_vec(n, n, raw)
     }
 
-    use sonium_solvers_eigen::cuda::{CudaBackend, symmetric_eigen_cuda_on};
+    use sonium_solvers_eigen::cuda::CudaBackend;
     let t_setup = Instant::now();
     let backend = CudaBackend::new_default().expect("CUDA device present");
     println!(
         "backend setup {:.1} ms",
         t_setup.elapsed().as_secs_f64() * 1000.0
     );
+    // gpu_ms is the timed backend call (extra synchronizations included);
+    // h2d/solve/d2h split it, transpose_ms is the host column-major to
+    // row-major eigenvector transpose the eigen wrapper performs after it.
     println!(
-        "{:>5} {:>10} {:>10} {:>8}",
-        "n", "cpu_ms", "gpu_ms", "speedup"
+        "{:>5} {:>10} {:>10} {:>9} {:>9} {:>9} {:>12} {:>8}",
+        "n", "cpu_ms", "gpu_ms", "h2d_ms", "solve_ms", "d2h_ms", "transpose_ms", "speedup"
     );
     for &n in &[64usize, 150, 300, 1000, 2000, 4000] {
         let a = random_symmetric(n, 1000 + n as u64);
@@ -57,19 +60,48 @@ fn main() {
         } else {
             f64::NAN
         };
-        symmetric_eigen_cuda_on(&backend, &a, n).expect("gpu warmup converges");
+        backend
+            .dense_syevd_f64(n, a.as_slice())
+            .expect("gpu warmup converges");
         let mut gbest = f64::INFINITY;
+        let mut split = sonium_compute::SyevdTimings::default();
+        let mut transpose_ms = f64::INFINITY;
         let mut out = None;
         for _ in 0..5 {
             let t0 = Instant::now();
-            let r = symmetric_eigen_cuda_on(&backend, &a, n).expect("gpu converges");
-            gbest = gbest.min(t0.elapsed().as_secs_f64() * 1000.0);
-            out = Some(r);
+            let (evals, colmajor, timings) = backend
+                .dense_syevd_f64_timed(n, a.as_slice())
+                .expect("gpu converges");
+            let total = t0.elapsed().as_secs_f64() * 1000.0;
+            if total < gbest {
+                gbest = total;
+                split = timings;
+            }
+            // Same 32x32 tiled transpose as the eigen wrapper.
+            let t0 = Instant::now();
+            let mut z = vec![0.0f64; n * n];
+            const TILE: usize = 32;
+            for jj in (0..n).step_by(TILE) {
+                let je = (jj + TILE).min(n);
+                for ii in (0..n).step_by(TILE) {
+                    let ie = (ii + TILE).min(n);
+                    for i in ii..ie {
+                        for j in jj..je {
+                            z[i * n + j] = colmajor[j * n + i];
+                        }
+                    }
+                }
+            }
+            transpose_ms = transpose_ms.min(t0.elapsed().as_secs_f64() * 1000.0);
+            out = Some((evals, DenseMatrix::from_row_major_vec(n, n, z)));
         }
         let (evals, evecs) = out.unwrap();
         println!(
-            "{n:>5} {:>10.1} {gbest:>10.1} {:>8.2}",
+            "{n:>5} {:>10.1} {gbest:>10.1} {:>9.2} {:>9.2} {:>9.2} {transpose_ms:>12.2} {:>8.2}",
             cpu_ms,
+            split.host_to_device.as_secs_f64() * 1000.0,
+            split.solve.as_secs_f64() * 1000.0,
+            split.device_to_host.as_secs_f64() * 1000.0,
             cpu_ms / gbest,
         );
         let mut buf = Vec::with_capacity(8 + 8 * (2 * n * n + n));

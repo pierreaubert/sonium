@@ -31,8 +31,9 @@ fn q1_boundary_face_integrates_all_four_shape_functions() {
 fn warped_q1_face_uses_local_surface_jacobian() {
     let mut mesh = unit_cube_hexahedra(1);
     mesh.boundaries.truncate(1);
-    let face = &mesh.boundaries[0];
-    for (&id, [x, y, z]) in face.nodes.iter().zip([
+    let face_nodes = mesh.boundaries[0].nodes.clone();
+    let marker = mesh.boundaries[0].marker;
+    for (&id, [x, y, z]) in face_nodes.iter().zip([
         [0.0, 0.0, 0.0],
         [1.0, 0.0, 0.0],
         [1.0, 1.0, 0.5],
@@ -42,17 +43,48 @@ fn warped_q1_face_uses_local_surface_jacobian() {
         mesh.nodes[id].y = y;
         mesh.nodes[id].z = z;
     }
-    // Independent midpoint integration of dA for z = xy/2 on the unit square.
+    // Independent 512x512 midpoint integration of every bilinear face-mass entry
+    // M_{ab} = \iint N_a(x,y) N_b(x,y) sqrt(1 + (x^2 + y^2)/4) dx dy on z = xy/2.
+    let mut expected = [[0.0_f64; 4]; 4];
     let mut area = 0.0;
+    let inv_n2 = 1.0 / 512.0_f64.powi(2);
     for i in 0..512 {
+        let x = (i as f64 + 0.5) / 512.0;
         for j in 0..512 {
-            let x = (i as f64 + 0.5) / 512.0;
             let y = (j as f64 + 0.5) / 512.0;
-            area += (1.0 + 0.25 * (x * x + y * y)).sqrt() / 512.0_f64.powi(2);
+            let jac = (1.0 + 0.25 * (x * x + y * y)).sqrt() * inv_n2;
+            area += jac;
+            let n = [(1.0 - x) * (1.0 - y), x * (1.0 - y), x * y, (1.0 - x) * y];
+            for a in 0..4 {
+                for b in 0..4 {
+                    expected[a][b] += n[a] * n[b] * jac;
+                }
+            }
         }
     }
-    let mass = assemble_boundary_mass_generic(&mesh, face.marker);
-    assert!((mass.values.iter().sum::<f64>() - area).abs() < 1e-7);
+    // Verify all 16 matrix entries AND invariance under cyclic face-vertex rotation.
+    for _ in 0..4 {
+        let mass = assemble_boundary_mass_generic(&mesh, marker);
+        assert_eq!(mass.nnz(), 16);
+        assert!((mass.values.iter().sum::<f64>() - area).abs() < 1e-7);
+        let csr = mass.to_csr();
+        for (a, &na) in face_nodes.iter().enumerate() {
+            let row: Vec<_> = csr.row_entries(na).collect();
+            for (b, &nb) in face_nodes.iter().enumerate() {
+                let got = row
+                    .iter()
+                    .find(|(col, _)| *col == nb)
+                    .expect("warped Q1 face entry present")
+                    .1;
+                assert!(
+                    (got - expected[a][b]).abs() < 1e-6,
+                    "warped Q1 entry ({a},{b}): got {got:.10}, expected {:.10}",
+                    expected[a][b]
+                );
+            }
+        }
+        mesh.boundaries[0].nodes.rotate_left(1);
+    }
 }
 
 #[test]

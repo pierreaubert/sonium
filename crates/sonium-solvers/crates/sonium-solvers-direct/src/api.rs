@@ -921,6 +921,43 @@ impl<T: ComplexField + FromPrimitive> SparseConfiguredFactorization<T> {
         b: &[T],
         max_iterations: usize,
     ) -> Result<SparseConfiguredRefinementResult<T>, SparseDirectError> {
+        self.refine_sparse(
+            b,
+            self.backward_error_tolerance,
+            max_iterations,
+            |matrix, x, rhs| sparse_diagnostics(matrix, x, rhs).map(|(error, _)| error),
+        )
+    }
+
+    /// Refine until each original equation meets the componentwise backward-error
+    /// tolerance. Both reported errors use the same componentwise criterion.
+    pub fn solve_refined_componentwise(
+        &self,
+        b: &[T],
+        tolerance: T::Real,
+        max_iterations: usize,
+    ) -> Result<SparseConfiguredRefinementResult<T>, SparseDirectError> {
+        if !tolerance.is_finite() || tolerance < T::Real::zero() {
+            return Err(SparseDirectError::InvalidConfiguration {
+                field: "tolerance",
+                reason: "refinement tolerance must be finite and non-negative",
+            });
+        }
+        self.refine_sparse(
+            b,
+            tolerance,
+            max_iterations,
+            sparse_componentwise_backward_error,
+        )
+    }
+
+    fn refine_sparse(
+        &self,
+        b: &[T],
+        tolerance: T::Real,
+        max_iterations: usize,
+        error: impl Fn(&CsrMatrix<T>, &[T], &[T]) -> Result<T::Real, SparseDirectError>,
+    ) -> Result<SparseConfiguredRefinementResult<T>, SparseDirectError> {
         if b.len() != self.matrix.num_rows {
             return Err(SparseDirectError::RhsDimension {
                 expected: self.matrix.num_rows,
@@ -932,16 +969,16 @@ impl<T: ComplexField + FromPrimitive> SparseConfiguredFactorization<T> {
         }
 
         let mut x = self.factor.solve(b)?;
-        let (initial_backward_error, _) = sparse_diagnostics(&self.matrix, &x, b)?;
+        let initial_backward_error = error(&self.matrix, &x, b)?;
         let mut backward_error = initial_backward_error;
         let mut iterations = 0;
-        if backward_error <= self.backward_error_tolerance {
+        if backward_error <= tolerance {
             return Ok(SparseConfiguredRefinementResult {
                 x,
                 iterations,
                 initial_backward_error,
                 backward_error,
-                tolerance: self.backward_error_tolerance,
+                tolerance,
                 converged: true,
             });
         }
@@ -960,8 +997,8 @@ impl<T: ComplexField + FromPrimitive> SparseConfiguredFactorization<T> {
                 return Err(SparseDirectError::NonFiniteSolution { index });
             }
             iterations += 1;
-            backward_error = sparse_diagnostics(&self.matrix, &x, b)?.0;
-            if backward_error <= self.backward_error_tolerance {
+            backward_error = error(&self.matrix, &x, b)?;
+            if backward_error <= tolerance {
                 break;
             }
         }
@@ -971,8 +1008,8 @@ impl<T: ComplexField + FromPrimitive> SparseConfiguredFactorization<T> {
             iterations,
             initial_backward_error,
             backward_error,
-            tolerance: self.backward_error_tolerance,
-            converged: backward_error <= self.backward_error_tolerance,
+            tolerance,
+            converged: backward_error <= tolerance,
         })
     }
 
@@ -2272,6 +2309,57 @@ pub fn dense_componentwise_backward_error<T: ComplexField>(
     Ok(worst)
 }
 
+/// Largest rowwise ratio of absolute residual to `|A||x| + |b|` for a CSR matrix.
+/// An identically zero equation contributes zero.
+pub fn sparse_componentwise_backward_error<T: ComplexField>(
+    matrix: &CsrMatrix<T>,
+    x: &[T],
+    b: &[T],
+) -> Result<T::Real, SparseDirectError> {
+    if matrix.num_cols != x.len() {
+        return Err(SparseDirectError::SolutionDimension {
+            expected: matrix.num_cols,
+            actual: x.len(),
+        });
+    }
+    if matrix.num_rows != b.len() {
+        return Err(SparseDirectError::RhsDimension {
+            expected: matrix.num_rows,
+            actual: b.len(),
+        });
+    }
+    if let Some(index) = first_non_finite(&matrix.values) {
+        return Err(SparseDirectError::NonFiniteMatrix { index });
+    }
+    if let Some(index) = first_non_finite(x) {
+        return Err(SparseDirectError::NonFiniteSolution { index });
+    }
+    if let Some(index) = first_non_finite(b) {
+        return Err(SparseDirectError::NonFiniteRhs { index });
+    }
+    let mut worst = T::Real::zero();
+    for (row, &rhs) in b.iter().enumerate() {
+        let mut ax = T::zero();
+        let mut denominator = rhs.norm();
+        for index in matrix.row_ptrs[row]..matrix.row_ptrs[row + 1] {
+            let a = matrix.values[index];
+            let value = x[matrix.col_indices[index]];
+            ax += a * value;
+            denominator = denominator + a.norm() * value.norm();
+        }
+        let residual = (rhs - ax).norm();
+        if !residual.is_finite() || !denominator.is_finite() {
+            return Err(SparseDirectError::NonFiniteMetadata {
+                field: "componentwise backward error",
+            });
+        }
+        if denominator > T::Real::zero() {
+            worst = worst.max(residual / denominator);
+        }
+    }
+    Ok(worst)
+}
+
 fn sparse_diagnostics<T: ComplexField>(
     matrix: &CsrMatrix<T>,
     x: &[T],
@@ -2382,6 +2470,59 @@ mod tests {
         let rhs = vec![1.0, 2.0];
         let solution = factor.solve(&rhs).unwrap();
         assert!(dense_backward_error(&matrix, &solution, &rhs).unwrap() < 1e-14);
+    }
+
+    #[test]
+    fn componentwise_backward_error_matches_known_values() {
+        // A = [[2, 1], [0, 4]], b = [3, 4]: x = [1, 1] is exact.
+        let dense = DenseMatrix::from_row_major_vec(2, 2, vec![2.0_f64, 1.0, 0.0, 4.0]);
+        let sparse =
+            CsrMatrix::from_triplets(2, 2, vec![(0, 0, 2.0_f64), (0, 1, 1.0), (1, 1, 4.0)]);
+        let b = [3.0, 4.0];
+        assert_eq!(
+            dense_componentwise_backward_error(&dense, &[1.0, 1.0], &b).unwrap(),
+            0.0
+        );
+        assert_eq!(
+            sparse_componentwise_backward_error(&sparse, &[1.0, 1.0], &b).unwrap(),
+            0.0
+        );
+        // x = [1.1, 1]: row 0 residual 0.2 over |b0| + 2*1.1 + 1*1 = 6.2; row 1 exact.
+        let expected = 0.2 / 6.2;
+        let dense_error = dense_componentwise_backward_error(&dense, &[1.1, 1.0], &b).unwrap();
+        let sparse_error = sparse_componentwise_backward_error(&sparse, &[1.1, 1.0], &b).unwrap();
+        assert!(
+            (dense_error - expected).abs() < 1e-15,
+            "{dense_error} != {expected}"
+        );
+        assert!(
+            (sparse_error - expected).abs() < 1e-15,
+            "{sparse_error} != {expected}"
+        );
+    }
+
+    #[test]
+    fn componentwise_backward_error_handles_zero_rows() {
+        // Row 0 is identically zero. With b0 = 0 it contributes zero; with
+        // b0 != 0 the ratio is |b0| / |b0| = 1 regardless of x.
+        let dense = DenseMatrix::from_row_major_vec(2, 2, vec![0.0_f64, 0.0, 0.0, 4.0]);
+        let sparse = CsrMatrix::from_triplets(2, 2, vec![(1, 1, 4.0_f64)]);
+        assert_eq!(
+            dense_componentwise_backward_error(&dense, &[5.0, 1.0], &[0.0, 4.0]).unwrap(),
+            0.0
+        );
+        assert_eq!(
+            sparse_componentwise_backward_error(&sparse, &[5.0, 1.0], &[0.0, 4.0]).unwrap(),
+            0.0
+        );
+        assert_eq!(
+            dense_componentwise_backward_error(&dense, &[5.0, 1.0], &[2.0, 4.0]).unwrap(),
+            1.0
+        );
+        assert_eq!(
+            sparse_componentwise_backward_error(&sparse, &[5.0, 1.0], &[2.0, 4.0]).unwrap(),
+            1.0
+        );
     }
 
     #[test]
@@ -2613,6 +2754,42 @@ mod tests {
         assert!(matches!(
             factorize_sparse(&matrix, &bad, None),
             Err(SparseDirectError::OptionUnavailable { .. })
+        ));
+    }
+
+    #[test]
+    fn sparse_componentwise_refinement_converges_on_ill_scaled_system() {
+        // Row scales 1e-6..1e6 on a 1D Laplacian: a normwise gate can pass
+        // while the smallest-unit equation is badly violated.
+        let n = 5;
+        let mut triplets = Vec::new();
+        for i in 0..n {
+            let scale = 10.0_f64.powi(3 * (i as i32) - 6);
+            triplets.push((i, i, 2.0 * scale));
+            if i > 0 {
+                triplets.push((i, i - 1, -scale));
+            }
+            if i + 1 < n {
+                triplets.push((i, i + 1, -scale));
+            }
+        }
+        let matrix = CsrMatrix::from_triplets(n, n, triplets);
+        let expected: Vec<f64> = (0..n).map(|i| (i + 1) as f64 * 0.25).collect();
+        let rhs = matrix.matvec(&expected);
+        let configured =
+            factorize_sparse_configured(&matrix, &SparseDirectConfig::default(), None).unwrap();
+        let refined = configured
+            .solve_refined_componentwise(&rhs, 2e-14, 5)
+            .unwrap();
+        assert!(refined.converged);
+        assert_eq!(refined.tolerance, 2e-14);
+        assert!(sparse_componentwise_backward_error(&matrix, &refined.x, &rhs).unwrap() < 2e-14);
+        assert!(matches!(
+            configured.solve_refined_componentwise(&rhs, -1.0, 5),
+            Err(SparseDirectError::InvalidConfiguration {
+                field: "tolerance",
+                ..
+            })
         ));
     }
 

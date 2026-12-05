@@ -286,3 +286,128 @@ fn distorted_stokes_refines_velocity_pressure_and_local_mass_balance() {
         );
     }
 }
+
+#[test]
+fn distorted_stokes_iterative_solver_tracks_iterations_under_refinement() {
+    use sonium_solvers::{GmresConfig, IlutConfig, IlutPreconditioner, try_gmres_preconditioned};
+
+    let v = VectorH1Space::new(P2, 2);
+    let p = H1Space::new(P1);
+    let iter_config = NavierStokesConfig {
+        mu: MU,
+        rho: 0.0,
+        max_picard_iterations: 5,
+        min_picard_iterations: 2,
+        picard_tolerance: 1.0e-8,
+        picard_relaxation: 1.0,
+        use_residual_stabilisation: false,
+        use_newton_refinement: false,
+        use_direct_solver: false,
+        linear_solver_backend: LinearSolverBackend::Cpu,
+        ..Default::default()
+    };
+
+    let mut levels = Vec::new();
+    let mut krylov_iters = Vec::new();
+    for n in [4usize, 8, 12] {
+        let mesh = distorted_square(n);
+        let v_coordinates = v.dof_coordinates(&mesh).unwrap();
+        let boundary = |[x, y, _]: [f64; 3]| x == 0.0 || x == 1.0 || y == 0.0 || y == 1.0;
+        let closed_dofs: Vec<_> = v_coordinates
+            .iter()
+            .copied()
+            .enumerate()
+            .filter_map(|(dof, coords)| boundary(coords).then_some(dof))
+            .collect();
+
+        let solution = solve_picard_with_velocity_force_from_initial(
+            &mesh,
+            &v,
+            &p,
+            &iter_config,
+            &|x, y, _| velocity(x, y).to_vec(),
+            &closed_dofs,
+            |coords, _| force(coords),
+            None,
+            None,
+        );
+        assert!(
+            solution.converged,
+            "iterative Stokes failed on distorted mesh n={n}: residual {}",
+            solution.residual
+        );
+        let checked = field_checks(&mesh, &v, &p, &solution);
+        assert!(
+            checked.net_flux.abs() < 1.0e-7,
+            "n={n} net_flux={}",
+            checked.net_flux
+        );
+        assert!(
+            checked.pressure_test_mass < 1.0e-7,
+            "n={n} pressure_test_mass={}",
+            checked.pressure_test_mass
+        );
+
+        // Also solve the exact assembled saddle-point Jacobian with preconditioned
+        // GMRES(30) to record verified Krylov iteration growth under refinement.
+        let lin = solution
+            .picard_linearization
+            .as_ref()
+            .expect("Picard linearization recorded");
+        let jac = &lin.state_jacobian;
+        let state: Vec<f64> = solution
+            .velocity
+            .iter()
+            .chain(&solution.pressure)
+            .copied()
+            .collect();
+        let rhs = jac.matvec(&state);
+        let rhs_norm = rhs.iter().map(|val| val * val).sum::<f64>().sqrt();
+        let ilut = IlutPreconditioner::try_from_csr_with_config(
+            jac,
+            &IlutConfig::new(1.0e-4, 30, 1.0e-12),
+        )
+        .expect("saddle ILUT setup");
+        let gmres = try_gmres_preconditioned(
+            jac,
+            &ilut,
+            &rhs,
+            &GmresConfig {
+                restart: 30,
+                max_iterations: 200,
+                tolerance: 1.0e-10,
+                ..Default::default()
+            },
+        )
+        .expect("saddle GMRES solve");
+        let true_res = jac
+            .matvec(&gmres.x)
+            .iter()
+            .zip(&rhs)
+            .map(|(a, b)| (b - a).powi(2))
+            .sum::<f64>()
+            .sqrt()
+            / rhs_norm;
+        assert!(
+            gmres.converged && true_res <= 1.0e-10,
+            "saddle GMRES failed on n={n}: converged={} res={true_res:e}",
+            gmres.converged
+        );
+        println!(
+            "Stokes iterative n={n} dofs={} picard_iters={} gmres_ilut_iters={} true_res={true_res:.2e} {checked:?}",
+            jac.num_rows, solution.iterations, gmres.iterations
+        );
+        levels.push(checked);
+        krylov_iters.push((n, gmres.iterations));
+    }
+
+    for pair in levels.windows(2) {
+        assert!(pair[1].velocity_l2 < 0.50 * pair[0].velocity_l2, "{pair:?}");
+        assert!(pair[1].pressure_l2 < 0.75 * pair[0].pressure_l2, "{pair:?}");
+    }
+    // Verify saddle GMRES+ILUT stays well-bounded as mesh refines.
+    assert!(
+        krylov_iters.iter().all(|&(_, iters)| iters <= 120),
+        "excessive iterative saddle growth: {krylov_iters:?}"
+    );
+}

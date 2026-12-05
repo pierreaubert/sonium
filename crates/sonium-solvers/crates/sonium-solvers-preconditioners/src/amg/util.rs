@@ -500,14 +500,16 @@ pub(crate) fn estimate_max_eigenvalue<T: ComplexField>(
         return T::Real::from_f64(1.0).unwrap();
     }
 
-    // Start with alternating +1/-1 vector
+    // Deterministic non-periodic initial vector in [-1, 1] so power iteration
+    // cannot accidentally start inside a constant or block-constant rigid-body
+    // nullspace (for example, alternating +1/-1 is a pure translation for
+    // block_size = 2 elasticity).
     let mut v = vec![T::zero(); n];
     for (i, slot) in v.iter_mut().enumerate() {
-        if i % 2 == 0 {
-            *slot = T::from_real(T::Real::from_f64(1.0).unwrap());
-        } else {
-            *slot = -T::from_real(T::Real::from_f64(1.0).unwrap());
-        }
+        let mixed = i.wrapping_mul(2_654_435_761).wrapping_add(0x9e37_79b9) ^ (i >> 3);
+        let unit = ((mixed & 0xffff) as f64) / 32_768.0 - 1.0;
+        let val = if unit.abs() < 1e-3 { 0.5 } else { unit };
+        *slot = T::from_real(T::Real::from_f64(val).unwrap());
     }
 
     let mut lambda = T::Real::from_f64(1.0).unwrap();
@@ -569,11 +571,18 @@ pub(crate) fn estimate_max_eigenvalue<T: ComplexField>(
 /// Extract a nodal (block) graph from a scalar CSR matrix.
 ///
 /// Given a matrix of size `n x n` with `block_size` DOFs per node,
-/// produces a `(n/bs) x (n/bs)` nodal matrix where entry `(I, J)` is
-/// the Frobenius norm of the `bs x bs` block `A[I*bs:(I+1)*bs, J*bs:(J+1)*bs]`.
+/// produces a `(n/bs) x (n/bs)` nodal matrix whose entry `(I, J)` is the
+/// Frobenius norm of the `bs x bs` block `A[I*bs:(I+1)*bs, J*bs:(J+1)*bs]`,
+/// signed like a scalar elliptic operator: positive on the diagonal and
+/// negative off it.
 ///
-/// This nodal matrix is used for strength-of-connection and coarsening
-/// in nodal AMG, which then operates on the much smaller nodal graph.
+/// This nodal matrix is used for strength-of-connection, coarsening, and
+/// classical interpolation weights in nodal AMG. The sign convention is
+/// load-bearing for the interpolation weights `w = -a_ij / (a_ii + weak)`:
+/// with all-positive off-diagonals every F-point weight comes out negative,
+/// flipping the sign of interpolated smooth modes and stalling the cycle
+/// (measured: plane elasticity stagnates at residual 2.6e-3 for every
+/// strength threshold and coarsening variant).
 pub(crate) fn extract_nodal_graph<T: ComplexField>(
     matrix: &CsrMatrix<T>,
     block_size: usize,
@@ -623,8 +632,9 @@ pub(crate) fn extract_nodal_graph<T: ComplexField>(
         for (nj, norm_sq) in cols {
             let frob = norm_sq.sqrt();
             if frob > 0.0 {
+                let signed = if nj == node_i { frob } else { -frob };
                 col_indices.push(nj);
-                values.push(T::from_real(T::Real::from_f64(frob).unwrap()));
+                values.push(T::from_real(T::Real::from_f64(signed).unwrap()));
             }
         }
         row_ptrs[node_i + 1] = col_indices.len();

@@ -317,6 +317,32 @@ impl<T: ComplexField> LinearOperator<T> for DenseBlockOperator<T> {
         self.matrix.matvec_transpose_into(x, y);
     }
 
+    fn apply_block(&self, x: &DenseMatrix<T>, y: &mut DenseMatrix<T>) {
+        assert_eq!(x.nrows(), self.num_cols(), "block input row mismatch");
+        assert_eq!(y.nrows(), self.num_rows(), "block output row mismatch");
+        assert_eq!(x.ncols(), y.ncols(), "block column count mismatch");
+        self.matrix.matmul_into(x, y);
+    }
+
+    fn apply_transpose_block(&self, x: &DenseMatrix<T>, y: &mut DenseMatrix<T>) {
+        assert_eq!(
+            x.nrows(),
+            self.num_rows(),
+            "block transpose input row mismatch"
+        );
+        assert_eq!(
+            y.nrows(),
+            self.num_cols(),
+            "block transpose output row mismatch"
+        );
+        assert_eq!(
+            x.ncols(),
+            y.ncols(),
+            "block transpose column count mismatch"
+        );
+        self.matrix.matmul_transa_into(x, y);
+    }
+
     fn apply_hermitian(&self, x: &[T]) -> Vec<T> {
         assert_eq!(
             x.len(),

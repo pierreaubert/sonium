@@ -1,13 +1,18 @@
-//! Compare the row-major scalar fallback and fused dense block action.
+//! Compare default scalar-fallback and fused block overrides via trait dispatch.
 //!
 //! Run with `cargo bench -p sonium-solvers-core --bench block_apply`.
-//! Gather/scatter traffic includes both reads and writes of the copied data.
-//! The reported rate is for that traffic alone, excluding matrix kernel traffic.
+//! Both arms are invoked through `&dyn LinearOperator<Complex64>::apply_block`
+//! on identical row-major `X`/`Y` matrices. Reports per-call heap allocations,
+//! allocated bytes, isolated gather/scatter overhead (fallback minus `b`
+//! contiguous scalar `apply_into` calls), and roofline memory bandwidth.
 
 // Rust guideline compliant 2026-10-09
 
 use num_complex::Complex64;
-use sonium_solvers_core::{dense::DenseMatrix, traits::LinearOperator};
+use sonium_solvers_core::{
+    dense::DenseMatrix,
+    traits::{AdjointCapability, LinearOperator},
+};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
@@ -19,6 +24,7 @@ struct CountingAllocator;
 static ALLOCATOR: CountingAllocator = CountingAllocator;
 static COUNTING: AtomicBool = AtomicBool::new(false);
 static ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);
+static ALLOC_BYTES: AtomicUsize = AtomicUsize::new(0);
 
 // SAFETY: all allocation and deallocation requests are delegated unchanged.
 unsafe impl GlobalAlloc for CountingAllocator {
@@ -27,6 +33,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
         let pointer = unsafe { System.alloc(layout) };
         if COUNTING.load(Relaxed) && !pointer.is_null() {
             ALLOCATIONS.fetch_add(1, Relaxed);
+            ALLOC_BYTES.fetch_add(layout.size(), Relaxed);
         }
         pointer
     }
@@ -37,6 +44,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
     }
 }
 
+/// Operator inheriting the default `LinearOperator::apply_block` gather/scatter path.
 struct ScalarFallback<'a>(&'a DenseMatrix<Complex64>);
 
 impl LinearOperator<Complex64> for ScalarFallback<'_> {
@@ -55,21 +63,84 @@ impl LinearOperator<Complex64> for ScalarFallback<'_> {
     fn apply_transpose_into(&self, x: &[Complex64], y: &mut [Complex64]) {
         self.0.matvec_transpose_into(x, y);
     }
+
+    fn transpose_capability(&self) -> AdjointCapability {
+        AdjointCapability::Exact
+    }
+
+    fn hermitian_capability(&self) -> AdjointCapability {
+        AdjointCapability::Exact
+    }
 }
 
-fn measure(mut apply: impl FnMut()) -> (f64, usize) {
-    const REPEATS: usize = 30;
-    apply();
+/// Operator overriding `apply_block` and `apply_transpose_block` with fused GEMM.
+struct FusedDense<'a>(&'a DenseMatrix<Complex64>);
+
+impl LinearOperator<Complex64> for FusedDense<'_> {
+    fn num_rows(&self) -> usize {
+        self.0.nrows()
+    }
+
+    fn num_cols(&self) -> usize {
+        self.0.ncols()
+    }
+
+    fn apply_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        self.0.matvec_into(x, y);
+    }
+
+    fn apply_transpose_into(&self, x: &[Complex64], y: &mut [Complex64]) {
+        self.0.matvec_transpose_into(x, y);
+    }
+
+    fn apply_block(&self, x: &DenseMatrix<Complex64>, y: &mut DenseMatrix<Complex64>) {
+        self.0.matmul_into(x, y);
+    }
+
+    fn apply_transpose_block(&self, x: &DenseMatrix<Complex64>, y: &mut DenseMatrix<Complex64>) {
+        self.0.matmul_transa_into(x, y);
+    }
+
+    fn transpose_capability(&self) -> AdjointCapability {
+        AdjointCapability::Exact
+    }
+
+    fn hermitian_capability(&self) -> AdjointCapability {
+        AdjointCapability::Exact
+    }
+}
+
+#[inline(never)]
+fn dispatch_block(
+    operator: &dyn LinearOperator<Complex64>,
+    x: &DenseMatrix<Complex64>,
+    y: &mut DenseMatrix<Complex64>,
+) {
+    operator.apply_block(x, y);
+}
+
+fn measure(mut apply: impl FnMut()) -> (f64, usize, usize) {
+    const REPEATS: usize = 40;
+    // Warm up thread pools and caches outside allocation counting.
+    for _ in 0..3 {
+        apply();
+    }
     ALLOCATIONS.store(0, Relaxed);
+    ALLOC_BYTES.store(0, Relaxed);
     COUNTING.store(true, Relaxed);
     apply();
     COUNTING.store(false, Relaxed);
     let allocations = ALLOCATIONS.load(Relaxed);
+    let alloc_bytes = ALLOC_BYTES.load(Relaxed);
     let start = Instant::now();
     for _ in 0..REPEATS {
         apply();
     }
-    (start.elapsed().as_secs_f64() / REPEATS as f64, allocations)
+    (
+        start.elapsed().as_secs_f64() / REPEATS as f64,
+        allocations,
+        alloc_bytes,
+    )
 }
 
 fn assert_similar(a: &DenseMatrix<Complex64>, b: &DenseMatrix<Complex64>) {
@@ -83,39 +154,80 @@ fn assert_similar(a: &DenseMatrix<Complex64>, b: &DenseMatrix<Complex64>) {
 }
 
 fn main() {
-    let a = DenseMatrix::from_fn(512, 256, |i, j| {
+    let m = 512usize;
+    let n = 256usize;
+    let a = DenseMatrix::from_fn(m, n, |i, j| {
         Complex64::new(((i + j) % 19) as f64 / 19.0, (j % 13) as f64 / 13.0)
     });
     let fallback = ScalarFallback(&a);
+    let fused = FusedDense(&a);
     let adjoint = a.adjoint();
+    let transpose = a.transposed();
+
+    let fallback_dyn: &dyn LinearOperator<Complex64> = &fallback;
+    let fused_dyn: &dyn LinearOperator<Complex64> = &fused;
+
+    let elem_bytes = size_of::<Complex64>();
+    let matrix_bytes = m * n * elem_bytes;
+
     println!(
-        "rhs,fallback_us,block_us,fallback_allocs,block_allocs,copied_bytes,fallback_copy_gb_s"
+        "rhs,fallback_us,contiguous_b_matvec_us,gather_scatter_overhead_us,fused_us,speedup,fallback_allocs,fallback_alloc_bytes,fused_allocs,fused_alloc_bytes,copied_bytes,fallback_total_gb_s,fused_total_gb_s"
     );
     for count in [1, 2, 4, 8, 16, 32] {
-        let x = DenseMatrix::from_fn(a.ncols(), count, |i, j| {
+        let x = DenseMatrix::from_fn(n, count, |i, j| {
             Complex64::new(((i + 3 * j) % 23) as f64 / 23.0, j as f64 / count as f64)
         });
-        let mut y = DenseMatrix::zeros(a.nrows(), count);
-        let mut block = DenseMatrix::zeros(a.nrows(), count);
-        fallback.apply_block(&x, &mut y);
-        a.matmul_into(&x, &mut block);
-        assert_similar(&y, &block);
-        let mut adjoint_result = DenseMatrix::zeros(a.ncols(), count);
-        fallback.apply_hermitian_block(&y, &mut adjoint_result);
-        assert_similar(&adjoint_result, &adjoint.matmul(&y));
+        let mut y_fallback = DenseMatrix::zeros(m, count);
+        let mut y_fused = DenseMatrix::zeros(m, count);
+        dispatch_block(fallback_dyn, &x, &mut y_fallback);
+        dispatch_block(fused_dyn, &x, &mut y_fused);
+        assert_similar(&y_fallback, &y_fused);
 
-        let (scalar_seconds, scalar_allocations) = measure(|| {
-            fallback.apply_block(black_box(&x), black_box(&mut y));
+        let mut yt_fallback = DenseMatrix::zeros(n, count);
+        let mut yt_fused = DenseMatrix::zeros(n, count);
+        fallback_dyn.apply_transpose_block(&y_fallback, &mut yt_fallback);
+        fused_dyn.apply_transpose_block(&y_fallback, &mut yt_fused);
+        assert_similar(&yt_fallback, &transpose.matmul(&y_fallback));
+        assert_similar(&yt_fused, &yt_fallback);
+
+        let mut yh_fallback = DenseMatrix::zeros(n, count);
+        fallback_dyn.apply_hermitian_block(&y_fallback, &mut yh_fallback);
+        assert_similar(&yh_fallback, &adjoint.matmul(&y_fallback));
+
+        let (fallback_s, fallback_allocs, fallback_alloc_bytes) = measure(|| {
+            dispatch_block(fallback_dyn, black_box(&x), black_box(&mut y_fallback));
         });
-        let (block_seconds, block_allocations) = measure(|| {
-            a.matmul_into(black_box(&x), black_box(&mut block));
+        let (fused_s, fused_allocs, fused_alloc_bytes) = measure(|| {
+            dispatch_block(fused_dyn, black_box(&x), black_box(&mut y_fused));
         });
-        let copied_bytes = count * (a.nrows() + a.ncols()) * size_of::<Complex64>();
-        let achieved = 2.0 * copied_bytes as f64 / scalar_seconds / 1.0e9;
+
+        // Baseline: `count` contiguous `apply_into` calls without gather/scatter or allocation.
+        let cols_x: Vec<Vec<Complex64>> = (0..count)
+            .map(|j| (0..n).map(|i| x[[i, j]]).collect())
+            .collect();
+        let mut col_y = vec![Complex64::ZERO; m];
+        let (contig_s, _, _) = measure(|| {
+            for col in &cols_x {
+                fallback_dyn.apply_into(black_box(col), black_box(&mut col_y));
+            }
+        });
+
+        // Gather reads X + writes temp_x; scatter reads temp_y + writes Y.
+        let copied_bytes = 2 * count * (m + n) * elem_bytes;
+        // Minimum logical traffic: fallback reads A once per RHS + X/Y + gather/scatter;
+        // fused GEMM reads A once + X + writes Y.
+        let fallback_total_bytes =
+            count * matrix_bytes + count * (m + n) * elem_bytes + copied_bytes;
+        let fused_total_bytes = matrix_bytes + count * (m + n) * elem_bytes;
+        let overhead_us = ((fallback_s - contig_s) * 1.0e6).max(0.0);
         println!(
-            "{count},{:.3},{:.3},{scalar_allocations},{block_allocations},{copied_bytes},{achieved:.3}",
-            scalar_seconds * 1.0e6,
-            block_seconds * 1.0e6,
+            "{count},{:.3},{:.3},{overhead_us:.3},{:.3},{:.2},{fallback_allocs},{fallback_alloc_bytes},{fused_allocs},{fused_alloc_bytes},{copied_bytes},{:.3},{:.3}",
+            fallback_s * 1.0e6,
+            contig_s * 1.0e6,
+            fused_s * 1.0e6,
+            fallback_s / fused_s,
+            fallback_total_bytes as f64 / fallback_s / 1.0e9,
+            fused_total_bytes as f64 / fused_s / 1.0e9,
         );
     }
 }

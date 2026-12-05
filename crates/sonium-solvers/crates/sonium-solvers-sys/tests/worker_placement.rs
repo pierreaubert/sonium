@@ -1,4 +1,8 @@
 //! Live affinity and anonymous first-touch checks under an inherited Linux mask.
+//!
+//! The live checks skip when affinity is unavailable so ordinary test runs
+//! stay host-agnostic. Set `SONIUM_REQUIRE_LIVE_AFFINITY=1` (e.g. in CI under
+//! `taskset`) to turn every skip into a failure instead.
 
 // Rust guideline compliant 2026-10-09
 
@@ -10,9 +14,17 @@ use sonium_solvers_sys::topology::{
     AffinityStatus, MachineTopology, current_thread_affinity, parse_cpu_list, pin_current_thread_to,
 };
 
+fn require_live_affinity() -> bool {
+    std::env::var_os("SONIUM_REQUIRE_LIVE_AFFINITY").is_some_and(|value| value == "1")
+}
+
 #[test]
 fn constrained_workers_observe_affinity_and_first_touch() {
     let AffinityStatus::Applied { cpus: allowed } = current_thread_affinity() else {
+        assert!(
+            !require_live_affinity(),
+            "SONIUM_REQUIRE_LIVE_AFFINITY=1 but current affinity is unavailable"
+        );
         eprintln!("current affinity is unavailable; worker locality was not measured");
         return;
     };
@@ -31,6 +43,10 @@ fn constrained_workers_observe_affinity_and_first_touch() {
     std::thread::spawn(move || {
         let status = pin_current_thread_to(&cpus);
         if !status.is_applied() {
+            assert!(
+                !require_live_affinity(),
+                "SONIUM_REQUIRE_LIVE_AFFINITY=1 but coordinator could not apply {cpus:?}; {status}"
+            );
             eprintln!("coordinator could not apply {cpus:?}; {status}");
             return;
         }
@@ -63,6 +79,10 @@ fn constrained_workers_observe_affinity_and_first_touch() {
                         eprintln!(
                             "worker={} first-touch pages={pages:?}",
                             placement.worker_index
+                        );
+                        assert!(
+                            pages.is_some() || !require_live_affinity(),
+                            "SONIUM_REQUIRE_LIVE_AFFINITY=1 but first-touch pages were not observable"
                         );
                         if let Some(pages) = &pages {
                             assert_eq!(pages.get(&placement.numa_node_id), Some(&N_PAGES));

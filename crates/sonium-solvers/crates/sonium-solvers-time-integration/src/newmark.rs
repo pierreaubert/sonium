@@ -1952,6 +1952,13 @@ where
         for (target, value) in lambda_u_previous.iter_mut().zip(lambda_u_pred) {
             *target += value;
         }
+        // The v_pred identity term: v enters v_pred with unit coefficient,
+        // mirroring the u_pred identity added above. Omitting it drops the
+        // whole damping-mediated velocity sensitivity (invisible undamped,
+        // where lambda_v_pred is zero).
+        for (target, value) in lambda_v_previous.iter_mut().zip(lambda_v_pred) {
+            *target += value;
+        }
 
         // The mass contribution is -alpha_m M a_n in the forward residual.
         if config.alpha_m != 0.0 {
@@ -2195,6 +2202,13 @@ where
         T::vec_axpy(predictor_u_a, &lambda_u_pred, &mut lambda_a_previous);
         T::vec_axpy(predictor_v_a, &lambda_v_pred, &mut lambda_a_previous);
         for (target, value) in lambda_u_previous.iter_mut().zip(lambda_u_pred) {
+            *target += value;
+        }
+        // The v_pred identity term: v enters v_pred with unit coefficient,
+        // mirroring the u_pred identity added above. Omitting it drops the
+        // whole damping-mediated velocity sensitivity (invisible undamped,
+        // where lambda_v_pred is zero).
+        for (target, value) in lambda_v_previous.iter_mut().zip(lambda_v_pred) {
             *target += value;
         }
         if config.alpha_m != 0.0 {

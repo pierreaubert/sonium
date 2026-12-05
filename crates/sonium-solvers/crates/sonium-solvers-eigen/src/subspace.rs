@@ -5,6 +5,16 @@
 //! is a valid answer, and signs are arbitrary. These helpers compare
 //! subspaces through their orthogonal projectors instead of pairing
 //! individual vectors.
+//!
+//! Both helpers use the Euclidean inner product. For a generalized problem
+//! `K x = lambda M x`, principal angles must be measured in the `M` inner
+//! product instead: transform every column by a square root of `M`
+//! (`y = L^T x` for a Cholesky factorization `M = L L^T`, or elementwise
+//! `sqrt(m_i)` scaling for diagonal mass) and pass the
+//! transformed columns here. Euclidean angles of the transformed columns are
+//! exactly the `M`-angles of the originals. Passing raw generalized modes
+//! without this transform silently measures the wrong angles whenever `M`
+//! is far from a scalar multiple of the identity.
 
 // Rust guideline compliant 2026-10-09
 
@@ -131,6 +141,11 @@ fn normalize(column: &mut [f64], minimum_norm: f64) -> bool {
 /// output (arbitrary scale, sign, and in-subspace rotation) is accepted
 /// directly. The distance is 0 for identical subspaces and 1 when every
 /// principal angle is 90 degrees.
+///
+/// Angles are Euclidean. For generalized modes of `K x = lambda M x`, apply
+/// `M^{1/2}` to every column first (see the module-level note); otherwise
+/// the returned value measures Euclidean angles of `M`-modes, which are not
+/// the physically meaningful principal angles.
 ///
 /// # Errors
 ///
