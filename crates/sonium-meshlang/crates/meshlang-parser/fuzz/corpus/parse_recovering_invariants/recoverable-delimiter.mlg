@@ -1,0 +1,2 @@
+// édition
+geometry modèle { let corps = Box(1.0, 1.0, 1.0 }

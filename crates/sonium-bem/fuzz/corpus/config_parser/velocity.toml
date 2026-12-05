@@ -1,0 +1,16 @@
+[physics]
+frequency = 400.0
+speed_of_sound = 320.0
+density = 1.2
+[mesh]
+nodes = [[0.0,0.0,0.0],[1.0,0.0,0.0],[0.0,1.0,0.0]]
+elements = [[0,1,2]]
+[[boundary_conditions]]
+elements = [0,0]
+type = "velocity"
+value = 0.02
+value_imag = -0.01
+[[sources.plane_waves]]
+direction = [0.0,0.0,1.0]
+amplitude = 1.5
+phase = 0.2
