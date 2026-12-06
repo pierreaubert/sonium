@@ -14,7 +14,7 @@ use std::error::Error;
 fn main() -> Result<(), Box<dyn Error>> {
     let destination = std::env::args()
         .nth(1)
-        .unwrap_or_else(|| "apps/speaker-demo/assets/study.json".into());
+        .unwrap_or_else(|| "apps/speaker-workbench/assets/study.json".into());
     let mut model = load_model(include_str!("two_way_speaker.mlg"), "two_way_speaker.mlg")?;
     // A bounded 1.2 kHz study permits a properly resolved mesh and quick replay.
     model.simulation.freq_start = 200.0;

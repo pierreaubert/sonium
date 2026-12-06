@@ -16,6 +16,7 @@ pub mod compression_result;
 pub mod crossover_campaign;
 pub mod decay_result;
 pub mod distortion_result;
+pub mod diy_campaigns;
 pub mod document;
 pub mod driver_lab;
 pub mod driver_lab_archive;
@@ -75,6 +76,7 @@ pub mod studio_partial;
 pub mod studio_spatial;
 pub mod studio_whole;
 pub mod switch_result;
+pub mod templates;
 
 /// Current Workbench project schema version.
 pub const WORKBENCH_SCHEMA_VERSION: u32 = 1;

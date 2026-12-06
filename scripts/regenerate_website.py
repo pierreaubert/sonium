@@ -32,10 +32,10 @@ def main():
     env = os.environ.copy()
     lock = tomllib.loads((ROOT / 'apps/sim-demo/Cargo.lock').read_text())
     version = next(p['version'] for p in lock['package'] if p['name'] == 'wasm-bindgen')
-    speaker_lock = tomllib.loads((ROOT / 'apps/speaker-demo/Cargo.lock').read_text())
+    speaker_lock = tomllib.loads((ROOT / 'apps/speaker-workbench/Cargo.lock').read_text())
     speaker_version = next(p['version'] for p in speaker_lock['package'] if p['name'] == 'wasm-bindgen')
     if speaker_version != version:
-        raise RuntimeError('The two demo workspaces must use the same wasm-bindgen version')
+        raise RuntimeError('The sim-demo and speaker-workbench workspaces must use the same wasm-bindgen version')
 
     def matches(tool):
         return tool and subprocess.check_output([str(tool), '--version'], text=True).strip() == f'wasm-bindgen {version}'
@@ -63,14 +63,15 @@ def main():
             '--out-dir', ROOT / 'website/public/gallery')
     run(sys.executable, ROOT / 'website/scripts/generate_qa_pages.py')
     run(sys.executable, ROOT / 'website/scripts/generate_perf_data.py')
-    run(CARGO, 'build', '--release', '-p', 'sonium-sim-speaker', '--example', 'speaker_lab_worker')
+    run(CARGO, 'build', '--release', '-p', 'sonium-sim-speaker', '--bin', 'speaker-product-worker', '--example', 'speaker_lab_worker')
+    run(CARGO, 'build', '--release', '-p', 'sonium-sim-speaker-modeling', '--bin', 'workbench-worker', '--bin', 'workbench-server')
     run(CARGO, 'build', '--release', '-p', 'sonium-demo-workers', '--bin', 'sonium-demo-workers')
     run(sys.executable, ROOT / 'apps/sim-demo/prepare_studies.py', '--worker', ROOT / 'target/release/sonium-demo-workers')
     run(CARGO, 'run', '--release', '-p', 'sonium-sim-speaker', '--example', 'export_demo', '--',
-        ROOT / 'apps/speaker-demo/assets/study.json')
-    for demo in ['speaker', 'sim']:
-        demo_env = dict(env, CARGO_TARGET_DIR=str(ROOT / f'apps/{demo}-demo/target'))
-        run('bash', ROOT / f'apps/{demo}-demo/build.sh', env=demo_env)
+        ROOT / 'apps/speaker-workbench/assets/study.json')
+    for app_dir in ['speaker-workbench', 'sim-demo']:
+        demo_env = dict(env, CARGO_TARGET_DIR=str(ROOT / f'apps/{app_dir}/target'))
+        run('bash', ROOT / f'apps/{app_dir}/build.sh', env=demo_env)
     run(sys.executable, ROOT / 'website/scripts/package_demos.py', '--worker', ROOT / 'target/release/sonium-demo-workers')
     run('npm', 'ci', cwd=ROOT / 'website')
     run('npm', 'run', 'build', cwd=ROOT / 'website')

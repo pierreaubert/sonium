@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "name": "Loaded model qualification",
+  "backend": "cpu",
+  "cabinet_m": [
+    0.4,
+    0.22,
+    0.28
+  ],
+  "driver_radius_m": [
+    0.065,
+    0.013
+  ],
+  "driver_y_m": [
+    [
+      -0.08,
+      0.1
+    ],
+    [
+      -0.065,
+      0.075
+    ]
+  ],
+  "crossover_hz": 650,
+  "piston_velocity_peak_m_s": 0.001,
+  "frequency_start_hz": 200,
+  "frequency_end_hz": 600,
+  "frequency_points": 3,
+  "slice_distance_m": [
+    0.03,
+    0.93
+  ],
+  "receiver_distance_m": 1,
+  "cpu_threads": 2,
+  "linear": {
+    "mode": "coupled",
+    "voltage_rms_v": 1,
+    "enclosure": [
+      "sealed",
+      "sealed"
+    ],
+    "volume_litres": [
+      10,
+      12
+    ],
+    "tweeter_volume_litres": 0.1,
+    "drivers": [
+      [
+        6,
+        0.0005,
+        6,
+        0.014,
+        0.0005,
+        1
+      ],
+      [
+        5.5,
+        3e-05,
+        2.5,
+        0.0003,
+        5e-05,
+        0.2
+      ]
+    ],
+    "port": [
+      0.018,
+      0.1,
+      0.025,
+      1000,
+      -0.18
+    ],
+    "crossover": "lr4",
+    "voltage_gain": [
+      1,
+      1
+    ],
+    "tweeter_delay_ms": 0
+  }
+}

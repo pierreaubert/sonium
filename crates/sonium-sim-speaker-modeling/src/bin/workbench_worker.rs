@@ -331,8 +331,24 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 s.study.id == study
                     && matches!(s.inputs, Some(StudyInputs::StudioWholeSpeaker { .. }))
             });
-            let canonical_execution =
-                passive || driver_lab.is_some() || motor_field || studio_whole;
+            let diy_modeling = canonical.studies.iter().find_map(|s| {
+                if s.study.id == study && s.study.enabled {
+                    match &s.inputs {
+                        Some(
+                            inputs @ (StudyInputs::PortFlareOptimisation { .. }
+                            | StudyInputs::LargeSignalSystem { .. }
+                            | StudyInputs::Breakup { .. }),
+                        ) => return Some(inputs.clone()),
+                        _ => {}
+                    }
+                }
+                None
+            });
+            let canonical_execution = passive
+                || driver_lab.is_some()
+                || motor_field
+                || studio_whole
+                || diy_modeling.is_some();
             let document = if canonical_execution {
                 None
             } else {
@@ -446,12 +462,47 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                                         r.elapsed_s = started.elapsed().as_secs_f64();
                                         serde_json::to_value(r).map_err(|e| e.to_string())
                                     })
+                            } else if let Some(inputs) = &diy_modeling {
+                                match inputs {
+                                    StudyInputs::PortFlareOptimisation { plan } => {
+                                        sonium_sim_speaker_modeling::diy_executors::execute_port_flare_optimisation(
+                                            &canonical,
+                                            &study,
+                                            plan,
+                                            Some(&progress),
+                                        )
+                                        .and_then(|r| serde_json::to_value(r).map_err(|e| e.to_string()))
+                                    }
+                                    StudyInputs::LargeSignalSystem { plan } => {
+                                        sonium_sim_speaker_modeling::diy_executors::execute_large_signal_system(
+                                            &canonical,
+                                            &study,
+                                            plan,
+                                            Some(&progress),
+                                        )
+                                        .and_then(|r| serde_json::to_value(r).map_err(|e| e.to_string()))
+                                    }
+                                    StudyInputs::Breakup { plan } => {
+                                        sonium_sim_speaker_modeling::diy_executors::execute_breakup_study(
+                                            &canonical,
+                                            &study,
+                                            plan,
+                                            Some(&progress),
+                                        )
+                                        .and_then(|r| serde_json::to_value(r).map_err(|e| e.to_string()))
+                                    }
+                                    _ => unreachable!("checked above"),
+                                }
                             } else {
                                 evaluate_passive_system(&canonical, &study).and_then(|r| {
                                     serde_json::to_value(r).map_err(|e| e.to_string())
                                 })
                             };
                             monitor.stop()?;
+                            store.update_worker(
+                                &record.id,
+                                progress.lock().ok().and_then(|p| p.clone()),
+                            )?;
                             store.finish(&record.id, outcome)?
                         }
                     } else {

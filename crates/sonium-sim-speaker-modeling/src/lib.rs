@@ -35,6 +35,7 @@ pub mod calibration;
 pub mod composite_diaphragm;
 pub mod conventions;
 pub mod coupled_objectives;
+pub mod diy_executors;
 pub mod distributed_radiation;
 pub mod driver_lab;
 pub mod driver_model;

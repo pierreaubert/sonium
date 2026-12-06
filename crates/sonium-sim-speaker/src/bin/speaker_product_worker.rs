@@ -344,9 +344,29 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 assumptions:vec!["Original rigid-piston display tessellation; no distributed structural/FEM geometry or deformation is inferred".into(),
                     "No assembly position, cabinet or material geometry is supplied by the original standalone model".into()]}
         } else {
+            let is_diy_product_context = matches!(
+                selected.inputs,
+                Some(
+                    StudyInputs::PortFlareOptimisation { .. }
+                        | StudyInputs::LargeSignalSystem { .. }
+                        | StudyInputs::Breakup { .. }
+                        | StudyInputs::CoupledCrossoverOptimisation { .. }
+                        | StudyInputs::WaveguideBaffleOptimisation { .. }
+                        | StudyInputs::CabinetVibroacoustic { .. }
+                )
+            );
             let prepared = if matches!(selected.inputs, Some(StudyInputs::PassiveRadiation { .. }))
             {
                 selected.study.id.clone()
+            } else if let Some(StudyInputs::CoupledCrossoverOptimisation { plan }) = &selected.inputs {
+                plan.radiation_study_id.clone()
+            } else if is_diy_product_context {
+                document
+                    .studies
+                    .iter()
+                    .find(|s| matches!(s.inputs, Some(StudyInputs::PassiveRadiation { .. })))
+                    .map(|s| s.study.id.clone())
+                    .ok_or("Geometry preview requires a passive-radiation study in the project")?
             } else {
                 document.studies.iter().find(|s|matches!(&s.inputs,Some(StudyInputs::PassiveRadiation {system_study_id,..}) if system_study_id==study))
                     .map(|s|s.study.id.clone()).ok_or("Geometry preview requires a passive-radiation study (or its loaded dependency) or original Driver Lab model")?
@@ -420,6 +440,22 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let interior = matches!(study.inputs, Some(StudyInputs::ResolvedInterior { .. }));
             let guide = matches!(study.inputs, Some(StudyInputs::ResolvedGuide { .. }));
             let guide_driver = matches!(study.inputs, Some(StudyInputs::GuideDriver { .. }));
+            let diy_xover = if let Some(StudyInputs::CoupledCrossoverOptimisation { plan }) = &study.inputs {
+                Some(plan)
+            } else {
+                None
+            };
+            let diy_waveguide = if let Some(StudyInputs::WaveguideBaffleOptimisation { plan }) = &study.inputs {
+                Some(plan)
+            } else {
+                None
+            };
+            let diy_bracing = if let Some(StudyInputs::CabinetVibroacoustic { plan }) = &study.inputs {
+                Some(plan)
+            } else {
+                None
+            };
+            let is_diy_optim = diy_xover.is_some() || diy_waveguide.is_some() || diy_bracing.is_some();
             let speaker_lab = if let Some(StudyInputs::SpeakerLab { project }) = &study.inputs {
                 Some(project)
             } else {
@@ -429,8 +465,9 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 && !interior
                 && !guide
                 && !guide_driver
+                && !is_diy_optim
             {
-                return Err("speaker-product-worker requires a product radiation study".into());
+                return Err("speaker-product-worker requires a product radiation or physical product optimization study".into());
             }
             let studio_bem = if let Some(StudyInputs::StudioProductBem { request }) = &study.inputs
             {
@@ -451,6 +488,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 || interior
                 || guide
                 || guide_driver
+                || is_diy_optim
                 || speaker_lab.is_some()
                 || studio_bem.is_some()
             {
@@ -476,6 +514,13 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             }
             let total = if let Some(request) = studio_bem {
                 request.settings()?.frequency_points
+            } else if let Some(plan) = diy_xover {
+                plan.max_evaluations
+            } else if let Some(plan) = diy_waveguide {
+                plan.max_stage1_evaluations * plan.stage1_frequencies_hz.len()
+                    + 2 * plan.stage2_cabinet_frequencies_hz.len()
+            } else if let Some(plan) = diy_bracing {
+                plan.candidate_wall_thicknesses_m.len() * plan.candidate_brace_counts.len() * 3
             } else if let Some(StudyInputs::ResolvedGuide { study }) = &study.inputs {
                 study.frequencies_hz.len()
             } else if let Some(StudyInputs::GuideDriver { request }) = &study.inputs {
@@ -537,6 +582,12 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let cancel_control = control.clone();
             let progress_phase = if guide_driver {
                 "driver/guide algebra; zero new PDE states"
+            } else if diy_xover.is_some() {
+                "multiport BEM + coupled crossover Spinorama search"
+            } else if diy_waveguide.is_some() {
+                "2D axisymmetric guide FEM -> 3D cabinet BEM verification"
+            } else if diy_bracing.is_some() {
+                "braced panel vibroacoustics + porous standing waves + CSD"
             } else if guide {
                 "resolved guide FEM"
             } else if interior {
@@ -565,6 +616,30 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     request,
                     &document_hash,
                     &study_id,
+                    Some(&control),
+                )
+                .and_then(|result| serde_json::to_value(result).map_err(|e| e.to_string()))
+            } else if let Some(plan) = diy_xover {
+                sonium_sim_speaker::diy_product_optimizers::execute_coupled_crossover_optimisation(
+                    &canonical,
+                    &study_id,
+                    plan,
+                    Some(&control),
+                )
+                .and_then(|result| serde_json::to_value(result).map_err(|e| e.to_string()))
+            } else if let Some(plan) = diy_waveguide {
+                sonium_sim_speaker::diy_product_optimizers::execute_waveguide_baffle_optimisation(
+                    &canonical,
+                    &study_id,
+                    plan,
+                    Some(&control),
+                )
+                .and_then(|result| serde_json::to_value(result).map_err(|e| e.to_string()))
+            } else if let Some(plan) = diy_bracing {
+                sonium_sim_speaker::diy_product_optimizers::execute_cabinet_vibroacoustic_optimisation(
+                    &canonical,
+                    &study_id,
+                    plan,
                     Some(&control),
                 )
                 .and_then(|result| serde_json::to_value(result).map_err(|e| e.to_string()))

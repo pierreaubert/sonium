@@ -230,6 +230,30 @@ pub enum StudyInputs {
     },
     /// Legacy linear excursion extrapolation; does not claim nonlinear physics.
     LinearExcursion { driver_id: String, drive: UiDrive },
+    /// Tiered flared-port profile and tuning optimization (`PortOptimFunnel`).
+    PortFlareOptimisation {
+        plan: crate::diy_campaigns::PortFlareOptimisationPlan,
+    },
+    /// Multi-level nonlinear + thermal compression + propagated acoustic H2-H5/THD.
+    LargeSignalSystem {
+        plan: crate::diy_campaigns::LargeSignalSystemPlan,
+    },
+    /// Viscoelastic cone/dome breakup modal + damped harmonic margin study.
+    Breakup {
+        plan: crate::diy_campaigns::BreakupStudyPlan,
+    },
+    /// Coupled multiport BEM + enclosure passive/active crossover Spinorama optimization.
+    CoupledCrossoverOptimisation {
+        plan: crate::diy_campaigns::CoupledCrossoverOptimisationPlan,
+    },
+    /// Two-stage 2D fixed-voltage guide/phase-plug -> 3D cabinet BEM optimization.
+    WaveguideBaffleOptimisation {
+        plan: crate::diy_campaigns::WaveguideBaffleOptimisationPlan,
+    },
+    /// Coupled cabinet panel/window-brace vibroacoustic + porous standing-wave + CSD optimization.
+    CabinetVibroacoustic {
+        plan: crate::diy_campaigns::CabinetBracingOptimisationPlan,
+    },
 }
 
 /// Study identity, requested fidelity, and scientific execution settings.
@@ -304,7 +328,10 @@ impl ProjectDocument {
             Some(
                 StudyInputs::StudioWholeSpeaker { .. }
                 | StudyInputs::DriverLab { .. }
-                | StudyInputs::MotorField { .. },
+                | StudyInputs::MotorField { .. }
+                | StudyInputs::PortFlareOptimisation { .. }
+                | StudyInputs::LargeSignalSystem { .. }
+                | StudyInputs::Breakup { .. },
             ) => Ok(crate::job::WorkerKind::Modeling),
             Some(StudyInputs::PassiveSystem { .. }) => {
                 if study.study.fidelity != FidelityLabel::Lumped {
@@ -315,7 +342,13 @@ impl ProjectDocument {
                 }
                 Ok(crate::job::WorkerKind::Modeling)
             }
-            Some(StudyInputs::PassiveRadiation { .. } | StudyInputs::ResolvedInterior { .. }) => {
+            Some(
+                StudyInputs::PassiveRadiation { .. }
+                | StudyInputs::ResolvedInterior { .. }
+                | StudyInputs::CoupledCrossoverOptimisation { .. }
+                | StudyInputs::WaveguideBaffleOptimisation { .. }
+                | StudyInputs::CabinetVibroacoustic { .. },
+            ) => {
                 Ok(crate::job::WorkerKind::Product)
             }
             Some(_) => {
@@ -1258,6 +1291,50 @@ impl ProjectDocument {
                         }
                         WorkbenchStudyKind::ProductRadiation
                     }
+                    StudyInputs::PortFlareOptimisation { plan } => {
+                        plan.validate(&self.product)?;
+                        WorkbenchStudyKind::PortOptimisation
+                    }
+                    StudyInputs::LargeSignalSystem { plan } => {
+                        plan.validate(&self.product)?;
+                        if let Some(sys_id) = &plan.system_study_id
+                            && !self.studies.iter().any(|s| {
+                                s.study.id == *sys_id
+                                    && matches!(s.inputs, Some(StudyInputs::PassiveSystem { .. }))
+                            })
+                        {
+                            return Err(invalid(
+                                "study.large_signal.system_study_id",
+                                "unknown or non-passive-system study",
+                            ));
+                        }
+                        WorkbenchStudyKind::LargeSignal
+                    }
+                    StudyInputs::Breakup { plan } => {
+                        plan.validate(&self.product)?;
+                        WorkbenchStudyKind::Breakup
+                    }
+                    StudyInputs::CoupledCrossoverOptimisation { plan } => {
+                        plan.validate(&self.product)?;
+                        if !self.studies.iter().any(|s| {
+                            s.study.id == plan.radiation_study_id
+                                && matches!(s.inputs, Some(StudyInputs::PassiveRadiation { .. }))
+                        }) {
+                            return Err(invalid(
+                                "study.coupled_crossover.radiation_study_id",
+                                "requires a canonical passive_radiation study in the project",
+                            ));
+                        }
+                        WorkbenchStudyKind::Optimise
+                    }
+                    StudyInputs::WaveguideBaffleOptimisation { plan } => {
+                        plan.validate(&self.product)?;
+                        WorkbenchStudyKind::Optimise
+                    }
+                    StudyInputs::CabinetVibroacoustic { plan } => {
+                        plan.validate(&self.product)?;
+                        WorkbenchStudyKind::Optimise
+                    }
                 };
                 if spec.study.kind != valid_kind {
                     return Err(invalid("study.inputs", "inputs do not match study kind"));
@@ -1317,10 +1394,16 @@ impl ProjectDocument {
                 ));
             }
 
-            StudyInputs::PassiveSystem { .. } => {
+            StudyInputs::PassiveSystem { .. }
+            | StudyInputs::PortFlareOptimisation { .. }
+            | StudyInputs::LargeSignalSystem { .. }
+            | StudyInputs::Breakup { .. }
+            | StudyInputs::CoupledCrossoverOptimisation { .. }
+            | StudyInputs::WaveguideBaffleOptimisation { .. }
+            | StudyInputs::CabinetVibroacoustic { .. } => {
                 return Err(invalid(
                     "study.inputs",
-                    "passive system requires the canonical executor, not legacy lowering",
+                    "canonical v2 optimization and system studies require their native executor, not legacy lowering",
                 ));
             }
 

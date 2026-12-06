@@ -18,6 +18,7 @@ pub use directivity_reference::{
     DirectivityReferenceTolerances, correlate_directivity_reference,
 };
 pub mod decay_analysis;
+pub mod diy_product_optimizers;
 pub mod distortion;
 pub mod exterior_refinement;
 pub mod held_out_validation;

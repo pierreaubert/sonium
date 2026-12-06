@@ -9,7 +9,7 @@ use sonium_speaker_contract::{
 
 fn source(backend: &str) -> String {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../apps/speaker-demo/validation/linear-project.json");
+        .join("tests/fixtures/speaker-lab-linear-project.json");
     let raw = std::fs::read_to_string(path).unwrap();
     let mut value: serde_json::Value = serde_json::from_str(&raw).unwrap();
     value["backend"] = serde_json::json!(backend);
