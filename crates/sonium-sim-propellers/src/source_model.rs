@@ -557,7 +557,7 @@ impl PropellerSpectrum {
 }
 
 fn octave_like_band(frequency_hz: f64, lo_hz: f64, hi_hz: f64) -> f64 {
-    if frequency_hz <= 0.0 {
+    if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
         return 0.0;
     }
     let f = frequency_hz.log10();
@@ -569,12 +569,19 @@ fn octave_like_band(frequency_hz: f64, lo_hz: f64, hi_hz: f64) -> f64 {
 }
 
 fn high_frequency_ramp(frequency_hz: f64, knee_hz: f64) -> f64 {
+    if !frequency_hz.is_finite() {
+        return if frequency_hz.is_infinite() && frequency_hz.is_sign_positive() {
+            1.0
+        } else {
+            0.0
+        };
+    }
     let x = (frequency_hz / knee_hz).max(0.0);
     x / (1.0 + x)
 }
 
 fn smooth_window(x: f64, lo: f64, hi: f64) -> f64 {
-    if hi <= lo || x <= lo {
+    if !x.is_finite() || hi <= lo || x <= lo {
         return 0.0;
     }
     if x >= hi {

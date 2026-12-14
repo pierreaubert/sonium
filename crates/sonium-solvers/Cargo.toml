@@ -68,6 +68,7 @@ sonium-qa-support = { workspace = true, features = ["numerics"] }
 tempfile.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
+proptest = { workspace = true }
 rand = { workspace = true, features = ["small_rng"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

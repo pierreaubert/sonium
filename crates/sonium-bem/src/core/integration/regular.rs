@@ -1526,6 +1526,21 @@ pub fn regular_integration_adaptive_checked(
     absolute_tolerance: f64,
     relative_tolerance: f64,
 ) -> Result<IntegrationResult, QuadratureConvergenceError> {
+    if crate::core::integration::singular::try_generate_subelements(
+        source_point,
+        element_coords,
+        element_type,
+        element_area,
+    )
+    .is_err()
+    {
+        return Err(QuadratureConvergenceError::NotConverged {
+            max_absolute: f64::INFINITY,
+            max_relative: f64::INFINITY,
+            absolute_tolerance,
+            relative_tolerance,
+        });
+    }
     let estimate = regular_integration_adaptive_error_estimate(
         source_point,
         source_normal,

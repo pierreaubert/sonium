@@ -74,6 +74,9 @@ pub(super) fn hypersingular_edge_integral(
 ) -> Complex64 {
     let edge: [f64; 3] = std::array::from_fn(|i| end[i] - start[i]);
     let length = edge.iter().map(|v| v * v).sum::<f64>().sqrt();
+    if !length.is_finite() || length < 1.0e-15 {
+        return Complex64::new(0.0, 0.0);
+    }
     let tangent = edge.map(|v| v / length);
     let mut value = Complex64::new(
         if derivative {
@@ -429,50 +432,28 @@ fn singular_integration_with_params_mode(
         );
 
         // Subelement integration for G, H, H^T kernels
+        let _ = ig2;
         for isec in 0..nsec2 {
+            // Subdivide edge (ieg -> ig1) into nsec2 equal segments [t0, t1].
+            let t0 = isec as f64 / nsec2 as f64;
+            let t1 = (isec + 1) as f64 / nsec2 as f64;
             // Compute subtriangle vertices in local coordinates
             let (ssub, tsub, aresub) = match element_type {
                 ElementType::Tri3 => {
                     let aresub = 1.0 / 24.0 / nsec2 as f64;
-                    let mut ssub = [0.0; 3];
-                    let mut tsub = [0.0; 3];
-
-                    ssub[0] = 1.0 / 3.0;
-                    tsub[0] = 1.0 / 3.0;
-
-                    if isec == 0 {
-                        ssub[1] = CSI6[ieg];
-                        ssub[2] = CSI6[ig2];
-                        tsub[1] = ETA6[ieg];
-                        tsub[2] = ETA6[ig2];
-                    } else {
-                        ssub[1] = CSI6[ig2];
-                        ssub[2] = CSI6[ig1];
-                        tsub[1] = ETA6[ig2];
-                        tsub[2] = ETA6[ig1];
-                    }
-                    (ssub, tsub, aresub)
+                    let s0 = CSI6[ieg] + t0 * (CSI6[ig1] - CSI6[ieg]);
+                    let s1 = CSI6[ieg] + t1 * (CSI6[ig1] - CSI6[ieg]);
+                    let e0 = ETA6[ieg] + t0 * (ETA6[ig1] - ETA6[ieg]);
+                    let e1 = ETA6[ieg] + t1 * (ETA6[ig1] - ETA6[ieg]);
+                    ([1.0 / 3.0, s0, s1], [1.0 / 3.0, e0, e1], aresub)
                 }
                 ElementType::Quad4 => {
                     let aresub = 0.25 / nsec2 as f64;
-                    let mut ssub = [0.0; 3];
-                    let mut tsub = [0.0; 3];
-
-                    ssub[0] = 0.0;
-                    tsub[0] = 0.0;
-
-                    if isec == 0 {
-                        ssub[1] = CSI8[ieg];
-                        ssub[2] = CSI8[ig2];
-                        tsub[1] = ETA8[ieg];
-                        tsub[2] = ETA8[ig2];
-                    } else {
-                        ssub[1] = CSI8[ig2];
-                        ssub[2] = CSI8[ig1];
-                        tsub[1] = ETA8[ig2];
-                        tsub[2] = ETA8[ig1];
-                    }
-                    (ssub, tsub, aresub)
+                    let s0 = CSI8[ieg] + t0 * (CSI8[ig1] - CSI8[ieg]);
+                    let s1 = CSI8[ieg] + t1 * (CSI8[ig1] - CSI8[ieg]);
+                    let e0 = ETA8[ieg] + t0 * (ETA8[ig1] - ETA8[ieg]);
+                    let e1 = ETA8[ieg] + t1 * (ETA8[ig1] - ETA8[ieg]);
+                    ([0.0, s0, s1], [0.0, e0, e1], aresub)
                 }
             };
 
@@ -922,6 +903,9 @@ fn singular_integration_linear_with_params_mode(
             leneg += diff_poi[i] * diff_poi[i];
         }
         leneg = leneg.sqrt();
+        if !leneg.is_finite() || leneg < 1.0e-15 {
+            continue;
+        }
 
         // Unit vector along edge
         let diff_poo = [
@@ -1036,61 +1020,34 @@ fn singular_integration_linear_with_params_mode(
         let source_apex = panel_local_coordinates(source_point, element_coords, element_type);
 
         // Subelement integration for G, H, H^T kernels
+        let _ = ig2;
         for isec in 0..nsec2 {
+            let t0 = isec as f64 / nsec2 as f64;
+            let t1 = (isec + 1) as f64 / nsec2 as f64;
             let (ssub, tsub) = match element_type {
                 ElementType::Tri3 => {
-                    let mut ssub = [0.0; 3];
-                    let mut tsub = [0.0; 3];
-
-                    ssub[0] = centre_apex.0;
-                    tsub[0] = centre_apex.1;
-
-                    if isec == 0 {
-                        ssub[1] = CSI6[ieg];
-                        ssub[2] = CSI6[ig2];
-                        tsub[1] = ETA6[ieg];
-                        tsub[2] = ETA6[ig2];
-                    } else {
-                        ssub[1] = CSI6[ig2];
-                        ssub[2] = CSI6[ig1];
-                        tsub[1] = ETA6[ig2];
-                        tsub[2] = ETA6[ig1];
-                    }
-                    (ssub, tsub)
+                    let s0 = CSI6[ieg] + t0 * (CSI6[ig1] - CSI6[ieg]);
+                    let s1 = CSI6[ieg] + t1 * (CSI6[ig1] - CSI6[ieg]);
+                    let e0 = ETA6[ieg] + t0 * (ETA6[ig1] - ETA6[ieg]);
+                    let e1 = ETA6[ieg] + t1 * (ETA6[ig1] - ETA6[ieg]);
+                    ([centre_apex.0, s0, s1], [centre_apex.1, e0, e1])
                 }
                 ElementType::Quad4 => {
-                    let mut ssub = [0.0; 3];
-                    let mut tsub = [0.0; 3];
-
-                    ssub[0] = centre_apex.0;
-                    tsub[0] = centre_apex.1;
-
-                    if isec == 0 {
-                        ssub[1] = CSI8[ieg];
-                        ssub[2] = CSI8[ig2];
-                        tsub[1] = ETA8[ieg];
-                        tsub[2] = ETA8[ig2];
-                    } else {
-                        ssub[1] = CSI8[ig2];
-                        ssub[2] = CSI8[ig1];
-                        tsub[1] = ETA8[ig2];
-                        tsub[2] = ETA8[ig1];
-                    }
-                    (ssub, tsub)
+                    let s0 = CSI8[ieg] + t0 * (CSI8[ig1] - CSI8[ieg]);
+                    let s1 = CSI8[ieg] + t1 * (CSI8[ig1] - CSI8[ieg]);
+                    let e0 = ETA8[ieg] + t0 * (ETA8[ig1] - ETA8[ieg]);
+                    let e1 = ETA8[ieg] + t1 * (ETA8[ig1] - ETA8[ieg]);
+                    ([centre_apex.0, s0, s1], [centre_apex.1, e0, e1])
                 }
             };
             // Reference-area factor of the affine fan map: with
             // u = (1 + sga) / 2 the map Jacobian is u * D / 4 where
             // D is the subtriangle determinant below, and the weight
-            // already carries (1 + sga), leaving D / 8 per section.
-            // The legacy loop repeats the second section
-            // (nsec2 - 1) times, so sections share the historical
-            // 2 / nsec2 split; for a centre apex this reduces to the
-            // historical constants.
+            // already carries (1 + sga), leaving D / 8 per equal subtriangle.
             let aresub = ((ssub[1] - ssub[0]) * (tsub[2] - tsub[0])
                 - (ssub[2] - ssub[0]) * (tsub[1] - tsub[0]))
                 .abs()
-                / (4.0 * nsec2 as f64);
+                / 8.0;
 
             let ngausin = quadrature.subelement_gauss_order;
             let quad_points = gauss_legendre(ngausin);

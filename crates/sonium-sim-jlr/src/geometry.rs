@@ -129,7 +129,13 @@ impl JlrGeometry {
     #[must_use]
     pub fn classify(&self, x_mm: f64, y_mm: f64, z_mm: f64) -> Cell {
         let h = self.domain_height_mm();
-        if !(0.0..=h).contains(&z_mm) {
+        if !x_mm.is_finite()
+            || !y_mm.is_finite()
+            || !z_mm.is_finite()
+            || !self.rotation_deg.is_finite()
+            || !h.is_finite()
+            || !(0.0..=h).contains(&z_mm)
+        {
             return Cell::Solid;
         }
         // Rotate the sampling point by -rotation so internals appear rotated.
@@ -253,7 +259,14 @@ impl JlrGeometry {
     /// Panics if the mask length does not match the grid dimensions.
     #[must_use]
     pub fn voxel_annulus_area_mm2(&self, cells: &[Cell], nx: usize, ny: usize, dx_mm: f64) -> f64 {
-        let nz = cells.len() / (nx * ny);
+        let plane = match nx.checked_mul(ny) {
+            Some(p) if p > 0 => p,
+            _ => return 0.0,
+        };
+        let nz = cells.len() / plane;
+        if nz == 0 || !dx_mm.is_finite() || dx_mm <= 0.0 {
+            return 0.0;
+        }
         let z = ((self.measuring_height_mm / dx_mm).round() as usize).min(nz - 1);
         let dt_out = (self.draft_tube_diameter_mm + 2.0 * self.draft_tube_wall_mm) / 2.0;
         let r_reactor = self.reactor_diameter_mm / 2.0;

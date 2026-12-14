@@ -317,7 +317,11 @@ impl Lattice {
             cfg.nx * cfg.ny * cfg.nz,
             "cell mask length mismatch"
         );
-        assert!(cfg.tau > 0.5, "tau must exceed 0.5, got {}", cfg.tau);
+        assert!(
+            cfg.tau.is_finite() && cfg.tau > 0.5,
+            "tau must be finite and exceed 0.5, got {}",
+            cfg.tau
+        );
         let n = cells.len();
         let inlet_default = cfg.inlet_velocity;
         let mut lat = Self {

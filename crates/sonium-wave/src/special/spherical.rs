@@ -287,13 +287,25 @@ fn spherical_bessel_j_into_unchecked(
         return;
     }
 
-    let (sin_x, cos_x) = x.sin_cos();
-    let true_j0 = sin_x / x;
+    // For |x| < 1e-3, direct evaluation of (sin(x)/x - cos(x))/x cancels
+    // up to 14 digits around |x| ~ 1e-7. Use the truncated Taylor series
+    // whose neglected x^6/5040 (j_0) and x^5/840 (j_1) terms stay below
+    // binary64 machine epsilon throughout |x| < 1e-3.
+    let (true_j0, true_j1) = if x.abs() < 1e-3 {
+        let x2 = x * x;
+        let j0 = 1.0 - x2 / 6.0 + (x2 * x2) / 120.0;
+        let j1 = x * (1.0 / 3.0 - x2 / 30.0 + (x2 * x2) / 840.0);
+        (j0, j1)
+    } else {
+        let (sin_x, cos_x) = x.sin_cos();
+        let j0 = sin_x / x;
+        let j1 = (j0 - cos_x) / x;
+        (j0, j1)
+    };
     result[0] = true_j0;
     if order == 1 {
         return;
     }
-    let true_j1 = (true_j0 - cos_x) / x;
 
     if (order - 1) as f64 <= x.abs() {
         result[1] = true_j1;
@@ -426,85 +438,16 @@ pub fn spherical_hankel_first_kind(order: usize, x: f64, harmonic_factor: f64) -
     assert!(order >= 2, "Order must be at least 2");
     assert!(x > 0.0, "Argument must be positive");
 
-    let mut result = vec![Complex64::new(0.0, 0.0); order];
+    // Reuse the scaled Miller recurrence for j_n(x) and upward recurrence for
+    // y_n(x) so large orders at small x do not overflow intermediate downward
+    // recurrence values to Inf/NaN.
+    let j_n = spherical_bessel_j(order, x);
+    let y_n = spherical_bessel_y(order, x);
 
-    // Compute imaginary part (y_n) using direct formula
-    let cos_x = x.cos();
-    let sin_x = x.sin();
-
-    let mut y_n = vec![0.0; order];
-    y_n[0] = -cos_x / x;
-    y_n[1] = -(cos_x / x + sin_x) / x;
-
-    for n in 2..order {
-        y_n[n] = (2 * n - 1) as f64 / x * y_n[n - 1] - y_n[n - 2];
-    }
-
-    // Compute real part (j_n) using Giebermann's continued fraction method
-    // This is the algorithm from NC_SphericalHankel
-    let nu = (order - 1) as f64;
-    let eps_gn = 1e-9;
-
-    // Continued fraction for g_N = j'_N / j_N
-    let mut di = (2.0 * (nu + 1.0) + 1.0) / x;
-    let mut cj = di;
-    let mut dj = 0.0;
-    let mut err_gn = 1.0;
-    let mut j = 1;
-
-    while err_gn > eps_gn {
-        let aj = -1.0;
-        let bj = (2.0 * (nu + j as f64 + 1.0) + 1.0) / x;
-
-        dj = bj + aj * dj;
-        if dj == 0.0 {
-            dj = 1e-30;
-        }
-        dj = 1.0 / dj;
-
-        cj = bj + aj / cj;
-        if cj == 0.0 {
-            cj = 1e-30;
-        }
-
-        di = di * cj * dj;
-        err_gn = (cj * dj - 1.0).abs();
-        j += 1;
-
-        if j > 1000 {
-            // Safety limit to prevent infinite loop
-            break;
-        }
-    }
-
-    let gnu = nu / x - 1.0 / di;
-
-    // Compute g_n and j_n by downward recurrence
-    let mut gg_n = vec![0.0; order];
-    let mut dg_n = vec![0.0; order];
-
-    gg_n[order - 1] = 1.0;
-    dg_n[order - 1] = gnu;
-
-    for i in (0..order - 1).rev() {
-        let di = i as f64;
-        gg_n[i] = (di + 2.0) / x * gg_n[i + 1] + dg_n[i + 1];
-        dg_n[i] = di / x * gg_n[i] - gg_n[i + 1];
-    }
-
-    // Normalize using known value
-    let dp = if gg_n[0].abs() > 1e-5 {
-        sin_x / x / gg_n[0]
-    } else {
-        (cos_x - sin_x / x) / x / dg_n[0]
-    };
-
-    // Assemble complex result
-    for n in 0..order {
-        result[n] = Complex64::new(dp * gg_n[n], harmonic_factor * y_n[n]);
-    }
-
-    result
+    j_n.into_iter()
+        .zip(y_n)
+        .map(|(j, y)| Complex64::new(j, harmonic_factor * y))
+        .collect()
 }
 
 /// Compute derivatives of spherical Bessel functions.

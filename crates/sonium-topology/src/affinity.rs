@@ -633,14 +633,24 @@ pub fn l3_total_bytes() -> Option<usize> {
 
 /// Parse a sysfs cpu list (`0-3,8-11`) into sorted CPU ids.
 fn parse_cpu_list(text: &str) -> Vec<usize> {
+    #[cfg(target_os = "linux")]
+    let max_cpu = (libc::CPU_SETSIZE as usize).saturating_sub(1);
+    #[cfg(not(target_os = "linux"))]
+    let max_cpu = 65_535usize;
+
     let mut out = Vec::new();
     for part in text.trim().split(',') {
         let part = part.trim();
         if let Some((lo, hi)) = part.split_once('-') {
-            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<usize>(), hi.trim().parse::<usize>()) {
-                out.extend(lo..=hi);
+            if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<usize>(), hi.trim().parse::<usize>())
+                && lo <= hi
+                && lo <= max_cpu
+            {
+                out.extend(lo..=hi.min(max_cpu));
             }
-        } else if let Ok(cpu) = part.parse::<usize>() {
+        } else if let Ok(cpu) = part.parse::<usize>()
+            && cpu <= max_cpu
+        {
             out.push(cpu);
         }
     }
@@ -680,11 +690,31 @@ fn l3_bytes_uncached() -> Option<u64> {
         (k, 1024u64)
     } else if let Some(m) = text.strip_suffix('M') {
         (m, 1024u64 * 1024)
+    } else if let Some(g) = text.strip_suffix('G') {
+        (g, 1024u64 * 1024 * 1024)
     } else {
         (text, 1u64)
     };
-    digits.trim().parse::<u64>().ok().map(|v| v * mult)
+    digits.trim().parse::<u64>().ok()?.checked_mul(mult)
 }
+
+#[cfg(target_os = "linux")]
+fn pin_to_cpu(cpu: usize) {
+    if cpu >= libc::CPU_SETSIZE as usize {
+        return;
+    }
+    // SAFETY: `set` is a valid zeroed `cpu_set_t`, `cpu < CPU_SETSIZE` was
+    // checked above, and a nonzero return (sandbox refusal) is ignored by
+    // design.
+    unsafe {
+        let mut set = std::mem::zeroed::<libc::cpu_set_t>();
+        libc::CPU_SET(cpu, &mut set);
+        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pin_to_cpu(_cpu: usize) {}
 
 /// Pin the calling worker to the compact set. No-op when the set is
 /// empty (pool is never built then, so this is unreachable in practice).
@@ -695,16 +725,7 @@ pub fn pin_compact_worker(index: usize) {
     if set.is_empty() {
         return;
     }
-    let cpu = set[index % set.len()];
-    #[cfg(target_os = "linux")]
-    // SAFETY: as in `pin_worker`.
-    unsafe {
-        let mut mask = std::mem::zeroed::<libc::cpu_set_t>();
-        libc::CPU_SET(cpu, &mut mask);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mask);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = cpu;
+    pin_to_cpu(set[index % set.len()]);
 }
 
 /// Pin the calling worker to the spread set (one L3 slice per worker).
@@ -716,16 +737,7 @@ pub fn pin_spread_worker(index: usize) {
     if set.is_empty() {
         return;
     }
-    let cpu = set[index % set.len()];
-    #[cfg(target_os = "linux")]
-    // SAFETY: as in `pin_worker`.
-    unsafe {
-        let mut mask = std::mem::zeroed::<libc::cpu_set_t>();
-        libc::CPU_SET(cpu, &mut mask);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mask);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = cpu;
+    pin_to_cpu(set[index % set.len()]);
 }
 
 /// Pin the calling worker to the wide compact set. Unreachable when the
@@ -737,16 +749,7 @@ pub fn pin_compact_wide_worker(index: usize) {
     if set.is_empty() {
         return;
     }
-    let cpu = set[index % set.len()];
-    #[cfg(target_os = "linux")]
-    // SAFETY: as in `pin_worker`.
-    unsafe {
-        let mut mask = std::mem::zeroed::<libc::cpu_set_t>();
-        libc::CPU_SET(cpu, &mut mask);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mask);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = cpu;
+    pin_to_cpu(set[index % set.len()]);
 }
 
 /// Pin the calling worker to `CPU_LIST[index % len]` (hierarchical pack
@@ -756,17 +759,10 @@ pub fn pin_worker(index: usize) {
     let Some(list) = CPU_LIST.as_ref() else {
         return;
     };
-    let cpu = list[index % list.len()];
-    #[cfg(target_os = "linux")]
-    // SAFETY: `set` is a valid `cpu_set_t` with exactly `cpu` set; a
-    // nonzero return (sandbox refusal) is ignored by design.
-    unsafe {
-        let mut set = std::mem::zeroed::<libc::cpu_set_t>();
-        libc::CPU_SET(cpu, &mut set);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
+    if list.is_empty() {
+        return;
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = cpu;
+    pin_to_cpu(list[index % list.len()]);
 }
 
 /// Physical CPUs (SMT rank 0) in packed order — the worker budget for
@@ -824,16 +820,7 @@ pub fn pin_physical_worker(index: usize) {
     if list.is_empty() {
         return;
     }
-    let cpu = list[index % list.len()];
-    #[cfg(target_os = "linux")]
-    // SAFETY: as in `pin_worker`.
-    unsafe {
-        let mut set = std::mem::zeroed::<libc::cpu_set_t>();
-        libc::CPU_SET(cpu, &mut set);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = cpu;
+    pin_to_cpu(list[index % list.len()]);
 }
 
 #[cfg(test)]

@@ -83,6 +83,7 @@ tempfile.workspace = true
 criterion = { workspace = true }
 directories = { workspace = true }
 sha2 = { workspace = true }
+proptest = { workspace = true }
 
 [[bench]]
 name = "bem_solver_benchmark"

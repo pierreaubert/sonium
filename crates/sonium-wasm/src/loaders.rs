@@ -39,7 +39,7 @@ pub struct MeasurementBundle {
 #[wasm_bindgen]
 pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
     if csv_content.len() > MAX_LOADER_INPUT_BYTES {
-        return Err(JsValue::from_str("CSV input exceeds the 16 MiB limit"));
+        return Err(crate::js_error("CSV input exceeds the 16 MiB limit"));
     }
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(true)
@@ -48,10 +48,10 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
 
     let headers = reader
         .headers()
-        .map_err(|e| JsValue::from_str(&format!("CSV header error: {}", e)))?;
+        .map_err(|e| crate::js_error(format!("CSV header error: {e}")))?;
 
     if headers.len() < 2 {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "CSV must have at least 2 columns: frequency and one measurement",
         ));
     }
@@ -67,11 +67,11 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
 
     for result in reader.records() {
         if frequencies.len() >= MAX_MEASUREMENT_POINTS {
-            return Err(JsValue::from_str(
+            return Err(crate::js_error(
                 "measurement point count exceeds the limit",
             ));
         }
-        let record = result.map_err(|e| JsValue::from_str(&format!("CSV parse error: {}", e)))?;
+        let record = result.map_err(|e| crate::js_error(format!("CSV parse error: {e}")))?;
 
         if record.len() < 2 {
             continue;
@@ -79,24 +79,24 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
 
         let freq: f64 = record
             .get(0)
-            .ok_or_else(|| JsValue::from_str("Missing frequency value"))?
+            .ok_or_else(|| crate::js_error("Missing frequency value"))?
             .parse()
-            .map_err(|_| JsValue::from_str("Invalid frequency value"))?;
+            .map_err(|_| crate::js_error("Invalid frequency value"))?;
 
         if !freq.is_finite() || freq <= 0.0 {
-            return Err(JsValue::from_str(
+            return Err(crate::js_error(
                 "Frequency values must be finite and positive",
             ));
         }
 
         let spl: f64 = record
             .get(1)
-            .ok_or_else(|| JsValue::from_str("Missing SPL value"))?
+            .ok_or_else(|| crate::js_error("Missing SPL value"))?
             .parse()
-            .map_err(|_| JsValue::from_str("Invalid SPL value"))?;
+            .map_err(|_| crate::js_error("Invalid SPL value"))?;
 
         if !spl.is_finite() {
-            return Err(JsValue::from_str("SPL values must be finite"));
+            return Err(crate::js_error("SPL values must be finite"));
         }
 
         frequencies.push(freq);
@@ -104,7 +104,7 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
     }
 
     if frequencies.is_empty() {
-        return Err(JsValue::from_str("No valid data rows found in CSV"));
+        return Err(crate::js_error("No valid data rows found in CSV"));
     }
 
     let measurement = MeasurementData {
@@ -114,8 +114,7 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
         phase: None,
     };
 
-    serde_json::to_string(&measurement)
-        .map_err(|e| JsValue::from_str(&format!("JSON error: {}", e)))
+    serde_json::to_string(&measurement).map_err(|e| crate::js_error(format!("JSON error: {e}")))
 }
 
 /// Parse a measurement bundle JSON string
@@ -136,7 +135,7 @@ pub fn parse_measurement_csv(csv_content: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn parse_measurement_bundle_json(json_content: &str) -> Result<String, JsValue> {
     if json_content.len() > MAX_LOADER_INPUT_BYTES {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "Measurement bundle JSON exceeds the 16 MiB limit",
         ));
     }
@@ -154,10 +153,10 @@ pub fn parse_measurement_bundle_json(json_content: &str) -> Result<String, JsVal
     }
 
     let raw: RawBundle = serde_json::from_str(json_content)
-        .map_err(|e| JsValue::from_str(&format!("JSON parse error: {}", e)))?;
+        .map_err(|e| crate::js_error(format!("JSON parse error: {e}")))?;
 
     if raw.measurements.len() > MAX_MEASUREMENT_POINTS {
-        return Err(JsValue::from_str("measurement count exceeds the limit"));
+        return Err(crate::js_error("measurement count exceeds the limit"));
     }
 
     let default_name = raw.default;
@@ -166,16 +165,16 @@ pub fn parse_measurement_bundle_json(json_content: &str) -> Result<String, JsVal
     for name in raw.measurements {
         if let Some(spl) = raw.data.get(&name) {
             if spl.len() > MAX_MEASUREMENT_POINTS {
-                return Err(JsValue::from_str(
+                return Err(crate::js_error(
                     "measurement point count exceeds the limit",
                 ));
             }
             if spl.iter().any(|value| !value.is_finite()) {
-                return Err(JsValue::from_str("SPL values must be finite"));
+                return Err(crate::js_error("SPL values must be finite"));
             }
             let freq = generate_spinorama_frequencies(spl.len());
             if freq.len() != spl.len() {
-                return Err(JsValue::from_str(
+                return Err(crate::js_error(
                     "measurement point count exceeds supported spinorama frequency range",
                 ));
             }
@@ -189,7 +188,7 @@ pub fn parse_measurement_bundle_json(json_content: &str) -> Result<String, JsVal
     }
 
     if measurements.is_empty() {
-        return Err(JsValue::from_str("No valid measurements found in bundle"));
+        return Err(crate::js_error("No valid measurements found in bundle"));
     }
 
     let bundle = MeasurementBundle {
@@ -197,7 +196,7 @@ pub fn parse_measurement_bundle_json(json_content: &str) -> Result<String, JsVal
         default_name,
     };
 
-    serde_json::to_string(&bundle).map_err(|e| JsValue::from_str(&format!("JSON error: {}", e)))
+    serde_json::to_string(&bundle).map_err(|e| crate::js_error(format!("JSON error: {e}")))
 }
 
 /// Generate standard spinorama frequency points
@@ -240,7 +239,7 @@ fn generate_spinorama_frequencies(num_points: usize) -> Vec<f64> {
 #[wasm_bindgen]
 pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
     if json_input.len() > MAX_LOADER_INPUT_BYTES {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "Measurement interpolation JSON exceeds the 16 MiB limit",
         ));
     }
@@ -252,14 +251,14 @@ pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
     }
 
     let input: Input = serde_json::from_str(json_input)
-        .map_err(|e| JsValue::from_str(&format!("JSON parse error: {}", e)))?;
+        .map_err(|e| crate::js_error(format!("JSON parse error: {e}")))?;
 
     let measurement = &input.measurement;
     if measurement.frequency.is_empty() {
-        return Err(JsValue::from_str("Empty measurement data"));
+        return Err(crate::js_error("Empty measurement data"));
     }
     if measurement.frequency.len() != measurement.spl.len() {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "Frequency and SPL arrays must have the same length",
         ));
     }
@@ -268,14 +267,14 @@ pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
         .as_ref()
         .is_some_and(|phase| phase.len() != measurement.frequency.len())
     {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "Frequency and phase arrays must have the same length",
         ));
     }
     if measurement.frequency.len() > MAX_MEASUREMENT_POINTS
         || input.target_frequencies.len() > MAX_MEASUREMENT_POINTS
     {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "measurement point count exceeds the limit",
         ));
     }
@@ -293,7 +292,7 @@ pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
             .iter()
             .any(|frequency| !frequency.is_finite() || *frequency <= 0.0)
     {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "measurement frequencies must be finite and positive and SPL values finite",
         ));
     }
@@ -302,7 +301,7 @@ pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
         .windows(2)
         .any(|pair| pair[1] <= pair[0])
     {
-        return Err(JsValue::from_str(
+        return Err(crate::js_error(
             "measurement frequencies must be strictly increasing",
         ));
     }
@@ -318,14 +317,24 @@ pub fn interpolate_measurement(json_input: &str) -> Result<String, JsValue> {
         interpolated_spl.push(spl);
     }
 
+    let interpolated_phase = input.measurement.phase.as_ref().map(|phase| {
+        input
+            .target_frequencies
+            .iter()
+            .map(|&target_freq| {
+                interpolate_at_frequency(&input.measurement.frequency, phase, target_freq)
+            })
+            .collect()
+    });
+
     let result = MeasurementData {
         name: input.measurement.name.clone(),
         frequency: input.target_frequencies,
         spl: interpolated_spl,
-        phase: input.measurement.phase.clone(),
+        phase: interpolated_phase,
     };
 
-    serde_json::to_string(&result).map_err(|e| JsValue::from_str(&format!("JSON error: {}", e)))
+    serde_json::to_string(&result).map_err(|e| crate::js_error(format!("JSON error: {e}")))
 }
 
 fn interpolate_at_frequency(freq: &[f64], spl: &[f64], target: f64) -> f64 {
@@ -390,7 +399,6 @@ mod tests {
         assert!((interpolated.spl[2] - (-5.0)).abs() < 0.1);
     }
 
-    #[cfg(target_arch = "wasm32")]
     #[test]
     fn interpolation_rejects_mismatched_and_unsorted_measurements() {
         let mismatched = serde_json::json!({
@@ -416,7 +424,6 @@ mod tests {
         assert!(interpolate_measurement(&unsorted.to_string()).is_err());
     }
 
-    #[cfg(target_arch = "wasm32")]
     #[test]
     fn loader_entry_points_reject_oversized_inputs_before_parsing() {
         let oversized = "{".to_string() + &" ".repeat(MAX_LOADER_INPUT_BYTES);

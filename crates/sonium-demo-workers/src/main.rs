@@ -1,31 +1,11 @@
 //! Native simulation adapters for the standalone GPUI demo applications.
 
-// Rust guideline compliant 2026-02-21
-mod adapters;
-mod catalog;
+// Rust guideline compliant 2026-10-09
+
+use sonium_demo_workers::{adapters, catalog, publish};
 use sonium_speaker_contract::lab as data;
 use std::error::Error;
 use std::time::Instant;
-
-/// Complete the output in the destination directory before replacing the published file.
-fn publish(
-    path: &std::path::Path,
-    write: impl FnOnce(&mut std::io::BufWriter<&mut std::fs::File>) -> std::io::Result<()>,
-) -> std::io::Result<()> {
-    use std::io::Write;
-    let folder = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(std::path::Path::new("."));
-    let mut pending = tempfile::NamedTempFile::new_in(folder)?;
-    {
-        let mut writer = std::io::BufWriter::new(pending.as_file_mut());
-        write(&mut writer)?;
-        writer.flush()?;
-    }
-    pending.persist(path)?;
-    Ok(())
-}
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().collect();

@@ -372,7 +372,11 @@ where
     let rhs_norm = rhs_norm_sq.sqrt();
     let ax_norm = ax_norm_sq.sqrt();
     result.op_counts.norm_count += 3;
-    result.residual = residual_norm / rhs_norm.max(T::Real::min_positive_value());
+    result.residual = if rhs_norm > T::Real::zero() {
+        residual_norm / rhs_norm
+    } else {
+        residual_norm
+    };
     result.backward_error = T::normwise_backward_error(residual_norm, ax_norm, rhs_norm);
     if !result.residual.is_finite() || !result.backward_error.is_finite() {
         result.residual = T::Real::infinity();

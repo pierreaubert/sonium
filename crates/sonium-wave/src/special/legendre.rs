@@ -252,25 +252,15 @@ pub fn legendre_polynomials_derivative(order: usize, x: f64) -> Vec<f64> {
     let mut result = vec![0.0; order];
 
     result[0] = 0.0; // P'_0 = 0
-
     if order == 1 {
         return result;
     }
 
-    let x2_minus_1 = x * x - 1.0;
-
-    if x2_minus_1.abs() < 1e-14 {
-        // Special case: x = ±1
-        let sign: f64 = if x > 0.0 { 1.0 } else { -1.0 };
-        for (n, result_n) in result.iter_mut().enumerate().take(order).skip(1) {
-            let n_f64 = n as f64;
-            *result_n = sign.powi(n as i32 + 1) * n_f64 * (n_f64 + 1.0) / 2.0;
-        }
-    } else {
-        for (n, result_n) in result.iter_mut().enumerate().take(order).skip(1) {
-            let n_f64 = n as f64;
-            *result_n = n_f64 * (x * p[n] - p[n - 1]) / x2_minus_1;
-        }
+    // Exact division-free recurrence: P'_n(x) = (2n - 1) P_{n-1}(x) + P'_{n-2}(x).
+    // Avoids the 1/(x^2 - 1) singularity and catastrophic cancellation near |x| = 1.
+    result[1] = 1.0;
+    for n in 2..order {
+        result[n] = (2 * n - 1) as f64 * p[n - 1] + result[n - 2];
     }
 
     result

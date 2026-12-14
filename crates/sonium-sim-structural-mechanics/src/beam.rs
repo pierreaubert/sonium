@@ -294,9 +294,12 @@ pub fn run_beam2d_static(
         converged: true,
         tip_deflection_m,
         analytical_tip_deflection_m,
-        analytical_relative_error: (tip_deflection_m.abs() - analytical_tip_deflection_m.abs())
-            .abs()
-            / analytical_tip_deflection_m.abs(),
+        analytical_relative_error: if analytical_tip_deflection_m.abs() > 0.0 {
+            (tip_deflection_m - analytical_tip_deflection_m).abs()
+                / analytical_tip_deflection_m.abs()
+        } else {
+            tip_deflection_m.abs()
+        },
         max_displacement_m: displacement
             .iter()
             .map(|value| (value[0] * value[0] + value[1] * value[1]).sqrt())

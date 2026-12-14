@@ -167,16 +167,35 @@ impl InterfacePowerLedger {
         };
         let interior_active_power_w = side(interior_pressure);
         let exterior_active_power_w = side(exterior_pressure);
+        if !interior_active_power_w.is_finite() {
+            return Err(PowerLedgerError::NonFinite {
+                field: "interior_pressure",
+                index: 0,
+            });
+        }
+        if !exterior_active_power_w.is_finite() {
+            return Err(PowerLedgerError::NonFinite {
+                field: "exterior_pressure",
+                index: 0,
+            });
+        }
         let conservation_residual_w = (interior_active_power_w - exterior_active_power_w).abs();
         let scale = interior_active_power_w
             .abs()
             .max(exterior_active_power_w.abs())
             .max(1.0e-300);
+        let relative_conservation_residual = conservation_residual_w / scale;
+        if !conservation_residual_w.is_finite() || !relative_conservation_residual.is_finite() {
+            return Err(PowerLedgerError::NonFinite {
+                field: "interior_pressure",
+                index: 0,
+            });
+        }
         Ok(Self {
             interior_active_power_w,
             exterior_active_power_w,
             conservation_residual_w,
-            relative_conservation_residual: conservation_residual_w / scale,
+            relative_conservation_residual,
         })
     }
 }

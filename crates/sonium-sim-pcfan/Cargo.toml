@@ -43,6 +43,7 @@ cuda = ["sonium-qa-support/cuda", "sonium-compute/cuda", "sonium-fem/cuda"]
 metal = ["sonium-compute/metal", "sonium-fem/metal"]
 
 [dev-dependencies]
+proptest = { workspace = true }
 sonium-qa-support.workspace = true
 tempfile = { workspace = true }
 

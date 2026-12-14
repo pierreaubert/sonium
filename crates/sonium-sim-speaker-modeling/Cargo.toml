@@ -74,6 +74,7 @@ cuda = ["sonium-qa-support/cuda",
 ]
 
 [dev-dependencies]
+proptest = { workspace = true }
 anyhow.workspace = true
 half.workspace = true
 sonium-qa.workspace = true

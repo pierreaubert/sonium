@@ -367,6 +367,18 @@ fn factorize_impl<T: ComplexField>(
                 }
             }
         }
+        // Full second-pass reorthogonalization against all prior Q columns
+        // restores O(eps) orthogonality even on ill-conditioned matrices
+        // (e.g. Hilbert), keeping A P = Q R exact by updating r[prev, step].
+        for prev in 0..step {
+            let q_prev: Vec<_> = (0..rows).map(|row| q[[row, prev]]).collect();
+            let coefficient = T::vec_dot(&q_prev, &work[step]);
+            ensure_finite_value("reorthogonalization coefficient", coefficient)?;
+            r[[prev, step]] += coefficient;
+            ensure_finite_value("triangular factor update", r[[prev, step]])?;
+            T::vec_axpy(-coefficient, &q_prev, &mut work[step]);
+            ensure_finite_slice("reorthogonalization update", &work[step])?;
+        }
         let norm = checked_norm(&work[step], "factor column norm")?;
         if norm <= tolerance {
             rank = step;
@@ -381,17 +393,12 @@ fn factorize_impl<T: ComplexField>(
         }
         let q_column: Vec<_> = (0..rows).map(|row| q[[row, step]]).collect();
         for column in step + 1..columns {
-            // Two passes make modified Gram-Schmidt reliable enough for the
-            // rank/least-squares contract while retaining a simple generic
-            // real/complex implementation.
-            for _ in 0..2 {
-                let coefficient = T::vec_dot(&q_column, &work[column]);
-                ensure_finite_value("reorthogonalization coefficient", coefficient)?;
-                r[[step, column]] += coefficient;
-                ensure_finite_value("triangular factor update", r[[step, column]])?;
-                T::vec_axpy(-coefficient, &q_column, &mut work[column]);
-                ensure_finite_slice("reorthogonalization update", &work[column])?;
-            }
+            let coefficient = T::vec_dot(&q_column, &work[column]);
+            ensure_finite_value("orthogonalization coefficient", coefficient)?;
+            r[[step, column]] += coefficient;
+            ensure_finite_value("triangular factor update", r[[step, column]])?;
+            T::vec_axpy(-coefficient, &q_column, &mut work[column]);
+            ensure_finite_slice("orthogonalization update", &work[column])?;
         }
     }
     if !pivoted && rank != columns {
@@ -592,7 +599,7 @@ pub fn dense_svd(matrix: &DenseMatrix<f64>) -> Result<DenseSvd, QrError> {
     });
     let tolerance = f64::EPSILON
         * rows.max(columns) as f64
-        * singular_values.first().copied().unwrap_or(0.0).max(1.0);
+        * singular_values.first().copied().unwrap_or(0.0);
     if !tolerance.is_finite() {
         return Err(QrError::NumericalBreakdown {
             operation: "SVD rank tolerance",

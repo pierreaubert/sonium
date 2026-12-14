@@ -97,7 +97,11 @@ impl Point3D {
     /// phi: azimuthal angle (-PI to PI)
     pub fn to_spherical(&self) -> (f64, f64, f64) {
         let r = (self.x * self.x + self.y * self.y + self.z * self.z).sqrt();
-        let theta = if r > 1e-10 { (self.z / r).acos() } else { 0.0 };
+        let theta = if r > 1e-10 {
+            (self.z / r).clamp(-1.0, 1.0).acos()
+        } else {
+            0.0
+        };
         let phi = self.y.atan2(self.x);
         (r, theta, phi)
     }

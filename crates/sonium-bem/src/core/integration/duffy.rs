@@ -471,63 +471,144 @@ pub fn duffy_self_triangle(
 
     let (pts, wts) = gauss_legendre_01(gauss_order);
 
-    // For self-element: integrate over the element with source_point inside
-    // We split the reference triangle into 3 sub-triangles, each having the
-    // singularity at one vertex.
-    //
-    // Sub-triangle k has vertices:
-    //   V_k (singularity vertex), V_{k+1 mod 3}, V_{k+2 mod 3}
-    //
-    // The Duffy transform for each sub-triangle maps (eta1, eta2) in [0,1]^2
-    // to the sub-triangle, with the singularity at eta1=0.
+    // Project source_point onto the triangle's reference coordinates (xi0, eta0)
+    // so that the 3 sub-triangles (x0, V_0, V_1), (x0, V_1, V_2), (x0, V_2, V_0)
+    // partition the reference triangle with exact total area 0.5 and place the
+    // Duffy singularity (eta1 = 0) directly at source_point.
+    let v0 = [
+        element_coords[[0, 0]],
+        element_coords[[0, 1]],
+        element_coords[[0, 2]],
+    ];
+    let e1 = [
+        element_coords[[1, 0]] - v0[0],
+        element_coords[[1, 1]] - v0[1],
+        element_coords[[1, 2]] - v0[2],
+    ];
+    let e2 = [
+        element_coords[[2, 0]] - v0[0],
+        element_coords[[2, 1]] - v0[1],
+        element_coords[[2, 2]] - v0[2],
+    ];
+    let d = [
+        source_point[0] - v0[0],
+        source_point[1] - v0[1],
+        source_point[2] - v0[2],
+    ];
+
+    let dot11 = e1[0] * e1[0] + e1[1] * e1[1] + e1[2] * e1[2];
+    let dot12 = e1[0] * e2[0] + e1[1] * e2[1] + e1[2] * e2[2];
+    let dot22 = e2[0] * e2[0] + e2[1] * e2[1] + e2[2] * e2[2];
+    let gram_det = dot11 * dot22 - dot12 * dot12;
+    if !gram_det.is_finite() || gram_det <= 1.0e-30 {
+        return LinearIntegrationResult { basis_results };
+    }
+
+    let dot1d = e1[0] * d[0] + e1[1] * d[1] + e1[2] * d[2];
+    let dot2d = e2[0] * d[0] + e2[1] * d[1] + e2[2] * d[2];
+    let mut xi0 = (dot22 * dot1d - dot12 * dot2d) / gram_det;
+    let mut eta0 = (dot11 * dot2d - dot12 * dot1d) / gram_det;
+    if !xi0.is_finite() || !eta0.is_finite() {
+        return LinearIntegrationResult { basis_results };
+    }
+
+    // Clamp (xi0, eta0) to the reference triangle so the three sub-triangles
+    // always form an exact, non-overlapping partition of the element.
+    xi0 = xi0.clamp(0.0, 1.0);
+    eta0 = eta0.clamp(0.0, 1.0);
+    if xi0 + eta0 > 1.0 {
+        let sum = xi0 + eta0;
+        xi0 /= sum;
+        eta0 /= sum;
+    }
 
     // Reference triangle vertices
     let ref_verts = [(0.0_f64, 0.0_f64), (1.0, 0.0), (0.0, 1.0)];
+    let phys_verts = [
+        v0,
+        [
+            element_coords[[1, 0]],
+            element_coords[[1, 1]],
+            element_coords[[1, 2]],
+        ],
+        [
+            element_coords[[2, 0]],
+            element_coords[[2, 1]],
+            element_coords[[2, 2]],
+        ],
+    ];
+    let p0 = [
+        v0[0] + xi0 * e1[0] + eta0 * e2[0],
+        v0[1] + xi0 * e1[1] + eta0 * e2[1],
+        v0[2] + xi0 * e1[2] + eta0 * e2[2],
+    ];
 
     for k in 0..3 {
-        // Singularity vertex V_k, opposite vertices V_a, V_b
-        let (xk, yk) = ref_verts[k];
-        let (xa, ya) = ref_verts[(k + 1) % 3];
-        let (xb, yb) = ref_verts[(k + 2) % 3];
+        // Sub-triangle k has singular apex (xi0, eta0) and opposite edge (V_k, V_{k+1 mod 3}).
+        let (xa, ya) = ref_verts[k];
+        let (xb, yb) = ref_verts[(k + 1) % 3];
 
-        // The Duffy transform for sub-triangle k maps (eta1, eta2) in [0,1]^2:
-        //
-        // The sub-triangle has V_k at the singular point.
-        // We parameterize as:
-        //   point = V_k + eta1 * [(1-eta2)*(V_a - V_k) + eta2*(V_b - V_k)]
-        //
-        // This maps:
-        //   eta1=0 -> V_k (singular point)
-        //   eta1=1, eta2=0 -> V_a
-        //   eta1=1, eta2=1 -> V_b
-        //
-        // Jacobian of this transform = eta1 * |det(d(xi,eta)/d(eta1,eta2))|
-        // For a linear triangle, this simplifies to:
-        //   J_duffy = eta1 * area_subtri / area_ref_tri
-        // But we compute it more carefully.
+        let dxa = xa - xi0;
+        let dya = ya - eta0;
+        let dxb = xb - xi0;
+        let dyb = yb - eta0;
 
-        let dxa = xa - xk;
-        let dya = ya - yk;
-        let dxb = xb - xk;
-        let dyb = yb - yk;
-
-        // The parametric mapping is:
-        //   xi  = xk + eta1 * ((1-eta2)*dxa + eta2*dxb)
-        //   eta = yk + eta1 * ((1-eta2)*dya + eta2*dyb)
-        //
-        // The Jacobian determinant of this 2D mapping is:
-        //   |d(xi,eta)/d(eta1,eta2)| = eta1 * |dxa*dyb - dxb*dya|
-        //
-        // This eta1 factor is precisely what cancels the 1/r singularity.
+        // Parametric mapping:
+        //   xi  = xi0  + eta1 * ((1 - eta2) * dxa + eta2 * dxb)
+        //   eta = eta0 + eta1 * ((1 - eta2) * dya + eta2 * dyb)
+        // Jacobian determinant: |d(xi,eta)/d(eta1,eta2)| = eta1 * |dxa*dyb - dxb*dya|.
+        // The eta1 factor cancels the 1/r singularity at (xi0, eta0).
         let sub_tri_det = (dxa * dyb - dxb * dya).abs();
+        if sub_tri_det < 1.0e-15 {
+            continue;
+        }
+
+        // Khayat-Wilton sinh reparameterization of eta2 around the altitude foot from p0
+        // onto physical edge (pa -> pb): s(u) = h * sinh(u) => ds/du = h * cosh(u), which
+        // cancels sqrt(h^2 + s^2) = h * cosh(u) identically, achieving machine precision
+        // even on extreme high-aspect-ratio triangles.
+        let pa = phys_verts[k];
+        let pb = phys_verts[(k + 1) % 3];
+        let edge = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
+        let edge_len = (edge[0] * edge[0] + edge[1] * edge[1] + edge[2] * edge[2]).sqrt();
+        if !edge_len.is_finite() || edge_len < 1.0e-15 {
+            continue;
+        }
+        let tangent = [edge[0] / edge_len, edge[1] / edge_len, edge[2] / edge_len];
+        let u = [pa[0] - p0[0], pa[1] - p0[1], pa[2] - p0[2]];
+        let v = [pb[0] - p0[0], pb[1] - p0[1], pb[2] - p0[2]];
+        let s_a = u[0] * tangent[0] + u[1] * tangent[1] + u[2] * tangent[2];
+        let s_b = v[0] * tangent[0] + v[1] * tangent[1] + v[2] * tangent[2];
+        let perp = [
+            u[0] - s_a * tangent[0],
+            u[1] - s_a * tangent[1],
+            u[2] - s_a * tangent[2],
+        ];
+        let altitude = (perp[0] * perp[0] + perp[1] * perp[1] + perp[2] * perp[2]).sqrt();
+        let use_sinh = altitude > 1.0e-15 * edge_len;
+        let (u_a, d_u) = if use_sinh {
+            let ua = (s_a / altitude).asinh();
+            let ub = (s_b / altitude).asinh();
+            (ua, ub - ua)
+        } else {
+            (0.0, 0.0)
+        };
 
         for (i, &eta1) in pts.iter().enumerate() {
-            for (j, &eta2) in pts.iter().enumerate() {
-                let w = wts[i] * wts[j];
+            for (j, &u2) in pts.iter().enumerate() {
+                let (eta2, eta2_jac) = if use_sinh {
+                    let u_val = u_a + u2 * d_u;
+                    let e2_val = ((altitude * u_val.sinh() - s_a) / edge_len).clamp(0.0, 1.0);
+                    let jac = (altitude / edge_len) * u_val.cosh() * d_u;
+                    (e2_val, jac)
+                } else {
+                    (u2, 1.0)
+                };
+                let w = wts[i] * wts[j] * eta2_jac;
 
                 // Map to reference triangle coordinates
-                let xi_ref = xk + eta1 * ((1.0 - eta2) * dxa + eta2 * dxb);
-                let eta_ref = yk + eta1 * ((1.0 - eta2) * dya + eta2 * dyb);
+                let xi_ref = xi0 + eta1 * ((1.0 - eta2) * dxa + eta2 * dxb);
+                let eta_ref = eta0 + eta1 * ((1.0 - eta2) * dya + eta2 * dyb);
 
                 // Duffy Jacobian: eta1 * sub_tri_det
                 let duffy_jacobian = eta1 * sub_tri_det;

@@ -152,8 +152,22 @@ impl StructuredGridError {
                 max: x_max,
             });
         }
+        if x_min >= x_max {
+            return Err(Self::DegenerateExtent {
+                axis: "x",
+                min: x_min,
+                max: x_max,
+            });
+        }
         if !y_min.is_finite() || !y_max.is_finite() {
             return Err(Self::NonFiniteExtent {
+                axis: "y",
+                min: y_min,
+                max: y_max,
+            });
+        }
+        if y_min >= y_max {
+            return Err(Self::DegenerateExtent {
                 axis: "y",
                 min: y_min,
                 max: y_max,
@@ -189,6 +203,13 @@ impl StructuredGridError {
         )?;
         if !z_min.is_finite() || !z_max.is_finite() {
             return Err(Self::NonFiniteExtent {
+                axis: "z",
+                min: z_min,
+                max: z_max,
+            });
+        }
+        if z_min >= z_max {
+            return Err(Self::DegenerateExtent {
                 axis: "z",
                 min: z_min,
                 max: z_max,
@@ -1567,8 +1588,9 @@ pub fn circular_mesh_triangles(
             let n01 = offset_outer + a;
             let n11 = offset_outer + (a + 1) % n_angular;
 
-            mesh.add_element(ElementType::Triangle, vec![n00, n10, n11]);
-            mesh.add_element(ElementType::Triangle, vec![n00, n11, n01]);
+            // CCW orientation: n00 (inner, theta) -> n01 (outer, theta) -> n11 (outer, theta+dtheta)
+            mesh.add_element(ElementType::Triangle, vec![n00, n01, n11]);
+            mesh.add_element(ElementType::Triangle, vec![n00, n11, n10]);
         }
     }
 
@@ -1611,6 +1633,13 @@ pub fn try_circular_mesh_triangles(
             actual: n_angular,
         });
     }
+    if n_angular < 3 {
+        return Err(StructuredGridError::DegenerateExtent {
+            axis: "angular",
+            min: 3.0,
+            max: n_angular as f64,
+        });
+    }
     if !center_x.is_finite() || !center_y.is_finite() {
         return Err(StructuredGridError::NonFiniteExtent {
             axis: "center",
@@ -1622,6 +1651,13 @@ pub fn try_circular_mesh_triangles(
         return Err(StructuredGridError::NonFiniteExtent {
             axis: "radius",
             min: radius,
+            max: radius,
+        });
+    }
+    if radius <= 0.0 {
+        return Err(StructuredGridError::DegenerateExtent {
+            axis: "radius",
+            min: 0.0,
             max: radius,
         });
     }
@@ -1677,8 +1713,9 @@ pub fn annular_mesh_triangles(
             let n01 = offset_outer + a;
             let n11 = offset_outer + (a + 1) % n_angular;
 
-            mesh.add_element(ElementType::Triangle, vec![n00, n10, n11]);
-            mesh.add_element(ElementType::Triangle, vec![n00, n11, n01]);
+            // CCW orientation: n00 (inner, theta) -> n01 (outer, theta) -> n11 (outer, theta+dtheta)
+            mesh.add_element(ElementType::Triangle, vec![n00, n01, n11]);
+            mesh.add_element(ElementType::Triangle, vec![n00, n11, n10]);
         }
     }
 
@@ -2097,13 +2134,29 @@ fn split_prism_consistent(mesh: &mut Mesh, lower: [usize; 3], upper: [usize; 3])
     let v4 = upper[p1];
     let v5 = upper[p2];
 
-    // Standard split for 0<1<2
-    // T1: 0-1-2-5 (base tri + top-max)
-    mesh.add_element(ElementType::Tetrahedron, vec![v0, v1, v2, v5]);
-    // T2: 0-1-5-4
-    mesh.add_element(ElementType::Tetrahedron, vec![v0, v1, v5, v4]);
-    // T3: 0-4-5-3
-    mesh.add_element(ElementType::Tetrahedron, vec![v0, v4, v5, v3]);
+    // Standard split for 0<1<2. Sorting `lower` can apply an odd permutation,
+    // which flips the prism orientation and would invert all three tetrahedra;
+    // orient each tet positively using its signed volume.
+    for mut tet in [
+        [v0, v1, v2, v5],
+        [v0, v1, v5, v4],
+        [v0, v4, v5, v3],
+    ] {
+        let a = mesh.nodes[tet[0]];
+        let b = mesh.nodes[tet[1]];
+        let c = mesh.nodes[tet[2]];
+        let d = mesh.nodes[tet[3]];
+        let ab = [b.x - a.x, b.y - a.y, b.z - a.z];
+        let ac = [c.x - a.x, c.y - a.y, c.z - a.z];
+        let ad = [d.x - a.x, d.y - a.y, d.z - a.z];
+        let det = (ab[1] * ac[2] - ab[2] * ac[1]) * ad[0]
+            + (ab[2] * ac[0] - ab[0] * ac[2]) * ad[1]
+            + (ab[0] * ac[1] - ab[1] * ac[0]) * ad[2];
+        if det < 0.0 {
+            tet.swap(2, 3);
+        }
+        mesh.add_element(ElementType::Tetrahedron, tet.to_vec());
+    }
 }
 
 /// Helper: generate unit icosphere
@@ -2559,6 +2612,20 @@ pub fn try_backward_facing_step_triangles(
                 max: v,
             });
         }
+    }
+    if x_max <= 0.0 {
+        return Err(StructuredGridError::DegenerateExtent {
+            axis: "x_max",
+            min: 0.0,
+            max: x_max,
+        });
+    }
+    if channel_h <= 0.0 {
+        return Err(StructuredGridError::DegenerateExtent {
+            axis: "channel_h",
+            min: 0.0,
+            max: channel_h,
+        });
     }
     StructuredGridError::check_cell_budget(
         "backward-facing-step grid",

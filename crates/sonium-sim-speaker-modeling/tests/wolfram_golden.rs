@@ -10,14 +10,17 @@
 
 use num_complex::Complex64;
 use serde::Deserialize;
+use sonium_sim_speaker_modeling::ts_extraction::{ThieleSmallEstimate, model_free_air_impedance};
 use sonium_sim_speaker_modeling::{
-    AcousticMedium, baffled_piston_directivity, baffled_piston_far_field_pressure,
-    baffled_piston_mechanical_radiation_impedance,
+    AcousticMedium, EnclosureSpec, PortSpec, SpeakerDriverStudy, baffled_piston_directivity,
+    baffled_piston_far_field_pressure, baffled_piston_mechanical_radiation_impedance,
 };
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
 const FIXTURE: &str = include_str!("../fixtures/wolfram-golden-v1.json");
+const SPEAKER_MODELING_FIXTURE: &str =
+    include_str!("../fixtures/wolfram-speaker-modeling-golden-v1.json");
 const RADIUS_M: f64 = 0.1;
 
 #[derive(Debug, Deserialize)]
@@ -157,4 +160,217 @@ fn full_mechanical_impedance_matches_wolfram() {
         "Im(Z): Rust {} vs Wolfram {expected_im}",
         impedance.im
     );
+}
+
+#[derive(Debug, Deserialize)]
+struct ComplexDecimal {
+    re: String,
+    im: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelingScalars {
+    fs_hz: String,
+    qms: String,
+    qes: String,
+    qts: String,
+    vas_m3: String,
+    fc_sealed_hz: String,
+    qtc_sealed: String,
+    fb_vented_hz: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelingFreqPoint {
+    f_hz: String,
+    z_free_air_ts: ComplexDecimal,
+    z_sealed: ComplexDecimal,
+    h_vel_sealed: ComplexDecimal,
+    z_port_ac: ComplexDecimal,
+    z_vented_ac: ComplexDecimal,
+    z_vented: ComplexDecimal,
+    h_vel_vented: ComplexDecimal,
+}
+
+#[derive(Debug, Deserialize)]
+struct SpeakerModelingFixture {
+    meta: Meta,
+    scalars: ModelingScalars,
+    frequencies: Vec<ModelingFreqPoint>,
+}
+
+fn parse_dec(value: &str) -> f64 {
+    value.parse().expect("golden decimal parses as f64")
+}
+
+fn parse_cpx(value: &ComplexDecimal) -> Complex64 {
+    Complex64::new(parse_dec(&value.re), parse_dec(&value.im))
+}
+
+fn parse_modeling_fixture() -> SpeakerModelingFixture {
+    let fixture: SpeakerModelingFixture =
+        serde_json::from_str(SPEAKER_MODELING_FIXTURE).expect("valid speaker-modeling fixture");
+    assert!(
+        fixture.meta.engine.contains("Wolfram Engine"),
+        "fixture must record Wolfram Engine provenance"
+    );
+    assert_eq!(fixture.meta.protocol, "audit-oracle-hermetic-v1");
+    assert!(!fixture.frequencies.is_empty());
+    fixture
+}
+
+#[test]
+fn thiele_small_free_air_impedance_matches_wolfram() {
+    let fixture = parse_modeling_fixture();
+    let study = SpeakerDriverStudy::detailed_frequency_domain_driver();
+
+    let fs_rust = study.moving_system.try_resonance_hz().unwrap();
+    let fs_wolfram = parse_dec(&fixture.scalars.fs_hz);
+    assert!(
+        (fs_rust - fs_wolfram).abs() / fs_wolfram < 1.0e-12,
+        "fs: Rust {fs_rust} vs Wolfram {fs_wolfram}"
+    );
+
+    let est = ThieleSmallEstimate {
+        re_ohm: study.voice_coil.resistance_ohm,
+        fs_hz: fs_rust,
+        qms: parse_dec(&fixture.scalars.qms),
+        qes: parse_dec(&fixture.scalars.qes),
+        qts: parse_dec(&fixture.scalars.qts),
+        le_h: study.voice_coil.inductance_h,
+        mms_kg: Some(study.moving_system.moving_mass_kg),
+        cms_m_per_n: Some(1.0 / study.moving_system.stiffness_n_per_m),
+        vas_m3: Some(parse_dec(&fixture.scalars.vas_m3)),
+        bl_tm: Some(study.voice_coil.bl_tm),
+        rms_kg_per_s: Some(study.moving_system.mechanical_resistance_kg_per_s),
+        fit_residual_max_fraction_10_500hz: None,
+    };
+
+    for pt in &fixture.frequencies {
+        let f = parse_dec(&pt.f_hz);
+        let actual = model_free_air_impedance(&est, f).expect("free-air impedance");
+        let expected = parse_cpx(&pt.z_free_air_ts);
+        let rel_err = (actual - expected).norm() / expected.norm();
+        assert!(
+            rel_err < 1.0e-12,
+            "free-air Z({f} Hz): Rust {actual:?} vs Wolfram {expected:?} (rel_err={rel_err:e})"
+        );
+    }
+}
+
+#[test]
+fn closed_box_response_matches_wolfram() {
+    let fixture = parse_modeling_fixture();
+    let mut study = SpeakerDriverStudy::detailed_frequency_domain_driver();
+    study.enclosure = EnclosureSpec::Sealed {
+        volume_m3: 0.015,
+        leakage_resistance_pa_s_per_m3: 0.0,
+        absorption_resistance_pa_s_per_m3: 0.0,
+    };
+
+    // Verify closed-box resonance f_c and Q_tc against Wolfram 50-digit values.
+    let fc_wolfram = parse_dec(&fixture.scalars.fc_sealed_hz);
+    let qtc_wolfram = parse_dec(&fixture.scalars.qtc_sealed);
+    let z_mech_fc = study.moving_system.try_mechanical_impedance(fc_wolfram).unwrap();
+    let z_enc_fc = study.enclosure_mechanical_impedance(fc_wolfram).unwrap();
+    assert!(
+        (z_mech_fc + z_enc_fc).im.abs() < 1.0e-10,
+        "sealed reactance at Wolfram f_c={fc_wolfram} Hz must vanish"
+    );
+    let sd = PI * study.geometry.diaphragm_radius_m.powi(2);
+    let vas = study.acoustic_medium.density_kg_per_m3
+        * study.acoustic_medium.sound_speed_m_per_s.powi(2)
+        * sd
+        * sd
+        / study.moving_system.stiffness_n_per_m;
+    let qtc_rust = parse_dec(&fixture.scalars.qts) * (1.0 + vas / 0.015).sqrt();
+    assert!((qtc_rust - qtc_wolfram).abs() / qtc_wolfram < 1.0e-12);
+
+    // Verify electrical impedance Z(f) and velocity transfer H(f) = v(f)/V_in.
+    for pt in &fixture.frequencies {
+        let f = parse_dec(&pt.f_hz);
+        let resp = study
+            .try_small_signal_response_at(f, Complex64::new(1.0, 0.0))
+            .expect("sealed response");
+        let z_expected = parse_cpx(&pt.z_sealed);
+        let h_expected = parse_cpx(&pt.h_vel_sealed);
+        let z_rel = (resp.impedance - z_expected).norm() / z_expected.norm();
+        let h_rel = (resp.coil_velocity - h_expected).norm() / h_expected.norm();
+        assert!(
+            z_rel < 1.0e-9,
+            "sealed Z({f} Hz): Rust {:?} vs Wolfram {z_expected:?} (rel={z_rel:e})",
+            resp.impedance
+        );
+        assert!(
+            h_rel < 1.0e-9,
+            "sealed H_v({f} Hz): Rust {:?} vs Wolfram {h_expected:?} (rel={h_rel:e})",
+            resp.coil_velocity
+        );
+    }
+}
+
+#[test]
+fn vented_box_fourth_order_response_matches_wolfram() {
+    let fixture = parse_modeling_fixture();
+    let port = PortSpec {
+        radius_m: 0.025,
+        length_m: 0.15,
+        end_correction_m: 0.02,
+        resistance_pa_s_per_m3: 20.0,
+    };
+    let enclosure = EnclosureSpec::Vented {
+        volume_m3: 0.025,
+        port,
+        leakage_resistance_pa_s_per_m3: 0.0,
+        absorption_resistance_pa_s_per_m3: 0.0,
+    };
+    let mut study = SpeakerDriverStudy::detailed_frequency_domain_driver();
+    study.enclosure = enclosure.clone();
+
+    let fb_rust = enclosure
+        .tuning_frequency_hz(study.acoustic_medium)
+        .unwrap()
+        .unwrap();
+    let fb_wolfram = parse_dec(&fixture.scalars.fb_vented_hz);
+    assert!(
+        (fb_rust - fb_wolfram).abs() / fb_wolfram < 1.0e-12,
+        "vented fb: Rust {fb_rust} vs Wolfram {fb_wolfram}"
+    );
+
+    for pt in &fixture.frequencies {
+        let f = parse_dec(&pt.f_hz);
+        let z_port = port.acoustic_impedance(f, study.acoustic_medium).unwrap();
+        let z_port_exp = parse_cpx(&pt.z_port_ac);
+        assert!(
+            (z_port - z_port_exp).norm() / z_port_exp.norm() < 1.0e-9,
+            "port Z_ac({f} Hz): Rust {z_port:?} vs Wolfram {z_port_exp:?}"
+        );
+
+        let z_enc = enclosure
+            .acoustic_impedance(f, study.acoustic_medium)
+            .unwrap();
+        let z_enc_exp = parse_cpx(&pt.z_vented_ac);
+        assert!(
+            (z_enc - z_enc_exp).norm() / z_enc_exp.norm() < 1.0e-9,
+            "vented Z_enc_ac({f} Hz): Rust {z_enc:?} vs Wolfram {z_enc_exp:?}"
+        );
+
+        let resp = study
+            .try_small_signal_response_at(f, Complex64::new(1.0, 0.0))
+            .expect("vented response");
+        let z_expected = parse_cpx(&pt.z_vented);
+        let h_expected = parse_cpx(&pt.h_vel_vented);
+        let z_rel = (resp.impedance - z_expected).norm() / z_expected.norm();
+        let h_rel = (resp.coil_velocity - h_expected).norm() / h_expected.norm();
+        assert!(
+            z_rel < 1.0e-9,
+            "vented Z({f} Hz): Rust {:?} vs Wolfram {z_expected:?} (rel={z_rel:e})",
+            resp.impedance
+        );
+        assert!(
+            h_rel < 1.0e-9,
+            "vented H_v({f} Hz): Rust {:?} vs Wolfram {h_expected:?} (rel={h_rel:e})",
+            resp.coil_velocity
+        );
+    }
 }

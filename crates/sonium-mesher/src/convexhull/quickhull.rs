@@ -213,6 +213,12 @@ pub fn quickhull_3d(vertices: &[Vertex]) -> Result<ConvexHull3D> {
     if vertices.is_empty() {
         return Err(ConvexHullError::InsufficientVertices);
     }
+    if vertices
+        .iter()
+        .any(|v| !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite())
+    {
+        return Err(ConvexHullError::DegenerateConfiguration);
+    }
 
     // Compute scale-aware epsilon for this input
     let relative_eps = compute_relative_epsilon(vertices);

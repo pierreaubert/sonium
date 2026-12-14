@@ -51,6 +51,7 @@ sonium-qa-support.workspace = true
 criterion = { workspace = true }
 tempfile.workspace = true
 directories = { workspace = true }
+proptest = { workspace = true }
 
 [features]
 qa-binaries = []

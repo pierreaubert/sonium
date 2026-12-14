@@ -111,7 +111,13 @@ pub fn fractional_octave_smooth_db(
         debug_assert!(count >= 1);
         let mean_power = power_sum / count as f64;
         if mean_power > 0.0 && mean_power.is_finite() {
-            smoothed.push(Some(10.0 * (mean_power / (reference * reference)).log10()));
+            // Compute in log domain to avoid overflow/underflow in `reference * reference`.
+            let db = 10.0 * mean_power.log10() - 20.0 * reference.log10();
+            if db.is_finite() {
+                smoothed.push(Some(db));
+            } else {
+                smoothed.push(None);
+            }
         } else {
             smoothed.push(None);
         }

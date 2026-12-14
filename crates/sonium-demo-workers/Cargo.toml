@@ -19,3 +19,6 @@ sonium-fem = { workspace = true }
 sonium-xem = { workspace = true }
 
 sonium-speaker-contract = { path = "../sonium-speaker-contract" }
+
+[dev-dependencies]
+proptest.workspace = true

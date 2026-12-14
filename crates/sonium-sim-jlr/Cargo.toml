@@ -39,6 +39,7 @@ default = []
 cuda = ["sonium-qa-support/cuda", "dep:cudarc"]
 
 [dev-dependencies]
+proptest = { workspace = true }
 sonium-qa-support.workspace = true
 
 [[example]]

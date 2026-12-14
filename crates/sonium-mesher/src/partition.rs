@@ -602,6 +602,10 @@ pub fn refine_partition_fm(
         let mut best: Option<(usize, usize, i64)> = None; // (elem, dest, gain)
         for e in 0..total {
             let src = partition.partition_id[e];
+            // Never empty a partition during local refinement.
+            if partition.parts[src].len() <= 1 {
+                continue;
+            }
             for d in 0..k {
                 if d == src {
                     continue;

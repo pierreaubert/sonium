@@ -151,10 +151,23 @@ impl ImpedanceSweep {
     /// Interpolated complex impedance (log frequency, unwrapped phase).
     ///
     /// # Errors
-    /// Returns an error outside the swept range; no extrapolation.
+    /// Returns an error for empty/malformed sweeps or outside the swept range; no extrapolation.
     pub fn complex_at(&self, target_hz: f64) -> Result<Complex64, String> {
-        let first = self.points.first().expect("sweep is validated non-empty");
-        let last = self.points.last().expect("sweep is validated non-empty");
+        let first = self
+            .points
+            .first()
+            .ok_or_else(|| "impedance sweep is empty".to_owned())?;
+        let last = self
+            .points
+            .last()
+            .ok_or_else(|| "impedance sweep is empty".to_owned())?;
+        if !first.frequency_hz.is_finite()
+            || first.frequency_hz <= 0.0
+            || !last.frequency_hz.is_finite()
+            || last.frequency_hz <= 0.0
+        {
+            return Err("impedance sweep endpoints must be finite and positive".into());
+        }
         if !target_hz.is_finite() || target_hz < first.frequency_hz || target_hz > last.frequency_hz
         {
             return Err(format!(
@@ -166,41 +179,81 @@ impl ImpedanceSweep {
             .points
             .partition_point(|point| point.frequency_hz <= target_hz);
         if upper == 0 {
-            return Ok(first.complex());
+            let z = first.complex();
+            if !z.re.is_finite() || !z.im.is_finite() {
+                return Err("impedance sample is non-finite".into());
+            }
+            return Ok(z);
         }
         if upper >= self.points.len() {
-            return Ok(last.complex());
+            let z = last.complex();
+            if !z.re.is_finite() || !z.im.is_finite() {
+                return Err("impedance sample is non-finite".into());
+            }
+            return Ok(z);
         }
         let lo = self.points[upper - 1];
         let hi = self.points[upper];
-        let weight =
-            (target_hz.ln() - lo.frequency_hz.ln()) / (hi.frequency_hz.ln() - lo.frequency_hz.ln());
-        let magnitude = lo.magnitude_ohm + (hi.magnitude_ohm - lo.magnitude_ohm) * weight;
-        // Unwrap the phase step so interpolation never spins the long way.
-        let mut delta_phase = hi.phase_deg - lo.phase_deg;
-        while delta_phase > 180.0 {
-            delta_phase -= 360.0;
+        if !lo.frequency_hz.is_finite()
+            || lo.frequency_hz <= 0.0
+            || !hi.frequency_hz.is_finite()
+            || hi.frequency_hz <= lo.frequency_hz
+            || !lo.magnitude_ohm.is_finite()
+            || !hi.magnitude_ohm.is_finite()
+            || !lo.phase_deg.is_finite()
+            || !hi.phase_deg.is_finite()
+        {
+            return Err("impedance sweep contains malformed or unsorted samples".into());
         }
-        while delta_phase < -180.0 {
-            delta_phase += 360.0;
+        let log_span = hi.frequency_hz.ln() - lo.frequency_hz.ln();
+        let weight = (target_hz.ln() - lo.frequency_hz.ln()) / log_span;
+        let magnitude = lo.magnitude_ohm + (hi.magnitude_ohm - lo.magnitude_ohm) * weight;
+        // Unwrap the phase step in O(1) so large phase values never spin in a loop.
+        let raw_delta = hi.phase_deg - lo.phase_deg;
+        if !raw_delta.is_finite() {
+            return Err("impedance phase difference overflowed".into());
+        }
+        let mut delta_phase = (raw_delta + 180.0).rem_euclid(360.0) - 180.0;
+        if delta_phase == -180.0 && raw_delta > 0.0 {
+            delta_phase = 180.0;
         }
         let phase = lo.phase_deg + delta_phase * weight;
-        Ok(Complex64::from_polar(magnitude, phase.to_radians()))
+        let z = Complex64::from_polar(magnitude, phase.to_radians());
+        if !z.re.is_finite() || !z.im.is_finite() {
+            return Err("interpolated impedance is non-finite".into());
+        }
+        Ok(z)
     }
 
     /// Resonance peak: (frequency Hz, magnitude Ω), parabola-refined.
     ///
     /// # Errors
-    /// Returns an error when the magnitude maximum sits on a sweep
-    /// edge (resonance not captured interior to the sweep).
+    /// Returns an error when the sweep is empty/malformed or the magnitude
+    /// maximum sits on a sweep edge (resonance not captured interior to the sweep).
     pub fn resonance_peak(&self) -> Result<(f64, f64), String> {
+        if self.points.len() < 3 {
+            return Err("impedance sweep needs at least 3 points for resonance peak".into());
+        }
+        if self.points.iter().any(|p| {
+            !p.frequency_hz.is_finite()
+                || p.frequency_hz <= 0.0
+                || !p.magnitude_ohm.is_finite()
+                || p.magnitude_ohm <= 0.0
+                || !p.phase_deg.is_finite()
+        }) || self
+            .points
+            .windows(2)
+            .any(|pair| pair[1].frequency_hz <= pair[0].frequency_hz)
+        {
+            return Err("impedance sweep must be finite, positive, and strictly increasing".into());
+        }
         let peak_index = self
             .points
             .iter()
             .enumerate()
             .max_by(|(_, a), (_, b)| a.magnitude_ohm.total_cmp(&b.magnitude_ohm))
             .map(|(index, _)| index)
-            .expect("sweep is validated non-empty");
+            .ok_or_else(|| "impedance sweep is empty".to_owned())?;
         if peak_index == 0 || peak_index + 1 >= self.points.len() {
             return Err("impedance peak is on a sweep edge; resonance not captured".into());
         }
@@ -218,12 +271,12 @@ impl ImpedanceSweep {
             self.points[peak_index + 1].magnitude_ohm,
         );
         let denominator = (x0 - x1) * (x0 - x2) * (x1 - x2);
-        if denominator == 0.0 {
+        if denominator == 0.0 || !denominator.is_finite() {
             return Ok((self.points[peak_index].frequency_hz, y1));
         }
         let a = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denominator;
         let b = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denominator;
-        if a >= 0.0 {
+        if !a.is_finite() || !b.is_finite() || a >= 0.0 {
             return Ok((self.points[peak_index].frequency_hz, y1));
         }
         let x_vertex = -b / (2.0 * a);
@@ -332,6 +385,16 @@ pub fn model_free_air_impedance(
     estimate: &ThieleSmallEstimate,
     frequency_hz: f64,
 ) -> Result<Complex64, String> {
+    if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
+        return Err("frequency must be finite and positive".into());
+    }
+    if !estimate.re_ohm.is_finite()
+        || estimate.re_ohm <= 0.0
+        || !estimate.le_h.is_finite()
+        || estimate.le_h < 0.0
+    {
+        return Err("voice-coil resistance and inductance must be finite and physical".into());
+    }
     let (Some(mms), Some(cms), Some(bl), Some(rms)) = (
         estimate.mms_kg,
         estimate.cms_m_per_n,
@@ -340,9 +403,23 @@ pub fn model_free_air_impedance(
     ) else {
         return Err("estimate lacks added-mass parameters".into());
     };
+    if !mms.is_finite()
+        || mms <= 0.0
+        || !cms.is_finite()
+        || cms <= 0.0
+        || !bl.is_finite()
+        || !rms.is_finite()
+        || rms < 0.0
+    {
+        return Err("mechanical Thiele-Small parameters must be finite and physical".into());
+    }
     let omega = std::f64::consts::TAU * frequency_hz;
     let mechanical = Complex64::new(rms, omega * mms - 1.0 / (omega * cms));
-    Ok(Complex64::new(estimate.re_ohm, omega * estimate.le_h) + bl.powi(2) / mechanical)
+    let z = Complex64::new(estimate.re_ohm, omega * estimate.le_h) + bl.powi(2) / mechanical;
+    if !z.re.is_finite() || !z.im.is_finite() {
+        return Err("modeled free-air impedance is non-finite".into());
+    }
+    Ok(z)
 }
 
 /// Extract Thiele-Small parameters from measured sweep(s).
@@ -356,7 +433,9 @@ pub fn estimate_thiele_small(inputs: &ExtractionInputs) -> Result<ThieleSmallEst
     if inputs.sd_m2 <= 0.0
         || !inputs.sd_m2.is_finite()
         || inputs.air_density_kg_per_m3 <= 0.0
+        || !inputs.air_density_kg_per_m3.is_finite()
         || inputs.sound_speed_m_per_s <= 0.0
+        || !inputs.sound_speed_m_per_s.is_finite()
     {
         return Err("extraction inputs must be positive and finite".into());
     }

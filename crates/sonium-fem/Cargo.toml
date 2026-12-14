@@ -63,6 +63,7 @@ sonium-qa-support.workspace = true
 sonium-sim-structural-mechanics.workspace = true
 toml.workspace = true
 criterion = { workspace = true }
+proptest = { workspace = true }
 sha2 = { workspace = true }
 
 [[example]]

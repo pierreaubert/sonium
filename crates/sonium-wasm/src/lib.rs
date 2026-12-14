@@ -175,7 +175,7 @@ pub use wasm_bindgen_rayon::init_thread_pool;
 /// dropped and `JsValue::NULL` marks the failure so native callers (and
 /// tests) still observe `Err`. Prefer this helper over `JsValue::from_str`
 /// in all fallible entry points.
-fn js_error(message: impl Into<String>) -> JsValue {
+pub(crate) fn js_error(message: impl Into<String>) -> JsValue {
     #[cfg(target_arch = "wasm32")]
     {
         JsValue::from_str(&message.into())
@@ -1931,14 +1931,7 @@ pub fn rt60_sabine(volume: f64, total_absorption: f64) -> f64 {
 ///
 /// More accurate than Sabine for rooms with higher absorption (α > 0.2)
 pub fn rt60_eyring(volume: f64, surface_area: f64, average_alpha: f64) -> f64 {
-    if average_alpha > 0.0 && average_alpha < 1.0 {
-        let clamped_alpha = average_alpha.min(0.99); // Prevent ln(0)
-        0.161 * volume / (-surface_area * (1.0 - clamped_alpha).ln())
-    } else if average_alpha >= 1.0 {
-        0.0 // Perfect absorption = no reverberation
-    } else {
-        f64::INFINITY // No absorption = infinite reverberation
-    }
+    acoustics::rt60_eyring(volume, surface_area, average_alpha)
 }
 
 /// Calculate critical distance (where direct and reverberant fields are equal)
@@ -1948,11 +1941,7 @@ pub fn rt60_eyring(volume: f64, surface_area: f64, average_alpha: f64) -> f64 {
 /// At distances less than r_c, direct sound dominates.
 /// At distances greater than r_c, reverberant sound dominates.
 pub fn critical_distance(volume: f64, rt60: f64) -> f64 {
-    if rt60 > 0.0 {
-        0.057 * (volume / rt60).sqrt()
-    } else {
-        f64::INFINITY // No reverberation = direct sound always dominates
-    }
+    acoustics::critical_distance(volume, rt60)
 }
 
 /// Calculate room acoustics for a rectangular room with given wall materials
@@ -4373,10 +4362,14 @@ impl RoomSimulatorWasm {
             console_log!("Computing impulse response...");
             let ir_config = &self.config.visualization.impulse_response;
 
-            // If duration not set, use RT60 + 100ms if available, otherwise default
-            let ir_duration = ir_config
-                .duration
-                .or_else(|| room_acoustics.as_ref().map(|ra| ra.rt60_eyring + 0.1));
+            // If duration not set, use RT60 + 100ms when finite (clamped to avoid
+            // unbounded allocations in nearly rigid rooms), otherwise default.
+            let ir_duration = ir_config.duration.or_else(|| {
+                room_acoustics.as_ref().and_then(|ra| {
+                    (ra.rt60_eyring.is_finite() && ra.rt60_eyring >= 0.0)
+                        .then_some((ra.rt60_eyring + 0.1).min(10.0))
+                })
+            });
 
             let config_with_duration = ImpulseResponseConfig {
                 duration: ir_duration,
@@ -5286,6 +5279,9 @@ pub fn get_room_modes(
 /// f_s ≈ 2000 * sqrt(0.5 / V) for typical furnished rooms
 #[wasm_bindgen]
 pub fn get_schroeder_frequency(volume: f64, rt60: f64) -> f64 {
+    if !volume.is_finite() || volume <= 0.0 || !rt60.is_finite() || rt60 < 0.0 {
+        return 0.0;
+    }
     2000.0 * (rt60 / volume).sqrt()
 }
 
@@ -5309,13 +5305,27 @@ pub fn get_schroeder_frequency(volume: f64, rt60: f64) -> f64 {
 /// * `frequency` - Reference frequency for absorption (typically 1000 Hz)
 #[wasm_bindgen]
 pub fn get_rt60(width: f64, depth: f64, height: f64, average_absorption: f64) -> String {
+    if !width.is_finite()
+        || !depth.is_finite()
+        || !height.is_finite()
+        || !average_absorption.is_finite()
+        || width <= 0.0
+        || depth <= 0.0
+        || height <= 0.0
+        || !(0.0..=1.0).contains(&average_absorption)
+    {
+        return serde_json::json!({
+            "error": "Room dimensions must be finite and positive, and average_absorption must be in [0, 1]"
+        })
+        .to_string();
+    }
     let volume = width * depth * height;
     let surface_area = 2.0 * (width * depth + width * height + depth * height);
     let total_absorption = average_absorption * surface_area;
 
     let rt60_sab = rt60_sabine(volume, total_absorption);
     let rt60_eyr = rt60_eyring(volume, surface_area, average_absorption);
-    let schroeder_freq = 2000.0 * (rt60_eyr / volume).sqrt();
+    let schroeder_freq = get_schroeder_frequency(volume, rt60_eyr);
     let crit_dist = critical_distance(volume, rt60_eyr);
 
     let result = RoomAcoustics {
@@ -5361,7 +5371,9 @@ pub fn compute_impulse_response(input_json: &str) -> String {
 
     let input: IrInput = match serde_json::from_str(input_json) {
         Ok(v) => v,
-        Err(e) => return format!(r#"{{"error": "Invalid JSON: {}"}}"#, e),
+        Err(e) => {
+            return serde_json::json!({ "error": format!("Invalid JSON: {e}") }).to_string();
+        }
     };
 
     if input.frequencies.len() != input.magnitudes.len()

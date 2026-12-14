@@ -350,6 +350,9 @@ impl BhCurveData {
     /// tabulated data should extend into the saturated regime so
     /// the final slope approximates the `1/µ0` asymptote.
     pub fn field_strength(&self, flux_density_t: f64) -> f64 {
+        if self.points.len() < 2 || !flux_density_t.is_finite() {
+            return f64::NAN;
+        }
         let b = flux_density_t.abs();
         let seg = self.segment(b);
         let p0 = self.points[seg];
@@ -358,6 +361,9 @@ impl BhCurveData {
 
     /// Secant reluctivity `ν = H/B` (origin defined by the first slope).
     pub fn reluctivity(&self, flux_density_t: f64) -> f64 {
+        if self.points.len() < 2 || !flux_density_t.is_finite() {
+            return f64::NAN;
+        }
         let b = flux_density_t.abs();
         if b <= f64::EPSILON {
             self.segment_slope(0)
@@ -368,6 +374,9 @@ impl BhCurveData {
 
     /// Differential reluctivity `dH/dB` (Newton tangent).
     pub fn differential_reluctivity(&self, flux_density_t: f64) -> f64 {
+        if self.points.len() < 2 || !flux_density_t.is_finite() {
+            return f64::NAN;
+        }
         self.segment_slope(self.segment(flux_density_t.abs()))
     }
 }

@@ -86,10 +86,12 @@ pub fn rigid_shoebox_zero_mode_pressure_reference(
 
     let volume = dimensions.iter().product::<f64>();
     let omega = 2.0 * PI * frequency_hz;
-    Ok(Complex64::new(
-        -speed_of_sound * speed_of_sound / (volume * omega * omega),
-        0.0,
-    ))
+    let denom = volume * omega * omega;
+    let pressure = Complex64::new(-speed_of_sound * speed_of_sound / denom, 0.0);
+    if !pressure.re.is_finite() || !pressure.im.is_finite() {
+        bail!("zero-mode reference pressure overflowed or became non-finite");
+    }
+    Ok(pressure)
 }
 
 /// Return the analytical rigid-walled shoebox frequency for one mode.
@@ -108,7 +110,11 @@ pub fn rigid_shoebox_mode_frequency_reference(
         .zip(dimensions)
         .map(|(index, dimension)| (index as f64 / dimension).powi(2))
         .sum::<f64>();
-    Ok(0.5 * speed_of_sound * squared_wavenumber.sqrt())
+    let frequency = 0.5 * speed_of_sound * squared_wavenumber.sqrt();
+    if !frequency.is_finite() {
+        bail!("shoebox mode frequency overflowed or became non-finite");
+    }
+    Ok(frequency)
 }
 
 fn validate_shoebox_reference_inputs(dimensions: [f64; 3], speed_of_sound: f64) -> Result<()> {
@@ -378,7 +384,7 @@ pub fn run_modal_convergence_with_config(
     let mut mode_counts = [0; 3];
     let mut pressures = [Complex64::new(0.0, 0.0); 3];
     for (level, &cutoff) in cutoff_frequencies_hz.iter().enumerate() {
-        let modes = build_modes(dimensions, simulation.speed_of_sound, cutoff);
+        let modes = build_modes(dimensions, simulation.speed_of_sound, cutoff)?;
         mode_counts[level] = modes.len();
         pressures[level] = source_gain
             * modal_pressure(
@@ -438,7 +444,12 @@ pub fn run_fast_hybrid_with_config(
     if !simulation.speed_of_sound.is_finite() || simulation.speed_of_sound <= 0.0 {
         bail!("speed of sound must be positive and finite");
     }
+    /// Upper bound on image-source reflection order to prevent cubic loop blowup
+    /// and integer overflow in `axis_images` capacity calculation.
+    const MAX_IMAGE_ORDER: usize = 256;
+
     if config.image_order == 0
+        || config.image_order > MAX_IMAGE_ORDER
         || !config.modal_damping_floor.is_finite()
         || config.modal_damping_floor <= 0.0
         || !config.modal_frequency_margin.is_finite()
@@ -450,30 +461,53 @@ pub fn run_fast_hybrid_with_config(
         || !config.max_transition_hz.is_finite()
         || config.max_transition_hz < config.min_transition_hz
     {
-        bail!("fast-hybrid accuracy controls must be positive and ordered");
+        bail!("fast-hybrid accuracy controls must be positive, bounded, and ordered");
     }
-    if simulation
-        .frequencies
-        .iter()
-        .any(|&frequency| !frequency.is_finite() || frequency <= 0.0)
+    if simulation.frequencies.is_empty()
+        || simulation
+            .frequencies
+            .iter()
+            .any(|&frequency| !frequency.is_finite() || frequency <= 0.0)
     {
-        bail!("frequencies must be positive and finite");
+        bail!("frequencies must be non-empty, positive, and finite");
+    }
+    if simulation.sources.iter().any(|source| {
+        ![source.position.x, source.position.y, source.position.z]
+            .into_iter()
+            .all(f64::is_finite)
+            || !source.amplitude.is_finite()
+            || source.amplitude < 0.0
+    }) {
+        bail!("source positions must be finite and amplitudes must be finite and non-negative");
+    }
+    if simulation.listening_positions.iter().any(|point| {
+        ![point.x, point.y, point.z]
+            .into_iter()
+            .all(f64::is_finite)
+    }) {
+        bail!("listening positions must be finite");
     }
 
     let volume = dimensions.iter().product::<f64>();
+    if !volume.is_finite() || volume <= 0.0 {
+        bail!("room volume must be finite and positive");
+    }
     let rt60 = eyring_rt60(
         &simulation.boundaries,
         dimensions,
         volume,
         simulation.speed_of_sound,
     )?;
+    if !rt60.is_finite() || rt60 <= 0.0 {
+        bail!("fast-hybrid Eyring RT60 must be finite and positive");
+    }
     let transition =
         (2000.0 * (rt60 / volume).sqrt()).clamp(config.min_transition_hz, config.max_transition_hz);
     let modes = build_modes(
         dimensions,
         simulation.speed_of_sound,
         transition * config.modal_frequency_margin,
-    );
+    )?;
 
     let mut pressures = vec![
         vec![
@@ -517,8 +551,14 @@ pub fn run_fast_hybrid_with_config(
                 } else {
                     Complex64::new(0.0, 0.0)
                 };
-                pressures[source_idx][listener_idx][frequency_idx] =
+                let pressure =
                     source_gain * (modal_weight * modal + (1.0 - modal_weight) * images);
+                if !pressure.re.is_finite() || !pressure.im.is_finite() {
+                    bail!(
+                        "fast-hybrid pressure became non-finite at frequency {frequency} Hz"
+                    );
+                }
+                pressures[source_idx][listener_idx][frequency_idx] = pressure;
             }
         }
     }
@@ -531,8 +571,30 @@ pub fn run_fast_hybrid_with_config(
     ))
 }
 
-fn build_modes(dimensions: [f64; 3], c: f64, maximum_frequency: f64) -> Vec<Mode> {
-    let limits = dimensions.map(|length| (2.0 * maximum_frequency * length / c).ceil() as usize);
+fn build_modes(dimensions: [f64; 3], c: f64, maximum_frequency: f64) -> Result<Vec<Mode>> {
+    // Upper bound on per-axis mode index product to prevent runaway allocation
+    // or multi-minute loops when callers pass extreme room dimensions or cutoffs.
+    const MAX_MODE_GRID_CELLS: u64 = 10_000_000;
+
+    if !maximum_frequency.is_finite() || maximum_frequency < 0.0 {
+        bail!("modal cutoff frequency must be finite and non-negative");
+    }
+    let mut limits = [0usize; 3];
+    let mut grid_cells: u64 = 1;
+    for (axis, &length) in dimensions.iter().enumerate() {
+        let raw = (2.0 * maximum_frequency * length / c).ceil();
+        if !raw.is_finite() || raw < 0.0 || raw > MAX_MODE_GRID_CELLS as f64 {
+            bail!("modal basis dimension exceeds safe enumeration limit");
+        }
+        let limit = raw as usize;
+        limits[axis] = limit;
+        grid_cells = grid_cells
+            .checked_mul(limit as u64 + 1)
+            .ok_or_else(|| anyhow::anyhow!("modal basis grid overflows safe limit"))?;
+        if grid_cells > MAX_MODE_GRID_CELLS {
+            bail!("modal basis grid exceeds safe enumeration limit");
+        }
+    }
     let mut modes = Vec::new();
     for nx in 0..=limits[0] {
         for ny in 0..=limits[1] {
@@ -559,7 +621,7 @@ fn build_modes(dimensions: [f64; 3], c: f64, maximum_frequency: f64) -> Vec<Mode
             }
         }
     }
-    modes
+    Ok(modes)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -732,13 +794,24 @@ fn eyring_rt60(
         ),
     ];
     let total_area: f64 = surfaces.iter().map(|(_, area)| area).sum();
+    if !total_area.is_finite() || total_area <= 0.0 || !volume.is_finite() || volume <= 0.0 {
+        bail!("room surface area and volume must be finite and positive");
+    }
     let mut absorbed = 0.0;
     for (surface, area) in surfaces {
         absorbed +=
             area * (1.0 - reflection(surface, 500.0, speed_of_sound)?.norm_sqr()).clamp(0.0, 1.0);
     }
-    let mean_alpha = (absorbed / total_area).clamp(1e-4, 0.999);
-    Ok(0.161 * volume / (-total_area * (1.0 - mean_alpha).ln()))
+    let ratio = absorbed / total_area;
+    if !ratio.is_finite() {
+        bail!("mean room absorption is non-finite");
+    }
+    let mean_alpha = ratio.clamp(1e-4, 0.999);
+    let rt60 = 0.161 * volume / (-total_area * (1.0 - mean_alpha).ln());
+    if !rt60.is_finite() || rt60 <= 0.0 {
+        bail!("Eyring RT60 overflowed or became non-finite");
+    }
+    Ok(rt60)
 }
 
 fn wall_reflections(
@@ -1069,7 +1142,7 @@ mod tests {
         let dimensions = [4.0, 5.0, 6.0];
         let speed_of_sound = 343.0;
         let maximum_frequency = 60.0;
-        let modes = build_modes(dimensions, speed_of_sound, maximum_frequency);
+        let modes = build_modes(dimensions, speed_of_sound, maximum_frequency).unwrap();
 
         // This list is intentionally independent of build_modes' enumeration.
         // It covers every mode below 60 Hz for this asymmetric shoebox, including

@@ -1376,6 +1376,9 @@ pub(crate) fn symmetric_eigen_ql(
 /// (with `e[0] = 0`). Shared with the divide-and-conquer path
 /// ([`crate::divide_conquer`]).
 pub(crate) fn householder_tridiag(a: &mut [f64], n: usize, d: &mut [f64], e: &mut [f64]) {
+    if n == 0 {
+        return;
+    }
     for i in (1..n).rev() {
         let l = i - 1;
         let mut h = 0.0;

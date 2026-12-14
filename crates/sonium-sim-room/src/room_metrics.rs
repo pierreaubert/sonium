@@ -27,9 +27,11 @@ pub const MIN_SPL_DB: f64 = -120.0;
 /// exporters from drifting apart.
 pub fn peak_pressure_to_spl(pressure: Complex64) -> f64 {
     let magnitude = pressure.norm();
-    if magnitude > MIN_PEAK_PRESSURE_PA {
+    if magnitude.is_finite() && magnitude > MIN_PEAK_PRESSURE_PA {
         let rms_pressure = magnitude / SQRT_2;
-        20.0 * (rms_pressure / ACOUSTIC_REFERENCE_PRESSURE_PA).log10()
+        // Subtract in the log domain so large finite pressures near f64::MAX
+        // do not overflow when divided by the 20 µPa reference.
+        20.0 * (rms_pressure.log10() - ACOUSTIC_REFERENCE_PRESSURE_PA.log10())
     } else {
         MIN_SPL_DB
     }

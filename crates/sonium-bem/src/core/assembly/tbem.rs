@@ -5229,20 +5229,16 @@ mod cuda_path {
         let (sub_points, sub_weights) = gauss_legendre(quadrature.subelement_gauss_order);
         for edge in 0..3 {
             let next = (edge + 1) % 3;
-            let ig2 = edge + 3;
-            for subtriangle in 0..quadrature.subtriangles_per_section {
-                let area_scale = 1.0 / 24.0 / quadrature.subtriangles_per_section as f64;
-                let (ssub, tsub) = if subtriangle == 0 {
-                    (
-                        [1.0 / 3.0, CSI6[edge], CSI6[ig2]],
-                        [1.0 / 3.0, ETA6[edge], ETA6[ig2]],
-                    )
-                } else {
-                    (
-                        [1.0 / 3.0, CSI6[ig2], CSI6[next]],
-                        [1.0 / 3.0, ETA6[ig2], ETA6[next]],
-                    )
-                };
+            let nsec2 = quadrature.subtriangles_per_section;
+            for subtriangle in 0..nsec2 {
+                let area_scale = 1.0 / 24.0 / nsec2 as f64;
+                let t0 = subtriangle as f64 / nsec2 as f64;
+                let t1 = (subtriangle + 1) as f64 / nsec2 as f64;
+                let s0 = CSI6[edge] + t0 * (CSI6[next] - CSI6[edge]);
+                let s1 = CSI6[edge] + t1 * (CSI6[next] - CSI6[edge]);
+                let e0 = ETA6[edge] + t0 * (ETA6[next] - ETA6[edge]);
+                let e1 = ETA6[edge] + t1 * (ETA6[next] - ETA6[edge]);
+                let (ssub, tsub) = ([1.0 / 3.0, s0, s1], [1.0 / 3.0, e0, e1]);
                 for (i, &sga) in sub_points.iter().enumerate() {
                     for (j, &tga) in sub_points.iter().enumerate() {
                         let xi = 0.5 * (1.0 - sga) * ssub[0]

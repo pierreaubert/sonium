@@ -146,7 +146,7 @@ impl Elastic {
             reason,
         };
         let check_nu = |nu: f64, field: &'static str| -> Result<(), MaterialError> {
-            if !nu.is_finite() || !(-1.0..0.5).contains(&nu) {
+            if !nu.is_finite() || nu <= -1.0 || nu >= 0.5 {
                 return Err(bad(
                     field,
                     format!("Poisson ratio {nu} must lie in (-1, 0.5)"),

@@ -187,15 +187,18 @@ fn quad_corner_ratio(v: &[Point]) -> f64 {
 
 fn hex_corner_ratio(v: &[Point]) -> f64 {
     // Minimum corner-Jacobian / (||e1||·||e2||·||e3||) — 1 for a unit cube.
+    // At the top corners (4..8) the vertical edge points in -z, so reverse
+    // the two in-face edges to keep a right-handed local trihedron (matches
+    // `validate::is_well_oriented`).
     const NEIGH: [[usize; 3]; 8] = [
         [1, 3, 4],
         [2, 0, 5],
         [3, 1, 6],
         [0, 2, 7],
-        [5, 7, 0],
-        [6, 4, 1],
-        [7, 5, 2],
-        [4, 6, 3],
+        [7, 5, 0],
+        [4, 6, 1],
+        [5, 7, 2],
+        [6, 4, 3],
     ];
     let mut q_min = f64::INFINITY;
     for (i, neigh) in NEIGH.iter().enumerate() {

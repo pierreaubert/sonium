@@ -611,10 +611,10 @@ where
     };
     let mut op_counts = KrylovOpCounts::default();
 
-    let b_norm = vector_norm(b);
+    let mut b_norm = vector_norm(b);
     op_counts.norm_count += 1;
     let tol_threshold = T::Real::from_f64(1e-15).unwrap();
-    if b_norm < tol_threshold {
+    if b_norm < tol_threshold && x0.is_none() {
         return BiCgstabSolution {
             x,
             iterations: 0,
@@ -640,6 +640,24 @@ where
     } else {
         b.to_vec()
     };
+    if b_norm < tol_threshold {
+        let init_norm = vector_norm(&r);
+        op_counts.norm_count += 1;
+        if init_norm < tol_threshold {
+            return BiCgstabSolution {
+                x,
+                iterations: 0,
+                residual: T::Real::zero(),
+                estimated_residual: T::Real::zero(),
+                backward_error: T::Real::infinity(),
+                attainable_accuracy: AccuracyStatus::NotChecked,
+                converged: true,
+                status: SolverStatus::Converged,
+                op_counts,
+            };
+        }
+        b_norm = T::Real::one();
+    }
     let initial_rel_residual = vector_norm(&r) / b_norm;
     op_counts.norm_count += 1;
     if initial_rel_residual < config.tolerance {

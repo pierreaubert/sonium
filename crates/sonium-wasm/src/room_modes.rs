@@ -177,11 +177,34 @@ pub fn calculate_modal_pressure(
     max_mode_order: u32,
     modal_damping: f64,
 ) -> Complex64 {
+    if !frequency.is_finite()
+        || frequency <= 0.0
+        || !room_width.is_finite()
+        || room_width <= 0.0
+        || !room_depth.is_finite()
+        || room_depth <= 0.0
+        || !room_height.is_finite()
+        || room_height <= 0.0
+        || !speed_of_sound.is_finite()
+        || speed_of_sound <= 0.0
+        || !modal_damping.is_finite()
+        || !source.x.is_finite()
+        || !source.y.is_finite()
+        || !source.z.is_finite()
+        || !listener.x.is_finite()
+        || !listener.y.is_finite()
+        || !listener.z.is_finite()
+    {
+        return Complex64::new(0.0, 0.0);
+    }
     let volume = room_width * room_depth * room_height;
     let omega = 2.0 * PI * frequency;
     let omega_sq = omega * omega;
     let c_sq = speed_of_sound * speed_of_sound;
     let prefactor = c_sq / volume;
+    if !prefactor.is_finite() || !omega_sq.is_finite() || omega_sq == 0.0 {
+        return Complex64::new(0.0, 0.0);
+    }
     let mut modal_sum = Complex64::new(0.0, 0.0);
 
     for n in 0..=max_mode_order {
@@ -192,6 +215,9 @@ pub fn calculate_modal_pressure(
                 let pz = p as f64 / room_height;
                 let omega_n = speed_of_sound * PI * (nx * nx + my * my + pz * pz).sqrt();
                 let omega_n_sq = omega_n * omega_n;
+                if !omega_n.is_finite() || !omega_n_sq.is_finite() {
+                    continue;
+                }
                 let mode_freq = omega_n / (2.0 * PI);
 
                 // Keep the rigid (0,0,0) mode in the low-frequency response.
@@ -219,15 +245,27 @@ pub fn calculate_modal_pressure(
                 // dependence on ζ made *more* damping produce a sharper pole.
                 let delta_n = modal_damping.max(0.0) * omega_n;
                 let denominator = Complex64::new(omega_n_sq - omega_sq, -2.0 * delta_n * omega);
+                if !denominator.re.is_finite()
+                    || !denominator.im.is_finite()
+                    || denominator.norm_sqr() == 0.0
+                {
+                    continue;
+                }
                 let transfer_function = Complex64::new(1.0, 0.0) / denominator;
 
                 let mode_amplitude = mode_norm * source_mode * listener_mode;
-                modal_sum += transfer_function * mode_amplitude;
+                let contribution = transfer_function * mode_amplitude;
+                if contribution.re.is_finite() && contribution.im.is_finite() {
+                    modal_sum += contribution;
+                }
             }
         }
     }
 
     modal_sum *= prefactor;
+    if !modal_sum.re.is_finite() || !modal_sum.im.is_finite() {
+        return Complex64::new(0.0, 0.0);
+    }
     // The eigenfunctions already describe the standing-wave spatial phase;
     // an additional free-field phase would double-count propagation and break
     // reciprocity of the modal field.
@@ -240,7 +278,7 @@ pub fn hybrid_crossover_weight(
     schroeder_frequency: f64,
     crossover_width_octaves: f64,
 ) -> f64 {
-    if !frequency.is_finite() || !schroeder_frequency.is_finite() {
+    if !frequency.is_finite() || !schroeder_frequency.is_finite() || frequency <= 0.0 {
         return 0.0;
     }
     if schroeder_frequency <= 0.0 {

@@ -122,7 +122,7 @@ impl AdaptiveState {
 
     #[wasm_bindgen]
     pub fn report_frame_time(&mut self, frame_time_ms: f64) {
-        if !self.auto_adjust {
+        if !self.auto_adjust || !frame_time_ms.is_finite() || frame_time_ms < 0.0 {
             return;
         }
 

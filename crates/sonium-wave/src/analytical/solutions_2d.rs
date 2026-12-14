@@ -272,9 +272,13 @@ pub fn cylinder_scattering_2d(
             let mut scattered = Complex64::new(0.0, 0.0);
 
             for n in 0..num_terms {
+                let coeff = coefficients[n];
+                if coeff.re == 0.0 && coeff.im == 0.0 {
+                    continue;
+                }
                 let epsilon_n = if n == 0 { 1.0 } else { 2.0 };
                 let cos_term = (n as f64 * theta).cos();
-                let contribution = coefficients[n] * hankels[n];
+                let contribution = coeff * hankels[n];
                 scattered += contribution * (epsilon_n * cos_term);
             }
 
@@ -371,7 +375,13 @@ fn compute_rigid_cylinder_coefficients(ka: f64, num_terms: usize) -> Vec<Complex
         // i^n = exp(i*n*π/2)
         let i_power_n = Complex64::new((n_f64 * PI / 2.0).cos(), (n_f64 * PI / 2.0).sin());
 
-        let a_n = -jn_prime / hankel_prime * i_power_n;
+        // In the evanescent tail (n >> ka), Y_n'(ka) can overflow to +-Inf while
+        // J_n'(ka) is finite and tiny; the exact ratio J_n'(ka) / H_n'(ka) -> 0.
+        let a_n = if jn_prime.is_finite() && !yn_prime.is_finite() {
+            Complex64::new(0.0, 0.0)
+        } else {
+            -jn_prime / hankel_prime * i_power_n
+        };
 
         coefficients.push(a_n);
     }

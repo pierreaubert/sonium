@@ -460,9 +460,19 @@ pub fn compute_spinorama_curves_from_rms_pressure(
     for angle in 0..ANGLES_PER_PLANE {
         let row = measurement_angle_index_to_autoeq_row(angle);
         for (f, values) in pressure.iter().enumerate() {
-            let spl = |p: [f64; 2]| 20. * (p[0].hypot(p[1]) / 2e-5).max(1e-30).log10();
-            horizontal[row][f] = spl(values[angle]);
-            vertical[row][f] = spl(values[ANGLES_PER_PLANE + angle]);
+            let spl = |p: [f64; 2]| -> Result<f64, String> {
+                let mag = p[0].hypot(p[1]);
+                if !mag.is_finite() {
+                    return Err("RMS pressure magnitude overflowed".into());
+                }
+                let db = 20. * (mag / 2e-5).max(1e-30).log10();
+                if !db.is_finite() {
+                    return Err("RMS pressure SPL became non-finite".into());
+                }
+                Ok(db)
+            };
+            horizontal[row][f] = spl(values[angle])?;
+            vertical[row][f] = spl(values[ANGLES_PER_PLANE + angle])?;
         }
     }
     spinorama_from_planes(horizontal, vertical)
@@ -484,7 +494,7 @@ fn spinorama_from_planes(
     let lw = spin[0].clone();
     let er = spin[1].clone();
     let sp = spin[7].clone();
-    Ok(sonium_speaker_contract::radiation_result::SpinoramaCurves {
+    let curves = sonium_speaker_contract::radiation_result::SpinoramaCurves {
         on_axis_db: on,
         listening_window_db: lw.clone(),
         early_reflections_db: er.clone(),
@@ -492,7 +502,21 @@ fn spinorama_from_planes(
         estimated_in_room_db: spin[8].clone(),
         sound_power_di_db: lw.iter().zip(&sp).map(|(l, p)| l - p).collect(),
         early_reflections_di_db: lw.iter().zip(&er).map(|(l, e)| l - e).collect(),
-    })
+    };
+    let all_finite = curves
+        .on_axis_db
+        .iter()
+        .chain(&curves.listening_window_db)
+        .chain(&curves.early_reflections_db)
+        .chain(&curves.sound_power_db)
+        .chain(&curves.estimated_in_room_db)
+        .chain(&curves.sound_power_di_db)
+        .chain(&curves.early_reflections_di_db)
+        .all(|v| v.is_finite());
+    if !all_finite {
+        return Err("CEA-2034 spinorama curves overflowed or became non-finite".into());
+    }
+    Ok(curves)
 }
 
 /// Compute spinorama metrics from a simulation result.

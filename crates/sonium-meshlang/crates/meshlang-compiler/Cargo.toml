@@ -35,6 +35,7 @@ wasm-bindgen-test = { workspace = true }
 [dev-dependencies]
 sonium-qa-support.workspace = true
 criterion = { workspace = true }
+proptest = { workspace = true }
 tempfile = { workspace = true }
 
 [[bench]]

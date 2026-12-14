@@ -990,6 +990,12 @@ impl<T: ComplexField> IluPreconditioner<T> {
             });
         }
         matrix.validate_canonical_structure()?;
+        if matrix.num_rows != matrix.num_cols {
+            return Err(sonium_solvers_core::traits::SolverError::DimensionMismatch {
+                expected: matrix.num_rows,
+                got: matrix.num_cols,
+            });
+        }
         let preconditioner = Self::from_csr_with_config(matrix, config);
         let diagnostics = preconditioner.diagnostics();
         if diagnostics.non_finite_entries != 0 {

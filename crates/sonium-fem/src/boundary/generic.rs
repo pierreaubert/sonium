@@ -450,7 +450,9 @@ where
     S: FunctionSpace,
 {
     system.validate()?;
-    let dofs = space.boundary_dofs(mesh, boundary_marker);
+    let mut dofs = space.boundary_dofs(mesh, boundary_marker);
+    dofs.sort_unstable();
+    dofs.dedup();
     let dof_set: HashSet<usize> = dofs.iter().copied().collect();
     let space_coordinates = space.dof_coordinates(mesh);
 
@@ -465,6 +467,9 @@ where
             let point = coordinates
                 .get(dof)
                 .ok_or(BoundaryConditionError::MissingDofCoordinate { dof })?;
+            if point.iter().any(|value| !value.is_finite()) {
+                return Err(BoundaryConditionError::InvalidBoundaryGeometry { boundary: 0 });
+            }
             return Ok((point[0], point[1], point[2]));
         }
 
@@ -478,6 +483,9 @@ where
                 dof,
                 node: node_idx,
             })?;
+        if ![point.x, point.y, point.z].into_iter().all(f64::is_finite) {
+            return Err(BoundaryConditionError::InvalidBoundaryGeometry { boundary: 0 });
+        }
         Ok((point.x, point.y, point.z))
     };
 

@@ -5,19 +5,44 @@ use crate::data::{Curve, Frame, Mesh, Metric, Project, ResultData, Series, Surfa
 use std::error::Error;
 
 pub fn validate(p: &Project) -> Result<(), String> {
-    if p.parameters.contains_key("min_hz") && p.number("min_hz")? >= p.number("max_hz")? {
-        return Err("Sweep start must be lower than sweep end".into());
+    if p.parameters.contains_key("min_hz") {
+        let min_hz = p.number("min_hz")?;
+        let max_hz = p.number("max_hz")?;
+        if !min_hz.is_finite() || !max_hz.is_finite() || min_hz >= max_hz {
+            return Err("Sweep start must be lower than sweep end".into());
+        }
     }
-    if p.study == "bracket" && p.number("force")?.abs() <= f64::EPSILON {
-        return Err(
-            "The harmonic bracket study needs a nonzero tip force to define magnification".into(),
-        );
+    if p.simulator == "room" {
+        let z = p.number("slice_height")?;
+        let frequency = sonium_sim_room::scenarios::FrequencyConfig {
+            min_freq: 30.0,
+            max_freq: 120.0,
+            num_points: 2,
+            spacing: sonium_xem::FrequencySpacing::default(),
+        };
+        let scenario =
+            sonium_sim_room::scenarios::scenario_by_name_with_config(p.text("scenario")?, &frequency)
+                .ok_or("Unknown room preset")?;
+        let (_, _, height) = scenario.simulation.room.dimensions();
+        if !z.is_finite() || z <= 0.0 || z >= height {
+            return Err("Slice height must be inside the room".into());
+        }
     }
-    if p.simulator == "structural"
-        && p.study == "cylinder"
-        && p.number("inner_radius")? >= p.number("outer_radius")?
-    {
-        return Err("Inner radius must be smaller than outer radius".into());
+    if p.study == "bracket" {
+        let force = p.number("force")?;
+        if !force.is_finite() || force.abs() <= f64::EPSILON {
+            return Err(
+                "The harmonic bracket study needs a nonzero tip force to define magnification"
+                    .into(),
+            );
+        }
+    }
+    if p.simulator == "structural" && p.study == "cylinder" {
+        let inner = p.number("inner_radius")?;
+        let outer = p.number("outer_radius")?;
+        if !inner.is_finite() || !outer.is_finite() || inner >= outer {
+            return Err("Inner radius must be smaller than outer radius".into());
+        }
     }
     Ok(())
 }
@@ -195,6 +220,10 @@ fn flow(p: &Project) -> Result<ResultData, Box<dyn Error>> {
         return Ok(data);
     }
 
+    if p.study != "drag_opt" {
+        return Err(format!("Unknown flow study: {}", p.study).into());
+    }
+
     let config = DragShapeOptConfig {
         n_modes: p.number("n_modes")? as usize,
         max_outer_iterations: p.number("outer_iterations")? as usize,
@@ -202,7 +231,11 @@ fn flow(p: &Project) -> Result<ResultData, Box<dyn Error>> {
         ..base
     };
     let opt = optimise_drag(&config)?;
-    let reduction = (1.0 - opt.optimal_flow.drag / opt.initial_flow.drag) * 100.0;
+    let reduction = if opt.initial_flow.drag.is_finite() && opt.initial_flow.drag.abs() > 0.0 {
+        (1.0 - opt.optimal_flow.drag / opt.initial_flow.drag) * 100.0
+    } else {
+        0.0
+    };
     let mut data = result(
         p,
         "Native CPU/f64 Pironneau fixed-area drag minimisation on the steady incompressible Navier-Stokes channel flow (P1-P1, residual stabilisation, Picard/Oseen) for air (rho 1.225 kg/m3, mu 1.81e-5 Pa s). Profile: even Fourier cosines with analytic area constraint; drag gradient by forward finite differences; projected-gradient optimiser with exact area projection. Mesh morphs smoothly from the cylinder mesh within three radii. Steady, laminar claim only; optimum is mesh- and mode-count-dependent, not a measured product claim.",
@@ -282,6 +315,9 @@ fn structural(p: &Project) -> Result<ResultData, Box<dyn Error>> {
     if p.study == "cylinder" {
         return cylinder(p);
     }
+    if p.study != "bracket" {
+        return Err(format!("Unknown structural study: {}", p.study).into());
+    }
     let mut study = BracketStudy::introductory_bracket();
     study.geometry.length_m = p.number("length")?;
     study.geometry.height_m = p.number("height")?;
@@ -294,6 +330,9 @@ fn structural(p: &Project) -> Result<ResultData, Box<dyn Error>> {
     study.material.density_kg_m3 = p.number("density")?;
     study.material.damping_ratio = p.number("damping")?;
     let count = p.number("points")? as usize;
+    if count < 2 {
+        return Err("Harmonic samples must be at least 2".into());
+    }
     study.frequency_hz = (0..count)
         .map(|i| 20.0 * (100.0_f64).powf(i as f64 / (count - 1) as f64))
         .collect();
@@ -509,6 +548,9 @@ fn fan(p: &Project) -> Result<ResultData, Box<dyn Error>> {
         false,
     ));
     let count = p.number("rpm_points")? as usize;
+    if count < 2 {
+        return Err("RPM sweep samples must be at least 2".into());
+    }
     let rpms: Vec<_> = (0..count)
         .map(|i| config.operating_point.rpm * (0.5 + i as f64 / (count - 1) as f64))
         .collect();
@@ -592,6 +634,9 @@ fn room(p: &Project) -> Result<ResultData, Box<dyn Error>> {
         run_fem_with_mesh_field_report(&scenario.simulation, &config)?;
     field.validate()?;
     let n = p.number("slice_side")? as usize;
+    if n < 2 {
+        return Err("Slice samples per side must be at least 2".into());
+    }
     let points: Vec<_> = (0..n)
         .flat_map(|j| {
             (0..n).map(move |i| {
@@ -822,6 +867,12 @@ fn remove_degenerate_display_triangles(mesh: &mut Mesh, values: &mut Vec<f64>) -
     let mut retained = Vec::new();
     let mut scalar = Vec::new();
     for (triangle, &value) in mesh.triangles.iter().zip(values.iter()) {
+        if triangle
+            .iter()
+            .any(|&i| (i as usize) >= mesh.positions.len())
+        {
+            continue;
+        }
         let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
         let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];

@@ -1379,6 +1379,7 @@ dependencies = [
  "ed25519-zebra",
  "meshlang-ast",
  "meshlang-parser",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -1396,6 +1397,7 @@ version = "0.3.0"
 dependencies = [
  "criterion",
  "meshlang-ast",
+ "proptest",
  "serde",
  "serde_json",
  "sonium-qa-support",
@@ -2586,6 +2588,7 @@ dependencies = [
  "log",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2660,6 +2663,7 @@ version = "0.3.0"
 dependencies = [
  "libloading 0.9.1",
  "num-complex 0.4.6",
+ "proptest",
  "serde",
  "serde_json",
  "sonium-bem",
@@ -2674,6 +2678,7 @@ name = "sonium-demo-workers"
 version = "0.3.0"
 dependencies = [
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2719,6 +2724,7 @@ dependencies = [
  "meshlang-ast",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2764,6 +2770,7 @@ name = "sonium-materials"
 version = "0.3.0"
 dependencies = [
  "num-complex 0.4.6",
+ "proptest",
  "serde",
  "serde_json",
  "sha2",
@@ -2784,6 +2791,7 @@ dependencies = [
  "mshio",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rand 0.9.5",
  "rayon",
  "robust",
@@ -2857,6 +2865,7 @@ dependencies = [
 name = "sonium-roomeq"
 version = "0.3.0"
 dependencies = [
+ "proptest",
  "serde",
  "serde_json",
 ]
@@ -2876,6 +2885,7 @@ dependencies = [
  "meshlang-compiler",
  "meshlang-parser",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2899,6 +2909,7 @@ version = "0.3.0"
 dependencies = [
  "clap",
  "cudarc",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2910,6 +2921,7 @@ name = "sonium-sim-motor"
 version = "0.2.0"
 dependencies = [
  "clap",
+ "proptest",
  "serde_json",
  "sonium-fem",
  "thiserror 2.0.21",
@@ -2922,6 +2934,7 @@ dependencies = [
  "clap",
  "meshlang-compiler",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2943,6 +2956,7 @@ dependencies = [
  "clap",
  "ed25519-zebra",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -2966,6 +2980,7 @@ dependencies = [
  "hound",
  "log",
  "num-complex 0.4.6",
+ "proptest",
  "rand 0.9.5",
  "rayon",
  "serde",
@@ -2997,6 +3012,7 @@ dependencies = [
  "meshlang-ast",
  "meshlang-parser",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -3027,6 +3043,7 @@ dependencies = [
  "half",
  "libc",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -3056,6 +3073,7 @@ version = "0.3.0"
 dependencies = [
  "meshlang-compiler",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -3084,6 +3102,7 @@ dependencies = [
  "log",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rand 0.9.5",
  "rayon",
  "serde",
@@ -3291,6 +3310,7 @@ dependencies = [
  "inotify",
  "libm",
  "num-complex 0.4.6",
+ "proptest",
  "quick-xml",
  "serde",
  "serde_json",
@@ -3304,6 +3324,7 @@ name = "sonium-topology"
 version = "0.3.0"
 dependencies = [
  "libc",
+ "proptest",
 ]
 
 [[package]]
@@ -3315,6 +3336,7 @@ dependencies = [
  "half",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",
@@ -3338,6 +3360,7 @@ dependencies = [
  "flate2",
  "hdf5",
  "num-complex 0.4.6",
+ "proptest",
  "rayon",
  "serde",
  "serde_json",

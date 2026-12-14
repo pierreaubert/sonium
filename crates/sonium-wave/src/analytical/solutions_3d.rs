@@ -350,15 +350,20 @@ pub fn sphere_scattering_3d(
                 // Spherical Bessel jₙ(kr)
                 let jn = spherical_bessel_j(n, kr);
 
-                // Spherical Hankel hₙ⁽¹⁾(kr) = jₙ(kr) + i*yₙ(kr)
-                let yn = spherical_bessel_y(n, kr);
-                let hn = Complex64::new(jn, yn);
+                // Skip 0 * h_n(kr) so evanescent-tail y_n overflow cannot yield NaN.
+                let scattered_term = if coeff.re == 0.0 && coeff.im == 0.0 {
+                    Complex64::new(0.0, 0.0)
+                } else {
+                    let yn = spherical_bessel_y(n, kr);
+                    let hn = Complex64::new(jn, yn);
+                    *coeff * hn
+                };
 
                 // Legendre polynomial Pₙ(cos θ)
                 let pn = legendre_p(n, cos_theta);
 
                 // Add term
-                total += prefactor * i_power_n * (jn - coeff * hn) * pn;
+                total += prefactor * i_power_n * (Complex64::new(jn, 0.0) - scattered_term) * pn;
             }
 
             pressure.push(total);
@@ -767,37 +772,29 @@ pub fn classify_regime(ka: f64) -> &'static str {
 /// aₙ = jₙ'(ka) / hₙ⁽¹⁾'(ka)
 /// ```
 fn compute_rigid_sphere_coefficients(ka: f64, num_terms: usize) -> Vec<Complex64> {
+    if num_terms == 0 {
+        return Vec::new();
+    }
+    let j_primes = crate::special::spherical::spherical_bessel_j_derivative(num_terms, ka);
+    let y_vals = crate::special::spherical::spherical_bessel_y(num_terms + 1, ka);
+
     let mut coefficients = Vec::with_capacity(num_terms);
-
     for n in 0..num_terms {
-        let n_f64 = n as f64;
-
-        // Spherical Bessel and derivatives
-        let jn = spherical_bessel_j(n, ka);
-        let yn = spherical_bessel_y(n, ka);
-
-        // Derivatives: jₙ'(x) = jₙ₋₁(x) - (n+1)/x * jₙ(x)
-        let jn_minus_1 = if n > 0 {
-            spherical_bessel_j(n - 1, ka)
+        let jn_prime = j_primes[n];
+        let yn_prime = if n == 0 {
+            -y_vals[1]
         } else {
-            // j₋₁(x) = cos(x)/x
-            ka.cos() / ka
+            y_vals[n - 1] - (n as f64 + 1.0) / ka * y_vals[n]
         };
-        let jn_prime = jn_minus_1 - (n_f64 + 1.0) / ka * jn;
 
-        // Same for yₙ
-        let yn_minus_1 = if n > 0 {
-            spherical_bessel_y(n - 1, ka)
+        // In the evanescent tail (n >> ka), y_n'(ka) can overflow to +-Inf while
+        // j_n'(ka) is finite and tiny; the exact ratio j_n'(ka) / h_n'(ka) -> 0.
+        let a_n = if jn_prime.is_finite() && !yn_prime.is_finite() {
+            Complex64::new(0.0, 0.0)
         } else {
-            // y₋₁(x) = sin(x)/x
-            ka.sin() / ka
+            let hn_prime = Complex64::new(jn_prime, yn_prime);
+            Complex64::new(jn_prime, 0.0) / hn_prime
         };
-        let yn_prime = yn_minus_1 - (n_f64 + 1.0) / ka * yn;
-
-        // Hankel derivative
-        let hn_prime = Complex64::new(jn_prime, yn_prime);
-
-        let a_n = Complex64::new(jn_prime, 0.0) / hn_prime;
 
         coefficients.push(a_n);
     }
@@ -809,90 +806,17 @@ fn compute_rigid_sphere_coefficients(ka: f64, num_terms: usize) -> Vec<Complex64
 ///
 /// Relation to cylindrical Bessel: jₙ(x) = √(π/2x) * J_{n+1/2}(x)
 ///
-/// Uses Miller's downward recurrence for numerical stability.
+/// Delegates to the rescaled Miller / upward recurrence in
+/// `crate::special::spherical::spherical_bessel_j`.
 pub fn spherical_bessel_j(n: usize, x: f64) -> f64 {
-    if x.abs() < 1e-10 {
-        return if n == 0 { 1.0 } else { 0.0 };
-    }
-
-    // Taylor series for small x: the direct n = 1 formula below computes
-    // sin(x)/x^2 - cos(x)/x, whose terms agree to ~2*log10(1/|x|) digits
-    // and cancel catastrophically (at x = 1e-8 the result keeps ~0 digits,
-    // corrupting recurrences such as j_n' built on top of it). The truncated
-    // series below holds full double precision through the branch cutoff.
-    if x.abs() < 1e-4 {
-        let x2 = x * x;
-        if n == 0 {
-            return 1.0 - x2 / 6.0 + x2 * x2 / 120.0;
-        }
-        if n == 1 {
-            return x * (1.0 / 3.0 - x2 / 30.0 + x2 * x2 / 840.0);
-        }
-    }
-
-    // For small x or small n, direct formulas
-    match n {
-        0 => x.sin() / x,
-        1 => x.sin() / (x * x) - x.cos() / x,
-        _ => {
-            // Miller's downward recurrence for stability when n > x
-            let start_n = n + (x.abs() as usize) + 20;
-
-            let mut j_next = 0.0;
-            let mut j_curr = 1e-30;
-
-            let mut values = vec![0.0; start_n + 1];
-            values[start_n] = j_curr;
-
-            for k in (0..start_n).rev() {
-                let j_prev = (2 * k + 3) as f64 / x * j_curr - j_next;
-                values[k] = j_prev;
-                j_next = j_curr;
-                j_curr = j_prev;
-            }
-
-            // Normalize with whichever of j₀ or j₁ is farther from zero.
-            // Using j₀ alone is singular at every non-zero root of sin(x),
-            // even though the downward recurrence and the higher-order
-            // spherical Bessel functions remain well-defined there.
-            let true_j0 = x.sin() / x;
-            let true_j1 = x.sin() / (x * x) - x.cos() / x;
-            let scale = if true_j0.abs() >= true_j1.abs() {
-                true_j0 / values[0]
-            } else {
-                true_j1 / values[1]
-            };
-
-            values[n] * scale
-        }
-    }
+    crate::special::spherical::spherical_bessel_j(n + 1, x)[n]
 }
 
 /// Spherical Bessel function yₙ(x) (Neumann function)
 ///
 /// Relation: yₙ(x) = √(π/2x) * Y_{n+1/2}(x)
 pub fn spherical_bessel_y(n: usize, x: f64) -> f64 {
-    if x.abs() < 1e-10 {
-        return f64::NEG_INFINITY;
-    }
-
-    match n {
-        0 => -x.cos() / x,
-        1 => -x.cos() / (x * x) - x.sin() / x,
-        _ => {
-            // Upward recurrence (stable for y_n)
-            let mut y_nm2 = -x.cos() / x;
-            let mut y_nm1 = -x.cos() / (x * x) - x.sin() / x;
-
-            for k in 2..=n {
-                let y_n = (2 * k - 1) as f64 / x * y_nm1 - y_nm2;
-                y_nm2 = y_nm1;
-                y_nm1 = y_n;
-            }
-
-            y_nm1
-        }
-    }
+    crate::special::spherical::spherical_bessel_y(n + 1, x)[n]
 }
 
 /// Legendre polynomial Pₙ(x)
@@ -1342,8 +1266,12 @@ pub fn soft_sphere_scattering_3d(
         .map(|n| {
             let jn = spherical_bessel_j(n, ka);
             let yn = spherical_bessel_y(n, ka);
-            let hn = Complex64::new(jn, yn);
-            Complex64::new(jn, 0.0) / hn
+            if jn.is_finite() && !yn.is_finite() {
+                Complex64::new(0.0, 0.0)
+            } else {
+                let hn = Complex64::new(jn, yn);
+                Complex64::new(jn, 0.0) / hn
+            }
         })
         .collect();
 
@@ -1365,11 +1293,16 @@ pub fn soft_sphere_scattering_3d(
                 let i_power_n = Complex64::new((n_f64 * PI / 2.0).cos(), (n_f64 * PI / 2.0).sin());
 
                 let jn = spherical_bessel_j(n, kr);
-                let yn = spherical_bessel_y(n, kr);
-                let hn = Complex64::new(jn, yn);
+                let scattered_term = if coeff.re == 0.0 && coeff.im == 0.0 {
+                    Complex64::new(0.0, 0.0)
+                } else {
+                    let yn = spherical_bessel_y(n, kr);
+                    let hn = Complex64::new(jn, yn);
+                    *coeff * hn
+                };
                 let pn = legendre_p(n, cos_theta);
 
-                total += prefactor * i_power_n * (jn - coeff * hn) * pn;
+                total += prefactor * i_power_n * (Complex64::new(jn, 0.0) - scattered_term) * pn;
             }
 
             pressure.push(total);

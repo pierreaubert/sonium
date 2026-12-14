@@ -110,9 +110,20 @@ pub fn modal_loading_amplitude_pa(
     solidity: f64,
     harmonic: usize,
 ) -> f64 {
+    if !thrust_n.is_finite()
+        || !disk_area_m2.is_finite()
+        || disk_area_m2 <= 0.0
+        || !solidity.is_finite()
+    {
+        return f64::NAN;
+    }
     let pressure_jump = thrust_n / disk_area_m2;
     let argument = harmonic as f64 * std::f64::consts::PI * solidity;
-    pressure_jump * argument.sin() / argument
+    if argument.abs() < 1.0e-12 {
+        pressure_jump * (1.0 - argument * argument / 6.0)
+    } else {
+        pressure_jump * argument.sin() / argument
+    }
 }
 
 fn require_positive(field: &'static str, value: f64) -> Result<(), AnnularFwhError> {
@@ -198,7 +209,14 @@ pub fn annular_loading_tones(
     let blade_passing = blade_passing_frequency_hz(spec.blade_count, spec.rpm);
     let mut tones = Vec::with_capacity(spec.harmonics.len());
     for &harmonic in &spec.harmonics {
-        let order = -((harmonic.saturating_mul(spec.blade_count)) as i32);
+        let product = harmonic
+            .checked_mul(spec.blade_count)
+            .and_then(|value| i32::try_from(value).ok())
+            .ok_or(AnnularFwhError::InvalidSpec {
+                field: "harmonics",
+                requirement: "harmonic * blade_count must fit in i32",
+            })?;
+        let order = -product;
         let azimuthal = AzimuthalMode::new(order);
         let amplitude =
             modal_loading_amplitude_pa(spec.thrust_n, disk_area, spec.blade_solidity, harmonic);

@@ -9,10 +9,13 @@ pub struct IsotropicMaterial {
 
 impl IsotropicMaterial {
     pub fn new(youngs_modulus: f64, poisson_ratio: f64) -> Self {
-        assert!(youngs_modulus > 0.0, "Young's modulus must be positive");
         assert!(
-            (-1.0..0.5).contains(&poisson_ratio),
-            "Poisson ratio must be in (-1, 0.5)"
+            youngs_modulus.is_finite() && youngs_modulus > 0.0,
+            "Young's modulus must be finite and positive, got {youngs_modulus}"
+        );
+        assert!(
+            poisson_ratio.is_finite() && poisson_ratio > -1.0 && poisson_ratio < 0.5,
+            "Poisson ratio must be finite and in (-1, 0.5), got {poisson_ratio}"
         );
         Self {
             youngs_modulus,
@@ -151,7 +154,10 @@ pub struct ViscoelasticMaterial {
 
 impl ViscoelasticMaterial {
     pub fn new(elastic: IsotropicMaterial, loss_factor: f64) -> Self {
-        assert!(loss_factor >= 0.0, "Loss factor must be non-negative");
+        assert!(
+            loss_factor.is_finite() && loss_factor >= 0.0,
+            "Loss factor must be finite and non-negative, got {loss_factor}"
+        );
         Self {
             elastic,
             loss_factor,

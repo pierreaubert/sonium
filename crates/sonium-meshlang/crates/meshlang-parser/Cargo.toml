@@ -25,6 +25,7 @@ wasm-bindgen-test = { workspace = true }
 [dev-dependencies]
 sonium-qa-support.workspace = true
 criterion = { workspace = true }
+proptest = { workspace = true }
 
 [[bench]]
 name = "parser_bench"

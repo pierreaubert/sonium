@@ -2663,6 +2663,52 @@ fn validate_checked_config(config: &PcFanConfig) -> Result<(), PcFanCfdEvaluatio
 
     let thermal = config.thermal;
     require_envelope!(
+        config.blade_count >= 1,
+        "geometry",
+        "blade_count",
+        config.blade_count as f64
+    );
+    require_envelope!(
+        config.operating_point.rpm.is_finite() && config.operating_point.rpm > 0.0,
+        "operating_point",
+        "rpm",
+        config.operating_point.rpm
+    );
+    require_envelope!(
+        config.operating_point.air_density_kg_m3.is_finite()
+            && config.operating_point.air_density_kg_m3 > 0.0,
+        "operating_point",
+        "air_density_kg_m3",
+        config.operating_point.air_density_kg_m3
+    );
+    require_envelope!(
+        config.operating_point.speed_of_sound_m_s.is_finite()
+            && config.operating_point.speed_of_sound_m_s > 0.0,
+        "operating_point",
+        "speed_of_sound_m_s",
+        config.operating_point.speed_of_sound_m_s
+    );
+    require_envelope!(
+        config.dimensions.hub_radius_m.is_finite() && config.dimensions.hub_radius_m > 0.0,
+        "dimensions",
+        "hub_radius_m",
+        config.dimensions.hub_radius_m
+    );
+    require_envelope!(
+        config.dimensions.blade_tip_radius_m.is_finite()
+            && config.dimensions.blade_tip_radius_m > config.dimensions.hub_radius_m,
+        "dimensions",
+        "blade_tip_radius_m",
+        config.dimensions.blade_tip_radius_m
+    );
+    require_envelope!(
+        config.dimensions.shroud_inner_radius_m.is_finite()
+            && config.dimensions.shroud_inner_radius_m >= config.dimensions.blade_tip_radius_m,
+        "dimensions",
+        "shroud_inner_radius_m",
+        config.dimensions.shroud_inner_radius_m
+    );
+    require_envelope!(
         thermal.ambient_temperature_c.is_finite(),
         "thermal",
         "ambient_temperature_c",

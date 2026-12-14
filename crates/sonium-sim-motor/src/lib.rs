@@ -440,6 +440,47 @@ impl MotorSimulator {
         options: SimOptions,
         mesh_options: MotorMeshOptions,
     ) -> Result<Self, MotorSimError> {
+        if options.steps_per_period == 0 {
+            return Err(MotorSimError::Design(
+                "steps_per_period must be positive".to_string(),
+            ));
+        }
+        if !design.stack_length_m.is_finite() || design.stack_length_m <= 0.0 {
+            return Err(MotorSimError::Design(
+                "stack_length_m must be finite and positive".to_string(),
+            ));
+        }
+        if !design.rotor_outer_m.is_finite()
+            || design.rotor_outer_m <= 0.0
+            || !design.stator_inner_m.is_finite()
+            || design.stator_inner_m <= design.rotor_outer_m
+            || !design.stator_outer_m.is_finite()
+            || design.stator_outer_m <= design.stator_inner_m
+        {
+            return Err(MotorSimError::Design(
+                "radii must satisfy 0 < rotor_outer_m < stator_inner_m < stator_outer_m"
+                    .to_string(),
+            ));
+        }
+        if !design.wires_per_slot.is_finite() || design.wires_per_slot <= 0.0 {
+            return Err(MotorSimError::Design(
+                "wires_per_slot must be finite and positive".to_string(),
+            ));
+        }
+        if mesh_options.n_ring == 0
+            || mesh_options.n_outer == 0
+            || !mesh_options.gap_size_m.is_finite()
+            || mesh_options.gap_size_m <= 0.0
+            || !mesh_options.iron_size_m.is_finite()
+            || mesh_options.iron_size_m <= 0.0
+            || !mesh_options.outer_size_m.is_finite()
+            || mesh_options.outer_size_m <= 0.0
+        {
+            return Err(MotorSimError::Design(
+                "mesh options must have positive ring counts and finite positive element sizes"
+                    .to_string(),
+            ));
+        }
         let mut motor = build_motor_mesh(&design.polygons, &mesh_options)
             .map_err(|e| MotorSimError::Design(e.to_string()))?;
         motor
@@ -543,6 +584,19 @@ impl MotorSimulator {
     ///
     /// Propagates transient and post-processing failures.
     pub fn simulate(&mut self, point: OperatingPoint) -> Result<MotorReport, MotorSimError> {
+        if !point.i_phase_rms_a.is_finite() || point.i_phase_rms_a < 0.0 {
+            return Err(MotorSimError::Design(
+                "i_phase_rms_a must be finite and non-negative".to_string(),
+            ));
+        }
+        if !point.gamma_deg.is_finite()
+            || !point.rpm.is_finite()
+            || !point.coil_temp_c.is_finite()
+        {
+            return Err(MotorSimError::Design(
+                "operating point gamma_deg, rpm, and coil_temp_c must be finite".to_string(),
+            ));
+        }
         let daxis_deg = self.daxis_deg()?;
         let config = self.transient_config();
         let transient = run_current_drive_transient(
@@ -640,6 +694,11 @@ impl MotorSimulator {
         hi_deg: f64,
         iterations: usize,
     ) -> Result<MotorReport, MotorSimError> {
+        if !lo_deg.is_finite() || !hi_deg.is_finite() || lo_deg > hi_deg {
+            return Err(MotorSimError::Design(
+                "gamma search bracket must be finite with lo_deg <= hi_deg".to_string(),
+            ));
+        }
         let inv_phi = (5.0f64.sqrt() - 1.0) / 2.0;
         let (mut a, mut b) = (lo_deg, hi_deg);
         let mut c = b - inv_phi * (b - a);
@@ -696,6 +755,16 @@ impl MotorSimulator {
         housing_h_w_per_m2k: f64,
         t_ambient_c: f64,
     ) -> Result<ThermalReport, MotorSimError> {
+        if !housing_h_w_per_m2k.is_finite() || housing_h_w_per_m2k <= 0.0 {
+            return Err(MotorSimError::Design(
+                "housing_h_w_per_m2k must be finite and positive".to_string(),
+            ));
+        }
+        if !t_ambient_c.is_finite() {
+            return Err(MotorSimError::Design(
+                "t_ambient_c must be finite".to_string(),
+            ));
+        }
         let mesh = &self.motor.mesh;
         let centroids = element_centroids_m(mesh);
         let (mut k_t, mut keep) = (Vec::with_capacity(mesh.num_elements()), Vec::new());
@@ -761,12 +830,11 @@ impl MotorSimulator {
         };
         let result = solve_steady_thermal(mesh, &problem)?;
         let mean = |markers: &[i32]| -> f64 {
-            markers
+            let (sum, n) = markers
                 .iter()
                 .filter_map(|&m| marker_mean_temperature_c(mesh, &result.temperature_c, m))
-                .fold((0.0, 0usize), |(sum, n), t| (sum + t, n + 1))
-                .0
-                / markers.len().max(1) as f64
+                .fold((0.0, 0usize), |(sum, n), t| (sum + t, n + 1));
+            sum / n.max(1) as f64
         };
         Ok(ThermalReport {
             coil_mean_c: mean(&self.design.coil_markers(&self.motor)),
@@ -787,6 +855,11 @@ impl MotorSimulator {
     ///
     /// Propagates mechanical-solve failures.
     pub fn mech_check(&self, rpm: f64, delta_t_k: f64) -> Result<MechReport, MotorSimError> {
+        if !rpm.is_finite() || !delta_t_k.is_finite() {
+            return Err(MotorSimError::Design(
+                "rpm and delta_t_k must be finite".to_string(),
+            ));
+        }
         let steel = MechMaterial::Isotropic {
             youngs_modulus_pa: 200.0e9,
             poisson_ratio: 0.30,
@@ -843,9 +916,9 @@ impl MotorSimulator {
 fn power_balance(torque_nm: f64, omega_rad_s: f64, losses_w: f64) -> (f64, f64, f64) {
     let shaft_w = torque_nm * omega_rad_s;
     let terminal_w = shaft_w + losses_w;
-    let efficiency_pct = if shaft_w > 0.0 {
+    let efficiency_pct = if shaft_w > 0.0 && terminal_w > 0.0 {
         100.0 * shaft_w / terminal_w
-    } else if terminal_w < 0.0 {
+    } else if terminal_w < 0.0 && shaft_w < 0.0 {
         100.0 * terminal_w / shaft_w
     } else {
         0.0

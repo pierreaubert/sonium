@@ -321,7 +321,7 @@ impl PhysicsParams {
     /// The same zero-for-interior rule applies to every
     /// `burton_miller_beta_*` variant below.
     pub fn burton_miller_beta(&self) -> Complex64 {
-        if self.tau > 0.0 {
+        if self.tau > 0.0 && self.wave_number.is_finite() && self.wave_number > 0.0 {
             Complex64::new(0.0, self.harmonic_factor / self.wave_number)
         } else {
             Complex64::new(0.0, 0.0)
@@ -331,7 +331,7 @@ impl PhysicsParams {
     /// Derivative of the traditional Burton--Miller coupling with respect to
     /// wavenumber while speed, density, and geometry remain fixed.
     pub fn burton_miller_beta_wavenumber_derivative(&self) -> Complex64 {
-        if self.tau > 0.0 {
+        if self.tau > 0.0 && self.wave_number.is_finite() && self.wave_number > 0.0 {
             Complex64::new(
                 0.0,
                 -self.harmonic_factor / (self.wave_number * self.wave_number),
@@ -362,8 +362,9 @@ impl PhysicsParams {
     /// # Arguments
     /// * `k_ref` - Reference wavenumber (should be ~1/element_size for best conditioning)
     pub fn burton_miller_beta_bounded(&self, k_ref: f64) -> Complex64 {
-        if self.tau > 0.0 {
-            Complex64::new(0.0, self.harmonic_factor / (self.wave_number + k_ref))
+        let denom = self.wave_number + k_ref;
+        if self.tau > 0.0 && denom.is_finite() && denom > 0.0 {
+            Complex64::new(0.0, self.harmonic_factor / denom)
         } else {
             Complex64::new(0.0, 0.0)
         }
@@ -381,7 +382,13 @@ impl PhysicsParams {
     /// * `edge_e_magnitude` - Approximate magnitude of the edge E integral (~50-100 typical)
     /// * `min_beta_e` - Minimum acceptable |β*E| (default: 5.0 for good conditioning)
     pub fn burton_miller_beta_floored(&self, edge_e_magnitude: f64, min_beta_e: f64) -> Complex64 {
-        if self.tau > 0.0 {
+        if self.tau > 0.0
+            && self.wave_number.is_finite()
+            && self.wave_number > 0.0
+            && edge_e_magnitude.is_finite()
+            && edge_e_magnitude > 0.0
+            && min_beta_e.is_finite()
+        {
             // Traditional: η = 1/k
             let eta_traditional = 1.0 / self.wave_number;
 
@@ -405,9 +412,14 @@ impl PhysicsParams {
     /// # Arguments
     /// * `element_size` - Characteristic element size (edge length or sqrt(area))
     pub fn burton_miller_beta_optimal(&self, element_size: f64) -> Complex64 {
-        if self.tau > 0.0 {
+        if self.tau > 0.0 && element_size.is_finite() && element_size > 0.0 {
             let k_ref = 1.0 / element_size;
-            Complex64::new(0.0, self.harmonic_factor / (self.wave_number + k_ref))
+            let denom = self.wave_number + k_ref;
+            if denom.is_finite() && denom > 0.0 {
+                Complex64::new(0.0, self.harmonic_factor / denom)
+            } else {
+                Complex64::new(0.0, 0.0)
+            }
         } else {
             Complex64::new(0.0, 0.0)
         }
@@ -425,7 +437,7 @@ impl PhysicsParams {
     /// # Arguments
     /// * `scale` - Scaling factor (recommended: 2.0)
     pub fn burton_miller_beta_scaled(&self, scale: f64) -> Complex64 {
-        if self.tau > 0.0 {
+        if self.tau > 0.0 && self.wave_number.is_finite() && self.wave_number > 0.0 && scale.is_finite() {
             Complex64::new(0.0, self.harmonic_factor * scale / self.wave_number)
         } else {
             Complex64::new(0.0, 0.0)
@@ -447,7 +459,7 @@ impl PhysicsParams {
     /// # Returns
     /// Tuple of (beta, scale) where scale is the selected β scale factor
     pub fn burton_miller_beta_adaptive(&self, radius: f64) -> (Complex64, f64) {
-        if self.tau <= 0.0 {
+        if self.tau <= 0.0 || !self.wave_number.is_finite() || self.wave_number <= 0.0 {
             return (Complex64::new(0.0, 0.0), 1.0);
         }
 

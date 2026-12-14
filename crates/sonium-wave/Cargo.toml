@@ -43,6 +43,7 @@ sonium-bem.workspace = true
 sonium-qa-support.workspace = true
 approx = "0.5"
 criterion = { workspace = true }
+proptest = { workspace = true }
 
 [[bench]]
 name = "observation"

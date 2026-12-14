@@ -335,6 +335,13 @@ impl PropellerOperatingEnvelope {
         let disk_velocity_m_s = freestream_m_s + induced_velocity_m_s;
         let ideal_actuator_power_w = thrust * disk_velocity_m_s;
         let power_margin_w = self.shaft_power_w - ideal_actuator_power_w;
+        if !discriminant.is_finite()
+            || !induced_velocity_m_s.is_finite()
+            || !ideal_actuator_power_w.is_finite()
+            || !power_margin_w.is_finite()
+        {
+            return Err(PropellerOperatingEnvelopeError::InvalidFreestream);
+        }
         if power_margin_w < -POWER_ADMISSION_TOLERANCE {
             return Err(PropellerOperatingEnvelopeError::ExceedsShaftPower {
                 freestream_m_s,
@@ -390,6 +397,20 @@ impl PropellerOperatingEnvelope {
         let thrust_n = self.source.thrust * load_scale;
         let torque_nm = self.source.torque * load_scale;
         let shaft_power_w = torque_nm * (2.0 * std::f64::consts::PI * condition.rpm / 60.0);
+        if !load_scale.is_finite()
+            || load_scale <= 0.0
+            || !thrust_n.is_finite()
+            || thrust_n <= 0.0
+            || !torque_nm.is_finite()
+            || torque_nm <= 0.0
+            || !shaft_power_w.is_finite()
+            || shaft_power_w <= 0.0
+        {
+            return Err(Self::invalid_condition(
+                "derived scaled load",
+                "finite and positive",
+            ));
+        }
         let axial_freestream_m_s = condition.axial_freestream_m_s();
         let point = self.evaluate_scaled_load(
             axial_freestream_m_s,
@@ -493,6 +514,16 @@ impl PropellerOperatingEnvelope {
         let disk_velocity_m_s = freestream_m_s + induced_velocity_m_s;
         let ideal_actuator_power_w = thrust * disk_velocity_m_s;
         let power_margin_w = shaft_power_w - ideal_actuator_power_w;
+        if !discriminant.is_finite()
+            || !induced_velocity_m_s.is_finite()
+            || !ideal_actuator_power_w.is_finite()
+            || !power_margin_w.is_finite()
+        {
+            return Err(Self::invalid_condition(
+                "derived actuator power",
+                "finite",
+            ));
+        }
         if power_margin_w < -POWER_ADMISSION_TOLERANCE {
             return Err(PropellerOperatingEnvelopeError::ExceedsShaftPower {
                 freestream_m_s,

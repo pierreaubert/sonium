@@ -27,6 +27,12 @@ impl<T: ComplexField> DiagonalPreconditioner<T> {
     /// paths should prefer this method.
     pub fn try_from_csr(matrix: &CsrMatrix<T>) -> Result<Self, SolverError> {
         matrix.validate_canonical_structure()?;
+        if matrix.num_rows != matrix.num_cols {
+            return Err(SolverError::DimensionMismatch {
+                expected: matrix.num_rows,
+                got: matrix.num_cols,
+            });
+        }
         Self::try_from_diagonal(&matrix.diagonal())
     }
 

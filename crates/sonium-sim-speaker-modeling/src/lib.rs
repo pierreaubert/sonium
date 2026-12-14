@@ -1195,7 +1195,10 @@ impl SpeakerDriverStudy {
         require_positive("frequency_hz", frequency_hz)?;
         let coupling = self.try_fem_voice_coil()?;
         let z_mechanical = self.total_mechanical_impedance(frequency_hz)?;
-        Ok(coupling.total_impedance(std::f64::consts::TAU * frequency_hz, z_mechanical))
+        let z = coupling.total_impedance(std::f64::consts::TAU * frequency_hz, z_mechanical);
+        require_finite("small_signal_impedance.re", z.re)?;
+        require_finite("small_signal_impedance.im", z.im)?;
+        Ok(z)
     }
 
     /// Complete lumped mechanical load at the coil, including front radiation
@@ -1218,11 +1221,14 @@ impl SpeakerDriverStudy {
         self.geometry.validate()?;
         let area = std::f64::consts::PI * self.geometry.diaphragm_radius_m.powi(2);
         require_positive("piston_area_m2", area)?;
-        Ok(self
+        let z = self
             .enclosure
             .acoustic_impedance(frequency_hz, self.acoustic_medium)?
             * area
-            * area)
+            * area;
+        require_finite("enclosure_mechanical_impedance.re", z.re)?;
+        require_finite("enclosure_mechanical_impedance.im", z.im)?;
+        Ok(z)
     }
 
     /// Solve the conjugate coil/magnet/gap/cabinet thermal network associated
@@ -1274,12 +1280,27 @@ impl SpeakerDriverStudy {
         let impedance = coupling.total_impedance(omega, mechanical_impedance);
         let (current, velocity, displacement) =
             coupling.solve_frequency(voltage, omega, mechanical_impedance);
+        let bl_force = Complex64::new(coupling.bl, 0.0) * current;
+        for (field, value) in [
+            ("impedance.re", impedance.re),
+            ("impedance.im", impedance.im),
+            ("current.re", current.re),
+            ("current.im", current.im),
+            ("coil_velocity.re", velocity.re),
+            ("coil_velocity.im", velocity.im),
+            ("diaphragm_displacement.re", displacement.re),
+            ("diaphragm_displacement.im", displacement.im),
+            ("bl_force.re", bl_force.re),
+            ("bl_force.im", bl_force.im),
+        ] {
+            require_finite(field, value)?;
+        }
         Ok(SpeakerResponse {
             frequency_hz,
             voltage,
             current,
             impedance,
-            bl_force: Complex64::new(coupling.bl, 0.0) * current,
+            bl_force,
             coil_velocity: velocity,
             diaphragm_displacement: displacement,
         })

@@ -281,7 +281,7 @@ pub fn run_plate2d_static(
     let expected_load =
         4.0 * study.pressure_amplitude_pa * study.geometry.area_m2() / std::f64::consts::PI.powi(2);
     let load_integration_relative_error =
-        (total_applied_load_n - expected_load).abs() / expected_load;
+        (total_applied_load_n - expected_load).abs() / expected_load.abs();
     let internal_energy = 0.5 * dot(&solved.x, &internal_force);
     let rhs_energy = 0.5 * dot(&solved.x, &external_rhs);
     let energy_balance_relative_error =

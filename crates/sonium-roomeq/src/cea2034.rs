@@ -78,6 +78,9 @@ fn mad(spl: &[f64], imin: usize, imax: usize) -> f64 {
     if imin >= imax {
         return 0.0;
     }
+    if imax > spl.len() {
+        return f64::NAN;
+    }
     let slice = &spl[imin..imax];
     let m = slice.iter().sum::<f64>() / slice.len() as f64;
     let diffs: f64 = slice.iter().map(|&v| (v - m).abs()).sum();
@@ -113,15 +116,16 @@ fn r_squared(x: &[f64], y: &[f64]) -> f64 {
 
 /// Generate octave band frequencies.
 ///
-/// Fallible octave-band table; `None` when `count < 2`.
+/// Fallible octave-band table; `None` when `count < 2` or exceeds the supported
+/// fractional-octave resolution (`4096`).
 pub fn try_octave(count: usize) -> Option<Vec<(f64, f64, f64)>> {
-    if count < 2 {
+    if !(2..=4096).contains(&count) {
         return None;
     }
     let reference = 1290.0_f64;
     let p = 2.0_f64.powf(1.0 / count as f64);
     let p_band = 2.0_f64.powf(1.0 / (2.0 * count as f64));
-    let o_iter: i32 = (count as i32 * 10 + 1) / 2;
+    let o_iter: i32 = i32::try_from(count.checked_mul(10)?.checked_add(1)? / 2).ok()?;
     let mut centers: Vec<f64> = Vec::with_capacity((o_iter as usize) * 2 + 1);
     for i in (1..=o_iter).rev() {
         centers.push(reference / p.powi(i));
@@ -174,7 +178,7 @@ pub fn nbd(intervals: &[(usize, usize)], spl: &[f64]) -> f64 {
     let mut sum = 0.0;
     let mut cnt = 0.0;
     for &(imin, imax) in intervals.iter() {
-        if imin >= imax {
+        if imin >= imax || imax > spl.len() {
             continue;
         }
         let v = mad(spl, imin, imax);
@@ -290,6 +294,9 @@ fn lfx_validated(
 
 /// Compute the Smoothness Metric (SM).
 pub fn sm(freq: &[f64], spl: &[f64]) -> f64 {
+    if freq.len() != spl.len() {
+        return f64::NAN;
+    }
     let f_min = freq.iter().position(|&f| f > 100.0).unwrap_or(freq.len());
     let f_max = freq
         .iter()
