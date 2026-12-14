@@ -14,9 +14,13 @@ use crate::coeffs::{
 };
 use crate::sincos_f32;
 
-const PI_OVER_2_HI_F32: f32 = 1.570_796_251_3;
-const PI_OVER_2_LO_F32: f32 = 7.549_789_4e-8;
-const TWO_OVER_PI_F32: f32 = 0.636_619_75;
+/// `PI/2` high part in f32 (`0x3fc9_0c00`, 14 significant bits, 10 trailing
+/// zero bits) so `k * PI_OVER_2_HI_F32` is exact in f32 for all `|k| <= 1024`
+/// (covering `|x| <= 1000`).
+const PI_OVER_2_HI_F32: f32 = f32::from_bits(0x3fc9_0c00);
+/// `PI/2` low part (`π/2 - PI_OVER_2_HI_F32` rounded to nearest f32).
+const PI_OVER_2_LO_F32: f32 = 1.176_158_55e-4;
+const TWO_OVER_PI_F32: f32 = std::f32::consts::FRAC_2_PI;
 
 #[inline(always)]
 fn lanes(x: v128) -> [f32; 4] {

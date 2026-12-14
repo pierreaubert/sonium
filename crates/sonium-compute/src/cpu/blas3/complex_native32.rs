@@ -81,21 +81,32 @@ pub(crate) fn cgemm_native_run(
     // Tight footprint minima: `(rows - 1) * ld + cols` (a packed `m x k`
     // A with `lda > k`, or a C sub-block view, legitimately holds less
     // than `rows * ld`).
-    debug_assert!(m == 0 || a.len() >= (m - 1).saturating_mul(lda).saturating_add(k));
+    debug_assert!(m == 0 || k == 0 || a.len() >= (m - 1).saturating_mul(lda).saturating_add(k));
     if trans_b {
-        debug_assert!(n == 0 || b.len() >= (n - 1).saturating_mul(ldb).saturating_add(k));
+        debug_assert!(n == 0 || k == 0 || b.len() >= (n - 1).saturating_mul(ldb).saturating_add(k));
     } else {
-        debug_assert!(k == 0 || b.len() >= (k - 1).saturating_mul(ldb).saturating_add(n));
+        debug_assert!(k == 0 || n == 0 || b.len() >= (k - 1).saturating_mul(ldb).saturating_add(n));
     }
-    debug_assert!(m == 0 || c.len() >= (m - 1).saturating_mul(ldc).saturating_add(n));
+    debug_assert!(m == 0 || n == 0 || c.len() >= (m - 1).saturating_mul(ldc).saturating_add(n));
     if m == 0 || n == 0 {
         return;
     }
     if k == 0 {
-        // C = beta * C (no chunks run).
-        for row in c.chunks_mut(ldc).take(m) {
-            for slot in row.iter_mut().take(n) {
-                *slot = beta * *slot;
+        // C = beta * C (no chunks run). Follow BLAS semantics: beta == 0
+        // zeroes C without reading it so NaN/Inf entries are not propagated.
+        let zero = Complex32::new(0.0, 0.0);
+        let one = Complex32::new(1.0, 0.0);
+        if beta == zero {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = zero;
+                }
+            }
+        } else if beta != one {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = beta * *slot;
+                }
             }
         }
         return;

@@ -27,6 +27,13 @@ mod tonestack;
 mod triode_stage;
 
 pub mod analysis;
+pub mod dk;
+pub mod faraday;
+pub mod hermite_lut;
+pub mod oversample;
+pub mod stateful_adaa;
+pub mod swept_sine;
+pub mod wdf;
 
 pub use console_preamp::ConsolePreampModel;
 pub use curves::{asymmetric_style, normalized_soft_clip, tape_style, tube_style};

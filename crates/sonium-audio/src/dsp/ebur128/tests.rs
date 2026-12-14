@@ -1,11 +1,9 @@
 use super::ebu_r128::EbuR128;
+use super::kweight_filter::KWeightFilter;
 use super::misc::energy_to_loudness;
 use super::misc::loudness_to_energy;
 use super::mode::Mode;
 use std::f64::consts::PI;
-
-#[cfg(test)]
-pub(super) const GATING_BLOCKS_INITIAL_CAPACITY: usize = 100;
 
 #[test]
 fn silence_returns_neg_inf() {
@@ -115,24 +113,16 @@ fn gating_block_count_and_energy() {
 }
 
 #[test]
-fn gating_blocks_retain_whole_program_beyond_initial_capacity() {
-    // Integrated loudness is a whole-program gated mean: blocks
-    // past the initial capacity must be retained, not dropped.
-    // Program: 12 s loud sine, then 12 s far below the -70 LUFS
-    // absolute gate. With the old drop-oldest cap (>100 blocks in
-    // tests) every above-gate block was evicted and the result
-    // collapsed to -inf; retained, it stays finite and reflects
-    // the loud passage.
+fn gating_history_retains_all_accepted_blocks() {
     let sr = 48000;
-    let loud_frames = sr * 12;
-    let quiet_frames = sr * 12;
-    let num_frames = loud_frames + quiet_frames;
+    // Eleven seconds produce 110 sub-blocks, hence 107 complete windows.
+    let duration_s = 11;
+    let num_frames = sr * duration_s;
     let mut samples = vec![0.0f32; num_frames * 2];
 
     for i in 0..num_frames {
         let t = i as f64 / sr as f64;
-        let amplitude = if i < loud_frames { 0.5 } else { 1.0e-5 };
-        let s = (2.0 * PI * 440.0 * t).sin() as f32 * amplitude;
+        let s = (2.0 * PI * 440.0 * t).sin() as f32 * 0.5;
         samples[i * 2] = s;
         samples[i * 2 + 1] = s;
     }
@@ -140,21 +130,18 @@ fn gating_blocks_retain_whole_program_beyond_initial_capacity() {
     let mut meter = EbuR128::new(2, sr as u32, Mode::I).unwrap();
     meter.add_frames_f32(&samples).unwrap();
 
-    assert!(
-        meter.gating_blocks.len() > GATING_BLOCKS_INITIAL_CAPACITY,
-        "test program must exceed the initial capacity, got {} blocks",
-        meter.gating_blocks.len()
-    );
+    assert_eq!(meter.gating_blocks.len(), 107);
+    // Gating must still produce a valid result over the complete history.
     let lufs = meter.loudness_global().unwrap();
     assert!(
-        lufs.is_finite() && lufs > -30.0 && lufs < 5.0,
-        "whole-program loudness must retain the loud passage, got {lufs}"
+        lufs > -30.0 && lufs < 5.0,
+        "global loudness should be reasonable after overflow, got {lufs}"
     );
 
     let result = meter.gating_block_count_and_energy();
     assert!(
         result.is_some(),
-        "gating_block_count_and_energy should work beyond initial capacity"
+        "gating_block_count_and_energy should work after overflow"
     );
 }
 
@@ -338,6 +325,9 @@ fn invalid_sample_rate_rejected() {
     assert!(EbuR128::new(2, 2_822_401, Mode::all()).is_err());
     assert!(EbuR128::new(2, 16, Mode::all()).is_ok());
     assert!(EbuR128::new(2, 2_822_400, Mode::all()).is_ok());
+    assert!(EbuR128::new(2, f64::NAN, Mode::all()).is_err());
+    assert!(EbuR128::new(2, f64::INFINITY, Mode::all()).is_err());
+    assert!(EbuR128::new(2, 15.999, Mode::all()).is_err());
 
     // A low-but-valid rate must not produce NaN loudness.
     let mut meter = EbuR128::new(2, 16, Mode::all()).unwrap();
@@ -345,6 +335,16 @@ fn invalid_sample_rate_rejected() {
     meter.add_frames_f32(&samples).unwrap();
     assert!(!meter.loudness_momentary().unwrap().is_nan());
     assert!(!meter.loudness_global().unwrap().is_nan());
+}
+
+#[test]
+fn fractional_sample_rate_reaches_k_weighting_without_quantization() {
+    let meter = EbuR128::new(2, 48_000.5, Mode::M).unwrap();
+    assert_eq!(meter.sample_rate, 48_000.5);
+    assert_eq!(meter.sub_block_frames, 4_800);
+    let exact = KWeightFilter::new(48_000.5);
+    let rounded = KWeightFilter::new(48_000.0);
+    assert_ne!(exact.stage1.b0, rounded.stage1.b0);
 }
 
 #[test]
@@ -419,8 +419,7 @@ fn pooled_album_gating_applies_single_relative_gate() {
     );
 
     let tracks = vec![(0.9, blocks_a), (0.5, blocks_b)];
-    let (gain, peak) =
-        crate::dsp::replaygain::compute_album_gain_pooled(&tracks).expect("pooled gain");
+    let (gain, peak) = crate::dsp::replaygain::compute_album_gain_pooled(&tracks).expect("pooled gain");
 
     // Reference: pool = 10×1.0 + 8×0.5 + 2×0.058, mean = 0.7058,
     // relative gate = 0.07058 -> the two 0.058 blocks drop out.

@@ -47,14 +47,23 @@ impl TapeEqCurve {
     }
 
     pub fn gain_db_at(&self, frequency_hz: f32) -> f32 {
-        if self.points.len() == 1 || frequency_hz <= self.points[0].frequency_hz {
+        if frequency_hz.is_nan()
+            || self.points.len() == 1
+            || frequency_hz <= self.points[0].frequency_hz
+        {
             return self.points[0].gain_db;
         }
+        let log_f = f64::from(frequency_hz).ln();
         for window in self.points.windows(2) {
             if frequency_hz <= window[1].frequency_hz {
-                let ratio = ((frequency_hz / window[0].frequency_hz).ln()
-                    / (window[1].frequency_hz / window[0].frequency_hz).ln())
-                .clamp(0.0, 1.0);
+                let log_f0 = f64::from(window[0].frequency_hz).ln();
+                let log_f1 = f64::from(window[1].frequency_hz).ln();
+                let span = log_f1 - log_f0;
+                let ratio = if span > 0.0 {
+                    ((log_f - log_f0) / span).clamp(0.0, 1.0) as f32
+                } else {
+                    0.0
+                };
                 return window[0].gain_db + ratio * (window[1].gain_db - window[0].gain_db);
             }
         }
@@ -130,7 +139,11 @@ impl HysteresisState {
             state: 0.0,
             mode,
             coercivity: coercivity.abs().max(1e-5),
-            loop_gain: loop_gain.clamp(0.0, 1.0),
+            loop_gain: if loop_gain.is_finite() {
+                loop_gain.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
             previous_input: 0.0,
         }
     }
@@ -139,6 +152,9 @@ impl HysteresisState {
     pub fn process(&mut self, input: f32) -> f32 {
         if self.mode == HysteresisMode::Off {
             return input;
+        }
+        if !input.is_finite() {
+            return 0.0;
         }
         let mut state = self.state;
         match self.mode {
@@ -151,28 +167,39 @@ impl HysteresisState {
                 }
             }
             HysteresisMode::JilesAtherton => {
-                // Normalized Jiles–Atherton form: anhysteretic Langevin
-                // magnetization plus irreversible/reversible differential
-                // terms. The capped relaxation keeps extreme inputs safe.
+                // Normalized Jiles–Atherton differential susceptibility with
+                // physical pinning gate (delta_M) and Langevin derivative dM_an/dH_e,
+                // integrated over 4 midpoint sub-steps across [H[n-1], H[n]].
                 let delta_h = input - self.previous_input;
+                let sub_dh = 0.25 * delta_h;
                 let direction = if delta_h >= 0.0 { 1.0 } else { -1.0 };
                 let alpha = 0.2 * self.loop_gain;
                 let pinning = self.coercivity * (1.0 + self.loop_gain);
                 let reversible_fraction = 0.5 * self.loop_gain;
-                for _ in 0..4 {
-                    let effective = input + alpha * state;
-                    let anhysteretic = langevin(effective / self.coercivity);
+                for step in 0..4 {
+                    let h_sub = self.previous_input + (step as f32 + 0.5) * sub_dh;
+                    let effective = h_sub + alpha * state;
+                    let q = effective / self.coercivity;
+                    let anhysteretic = langevin(q);
+                    let dm_an_dhe = langevin_derivative(q) / self.coercivity;
                     let difference = anhysteretic - state;
-                    let denominator = pinning * direction - alpha * difference;
-                    let irreversible = if denominator.abs() > 1e-5 {
-                        difference / denominator
+                    // Physical pinning gate and non-negative pinning denominator:
+                    // irreversible domain-wall motion aligns with the field direction
+                    // and cannot invert sign when alpha * |M_an - M| approaches pinning.
+                    let eff_denom = direction
+                        * (pinning - alpha * difference * direction)
+                            .max(0.1 * pinning)
+                            .max(1e-5);
+                    let irreversible = if difference * direction > 0.0 {
+                        difference / eff_denom
                     } else {
                         0.0
                     };
-                    let reversible = reversible_fraction * difference;
-                    let proposal =
-                        state + delta_h * ((1.0 - reversible_fraction) * irreversible + reversible);
-                    state += 0.25 * (proposal - state);
+                    let denom_total = (1.0 - alpha * reversible_fraction * dm_an_dhe).max(0.1);
+                    let dm_dh = ((1.0 - reversible_fraction) * irreversible
+                        + reversible_fraction * dm_an_dhe)
+                        / denom_total;
+                    state = (state + sub_dh * dm_dh).clamp(-1.0, 1.0);
                 }
                 self.previous_input = input;
             }
@@ -183,7 +210,7 @@ impl HysteresisState {
         } else {
             0.0
         };
-        input + self.loop_gain * (self.state - input)
+        finite_or_zero(input + self.loop_gain * (self.state - input))
     }
 
     pub fn reset(&mut self) {
@@ -205,16 +232,28 @@ impl PowerSupplySag {
         Self {
             rail: 1.0,
             coefficient: time_coefficient(time_ms, sample_rate),
-            depth: depth.clamp(0.0, 1.0),
+            depth: if depth.is_finite() {
+                depth.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
         }
     }
 
     #[inline]
     pub fn process(&mut self, envelope: f32) -> f32 {
-        let demand = envelope.abs().clamp(0.0, 1.0);
+        let demand = if envelope.is_nan() {
+            0.0
+        } else {
+            envelope.abs().clamp(0.0, 1.0)
+        };
         let target = (1.0 - self.depth * demand).clamp(0.0, 1.0);
-        self.rail = self.coefficient * self.rail + (1.0 - self.coefficient) * target;
-        self.rail = flush_denormal(self.rail.clamp(0.0, 1.0));
+        let next = self.coefficient * self.rail + (1.0 - self.coefficient) * target;
+        self.rail = if next.is_finite() {
+            flush_denormal(next.clamp(0.0, 1.0))
+        } else {
+            1.0
+        };
         self.rail
     }
 
@@ -236,18 +275,35 @@ pub struct SlewRateLimiter {
 
 impl SlewRateLimiter {
     pub fn new(sample_rate: f32, volts_per_microsecond: f32) -> Self {
+        let sr = if sample_rate.is_finite() {
+            sample_rate.max(1.0)
+        } else {
+            48_000.0
+        };
+        let rate = if volts_per_microsecond.is_finite() {
+            volts_per_microsecond.max(0.0)
+        } else if volts_per_microsecond.is_infinite() && volts_per_microsecond.is_sign_positive() {
+            f32::MAX / 1_000_000.0
+        } else {
+            0.0
+        };
         Self {
             previous: 0.0,
-            max_delta_per_sample: (volts_per_microsecond.max(0.0) * 1_000_000.0 / sample_rate)
-                .max(f32::MIN_POSITIVE),
+            max_delta_per_sample: (rate * 1_000_000.0 / sr).max(f32::MIN_POSITIVE),
         }
     }
 
     #[inline]
     pub fn process(&mut self, input: f32) -> f32 {
+        if input.is_nan() {
+            return self.previous;
+        }
         let delta =
             (input - self.previous).clamp(-self.max_delta_per_sample, self.max_delta_per_sample);
-        self.previous = flush_denormal(self.previous + delta);
+        let next = self.previous + delta;
+        if next.is_finite() {
+            self.previous = flush_denormal(next);
+        }
         self.previous
     }
 
@@ -285,6 +341,16 @@ impl Default for DefectConfig {
 }
 
 impl DefectConfig {
+    /// Returns true if any optional defect module has a non-zero depth/amplitude.
+    #[inline]
+    pub fn is_active(&self) -> bool {
+        self.wow_depth_samples > 0.0
+            || self.flutter_depth_samples > 0.0
+            || self.noise_floor > 0.0
+            || self.hum_amplitude > 0.0
+            || self.crosstalk > 0.0
+    }
+
     pub fn validate(&self, max_delay_samples: usize) -> Result<(), &'static str> {
         let finite_non_negative = |value: f32| value.is_finite() && value >= 0.0;
         if !finite_non_negative(self.wow_depth_samples)
@@ -301,8 +367,8 @@ impl DefectConfig {
         {
             return Err("defect parameters must be finite and non-negative");
         }
-        if self.wow_depth_samples.max(self.flutter_depth_samples)
-            > max_delay_samples.saturating_sub(1) as f32
+        let peak_excursion = self.wow_depth_samples + self.flutter_depth_samples;
+        if peak_excursion > 0.0 && 2.0 * peak_excursion > max_delay_samples.saturating_sub(2) as f32
         {
             return Err("defect delay depth exceeds prepared delay capacity");
         }
@@ -330,6 +396,11 @@ pub struct DefectState {
 
 impl DefectState {
     pub fn new(config: DefectConfig, sample_rate: f32, max_delay_samples: usize) -> Self {
+        let sample_rate = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            48_000.0
+        };
         Self {
             config,
             sample_rate,
@@ -348,26 +419,73 @@ impl DefectState {
 
     #[inline]
     pub fn process(&mut self, input: f32, crosstalk_input: f32) -> f32 {
-        let modulation = self.config.wow_depth_samples
-            * (self.phase_wow * std::f32::consts::TAU).sin()
-            + self.config.flutter_depth_samples
-                * (self.phase_flutter * std::f32::consts::TAU).sin();
-        self.delay[self.write_index] = input;
+        if !self.config.is_active() {
+            return input;
+        }
+        let safe_input = finite_or_zero(input);
+        let wow_depth = if self.config.wow_depth_samples.is_finite() {
+            self.config.wow_depth_samples.max(0.0)
+        } else {
+            0.0
+        };
+        let flutter_depth = if self.config.flutter_depth_samples.is_finite() {
+            self.config.flutter_depth_samples.max(0.0)
+        } else {
+            0.0
+        };
+        let base_delay = wow_depth + flutter_depth;
+        let modulation = wow_depth * (self.phase_wow * std::f32::consts::TAU).sin()
+            + flutter_depth * (self.phase_flutter * std::f32::consts::TAU).sin();
+        self.delay[self.write_index] = safe_input;
         let len = self.delay.len();
-        let read = (self.write_index as f32 - modulation).rem_euclid(len as f32);
+        // Causal delay in [0, len - 2] so negative LFO half-cycles never wrap
+        // forward onto stale ring-buffer entries.
+        let delay_samples = (base_delay + modulation).clamp(0.0, len.saturating_sub(2) as f32);
+        let read = (self.write_index as f32 - delay_samples).rem_euclid(len as f32);
         let index_a = read.floor() as usize % len;
         let index_b = (index_a + 1) % len;
         let fraction = read.fract();
         let delayed = self.delay[index_a] * (1.0 - fraction) + self.delay[index_b] * fraction;
         self.write_index = (self.write_index + 1) % len;
 
-        self.phase_wow = (self.phase_wow + self.config.wow_rate_hz / self.sample_rate).fract();
-        self.phase_flutter =
-            (self.phase_flutter + self.config.flutter_rate_hz / self.sample_rate).fract();
-        self.phase_hum = (self.phase_hum + self.config.hum_frequency_hz / self.sample_rate).fract();
-        let noise = self.next_noise() * self.config.noise_floor;
-        let hum = (self.phase_hum * std::f32::consts::TAU).sin() * self.config.hum_amplitude;
-        delayed + crosstalk_input * self.config.crosstalk.clamp(0.0, 1.0) + noise + hum
+        let sr = f64::from(self.sample_rate);
+        if self.config.wow_rate_hz.is_finite() && self.config.wow_rate_hz >= 0.0 {
+            self.phase_wow = ((f64::from(self.phase_wow) + f64::from(self.config.wow_rate_hz) / sr)
+                % 1.0) as f32;
+        }
+        if self.config.flutter_rate_hz.is_finite() && self.config.flutter_rate_hz >= 0.0 {
+            self.phase_flutter = ((f64::from(self.phase_flutter)
+                + f64::from(self.config.flutter_rate_hz) / sr)
+                % 1.0) as f32;
+        }
+        if self.config.hum_frequency_hz.is_finite() && self.config.hum_frequency_hz >= 0.0 {
+            self.phase_hum = ((f64::from(self.phase_hum)
+                + f64::from(self.config.hum_frequency_hz) / sr)
+                % 1.0) as f32;
+        }
+        let noise_gain = if self.config.noise_floor.is_finite() {
+            self.config.noise_floor.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let hum_gain = if self.config.hum_amplitude.is_finite() {
+            self.config.hum_amplitude.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let noise = self.next_noise() * noise_gain;
+        let hum = (self.phase_hum * std::f32::consts::TAU).sin() * hum_gain;
+        let crosstalk_gain = if self.config.crosstalk.is_finite() {
+            self.config.crosstalk.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let crosstalk_term = if crosstalk_gain > 0.0 {
+            finite_or_zero(crosstalk_input) * crosstalk_gain
+        } else {
+            0.0
+        };
+        finite_or_zero(delayed + crosstalk_term + noise + hum)
     }
 
     fn next_noise(&mut self) -> f32 {
@@ -411,7 +529,23 @@ where
 {
     let lo = lower.min(upper);
     let hi = lower.max(upper);
-    let mut value = initial.clamp(lo, hi);
+    if lo.is_nan() || hi.is_nan() {
+        return NonlinearSolveResult {
+            value: 0.0,
+            residual: f32::INFINITY,
+            iterations: 0,
+            converged: false,
+        };
+    }
+    let mut value = if initial.is_nan() {
+        if lo.is_finite() && hi.is_finite() {
+            0.5 * (lo + hi)
+        } else {
+            0.0_f32.clamp(lo, hi)
+        }
+    } else {
+        initial.clamp(lo, hi)
+    };
     let tolerance = tolerance.max(1e-8);
     for iteration in 1..=max_iterations.min(64) {
         let residual = function(value);
@@ -432,9 +566,14 @@ where
             };
         }
         let step = (value.abs() + 1.0) * 1e-4;
-        let plus = function((value + step).min(hi));
-        let minus = function((value - step).max(lo));
-        let derivative = (plus - minus) / (2.0 * step);
+        let x_plus = (value + step).min(hi);
+        let x_minus = (value - step).max(lo);
+        let span = x_plus - x_minus;
+        let derivative = if span > 0.0 {
+            (function(x_plus) - function(x_minus)) / span
+        } else {
+            0.0
+        };
         let candidate = if derivative.is_finite() && derivative.abs() > 1e-8 {
             value - residual / derivative
         } else {
@@ -486,6 +625,19 @@ fn langevin(value: f32) -> f32 {
         value / 3.0
     } else {
         (1.0 / value.tanh() - 1.0 / value).clamp(-1.0, 1.0)
+    }
+}
+
+#[inline]
+fn langevin_derivative(value: f32) -> f32 {
+    let abs = value.abs();
+    if abs < 1e-2 {
+        (1.0 / 3.0) - (value * value) / 15.0
+    } else if abs > 40.0 {
+        1.0 / (value * value)
+    } else {
+        let inv_sinh = 1.0 / value.sinh();
+        (1.0 / (value * value) - inv_sinh * inv_sinh).max(0.0)
     }
 }
 

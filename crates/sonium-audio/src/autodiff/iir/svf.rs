@@ -1,5 +1,7 @@
 //! Differentiable State Variable Filter (SVF) mapped to a single SOS section.
 
+// Rust guideline compliant 2026-10-09
+
 #![allow(
     clippy::cast_precision_loss,
     reason = "nfft is an audio buffer length that fits exactly in f64 for practical values"
@@ -21,15 +23,17 @@
     reason = "format strings are clearer with explicit arguments in error messages"
 )]
 
-use crate::autodiff::tensor::{IxDyn, NdArray};
 use num_complex::Complex;
 use std::f64::consts::PI;
 
+use crate::autodiff::dual::Dual;
 use crate::autodiff::error::AutodiffError;
 use crate::autodiff::iir::response::BasisCache;
 use crate::autodiff::iir::sos_filter::SosFilter;
-use crate::autodiff::module::{DiffModule, Scalar, fconst, validate_spectral_gradient_shape};
-use crate::autodiff::tensor::DiffTensor;
+use crate::autodiff::module::{
+    DiffModule, Scalar, fconst, to_f64, validate_spectral_gradient_shape,
+};
+use crate::autodiff::tensor::{DiffTensor, IxDyn, NdArray};
 
 /// SVF filter type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,69 +82,58 @@ impl<T: Scalar> SvfCoeffs<T> {
     }
 }
 
-/// Clamp cutoff frequency to the valid open interval `(0, fs/2)`.
-#[inline]
-fn clamp_fc<T: Scalar>(fc: T, fs: T) -> T {
-    fc.max(T::one()).min(fs * fconst::<T>(0.499))
-}
-
-/// Clamp damping `R` to a small positive value to avoid division by zero.
-#[inline]
-fn clamp_r<T: Scalar>(R: T) -> T {
-    R.max(fconst::<T>(1e-6))
-}
-
-/// Convert dB gain to the SVF shelving/peak factor `a = 10^(gain_db/40)`.
-#[inline]
-fn gain_factor<T: Scalar>(gain_db: T) -> T {
-    fconst::<T>(10.0).powf(gain_db / fconst::<T>(40.0))
-}
-
-/// Compute normalized biquad coefficients `(b, a)` that realize the same
-/// frequency response as `math-iir-fir::SvfFilter::process`.
-///
-/// `R` is the damping coefficient (reciprocal of the SVF quality factor `q`).
-fn svf_coefficients<T: Scalar>(
-    fc: T,
-    R: T,
-    gain_db: T,
+/// Compute normalized biquad coefficients `(b, a)` in `f64` forward-mode
+/// dual arithmetic so a single evaluation produces both the exact SVF transfer
+/// coefficients and their analytical partial derivatives w.r.t. `(fc, R, gain_db)`
+/// without `f32` cancellation in `1 + k*g + g^2` or `-2 + 2*g^2`.
+fn svf_coefficients_dual<T: Scalar, const P: usize>(
+    fc: Dual<f64, P>,
+    R: Dual<f64, P>,
+    gain_db: Dual<f64, P>,
     fs: T,
     filter_type: SvfType,
-) -> ([T; 3], [T; 3]) {
-    let fc = clamp_fc(fc, fs);
-    let R = clamp_r(R);
-    let g = (fconst::<T>(PI) * fc / fs).tan();
-    let k = R;
-    let a = gain_factor(gain_db);
+) -> ([Dual<f64, P>; 3], [Dual<f64, P>; 3]) {
+    let fs_f = to_f64(fs);
+    let eps_sqrt = to_f64(T::epsilon()).sqrt();
+    let fc_min = 1.0_f64.max(fs_f * 0.5 * eps_sqrt * 3.0);
+    let fc_max = fs_f * 0.499;
+    let k_min = 1e-6_f64.max(eps_sqrt);
 
-    // Base numerator polynomials for HP, BP, LP in powers of z^-1.
-    let hp = [T::one(), -fconst::<T>(2.0), T::one()];
-    let bp = [g, T::zero(), -g];
-    let lp = [g * g, fconst::<T>(2.0) * g * g, g * g];
+    let fc = fc.clamp(fc_min, fc_max);
+    let k = R.max_const(k_min);
+    let g = fc.scale(PI / fs_f).tan();
+    let a = Dual::exp_base(10.0, gain_db.scale(1.0 / 40.0));
 
-    // Common denominator (unnormalized).
-    let a0 = T::one() + k * g + g * g;
-    let a1_un = -fconst::<T>(2.0) + fconst::<T>(2.0) * g * g;
-    let a2_un = T::one() - k * g + g * g;
+    let one = Dual::one();
+    let zero = Dual::zero();
+    let two = Dual::from_f64(2.0);
+    let neg_two = Dual::from_f64(-2.0);
 
-    // Mix coefficients for H = mix_hp*HP + mix_bp*BP + mix_lp*LP.
-    // Derived from the SVF state-space identity `input = HP + k*BP + LP`.
-    let (b_un, denom_un): ([T; 3], [T; 3]) = match filter_type {
+    let g2 = g * g;
+    let hp = [one, neg_two, one];
+    let bp = [g, zero, -g];
+    let lp = [g2, g2 * two, g2];
+
+    let a0 = one + k * g + g2;
+    let a1_un = neg_two + g2 * two;
+    let a2_un = one - k * g + g2;
+
+    let (b_un, denom_un): ([Dual<f64, P>; 3], [Dual<f64, P>; 3]) = match filter_type {
         SvfType::Lowpass => (lp, [a0, a1_un, a2_un]),
         SvfType::Highpass => (hp, [a0, a1_un, a2_un]),
         SvfType::Bandpass => (bp, [a0, a1_un, a2_un]),
-        SvfType::Notch => {
-            let b = [hp[0] + lp[0], hp[1] + lp[1], hp[2] + lp[2]];
-            (b, [a0, a1_un, a2_un])
-        }
-        SvfType::Allpass => {
-            let b = [
+        SvfType::Notch => (
+            [hp[0] + lp[0], hp[1] + lp[1], hp[2] + lp[2]],
+            [a0, a1_un, a2_un],
+        ),
+        SvfType::Allpass => (
+            [
                 hp[0] - k * bp[0] + lp[0],
                 hp[1] - k * bp[1] + lp[1],
                 hp[2] - k * bp[2] + lp[2],
-            ];
-            (b, [a0, a1_un, a2_un])
-        }
+            ],
+            [a0, a1_un, a2_un],
+        ),
         SvfType::Peak => {
             let k_peak = k / a;
             let mix_bp = k * a;
@@ -149,65 +142,83 @@ fn svf_coefficients<T: Scalar>(
                 hp[1] + mix_bp * bp[1] + lp[1],
                 hp[2] + mix_bp * bp[2] + lp[2],
             ];
-            let a0_peak = T::one() + k_peak * g + g * g;
-            let a1_peak = -fconst::<T>(2.0) + fconst::<T>(2.0) * g * g;
-            let a2_peak = T::one() - k_peak * g + g * g;
+            let a0_peak = one + k_peak * g + g2;
+            let a1_peak = neg_two + g2 * two;
+            let a2_peak = one - k_peak * g + g2;
             (b, [a0_peak, a1_peak, a2_peak])
         }
         SvfType::Lowshelf => {
             let g_prime = g / a.sqrt();
+            let gp2 = g_prime * g_prime;
             let a2 = a * a;
-            let hp_p = [T::one(), -fconst::<T>(2.0), T::one()];
-            let bp_p = [g_prime, T::zero(), -g_prime];
-            let lp_p = [
-                g_prime * g_prime,
-                fconst::<T>(2.0) * g_prime * g_prime,
-                g_prime * g_prime,
-            ];
-            // H = HP' + k*a*BP' + a^2*LP'.
+            let hp_p = [one, neg_two, one];
+            let bp_p = [g_prime, zero, -g_prime];
+            let lp_p = [gp2, gp2 * two, gp2];
+            let mix_bp = k * a;
             let b = [
-                hp_p[0] + k * a * bp_p[0] + a2 * lp_p[0],
-                hp_p[1] + k * a * bp_p[1] + a2 * lp_p[1],
-                hp_p[2] + k * a * bp_p[2] + a2 * lp_p[2],
+                hp_p[0] + mix_bp * bp_p[0] + a2 * lp_p[0],
+                hp_p[1] + mix_bp * bp_p[1] + a2 * lp_p[1],
+                hp_p[2] + mix_bp * bp_p[2] + a2 * lp_p[2],
             ];
-            let a0_s = T::one() + k * g_prime + g_prime * g_prime;
-            let a1_s = -fconst::<T>(2.0) + fconst::<T>(2.0) * g_prime * g_prime;
-            let a2_s = T::one() - k * g_prime + g_prime * g_prime;
+            let a0_s = one + k * g_prime + gp2;
+            let a1_s = neg_two + gp2 * two;
+            let a2_s = one - k * g_prime + gp2;
             (b, [a0_s, a1_s, a2_s])
         }
         SvfType::Highshelf => {
             let g_prime = g * a.sqrt();
+            let gp2 = g_prime * g_prime;
             let a2 = a * a;
-            let hp_p = [T::one(), -fconst::<T>(2.0), T::one()];
-            let bp_p = [g_prime, T::zero(), -g_prime];
-            let lp_p = [
-                g_prime * g_prime,
-                fconst::<T>(2.0) * g_prime * g_prime,
-                g_prime * g_prime,
-            ];
-            // H = a^2*HP' + k*a*BP' + LP'.
+            let hp_p = [one, neg_two, one];
+            let bp_p = [g_prime, zero, -g_prime];
+            let lp_p = [gp2, gp2 * two, gp2];
             let mix_bp = k * a;
             let b = [
                 a2 * hp_p[0] + mix_bp * bp_p[0] + lp_p[0],
                 a2 * hp_p[1] + mix_bp * bp_p[1] + lp_p[1],
                 a2 * hp_p[2] + mix_bp * bp_p[2] + lp_p[2],
             ];
-            let a0_s = T::one() + k * g_prime + g_prime * g_prime;
-            let a1_s = -fconst::<T>(2.0) + fconst::<T>(2.0) * g_prime * g_prime;
-            let a2_s = T::one() - k * g_prime + g_prime * g_prime;
+            let a0_s = one + k * g_prime + gp2;
+            let a1_s = neg_two + gp2 * two;
+            let a2_s = one - k * g_prime + gp2;
             (b, [a0_s, a1_s, a2_s])
         }
     };
 
-    let a0 = denom_un[0];
+    let norm = denom_un[0];
     (
-        [b_un[0] / a0, b_un[1] / a0, b_un[2] / a0],
-        [T::one(), denom_un[1] / a0, denom_un[2] / a0],
+        [b_un[0] / norm, b_un[1] / norm, b_un[2] / norm],
+        [one, denom_un[1] / norm, denom_un[2] / norm],
     )
 }
 
-/// Compute coefficients and their physical parameter derivatives using central
-/// finite differences.
+/// Primal-only SVF coefficients (zero-tangent `Dual<f64, 0>` specialization).
+fn svf_coefficients<T: Scalar>(
+    fc: T,
+    R: T,
+    gain_db: T,
+    fs: T,
+    filter_type: SvfType,
+) -> ([T; 3], [T; 3]) {
+    let (b_d, a_d) = svf_coefficients_dual::<T, 0>(
+        Dual::constant(to_f64(fc)),
+        Dual::constant(to_f64(R)),
+        Dual::constant(to_f64(gain_db)),
+        fs,
+        filter_type,
+    );
+    (
+        [
+            fconst::<T>(b_d[0].val),
+            fconst::<T>(b_d[1].val),
+            fconst::<T>(b_d[2].val),
+        ],
+        [T::one(), fconst::<T>(a_d[1].val), fconst::<T>(a_d[2].val)],
+    )
+}
+
+/// Compute coefficients and their exact analytical physical parameter
+/// derivatives via forward-mode [`Dual`] arithmetic.
 fn svf_coefficients_with_gradients<T: Scalar>(
     fc: T,
     R: T,
@@ -216,41 +227,27 @@ fn svf_coefficients_with_gradients<T: Scalar>(
     filter_type: SvfType,
 ) -> SvfCoeffs<T> {
     let n_params = filter_type.n_params();
-    let (b, a) = svf_coefficients(fc, R, gain_db, fs, filter_type);
+    let (b_d, a_d) = svf_coefficients_dual::<T, 3>(
+        Dual::variable(to_f64(fc), 0),
+        Dual::variable(to_f64(R), 1),
+        if n_params >= 3 {
+            Dual::variable(to_f64(gain_db), 2)
+        } else {
+            Dual::constant(to_f64(gain_db))
+        },
+        fs,
+        filter_type,
+    );
+
     let mut coeffs = SvfCoeffs::<T>::zeros();
-    coeffs.b = b;
-    coeffs.a = a;
-
-    for p in 0..n_params {
-        let value = match p {
-            0 => fc,
-            1 => R,
-            2 => gain_db,
-            _ => unreachable!(),
-        };
-        let eps = T::epsilon().cbrt() * value.abs().max(T::one());
-        let (fc_plus, R_plus, gain_plus) = match p {
-            0 => (fc + eps, R, gain_db),
-            1 => (fc, R + eps, gain_db),
-            2 => (fc, R, gain_db + eps),
-            _ => unreachable!(),
-        };
-        let (fc_minus, R_minus, gain_minus) = match p {
-            0 => (fc - eps, R, gain_db),
-            1 => (fc, R - eps, gain_db),
-            2 => (fc, R, gain_db - eps),
-            _ => unreachable!(),
-        };
-
-        let (b_plus, a_plus) = svf_coefficients(fc_plus, R_plus, gain_plus, fs, filter_type);
-        let (b_minus, a_minus) = svf_coefficients(fc_minus, R_minus, gain_minus, fs, filter_type);
-
-        for tap in 0..3 {
-            coeffs.db_dparam[tap][p] = (b_plus[tap] - b_minus[tap]) / (fconst::<T>(2.0) * eps);
-            coeffs.da_dparam[tap][p] = (a_plus[tap] - a_minus[tap]) / (fconst::<T>(2.0) * eps);
+    for tap in 0..3 {
+        coeffs.b[tap] = fconst::<T>(b_d[tap].val);
+        coeffs.a[tap] = fconst::<T>(a_d[tap].val);
+        for p in 0..n_params {
+            coeffs.db_dparam[tap][p] = fconst::<T>(b_d[tap].eps[p]);
+            coeffs.da_dparam[tap][p] = fconst::<T>(a_d[tap].eps[p]);
         }
     }
-
     coeffs
 }
 
@@ -340,6 +337,41 @@ impl<T: BasisCache> SvFilter<T> {
         self.nfft / 2 + 1
     }
 
+    fn validate_state(&self, context: &str) -> Result<(), AutodiffError> {
+        if self.nfft == 0 || self.n_out == 0 || self.n_in == 0 {
+            return Err(AutodiffError::Message(format!(
+                "{context}: nfft, n_out, and n_in must be greater than 0"
+            )));
+        }
+        if self.fs <= T::zero() || !self.fs.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: fs must be finite and greater than 0, got {}",
+                self.fs
+            )));
+        }
+        if !self.alias_decay_db.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: alias_decay_db must be finite, got {}",
+                self.alias_decay_db
+            )));
+        }
+        let n_params = self.filter_type.n_params();
+        if self.param.shape() != [1, n_params, self.n_out, self.n_in] {
+            return Err(AutodiffError::Message(format!(
+                "{context}: expected param shape [1, {n_params}, {}, {}], got {:?}",
+                self.n_out,
+                self.n_in,
+                self.param.shape()
+            )));
+        }
+        if !self.param.iter().all(|v| v.is_finite()) {
+            return Err(AutodiffError::Message(format!(
+                "{context}: param must contain only finite values"
+            )));
+        }
+        Ok(())
+    }
+
     /// Return the normalized biquad coefficients `(b, a)` for the first
     /// input/output channel pair.
     ///
@@ -361,12 +393,15 @@ impl<T: BasisCache> SvFilter<T> {
     /// current parameters.
     fn build_coeffs_and_grads(
         &self,
-    ) -> (
-        NdArray<Complex<T>>,
-        NdArray<Complex<T>>,
-        NdArray<T>,
-        NdArray<T>,
-    ) {
+    ) -> Result<
+        (
+            NdArray<Complex<T>>,
+            NdArray<Complex<T>>,
+            NdArray<T>,
+            NdArray<T>,
+        ),
+        AutodiffError,
+    > {
         let n_params = self.filter_type.n_params();
         let param_view = &self.param;
 
@@ -398,12 +433,13 @@ impl<T: BasisCache> SvFilter<T> {
             }
         }
 
-        (b, a, db_dparam, da_dparam)
+        Ok((b, a, db_dparam, da_dparam))
     }
 }
 
 impl<T: BasisCache> DiffModule<T> for SvFilter<T> {
     fn forward(&self, input: &DiffTensor<T>) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("SvFilter::forward")?;
         let input_shape = input.data.shape();
         if input_shape.len() < 3 {
             return Err(AutodiffError::Message(format!(
@@ -460,6 +496,7 @@ impl<T: BasisCache> DiffModule<T> for SvFilter<T> {
         output: &DiffTensor<T>,
         grad_output: &DiffTensor<T>,
     ) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("SvFilter::backward")?;
         let input_shape = input.data.shape();
         let grad_shape = grad_output.data.shape();
         let output_shape = output.data.shape();
@@ -498,7 +535,16 @@ impl<T: BasisCache> DiffModule<T> for SvFilter<T> {
         }
 
         let n_params = self.filter_type.n_params();
-        let (b, a, db_dparam, da_dparam) = self.build_coeffs_and_grads();
+        if self.param_grad.shape() != [1, n_params, self.n_out, self.n_in] {
+            return Err(AutodiffError::Message(format!(
+                "SvFilter::backward: expected param_grad shape [1, {n_params}, {}, {}], got {:?}",
+                self.n_out,
+                self.n_in,
+                self.param_grad.shape()
+            )));
+        }
+
+        let (b, a, db_dparam, da_dparam) = self.build_coeffs_and_grads()?;
 
         self.inner.zero_grad();
 

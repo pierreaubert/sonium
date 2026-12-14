@@ -5,7 +5,7 @@ use crate::dsp::adaa::{
 use crate::dsp::simd::{hardclip_static_simd, softclip_static_simd};
 
 use crate::analog::chain::DcBlocker;
-use crate::analog::level::{calibrated_input_gain, db_to_gain};
+use crate::analog::level::calibrated_input_gain;
 use crate::analog::process::{
     AnalogError, AnalogProcessor, ControlSmoother, ProcessSpec, checked_block_len, finite_output,
     sanitize_sample, validate_finite_range,
@@ -154,7 +154,7 @@ impl StaticColorModel {
         anti_aliasing: crate::analog::harmonics::AntiAliasing,
     ) {
         let drive = calibrated_input_gain(self.drive_db.advance());
-        let output_gain = db_to_gain(self.output_gain_db.advance());
+        let output_gain = self.output_gain_db.advance_db_gain();
         let character_bias = (self.character.advance() - 0.5) * 0.8;
         let amount = self.amount.advance();
         let mix = self.mix.advance();
@@ -184,15 +184,15 @@ impl StaticColorModel {
 
     fn process_off_batch(&mut self, samples: &mut [f32], spec: ProcessSpec, frames: usize) {
         let drive = calibrated_input_gain(self.drive_db.advance());
-        let output_gain = db_to_gain(self.output_gain_db.advance());
+        let output_gain = self.output_gain_db.advance_db_gain();
         let character_bias = (self.character.advance() - 0.5) * 0.8;
         let amount = self.amount.advance();
         let mix = self.mix.advance();
         for channel in 0..spec.channels {
             let state = &mut self.channels[channel];
-            for frame in 0..frames {
+            for (frame, out) in state.simd_input[..frames].iter_mut().enumerate() {
                 let index = frame * spec.channels + channel;
-                state.simd_input[frame] = sanitize_sample(samples[index]) * drive + character_bias;
+                *out = sanitize_sample(samples[index]) * drive + character_bias;
             }
             match self.curve {
                 StaticCurve::TanhStyle => {

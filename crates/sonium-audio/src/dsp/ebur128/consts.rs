@@ -1,11 +1,5 @@
-#[cfg(not(test))]
-/// Initial capacity for the gating-block store, not a cap:
-/// integrated loudness is defined over the whole program, so
-/// blocks are retained without bound (8 bytes per 100 ms block,
-/// ~288 KB per hour). Preallocating one hour keeps the audio
-/// thread allocation-free for typical programs; longer programs
-/// grow amortized.
-pub(super) const GATING_BLOCKS_INITIAL_CAPACITY: usize = 36_000;
+// One hour of 100 ms gating blocks is reserved initially, not a history limit.
+pub(super) const INITIAL_GATING_BLOCK_CAPACITY: usize = 36_000;
 
 pub(super) const TRUE_PEAK_FIR_REFERENCE_SAMPLE_RATE: u32 = 48_000;
 

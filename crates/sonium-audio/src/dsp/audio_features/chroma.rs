@@ -87,6 +87,10 @@ impl ChromaFeatureExtractor {
 
     /// Create a new extractor with a custom window and hop size.
     pub fn with_window_size(window_size: usize, hop_length: usize) -> Self {
+        assert!(
+            window_size > 0 && hop_length > 0,
+            "window_size and hop_length must be positive"
+        );
         let planner = RealFftPlanner::<f32>::new();
         let fft = planner.plan_fft_forward(window_size);
         let hann_window = generate_hann_window(window_size);
@@ -160,9 +164,11 @@ impl ChromaFeatureExtractor {
             );
             for i in 0..n_bins {
                 let x = self.fft_output[i];
-                // Store squared magnitude; chroma_stft_with_filter expects it,
-                // and pip_track works on squared values with an adjusted threshold.
-                spectrum[(i, frame)] = (x.re * x.re + x.im * x.im) as f64;
+                // Store squared magnitude in f64 so huge (1e20) or denormal (1e-30)
+                // signals do not overflow/underflow f32.
+                let re = f64::from(x.re);
+                let im = f64::from(x.im);
+                spectrum[(i, frame)] = re * re + im * im;
             }
         }
 
@@ -173,6 +179,9 @@ impl ChromaFeatureExtractor {
     ///
     /// Returns a Vec of 13 normalized features (6 interval classes + 4 triads + 2 L2 norms + 1 ratio).
     pub fn compute(&mut self, samples: &[f32], sample_rate: u32) -> Result<Vec<f32>, ChromaError> {
+        if sample_rate == 0 {
+            return Err(ChromaError("sample_rate must be positive".to_string()));
+        }
         let n_chroma = 12u32;
 
         // Reflect-padding in compute_stft indexes samples[pad - i] and
@@ -270,10 +279,56 @@ fn chroma_stft_with_filter(
     spectrum: &DenseMatrix<f64>,
     chroma_buf: &mut [f32],
 ) -> Result<DenseMatrix<f64>, ChromaError> {
-    chroma_matmul(filter, spectrum, chroma_buf);
-
+    let n_bins = filter.nrows();
     let n_chroma = filter.ncols();
     let n_frames = spectrum.ncols();
+
+    // Check if any spectrum column has extreme values that would overflow or
+    // underflow f32 during the fast matmul path.
+    let mut col_max = vec![0.0_f64; n_frames];
+    for i in 0..n_bins {
+        for j in 0..n_frames {
+            let av = spectrum[(i, j)].abs();
+            if av > col_max[j] {
+                col_max[j] = av;
+            }
+        }
+    }
+    let has_extreme_scale = col_max.iter().any(|&m| m > 1e12 || (m > 0.0 && m < 1e-12));
+
+    if has_extreme_scale {
+        let mut raw_chroma = DenseMatrix::<f64>::zeros(n_chroma, n_frames);
+        for i in 0..n_bins {
+            for r in 0..n_chroma {
+                let fc = f64::from(filter[(i, r)]);
+                if fc == 0.0 {
+                    continue;
+                }
+                for j in 0..n_frames {
+                    let scale = if col_max[j] > 0.0 {
+                        1.0 / col_max[j]
+                    } else {
+                        1.0
+                    };
+                    raw_chroma[(r, j)] += fc * (spectrum[(i, j)] * scale);
+                }
+            }
+        }
+        for j in 0..n_frames {
+            let mut sum = 0.0_f64;
+            for r in 0..n_chroma {
+                sum += raw_chroma[(r, j)].abs();
+            }
+            if sum >= f64::MIN_POSITIVE {
+                for r in 0..n_chroma {
+                    raw_chroma[(r, j)] /= sum;
+                }
+            }
+        }
+        return Ok(raw_chroma);
+    }
+
+    chroma_matmul(filter, spectrum, chroma_buf);
 
     // Normalize columns while still in f32, then convert to f64 for the
     // downstream pipeline. This keeps the normalization pass in the faster
@@ -370,6 +425,9 @@ fn chroma_matmul(filter: &DenseMatrix<f32>, spectrum: &DenseMatrix<f64>, chroma_
 ///
 /// Returns a Vec of 13 normalized features (6 interval classes + 4 triads + 2 L2 norms + 1 ratio).
 pub fn compute_chroma_features(samples: &[f32], sample_rate: u32) -> Result<Vec<f32>, ChromaError> {
+    if sample_rate == 0 {
+        return Err(ChromaError("sample_rate must be positive".to_string()));
+    }
     let n_chroma = 12u32;
 
     // utils::stft reflect-pads by WINDOW_SIZE/2, which needs

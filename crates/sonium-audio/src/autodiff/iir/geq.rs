@@ -1,18 +1,20 @@
 //! Fixed-frequency graphic equalizer with learnable per-band gains.
 
+// Rust guideline compliant 2026-10-09
+
 #![allow(
     clippy::uninlined_format_args,
     reason = "format strings are clearer with explicit arguments in error messages"
 )]
 
+use crate::autodiff::dual::Dual;
 use crate::autodiff::error::AutodiffError;
 use crate::autodiff::iir::response::BasisCache;
 use crate::autodiff::iir::sos_filter::SosFilter;
 use crate::autodiff::module::{
     DiffModule, Scalar, fconst, to_f64, validate_spectral_gradient_shape,
 };
-use crate::autodiff::tensor::DiffTensor;
-use crate::autodiff::tensor::{IxDyn, NdArray};
+use crate::autodiff::tensor::{DiffTensor, IxDyn, NdArray};
 
 /// Default quality factor for the peaking biquad sections.
 pub const DEFAULT_Q: f64 = 1.0 / std::f64::consts::SQRT_2;
@@ -27,7 +29,7 @@ const ISO_CENTER_FREQUENCIES: [f64; 10] = [
 /// Build normalized peaking-biquad coefficients whose centre gain is given as
 /// a positive linear amplitude.
 fn peak_coefficients<T: Scalar>(fc: T, q: T, fs: T, linear_gain: T) -> ([T; 3], [T; 3]) {
-    // RBJ coefficient math runs in f64 (the external biquad designer's native
+    // RBJ coefficient math runs in f64 (the biquad designer's native
     // precision) and is cast once; the gradient path stays in T.
     let fc = to_f64(fc);
     let q = to_f64(q);
@@ -55,16 +57,34 @@ fn peak_coefficient_gain_derivatives<T: Scalar>(
     if !(fconst::<T>(MIN_LINEAR_GAIN)..fconst::<T>(MAX_LINEAR_GAIN)).contains(&linear_gain) {
         return ([T::zero(); 3], [T::zero(); 3]);
     }
-    let step = T::epsilon().cbrt() * linear_gain.abs().max(T::one());
-    let (b_plus, a_plus) = peak_coefficients(fc, q, fs, linear_gain + step);
-    let (b_minus, a_minus) = peak_coefficients(fc, q, fs, linear_gain - step);
-    let mut db = [T::zero(); 3];
-    let mut da = [T::zero(); 3];
-    for tap in 0..3 {
-        db[tap] = (b_plus[tap] - b_minus[tap]) / (fconst::<T>(2.0) * step);
-        da[tap] = (a_plus[tap] - a_minus[tap]) / (fconst::<T>(2.0) * step);
+    // Exact forward-mode Dual differentiation w.r.t. linear_gain:
+    // A = 10^(gain_db / 40) = sqrt(linear_gain).
+    let g_d = Dual::<f64, 1>::variable(to_f64(linear_gain), 0);
+    let a = g_d.sqrt();
+    let omega = 2.0 * std::f64::consts::PI * to_f64(fc) / to_f64(fs);
+    let (sn, cs) = omega.sin_cos();
+    let alpha = Dual::constant(sn / (2.0 * to_f64(q).max(1.0e-2)));
+    let one = Dual::one();
+    let neg_two_cs = Dual::constant(-2.0 * cs);
+
+    let a0 = one + alpha / a;
+    if a0.val.abs() < 1e-15 {
+        return ([T::zero(); 3], [T::zero(); 3]);
     }
-    (db, da)
+    let b0 = (one + alpha * a) / a0;
+    let b1 = neg_two_cs / a0;
+    let b2 = (one - alpha * a) / a0;
+    let a1 = neg_two_cs / a0;
+    let a2 = (one - alpha / a) / a0;
+
+    (
+        [
+            fconst::<T>(b0.eps[0]),
+            fconst::<T>(b1.eps[0]),
+            fconst::<T>(b2.eps[0]),
+        ],
+        [T::zero(), fconst::<T>(a1.eps[0]), fconst::<T>(a2.eps[0])],
+    )
 }
 
 /// Fixed-frequency bank of peaking biquads at ISO octave center frequencies.
@@ -160,6 +180,40 @@ impl<T: BasisCache> GraphicEq<T> {
         self.nfft / 2 + 1
     }
 
+    fn validate_state(&self, context: &str) -> Result<(), AutodiffError> {
+        if self.nfft == 0 || self.n_bands == 0 || self.n_channels == 0 {
+            return Err(AutodiffError::Message(format!(
+                "{context}: nfft, n_bands, and n_channels must be greater than 0"
+            )));
+        }
+        if self.fs <= T::zero() || !self.fs.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: sample rate must be positive and finite, got {}",
+                self.fs
+            )));
+        }
+        if !self.alias_decay_db.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: alias_decay_db must be finite, got {}",
+                self.alias_decay_db
+            )));
+        }
+        if self.param.shape() != [self.n_bands, self.n_channels] {
+            return Err(AutodiffError::Message(format!(
+                "{context}: expected param shape [{}, {}], got {:?}",
+                self.n_bands,
+                self.n_channels,
+                self.param.shape()
+            )));
+        }
+        if !self.param.iter().all(|v| v.is_finite()) {
+            return Err(AutodiffError::Message(format!(
+                "{context}: param must contain only finite values"
+            )));
+        }
+        Ok(())
+    }
+
     /// Fill an SOS coefficient tensor for a graphic EQ.
     ///
     /// `param` must have shape `(n_bands, 6, n_channels, n_channels)`.
@@ -237,6 +291,7 @@ impl<T: BasisCache> GraphicEq<T> {
 
 impl<T: BasisCache> DiffModule<T> for GraphicEq<T> {
     fn forward(&self, input: &DiffTensor<T>) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("GraphicEq::forward")?;
         let input_shape = input.data.shape();
         if input_shape.len() < 3 {
             return Err(AutodiffError::Message(format!(
@@ -270,6 +325,7 @@ impl<T: BasisCache> DiffModule<T> for GraphicEq<T> {
         output: &DiffTensor<T>,
         grad_output: &DiffTensor<T>,
     ) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("GraphicEq::backward")?;
         let input_shape = input.data.shape();
         let grad_shape = grad_output.data.shape();
         let output_shape = output.data.shape();

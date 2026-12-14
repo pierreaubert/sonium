@@ -393,16 +393,15 @@ impl<T: FftScalar> StftPlan<T> {
 }
 
 fn window_value<T: FftScalar>(window: WindowFunction, index: usize, n: usize) -> T {
-    let phase = if n <= 1 {
-        0.0
-    } else {
-        2.0 * std::f64::consts::PI * index as f64 / (n - 1) as f64
-    };
+    if n <= 1 {
+        return T::one();
+    }
+    let phase = 2.0 * std::f64::consts::PI * index as f64 / (n - 1) as f64;
     let value = match window {
         WindowFunction::Rectangular => 1.0,
         WindowFunction::Hann => 0.5 * (1.0 - phase.cos()),
         WindowFunction::Hamming => 0.54 - 0.46 * phase.cos(),
-        WindowFunction::Blackman => 0.42 - 0.5 * phase.cos() + 0.08 * (2.0 * phase).cos(),
+        WindowFunction::Blackman => (0.42 - 0.5 * phase.cos() + 0.08 * (2.0 * phase).cos()).max(0.0),
     };
     T::from_f64(value).unwrap()
 }

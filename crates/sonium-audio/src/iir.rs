@@ -38,7 +38,10 @@ pub use peq::{
     peq_format_wavelet, peq_linkwitzriley_highpass, peq_linkwitzriley_lowpass, peq_linkwitzriley_q,
     peq_loudness_gain, peq_preamp_gain, peq_preamp_gain_max, peq_print, peq_spl, peq_spl_into,
 };
-pub use phase_smooth::{interpolate_phase_complex, smooth_phase_via_group_delay, unwrap_phase};
+pub use phase_smooth::{
+    interpolate_phase_complex, interpolate_phase_unwrapped, smooth_phase_via_group_delay,
+    unwrap_phase,
+};
 pub use svf::{SvfFilter, SvfFilterType};
 pub use warped_biquad::{WarpedBiquad, bark_lambda, unwarp_frequency, warp_frequency};
 

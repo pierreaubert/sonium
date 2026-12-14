@@ -115,7 +115,7 @@ fn run() -> Result<QaResult, String> {
         .fold(0.0, f64::max);
 
     let elapsed_ms = started.elapsed().as_millis();
-    let mut result = QaResult::passed(CASE_ID)
+    let result = QaResult::passed(CASE_ID)
         .actual_backend("cpu")
         .metric("transform_case_count", transform_cases as f64)
         .metric("max_round_trip_error", max_round_trip_error)

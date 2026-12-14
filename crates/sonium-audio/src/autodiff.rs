@@ -6,17 +6,24 @@
 #![warn(clippy::pedantic)]
 
 pub mod delay;
+pub mod dual;
 pub mod error;
 pub mod fft;
 pub mod gain;
+pub mod graph;
 pub mod iir;
+pub mod implicit;
 pub mod loss;
 pub mod matrix;
 pub mod module;
 pub mod optim;
+pub mod param;
 pub mod recursion;
 pub mod signals;
 pub mod system;
 pub mod tensor;
+pub mod time_iir;
+pub mod transfer;
 
+#[doc(inline)]
 pub use error::AutodiffError;

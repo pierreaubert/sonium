@@ -22,7 +22,7 @@
 //!
 //! - Octave filtering uses a zero-phase Butterworth bandpass (6th order
 //!   per edge plus forward/reverse `filtfilt`, the same recipe as
-//!   `crate::rir::bands`) instead of MATLAB's order-20 `octaveFilter`.
+//!   `math_rir::bands`) instead of MATLAB's order-20 `octaveFilter`.
 //! - The STIPA time axis is `n / sample_rate` for every sample; the
 //!   reference uses endpoint-inclusive `linspace`, which detunes
 //!   modulation frequencies by one part in `N`.
@@ -32,10 +32,11 @@
 //! - Full STI reuses one filtered carrier set across all 98 segments,
 //!   exactly like the reference; segments sharing a band share a carrier.
 //!
-//! The IEC band centers and modulation frequencies are shared with
-//! [`crate::rir::sti`] ([`STI_OCTAVE_CENTERS_HZ`],
-//! [`STI_FULL_MODULATION_FREQUENCIES_HZ`]); a single source of truth now
-//! that analysis and generation live in one crate.
+//! The IEC band centers, modulation frequencies, and band levels mirror
+//! `math_rir::sti` (`STI_OCTAVE_CENTERS_HZ`,
+//! `STI_MODULATION_FREQUENCIES_HZ`); that crate cannot be reused here
+//! because `math-dsp` and `math-rir` are sibling crates under
+//! `math-iir-fir` with no dependency edge between them.
 
 // Rust guideline compliant 2026-02-21
 
@@ -48,8 +49,9 @@ use crate::iir::peq_butterworth_lowpass;
 
 /// Nominal IEC STI octave-band centers in ascending order (Hz).
 ///
-/// Shared with [`crate::rir::sti`]; one definition for analysis and generation.
-pub use crate::rir::sti::STI_OCTAVE_CENTERS_HZ;
+/// Mirrors `math_rir::sti::STI_OCTAVE_CENTERS_HZ`; kept in sync by hand
+/// because neither sibling crate may depend on the other.
+pub const STI_OCTAVE_CENTERS_HZ: [f64; 7] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0];
 
 /// IEC 60268-16 revision-5 speech-spectrum band levels (dB), ascending bands.
 ///
@@ -59,9 +61,10 @@ pub const STI_BAND_LEVELS_DB: [f64; 7] = [-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -2
 
 /// Nominal IEC full-STI modulation frequencies (Hz).
 ///
-/// Shared with [`crate::rir::sti::STI_MODULATION_FREQUENCIES_HZ`]; one
-/// definition for analysis and generation.
-pub use crate::rir::sti::STI_MODULATION_FREQUENCIES_HZ as STI_FULL_MODULATION_FREQUENCIES_HZ;
+/// Mirrors `math_rir::sti::STI_MODULATION_FREQUENCIES_HZ`.
+pub const STI_FULL_MODULATION_FREQUENCIES_HZ: [f64; 14] = [
+    0.63, 0.8, 1.0, 1.25, 1.6, 2.0, 2.5, 3.15, 4.0, 5.0, 6.3, 8.0, 10.0, 12.5,
+];
 
 /// STIPA modulation-frequency pairs per octave band, ascending bands (Hz).
 ///
@@ -97,7 +100,7 @@ pub const STI_FULL_SEGMENT_COUNT: usize = 98;
 /// Butterworth order per bandpass edge before forward/reverse filtering.
 ///
 /// `filtfilt` doubles the effective slope, matching the 6th-order recipe
-/// `crate::rir::sti` uses for analysis. Higher orders narrow the 8 kHz
+/// `math_rir::sti` uses for analysis. Higher orders narrow the 8 kHz
 /// band's clamped top edge without audible benefit.
 pub const STI_FILTER_ORDER: usize = 6;
 
@@ -120,12 +123,14 @@ pub const FULL_STI_NOISE_SEED: u64 = 602681698;
 /// The envelope is `sqrt(0.5 * (1 + depth * (sin1 - sin2)))`; 0.55 keeps
 /// most of the radicand non-negative while preserving the standard
 /// modulation strength.
+/// Nominal per-modulation sent depth for IEC 60268-16 STIPA (0.55).
 pub const STIPA_SENT_MODULATION_DEPTH: f64 = 0.55;
+const STIPA_MODULATION_DEPTH: f64 = STIPA_SENT_MODULATION_DEPTH;
 
 /// Base-2 octave band edges around a center frequency (Hz).
 ///
 /// `f_low = fc / sqrt(2)`, `f_high = fc * sqrt(2)`; the same convention
-/// `crate::rir::bands` documents for ISO 3382 work.
+/// `math_rir::bands` documents for ISO 3382 work.
 fn octave_band_edges(center_hz: f64) -> (f64, f64) {
     const SQRT_2: f64 = std::f64::consts::SQRT_2;
     (center_hz / SQRT_2, center_hz * SQRT_2)
@@ -241,7 +246,7 @@ pub fn gen_stipa_signal_seeded(sample_rate: u32, duration: f32, seed: u64) -> Ve
             // a second time and freeze the envelope (see §10).
             let index = n as f64;
             let beating = (omega_low * index).sin() - (omega_high * index).sin();
-            let envelope = (0.5 * (1.0 + STIPA_SENT_MODULATION_DEPTH * beating).max(0.0)).sqrt();
+            let envelope = (0.5 * (1.0 + STIPA_MODULATION_DEPTH * beating).max(0.0)).sqrt();
             *sample += (f64::from(carrier[n]) * envelope * gain) as f32;
         }
     }

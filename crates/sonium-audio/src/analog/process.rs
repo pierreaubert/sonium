@@ -89,6 +89,8 @@ pub(crate) struct ControlSmoother {
     current: f32,
     time_ms: f32,
     coeff: f32,
+    cached_db_input: f32,
+    cached_db_gain: f32,
 }
 
 impl fmt::Debug for ControlSmoother {
@@ -110,6 +112,8 @@ impl ControlSmoother {
             current: value,
             time_ms,
             coeff: Self::coefficient(time_ms, sample_rate),
+            cached_db_input: f32::NAN,
+            cached_db_gain: 1.0,
         }
     }
 
@@ -138,13 +142,34 @@ impl ControlSmoother {
     }
 
     #[inline]
+    fn settle_tolerance(&self) -> f32 {
+        1e-6_f32.max(4.0 * f32::EPSILON * self.target.abs())
+    }
+
+    #[inline]
     pub(crate) fn advance(&mut self) -> f32 {
-        if self.coeff == 0.0 || (self.current - self.target).abs() < 1e-6 {
+        let tol = self.settle_tolerance();
+        if self.coeff == 0.0 || (self.current - self.target).abs() <= tol {
             self.current = self.target;
         } else {
-            self.current = self.target + self.coeff * (self.current - self.target);
+            let next = self.target + self.coeff * (self.current - self.target);
+            if next == self.current {
+                self.current = self.target;
+            } else {
+                self.current = next;
+            }
         }
         self.current
+    }
+
+    #[inline]
+    pub(crate) fn advance_db_gain(&mut self) -> f32 {
+        let db = self.advance();
+        if db != self.cached_db_input {
+            self.cached_db_input = db;
+            self.cached_db_gain = crate::analog::level::db_to_gain(db);
+        }
+        self.cached_db_gain
     }
 
     pub(crate) fn reset(&mut self) {
@@ -156,7 +181,7 @@ impl ControlSmoother {
     }
 
     pub(crate) fn is_settled(&self) -> bool {
-        self.coeff == 0.0 || (self.current - self.target).abs() < 1e-6
+        self.coeff == 0.0 || (self.current - self.target).abs() <= self.settle_tolerance()
     }
 }
 

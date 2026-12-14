@@ -43,15 +43,54 @@ pub fn analyze_wav_buffer(
     if samples.is_empty() {
         return Err("Signal is empty".to_string());
     }
+    if sample_rate == 0 {
+        return Err("Sample rate must be greater than zero".to_string());
+    }
+    if samples.iter().any(|s| !s.is_finite()) {
+        return Err("Input samples contain non-finite values".to_string());
+    }
+    if !config.min_freq.is_finite()
+        || !config.max_freq.is_finite()
+        || config.min_freq <= 0.0
+        || config.max_freq <= config.min_freq
+    {
+        return Err("Invalid frequency range".to_string());
+    }
+    if !config.overlap.is_finite() {
+        return Err("Overlap must be finite".to_string());
+    }
 
-    // Determine FFT size
-    let fft_size = if config.single_fft {
+    // Determine FFT size. A symmetric Hann window of length <= 2 (or applied to
+    // <= 2 samples) is zero at sample 0 and cannot window a 1- or 2-sample
+    // buffer without zeroing it, so N <= 2 falls back to unwindowed single-FFT.
+    let use_single_fft = config.single_fft || samples.len() <= 2;
+    let fft_size = if use_single_fft {
         config
             .fft_size
-            .unwrap_or_else(|| wav_next_power_of_two(samples.len()))
+            .unwrap_or_else(|| wav_next_power_of_two(samples.len()).max(2))
     } else {
-        config.fft_size.unwrap_or(16384)
+        config.fft_size.unwrap_or_else(|| {
+            if samples.len() >= 16384 {
+                16384
+            } else {
+                (1_usize << samples.len().ilog2()).max(4)
+            }
+        })
     };
+
+    if config.single_fft {
+        if fft_size < 2 {
+            return Err(format!("Invalid single-FFT size {fft_size}: must be >= 2"));
+        }
+    } else if config.fft_size.is_some() || !use_single_fft {
+        if fft_size < 4 || !fft_size.is_multiple_of(2) {
+            return Err(format!(
+                "Invalid Welch FFT size {fft_size}: must be an even integer >= 4"
+            ));
+        }
+    } else if fft_size < 2 {
+        return Err(format!("Invalid FFT size {fft_size}: must be >= 2"));
+    }
 
     // Generate logarithmically spaced frequency points
     let log_freqs = generate_log_frequencies(config.num_points, config.min_freq, config.max_freq);
@@ -60,9 +99,10 @@ pub fn analyze_wav_buffer(
     // For the Welch path we write into thread-local reusable buffers so that
     // the full-size per-bin vectors are not allocated on every call.
     let num_bins = fft_size / 2;
-    let (mut interp_mag, interp_phase) = if config.single_fft {
+    let (mut interp_mag, interp_phase) = if use_single_fft {
+        let no_window = config.no_window || samples.len() <= 2;
         let (freqs, magnitudes_db, phases_deg) =
-            compute_single_fft_spectrum_internal(samples, sample_rate, fft_size, config.no_window)?;
+            compute_single_fft_spectrum_internal(samples, sample_rate, fft_size, no_window)?;
         (
             interpolate_log(&freqs, &magnitudes_db, &log_freqs),
             interpolate_log_phase(&freqs, &phases_deg, &log_freqs),
@@ -207,7 +247,7 @@ pub(crate) fn align_signals<'a>(
 /// surface. Keeping this conversion here means the recording entry point no
 /// longer has a second ESS deconvolution implementation while preserving the
 /// metrics and CSV shape expected by existing callers.
-fn analysis_result_from_ess(ess: EssAnalysisResult, sample_rate: u32) -> AnalysisResult {
+pub(super) fn analysis_result_from_ess(ess: EssAnalysisResult, sample_rate: u32) -> AnalysisResult {
     let frequencies = generate_log_frequencies(2000, 20.0, 20_000.0);
     let magnitudes_db: Vec<f32> = ess
         .frequency_response
@@ -251,7 +291,13 @@ fn analysis_result_from_ess(ess: EssAnalysisResult, sample_rate: u32) -> Analysi
         .iter()
         .map(|curve| interpolate_log(&ess.frequencies, curve, &frequencies))
         .collect();
-    let excess_group_delay_ms = compute_group_delay(&frequencies, &phase_deg);
+    // Differentiate on the dense FFT grid, then resample the delay:
+    // on the 2000-point log grid the phase step of even a 10 ms delay
+    // exceeds 180 degrees at high frequencies, so unwrapping there
+    // aliases and the reported delay flips sign.
+    let dense_group_delay_ms = compute_group_delay(&ess.frequencies, &phases_deg);
+    let excess_group_delay_ms =
+        interpolate_log(&ess.frequencies, &dense_group_delay_ms, &frequencies);
     let (rt60_ms, clarity_c50_db, clarity_c80_db) =
         compute_rt60_clarity_spectra(&impulse_response, sample_rate as f32, &frequencies);
     let (spectrogram_db, _, _) =
@@ -329,6 +375,17 @@ fn analyze_recording_at_lag(
     sweep_range: Option<(f32, f32)>,
     accepted_lag: Option<LagEstimate>,
 ) -> Result<AnalysisResult, String> {
+    if sample_rate == 0 {
+        return Err("Sample rate must be greater than zero".to_string());
+    }
+    if let Some(lag) = accepted_lag
+        && (!lag.confidence.is_finite()
+            || !lag.normalized_peak.is_finite()
+            || lag.peak_to_sidelobe_db.is_nan())
+    {
+        return Err("Invalid lag diagnostics".to_string());
+    }
+
     // Load recorded WAV
     log::debug!("[FFT Analysis] Loading recorded file: {:?}", recorded_path);
     let recorded = load_wav_mono(recorded_path)?;
@@ -346,6 +403,13 @@ fn analyze_recording_at_lag(
     }
     if reference_signal.is_empty() {
         return Err("Reference signal is empty!".to_string());
+    }
+    if recorded
+        .iter()
+        .chain(reference_signal)
+        .any(|sample| !sample.is_finite())
+    {
+        return Err("Input signals must contain only finite samples".to_string());
     }
 
     if let Some(sweep_range) = sweep_range {
@@ -457,12 +521,32 @@ fn analyze_recording_at_lag(
     let freq_resolution = sample_rate as f32 / fft_size as f32;
     let num_bins = fft_size / 2; // Single-sided spectrum
 
+    // Group delay must be differentiated on this dense FFT grid and
+    // only then averaged into log bands: unwrapping the resampled
+    // log-grid phase aliases wherever its step exceeds 180 degrees.
+    // Include the Nyquist bin (index num_bins): the averaging loop
+    // below is inclusive of it, and skipping its group delay while
+    // still counting the bin would shrink the top band's average.
+    let dense_len = (num_bins + 1)
+        .min(ref_spectrum.len())
+        .min(rec_spectrum.len());
+    let dense_freqs: Vec<f32> = (0..dense_len).map(|k| k as f32 * freq_resolution).collect();
+    let dense_phase_deg: Vec<f32> = (0..dense_len)
+        .map(|k| {
+            (ref_spectrum[k].conj() * rec_spectrum[k])
+                .arg()
+                .to_degrees()
+        })
+        .collect();
+    let dense_group_delay_ms = compute_group_delay(&dense_freqs, &dense_phase_deg);
+    let mut excess_group_delay_ms = Vec::with_capacity(num_output_points);
+
     // Compute regularization threshold relative to the peak reference energy.
     // Bins where the reference has very little energy (e.g., disconnected speaker
     // with a misaligned sweep) produce unreliable transfer functions — division by
     // near-zero gives spurious high-dB peaks. We skip bins where the reference
     // energy is more than 60 dB below the peak.
-    let ref_peak_mag_sq = ref_spectrum[..num_bins.min(ref_spectrum.len())]
+    let ref_peak_mag_sq = ref_spectrum[..(num_bins + 1).min(ref_spectrum.len())]
         .iter()
         .map(|c| c.norm_sqr())
         .fold(0.0_f32, |a, b| a.max(b));
@@ -501,10 +585,11 @@ fn analyze_recording_at_lag(
             }
             skipped_count += 1;
             // Output noise-floor placeholder so all channels produce the same
-            // number of frequency points (prevents shape mismatches).
+            // number of frequency points (prevents ndarray shape mismatches).
             frequencies.push(target_freq);
             spl_db.push(-200.0);
             phase_deg.push(0.0);
+            excess_group_delay_ms.push(0.0);
             continue;
         }
 
@@ -512,6 +597,7 @@ fn analyze_recording_at_lag(
         let mut sum_magnitude = 0.0;
         let mut sum_sin = 0.0; // For circular averaging of phase
         let mut sum_cos = 0.0;
+        let mut sum_group_delay = 0.0;
         let mut bin_count = 0;
 
         for k in bin_lower..=bin_upper {
@@ -539,13 +625,16 @@ fn analyze_recording_at_lag(
             sum_magnitude += magnitude;
             sum_sin += phase_rad.sin();
             sum_cos += phase_rad.cos();
+            if k < dense_group_delay_ms.len() {
+                sum_group_delay += dense_group_delay_ms[k];
+            }
             bin_count += 1;
         }
 
         // When no valid bins contribute (reference energy too low at this frequency,
         // e.g., LFE sweep above 500 Hz), output a noise-floor value instead of skipping.
         // Skipping would produce fewer output points than other channels, causing
-        // shape mismatches when curves are combined downstream.
+        // ndarray shape mismatches when curves are combined downstream.
         let (avg_magnitude, db) = if bin_count == 0 {
             (0.0, -200.0)
         } else {
@@ -569,6 +658,11 @@ fn analyze_recording_at_lag(
         frequencies.push(target_freq);
         spl_db.push(db);
         phase_deg.push(phase);
+        excess_group_delay_ms.push(if bin_count > 0 {
+            sum_group_delay / bin_count as f32
+        } else {
+            0.0
+        });
     }
 
     log::debug!(
@@ -652,8 +746,8 @@ fn analyze_recording_at_lag(
     let thd_percent = vec![0.0; frequencies.len()];
     let harmonic_distortion_db = Vec::new();
 
-    // --- Compute Excess Group Delay ---
-    let excess_group_delay_ms = compute_group_delay(&frequencies, &phase_deg);
+    // Excess group delay was differentiated on the dense FFT grid and
+    // averaged into log bands above (see dense_group_delay_ms).
 
     // --- Compute Acoustic Metrics ---
     // Debug: Log impulse response stats

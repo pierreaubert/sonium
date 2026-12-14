@@ -1,0 +1,551 @@
+// Rust guideline compliant 2026-10-09
+
+use super::compute::{eval_section_coeffs_and_grads_f64, eval_section_coeffs_f64};
+use super::misc::{hash_state, n_params_for};
+use super::parallel::{parallel_biquad_param_grad_view_mut, parallel_biquad_param_view};
+use super::types::ParallelBiquadCoeffCache;
+use crate::autodiff::error::AutodiffError;
+use crate::autodiff::iir::response::{
+    BasisCache, SosFrequencyBasis, sos_coefficient_vjp_with_basis, sos_frequency_response_parallel,
+};
+use crate::autodiff::module::{DiffModule, fconst, to_f64, validate_spectral_gradient_shape};
+use crate::autodiff::tensor::{Axis, DiffTensor, IxDyn, NdArray};
+use crate::iir::BiquadFilterType;
+use num_complex::Complex;
+
+/// Differentiable RBJ/matched biquad with a diagonal (per-channel) frequency response.
+#[derive(Debug, Clone)]
+pub struct ParallelBiquad<T = f64> {
+    /// FFT length.
+    pub nfft: usize,
+    /// Sample rate in Hz.
+    pub fs: T,
+    /// Number of cascaded SOS sections.
+    pub n_sections: usize,
+    /// Filter type (all [`BiquadFilterType`] variants supported).
+    pub filter_type: BiquadFilterType,
+    /// Raw parameters, shape `(n_sections, P, N)`.
+    pub param: NdArray<T>,
+    /// Accumulated parameter gradients, same shape as `param`.
+    pub param_grad: NdArray<T>,
+    /// Anti-aliasing decay in dB.
+    pub alias_decay_db: T,
+    pub(super) coeff_cache: Option<ParallelBiquadCoeffCache>,
+    pub(super) param_hash: u64,
+    pub(super) work_h: NdArray<Complex<f64>>,
+    pub(super) work_b_response: NdArray<Complex<f64>>,
+    pub(super) work_a_response: NdArray<Complex<f64>>,
+    pub(super) work_dl_dh: NdArray<Complex<f64>>,
+}
+
+impl<T: BasisCache> ParallelBiquad<T> {
+    /// Create a new parallel biquad module with trainable unity gain and zero
+    /// gradients.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `nfft`, `n_sections`, or `n_channels` is zero, or if
+    /// `fs` or `alias_decay_db` is invalid.
+    pub fn new(
+        nfft: usize,
+        fs: T,
+        n_sections: usize,
+        filter_type: BiquadFilterType,
+        n_channels: usize,
+        alias_decay_db: T,
+    ) -> Result<Self, AutodiffError> {
+        if nfft == 0 {
+            return Err(AutodiffError::Message(
+                "ParallelBiquad: nfft must be greater than 0".to_string(),
+            ));
+        }
+        if fs <= T::zero() || !fs.is_finite() {
+            return Err(AutodiffError::Message(
+                "ParallelBiquad: fs must be positive and finite".to_string(),
+            ));
+        }
+        if n_sections == 0 || n_channels == 0 {
+            return Err(AutodiffError::Message(
+                "ParallelBiquad: section and channel counts must be greater than 0".to_string(),
+            ));
+        }
+        if !alias_decay_db.is_finite() {
+            return Err(AutodiffError::Message(
+                "ParallelBiquad: alias_decay_db must be finite".to_string(),
+            ));
+        }
+        let n_params = n_params_for(filter_type);
+        let mut param = NdArray::zeros(IxDyn(&[n_sections, n_params, n_channels]));
+        match filter_type {
+            BiquadFilterType::Lowpass | BiquadFilterType::Highpass => {
+                for section in 0..n_sections {
+                    for ch in 0..n_channels {
+                        param[[section, 1, ch]] = T::one();
+                    }
+                }
+            }
+            BiquadFilterType::Bandpass => {
+                let ln3 = -fconst::<T>(3.0).ln();
+                for section in 0..n_sections {
+                    for ch in 0..n_channels {
+                        param[[section, 0, ch]] = ln3;
+                        param[[section, 2, ch]] = T::one();
+                    }
+                }
+            }
+            BiquadFilterType::Peak
+            | BiquadFilterType::Lowshelf
+            | BiquadFilterType::Highshelf
+            | BiquadFilterType::Notch
+            | BiquadFilterType::AllPass
+            | BiquadFilterType::HighpassVariableQ
+            | BiquadFilterType::LowshelfOrf
+            | BiquadFilterType::HighshelfOrf
+            | BiquadFilterType::PeakMatched => {}
+        }
+        Ok(Self {
+            nfft,
+            fs,
+            n_sections,
+            filter_type,
+            param,
+            param_grad: NdArray::zeros(IxDyn(&[n_sections, n_params, n_channels])),
+            alias_decay_db,
+            coeff_cache: None,
+            param_hash: 0,
+            work_h: NdArray::zeros(IxDyn(&[0, 0, 0])),
+            work_b_response: NdArray::zeros(IxDyn(&[0, 0, 0, 0])),
+            work_a_response: NdArray::zeros(IxDyn(&[0, 0, 0, 0])),
+            work_dl_dh: NdArray::zeros(IxDyn(&[0, 0, 0])),
+        })
+    }
+
+    pub(super) fn n_bins(&self) -> usize {
+        self.nfft / 2 + 1
+    }
+
+    fn validate_scalars(&self, context: &str) -> Result<(), AutodiffError> {
+        if self.nfft == 0 {
+            return Err(AutodiffError::Message(format!(
+                "{context}: nfft must be greater than 0"
+            )));
+        }
+        if self.fs <= T::zero() || !self.fs.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: fs must be positive and finite"
+            )));
+        }
+        if self.n_sections == 0 {
+            return Err(AutodiffError::Message(format!(
+                "{context}: n_sections must be greater than 0"
+            )));
+        }
+        if !self.alias_decay_db.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: alias_decay_db must be finite"
+            )));
+        }
+        Ok(())
+    }
+
+    /// Build the anti-aliasing envelope `[gamma^0, gamma^1, gamma^2]` in `f64`.
+    pub(super) fn gamma_f64(&self) -> [f64; 3] {
+        let gamma = 10.0_f64.powf(-to_f64(self.alias_decay_db).abs() / (20.0 * self.nfft as f64));
+        [1.0, gamma, gamma * gamma]
+    }
+
+    pub(super) fn ensure_coeffs_cached(
+        &mut self,
+    ) -> Result<&ParallelBiquadCoeffCache, AutodiffError> {
+        let hash = hash_state(self.fs, self.filter_type, &self.param);
+        if self.coeff_cache.is_none() || self.param_hash != hash {
+            let (b, a, db_dparam, da_dparam) = self.build_coeffs_and_grads()?;
+            let b_dim = b.dim3();
+            let a_dim = a.dim3();
+            let b = b
+                .reshaped(&[b_dim.0, 3, b_dim.2, 1])
+                .map_err(|e| {
+                    AutodiffError::Message(format!("ParallelBiquad: failed to reshape b: {e}"))
+                })?;
+            let a = a
+                .reshaped(&[a_dim.0, 3, a_dim.2, 1])
+                .map_err(|e| {
+                    AutodiffError::Message(format!("ParallelBiquad: failed to reshape a: {e}"))
+                })?;
+            self.param_hash = hash;
+            self.coeff_cache = Some(ParallelBiquadCoeffCache {
+                b,
+                a,
+                db_dparam,
+                da_dparam,
+            });
+        }
+        Ok(self.coeff_cache.as_ref().expect("cache just populated"))
+    }
+
+    /// Map raw parameters to normalized `(b, a)` coefficients in `f64`.
+    fn build_coeffs(
+        &self,
+    ) -> Result<(NdArray<Complex<f64>>, NdArray<Complex<f64>>), AutodiffError> {
+        let expected_params = n_params_for(self.filter_type);
+        let param = parallel_biquad_param_view(&self.param, self.n_sections, expected_params)?;
+        let (n_sections, n_params, n_channels) = param.dim3();
+        let mut b = NdArray::zeros(IxDyn(&[n_sections, 3, n_channels]));
+        let mut a = NdArray::zeros(IxDyn(&[n_sections, 3, n_channels]));
+        let fs_f64 = to_f64(self.fs);
+
+        for section in 0..n_sections {
+            for ch in 0..n_channels {
+                let mut raw = [0.0_f64; 3];
+                for p in 0..n_params {
+                    raw[p] = to_f64(param[[section, p, ch]]);
+                }
+                let (b_sec, a_sec) = eval_section_coeffs_f64(self.filter_type, fs_f64, &raw);
+                for tap in 0..3 {
+                    b[[section, tap, ch]] = Complex::new(b_sec[tap], 0.0);
+                    a[[section, tap, ch]] = Complex::new(a_sec[tap], 0.0);
+                }
+            }
+        }
+        Ok((b, a))
+    }
+
+    /// Map raw parameters to normalized coefficients and parameter gradients in `f64`.
+    pub(super) fn build_coeffs_and_grads(
+        &self,
+    ) -> Result<
+        (
+            NdArray<Complex<f64>>,
+            NdArray<Complex<f64>>,
+            NdArray<f64>,
+            NdArray<f64>,
+        ),
+        AutodiffError,
+    > {
+        let expected_params = n_params_for(self.filter_type);
+        let param = parallel_biquad_param_view(&self.param, self.n_sections, expected_params)?;
+        let (n_sections, n_params, n_channels) = param.dim3();
+        let mut b = NdArray::zeros(IxDyn(&[n_sections, 3, n_channels]));
+        let mut a = NdArray::zeros(IxDyn(&[n_sections, 3, n_channels]));
+        let mut db_dparam = NdArray::zeros(IxDyn(&[n_sections, 3, n_params, n_channels]));
+        let mut da_dparam = NdArray::zeros(IxDyn(&[n_sections, 3, n_params, n_channels]));
+
+        let fs_f64 = to_f64(self.fs);
+
+        for section in 0..n_sections {
+            for ch in 0..n_channels {
+                let mut raw = [0.0_f64; 3];
+                for p in 0..n_params {
+                    raw[p] = to_f64(param[[section, p, ch]]);
+                }
+                let coeffs = eval_section_coeffs_and_grads_f64(self.filter_type, fs_f64, &raw);
+                for tap in 0..3 {
+                    b[[section, tap, ch]] = Complex::new(coeffs.b[tap], 0.0);
+                    a[[section, tap, ch]] = Complex::new(coeffs.a[tap], 0.0);
+                    for param_idx in 0..n_params {
+                        db_dparam[[section, tap, param_idx, ch]] = coeffs.db_dparam[tap][param_idx];
+                        da_dparam[[section, tap, param_idx, ch]] = coeffs.da_dparam[tap][param_idx];
+                    }
+                }
+            }
+        }
+
+        Ok((b, a, db_dparam, da_dparam))
+    }
+}
+
+impl<T: BasisCache> DiffModule<T> for ParallelBiquad<T> {
+    fn forward(&self, input: &DiffTensor<T>) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_scalars("ParallelBiquad::forward")?;
+        let input_shape = input.data.shape();
+        if input_shape.len() < 3 {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::forward: input must have at least 3 dimensions, got {:?}",
+                input_shape
+            )));
+        }
+        let n_bins = input_shape[1];
+        let n_channels = input_shape[2];
+        let expected_params = n_params_for(self.filter_type);
+        let param_view = parallel_biquad_param_view(&self.param, self.n_sections, expected_params)?;
+        let n_channels_stored = param_view.dim3().2;
+        if n_bins != self.n_bins() {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::forward: expected {} frequency bins, got {}",
+                self.n_bins(),
+                n_bins
+            )));
+        }
+        if n_channels != n_channels_stored {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::forward: expected {} channels, got {}",
+                n_channels_stored, n_channels
+            )));
+        }
+
+        let (b, a) = self.build_coeffs()?;
+        let h = sos_frequency_response_parallel(&b, &a, self.nfft, Some(&self.gamma_f64()))?;
+
+        let mut output = NdArray::zeros(IxDyn(input_shape));
+        if input_shape.len() == 3
+            && let Some(h_data) = h.as_slice()
+            && let Some(input_data) = input.data.as_slice()
+            && let Some(output_data) = output.as_slice_mut()
+        {
+            let batch = input_shape[0];
+            for ch in 0..n_channels {
+                for bin in 0..n_bins {
+                    let hv = h_data[bin * n_channels + ch];
+                    let h_val = Complex::new(fconst::<T>(hv.re), fconst::<T>(hv.im));
+                    for batch_index in 0..batch {
+                        let frame = batch_index * n_bins + bin;
+                        output_data[frame * n_channels + ch] +=
+                            input_data[frame * n_channels + ch] * h_val;
+                    }
+                }
+            }
+            return Ok(DiffTensor::from_array(output));
+        }
+        for ch in 0..n_channels {
+            for bin in 0..n_bins {
+                let hv = h[[bin, ch]];
+                let h_val = Complex::new(fconst::<T>(hv.re), fconst::<T>(hv.im));
+                let input_axis2 = input.data.index_axis(Axis(2), ch);
+                let input_bin = input_axis2.index_axis(Axis(1), bin);
+                let mut output_axis2 = output.index_axis_mut(Axis(2), ch);
+                let mut output_bin = output_axis2.index_axis_mut(Axis(1), bin);
+                for (destination, &source) in output_bin.iter_mut().zip(input_bin.iter()) {
+                    *destination += source * h_val;
+                }
+            }
+        }
+
+        Ok(DiffTensor::from_array(output))
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn backward(
+        &mut self,
+        input: &DiffTensor<T>,
+        output: &DiffTensor<T>,
+        grad_output: &DiffTensor<T>,
+    ) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_scalars("ParallelBiquad::backward")?;
+        let input_shape = input.data.shape();
+        let grad_shape = grad_output.data.shape();
+        let output_shape = output.data.shape();
+        if grad_shape != output_shape {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::backward: grad_output shape {:?} does not match output shape {:?}",
+                grad_shape, output_shape
+            )));
+        }
+        if input_shape.len() < 3 {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::backward: input must have at least 3 dimensions, got {:?}",
+                input_shape
+            )));
+        }
+        let n_bins = input_shape[1];
+        let n_channels = input_shape[2];
+        let expected_params = n_params_for(self.filter_type);
+        let (n_sections, n_params, n_channels_stored) = {
+            let view = parallel_biquad_param_view(&self.param, self.n_sections, expected_params)?;
+            view.dim3()
+        };
+        let param_shape_vec = self.param.shape().to_vec();
+        if self.param_grad.shape() != param_shape_vec.as_slice() {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::backward: param_grad shape {:?} does not match param shape {:?}",
+                self.param_grad.shape(),
+                param_shape_vec
+            )));
+        }
+        validate_spectral_gradient_shape(
+            "ParallelBiquad::backward",
+            input_shape,
+            grad_shape,
+            n_channels_stored,
+        )?;
+        if n_bins != self.n_bins() {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::backward: expected {} frequency bins, got {}",
+                self.n_bins(),
+                n_bins
+            )));
+        }
+        if n_channels != n_channels_stored {
+            return Err(AutodiffError::Message(format!(
+                "ParallelBiquad::backward: expected {} channels, got {}",
+                n_channels_stored, n_channels
+            )));
+        }
+
+        let nfft = self.nfft;
+        let gamma = self.gamma_f64();
+
+        self.ensure_coeffs_cached()?;
+        let cache = self.coeff_cache.take().ok_or_else(|| {
+            AutodiffError::Message("ParallelBiquad: coefficient cache missing".to_string())
+        })?;
+        let result = (|| {
+            let b = &cache.b;
+            let a = &cache.a;
+            let db_dparam = &cache.db_dparam;
+            let da_dparam = &cache.da_dparam;
+            let basis = SosFrequencyBasis::<f64>::new(nfft, &gamma);
+
+            if self.work_dl_dh.shape() != [n_bins, n_channels, 1] {
+                self.work_dl_dh = NdArray::zeros(IxDyn(&[n_bins, n_channels, 1]));
+            }
+            if self.work_h.shape() != [n_bins, n_channels, 1] {
+                self.work_h = NdArray::zeros(IxDyn(&[n_bins, n_channels, 1]));
+            }
+            if self.work_b_response.shape() != [n_sections, n_bins, n_channels, 1] {
+                self.work_b_response =
+                    NdArray::zeros(IxDyn(&[n_sections, n_bins, n_channels, 1]));
+            }
+            if self.work_a_response.shape() != [n_sections, n_bins, n_channels, 1] {
+                self.work_a_response =
+                    NdArray::zeros(IxDyn(&[n_sections, n_bins, n_channels, 1]));
+            }
+            self.work_dl_dh.fill(Complex::new(0.0, 0.0));
+            if input_shape.len() == 3
+                && grad_shape.len() == 3
+                && let Some(grad_data) = grad_output.data.as_slice()
+                && let Some(input_data) = input.data.as_slice()
+                && let Some(dl_dh_data) = self.work_dl_dh.as_slice_mut()
+            {
+                let batch = input_shape[0];
+                for ch in 0..n_channels {
+                    for bin in 0..n_bins {
+                        let mut accum = Complex::new(0.0_f64, 0.0_f64);
+                        for batch_index in 0..batch {
+                            let frame = batch_index * n_bins + bin;
+                            let g = grad_data[frame * n_channels + ch];
+                            let x = input_data[frame * n_channels + ch];
+                            let g64 = Complex::new(to_f64(g.re), to_f64(g.im));
+                            let x64 = Complex::new(to_f64(x.re), to_f64(x.im));
+                            accum += g64 * x64.conj();
+                        }
+                        dl_dh_data[bin * n_channels + ch] = accum;
+                    }
+                }
+            } else {
+                for ch in 0..n_channels {
+                    let grad_axis2 = grad_output.data.index_axis(Axis(2), ch);
+                    let input_axis2 = input.data.index_axis(Axis(2), ch);
+                    for bin in 0..n_bins {
+                        let grad_bin = grad_axis2.index_axis(Axis(1), bin);
+                        let input_bin = input_axis2.index_axis(Axis(1), bin);
+                        self.work_dl_dh[[bin, ch, 0]] = grad_bin
+                            .iter()
+                            .zip(input_bin.iter())
+                            .map(|(grad, inp)| {
+                                let g64 = Complex::new(to_f64(grad.re), to_f64(grad.im));
+                                let x64 = Complex::new(to_f64(inp.re), to_f64(inp.im));
+                                g64 * x64.conj()
+                            })
+                            .sum::<Complex<f64>>();
+                    }
+                }
+            }
+
+            let (response_db, response_da) = sos_coefficient_vjp_with_basis(
+                b,
+                a,
+                &basis,
+                &self.work_dl_dh,
+                &mut self.work_h,
+                &mut self.work_b_response,
+                &mut self.work_a_response,
+            )?;
+
+            {
+                let param_grad =
+                    parallel_biquad_param_grad_view_mut(&mut self.param_grad, &param_shape_vec)?;
+                for section in 0..n_sections {
+                    for ch in 0..n_channels {
+                        for param_idx in 0..n_params {
+                            let mut accum = 0.0_f64;
+                            for tap in 0..3 {
+                                accum += response_db[[section, tap, ch, 0]]
+                                    * db_dparam[[section, tap, param_idx, ch]]
+                                    + response_da[[section, tap, ch, 0]]
+                                        * da_dparam[[section, tap, param_idx, ch]];
+                            }
+                            param_grad[[section, param_idx, ch]] += fconst::<T>(accum);
+                        }
+                    }
+                }
+            }
+
+            let mut grad_input = NdArray::zeros(IxDyn(input_shape));
+            if input_shape.len() == 3
+                && grad_shape.len() == 3
+                && let Some(h_data) = self.work_h.as_slice()
+                && let Some(grad_data) = grad_output.data.as_slice()
+                && let Some(grad_input_data) = grad_input.as_slice_mut()
+            {
+                let batch = input_shape[0];
+                for ch in 0..n_channels {
+                    for bin in 0..n_bins {
+                        let hc = h_data[bin * n_channels + ch].conj();
+                        let h_conj = Complex::new(fconst::<T>(hc.re), fconst::<T>(hc.im));
+                        for batch_index in 0..batch {
+                            let frame = batch_index * n_bins + bin;
+                            grad_input_data[frame * n_channels + ch] +=
+                                grad_data[frame * n_channels + ch] * h_conj;
+                        }
+                    }
+                }
+            } else {
+                for ch in 0..n_channels {
+                    for bin in 0..n_bins {
+                        let hc = self.work_h[[bin, ch, 0]].conj();
+                        let h_conj = Complex::new(fconst::<T>(hc.re), fconst::<T>(hc.im));
+                        let grad_axis2 = grad_output.data.index_axis(Axis(2), ch);
+                        let grad_bin = grad_axis2.index_axis(Axis(1), bin);
+                        let mut input_axis2 = grad_input.index_axis_mut(Axis(2), ch);
+                        let mut input_bin = input_axis2.index_axis_mut(Axis(1), bin);
+                        for (destination, &gradient) in input_bin.iter_mut().zip(grad_bin.iter()) {
+                            *destination += gradient * h_conj;
+                        }
+                    }
+                }
+            }
+
+            Ok(DiffTensor::from_array(grad_input))
+        })();
+        self.coeff_cache = Some(cache);
+        result
+    }
+
+    fn input_channels(&self) -> usize {
+        self.param.shape().get(2).copied().unwrap_or(0)
+    }
+
+    fn output_channels(&self) -> usize {
+        self.param.shape().get(2).copied().unwrap_or(0)
+    }
+
+    fn n_bins(&self) -> usize {
+        self.n_bins()
+    }
+
+    fn parameters(&self) -> Vec<&NdArray<T>> {
+        vec![&self.param]
+    }
+
+    fn parameters_mut(&mut self) -> Vec<&mut NdArray<T>> {
+        vec![&mut self.param]
+    }
+
+    fn gradients(&self) -> Vec<&NdArray<T>> {
+        vec![&self.param_grad]
+    }
+
+    fn zero_grad(&mut self) {
+        self.param_grad.fill(T::zero());
+    }
+}

@@ -15,7 +15,7 @@ pub use super::types::SsirResult;
 ///
 /// Returns an [`SsirResult`] with the detected segments and mixing time.
 pub fn analyze_rir(rir: &[f32], config: &SsirConfig) -> SsirResult {
-    if rir.is_empty() {
+    if rir.is_empty() || !config.sample_rate.is_finite() || config.sample_rate <= 0.0 {
         return SsirResult {
             segments: Vec::new(),
             mixing_time_samples: 0,
@@ -43,8 +43,11 @@ pub fn analyze_rir(rir: &[f32], config: &SsirConfig) -> SsirResult {
         }
     };
 
-    // Step 3: Detect early reflections (no DOA data for mono)
-    let reflections = detect_reflections(rir, direct_sound_toa, None, config);
+    // Step 3: Detect early reflections using the effective (estimated or configured) mixing time
+    let mut effective_config = config.clone();
+    effective_config.mixing_time_ms =
+        Some(mixing_time_samples as f64 * 1000.0 / config.sample_rate.max(1.0));
+    let reflections = detect_reflections(rir, direct_sound_toa, None, &effective_config);
 
     // Step 4: Build segments with onset refinement
     let segments = build_segments(
@@ -74,7 +77,11 @@ pub fn analyze_rir(rir: &[f32], config: &SsirConfig) -> SsirResult {
 ///
 /// Falls back to mono analysis if fewer than 4 channels are provided.
 pub fn analyze_srir(channels: &[&[f32]], config: &SsirConfig) -> SsirResult {
-    if channels.is_empty() || channels[0].is_empty() {
+    if channels.is_empty()
+        || channels[0].is_empty()
+        || !config.sample_rate.is_finite()
+        || config.sample_rate <= 0.0
+    {
         return SsirResult {
             segments: Vec::new(),
             mixing_time_samples: 0,
@@ -119,8 +126,16 @@ pub fn analyze_srir(channels: &[&[f32]], config: &SsirConfig) -> SsirResult {
     // B-format: W (omni), X (front-back), Y (left-right), Z (up-down)
     let doa_vectors = compute_bformat_doa(channels, len, config);
 
-    // Step 4: Detect reflections with DOA validation
-    let reflections = detect_reflections(omni, direct_sound_toa, Some(&doa_vectors), config);
+    // Step 4: Detect reflections with DOA validation using effective mixing time
+    let mut effective_config = config.clone();
+    effective_config.mixing_time_ms =
+        Some(mixing_time_samples as f64 * 1000.0 / config.sample_rate.max(1.0));
+    let reflections = detect_reflections(
+        omni,
+        direct_sound_toa,
+        Some(&doa_vectors),
+        &effective_config,
+    );
 
     // Step 5: Build segments (pass direct sound DOA from the DOA vector at its TOA)
     let ds_doa = doa_vectors.get(direct_sound_toa).copied();

@@ -18,8 +18,21 @@ pub use scale::*;
 pub use scoped_ftz::*;
 pub use window::*;
 
+// Runtime x86 feature probes used by the SIMD dispatchers in this module.
+// `std::is_x86_feature_detected!` checks both CPUID and OS context-switch
+// support and caches the result, so these are cheap enough to evaluate at
+// each block-level dispatch point.
 #[cfg(target_arch = "x86_64")]
-use crate::common::cpu::{has_avx2, has_avx2_fma};
+#[inline]
+pub(super) fn has_avx2() -> bool {
+    std::is_x86_feature_detected!("avx2")
+}
+
+#[cfg(target_arch = "x86_64")]
+#[inline]
+pub(super) fn has_avx2_fma() -> bool {
+    has_avx2() && std::is_x86_feature_detected!("fma")
+}
 
 // AArch64 FCMA is an optional extension above the NEON baseline, so it gets
 // the same runtime treatment as the optional x86 extensions. On target OSes

@@ -60,18 +60,71 @@ fn invert_complex_matrix<T: Scalar>(
     mat: &NdArray<Complex<T>>,
     bin: usize,
 ) -> Result<NdArray<Complex<T>>, AutodiffError> {
-    // The inverse runs in f64 and is cast once each way.
     let (rows, cols) = mat.dim2();
-    let data: Vec<Complex<f64>> = mat
-        .iter()
-        .map(|c| Complex::new(to_f64(c.re), to_f64(c.im)))
-        .collect();
-    let dm = DenseMatrix::from_row_major_vec(rows, cols, data);
     let singular = || {
         AutodiffError::Message(format!(
             "Recursion: failed to invert (I - H_fb) at frequency bin {bin}"
         ))
     };
+    if rows == 0 {
+        return Ok(NdArray::zeros(IxDyn(&[0, 0])));
+    }
+    // Closed-form fast paths for 1x1 (mono) and 2x2 (stereo) avoid heap
+    // allocations and LU setup per frequency bin.
+    if rows == 1 && cols == 1 {
+        let a = Complex::new(to_f64(mat[[0, 0]].re), to_f64(mat[[0, 0]].im));
+        if !a.re.is_finite() || !a.im.is_finite() || a.norm_sqr() <= 1e-30 {
+            return Err(singular());
+        }
+        let inv = Complex::new(1.0, 0.0) / a;
+        let inv_t = Complex::new(fconst::<T>(inv.re), fconst::<T>(inv.im));
+        if !inv_t.re.is_finite() || !inv_t.im.is_finite() {
+            return Err(singular());
+        }
+        let mut out = NdArray::zeros(IxDyn(&[1, 1]));
+        out[[0, 0]] = inv_t;
+        return Ok(out);
+    }
+    if rows == 2 && cols == 2 {
+        let m00 = Complex::new(to_f64(mat[[0, 0]].re), to_f64(mat[[0, 0]].im));
+        let m01 = Complex::new(to_f64(mat[[0, 1]].re), to_f64(mat[[0, 1]].im));
+        let m10 = Complex::new(to_f64(mat[[1, 0]].re), to_f64(mat[[1, 0]].im));
+        let m11 = Complex::new(to_f64(mat[[1, 1]].re), to_f64(mat[[1, 1]].im));
+        let scale_sq = m00.norm_sqr() + m01.norm_sqr() + m10.norm_sqr() + m11.norm_sqr();
+        let det = m00 * m11 - m01 * m10;
+        if !scale_sq.is_finite()
+            || !det.re.is_finite()
+            || !det.im.is_finite()
+            || det.norm_sqr() == 0.0
+            || det.norm() <= 1e-15 * scale_sq
+        {
+            return Err(singular());
+        }
+        let inv_det = Complex::new(1.0, 0.0) / det;
+        let mut out = NdArray::zeros(IxDyn(&[2, 2]));
+        let e00 = m11 * inv_det;
+        let e01 = -m01 * inv_det;
+        let e10 = -m10 * inv_det;
+        let e11 = m00 * inv_det;
+        out[[0, 0]] = Complex::new(fconst::<T>(e00.re), fconst::<T>(e00.im));
+        out[[0, 1]] = Complex::new(fconst::<T>(e01.re), fconst::<T>(e01.im));
+        out[[1, 0]] = Complex::new(fconst::<T>(e10.re), fconst::<T>(e10.im));
+        out[[1, 1]] = Complex::new(fconst::<T>(e11.re), fconst::<T>(e11.im));
+        if out.iter().any(|c| !c.re.is_finite() || !c.im.is_finite()) {
+            return Err(singular());
+        }
+        return Ok(out);
+    }
+
+    // General NxN inverse runs in f64 and is cast once each way.
+    let data: Vec<Complex<f64>> = mat
+        .iter()
+        .map(|c| Complex::new(to_f64(c.re), to_f64(c.im)))
+        .collect();
+    if data.iter().any(|c| !c.re.is_finite() || !c.im.is_finite()) {
+        return Err(singular());
+    }
+    let dm = DenseMatrix::from_row_major_vec(rows, cols, data);
     let lu = lu_factorize(&dm).map_err(|_| singular())?;
     let identity = DenseMatrix::from_fn(rows, rows, |i, j| {
         Complex::new(if i == j { 1.0 } else { 0.0 }, 0.0)
@@ -81,7 +134,11 @@ fn invert_complex_matrix<T: Scalar>(
         .map_err(|_| singular())?;
     let arr64 = NdArray::from_shape_vec(IxDyn(&[rows, rows]), inv_data)
         .map_err(|e| AutodiffError::Message(format!("Recursion: inverse reshape failed: {e}")))?;
-    Ok(arr64.mapv(|c| Complex::new(fconst::<T>(c.re), fconst::<T>(c.im))))
+    let out = arr64.mapv(|c| Complex::new(fconst::<T>(c.re), fconst::<T>(c.im)));
+    if out.iter().any(|c| !c.re.is_finite() || !c.im.is_finite()) {
+        return Err(singular());
+    }
+    Ok(out)
 }
 
 /// Compute `out = a @ b` into the pre-allocated `out` buffer.
@@ -667,8 +724,12 @@ impl<T: Scalar> DiffModule<T> for Recursion<T> {
                 }
 
                 // dL/dH_fb[f] = A^H @ dL/dH_closed[f] @ H_ff^H @ A^H
-                matmul_into(&self.a_h_buf, &self.dl_dh_closed_f_buf, &mut self.work_buf);
-                matmul_into(&self.work_buf, &self.h_ff_h_buf, &mut self.work2_buf);
+                //             = dl_dh_ff_bin_buf @ H_ff^H @ A^H
+                matmul_into(
+                    &self.dl_dh_ff_bin_buf,
+                    &self.h_ff_h_buf,
+                    &mut self.work2_buf,
+                );
                 matmul_into(&self.work2_buf, &self.a_h_buf, &mut self.work_buf);
                 for r in 0..n_out {
                     for c in 0..n_out {

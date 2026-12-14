@@ -1,15 +1,7 @@
 use super::apply::apply_hann_window;
 use super::compute::compute_coherence_from_realizations;
-use super::compute::compute_impulse_response_from_fr;
-use super::compute::compute_single_fft_spectrum_internal;
 use super::compute::compute_spectrogram;
-use super::compute::compute_thd_from_ir;
-use super::compute::compute_welch_spectrum_internal;
-use super::compute::compute_windowed_fr;
-use super::estimate::estimate_lag;
 use super::estimate::estimate_noise_floor_db_from_silence;
-use super::misc::next_power_of_two;
-use super::plan::cross_correlate_envelope;
 use super::plan::deconvolve_sweep;
 use super::*;
 use num_complex::Complex;
@@ -471,8 +463,7 @@ fn lag_confidence_partial_self_match_does_not_win() {
 #[test]
 fn envelope_confidence_uses_the_envelope_peak() {
     let sample_rate = 48_000_u32;
-    let probe =
-        crate::dsp::signals::gen_narrowband_probe(1024, sample_rate, 0.5, 42, 800.0, 2_000.0);
+    let probe = crate::dsp::signals::gen_narrowband_probe(1024, sample_rate, 0.5, 42, 800.0, 2_000.0);
     let delay = 73;
     let mut recorded = vec![0.0_f32; probe.len() + delay + 32];
     for (index, &sample) in probe.iter().enumerate() {
@@ -993,6 +984,57 @@ fn test_thd_harmonic_ir_uses_transfer_function_amplitude() {
 }
 
 #[test]
+fn test_thd_excludes_harmonic_emitted_above_sweep_end() {
+    // Regression for b181a03: harmonics are sampled at the emission
+    // frequency k*f. When k*f exceeds the sweep end, the sweep never
+    // excited that frequency, so the deconvolved harmonic IR there is
+    // only noise and must not contribute to THD.
+    let sample_rate = 48_000.0_f32;
+    let start_freq = 20.0_f32;
+    let end_freq = 20_000.0_f32;
+    let duration = 1.0_f32;
+    let n = 65_536;
+    let peak_idx = 20_000;
+    let mut ir = vec![0.0_f32; n];
+    ir[peak_idx] = 1.0;
+
+    // A single 0.1 impulse in the 4th-harmonic window.
+    let h4_delay =
+        (duration * 4.0_f32.ln() / (end_freq / start_freq).ln() * sample_rate).round() as usize;
+    ir[peak_idx - h4_delay] = 0.1;
+
+    // At 1000 Hz the 4th harmonic is emitted at 4000 Hz, inside the sweep
+    // band, so it must read as a 10% distortion. At 5705 Hz it would be
+    // emitted at 22820 Hz, above the 20 kHz sweep end, so it must be
+    // excluded and the (otherwise linear) case must report ~0 THD.
+    let (thd, harmonics) = compute_thd_from_ir(
+        &ir,
+        sample_rate,
+        &[1000.0, 5705.0],
+        &[0.0, 0.0],
+        start_freq,
+        end_freq,
+        duration,
+    );
+    assert!(
+        (thd[0] - 10.0).abs() < 0.2,
+        "in-band 4th harmonic must produce 10% THD, got {:.3}%",
+        thd[0]
+    );
+    assert!(
+        thd[1] < 0.01,
+        "harmonic emitted above the sweep end must be excluded, got {:.3}% THD (H4={:.2} dB)",
+        thd[1],
+        harmonics[2][1]
+    );
+    assert!(
+        (harmonics[2][1] + 120.0).abs() < 0.01,
+        "excluded harmonic must stay at the -120 dB floor, got {:.2} dB",
+        harmonics[2][1]
+    );
+}
+
+#[test]
 fn deconvolve_silent_reference_is_finite_and_zero() {
     let recording = vec![0.25_f32; 1024];
     let reference = vec![0.0_f32; 1024];
@@ -1397,13 +1439,15 @@ fn test_thd_spread_harmonic_ir_compensates_window_coherent_gain() {
     let win_len = ((dt_next_rel * sample_rate * 0.8).max(min_win_len) as usize).min(n / 2);
     let fft_size = next_power_of_two(win_len);
 
-    // Bin-centered tone filling the whole harmonic window, amplitude 0.1.
-    // Its true transfer-function magnitude is amp * win_len / 2.
-    let bin = 170;
+    // Bin-centered tone filling the whole 2nd-harmonic window, amplitude 0.1.
+    // For fundamental frequency `freq`, the 2nd harmonic radiates at `2 * freq`
+    // (`emission_bin = 2 * bin`). Its true transfer-function magnitude is amp * win_len / 2.
+    let bin = 85;
     let freq = bin as f32 * sample_rate / fft_size as f32;
+    let emission_freq = 2.0 * freq;
     let amp = 0.1_f32;
     for (k, idx) in (center - win_len / 2..center + win_len / 2).enumerate() {
-        ir[idx] = amp * (2.0 * PI * freq * k as f32 / sample_rate).sin();
+        ir[idx] = amp * (2.0 * PI * emission_freq * k as f32 / sample_rate).sin();
     }
 
     let (_thd, harmonics) = compute_thd_from_ir(
@@ -1577,6 +1621,105 @@ fn align_signals_rejects_lag_overflow() {
     let result = super::analyze::align_signals(isize::MIN, &reference, &recorded);
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("overflow"));
+}
+
+#[test]
+fn ess_adapter_group_delay_of_pure_delay_is_flat() {
+    // A pure 480-sample (10 ms) delay has group delay 10 ms at every
+    // frequency. Differentiating phase after resampling it onto the
+    // 2000-point log grid aliases the unwrap at high frequencies
+    // (phase step > 180 degrees between log neighbours), so the
+    // adapter must differentiate on the dense FFT grid first.
+    let sample_rate = 48_000u32;
+    let n_fft = 32_768usize;
+    let n_bins = n_fft / 2 + 1;
+    let df = sample_rate as f32 / n_fft as f32;
+    let tau = 480.0 / sample_rate as f32;
+    let frequencies: Vec<f32> = (0..n_bins).map(|k| k as f32 * df).collect();
+    let frequency_response: Vec<Complex<f32>> = frequencies
+        .iter()
+        .map(|&f| Complex::from_polar(1.0, -2.0 * PI * f * tau))
+        .collect();
+    let mut impulse_response = vec![0.0f32; 4096];
+    impulse_response[480] = 1.0;
+    let ess = EssAnalysisResult {
+        frequencies: frequencies.clone(),
+        frequency_response,
+        impulse_response,
+        harmonic_impulse_responses: Vec::new(),
+        thd_percent: vec![0.0; n_bins],
+        harmonic_distortion_db: Vec::new(),
+        lag: LagEstimate {
+            lag_samples: 480,
+            normalized_peak: 1.0,
+            peak_to_sidelobe_db: f32::INFINITY,
+            confidence: 1.0,
+        },
+        sweep_duration_seconds: 1.0,
+    };
+    let result = super::analyze::analysis_result_from_ess(ess, sample_rate);
+    for (freq, gd) in result
+        .frequencies
+        .iter()
+        .zip(result.excess_group_delay_ms.iter())
+    {
+        if *freq >= 200.0 {
+            assert!(
+                (gd - 10.0).abs() <= 0.5,
+                "group delay at {freq} Hz is {gd} ms, expected 10 ms"
+            );
+        }
+    }
+}
+
+#[test]
+fn legacy_fft_group_delay_of_pure_delay_is_flat() {
+    // Same pure-delay invariant through the legacy FFT path
+    // (analyze_recording_at_lag): a 400-sample delay at 40 kHz is
+    // 10 ms at every frequency, including the top band, whose
+    // averaging range includes the Nyquist bin itself. The accepted
+    // lag is zero, so the delay stays in the measured phase.
+    let sample_rate = 40_000u32;
+    let mut reference = vec![0.0f32; 1000];
+    reference[100] = 1.0;
+    let mut recorded = vec![0.0f32; 1000];
+    recorded[500] = 1.0;
+
+    let dir = std::env::temp_dir().join(format!("sotf_test_gd_legacy_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("recorded.wav");
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut writer = hound::WavWriter::create(&path, spec).unwrap();
+    for &s in &recorded {
+        writer.write_sample(s).unwrap();
+    }
+    writer.finalize().unwrap();
+
+    let lag = LagEstimate {
+        lag_samples: 0,
+        normalized_peak: 1.0,
+        peak_to_sidelobe_db: f32::INFINITY,
+        confidence: 1.0,
+    };
+    let result =
+        super::analyze_recording_with_lag(&path, &reference, sample_rate, None, lag).unwrap();
+    for (freq, gd) in result
+        .frequencies
+        .iter()
+        .zip(result.excess_group_delay_ms.iter())
+    {
+        if *freq >= 1000.0 {
+            assert!(
+                (gd - 10.0).abs() <= 0.5,
+                "legacy group delay at {freq} Hz is {gd} ms, expected 10 ms"
+            );
+        }
+    }
 }
 
 #[test]

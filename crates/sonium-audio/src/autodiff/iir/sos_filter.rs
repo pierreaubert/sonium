@@ -21,9 +21,9 @@ use crate::autodiff::tensor::{Axis, IxDyn, NdArray};
 use num_complex::Complex;
 
 use crate::autodiff::error::AutodiffError;
-use crate::autodiff::iir::response::BasisCache;
 use crate::autodiff::iir::response::{
-    SosFrequencyBasis, sos_coefficient_vjp_with_basis, sos_frequency_response,
+    BasisCache, SosFrequencyBasis, complex_div, sos_coefficient_vjp_with_basis,
+    sos_frequency_response,
 };
 use crate::autodiff::module::{DiffModule, Scalar, fconst, validate_spectral_gradient_shape};
 use crate::autodiff::tensor::DiffTensor;
@@ -72,10 +72,13 @@ fn validate_stable_denominators<T: Scalar>(a: &NdArray<Complex<T>>) -> Result<()
                         "SosFilter: denominator section {section} has an invalid leading coefficient"
                     )));
                 }
-                let discriminant = (a1 * a1 - Complex::from(fconst::<T>(4.0)) * a0 * a2).sqrt();
-                let denominator = Complex::from(fconst::<T>(2.0)) * a0;
-                let pole_a = (-a1 + discriminant) / denominator;
-                let pole_b = (-a1 - discriminant) / denominator;
+                let a1_norm = complex_div(a1, a0);
+                let a2_norm = complex_div(a2, a0);
+                let discriminant =
+                    (a1_norm * a1_norm - Complex::from(fconst::<T>(4.0)) * a2_norm).sqrt();
+                let half = Complex::from(fconst::<T>(0.5));
+                let pole_a = (-a1_norm + discriminant) * half;
+                let pole_b = (-a1_norm - discriminant) * half;
                 if !(pole_a.re.is_finite()
                     && pole_a.im.is_finite()
                     && pole_b.re.is_finite()

@@ -774,12 +774,28 @@ pub unsafe fn dot4_f64(l: &[f64], x0: &[f64], x1: &[f64], x2: &[f64], x3: &[f64]
 
 #[target_feature(enable = "avx2,fma")]
 pub unsafe fn nrm2_f32(x: &[f32]) -> f32 {
-    sumsq_f32(x.as_ptr(), x.len()).sqrt()
+    if x.is_empty() {
+        return 0.0;
+    }
+    let sumsq = sumsq_f32(x.as_ptr(), x.len());
+    if sumsq.is_finite() && sumsq > super::scalar::NRM2_FAST_MIN_SUMSQ_F32 {
+        sumsq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_f32(x)
+    }
 }
 
 #[target_feature(enable = "avx2,fma")]
 pub unsafe fn nrm2_f64(x: &[f64]) -> f64 {
-    sumsq_f64(x.as_ptr(), x.len()).sqrt()
+    if x.is_empty() {
+        return 0.0;
+    }
+    let sumsq = sumsq_f64(x.as_ptr(), x.len());
+    if sumsq.is_finite() && sumsq > super::scalar::NRM2_FAST_MIN_SUMSQ_F64 {
+        sumsq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_f64(x)
+    }
 }
 
 #[target_feature(enable = "avx2,fma")]
@@ -1088,12 +1104,28 @@ pub unsafe fn scal_c64(alpha: Complex64, x: &mut [Complex64]) {
 
 #[target_feature(enable = "avx2,fma")]
 pub unsafe fn nrm2_c32(x: &[Complex32]) -> f32 {
-    sumsq_f32(x.as_ptr().cast::<f32>(), x.len() * 2).sqrt()
+    if x.is_empty() {
+        return 0.0;
+    }
+    let sumsq = sumsq_f32(x.as_ptr().cast::<f32>(), x.len() * 2);
+    if sumsq.is_finite() && sumsq > super::scalar::NRM2_FAST_MIN_SUMSQ_F32 {
+        sumsq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_c32(x)
+    }
 }
 
 #[target_feature(enable = "avx2,fma")]
 pub unsafe fn nrm2_c64(x: &[Complex64]) -> f64 {
-    sumsq_f64(x.as_ptr().cast::<f64>(), x.len() * 2).sqrt()
+    if x.is_empty() {
+        return 0.0;
+    }
+    let sumsq = sumsq_f64(x.as_ptr().cast::<f64>(), x.len() * 2);
+    if sumsq.is_finite() && sumsq > super::scalar::NRM2_FAST_MIN_SUMSQ_F64 {
+        sumsq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_c64(x)
+    }
 }
 
 #[inline]

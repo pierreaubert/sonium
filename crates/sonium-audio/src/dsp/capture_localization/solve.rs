@@ -4,10 +4,14 @@ use super::cells::finish;
 use super::cells::linear_init;
 use super::cells::refine;
 use super::cells::residuals_at;
+use super::cells::srels_init;
 use super::consts::MIN_RANGES_FOR_FIX;
 use super::consts::OUTLIER_SIGMA_MULTIPLE;
+use super::model::{dot, norm};
 use super::types::PositionEstimate;
 use super::types::classify;
+use sonium_solvers_core::dense::DenseMatrix;
+use sonium_solvers_eigen::symmetric_eigen;
 
 /// Solve the 3D source position from microphone ranges.
 ///
@@ -57,16 +61,21 @@ pub(super) fn solve_cells(
     if class.rank.collinear {
         return None;
     }
-    let mut seeds = Vec::with_capacity(2);
-    if class.rank.coplanar {
-        let mean_distance = cells.dist.iter().sum::<f64>() / cells.len() as f64;
-        seeds.push(std::array::from_fn(|i| {
-            class.centroid[i] + class.min_axis[i] * mean_distance
-        }));
-        seeds.push(std::array::from_fn(|i| {
-            class.centroid[i] - class.min_axis[i] * mean_distance
-        }));
-    } else {
+    let mut seeds = Vec::with_capacity(5);
+    let mean_distance = cells.dist.iter().sum::<f64>() / cells.len() as f64;
+    // Always seed both sides of the principal plane (even for near-planar
+    // couch arrays with 1-3 cm z-spread) so the solver cannot get trapped in
+    // an underground mirror basin.
+    seeds.push(std::array::from_fn(|i| {
+        class.centroid[i] + class.min_axis[i] * mean_distance
+    }));
+    seeds.push(std::array::from_fn(|i| {
+        class.centroid[i] - class.min_axis[i] * mean_distance
+    }));
+    if !class.rank.coplanar {
+        if let Some(srels) = srels_init(&cells) {
+            seeds.push(srels);
+        }
         if let Some(linear) = linear_init(&cells) {
             seeds.push(linear);
         }
@@ -84,19 +93,162 @@ pub(super) fn solve_cells(
             }
         }
     }
-    let (position, _) = best?;
+    let (position, best_cost) = best?;
     if allow_exclusion {
         let residuals = residuals_at(&position, &cells)?;
-        let mut excluded = false;
-        for (cell, residual) in residuals.iter().enumerate() {
-            if residual.abs() > OUTLIER_SIGMA_MULTIPLE * cells.sig[cell] {
-                used[cells.index[cell]] = false;
-                excluded = true;
+        // Drop at most the single worst outlier per pass instead of wiping out
+        // all inliers simultaneously on a temporarily pulled fit.
+        let worst = residuals
+            .iter()
+            .enumerate()
+            .filter_map(|(cell, residual)| {
+                let ratio = residual.abs() / cells.sig[cell];
+                (ratio > OUTLIER_SIGMA_MULTIPLE).then_some((cell, ratio))
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((worst_cell, _)) = worst {
+            if cells.len() <= MIN_RANGES_FOR_FIX {
+                return None;
             }
-        }
-        if excluded {
-            return solve_cells(microphones_m, ranges_m, used, false);
+            used[cells.index[worst_cell]] = false;
+            return solve_cells(
+                microphones_m,
+                ranges_m,
+                used,
+                cells.len() > MIN_RANGES_FOR_FIX + 1,
+            );
         }
     }
-    finish(position, &cells, class.rank.coplanar, used)
+    // Detect near-planar mirror ambiguity by reflecting the solution across
+    // `(centroid, min_axis)` and checking whether the mirror basin achieves a
+    // statistically indistinguishable cost.
+    let mut mirror_ambiguous = class.rank.coplanar;
+    if !mirror_ambiguous {
+        let offset = std::array::from_fn(|i| position[i] - class.centroid[i]);
+        let proj = 2.0 * dot(offset, class.min_axis);
+        let reflected = std::array::from_fn(|i| position[i] - proj * class.min_axis[i]);
+        if let Some((mirror_pos, mirror_cost)) = refine(reflected, &cells)
+            && norm(std::array::from_fn(|i| mirror_pos[i] - position[i])) > 0.05
+            && mirror_cost <= best_cost * 1.5 + 1.0e-6
+        {
+            mirror_ambiguous = true;
+        }
+    }
+    finish(position, &cells, mirror_ambiguous, used)
+}
+
+/// Dokmanić et al. (2015) Euclidean Distance Matrix (EDM) geometric
+/// consistency diagnostics for a microphone array plus one candidate source.
+///
+/// Forms the `(k + 1) × (k + 1)` squared-distance matrix `D` from the `k`
+/// surveyed microphone positions (exact pairwise distances) and their measured
+/// source ranges `r_i`, then computes the double-centred Gram matrix
+/// `G = -0.5 * J * D * J`. By Schoenberg's theorem, `D` embeds in `R^3` if and
+/// only if `G` is positive semidefinite of rank `<= 3`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EdmConsistency {
+    /// Ratio `sum_{i>=3} |lambda_i| / sum_i |lambda_i|` of excess-rank Gram
+    /// energy beyond 3D (`0.0` for exact Euclidean distances).
+    pub rank_residual: f64,
+    /// Smallest eigenvalue of the double-centred Gram matrix `G` (`>= 0` for
+    /// exact Euclidean distances; negative on triangle-inequality violations).
+    pub min_eigenvalue: f64,
+    /// `true` when `rank_residual < 0.02` and `min_eigenvalue >= -0.05`.
+    pub euclidean_consistent: bool,
+}
+
+/// Evaluate the Dokmanić (2015) EDM Gram-matrix geometric consistency of
+/// `microphones_m` with `ranges_m` (requires at least 4 valid ranges).
+#[must_use]
+pub fn edm_consistency(
+    microphones_m: &[[f64; 3]],
+    ranges_m: &[Option<(f64, f64)>],
+) -> Option<EdmConsistency> {
+    if microphones_m.len() != ranges_m.len() {
+        return None;
+    }
+    let valid: Vec<([f64; 3], f64)> = microphones_m
+        .iter()
+        .zip(ranges_m.iter())
+        .filter_map(|(&pos, &range)| {
+            let (r, _sig) = range?;
+            (r.is_finite() && r >= 0.0 && pos.iter().all(|c| c.is_finite())).then_some((pos, r))
+        })
+        .collect();
+    let k = valid.len();
+    if k < 4 {
+        return None;
+    }
+    let n = k + 1;
+    let mut d = DenseMatrix::<f64>::zeros(n, n);
+    for i in 0..k {
+        let (pi, ri) = valid[i];
+        let r2 = ri * ri;
+        d[(i, k)] = r2;
+        d[(k, i)] = r2;
+        for j in (i + 1)..k {
+            let pj = valid[j].0;
+            let dx = pi[0] - pj[0];
+            let dy = pi[1] - pj[1];
+            let dz = pi[2] - pj[2];
+            let d2 = dx * dx + dy * dy + dz * dz;
+            d[(i, j)] = d2;
+            d[(j, i)] = d2;
+        }
+    }
+    // Geometric centering matrix J = I - (1/n) * 1 * 1^T, G = -0.5 * J * D * J.
+    let inv_n = 1.0 / (n as f64);
+    let j_mat = DenseMatrix::from_fn(n, n, |i, j| if i == j { 1.0 - inv_n } else { -inv_n });
+    let mut gram = j_mat.matmul(&d).matmul(&j_mat);
+    for val in gram.as_mut_slice().iter_mut() {
+        *val *= -0.5;
+    }
+    let (mut vals, _) = symmetric_eigen(&gram, n).ok()?;
+    vals.sort_by(|a, b| b.total_cmp(a));
+    let min_eigenvalue = *vals.last()?;
+    let total_abs: f64 = vals.iter().map(|v| v.abs()).sum();
+    if total_abs <= 1e-18 {
+        return None;
+    }
+    let excess_abs: f64 = vals.iter().skip(3).map(|v| v.abs()).sum();
+    let rank_residual = excess_abs / total_abs;
+    let euclidean_consistent = rank_residual < 0.02 && min_eigenvalue >= -0.05;
+    Some(EdmConsistency {
+        rank_residual,
+        min_eigenvalue,
+        euclidean_consistent,
+    })
+}
+
+/// Identify the single microphone index whose removal yields the largest
+/// reduction in EDM Gram-matrix excess-rank residual (Dokmanić 2015).
+///
+/// Returns `None` when fewer than 5 valid ranges are present or the full set
+/// is already Euclidean-consistent.
+#[must_use]
+pub fn edm_leave_one_out_outlier(
+    microphones_m: &[[f64; 3]],
+    ranges_m: &[Option<(f64, f64)>],
+) -> Option<usize> {
+    let base = edm_consistency(microphones_m, ranges_m)?;
+    if base.euclidean_consistent {
+        return None;
+    }
+    let mut best_idx = None;
+    let mut best_residual = base.rank_residual;
+    let mut masked = ranges_m.to_vec();
+    for i in 0..ranges_m.len() {
+        if ranges_m[i].is_none() {
+            continue;
+        }
+        let saved = masked[i].take();
+        if let Some(sub) = edm_consistency(microphones_m, &masked)
+            && sub.rank_residual < best_residual
+        {
+            best_residual = sub.rank_residual;
+            best_idx = Some(i);
+        }
+        masked[i] = saved;
+    }
+    best_idx
 }

@@ -79,45 +79,6 @@ pub fn segmented_sum<T: DeviceScalar>(
 ) -> Result<(), SegmentedReductionError> {
     validate_segmented_offsets(values.len(), offsets, output.len())?;
 
-    let expected_offsets =
-        output
-            .len()
-            .checked_add(1)
-            .ok_or(SegmentedReductionError::LengthOverflow {
-                output_len: output.len(),
-            })?;
-    if offsets.len() != expected_offsets {
-        return Err(SegmentedReductionError::OffsetCount {
-            actual: offsets.len(),
-            expected: expected_offsets,
-        });
-    }
-
-    let mut previous = 0usize;
-    for (position, &raw_offset) in offsets.iter().enumerate() {
-        if raw_offset < 0 {
-            return Err(SegmentedReductionError::NegativeOffset {
-                position,
-                offset: raw_offset,
-            });
-        }
-        let current = raw_offset as usize;
-        if current < previous {
-            return Err(SegmentedReductionError::NonMonotone {
-                position,
-                previous,
-                current,
-            });
-        }
-        if current > values.len() {
-            return Err(SegmentedReductionError::OutOfBounds {
-                offset: current,
-                values_len: values.len(),
-            });
-        }
-        previous = current;
-    }
-
     for (segment, result) in output.iter_mut().enumerate() {
         let start = offsets[segment] as usize;
         let end = offsets[segment + 1] as usize;

@@ -100,10 +100,17 @@ fn fixed_to_f64(value: &BigUint) -> f64 {
     }
     let bits = value.bits() as i32;
     let keep_shift = (bits - 53).max(0) as usize;
-    let leading = (value >> keep_shift)
+    let leading = round_shift_even(value, keep_shift)
         .to_f64()
         .expect("leading fixed-point bits fit in f64");
-    leading * 2.0_f64.powi(keep_shift as i32 - FIXED_BITS as i32)
+    let exp = keep_shift as i32 - FIXED_BITS as i32;
+    if exp >= -1022 {
+        leading * 2.0_f64.powi(exp)
+    } else {
+        // Split the negative exponent so `2.0_f64.powi` does not underflow to
+        // zero before multiplying by the 53-bit `leading` significand.
+        (leading * 2.0_f64.powi(exp + 512)) * 2.0_f64.powi(-512)
+    }
 }
 
 fn finite_mantissa_and_exponent(value: f64) -> (u64, i32) {

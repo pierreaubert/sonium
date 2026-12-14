@@ -9,7 +9,7 @@ use num_complex::Complex64;
 use num_traits::Zero;
 use sonium_fft::rustfft_compat::FftPlanner;
 
-use super::super::{WindowType, generate_window};
+use super::super::generate_window;
 use super::fir_design_config::FirDesignConfig;
 use super::fir_phase::{FirPhase, finalize_impulse_response};
 use super::misc::interpolate_log_space;
@@ -228,6 +228,10 @@ impl FirDesignContext {
         config: &FirDesignConfig,
         projection: Option<&mut MagnitudeProjection<'_, E>>,
     ) -> Result<Vec<f64>, E> {
+        assert!(
+            !meas_freqs.is_empty(),
+            "meas_freqs and target_magnitude_db must not be empty"
+        );
         assert_eq!(
             meas_freqs.len(),
             meas_magnitude_db.len(),
@@ -270,7 +274,8 @@ impl FirDesignContext {
             meas_phase_deg.map(|phase_deg| {
                 let meas_phase_rad: Vec<f64> = phase_deg.iter().map(|&d| d.to_radians()).collect();
 
-                let smoothed_phase_rad = if config.phase_smoothing_octaves > 0.0 {
+                let smoothed = config.phase_smoothing_octaves > 0.0;
+                let smoothed_phase_rad = if smoothed {
                     crate::iir::phase_smooth::smooth_phase_via_group_delay(
                         meas_freqs,
                         &meas_phase_rad,
@@ -280,11 +285,22 @@ impl FirDesignContext {
                     meas_phase_rad
                 };
 
-                let meas_phase_interp = crate::iir::phase_smooth::interpolate_phase_complex(
-                    meas_freqs,
-                    &smoothed_phase_rad,
-                    &linear_freqs,
-                );
+                // Smoothed phase is unwrapped: interpolate it log-linearly
+                // so winding survives sparse grids. Raw measured phase is
+                // wrapped, where the complex chord method applies.
+                let meas_phase_interp = if smoothed {
+                    crate::iir::phase_smooth::interpolate_phase_unwrapped(
+                        meas_freqs,
+                        &smoothed_phase_rad,
+                        &linear_freqs,
+                    )
+                } else {
+                    crate::iir::phase_smooth::interpolate_phase_complex(
+                        meas_freqs,
+                        &smoothed_phase_rad,
+                        &linear_freqs,
+                    )
+                };
 
                 let min_phase = self.compute_minimum_phase_from_magnitude(&meas_spl_interp);
 
@@ -306,13 +322,15 @@ impl FirDesignContext {
         let max_boost_linear = 10.0_f64.powf(max_boost_db / 20.0);
         let max_cut_linear = 10.0_f64.powf(max_cut_db / 20.0);
         let beta = 1.0 / (2.0 * max_boost_linear);
+        let width = kirkeby_transition_width(sample_rate, fft_len, min_freq, max_freq);
 
         for i in 0..num_bins {
             let f = linear_freqs[i];
             let rel_mag = 10.0_f64.powf((meas_spl_interp[i] - target_spl_interp[i]) / 20.0);
 
-            let width = kirkeby_transition_width(sample_rate, fft_len, min_freq, max_freq);
-            let transition = if f < min_freq {
+            let transition = if width <= 0.0 || min_freq > max_freq {
+                0.0
+            } else if f < min_freq {
                 ((f - (min_freq - width)) / width).clamp(0.0, 1.0)
             } else if f > max_freq {
                 1.0 - ((f - max_freq) / width).clamp(0.0, 1.0)
@@ -320,7 +338,16 @@ impl FirDesignContext {
                 1.0
             };
 
-            let regularized_mag = rel_mag / (rel_mag * rel_mag + beta * beta);
+            let regularized_mag = if !rel_mag.is_finite() {
+                0.0
+            } else {
+                let denom = rel_mag * rel_mag + beta * beta;
+                if denom.is_finite() {
+                    rel_mag / denom
+                } else {
+                    0.0
+                }
+            };
             let limited_mag = regularized_mag.clamp(1.0 / max_cut_linear, max_boost_linear);
             let c_mag = 1.0 + transition * (limited_mag - 1.0);
             let c_phase = excess_phase_correction
@@ -368,7 +395,10 @@ impl FirDesignContext {
         self.real_buf[..fft_len].rotate_right(shift);
 
         let start_idx = shift - n_taps / 2;
-        let window = generate_window(n_taps, WindowType::Hann, 0.0);
+        // Kaiser beta 5.0 matches fir_phase.rs; beta is ignored by
+        // the other window types, and 0.0 would silently turn Kaiser
+        // into a rectangular window.
+        let window = generate_window(n_taps, config.window, 5.0);
         self.window_buf[..n_taps].copy_from_slice(&window[..n_taps]);
         let mut coeffs = vec![0.0; n_taps];
         for (i, coeff) in coeffs.iter_mut().enumerate() {

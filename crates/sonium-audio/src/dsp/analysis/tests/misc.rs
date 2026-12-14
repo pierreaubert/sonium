@@ -260,7 +260,7 @@ fn test_analyze_recording_silent_channel() {
 fn test_analyze_recording_lfe_narrow_sweep_same_point_count() {
     // Simulate a 5.1 scenario: LFE uses a narrow sweep (20-500 Hz) while
     // main channels use the full range (20-20000 Hz). Both must produce
-    // the same number of output frequency points to avoid shape
+    // the same number of output frequency points to avoid ndarray shape
     // mismatches when curves are combined in the optimizer.
     let sample_rate = 48000;
     let duration = 1.0;

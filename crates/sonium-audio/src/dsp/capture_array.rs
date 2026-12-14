@@ -288,24 +288,34 @@ fn solve_direction(a: &[[f64; 3]; 3], b: &[f64; 3]) -> Result<([f64; 3], bool), 
     let planar = rank == 2;
     if planar {
         let squared: f64 = solution.iter().map(|x| x * x).sum();
-        if !squared.is_finite() || squared > 1.0 + 1e-8 {
+        // Allow modest physical measurement noise overshoot around the horizon
+        // (||s|| == 1.0) and project onto the unit circle, while still rejecting
+        // genuinely unphysical delays (||s|| > 1.05).
+        if !squared.is_finite() || squared > 1.1025 {
             return Err(
                 "estimate_doa_ls: planar delays are incompatible with a unit direction".into(),
             );
         }
-        // Choose one deterministic representative of the mirror pair. Never
-        // interpret this choice as resolving which side of the array is real.
-        let axis = (0..3)
-            .max_by(|&a, &b| normal[a].abs().total_cmp(&normal[b].abs()))
-            .ok_or("estimate_doa_ls: missing plane normal")?;
-        if normal[axis] < 0.0 {
-            for x in normal.iter_mut() {
-                *x = -*x;
+        if squared > 1.0 {
+            let inv_norm = 1.0 / squared.sqrt();
+            for s in solution.iter_mut() {
+                *s *= inv_norm;
             }
-        }
-        let lift = (1.0 - squared).max(0.0).sqrt();
-        for (s, &x) in solution.iter_mut().zip(normal.iter()) {
-            *s += x * lift;
+        } else {
+            // Choose one deterministic representative of the mirror pair. Never
+            // interpret this choice as resolving which side of the array is real.
+            let axis = (0..3)
+                .max_by(|&a, &b| normal[a].abs().total_cmp(&normal[b].abs()))
+                .ok_or("estimate_doa_ls: missing plane normal")?;
+            if normal[axis] < 0.0 {
+                for x in normal.iter_mut() {
+                    *x = -*x;
+                }
+            }
+            let lift = (1.0 - squared).max(0.0).sqrt();
+            for (s, &x) in solution.iter_mut().zip(normal.iter()) {
+                *s += x * lift;
+            }
         }
     }
     let norm: f64 = solution.iter().map(|x| x * x).sum::<f64>().sqrt();

@@ -28,7 +28,7 @@ use misc::time_to_coeff;
 pub struct DynamicsCore {
     mode: DynamicsMode,
     channels: usize,
-    sample_rate: u32,
+    sample_rate: f64,
 
     // === Envelope ===
     envelope: Vec<f32>,
@@ -75,10 +75,14 @@ impl DynamicsCore {
     ///
     /// Pre-allocates all Vecs. Initializes coefficients for the given sample rate.
     /// LookaheadBuffer is sized for max 20ms capacity.
-    pub fn new(mode: DynamicsMode, channels: usize, sample_rate: u32) -> Self {
+    pub fn new(mode: DynamicsMode, channels: usize, sample_rate: impl Into<f64>) -> Self {
+        let sample_rate = sample_rate.into();
         let detection_mode = DetectionMode::Peak;
-        let max_lookahead_samples =
-            (MAX_LOOKAHEAD_MS * 0.001 * sample_rate as f32).round() as usize;
+        let max_lookahead_samples = if sample_rate.is_finite() && sample_rate > 0.0 {
+            (f64::from(MAX_LOOKAHEAD_MS) * 0.001 * sample_rate).round() as usize
+        } else {
+            0
+        };
         let attack_ms = 10.0;
         let release_ms = 100.0;
 
@@ -144,7 +148,8 @@ impl DynamicsCore {
     ///
     /// This method rebuilds buffers and filter state, so it is not real-time
     /// safe. Call it from setup or a manager thread, not from the audio callback.
-    pub fn initialize(&mut self, sample_rate: u32) {
+    pub fn initialize(&mut self, sample_rate: impl Into<f64>) {
+        let sample_rate = sample_rate.into();
         self.sample_rate = sample_rate;
 
         // Recompute envelope coefficients
@@ -163,8 +168,11 @@ impl DynamicsCore {
             .collect();
 
         // Reinitialize lookahead buffer
-        let max_lookahead_samples =
-            (MAX_LOOKAHEAD_MS * 0.001 * sample_rate as f32).round() as usize;
+        let max_lookahead_samples = if sample_rate.is_finite() && sample_rate > 0.0 {
+            (f64::from(MAX_LOOKAHEAD_MS) * 0.001 * sample_rate).round() as usize
+        } else {
+            0
+        };
         self.lookahead_buffer
             .resize(max_lookahead_samples.max(1), self.channels);
         if self.lookahead_ms > 0.0 {
@@ -212,6 +220,7 @@ impl DynamicsCore {
 
         // Reset lookahead
         self.lookahead_buffer.reset();
+        self.lookahead_frame_buf.fill(0.0);
 
         // Reset dual release
         for dr in &mut self.dual_release {
@@ -266,16 +275,17 @@ impl DynamicsCore {
     /// compressor more sensitive to high frequencies). Negative values weight LF.
     /// Implemented as a 1st-order high-shelf at 1 kHz.
     pub fn set_sidechain_tilt(&mut self, tilt_db: f32) {
-        self.sidechain_tilt_db = tilt_db;
-        if tilt_db.abs() < 0.01 {
+        if !tilt_db.is_finite() || tilt_db.abs() < 0.01 {
             // Tilt is being disabled: switch the sidechain filter off. The
             // filter mode selects which state is applied, so this also
             // deactivates any configured HPF (HPF and tilt are mutually
             // exclusive); the HPF biquads are left allocated for reuse.
+            self.sidechain_tilt_db = 0.0;
             self.sidechain_filter_mode = SidechainFilterMode::Off;
             self.sidechain_tilt_biquads.clear();
             return;
         }
+        self.sidechain_tilt_db = tilt_db;
         self.sidechain_filter_mode = SidechainFilterMode::Tilt { tilt_db };
         // Clear HPF — tilt and HPF are mutually exclusive
         self.sidechain_hpf_biquads.clear();
@@ -323,7 +333,11 @@ impl DynamicsCore {
 
     /// Update the lookahead delay.
     pub fn set_lookahead_ms(&mut self, ms: f32) {
-        self.lookahead_ms = ms.clamp(0.0, MAX_LOOKAHEAD_MS);
+        self.lookahead_ms = if ms.is_nan() {
+            0.0
+        } else {
+            ms.clamp(0.0, MAX_LOOKAHEAD_MS)
+        };
         if self.lookahead_ms > 0.0 {
             self.lookahead_buffer
                 .set_delay_ms(self.lookahead_ms, self.sample_rate);
@@ -362,9 +376,10 @@ impl DynamicsCore {
     /// Run the sidechain filter (HPF or Tilt) for this channel.
     ///
     /// Returns the filtered sample. If no sidechain filter is active, returns
-    /// the input sample unchanged.
+    /// the input sample unchanged. Non-finite inputs are sanitized to `0.0`.
     #[inline]
     pub fn apply_sidechain_filter(&mut self, ch: usize, sample: f32) -> f32 {
+        let sample = if sample.is_finite() { sample } else { 0.0 };
         match self.sidechain_filter_mode {
             SidechainFilterMode::Off => sample,
             SidechainFilterMode::Hpf { .. } => {
@@ -389,13 +404,17 @@ impl DynamicsCore {
 
     /// Detect level for one sample on a channel.
     ///
-    /// Peak mode returns abs(sample). RMS mode uses the LevelDetector's sliding
-    /// window and returns the linear RMS amplitude.
+    /// Peak mode returns abs(sample) (with non-finite inputs sanitized to `0.0`).
+    /// RMS mode uses the LevelDetector's sliding window and returns the linear RMS amplitude.
     #[inline]
     pub fn detect_level(&mut self, ch: usize, sample: f32) -> f32 {
         if self.detection_mode_index == 0 {
             // Peak mode: absolute value
-            sample.abs()
+            if sample.is_finite() {
+                sample.abs()
+            } else {
+                0.0
+            }
         } else {
             // RMS mode: use LevelDetector
             self.level_detectors[ch].process_linear(sample)
@@ -435,16 +454,31 @@ impl DynamicsCore {
         if !target_gr.is_finite() {
             return self.envelope[ch];
         }
-        let coeff = if target_gr > self.envelope[ch] {
-            // Attack phase: target is higher gain reduction
-            self.attack_coeff
-        } else {
-            // Release phase
-            match self.mode {
-                DynamicsMode::Compress if self.program_dependent_release => {
-                    self.dual_release[ch].process(target_gr)
+        // Always update DualRelease in Compress mode so it tracks sustained
+        // compression buildup during attack/steady-state as well as release.
+        let program_release_coeff =
+            if self.mode == DynamicsMode::Compress && self.program_dependent_release {
+                Some(self.dual_release[ch].process(target_gr))
+            } else {
+                None
+            };
+
+        let coeff = match self.mode {
+            DynamicsMode::Expand => {
+                // In gate/expand mode, decreasing GR opens the gate (attack)
+                // and increasing GR closes the gate (release).
+                if target_gr < self.envelope[ch] {
+                    self.attack_coeff
+                } else {
+                    self.release_coeff
                 }
-                _ => self.release_coeff,
+            }
+            DynamicsMode::Compress => {
+                if target_gr > self.envelope[ch] {
+                    self.attack_coeff
+                } else {
+                    program_release_coeff.unwrap_or(self.release_coeff)
+                }
             }
         };
 
@@ -470,6 +504,9 @@ impl DynamicsCore {
         ratio: f32,
         knee_db: f32,
     ) -> f32 {
+        if input_db.is_nan() {
+            return 0.0;
+        }
         let open_th = threshold;
         let close_th = threshold - self.hysteresis_db;
 
@@ -486,13 +523,16 @@ impl DynamicsCore {
                     self.gate_state[ch] = GateState::Open;
                     self.hold_counter[ch] = 0;
                     0.0
-                } else if self.hold_counter[ch] > 0 {
-                    self.hold_counter[ch] -= 1;
-                    0.0
                 } else if input_db < close_th {
-                    self.gate_state[ch] = GateState::Closing;
-                    self.calculate_gain_reduction(input_db, threshold, ratio, knee_db)
+                    if self.hold_counter[ch] > 0 {
+                        self.hold_counter[ch] -= 1;
+                        0.0
+                    } else {
+                        self.gate_state[ch] = GateState::Closing;
+                        self.calculate_gain_reduction(input_db, threshold, ratio, knee_db)
+                    }
                 } else {
+                    // Inside hysteresis band [close_th, open_th): preserve hold counter.
                     0.0
                 }
             }
@@ -587,12 +627,12 @@ impl DynamicsCore {
 
     fn rebuild_sidechain_hpf_internal(&mut self) {
         let fc = self.sidechain_hpf_hz.max(0.0);
-        if fc > 0.0 && self.sample_rate > 0 {
+        if fc > 0.0 && self.sample_rate > 0.0 {
             let order = match self.sidechain_hpf_order_index {
                 1 => 4,
                 _ => 2,
             };
-            let peq = peq_butterworth_highpass(order, fc as f64, self.sample_rate as f64);
+            let peq = peq_butterworth_highpass(order, f64::from(fc), self.sample_rate);
             let sections: Vec<Biquad> = peq.into_iter().map(|(_, bq)| bq).collect();
             self.sidechain_hpf_biquads = (0..self.channels).map(|_| sections.clone()).collect();
         } else {
@@ -602,7 +642,7 @@ impl DynamicsCore {
 
     fn rebuild_sidechain_tilt_internal(&mut self) {
         let tilt = self.sidechain_tilt_db;
-        if tilt.abs() < 0.01 || self.sample_rate == 0 {
+        if tilt.abs() < 0.01 || self.sample_rate <= 0.0 {
             self.sidechain_tilt_biquads.clear();
             return;
         }
@@ -614,7 +654,7 @@ impl DynamicsCore {
                 Biquad::new(
                     BiquadFilterType::Highshelf,
                     shelf_freq,
-                    self.sample_rate as f64,
+                    self.sample_rate,
                     q,
                     tilt as f64,
                 )

@@ -10,6 +10,11 @@ use std::path::Path;
 /// * `result` - Analysis output
 /// * `path` - Path to output CSV file
 pub fn write_wav_analysis_csv(result: &WavAnalysisOutput, path: &Path) -> Result<(), String> {
+    if result.frequencies.len() != result.magnitude_db.len()
+        || result.frequencies.len() != result.phase_deg.len()
+    {
+        return Err("WavAnalysisOutput arrays must have equal lengths".to_string());
+    }
     let mut file =
         std::fs::File::create(path).map_err(|e| format!("Failed to create CSV: {}", e))?;
 
@@ -46,7 +51,6 @@ pub fn write_analysis_csv(
     compensation: Option<&MicrophoneCompensation>,
 ) -> Result<(), String> {
     use std::fs::File;
-    use std::io::Write;
 
     log::info!(
         "[write_analysis_csv] Writing {} frequency points to {:?}",
@@ -64,9 +68,17 @@ pub fn write_analysis_csv(
     if result.frequencies.is_empty() {
         return Err("Cannot write CSV: Analysis result has no frequency points!".to_string());
     }
+    if result.frequencies.len() != result.spl_db.len()
+        || result.frequencies.len() != result.phase_deg.len()
+    {
+        return Err(
+            "AnalysisResult frequency, SPL, and phase arrays must have equal lengths".to_string(),
+        );
+    }
 
-    let mut file =
+    let file =
         File::create(output_path).map_err(|e| format!("Failed to create CSV file: {}", e))?;
+    let mut file = std::io::BufWriter::with_capacity(64 * 1024, file);
 
     // Write header with all metrics
     writeln!(
@@ -101,6 +113,9 @@ pub fn write_analysis_csv(
         )
         .map_err(|e| format!("Failed to write data: {}", e))?;
     }
+
+    file.flush()
+        .map_err(|e| format!("Failed to flush CSV file: {}", e))?;
 
     log::info!(
         "[write_analysis_csv] Successfully wrote {} data rows to CSV",

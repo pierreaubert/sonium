@@ -607,7 +607,7 @@ where
 {
     let mut i = 0;
     #[cfg(target_arch = "aarch64")]
-    {
+    if !force_scalar_dispatch() {
         use std::arch::aarch64::*;
         while i + 4 <= input.len() {
             // SAFETY: AArch64 mandates NEON.
@@ -668,7 +668,7 @@ where
         }
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-    {
+    if !force_scalar_dispatch() {
         use std::arch::wasm32::*;
         while i + 4 <= input.len() {
             // SAFETY: The cfg gate proves wasm simd128 support.
@@ -728,7 +728,7 @@ where
     let mut i = 0;
 
     #[cfg(target_arch = "aarch64")]
-    {
+    if !force_scalar_dispatch() {
         use std::arch::aarch64::*;
         while i + 2 <= input.len() {
             // SAFETY: AArch64 mandates NEON and the public SIMD wrapper has

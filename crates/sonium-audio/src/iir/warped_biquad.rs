@@ -97,6 +97,12 @@ impl<T: FilterFloat> WarpedBiquad<T> {
         lambda: T,
     ) -> Self {
         let zero = T::zero();
+        let max_lambda: T = lit(0.9999);
+        let lambda = if lambda.is_finite() {
+            lambda.clamp(-max_lambda, max_lambda)
+        } else {
+            zero
+        };
 
         let freq_warped = if lambda == zero {
             freq
@@ -142,6 +148,14 @@ impl<T: FilterFloat> WarpedBiquad<T> {
         db_gain: T,
         lambda: T,
     ) {
+        // Same stability guard as new(): |lambda| < 1 is required for
+        // the warped allpass, non-finite maps to the unwarped filter.
+        let max_lambda: T = lit(0.9999);
+        let lambda = if lambda.is_finite() {
+            lambda.clamp(-max_lambda, max_lambda)
+        } else {
+            T::zero()
+        };
         let freq_warped = if lambda == T::zero() {
             freq
         } else {

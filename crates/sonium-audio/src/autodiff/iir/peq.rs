@@ -1,5 +1,7 @@
 //! Differentiable parametric equalizer: cascade of peaking or shelving sections.
 
+// Rust guideline compliant 2026-10-09
+
 #![allow(
     clippy::cast_precision_loss,
     reason = "nfft is an audio buffer length that fits exactly in f64 for practical values"
@@ -13,14 +15,14 @@
     reason = "format strings are clearer with explicit arguments in error messages"
 )]
 
+use crate::autodiff::dual::Dual;
 use crate::autodiff::error::AutodiffError;
 use crate::autodiff::iir::response::BasisCache;
 use crate::autodiff::iir::sos_filter::SosFilter;
 use crate::autodiff::module::{
     DiffModule, Scalar, fconst, to_f64, validate_spectral_gradient_shape,
 };
-use crate::autodiff::tensor::DiffTensor;
-use crate::autodiff::tensor::{IxDyn, NdArray};
+use crate::autodiff::tensor::{DiffTensor, IxDyn, NdArray};
 
 /// Minimum allowed quality factor.
 const Q_MIN: f64 = 0.1;
@@ -133,6 +135,11 @@ fn validate_prior_param<T: Scalar>(param: &NdArray<T>) -> Result<(usize, usize),
             "PEQ prior: n_sections and n_channels must be greater than 0".to_string(),
         ));
     }
+    if !param.iter().all(|v| v.is_finite()) {
+        return Err(AutodiffError::Message(
+            "PEQ prior: param must contain only finite values".to_string(),
+        ));
+    }
     Ok((shape[0], shape[2]))
 }
 
@@ -242,6 +249,14 @@ pub fn peq_sparsity_penalty_backward<T: Scalar>(
     Ok(grad)
 }
 
+/// Minimum fractional margin away from DC (`0`) and Nyquist (`fs/2`) for
+/// `T`-representable stable SOS coefficients and non-degenerate endpoint sums.
+fn peq_fc_bounds<T: Scalar>(half_fs: T) -> (T, T) {
+    let margin_ratio = T::epsilon().cbrt().min(fconst::<T>(1.5e-3));
+    let margin = half_fs * margin_ratio;
+    (margin, half_fs - margin)
+}
+
 /// Compute normalized RBJ peaking or shelving coefficients.
 fn compute_peq_coeffs<T: Scalar>(
     fc: T,
@@ -250,12 +265,15 @@ fn compute_peq_coeffs<T: Scalar>(
     fs: T,
     band_type: PeqBandType,
 ) -> ([T; 3], [T; 3]) {
+    let half_fs = fs / fconst::<T>(2.0);
+    let (fc_min, fc_max) = peq_fc_bounds(half_fs);
+    let fc = fc.clamp(fc_min, fc_max);
     let filter_type = match band_type {
         PeqBandType::Peak => crate::iir::BiquadFilterType::Peak,
         PeqBandType::Lowshelf => crate::iir::BiquadFilterType::Lowshelf,
         PeqBandType::Highshelf => crate::iir::BiquadFilterType::Highshelf,
     };
-    // RBJ coefficient math runs in f64 (the external biquad designer's native
+    // RBJ coefficient math runs in f64 (the biquad designer's native
     // precision) and is cast once; the gradient path stays in T.
     let coeffs = crate::iir::Biquad::new(
         filter_type,
@@ -275,8 +293,9 @@ fn compute_peq_coeffs<T: Scalar>(
     )
 }
 
-/// Compute normalized RBJ peaking or shelving coefficients and their physical
-/// parameter derivatives using central finite differences.
+/// Compute normalized RBJ peaking or shelving coefficients and their exact
+/// analytical physical parameter derivatives via forward-mode [`Dual`]
+/// arithmetic (matching `crate::iir::Biquad::new`).
 fn compute_peq_coeffs_with_grads<T: Scalar>(
     fc: T,
     q: T,
@@ -284,41 +303,77 @@ fn compute_peq_coeffs_with_grads<T: Scalar>(
     fs: T,
     band_type: PeqBandType,
 ) -> SectionCoeffs<T> {
-    let (b, a) = compute_peq_coeffs(fc, q, gain_db, fs, band_type);
-    let mut coeffs = SectionCoeffs::<T>::zeros();
-    coeffs.b = b;
-    coeffs.a = a;
+    let fs_f = to_f64(fs);
+    let (fc_min, fc_max) = peq_fc_bounds(fs / fconst::<T>(2.0));
+    let fc_d = Dual::<f64, 3>::variable(to_f64(fc), 0).clamp(to_f64(fc_min), to_f64(fc_max));
+    let q_d = Dual::<f64, 3>::variable(to_f64(q), 1).max_const(1.0e-2);
+    let gain_d = Dual::<f64, 3>::variable(to_f64(gain_db), 2);
 
-    for p in 0..3 {
-        let value = match p {
-            0 => fc,
-            1 => q,
-            2 => gain_db,
-            _ => unreachable!(),
-        };
-        let eps = T::epsilon().cbrt() * value.abs().max(T::one());
-        let (fc_plus, q_plus, gain_plus) = match p {
-            0 => (fc + eps, q, gain_db),
-            1 => (fc, q + eps, gain_db),
-            2 => (fc, q, gain_db + eps),
-            _ => unreachable!(),
-        };
-        let (fc_minus, q_minus, gain_minus) = match p {
-            0 => (fc - eps, q, gain_db),
-            1 => (fc, q - eps, gain_db),
-            2 => (fc, q, gain_db - eps),
-            _ => unreachable!(),
-        };
+    let a = Dual::exp_base(10.0, gain_d.scale(1.0 / 40.0));
+    let omega = fc_d.scale(2.0 * std::f64::consts::PI / fs_f);
+    let (sn, cs) = omega.sin_cos();
+    let alpha = sn / q_d.scale(2.0);
+    let one = Dual::one();
+    let two = Dual::from_f64(2.0);
+    let neg_two = Dual::from_f64(-2.0);
 
-        let (b_plus, a_plus) = compute_peq_coeffs(fc_plus, q_plus, gain_plus, fs, band_type);
-        let (b_minus, a_minus) = compute_peq_coeffs(fc_minus, q_minus, gain_minus, fs, band_type);
-
-        for tap in 0..3 {
-            coeffs.db_dparam[tap][p] = (b_plus[tap] - b_minus[tap]) / (fconst::<T>(2.0) * eps);
-            coeffs.da_dparam[tap][p] = (a_plus[tap] - a_minus[tap]) / (fconst::<T>(2.0) * eps);
+    let (b_un, a_un) = match band_type {
+        PeqBandType::Peak => {
+            let b0 = one + alpha * a;
+            let b1 = neg_two * cs;
+            let b2 = one - alpha * a;
+            let a0 = one + alpha / a;
+            let a1 = neg_two * cs;
+            let a2 = one - alpha / a;
+            ([b0, b1, b2], [a0, a1, a2])
         }
+        PeqBandType::Lowshelf => {
+            let ap1 = a + one;
+            let am1 = a - one;
+            // RBJ shelf with Q specified (matches crate::iir::Biquad).
+            let bsn = two * a.sqrt() * alpha;
+            let b0 = a * (ap1 - am1 * cs + bsn);
+            let b1 = two * a * (am1 - ap1 * cs);
+            let b2 = a * (ap1 - am1 * cs - bsn);
+            let a0 = ap1 + am1 * cs + bsn;
+            let a1 = neg_two * (am1 + ap1 * cs);
+            let a2 = ap1 + am1 * cs - bsn;
+            ([b0, b1, b2], [a0, a1, a2])
+        }
+        PeqBandType::Highshelf => {
+            let ap1 = a + one;
+            let am1 = a - one;
+            let bsn = two * a.sqrt() * alpha;
+            let b0 = a * (ap1 + am1 * cs + bsn);
+            let b1 = neg_two * a * (am1 + ap1 * cs);
+            let b2 = a * (ap1 + am1 * cs - bsn);
+            let a0 = ap1 - am1 * cs + bsn;
+            let a1 = two * (am1 - ap1 * cs);
+            let a2 = ap1 - am1 * cs - bsn;
+            ([b0, b1, b2], [a0, a1, a2])
+        }
+    };
+
+    let norm = a_un[0];
+    if norm.val.abs() < 1e-15 {
+        let mut coeffs = SectionCoeffs::<T>::zeros();
+        coeffs.b[0] = T::one();
+        coeffs.a[0] = T::one();
+        return coeffs;
     }
 
+    let b_d = [b_un[0] / norm, b_un[1] / norm, b_un[2] / norm];
+    let a_d = [one, a_un[1] / norm, a_un[2] / norm];
+
+    let mut coeffs = SectionCoeffs::<T>::zeros();
+    for tap in 0..3 {
+        coeffs.b[tap] = fconst::<T>(b_d[tap].val);
+        coeffs.a[tap] = fconst::<T>(a_d[tap].val);
+        for p in 0..3 {
+            coeffs.db_dparam[tap][p] = fconst::<T>(b_d[tap].eps[p]);
+            coeffs.da_dparam[tap][p] = fconst::<T>(a_d[tap].eps[p]);
+        }
+    }
     coeffs
 }
 
@@ -419,6 +474,40 @@ impl<T: BasisCache> ParametricEq<T> {
         self.nfft / 2 + 1
     }
 
+    fn validate_state(&self, context: &str) -> Result<(), AutodiffError> {
+        if self.nfft == 0 || self.n_sections == 0 || self.n_channels == 0 {
+            return Err(AutodiffError::Message(format!(
+                "{context}: nfft, n_sections, and n_channels must be greater than 0"
+            )));
+        }
+        if self.fs <= T::zero() || !self.fs.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: sample rate must be positive and finite, got {}",
+                self.fs
+            )));
+        }
+        if !self.alias_decay_db.is_finite() {
+            return Err(AutodiffError::Message(format!(
+                "{context}: alias_decay_db must be finite, got {}",
+                self.alias_decay_db
+            )));
+        }
+        if self.param.shape() != [self.n_sections, 3, self.n_channels] {
+            return Err(AutodiffError::Message(format!(
+                "{context}: expected param shape [{}, 3, {}], got {:?}",
+                self.n_sections,
+                self.n_channels,
+                self.param.shape()
+            )));
+        }
+        if !self.param.iter().all(|v| v.is_finite()) {
+            return Err(AutodiffError::Message(format!(
+                "{context}: param must contain only finite values"
+            )));
+        }
+        Ok(())
+    }
+
     /// Fill an SOS coefficient tensor from raw parametric-EQ parameters.
     ///
     /// `sos_param` must have shape `(n_sections, 6, n_channels, n_channels)`.
@@ -486,6 +575,7 @@ impl<T: BasisCache> ParametricEq<T> {
 
 impl<T: BasisCache> DiffModule<T> for ParametricEq<T> {
     fn forward(&self, input: &DiffTensor<T>) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("ParametricEq::forward")?;
         let input_shape = input.data.shape();
         if input_shape.len() < 3 {
             return Err(AutodiffError::Message(format!(
@@ -519,6 +609,7 @@ impl<T: BasisCache> DiffModule<T> for ParametricEq<T> {
         output: &DiffTensor<T>,
         grad_output: &DiffTensor<T>,
     ) -> Result<DiffTensor<T>, AutodiffError> {
+        self.validate_state("ParametricEq::backward")?;
         let input_shape = input.data.shape();
         let grad_shape = grad_output.data.shape();
         let output_shape = output.data.shape();
@@ -555,12 +646,19 @@ impl<T: BasisCache> DiffModule<T> for ParametricEq<T> {
                 self.n_channels, n_in
             )));
         }
+        if self.param_grad.shape() != [self.n_sections, 3, self.n_channels] {
+            return Err(AutodiffError::Message(format!(
+                "ParametricEq::backward: expected param_grad shape [{}, 3, {}], got {:?}",
+                self.n_sections,
+                self.n_channels,
+                self.param_grad.shape()
+            )));
+        }
 
         self.rebuild_inner();
         self.inner.zero_grad();
         let grad_input = self.inner.backward(input, output, grad_output)?;
 
-        // Both gradient tensors already carry these shapes; borrow directly.
         let inner_grad = &self.inner.param_grad;
         let param_grad = &mut self.param_grad;
 

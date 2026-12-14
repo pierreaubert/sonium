@@ -33,6 +33,7 @@ sonium-qa-support.workspace = true
 approx = { workspace = true }
 criterion = { workspace = true }
 libc = { workspace = true }
+proptest = { workspace = true }
 stats_alloc = "0.1.10"
 
 [[bench]]

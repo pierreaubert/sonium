@@ -74,6 +74,10 @@ const ENVELOPE_LOWPASS_CUTOFF_HZ: f64 = 30.0;
 /// subsumes this bound in practice (it requires about 22856 Hz).
 const MIN_SAMPLE_RATE_HZ: f64 = crate::dsp::signals::STI_MIN_SAMPLE_RATE_HZ as f64;
 
+/// Minimum ratio of band mean-square energy to trimmed broadband mean-square energy (-120 dB).
+/// Rejects stopband leakage on single-band/missing-band signals, matching `sti::MIN_RELATIVE_BAND_ENERGY`.
+const MIN_RELATIVE_BAND_ENERGY: f64 = 1e-12;
+
 /// Default edge trim applied before scoring (s).
 ///
 /// A quarter second exceeds the bandpass and envelope filter ringing at
@@ -252,6 +256,35 @@ pub fn analyze_stipa_direct(
     // DC, so absolute gain carries no information and only risks float
     // overflow in the squared-envelope sums.
     let normalized_recording = normalize_by_peak(recording, recording_peak);
+    let trimmed_len = (trim_end - trim_start) as f64;
+    let recording_mean_energy: f64 = normalized_recording[trim_start..trim_end]
+        .iter()
+        .map(|&s| {
+            let v = f64::from(s);
+            v * v
+        })
+        .sum::<f64>()
+        / trimmed_len;
+    if !recording_mean_energy.is_finite() || recording_mean_energy <= 0.0 {
+        return Err(StipaDirectError::InvalidRecording);
+    }
+    let reference_mean_energy = match &normalized_reference {
+        None => 0.0,
+        Some(norm_ref) => {
+            let e = norm_ref[trim_start..trim_end]
+                .iter()
+                .map(|&s| {
+                    let v = f64::from(s);
+                    v * v
+                })
+                .sum::<f64>()
+                / trimmed_len;
+            if !e.is_finite() || e <= 0.0 {
+                return Err(StipaDirectError::InvalidReference);
+            }
+            e
+        }
+    };
 
     let lowpass = filtfilt::peq_to_coefficients(&peq_butterworth_lowpass(
         ENVELOPE_LOWPASS_ORDER,
@@ -269,7 +302,21 @@ pub fn analyze_stipa_direct(
             sample_rate_hz,
             BANDPASS_ORDER,
         );
-        let envelope = intensity_envelope(&filtered[trim_start..trim_end], &lowpass);
+        let trimmed = &filtered[trim_start..trim_end];
+        let band_mean_energy = trimmed
+            .iter()
+            .map(|&s| {
+                let v = f64::from(s);
+                v * v
+            })
+            .sum::<f64>()
+            / trimmed_len;
+        if !band_mean_energy.is_finite()
+            || band_mean_energy <= recording_mean_energy * MIN_RELATIVE_BAND_ENERGY
+        {
+            return Err(StipaDirectError::MissingBandEnergy);
+        }
+        let envelope = intensity_envelope(trimmed, &lowpass);
         let Some(received) = band_depths(&envelope, modulations, sample_rate_hz) else {
             return Err(StipaDirectError::MissingBandEnergy);
         };
@@ -283,7 +330,21 @@ pub fn analyze_stipa_direct(
                     sample_rate_hz,
                     BANDPASS_ORDER,
                 );
-                let envelope = intensity_envelope(&filtered[trim_start..trim_end], &lowpass);
+                let ref_trimmed = &filtered[trim_start..trim_end];
+                let ref_band_energy = ref_trimmed
+                    .iter()
+                    .map(|&s| {
+                        let v = f64::from(s);
+                        v * v
+                    })
+                    .sum::<f64>()
+                    / trimmed_len;
+                if !ref_band_energy.is_finite()
+                    || ref_band_energy <= reference_mean_energy * MIN_RELATIVE_BAND_ENERGY
+                {
+                    return Err(StipaDirectError::DegenerateReferenceModulation);
+                }
+                let envelope = intensity_envelope(ref_trimmed, &lowpass);
                 let Some(sent) = band_depths(&envelope, modulations, sample_rate_hz) else {
                     return Err(StipaDirectError::DegenerateReferenceModulation);
                 };
@@ -388,16 +449,23 @@ fn intensity_envelope(band: &[f32], lowpass: &[BiquadCoefficients<f64>]) -> Vec<
 /// system (only possible for degenerate inputs), yield all zeros; the
 /// caller then rejects the zero DC as missing energy.
 fn fit_modulation(envelope: &[f64], fm_hz: f64, sample_rate_hz: f64) -> (f64, f64, f64) {
-    if envelope.len() < 4 {
+    // `envelope` is already 30 Hz lowpass-filtered; decimating to ~400 Hz
+    // (Nyquist = 200 Hz >> 12.5 Hz max STIPA modulation) avoids millions of
+    // redundant sin_cos calls with negligible (< 1e-6) numerical difference.
+    let stride = if envelope.len() >= 1024 {
+        (sample_rate_hz / 400.0).floor().max(1.0) as usize
+    } else {
+        1
+    };
+    let n_samples = envelope.len().div_ceil(stride);
+    if n_samples < 4 {
         return (0.0, 0.0, 0.0);
     }
-    let omega = std::f64::consts::TAU * fm_hz / sample_rate_hz;
+    let omega = std::f64::consts::TAU * fm_hz * stride as f64 / sample_rate_hz;
     let (mut scc, mut sss, mut scs) = (0.0, 0.0, 0.0);
     let (mut sc1, mut ss1) = (0.0, 0.0);
     let (mut bc, mut bs, mut b1) = (0.0, 0.0, 0.0);
-    for (n, &sample) in envelope.iter().enumerate() {
-        // Direct sin/cos per sample avoids oscillator drift over the
-        // million-sample windows a high-rate recording can hold.
+    for (n, &sample) in envelope.iter().step_by(stride).enumerate() {
         let (sin, cos) = (omega * n as f64).sin_cos();
         scc += cos * cos;
         sss += sin * sin;
@@ -408,7 +476,7 @@ fn fit_modulation(envelope: &[f64], fm_hz: f64, sample_rate_hz: f64) -> (f64, f6
         bs += sample * sin;
         b1 += sample;
     }
-    let frames = envelope.len() as f64;
+    let frames = n_samples as f64;
     let det = det3(&[scc, scs, sc1, scs, sss, ss1, sc1, ss1, frames]);
     if !det.is_finite() || det == 0.0 {
         return (0.0, 0.0, 0.0);

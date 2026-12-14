@@ -194,7 +194,12 @@ impl<T: FftScalar> RealFftPlan<T> {
                 // -i exp(i theta) = sin(theta) - i cos(theta), precomputed.
                 (sum + factor * diff) * scale
             };
-            output[0] = recombine(work[0], work[0], self.forward_factors[0]);
+            // DC (k = 0) and Nyquist (k = m) are purely real for real inputs:
+            // X[0] = work[0].re + work[0].im and X[m] = work[0].re - work[0].im.
+            // Computing them directly guarantees exact zero imaginary parts
+            // (avoiding sin(-pi) != 0 residual in the Nyquist bin) and prevents
+            // 2x intermediate overflow near float limits.
+            output[0] = Complex::new(work[0].re + work[0].im, T::zero());
             // AVX2 kernels handle the interior bins in mirror pairs on
             // x86_64; they return the first middle index they did not
             // cover, and the scalar tail finishes that middle range.
@@ -203,7 +208,7 @@ impl<T: FftScalar> RealFftPlan<T> {
                 output[k] = recombine(work[k], work[m - k], self.forward_factors[k]);
             }
             if m > 0 {
-                output[m] = recombine(work[0], work[0], self.forward_factors[m]);
+                output[m] = Complex::new(work[0].re - work[0].im, T::zero());
             }
         } else {
             let (work, fft_scratch) = scratch.split_at_mut(self.n);
@@ -213,6 +218,12 @@ impl<T: FftScalar> RealFftPlan<T> {
             self.forward
                 .process_with_scratch(work, &mut fft_scratch[..self.forward.scratch_len()]);
             output.copy_from_slice(&work[..self.spectrum_len()]);
+            // For real inputs the DC bin is strictly real; zero any tiny
+            // imaginary rounding residual (e.g. from Bluestein chirps) while
+            // preserving non-finite propagation.
+            if output[0].im.is_finite() {
+                output[0].im = T::zero();
+            }
         }
     }
 

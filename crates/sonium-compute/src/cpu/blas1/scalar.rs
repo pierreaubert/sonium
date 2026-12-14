@@ -326,9 +326,168 @@ pub fn dotc_c64(x: &[Complex64], y: &[Complex64]) -> Complex64 {
 
 // ---------- nrm2 ----------
 
+/// Minimum finite `sumsq` for which unscaled `sumsq.sqrt()` is free of
+/// subnormal squaring loss in `f32`.
+///
+/// Any element whose square is subnormal satisfies `x_i^2 < f32::MIN_POSITIVE`
+/// (`~1.175e-38`). When `sumsq > 1.0e-30`, such an element contributes less
+/// than `1.2e-8 * sumsq`, strictly below `0.5 * f32::EPSILON * sumsq`, so
+/// unscaled accumulation has zero precision loss.
+pub(crate) const NRM2_FAST_MIN_SUMSQ_F32: f32 = 1.0e-30;
+
+/// Minimum finite `sumsq` for which unscaled `sumsq.sqrt()` is free of
+/// subnormal squaring loss in `f64`.
+///
+/// Any element whose square is subnormal satisfies `x_i^2 < f64::MIN_POSITIVE`
+/// (`~2.225e-308`). When `sumsq > 1.0e-290`, such an element contributes less
+/// than `2.3e-18 * sumsq`, strictly below `0.5 * f64::EPSILON * sumsq`, so
+/// unscaled accumulation has zero precision loss.
+pub(crate) const NRM2_FAST_MIN_SUMSQ_F64: f64 = 1.0e-290;
+
+/// Overflow- and underflow-safe Euclidean norm for `f32` (LAPACK `slassq`
+/// scaling). Propagates `NaN` over `Inf` to match IEEE-754 summation.
+#[cold]
+pub(crate) fn nrm2_scaled_f32(x: &[f32]) -> f32 {
+    let mut scale = 0.0_f32;
+    let mut ssq = 1.0_f32;
+    let mut has_inf = false;
+    for &v in x {
+        if v.is_nan() {
+            return f32::NAN;
+        }
+        let a = v.abs();
+        if a.is_infinite() {
+            has_inf = true;
+            continue;
+        }
+        if a != 0.0 {
+            if scale < a {
+                let r = scale / a;
+                ssq = 1.0 + ssq * (r * r);
+                scale = a;
+            } else {
+                let r = a / scale;
+                ssq += r * r;
+            }
+        }
+    }
+    if has_inf {
+        f32::INFINITY
+    } else {
+        scale * ssq.sqrt()
+    }
+}
+
+/// Overflow- and underflow-safe Euclidean norm for `f64` (LAPACK `dlassq`
+/// scaling). Propagates `NaN` over `Inf` to match IEEE-754 summation.
+#[cold]
+pub(crate) fn nrm2_scaled_f64(x: &[f64]) -> f64 {
+    let mut scale = 0.0_f64;
+    let mut ssq = 1.0_f64;
+    let mut has_inf = false;
+    for &v in x {
+        if v.is_nan() {
+            return f64::NAN;
+        }
+        let a = v.abs();
+        if a.is_infinite() {
+            has_inf = true;
+            continue;
+        }
+        if a != 0.0 {
+            if scale < a {
+                let r = scale / a;
+                ssq = 1.0 + ssq * (r * r);
+                scale = a;
+            } else {
+                let r = a / scale;
+                ssq += r * r;
+            }
+        }
+    }
+    if has_inf {
+        f64::INFINITY
+    } else {
+        scale * ssq.sqrt()
+    }
+}
+
+/// Overflow- and underflow-safe Euclidean norm for `Complex32`.
+#[cold]
+pub(crate) fn nrm2_scaled_c32(x: &[Complex32]) -> f32 {
+    let mut scale = 0.0_f32;
+    let mut ssq = 1.0_f32;
+    let mut has_inf = false;
+    for &z in x {
+        for v in [z.re, z.im] {
+            if v.is_nan() {
+                return f32::NAN;
+            }
+            let a = v.abs();
+            if a.is_infinite() {
+                has_inf = true;
+                continue;
+            }
+            if a != 0.0 {
+                if scale < a {
+                    let r = scale / a;
+                    ssq = 1.0 + ssq * (r * r);
+                    scale = a;
+                } else {
+                    let r = a / scale;
+                    ssq += r * r;
+                }
+            }
+        }
+    }
+    if has_inf {
+        f32::INFINITY
+    } else {
+        scale * ssq.sqrt()
+    }
+}
+
+/// Overflow- and underflow-safe Euclidean norm for `Complex64`.
+#[cold]
+pub(crate) fn nrm2_scaled_c64(x: &[Complex64]) -> f64 {
+    let mut scale = 0.0_f64;
+    let mut ssq = 1.0_f64;
+    let mut has_inf = false;
+    for &z in x {
+        for v in [z.re, z.im] {
+            if v.is_nan() {
+                return f64::NAN;
+            }
+            let a = v.abs();
+            if a.is_infinite() {
+                has_inf = true;
+                continue;
+            }
+            if a != 0.0 {
+                if scale < a {
+                    let r = scale / a;
+                    ssq = 1.0 + ssq * (r * r);
+                    scale = a;
+                } else {
+                    let r = a / scale;
+                    ssq += r * r;
+                }
+            }
+        }
+    }
+    if has_inf {
+        f64::INFINITY
+    } else {
+        scale * ssq.sqrt()
+    }
+}
+
 #[inline]
 pub fn nrm2_f32(x: &[f32]) -> f32 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut s0 = 0.0_f32;
     let mut s1 = 0.0_f32;
     let mut s2 = 0.0_f32;
@@ -346,12 +505,20 @@ pub fn nrm2_f32(x: &[f32]) -> f32 {
         tail += x[i] * x[i];
         i += 1;
     }
-    ((s0 + s1) + (s2 + s3) + tail).sqrt()
+    let sumsq = (s0 + s1) + (s2 + s3) + tail;
+    if sumsq.is_finite() && sumsq > NRM2_FAST_MIN_SUMSQ_F32 {
+        sumsq.sqrt()
+    } else {
+        nrm2_scaled_f32(x)
+    }
 }
 
 #[inline]
 pub fn nrm2_f64(x: &[f64]) -> f64 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut s0 = 0.0_f64;
     let mut s1 = 0.0_f64;
     let mut s2 = 0.0_f64;
@@ -369,12 +536,20 @@ pub fn nrm2_f64(x: &[f64]) -> f64 {
         tail += x[i] * x[i];
         i += 1;
     }
-    ((s0 + s1) + (s2 + s3) + tail).sqrt()
+    let sumsq = (s0 + s1) + (s2 + s3) + tail;
+    if sumsq.is_finite() && sumsq > NRM2_FAST_MIN_SUMSQ_F64 {
+        sumsq.sqrt()
+    } else {
+        nrm2_scaled_f64(x)
+    }
 }
 
 #[inline]
 pub fn nrm2_c32(x: &[Complex32]) -> f32 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut s0 = 0.0_f32;
     let mut s1 = 0.0_f32;
     let mut s2 = 0.0_f32;
@@ -392,12 +567,20 @@ pub fn nrm2_c32(x: &[Complex32]) -> f32 {
         tail += x[i].re * x[i].re + x[i].im * x[i].im;
         i += 1;
     }
-    ((s0 + s1) + (s2 + s3) + tail).sqrt()
+    let sumsq = (s0 + s1) + (s2 + s3) + tail;
+    if sumsq.is_finite() && sumsq > NRM2_FAST_MIN_SUMSQ_F32 {
+        sumsq.sqrt()
+    } else {
+        nrm2_scaled_c32(x)
+    }
 }
 
 #[inline]
 pub fn nrm2_c64(x: &[Complex64]) -> f64 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut s0 = 0.0_f64;
     let mut s1 = 0.0_f64;
     let mut s2 = 0.0_f64;
@@ -415,7 +598,12 @@ pub fn nrm2_c64(x: &[Complex64]) -> f64 {
         tail += x[i].re * x[i].re + x[i].im * x[i].im;
         i += 1;
     }
-    ((s0 + s1) + (s2 + s3) + tail).sqrt()
+    let sumsq = (s0 + s1) + (s2 + s3) + tail;
+    if sumsq.is_finite() && sumsq > NRM2_FAST_MIN_SUMSQ_F64 {
+        sumsq.sqrt()
+    } else {
+        nrm2_scaled_c64(x)
+    }
 }
 
 // ---------- axpy_many: y[i] += Σ_bb alphas[bb] * x_basis[bb][i] ----------

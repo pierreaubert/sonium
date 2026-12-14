@@ -15,7 +15,7 @@ use std::{
 };
 
 use crate::autodiff::error::AutodiffError;
-use crate::autodiff::module::{DiffModule, Scalar, fconst};
+use crate::autodiff::module::{DiffModule, Scalar, fconst, to_f64};
 use crate::autodiff::tensor::DiffTensor;
 
 const fn validate_fft_config(nfft: usize, channels: usize) {
@@ -54,6 +54,50 @@ fn irfft_adjoint_weight<T: Scalar>(nfft: usize, bin: usize) -> T {
     } else {
         fconst::<T>(2.0) / fconst::<T>(nfft as f64)
     }
+}
+
+/// Zero out floating-point trigonometric/rounding residuals in the imaginary
+/// part of packed real-FFT endpoints (DC and, for even `nfft`, Nyquist), while
+/// leaving genuinely non-real or non-finite values untouched so endpoint
+/// validation rejects them.
+#[inline]
+fn project_packed_endpoint_residuals<T: Scalar>(nfft: usize, spectrum: &mut [Complex<T>]) {
+    let eps_scale = fconst::<T>(4096.0) * T::epsilon();
+    let project_bin = |sample: &mut Complex<T>| {
+        if sample.re.is_finite() && sample.im.is_finite() {
+            let tol = eps_scale * sample.re.abs().max(T::one());
+            if sample.im.abs() <= tol {
+                sample.im = T::zero();
+            }
+        }
+    };
+    project_bin(&mut spectrum[0]);
+    if nfft.is_multiple_of(2) {
+        project_bin(&mut spectrum[nfft / 2]);
+    }
+}
+
+/// Reject a single packed spectrum frame whose DC or Nyquist bin still carries
+/// nonzero (or non-finite) imaginary energy after residual projection.
+fn reject_imaginary_packed_endpoint_slice<T: Scalar>(
+    spectrum: &[Complex<T>],
+    nfft: usize,
+    module: &str,
+) -> Result<(), AutodiffError> {
+    if spectrum[0].im != T::zero() {
+        return Err(AutodiffError::Message(format!(
+            "{module}: imaginary part of packed endpoint bin 0 must be zero"
+        )));
+    }
+    if nfft.is_multiple_of(2) {
+        let nyq = nfft / 2;
+        if spectrum[nyq].im != T::zero() {
+            return Err(AutodiffError::Message(format!(
+                "{module}: imaginary part of packed endpoint bin {nyq} must be zero"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Reject packed spectra whose endpoint bins carry imaginary energy.
@@ -191,14 +235,14 @@ impl FftScalar for f32 {
     }
 
     fn copy_real_parts(source: &[Complex<Self>], destination: &mut [Self]) {
-        debug_assert_eq!(source.len(), destination.len());
+        assert_eq!(source.len(), destination.len());
         for (output, input) in destination.iter_mut().zip(source) {
             *output = input.re;
         }
     }
 
     fn store_real_as_complex(source: &[Self], destination: &mut [Complex<Self>], scale: Self) {
-        debug_assert_eq!(source.len(), destination.len());
+        assert_eq!(source.len(), destination.len());
         for (output, &input) in destination.iter_mut().zip(source) {
             *output = Complex::new(input * scale, 0.0);
         }
@@ -237,12 +281,12 @@ impl FftScalar for f64 {
     }
 
     fn copy_real_parts(source: &[Complex<Self>], destination: &mut [Self]) {
-        debug_assert_eq!(source.len(), destination.len());
+        assert_eq!(source.len(), destination.len());
 
         #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
         {
-            // SAFETY: both slices have equal length. The kernel processes pairs
-            // within bounds and handles the possible final element scalarly.
+            // SAFETY: both slices have equal length (asserted above). The kernel
+            // processes pairs within bounds and handles the possible final element scalarly.
             unsafe { copy_real_parts_neon(source, destination) };
         }
 
@@ -253,12 +297,12 @@ impl FftScalar for f64 {
     }
 
     fn store_real_as_complex(source: &[Self], destination: &mut [Complex<Self>], scale: Self) {
-        debug_assert_eq!(source.len(), destination.len());
+        assert_eq!(source.len(), destination.len());
 
         #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
         {
-            // SAFETY: both slices have equal length. The kernel processes pairs
-            // within bounds and handles the possible final element scalarly.
+            // SAFETY: both slices have equal length (asserted above). The kernel
+            // processes pairs within bounds and handles the possible final element scalarly.
             unsafe { store_real_as_complex_neon(source, destination, scale) };
         }
 
@@ -651,7 +695,6 @@ impl<T: FftScalar> DiffModule<T> for Ifft<T> {
             .data
             .reshaped(&[batch, n_bins, channels])
             .map_err(|e| AutodiffError::Message(format!("Ifft: failed to reshape input: {e}")))?;
-        reject_imaginary_packed_endpoints(&input_3d, batch, n_bins, channels, self.nfft, "Ifft")?;
         let mut output = NdArray::zeros(IxDyn(&[batch, self.nfft, channels]));
 
         for b in 0..batch {
@@ -671,6 +714,8 @@ impl<T: FftScalar> DiffModule<T> for Ifft<T> {
                             input_vec[bin] = input_3d[[b, bin, c]];
                         }
                     }
+                    project_packed_endpoint_residuals(self.nfft, input_vec);
+                    reject_imaginary_packed_endpoint_slice(input_vec, self.nfft, "Ifft")?;
                     c2r.inverse_with_scratch(input_vec, time, scratch);
                     if channels == 1 {
                         let start = b * self.nfft;
@@ -828,14 +873,14 @@ impl<T: FftScalar> FftAntiAlias<T> {
             alias_decay_db.is_finite(),
             "FftAntiAlias: alias_decay_db must be finite"
         );
-        let gamma = fconst::<T>(10.0)
-            .powf(-alias_decay_db.abs() / (fconst::<T>(20.0) * fconst::<T>(nfft as f64)));
+        // Evaluate each sample in f64 to avoid O(N) multiplicative ULP drift.
+        let decay_db = to_f64(alias_decay_db).abs();
+        let ln_gamma_f64 = -decay_db * std::f64::consts::LN_10 / (20.0 * nfft as f64);
+        let gamma = fconst::<T>(ln_gamma_f64.exp());
 
         let mut envelope = Vec::with_capacity(nfft);
-        let mut value = T::one();
-        for _ in 0..nfft {
-            envelope.push(value);
-            value *= gamma;
+        for t in 0..nfft {
+            envelope.push(fconst::<T>((ln_gamma_f64 * t as f64).exp()));
         }
 
         Self {
@@ -1060,14 +1105,16 @@ impl<T: FftScalar> IfftAntiAlias<T> {
             alias_decay_db.is_finite(),
             "IfftAntiAlias: alias_decay_db must be finite"
         );
-        let gamma = fconst::<T>(10.0)
-            .powf(-alias_decay_db.abs() / (fconst::<T>(20.0) * fconst::<T>(nfft as f64)));
+        // FftAntiAlias damps x[t] by gamma^t (gamma = 10^(-decay_db/(20*N)) <= 1).
+        // IfftAntiAlias must undo that damping by multiplying by gamma^(-t).
+        // Evaluate each sample in f64 to avoid O(N) multiplicative ULP drift.
+        let decay_db = to_f64(alias_decay_db).abs();
+        let ln_gamma_f64 = -decay_db * std::f64::consts::LN_10 / (20.0 * nfft as f64);
+        let gamma = fconst::<T>(ln_gamma_f64.exp());
 
         let mut envelope = Vec::with_capacity(nfft);
-        let mut value = T::one();
-        for _ in 0..nfft {
-            envelope.push(value);
-            value *= gamma;
+        for t in 0..nfft {
+            envelope.push(fconst::<T>((-ln_gamma_f64 * t as f64).exp()));
         }
 
         Self {
@@ -1111,14 +1158,6 @@ impl<T: FftScalar> DiffModule<T> for IfftAntiAlias<T> {
             .map_err(|e| {
                 AutodiffError::Message(format!("IfftAntiAlias: failed to reshape input: {e}"))
             })?;
-        reject_imaginary_packed_endpoints(
-            &input_3d,
-            batch,
-            n_bins,
-            channels,
-            self.nfft,
-            "IfftAntiAlias",
-        )?;
         let mut output = NdArray::zeros(IxDyn(&[batch, self.nfft, channels]));
 
         for b in 0..batch {
@@ -1127,6 +1166,8 @@ impl<T: FftScalar> DiffModule<T> for IfftAntiAlias<T> {
                     for bin in 0..self.n_bins() {
                         input_vec[bin] = input_3d[[b, bin, c]];
                     }
+                    project_packed_endpoint_residuals(self.nfft, input_vec);
+                    reject_imaginary_packed_endpoint_slice(input_vec, self.nfft, "IfftAntiAlias")?;
                     c2r.inverse_with_scratch(input_vec, time, scratch);
                     for t in 0..self.nfft {
                         output[[b, t, c]] = Complex::new(time[t] * self.envelope[t], T::zero());

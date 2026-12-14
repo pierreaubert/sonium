@@ -19,5 +19,12 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "transform_families"
+path = "fuzz_targets/transform_families.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]

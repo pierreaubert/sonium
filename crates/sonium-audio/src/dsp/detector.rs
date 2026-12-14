@@ -26,15 +26,24 @@ pub struct LevelDetector {
     window_pos: usize,
     /// Window length in samples.
     window_len: usize,
-    sample_rate: u32,
+    sample_rate: f64,
 }
 
 impl LevelDetector {
-    pub fn new(mode: DetectionMode, sample_rate: u32) -> Self {
+    pub fn new(mode: DetectionMode, sample_rate: impl Into<f64>) -> Self {
+        let sample_rate = sample_rate.into();
         let window_len = match mode {
             DetectionMode::Peak => 0,
             DetectionMode::Rms { window_ms } => {
-                (window_ms * 0.001 * sample_rate as f32).round() as usize
+                if !window_ms.is_finite()
+                    || window_ms <= 0.0
+                    || !sample_rate.is_finite()
+                    || sample_rate <= 0.0
+                {
+                    0
+                } else {
+                    (f64::from(window_ms) * 0.001 * sample_rate).round() as usize
+                }
             }
         }
         .max(1);
@@ -58,16 +67,17 @@ impl LevelDetector {
     #[inline]
     pub fn process(&mut self, sample: f32) -> f32 {
         let lin = self.process_linear(sample);
-        if lin < 1e-12 {
+        if lin <= 1e-6 {
             -120.0
         } else {
-            20.0 * lin.log10()
+            (20.0 * lin.log10()).max(-120.0)
         }
     }
 
     /// Process one sample and return the detected level as linear amplitude (not dB).
     #[inline]
     pub fn process_linear(&mut self, sample: f32) -> f32 {
+        let sample = if sample.is_finite() { sample } else { 0.0 };
         match self.mode {
             DetectionMode::Peak => sample.abs(),
             DetectionMode::Rms { .. } => {
@@ -104,7 +114,15 @@ impl LevelDetector {
         let new_len = match mode {
             DetectionMode::Peak => 1,
             DetectionMode::Rms { window_ms } => {
-                (window_ms * 0.001 * self.sample_rate as f32).round() as usize
+                if !window_ms.is_finite()
+                    || window_ms <= 0.0
+                    || !self.sample_rate.is_finite()
+                    || self.sample_rate <= 0.0
+                {
+                    1
+                } else {
+                    (f64::from(window_ms) * 0.001 * self.sample_rate).round() as usize
+                }
             }
         }
         .max(1);
@@ -121,7 +139,7 @@ impl LevelDetector {
         self.mode
     }
 
-    pub fn sample_rate(&self) -> u32 {
+    pub fn sample_rate(&self) -> f64 {
         self.sample_rate
     }
 }

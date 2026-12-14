@@ -824,6 +824,24 @@ pub fn gemm_c32_nn(
     if m == 0 || n == 0 {
         return;
     }
+    if k == 0 {
+        let zero = Complex32::new(0.0, 0.0);
+        let one = Complex32::new(1.0, 0.0);
+        if beta == zero {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = zero;
+                }
+            }
+        } else if beta != one {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = beta * *slot;
+                }
+            }
+        }
+        return;
+    }
     if fuse_on(m, n, k) {
         gemm_c32_nn_fused(m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
         return;
@@ -906,6 +924,24 @@ pub fn gemm_c64_nn(
     ldc: usize,
 ) {
     if m == 0 || n == 0 {
+        return;
+    }
+    if k == 0 {
+        let zero = Complex64::new(0.0, 0.0);
+        let one = Complex64::new(1.0, 0.0);
+        if beta == zero {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = zero;
+                }
+            }
+        } else if beta != one {
+            for row in c.chunks_mut(ldc).take(m) {
+                for slot in row.iter_mut().take(n) {
+                    *slot = beta * *slot;
+                }
+            }
+        }
         return;
     }
 

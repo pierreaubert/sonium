@@ -139,6 +139,9 @@ pub fn dot_f32(x: &[f32], y: &[f32]) -> f32 {
 #[inline]
 pub fn nrm2_f32(x: &[f32]) -> f32 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut i = 0;
     let mut sum_sq: f32;
     unsafe {
@@ -169,7 +172,11 @@ pub fn nrm2_f32(x: &[f32]) -> f32 {
         sum_sq += x[i] * x[i];
         i += 1;
     }
-    sum_sq.sqrt()
+    if sum_sq.is_finite() && sum_sq > super::scalar::NRM2_FAST_MIN_SUMSQ_F32 {
+        sum_sq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_f32(x)
+    }
 }
 
 // ---------- f64 ----------
@@ -293,6 +300,9 @@ pub fn dot_f64(x: &[f64], y: &[f64]) -> f64 {
 #[inline]
 pub fn nrm2_f64(x: &[f64]) -> f64 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut i = 0;
     let mut sum_sq: f64;
     unsafe {
@@ -323,7 +333,11 @@ pub fn nrm2_f64(x: &[f64]) -> f64 {
         sum_sq += x[i] * x[i];
         i += 1;
     }
-    sum_sq.sqrt()
+    if sum_sq.is_finite() && sum_sq > super::scalar::NRM2_FAST_MIN_SUMSQ_F64 {
+        sum_sq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_f64(x)
+    }
 }
 
 // ---------- Complex32 ----------
@@ -411,6 +425,9 @@ pub fn scal_c32(alpha: Complex32, x: &mut [Complex32]) {
 #[inline]
 pub fn nrm2_c32(x: &[Complex32]) -> f32 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let mut i;
     let mut sum_sq: f32;
     unsafe {
@@ -446,7 +463,11 @@ pub fn nrm2_c32(x: &[Complex32]) -> f32 {
         sum_sq += x[i].re * x[i].re + x[i].im * x[i].im;
         i += 1;
     }
-    sum_sq.sqrt()
+    if sum_sq.is_finite() && sum_sq > super::scalar::NRM2_FAST_MIN_SUMSQ_F32 {
+        sum_sq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_c32(x)
+    }
 }
 
 /// Hermitian dot for Complex32. Same lane trick as axpy_c32, with
@@ -579,6 +600,9 @@ pub fn scal_c64(alpha: Complex64, x: &mut [Complex64]) {
 #[inline]
 pub fn nrm2_c64(x: &[Complex64]) -> f64 {
     let n = x.len();
+    if n == 0 {
+        return 0.0;
+    }
     let sum_sq: f64;
     unsafe {
         let xp = x.as_ptr() as *const f64;
@@ -607,7 +631,11 @@ pub fn nrm2_c64(x: &[Complex64]) -> f64 {
         let sum = vaddq_f64(vaddq_f64(a0, a1), vaddq_f64(a2, a3));
         sum_sq = vaddvq_f64(sum);
     }
-    sum_sq.sqrt()
+    if sum_sq.is_finite() && sum_sq > super::scalar::NRM2_FAST_MIN_SUMSQ_F64 {
+        sum_sq.sqrt()
+    } else {
+        super::scalar::nrm2_scaled_c64(x)
+    }
 }
 
 #[inline]
