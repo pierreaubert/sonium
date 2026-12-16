@@ -140,6 +140,54 @@ proptest! {
         prop_assert!(bands.windows(2).all(|w| w[1].1 > w[0].1));
     }
 
+    /// Exact octave geometry from the `try_octave` construction: centers are
+    /// spaced by p = 2^(1/count) around the 1290 Hz reference, edges are
+    /// c·2^(±1/(2·count)). Hence adjacent bands tile exactly (hi_i == lo_{i+1}),
+    /// each center is the geometric mean of its edges (c² == lo·hi), and
+    /// hi/lo == 2^(1/count) — one count-th octave per band. The ordering-only
+    /// test above passes for a generator with wrong ratios; these identities
+    /// do not. Tolerances are ~1e-9 relative, far below any real geometry
+    /// error and far above the few-ulp float rounding of the powi/powf chain.
+    #[test]
+    fn octave_bands_tile_with_exact_octave_geometry(count in 2_usize..64_usize) {
+        let bands = try_octave(count).expect("valid octave count");
+        let p = 2.0_f64.powf(1.0 / count as f64);
+        for &(lo, c, hi) in &bands {
+            // hi/lo == 2^(1/count): exactly one count-th octave per band.
+            prop_assert!(
+                (hi / lo - p).abs() <= 1e-12 * p,
+                "band width ratio {}/{} != 2^(1/{}) = {}",
+                hi,
+                lo,
+                count,
+                p
+            );
+            // Center is the geometric mean of the edges: c² == lo·hi.
+            prop_assert!(
+                (c * c - lo * hi).abs() <= 1e-9 * c * c,
+                "center {} is not the geometric mean of {} and {}",
+                c,
+                lo,
+                hi
+            );
+        }
+        // Adjacent bands share edges exactly (tiling without gaps/overlaps).
+        // NOTE: an explicit message is required here — the message-less
+        // prop_assert! stringify!s the condition into a format string, and
+        // the closure braces would be reparsed as placeholders.
+        prop_assert!(
+            bands
+                .windows(2)
+                .all(|w| (w[0].2 - w[1].0).abs() <= 1e-9 * w[0].2),
+            "adjacent octave bands must share edges exactly"
+        );
+        // The reference band is centered exactly at 1290 Hz.
+        prop_assert!(
+            bands.iter().any(|&(_, c, _)| (c - 1290.0).abs() <= 1e-9),
+            "no band centered at the 1290 Hz reference"
+        );
+    }
+
     /// `try_lfx` is invariant to uniform SPL shifts on both LW and SP.
     #[test]
     fn lfx_shift_invariance(
