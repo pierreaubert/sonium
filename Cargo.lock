@@ -3174,6 +3174,7 @@ dependencies = [
  "approx",
  "num-complex 0.4.6",
  "num-traits",
+ "proptest",
  "rand 0.9.5",
  "rayon",
  "serde",
