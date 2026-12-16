@@ -4,6 +4,11 @@
 //! rigid-motion and scaling invariances, rigid-body nullspace in elasticity,
 //! linearity of PDE solves, and `PrebakedAssembler` parity with generic
 //! assembly.
+//!
+//! A per-entry known-value oracle pins the Q1 unit-square mass and stiffness
+//! matrices: the 2026-12-04 review (priority 2) found a unit face assembling
+//! alternating diagonal masses of 1/6 and 1/12 where Q1 requires 1/9, and the
+//! total-mass check (1^T M 1 == area) is blind to the entry distribution.
 
 // Rust guideline compliant 2026-10-09
 
@@ -11,9 +16,7 @@ use std::collections::HashMap;
 
 use num_complex::Complex64;
 use proptest::prelude::*;
-use sonium_fem::assembly::{
-    PrebakedAssembler, TripletMatrix, assemble_bilinear, assemble_linear,
-};
+use sonium_fem::assembly::{PrebakedAssembler, TripletMatrix, assemble_bilinear, assemble_linear};
 use sonium_fem::basis::nedelec::{
     nedelec1_tetrahedron, nedelec1_triangle, nedelec2_tetrahedron, nedelec2_triangle,
 };
@@ -148,7 +151,10 @@ fn exact_interval_monomial(a: usize) -> f64 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    // Rubric item 4 (full-solve band 64-128): raised from 48 with a measured
+    // runtime delta (baseline 5.44 s wall for 10 properties x 48 cases; see
+    // commit message / report).
+    #![proptest_config(ProptestConfig::with_cases(64))]
 
     #[test]
     fn basis_partition_of_unity_and_gradient_sum_2d(
@@ -822,4 +828,64 @@ fn prebaked_assembler_real_and_complex_into_parity() {
             assert!(!rule.points.is_empty());
         }
     }
+}
+
+/// Per-entry known values for the Q1 unit square. The 2026-12-04 review
+/// (priority 2) found a unit face assembling alternating diagonal masses of
+/// 1/6 and 1/12 where Q1 requires 1/9 — and the existing total-mass check
+/// (1^T M 1 == area) passes for any entries that sum correctly, so it is
+/// blind to the distribution. Node order of `unit_square_quads(1)` is
+/// (0,0), (1,0), (0,1), (1,1) (row-major grid). Hand-computed matrices:
+/// mass (1/36)·[[4,2,2,1],[2,4,1,2],[2,1,4,2],[1,2,2,4]] — diagonal 1/9,
+/// edge neighbours 1/18, corner pairs 1/36 — and stiffness
+/// (1/6)·[[4,-1,-1,-2],[-1,4,-2,-1],[-1,-2,4,-1],[-2,-1,-1,4]] with zero
+/// row sums.
+#[test]
+fn q1_unit_square_mass_and_stiffness_match_hand_computed_entries() {
+    let mesh = unit_square_quads(1);
+    assert_eq!(mesh.num_nodes(), 4, "single unit square must have 4 nodes");
+    let space = H1Space::new(PolynomialDegree::P1);
+
+    let expected_mass = [
+        [4.0, 2.0, 2.0, 1.0],
+        [2.0, 4.0, 1.0, 2.0],
+        [2.0, 1.0, 4.0, 2.0],
+        [1.0, 2.0, 2.0, 4.0],
+    ];
+    let m = dense_from_triplets(&assemble_bilinear(&MassForm, &space, &space, &mesh, 2));
+    for i in 0..4 {
+        for j in 0..4 {
+            let expected = expected_mass[i][j] / 36.0;
+            assert!(
+                (m[i][j] - expected).abs() <= 1e-12,
+                "mass entry ({i},{j}): {} != {expected}",
+                m[i][j]
+            );
+        }
+    }
+
+    let expected_stiff = [
+        [4.0, -1.0, -1.0, -2.0],
+        [-1.0, 4.0, -2.0, -1.0],
+        [-1.0, -2.0, 4.0, -1.0],
+        [-2.0, -1.0, -1.0, 4.0],
+    ];
+    let k = dense_from_triplets(&assemble_bilinear(&LaplacianForm, &space, &space, &mesh, 2));
+    for i in 0..4 {
+        for j in 0..4 {
+            let expected = expected_stiff[i][j] / 6.0;
+            assert!(
+                (k[i][j] - expected).abs() <= 1e-12,
+                "stiffness entry ({i},{j}): {} != {expected}",
+                k[i][j]
+            );
+        }
+        let row_sum: f64 = k[i].iter().sum();
+        assert!(
+            row_sum.abs() <= 1e-12,
+            "stiffness row {i} sum {row_sum} != 0"
+        );
+    }
+    let total: f64 = m.iter().flatten().sum();
+    assert!((total - 1.0).abs() <= 1e-12, "total mass {total} != area 1");
 }
