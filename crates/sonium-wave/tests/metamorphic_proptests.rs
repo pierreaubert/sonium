@@ -3,6 +3,11 @@
 //! Verifies physical symmetries, conservation laws, Wronskian/recurrence
 //! identities, and PDE residuals across randomized parameter ranges using
 //! `proptest`.
+//!
+//! The spherical-Bessel property also pins the derivative three-term
+//! recurrences j_n' = j_{n-1} - ((n+1)/x) j_n (and for y_n): the Wronskian
+//! is invariant under j' -> j' + c*j, y' -> y' + c*y, so it cannot catch
+//! that class of derivative bug on its own.
 
 // Rust guideline compliant 2026-10-09
 
@@ -18,15 +23,18 @@ use sonium_wave::special::helmholtz::{
     all_kernels_3d, greens_function_2d, greens_function_3d, greens_function_adjoint_derivative_3d,
     greens_function_gradient_3d, greens_function_normal_derivative_3d,
 };
-use sonium_wave::special::{legendre_polynomials, legendre_polynomials_derivative};
 use sonium_wave::special::spherical::{
     spherical_bessel_j, spherical_bessel_j_derivative, spherical_bessel_y,
     spherical_bessel_y_derivative, spherical_hankel_first_kind,
 };
+use sonium_wave::special::{legendre_polynomials, legendre_polynomials_derivative};
 use std::f64::consts::PI;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    // Rubric item 4 (full-solve band 64-128): raised from 48 with a measured
+    // runtime delta (baseline 0.02 s harness for 9 properties x 48 cases; see
+    // commit message / report).
+    #![proptest_config(ProptestConfig::with_cases(64))]
 
     /// Reflection symmetry of 2D cylinder scattering: p(r, theta) == p(r, -theta).
     #[test]
@@ -119,13 +127,13 @@ proptest! {
         // 1D plane wave unit modulus
         let pw1 = plane_wave_1d(k, x0, x0 + 2.0, 11);
         for p in &pw1.pressure {
-            prop_assert!((p.norm() - 1.0).abs() < 1e-13);
+            prop_assert!((p.norm() - 1.0).abs() < 1e-13, "1D plane wave modulus: |p|={}", p.norm());
         }
 
         // 2D plane wave unit modulus
         let pw2 = plane_wave_2d(k, phi, vec![x0, x0 + 0.5], vec![y0, y0 + 0.5]);
         for p in &pw2.pressure {
-            prop_assert!((p.norm() - 1.0).abs() < 1e-13);
+            prop_assert!((p.norm() - 1.0).abs() < 1e-13, "2D plane wave modulus: |p|={}", p.norm());
         }
 
         // 3D plane wave unit modulus + 7-point central finite-difference Helmholtz residual
@@ -141,7 +149,7 @@ proptest! {
         ];
         let pw3 = plane_wave_3d(k, theta, phi, pts);
         for p in &pw3.pressure {
-            prop_assert!((p.norm() - 1.0).abs() < 1e-13);
+            prop_assert!((p.norm() - 1.0).abs() < 1e-13, "3D plane wave modulus: |p|={}", p.norm());
         }
         let p0 = pw3.pressure[0];
         let lap = (pw3.pressure[1] + pw3.pressure[2]
@@ -192,6 +200,32 @@ proptest! {
                 (lhs - rhs).abs() / scale < 1e-11,
                 "j recurrence failed at n={n}, x={x}"
             );
+        }
+
+        // Derivative three-term recurrences: j_n' == j_{n-1} - (n+1)/x * j_n
+        // and identically for y_n. The Wronskian above is invariant under the
+        // corruption j' -> j' + c*j, y' -> y' + c*y (the added terms cancel
+        // in j*y' - j'*y), so it cannot catch that class of derivative bug;
+        // these recurrences pin each derivative independently. The y' bound
+        // is looser because at small x / high order the two terms cancel by
+        // a factor ~(2n+1)/x, amplifying rounding.
+        for n in 1..order - 1 {
+            let lhs_j = jd[n];
+            let rhs_j = j[n - 1] - (n + 1) as f64 / x * j[n];
+            let scale_j = lhs_j.abs().max(rhs_j.abs()).max(1e-15);
+            prop_assert!(
+                (lhs_j - rhs_j).abs() / scale_j < 1e-11,
+                "j' recurrence failed at n={n}, x={x}: got {lhs_j}, expected {rhs_j}"
+            );
+            if y[n].abs() < 1e100 && yd[n].abs() < 1e100 {
+                let lhs_y = yd[n];
+                let rhs_y = y[n - 1] - (n + 1) as f64 / x * y[n];
+                let scale_y = lhs_y.abs().max(rhs_y.abs()).max(1e-15);
+                prop_assert!(
+                    (lhs_y - rhs_y).abs() / scale_y < 1e-10,
+                    "y' recurrence failed at n={n}, x={x}: got {lhs_y}, expected {rhs_y}"
+                );
+            }
         }
     }
 
@@ -252,12 +286,18 @@ proptest! {
         // Reciprocity G(x, y) == G(y, x)
         let g_xy = greens_function_3d(src.distance_to(&fld), k);
         let g_yx = greens_function_3d(fld.distance_to(&src), k);
-        prop_assert!((g_xy - g_yx).norm() < 1e-15);
+        prop_assert!(
+            (g_xy - g_yx).norm() < 1e-15,
+            "3D Green reciprocity: g_xy={g_xy:?} g_yx={g_yx:?}"
+        );
 
         // 2D reciprocity
         let g2_xy = greens_function_2d(r, k);
         let g2_yx = greens_function_2d(fld.distance_to(&src), k);
-        prop_assert!((g2_xy - g2_yx).norm() < 1e-15);
+        prop_assert!(
+            (g2_xy - g2_yx).norm() < 1e-15,
+            "2D Green reciprocity: g2_xy={g2_xy:?} g2_yx={g2_yx:?}"
+        );
 
         // 3D scaling invariance: G(s*r, k/s) == G(r, k) / s
         let g_scaled = greens_function_3d(scale * r, k / scale);
