@@ -4,6 +4,11 @@
 //! scaling invariance of `InterfacePowerLedger`, cyclic vertex permutation
 //! invariance of `ApertureTrace`, and transpose/Hermitian adjoint reciprocity
 //! of `CoupledTraceSystem`.
+//!
+//! Known-value oracles pin the ledger against hand-computed per-face
+//! complex powers: the 2026-12-04 review showed a balanced global residual
+//! can hide a wrong trace, and a missing ½ factor or residual sign error is
+//! covariant under every invariance relation above.
 
 // Rust guideline compliant 2026-10-09
 
@@ -196,6 +201,111 @@ proptest! {
         }
     }
 
+    /// Known-value ledger oracle: the global ledger and the ordered per-face
+    /// audit must match hand-computed scalar arithmetic — p·conj(v) =
+    /// (pr·vr + pi·vi) + i·(pi·vr − pr·vi) scaled by 0.5·area, computed
+    /// independently of the num_complex product path. A missing ½ factor,
+    /// a residual sign error, or a wrong face pairing is covariant under
+    /// the phase/scaling/permutation relations above and invisible there;
+    /// these values are not.
+    #[test]
+    fn power_ledger_matches_hand_computed_face_powers(
+        areas in prop::collection::vec(positive_area_strategy(), 3),
+        p_int in prop::collection::vec(complex_strategy(), 3),
+        p_ext in prop::collection::vec(complex_strategy(), 3),
+        vel in prop::collection::vec(complex_strategy(), 3),
+    ) {
+        let ledger = InterfacePowerLedger::audit(&areas, &p_int, &p_ext, &vel).expect("audit");
+
+        let mut exp_face_int: Vec<Complex64> = Vec::with_capacity(3);
+        let mut exp_face_ext: Vec<Complex64> = Vec::with_capacity(3);
+        for i in 0..3 {
+            let a = p_int[i];
+            let b = p_ext[i];
+            let v = vel[i];
+            let scale = 0.5 * areas[i];
+            exp_face_int.push(Complex64::new(
+                scale * (a.re * v.re + a.im * v.im),
+                scale * (a.im * v.re - a.re * v.im),
+            ));
+            exp_face_ext.push(Complex64::new(
+                scale * (b.re * v.re + b.im * v.im),
+                scale * (b.im * v.re - b.re * v.im),
+            ));
+        }
+        let exp_int: f64 = exp_face_int.iter().map(|z| z.re).sum();
+        let exp_ext: f64 = exp_face_ext.iter().map(|z| z.re).sum();
+        let scale_ref = ledger
+            .interior_active_power_w
+            .abs()
+            .max(ledger.exterior_active_power_w.abs())
+            .max(1.0);
+        prop_assert!(
+            (ledger.interior_active_power_w - exp_int).abs() <= 1e-12 * scale_ref,
+            "interior power {} != hand-computed {}",
+            ledger.interior_active_power_w,
+            exp_int
+        );
+        prop_assert!(
+            (ledger.exterior_active_power_w - exp_ext).abs() <= 1e-12 * scale_ref,
+            "exterior power {} != hand-computed {}",
+            ledger.exterior_active_power_w,
+            exp_ext
+        );
+        let exp_residual = (exp_int - exp_ext).abs();
+        prop_assert!(
+            (ledger.conservation_residual_w - exp_residual).abs() <= 1e-12 * scale_ref,
+            "residual {} != hand-computed {}",
+            ledger.conservation_residual_w,
+            exp_residual
+        );
+        let exp_scale = exp_int.abs().max(exp_ext.abs()).max(1e-300);
+        let exp_rel = exp_residual / exp_scale;
+        prop_assert!(
+            (ledger.relative_conservation_residual - exp_rel).abs() <= 1e-9,
+            "relative residual {} != hand-computed {}",
+            ledger.relative_conservation_residual,
+            exp_rel
+        );
+
+        // Per-face binding audit: ordered complex powers and jumps must match
+        // the same hand-computed values (the review's "compare the ordered
+        // face identities, per-face pressure jump and complex work" at
+        // binding time).
+        let trace = ApertureTrace {
+            faces: aperture_faces()
+                .iter()
+                .zip(&areas)
+                .map(|(&nodes, &area_m2)| ApertureFace { nodes, area_m2 })
+                .collect(),
+            bem_elements: vec![10, 20, 30],
+            outward_normal_velocity: true,
+        };
+        let bound = InterfacePowerLedger::audit_bound_faces(&trace, &trace, &p_int, &p_ext, &vel)
+            .expect("binding audit");
+        for i in 0..3 {
+            let face_scale = exp_face_int[i].norm().max(exp_face_ext[i].norm()).max(1.0);
+            prop_assert!(
+                (bound.faces[i].interior_complex_power_w - exp_face_int[i]).norm()
+                    <= 1e-12 * face_scale,
+                "face {i} interior complex power {:?} != {:?}",
+                bound.faces[i].interior_complex_power_w,
+                exp_face_int[i]
+            );
+            prop_assert!(
+                (bound.faces[i].exterior_complex_power_w - exp_face_ext[i]).norm()
+                    <= 1e-12 * face_scale,
+                "face {i} exterior complex power {:?} != {:?}",
+                bound.faces[i].exterior_complex_power_w,
+                exp_face_ext[i]
+            );
+            prop_assert!(
+                (bound.faces[i].pressure_jump_pa - (p_int[i] - p_ext[i])).norm() <= 1.0e-14,
+                "face {i} pressure jump mismatch"
+            );
+        }
+    }
+
     /// `CoupledTraceSystem` satisfies exact transpose and Hermitian adjoint reciprocity.
     #[test]
     fn coupled_trace_system_transpose_and_hermitian_reciprocity(
@@ -255,4 +365,77 @@ proptest! {
             "Hermitian reciprocity failed: lhs={lhs_h:?}, rhs={rhs_h:?}"
         );
     }
+}
+
+/// The 2026-12-04 review counterexample, pinned: two 1 m² faces with
+/// interior real pressures [2, 0] Pa and exterior [0, 2] Pa at outward
+/// velocity [1, 1] m/s integrate to exactly 1 W on each side, so the
+/// global conservation residual is zero — a balanced ledger — while the
+/// pressure is wrong on both faces. Every value here is an exact power of
+/// two, so the assertions are bitwise.
+#[test]
+fn balanced_ledger_still_exposes_wrong_trace_per_face() {
+    let areas = vec![1.0, 1.0];
+    let p_int = vec![Complex64::new(2.0, 0.0), Complex64::default()];
+    let p_ext = vec![Complex64::default(), Complex64::new(2.0, 0.0)];
+    let vel = vec![Complex64::new(1.0, 0.0), Complex64::new(1.0, 0.0)];
+    let ledger = InterfacePowerLedger::audit(&areas, &p_int, &p_ext, &vel).expect("audit");
+    assert_eq!(ledger.interior_active_power_w, 1.0);
+    assert_eq!(ledger.exterior_active_power_w, 1.0);
+    assert_eq!(ledger.conservation_residual_w, 0.0);
+    assert_eq!(ledger.relative_conservation_residual, 0.0);
+
+    let trace = ApertureTrace {
+        faces: vec![
+            ApertureFace {
+                nodes: [0, 1, 2],
+                area_m2: 1.0,
+            },
+            ApertureFace {
+                nodes: [3, 4, 5],
+                area_m2: 1.0,
+            },
+        ],
+        bem_elements: vec![10, 20],
+        outward_normal_velocity: true,
+    };
+    let bound = InterfacePowerLedger::audit_bound_faces(&trace, &trace, &p_int, &p_ext, &vel)
+        .expect("binding");
+    assert_eq!(bound.faces[0].pressure_jump_pa, Complex64::new(2.0, 0.0));
+    assert_eq!(bound.faces[1].pressure_jump_pa, Complex64::new(-2.0, 0.0));
+    assert_eq!(
+        bound.faces[0].interior_complex_power_w,
+        Complex64::new(1.0, 0.0)
+    );
+    assert_eq!(
+        bound.faces[1].exterior_complex_power_w,
+        Complex64::new(1.0, 0.0)
+    );
+
+    // Swapping interior/exterior leaves the ledger bitwise unchanged (the
+    // residual is symmetric) but flips every jump: only the per-face audit
+    // distinguishes a wrong trace from a balanced one.
+    let swapped = InterfacePowerLedger::audit(&areas, &p_ext, &p_int, &vel).expect("swapped");
+    assert_eq!(swapped, ledger);
+    let bound_swapped =
+        InterfacePowerLedger::audit_bound_faces(&trace, &trace, &p_ext, &p_int, &vel)
+            .expect("swapped binding");
+    assert_eq!(
+        bound_swapped.faces[0].pressure_jump_pa,
+        Complex64::new(-2.0, 0.0)
+    );
+
+    // Reactive case from the review: a purely imaginary p·conj(v)
+    // contributes zero active power but nonzero reactive complex power.
+    let p_react = vec![Complex64::new(0.0, 2.0), Complex64::default()];
+    let ledger_react =
+        InterfacePowerLedger::audit(&areas, &p_react, &p_ext, &vel).expect("reactive");
+    assert_eq!(ledger_react.interior_active_power_w, 0.0);
+    let bound_react =
+        InterfacePowerLedger::audit_bound_faces(&trace, &trace, &p_react, &p_ext, &vel)
+            .expect("reactive binding");
+    assert_eq!(
+        bound_react.faces[0].interior_complex_power_w,
+        Complex64::new(0.0, 1.0)
+    );
 }
